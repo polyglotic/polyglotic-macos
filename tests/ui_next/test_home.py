@@ -20,6 +20,7 @@ from polyglotic_desktop.ui_next.languages import not_offered_note
 from polyglotic_desktop.ui_next.main_window import FLOOR, FRAME, MainWindow
 from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
 from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
+from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
 from polyglotic_desktop.ui_next.views.home import (
     AddableApp,
     AppRow,
@@ -34,7 +35,6 @@ from polyglotic_desktop.ui_next.views.home import (
     every_window_paused,
     state_line,
 )
-from polyglotic_desktop.ui_next.views.presets import AA_TEXT, contrast
 
 
 class Commands:
@@ -143,6 +143,16 @@ def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
         )
     )
     card = page.picker_card
+    page.resize(1200, 760)
+    page.show()
+    qapp.processEvents()
+    assert card.captioning.isAncestorOf(page.state)
+    assert card.captioning.isAncestorOf(card.rows["discord"])
+    assert card.adding.isAncestorOf(card.add_rows["Spotify"])
+    assert card.adding.geometry().right() < card.own_speech.geometry().left()
+    page.resize(FLOOR[0] - 200, 700)
+    qapp.processEvents()
+    assert card.adding.geometry().bottom() < card.own_speech.geometry().top()
     assert list(card.rows) == ["discord", "player"]
     assert card.rows["player"].status.text() == "not open - captioned when it opens"
     assert card.count.text() == "2 of 3"
@@ -158,6 +168,8 @@ def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
         "open_transcript",
         "set_show_mic",
     ]
+    page.close()
+    page.deleteLater()
 
 
 def _shows_whole(found: QLabel) -> bool:
@@ -568,12 +580,12 @@ def test_the_banner_in_the_windows_words(qapp: QApplication) -> None:
 
 def test_languages_and_timing_moved_to_settings(qapp: QApplication) -> None:
     """248's section 2.1 (261): Home keeps the state, the picker and the
-    caption windows' row; Languages and Timing are Settings > Captions'."""
-    from polyglotic_desktop.ui_next.panels import LanguagesPanel, TimingPanel
+    caption windows' row; Languages are Settings > Captions' (the Timing
+    panel went with every timing but Instant, DECISIONS #325)."""
+    from polyglotic_desktop.ui_next.panels import LanguagesPanel
 
     page, _ = home(Picker())
     assert not page.findChildren(LanguagesPanel)
-    assert not page.findChildren(TimingPanel)
     page.deleteLater()
 
 
@@ -1174,8 +1186,9 @@ def test_caption_badges_meet_text_contrast_in_every_window_theme(
                 page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette))))
                 card = page.picker_card
                 for badge, background in (
-                    (card.nothing, palette.WARNING),
+                    (card.nothing, palette.SURFACE_2),
                     (card.active, palette.SURFACE),
+                    (card.start, palette.SUCCESS),
                 ):
                     badge.ensurePolished()
                     ink = badge.palette().color(badge.foregroundRole()).name()

@@ -2,7 +2,6 @@
 
 from collections.abc import Callable
 from functools import partial
-from typing import Final
 
 from PySide6.QtCore import QDateTime, QLocale, Qt, Signal
 from PySide6.QtWidgets import (
@@ -18,14 +17,6 @@ from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ui_next.controls import Card, Combo
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
-
-RECORDING_SHOWN: Final = False
-"""Hide recording until 0.1.16 makes saved sentences play their own audio in Words.
-
-The founder's reason: "The record audio / clipping feature should not be here until
-it connects to sentence saving. I don't think it should be a half feature. Right now
-it feels as though it does nothing."
-"""
 
 
 def _tr(text: str) -> str:
@@ -89,6 +80,7 @@ class ClipSettings(Card):
     def __init__(self) -> None:
         super().__init__(_tr("Audio clips"))
         self.recordings: Callable[[], list[Recording]] = list
+        self.recording_available = False
         self.mode = Combo()
         self.mode.setAccessibleName(_tr("Record audio"))
         self.names = {
@@ -125,11 +117,11 @@ class ClipSettings(Card):
         self.refresh_visibility()
 
     def refresh_visibility(self) -> None:
-        """Show deletion without exposing the unfinished recording control."""
+        """Keep management available for clips from an older profile."""
         saved = bool(self.recordings())
-        self.mode.setVisible(RECORDING_SHOWN)
-        self.manage.setVisible(RECORDING_SHOWN or saved)
-        self.setVisible(RECORDING_SHOWN or saved)
+        self.mode.setVisible(self.recording_available)
+        self.manage.setVisible(self.recording_available or saved)
+        self.setVisible(self.recording_available or saved)
 
     def _fill(self) -> None:
         self.menu.clear()

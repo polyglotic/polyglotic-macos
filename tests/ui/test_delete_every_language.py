@@ -10,17 +10,17 @@ dictionaries; offscreen."""
 
 import sqlite3
 import threading
-from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent
-from PySide6.QtGui import QTextCharFormat
+from PySide6.QtCore import QEvent, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from tests.fake_server import wait_until
 from tests.lexicon.sample import chinese_sample, english_sample
 from tests.test_learning_set_aside import DAMAGE
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import tools_beside, tools_for
 from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
@@ -35,12 +35,8 @@ from polyglotic_desktop.core.lexicon.entries import (
     DEFAULT_CHINESE_SCHEME,
     ENGLISH_FREQUENCY,
 )
-from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.shared import LearningEvent, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
-from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.words_page import OpenLanguages, WordsPage
 
 ZH_SENTENCE = "周末一起去打游戏吧"
@@ -82,9 +78,7 @@ class Opened:
 
     def open_beside(self, *codes: str) -> None:
         languages = LearningLanguages("zh", codes)
-        for _, store in main.tools_beside(
-            self.tools, self.folder, self.data, languages
-        ):
+        for _, store in tools_beside(self.tools, self.folder, self.data, languages):
             self.stores.append(store)
 
     def delete_here(self) -> None:
@@ -142,32 +136,48 @@ def test_every_open_language_and_its_copies_set_aside_are_deleted(
 
 
 def test_local_deletion_includes_a_learner_still_opening(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     opened = Opened(tmp_path)
-    exchanged = main.QtExchange(opened.tools, data=opened.data)
-    pending: list[Callable[[], None]] = []
-    exchanged.after_pack_learners_open = pending.append
+    zh = opened.tools
+    exchanged = main.QtExchange(zh, data=opened.data)
+    bedside: list[BackgroundLearningStore] = []
+    release = threading.Event()
+
+    def load_pack(
+        code: str, data: Path, basic: dict[str, object]
+    ) -> tuple[LearningTools, BackgroundLearningStore]:
+        assert code == "en" and release.wait(timeout=5.0)
+        en, store = main.learner_tools(opened.folder, True, data)
+        learned(en, "run", EN_SENTENCE)
+        return en, store
+
+    def did_open() -> bool:
+        settle()
+        return bool(bedside)
+
+    monkeypatch.setattr(main, "pack_learner_tools", load_pack)
+    exchanged.start_pack_opening(lambda _, store: bedside.append(store))
     try:
-        zh = opened.tools
         learned(zh, "电脑", ZH_SENTENCE)
+        exchanged.open_pack("en")
         exchanged.delete_here = True
         exchanged.learning_deleted()
         settle()
         assert zh.vocabulary.saved_words
-        assert len(pending) == 1
+        assert len(exchanged._after_opening) == 1
 
-        opened.open_beside("en")
+        release.set()
+        wait_until(did_open)
         en = zh.of("en")
         assert en is not zh
-        learned(en, "run", EN_SENTENCE)
-        pending.pop()()
-        for store in opened.stores:
+        for store in (*opened.stores, *bedside):
             store.flush()
         assert zh.vocabulary.saved_words == en.vocabulary.saved_words == []
     finally:
+        release.set()
+        exchanged.close_learning(opened.stores[0], bedside)
         exchanged.deleteLater()
-        opened.close()
 
 
 def test_a_language_not_open_is_deleted_too(
@@ -362,27 +372,19 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
     page.show()
     page.sections[1].heading.click()  # English opened too
     settle()
-    view = CaptionLines((APP,), Language("en"), keep=10)
-    view.apply(finished("a", clause("我的电脑", "they run"), language=Language("zh")))
-    line = view.lines[0]
-    marks = CaptionMarks(zh)
-    zh.changed.connect(marks.learning_changed)
-
-    def saved_colours(row: int) -> list[tuple[int, int]]:
-        return [
-            (start, end)
-            for start, end, format_ in marks(line, row)
-            if isinstance(format_, QTextCharFormat)
-            and format_.hasProperty(QTextCharFormat.Property.ForegroundBrush)
-        ]
-
-    assert saved_colours(0) and saved_colours(1)  # both lines, before
+    assert zh.vocabulary.saved_words and en.vocabulary.saved_words
+    QTest.mouseClick(
+        page.tabs,
+        Qt.MouseButton.LeftButton,
+        pos=page.tabs.tabRect(3).center(),
+    )
+    QTest.qWait(100)
     assert all(words.heard.words_met > 0 for words in page.languages)
 
     deleted_here(zh)
     QApplication.processEvents()
 
-    assert saved_colours(0) == [] and saved_colours(1) == []
+    assert not zh.vocabulary.saved_words and not en.vocabulary.saved_words
     assert [words.heard.words_met for words in page.languages] == [0, 0]
     assert page.sections[1].heading.text().endswith("0 words met")
     page.close()

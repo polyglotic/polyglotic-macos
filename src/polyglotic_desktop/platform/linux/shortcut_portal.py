@@ -9,10 +9,18 @@ from collections.abc import Callable, Iterator
 from typing import Any
 
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey, Modifier
-from polyglotic_desktop.core.listening.type_theirs import PORTAL_POLL_SEC
+from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.platform.linux.hints import PORTAL, TIMEOUT, ask_dbus
 
 log = logging.getLogger(__name__)
+
+PORTAL_POLL_SEC = tunable(
+    "shortcut_portal.stop_poll",
+    0.1,
+    "seconds",
+    (0.05, 0.5),
+    source="2584: let a pending portal dialog or hold be cancelled on rebinding",
+)
 INTERFACE = "org.freedesktop.portal.GlobalShortcuts"
 REQUEST = "org.freedesktop.portal.Request"
 SESSION = "org.freedesktop.portal.Session"

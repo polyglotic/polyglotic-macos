@@ -7,6 +7,7 @@ PipeWire's pulse server on GitHub's Ubuntu runner (`linux.yml`)."""
 
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -347,11 +348,23 @@ def test_a_server_that_goes_away_is_connected_to_again(
 
 def test_stop_ends_the_thread_and_closes_the_connection() -> None:
     server = FakeServer()
-    system, _ = started(SystemCapture, server)
-    wait_for(lambda: server.recordings)
+    system = SystemCapture(connect=lambda: server)
+
+    def ignore_audio(_at: float, _samples: bytes) -> None:
+        pass
+
+    for run in (1, 2):
+        try:
+            system.start(ignore_audio)
+            system.start(ignore_audio)
+            wait_for(lambda run=run: len(server.recordings) >= run)
+        finally:
+            system.stop()
+        assert len(server.recordings) == server.closed == run
+        assert server.recordings[-1].closed and system.capturing is None
+
     system.stop()
-    assert server.recordings[0].closed and server.closed == 1
-    assert system.capturing is None
+    assert server.closed == 2
 
 
 class CheckedLibrary:
@@ -383,11 +396,7 @@ def test_a_record_stream_closes_without_an_error() -> None:
     lib = CheckedLibrary()
     recording = pulse.Recording(lib, 1, "alsa_output.speakers.monitor")
     recording.close()
-    assert lib.called[-3:] == [
-        "pa_stream_set_read_callback",
-        "pa_stream_set_state_callback",
-        "pa_stream_unref",
-    ]
+    assert lib.called[-2:] == ["pa_stream_set_read_callback", "pa_stream_unref"]
 
 
 # --- the device lists ---------------------------------------------------------
@@ -925,16 +934,22 @@ def test_one_apps_capture_ends_when_the_app_closes() -> None:
 # --- the known apps (561) ---------------------------------------------------------
 
 
+def _plan_id(public_name: str) -> str:
+    """A public name as the tracking plan's known-apps list spells it
+    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
+    one (polyglotic-hq DECISIONS.md #304)."""
+    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
+
+
 def test_every_public_name_is_one_windows_list_and_the_tracking_plan_have() -> None:
     """A Linux app's public name may leave the PC only if the tracking plan
     lists it (DECISIONS.md #30): Windows' list is tied to the plan by its
     own test, so Linux's must be a part of Windows'."""
-    from polyglotic_desktop.core.listening.sources import known_app_id
     from polyglotic_desktop.platform.linux import categories
     from polyglotic_desktop.platform.windows import categories as windows_categories
 
-    windows = {known_app_id(n) for n in windows_categories.known_names()}
-    assert {known_app_id(n) for n in categories.known_names()} <= windows
+    windows = {_plan_id(n) for n in windows_categories.known_names()}
+    assert {_plan_id(n) for n in categories.known_names()} <= windows
 
 
 def test_linux_only_apps_have_a_category_but_no_public_name() -> None:

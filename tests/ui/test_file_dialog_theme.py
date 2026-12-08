@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QListView, QTreeView, Q
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.views.presets import contrast
+from polyglotic_desktop.ui_next.views.contrast import contrast
 
 LOOKS = [(name, mode) for name in theme.THEMES for mode in ("light", "dark")]
 MADE: list[QWidget] = []

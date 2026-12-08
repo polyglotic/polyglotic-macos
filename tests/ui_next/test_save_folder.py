@@ -17,6 +17,7 @@ from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 from tests.ui_next.made_up import EN, export_written, finished_updates
 
+from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
@@ -276,10 +277,12 @@ def test_both_anki_exports_never_open_in_the_install_folder(
     dialog: Dialog,
     tools: LearningTools,
 ) -> None:
+    tools.deck_writer = GenankiDeckWriter()
     page = WordsPage(tools, None)
-    page.first._export_csv()
+    words = page.select_tab(1)
+    words.export_csv.click()
     export_written(page)
-    page.first._export_deck()
+    words.export_deck.click()
     export_written(page)
     assert [Path(s).name for s in dialog.opened] == [
         "polyglotic-words.csv",
@@ -302,12 +305,13 @@ def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
         "Discord.exe", transcript(), DISCORD, TranscriptChoices(), save_folder=shared
     )
     page = WordsPage(tools, None, shared)
+    words = page.select_tab(1)
     window.save_as()  # cancelled: nothing remembered
     dialog.answer = places["elsewhere"] / "evening.srt"
     window.save_as()
     assert (places["elsewhere"] / "evening.srt").exists()
     dialog.answer = places["elsewhere"] / "words.csv"
-    page.first._export_csv()
+    words.export_csv.click()
     export_written(page)  # on its own thread (273)
     assert (places["elsewhere"] / "words.csv").exists()
     assert dialog.opened == [
@@ -343,9 +347,10 @@ def test_an_export_that_cant_be_written_isnt_remembered(
     gone = places["home"] / "gone" / "words.csv"
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", Dialog(gone))
     page = WordsPage(tools, None, shared)
-    page.first._export_csv()
+    words = page.select_tab(1)
+    words.export_csv.click()
     export_written(page)
-    assert page.first.export_result.text() == (
+    assert words.export_result.text() == (
         f"Could not save {gone}. Close it if it is open, or choose a folder "
         "you can write to, then try again."
     )

@@ -134,22 +134,18 @@ def test_each_language_has_its_own_switch_and_the_rest_are_shared(
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
     MADE.append(panel)
-    # Japanese is on by default (Both, polyglotic-hq 1010), so the shared
-    # reading controls already apply before another script is chosen.
+    # Japanese is on by default (Both, polyglotic-hq 1010); the shared size,
+    # place and colour are fixed since their rows went (decision 0306)
     assert panel.japanese.value() is JapaneseReading.BOTH
-    assert panel.reading_size.isEnabled() and panel.reading_colour.isEnabled()
     panel.cantonese.click()
     assert view.value.reading_lines == ("yue",)
-    # its size, words and colour are pinyin's; pinyin's or zhuyin isn't its
-    assert panel.reading_size.isEnabled() and panel.reading_colour.isEnabled()
+    # pinyin's or zhuyin isn't its
     assert not panel.reading_system.isEnabled()
     panel.chinese.click()
     assert view.value.reading_lines == ("yue", "zh")
     assert panel.reading_system.isEnabled()
-    # Turning Japanese off leaves the controls available for the two explicit
-    # non-Japanese reading systems.
     panel.japanese.choose(JapaneseReading.OFF)
-    assert panel.reading_size.isEnabled() and panel.reading_colour.isEnabled()
+    assert view.value.reading_lines == ("yue", "zh")
 
 
 def test_the_switch_is_saved() -> None:

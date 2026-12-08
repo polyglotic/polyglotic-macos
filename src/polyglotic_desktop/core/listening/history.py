@@ -84,7 +84,6 @@ from polyglotic_desktop.core.listening.settling import (
     Stable,
     joint,
     settle,
-    settled_length,
     shown_text,
 )
 from polyglotic_desktop.core.listening.sources import SourceId
@@ -130,7 +129,6 @@ class Caption:
     established: int = 0
     corrected: tuple[Span, ...] = ()
     respoken: bool = False
-    pace_wpm: int | None = None
 
     @property
     def original(self) -> str:
@@ -327,18 +325,12 @@ class CaptionHistory:
     def is_yours(self, source_id: SourceId) -> bool:
         return source_id in self._yours
 
-    def apply(
-        self, update: CaptionUpdate, *, hold_live_translation: bool = False
-    ) -> Caption | None:
+    def apply(self, update: CaptionUpdate) -> Caption | None:
         """Applies a caption update. Returns the caption as it now stands,
         or None if it went (withdrawn) or the update came too late."""
-        return self.apply_change(
-            update, hold_live_translation=hold_live_translation
-        ).caption
+        return self.apply_change(update).caption
 
-    def apply_change(
-        self, update: CaptionUpdate, *, hold_live_translation: bool = False
-    ) -> Change:
+    def apply_change(self, update: CaptionUpdate) -> Change:
         """Apply an update and describe the small part of history it changed."""
         if update.caption_id in self._gone:
             return Change()
@@ -350,18 +342,16 @@ class CaptionHistory:
         live = update.kind is CaptionKind.LIVE
         now = self._clock()
         replaced = () if live else update.replaces
-        clauses, stable = self._settled(update, replaced, now.timestamp())
+        positions = sorted(
+            position - self._position_offset
+            for caption_id in (update.caption_id, *replaced)
+            if (position := self._positions.get(caption_id)) is not None
+        )
+        shown = [self._captions[position] for position in positions]
+        heard = _speech_heard(update)
+        clauses, stable = self._settled(update, shown, heard, now.timestamp())
         if current is not None:
-            # Video can finish the original before its translated packet arrives.
-            # Keep the last accepted words through a correction of that original.
-            pending_translation = (
-                hold_live_translation
-                and current.live
-                and not any(clause.translations for clause in update.clauses)
-            )
-            clauses = keep_translations(
-                current.clauses, clauses, live or pending_translation
-            )
+            clauses = keep_translations(current.clauses, clauses, live)
         established = (
             kept_established(update.clauses, update.established, clauses) if live else 0
         )
@@ -384,110 +374,64 @@ class CaptionHistory:
             established=established,
             corrected=fixed,
             respoken=update.respoken or (current is not None and current.respoken),
-            pace_wpm=update.pace_wpm,
         )
-        placed = self._place(caption, (update.caption_id, *replaced))
+        if len(positions) > 1:
+            # A prior caption can be named twice, but its position moves once.
+            positions = list(dict.fromkeys(positions))
+        placed = self._place(caption, positions)
         for caption_id in replaced:
             if caption_id != update.caption_id:
                 self._forget(caption_id, permanent=caption_id != update.display_member)
         self._stable[update.caption_id] = stable
-        self._heard[update.caption_id] = _speech_heard(update)
+        self._heard[update.caption_id] = heard
         dropped = self._drop_off_the_front()
         self.version += 1
-        removed = tuple(c.key for c in self._last_removed if c.key != placed.key)
+        removed: tuple[int, ...] = ()
+        if replaced:
+            removed = tuple(dict.fromkeys(c.key for c in shown if c.key != placed.key))
         return Change(placed, removed, dropped)
 
     def _settled(
-        self, update: CaptionUpdate, replaced: tuple[CaptionId, ...], at: float
+        self,
+        update: CaptionUpdate,
+        shown: Sequence[Caption],
+        hears: float | None,
+        at: float,
     ) -> tuple[tuple[Clause, ...], Stable]:
         """`update`'s clauses with what's settled of the captions it takes
         the place of kept as shown (its own, and for a join the ones it
         replaces, in the order shown), and how long the result's words
         have stood."""
-        ids = (update.caption_id, *replaced)
-        shown = sorted(
-            (self._by_id[x] for x in ids if x in self._by_id),
-            key=lambda caption: self._positions[caption.caption_id],
-        )
         if not shown or update.display_member is not None:
             return update.clauses, Stable().after("", shown_text(update.clauses), at)
-        before: tuple[Clause, ...] = ()
+        before: list[Clause] = []
+        text = ""
         stable = Stable()
         for caption in shown:  # one caption's text after another's
             own = self._stable.get(caption.caption_id, Stable())
-            text = shown_text(before)
-            starts = len(text) + len(joint(text, shown_text(caption.clauses)))
-            stable = stable.then(len(text), starts, own)
-            before += caption.clauses
-        settled = settled_length(
-            before, stable.stood(at, self._settle_after), shown[-1].live
+            spoken = shown_text(caption.clauses)
+            space = joint(text, spoken)
+            stable = stable.then(len(text), len(text) + len(space), own)
+            text += space + spoken
+            before.extend(caption.clauses)
+        heard = self._heard.get(update.caption_id)
+        grew = (
+            hears / heard
+            if len(shown) == 1 and heard and hears and hears >= heard
+            else None
         )
-        heard, hears = self._heard.get(update.caption_id), _speech_heard(update)
-        grew = None
-        if len(shown) == 1 and heard and hears and hears >= heard:
-            grew = hears / heard
-        clauses = settle(before, update.clauses, settled, grew)
-        return clauses, stable.after(shown_text(before), shown_text(clauses), at)
+        clauses = settle(
+            before,
+            update.clauses,
+            stable.stood(at, self._settle_after),
+            grew,
+            shown_live=shown[-1].live,
+        )
+        return clauses, stable.after(text, shown_text(clauses), at)
 
-    def use_checked(
-        self,
-        caption_id: CaptionId,
-        clauses: tuple[Clause, ...],
-        language: Language | None,
-        languages_heard: tuple[Language, ...],
-    ) -> Caption | None:
-        """The best model's version of a finished caption, which the learner
-        said is right, in its place; None if the caption isn't shown any
-        more, is live, or the version has no words."""
-        return self.use_checked_change(
-            caption_id, clauses, language, languages_heard
-        ).caption
-
-    def use_checked_change(
-        self,
-        caption_id: CaptionId,
-        clauses: tuple[Clause, ...],
-        language: Language | None,
-        languages_heard: tuple[Language, ...],
-    ) -> Change:
-        """Use a checked version and describe the history change."""
-        current = self.caption(caption_id)
-        if current is None or current.live or not clauses:
-            return Change()
-        checked = replace(
-            current,
-            clauses=clauses,
-            language=language or current.language,
-            languages_heard=languages_heard or current.languages_heard,
-            updated_at=self._clock(),
-            checked=True,
-            first_shown=current.first_shown or current.clauses,
-            corrected=(),
-        )
-        position = self._positions[caption_id] - self._position_offset
-        self._captions[position] = checked
-        self._by_id[caption_id] = checked
-        self._captions_changed = True
-        self._stable[caption_id] = self._stable.get(caption_id, Stable()).after(
-            shown_text(current.clauses),
-            shown_text(clauses),
-            checked.updated_at.timestamp(),
-        )
-        self.version += 1
-        return Change(checked)
-
-    def _place(self, caption: Caption, ids: tuple[CaptionId, ...]) -> Caption:
-        """Puts `caption` in the place of the captions with `ids` - in the
-        earliest one's place, keeping its key and when it first appeared -
-        or at the end if none are shown."""
-        positions = sorted(
-            {
-                self._positions[x] - self._position_offset
-                for x in ids
-                if x in self._positions
-            }
-        )
-        self._last_removed = [self._captions[i] for i in positions]
+    def _place(self, caption: Caption, positions: list[int]) -> Caption:
+        """Puts `caption` in the earliest position it replaces, keeping
+        its key and when it first appeared, or at the end if none are shown."""
         if not positions:
             placed = replace(caption, key=next(self._keys))
             self._captions.append(placed)

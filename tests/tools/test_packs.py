@@ -3,10 +3,12 @@ small fixtures in the sources' real formats: Wiktionary as kaikki.org
 extracts it, JMdict as jmdict-simplified's JSON, the JLPT CSV, wordfreq."""
 
 import gzip
+import hashlib
 import json
+import shutil
 import sys
 import zipfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 
@@ -19,6 +21,7 @@ from tools.dictionaries import sources as sources_module
 from polyglotic_desktop.adapters import spaced_split
 from polyglotic_desktop.adapters.spaced_split import SpacedSplit
 from polyglotic_desktop.adapters.sqlite_dictionary import RANKS, SqliteDictionary
+from polyglotic_desktop.core.lexicon import japanese_grammar
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.thai import ThaiSplit
@@ -719,16 +722,52 @@ def sources(folder: Path) -> dict[str, Path]:
     return paths
 
 
+BUILT: list[str] = []  # each pack `built` has built, by name
+BUILT_HASH: dict[Path, str] = {}  # the shared tree's hash as `built` left it
+
+
+def build_counted(
+    pack: packs.Pack, paths: Mapping[str, Path], out: Path
+) -> dict[str, object]:
+    """The real `packs.build`, counted for test_the_packs_are_built_once_per_module."""
+    BUILT.append(pack.name)
+    return packs.build(pack, paths, out)
+
+
+def tree_hash(root: Path) -> str:
+    """Every file's path and bytes under root."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """Every pack, built once for the module from `sources` (each build
+    took 1.7-9.6 s, once per test: polyglotic-hq 1785). The tests only
+    read it; one that builds or writes beside it takes `built_copy`."""
+    root = tmp_path_factory.mktemp("built")
+    with MonkeyPatch.context() as patch:
+        patch.setattr(packs, "REGISTRY", root / "registry")
+        (root / "registry").mkdir()
+        paths = sources(root / "upstream")
+        out = root / "out"
+        out.mkdir()
+        for pack in packs.PACKS.values():
+            build_counted(pack, paths, out)
+        BUILT_HASH[root] = tree_hash(root)
+        yield out
+
+
 @pytest.fixture
-def built(tmp_path: Path, monkeypatch: MonkeyPatch) -> Path:
+def built_copy(built: Path, tmp_path: Path, monkeypatch: MonkeyPatch) -> Path:
+    """The shared packs with their sources ("upstream") and registry, copied
+    into this test's tmp_path for a test that builds or writes beside them."""
+    shutil.copytree(built.parent, tmp_path, dirs_exist_ok=True)
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    (tmp_path / "registry").mkdir()
-    paths = sources(tmp_path / "upstream")
-    out = tmp_path / "out"
-    out.mkdir()
-    for pack in packs.PACKS.values():
-        packs.build(pack, paths, out)
-    return out
+    return tmp_path / "out"
 
 
 def test_kaikki_lines_become_entries_and_form_relations() -> None:
@@ -788,6 +827,7 @@ def test_the_chinese_file_has_chinese_where_the_chinese_edition_has_it(
 
 def test_the_japanese_pack_has_readings_levels_and_kana_forms(built: Path) -> None:
     file = SqliteDictionary(built / "jmdict.sqlite")
+    assert file.metadata(japanese_grammar.INFO_KEY) == japanese_grammar.PACK_VALUE
     eat = file.records("食べる")
     assert [(r.headword, r.reading, r.meanings) for r in eat] == [
         ("食べる", "たべる", ("to eat; to have",))
@@ -1124,7 +1164,7 @@ def test_credits_name_each_pack_source_and_its_licence(built: Path) -> None:
 
 
 def test_a_pack_builds_byte_for_byte_the_same(
-    built: Path, tmp_path: Path, monkeypatch: MonkeyPatch
+    built_copy: Path, tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     again = tmp_path / "again"
     again.mkdir()
@@ -1138,12 +1178,12 @@ def test_a_pack_builds_byte_for_byte_the_same(
     }
     packs.build(packs.PACKS["es"], named, again)
     assert (again / "wiktes.sqlite").read_bytes() == (
-        built / "wiktes.sqlite"
+        built_copy / "wiktes.sqlite"
     ).read_bytes()
 
 
 def test_an_entry_keeps_its_id_whatever_else_its_pack_keeps(
-    built: Path, tmp_path: Path, monkeypatch: MonkeyPatch
+    built_copy: Path, tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
     """A language's full dictionary in place of its basic pack - more
     entries, from the same source - gives every entry the basic pack had
@@ -1156,7 +1196,7 @@ def test_an_entry_keeps_its_id_whatever_else_its_pack_keeps(
     out = tmp_path / "bigger"
     out.mkdir()
     packs.build(packs.PACKS["es"], paths, out)
-    basic = SqliteDictionary(built / "wiktes.sqlite")
+    basic = SqliteDictionary(built_copy / "wiktes.sqlite")
     full = SqliteDictionary(out / "wiktes.sqlite")
     ids = {r.entry_id for w in basic.headwords() for r in basic.records(w)}
     assert full.records("rarísimo") and not basic.records("rarísimo")
@@ -2404,3 +2444,18 @@ def test_a_word_wiktionary_has_only_under_its_hanja_has_its_meaning(
     [record] = file.records("해상")
     assert record.meanings == ("(noun) maritime",) and record.reading == "haesang"
     file.close()
+
+
+def test_the_packs_are_built_once_per_module(built: Path, built_copy: Path) -> None:
+    """The packs `built` shares are built once for the module, not once per
+    test (polyglotic-hq 1785: this file took 75.6 s, mostly rebuilding
+    them). The last test in the file, so the tests before it have used
+    them: what they read, and what the tests that build beside them wrote
+    in their copies, left the shared tree as it was built."""
+    assert sorted(BUILT) == sorted(pack.name for pack in packs.PACKS.values())
+    shared = built.parent
+    assert tree_hash(shared) == BUILT_HASH[shared]
+    (built_copy / "wiktes.sqlite").write_bytes(b"written")
+    (built_copy.parent / "registry" / "es.tsv").write_text("x\n", encoding="utf-8")
+    assert tree_hash(built_copy.parent) != BUILT_HASH[shared]
+    assert tree_hash(shared) == BUILT_HASH[shared]

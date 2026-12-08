@@ -478,12 +478,8 @@ class SpeakerThread:
                 _tell(said.spoken, index, 0, len(said.chunks[index]))
             give_up = start + saying.longest
             while True:
-                with self._cond:
-                    self._cond.wait_for(
-                        lambda: self._interrupt or self._closing, timeout=POLL_SEC
-                    )
-                    if self._interrupt or self._closing:
-                        return False
+                if not self._pause(POLL_SEC):
+                    return False
                 if not saying.playing():
                     return saying.heard
                 now = self._clock()
@@ -504,8 +500,9 @@ class SpeakerThread:
     def _pause(self, seconds: float) -> bool:
         """Waits `seconds`; False if stopped or replaced meanwhile."""
         with self._cond:
-            self._cond.wait_for(lambda: self._interrupt or self._closing, seconds)
-            return not (self._interrupt or self._closing)
+            return not self._cond.wait_for(
+                lambda: self._interrupt or self._closing, seconds
+            )
 
     def _wait(
         self, output: Output, start: float, clip: Clip, said: _Said, index: int
@@ -531,12 +528,8 @@ class SpeakerThread:
                 word = words.pop(0)
                 if said.spoken is not None:
                     _tell(said.spoken, index, word.start, word.end)
-            with self._cond:
-                self._cond.wait_for(
-                    lambda: self._interrupt or self._closing, timeout=POLL_SEC
-                )
-                if self._interrupt or self._closing:
-                    return False
+            if not self._pause(POLL_SEC):
+                return False
             if not output.playing():
                 return True
             if self._clock() > give_up:

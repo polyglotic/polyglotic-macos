@@ -7,21 +7,11 @@ from tests.ui_next.test_caption_window import Clock, _faded, _settle, window_of
 
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import audio_clips
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.audio_clips import ClipSettings
 
 
-@pytest.fixture(autouse=True)
-def recording_shown(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Recording-control tests exercise the dormant feature explicitly on."""
-    monkeypatch.setattr(audio_clips, "RECORDING_SHOWN", True)
-
-
-def test_no_record_control_shows_while_recording_is_hidden(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(audio_clips, "RECORDING_SHOWN", False)
+def test_no_record_control_shows_while_recording_is_hidden(qapp: QApplication) -> None:
     window = window_of(qapp, captions=0)
     try:
         assert window.record_button.isHidden()
@@ -34,9 +24,10 @@ def test_no_record_control_shows_while_recording_is_hidden(
 
 
 def test_source_dot_and_recent_action(qapp: QApplication) -> None:
-    window = window_of(qapp, captions=0)
+    window = window_of(qapp, captions=0, recording_available=True)
     try:
         button = window.record_button
+        assert not button.isHidden()
         assert not button.isChecked() and button.text() == "○"
         assert button.popupMode() is QToolButton.ToolButtonPopupMode.DelayedPopup
         button.click()
@@ -59,7 +50,7 @@ def test_recording_dot_remains_visible_after_quiet(
 ) -> None:
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
-    window = _faded(qapp, clock)
+    window = _faded(qapp, clock, recording_available=True)
     try:
         window.record_button.show_mode(ClipMode.SENTENCE)
         _settle(window, clock)

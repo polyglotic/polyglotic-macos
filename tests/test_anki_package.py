@@ -4,7 +4,9 @@ note types, decks and GUIDs are fixed across exports, the CSV's words are
 the deck's, both Chinese and English work, 行 háng and 行 xíng stay two
 notes, and every text is escaped."""
 
+import csv
 import hashlib
+import html
 import io
 import json
 import sqlite3
@@ -17,6 +19,7 @@ from typing import Any
 
 import pytest
 from tests.learning.fakes import Clock, MemoryLearningStore
+from tests.learning.test_anki_export import read_like_anki
 
 from polyglotic_desktop.adapters.anki_package import (
     FIELDS,
@@ -52,6 +55,7 @@ class Collection:
     note_tags: dict[str, str]
     note_models: dict[str, str]  # guid -> note type name
     cards: dict[str, list[int]]  # guid -> template ordinals
+    field_bytes: dict[str, bytes]  # guid -> SQLite's serialized field payload
 
 
 def read_apkg(data: bytes) -> Collection:
@@ -72,13 +76,14 @@ def read_apkg(data: bytes) -> Collection:
                 field_names = {
                     k: [f["name"] for f in v["flds"]] for k, v in models.items()
                 }
-                notes, tags, note_models, ids = {}, {}, {}, {}
+                notes, tags, note_models, ids, field_bytes = {}, {}, {}, {}, {}
                 for nid, guid_, mid, tag, flds in db.execute(
                     "SELECT id, guid, mid, tags, flds FROM notes"
                 ):
                     notes[guid_] = dict(
                         zip(field_names[str(mid)], flds.split("\x1f"), strict=True)
                     )
+                    field_bytes[guid_] = flds.encode("utf-8")
                     tags[guid_] = tag.strip()
                     note_models[guid_] = names[str(mid)]
                     ids[nid] = guid_
@@ -94,6 +99,7 @@ def read_apkg(data: bytes) -> Collection:
         tags,
         note_models,
         {g: sorted(c) for g, c in cards.items()},
+        field_bytes,
     )
 
 
@@ -261,20 +267,115 @@ def _facts(entry_id: EntryId, scheme: str) -> EntryFacts | None:
     return EntryFacts(entry_id, 1, 100, False) if entry_id in TEXTS else None
 
 
+def _raw_csv_record(text: str, wanted_guid: str) -> str:
+    """Return a GUID's record exactly as written, including CSV spelling."""
+    lines = text.splitlines(keepends=True)
+    data_at = next(i for i, line in enumerate(lines) if not line.startswith("#"))
+    data_lines = lines[data_at:]
+    reader = csv.reader(data_lines)
+    record_at = 0
+    for row in reader:
+        record_end = reader.line_num
+        if row[7] == wanted_guid:
+            return "".join(data_lines[record_at:record_end])
+        record_at = record_end
+    raise AssertionError(f"CSV has no record for {wanted_guid}")
+
+
 def test_the_csv_and_the_deck_file_carry_the_same_words_and_guids() -> None:
     clock = Clock()
     vocab = Vocabulary(MemoryLearningStore(), _facts, "hsk-2025", clock)
-    vocab.learn(HANG, TEXTS[HANG], LookupContext("银行", "bank"))
+    vocab.learn(
+        HANG,
+        TEXTS[HANG],
+        LookupContext('- 银行, "一"\n二', "@ bank\nline"),
+    )
     clock.advance(minutes=1)
     vocab.learn(XING, TEXTS[XING], LookupContext("不行", "no good"))
     export = vocab.export_anki()
+    assert (
+        export.text.encode()
+        == (
+            "#separator:Comma\n#html:true\n#guid column:8\n#notetype:Basic\n"
+            "#deck:Polyglotic\n#tags column:3\n"
+            '行,"<div>háng</div><div>row; profession</div><hr><div>- 银<b>行</b>, '
+            '""一""\n二</div><div>@ bank\nline</div>",polyglotic,háng,row; profession,'
+            '"&#45; 银<b>行</b>, ""一""\n二","&#64; bank\nline",'
+            "polyglotic:cedict:行-háng\n"
+            "行,<div>xíng</div><div>to walk; OK</div><hr><div>不<b>行</b></div>"
+            "<div>no good</div>,polyglotic,xíng,to walk; OK,不<b>行</b>,no good,"
+            "polyglotic:cedict:行-xíng\n"
+        ).encode()
+    )
     assert [n.guid for n in export.notes] == [guid(HANG), guid(XING)]
-    for n in export.notes:
-        assert n.guid in export.text
     c = read_apkg(GenankiDeckWriter().build(export.notes))
     assert set(c.notes) == {guid(HANG), guid(XING)}
+    csv_notes = {note.guid: note.fields for note in read_like_anki(export.text).notes}
+    for note in export.notes:
+        fields = csv_notes[note.guid]
+        packaged = c.notes[note.guid]
+        assert [html.unescape(field) for field in fields[2:]] == [
+            packaged["Reading"],
+            packaged["Meaning"],
+            packaged["Sentence"],
+            packaged["Translation"],
+        ]
+        assert c.note_tags[note.guid].split() == list(note.tags)
     vocab.mark_exported(export.entry_ids)
     assert vocab.export_anki(only_new=True).notes == ()
+
+
+def test_saved_word_note_reexports_under_meaning_in_csv_and_apkg() -> None:
+    clock = Clock()
+    vocab = Vocabulary(MemoryLearningStore(), _facts, "hsk-2025", clock)
+    for entry_id in (DURIAN, HANG):
+        text = TEXTS[entry_id]
+        vocab.save(
+            entry_id,
+            text.headword,
+            text.traditional,
+            text.reading,
+            text.meaning,
+            "saved",
+            LookupContext(""),
+        )
+
+    before = vocab.export_anki()
+    before_csv = {note.guid: note.fields for note in read_like_anki(before.text).notes}
+    before_package = read_apkg(GenankiDeckWriter().build(before.notes))
+    unrelated_csv = before_csv[guid(HANG)]
+    unrelated_csv_record = _raw_csv_record(before.text, guid(HANG))
+    unrelated_package = before_package.field_bytes[guid(HANG)]
+
+    clock.advance(minutes=1)
+    vocab.edit_saved_word_note(DURIAN, "Study <slowly> & remember")
+    after = vocab.export_anki()
+    after_csv = {note.guid: note.fields for note in read_like_anki(after.text).notes}
+    after_package = read_apkg(GenankiDeckWriter().build(after.notes))
+
+    saved = vocab.saved_word(DURIAN)
+    assert saved is not None
+    assert saved.entry_id == DURIAN and saved.meaning == TEXTS[DURIAN].meaning
+    assert set(after_csv) == set(after_package.notes) == {guid(DURIAN), guid(HANG)}
+    assert after_csv[guid(DURIAN)] == [
+        "榴莲 (榴槤)",
+        (
+            "<div>liú lián</div><div>durian &lt;fruit&gt; &amp; more"
+            "<br>Study &lt;slowly&gt; &amp; remember</div>"
+        ),
+        "liú lián",
+        "durian &lt;fruit&gt; &amp; more<br>Study &lt;slowly&gt; &amp; remember",
+        "",
+        "",
+    ]
+    fields = after_package.notes[guid(DURIAN)]
+    assert fields["Meaning"] == (
+        "durian &lt;fruit&gt; &amp; more<br>Study &lt;slowly&gt; &amp; remember"
+    )
+    assert fields["Notes"] == ""
+    assert after_csv[guid(HANG)] == unrelated_csv
+    assert _raw_csv_record(after.text, guid(HANG)) == unrelated_csv_record
+    assert after_package.field_bytes[guid(HANG)] == unrelated_package
 
 
 # -- a pack language's words (decision 0175; polyglotic-hq 391) --------------

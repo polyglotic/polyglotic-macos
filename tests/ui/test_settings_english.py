@@ -5,8 +5,6 @@ string that brings one back fails here before it reaches 21 languages."""
 
 from tools.i18n import extract
 
-from polyglotic_desktop.ui_next.presets_card import change_words
-
 
 def _sources(context: str | None = None) -> list[str]:
     return [
@@ -40,35 +38,28 @@ def test_the_lab_names_the_default_not_as_now() -> None:
 
 
 def test_colours_are_not_a_preset() -> None:
-    """A preset is a Presets one (Everyday, Conversation...); Look's row of
-    matched colours is Colours."""
+    """Look's row of matched colours went with the Look editors (decision
+    0306), and the presets - Everyday, Conversation... - in 0.2.0."""
     assert "Preset" not in _sources("Panels")
-    assert "Colours" in _sources("Panels")
 
 
-def test_the_presets_list_names_settings_as_settings_does() -> None:
-    """What a preset changes, in the names and values its settings have
-    where they're chosen: Underline, not Colours; Follow, not "Follow (the
-    translation leads)"; Caption timing, not Caption mode."""
-    said = dict(
-        change_words(
-            {
-                "word_links": "colours",
-                "caption_path": "follow",
-                "caption_mode_chosen": "words",
-                "steady_words_ahead": "none",
-                "caption_edge": "shadow",
-            }
-        )
-    )
-    assert said == {
-        "Word links": "Underline",
-        "What you read first": "Follow",
-        "Caption timing": "Steady",
-        "Words ahead": "Off",
-        "Around the letters": "Soft shadow",
+RETIRED_NAMES = frozenset(
+    {
+        "Whole captions",
+        "Steady",
+        "Calm",
+        "Subtitle blocks",
+        "What you read first",
+        "Words ahead",
+        "Next preset",
+        "Customise presets…",
+        "Save as new preset…",
+        "Presets",
     }
-    panels, colours = _sources("Panels"), _sources("ColourControls")
-    assert {"Underline", "Follow", "Caption timing", "Off"} <= set(panels)
-    assert {"What you read first", "Words ahead"} <= set(panels)
-    assert "Soft shadow" in colours and "Around the letters" in colours
+)
+"""What the presets and the timings 0.2.0 retired were called (polyglotic-hq
+DECISIONS #325): no string names them now."""
+
+
+def test_no_string_names_a_retired_preset_or_timing() -> None:
+    assert sorted(set(_sources()) & RETIRED_NAMES) == []

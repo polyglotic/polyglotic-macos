@@ -22,8 +22,6 @@ arrival and every frame of its slide, in Panel and in Strip (step and
 slide, polyglotic-hq 267).
 """
 
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime
 from functools import partial
@@ -32,6 +30,7 @@ from PySide6.QtCore import QByteArray, QLocale, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtGui import QPainter, QPaintEvent, QRegion, QWheelEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import chinese_tools
+from tests.ui_next.colour_palettes import BY_KEY
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -50,8 +49,6 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next import caption_windows as caption_windows_module
-from polyglotic_desktop.ui_next import joined_window as joined_window_module
 from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.caption_window import (
     MIN_PANEL,
@@ -65,16 +62,13 @@ from polyglotic_desktop.ui_next.end_session import EndSessionCard
 from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice, AppState
 from polyglotic_desktop.ui_next.views.caption_window import (
-    CAPTION_TEXT_SIZES,
     CaptionLook,
     JoinedChoices,
     Notice,
     Notices,
     WindowChoices,
 )
-from polyglotic_desktop.ui_next.views.lab import CaptionLab, Fill, Placing, Unfinished
 from polyglotic_desktop.ui_next.views.placement import Edge, Rect
-from polyglotic_desktop.ui_next.views.presets import BY_KEY
 from tools.ui_lab.lab import Lab, State
 from tools.ui_lab.new_parts import CAPTIONS, finished
 
@@ -358,43 +352,12 @@ def narrow(lab: Lab) -> QWidget:
     return shown
 
 
-def speaking_pace(
-    lab: Lab,
-    *,
-    width: int = 960,
-    narrowest: bool = False,
-    short: bool = False,
-    hidden: bool = False,
-    opacity: float = 0.88,
-    caption_pace: int | None = None,
-) -> QWidget:
-    """Speaking pace in the strip; `narrowest`: at the window's least width
-    at the text size now, as `narrow` is - a bare 320 px was under it at
-    200 % (polyglotic-hq 999), a width no window takes."""
-    if narrowest:
-        width = least_size(MIN_PANEL).width
-    shown = window(lab, captions=0 if caption_pace is not None else 2)
-    if caption_pace is not None:
-        for update in finished(2, APP):
-            shown.view.apply(replace(update, pace_wpm=caption_pace))
-        shown.apply_changed(new_caption=True)
-    shown.resize(width, MIN_PANEL.height if short else 200)
-    if short:
-        shown.set_text_size(CAPTION_TEXT_SIZES[-1])
-    shown.set_look(replace(shown.look, opacity=opacity))
-    shown.set_pace(165, 187, 120, 98)
-    shown.set_show_pace(not hidden)
-    hovered(lab, shown)
-    return shown
-
-
 def caption_info_off(lab: Lab) -> QWidget:
-    """Captions with Show caption info off: header line hidden, rows reclaim its height."""
+    """Legacy scene slot: captions now keep their automatic information."""
     shown = window(lab, captions=0)
     for update in finished(3, APP):
-        shown.view.apply(replace(update, pace_wpm=165))
+        shown.view.apply(update)
     shown.apply_changed(new_caption=True)
-    shown.set_show_caption_info(False)
     hovered(lab, shown)
     return shown
 
@@ -484,18 +447,13 @@ def long_translation_200(lab: Lab) -> QWidget:
     return _long_translation(lab, 2.0)
 
 
-def overflow_lines(
-    lab: Lab, size: float, choice: LongLines, video: bool = False
-) -> QWidget:
+def overflow_lines(lab: Lab, size: float, choice: LongLines) -> QWidget:
     """A Japanese walking route and its English translation, each wider than the window."""
     shown = window(lab, captions=0, text_size=size, translation_size=size)
     clock = _Clock()
     shown.clock = clock
     shown.set_look(replace(shown.look, show_source=False, show_language=False))
-    shown.set_video(video)
-    shown.set_presets(
-        replace(shown.preset_menu, video_lines_shown=6, long_lines=choice)
-    )
+    shown.set_line_choices(replace(shown.line_choices, long_lines=choice))
     shown.resize(600, round(310 * size))
     shown.receive(
         CaptionUpdate(
@@ -610,7 +568,7 @@ def notice(lab: Lab) -> QWidget:
 def notice_kept(lab: Lab) -> QWidget:
     """The first locally kept session's two-answer, non-modal notice."""
     shown = window(lab)
-    shown.show_kept_notice()
+    shown.show_kept_notice(lambda _change: None)
     hovered(lab, shown)
     return shown
 
@@ -768,82 +726,6 @@ def respoken(lab: Lab) -> QWidget:
     return shown
 
 
-def filled(lab: Lab) -> QWidget:
-    """The Lab's Captions fill the width (polyglotic-hq 309): a caption's
-    clauses run on in lines as wide as the window, its translation in the
-    lines below - resized and with captions arriving, within the budgets
-    a clause a row is held to."""
-    look = CaptionLook(lab=CaptionLab(fill=Fill.STACKED))
-    shown = window(lab, look=look)
-    resize_steps(lab, shown)
-    new_captions(lab, [shown])
-    return shown
-
-
-def filled_lines(lab: Lab) -> QWidget:
-    """Captions fill the width, line by line (309's placement (b)): a line
-    of what was said, the line of its translation under it, cut where
-    their word links say both can be - narrower than the conversation's
-    clauses, so some are cut and one wraps."""
-    look = CaptionLook(lab=CaptionLab(fill=Fill.PAIRED))
-    shown = window(lab, look=look)
-    shown.resize(round(shown.width() * 0.42), shown.height())
-    lab.pump()
-    new_captions(lab, [shown])
-    return shown
-
-
-def flow_run_on(lab: Lab) -> QWidget:
-    """The Lab's New layout (polyglotic-hq 340, decision 0132): line by
-    line with captions running on into each other, word links in colours
-    - resized and with captions arriving, within the budgets a clause a
-    row is held to."""
-    look = CaptionLook(
-        lab=CaptionLab(flow=True, fill=Fill.PAIRED, run_on=True),
-        word_links=WordLinks.COLOURS,
-    )
-    shown = window(lab, look=look)
-    resize_steps(lab, shown)
-    new_captions(lab, [shown])
-    return shown
-
-
-def flow_arrows(lab: Lab) -> QWidget:
-    """The New layout with Arrows and parts lined up: a curve from each
-    linked word down to its counterpart in the line under it, captions
-    running on - Arrows were off whenever captions filled the width."""
-    look = CaptionLook(
-        lab=CaptionLab(flow=True, fill=Fill.PAIRED, run_on=True, aligned=True),
-        word_links=WordLinks.ARROWS,
-    )
-    shown = window(lab, look=look)
-    lab.pump()
-    shown.canvas.repaint()
-    return shown
-
-
-def flow_placed(placing: Placing) -> Callable[[Lab], QWidget]:
-    """The New layout with Arrows, parts lined up and captions running on,
-    its parts placed (polyglotic-hq 458): nearest their links - a part's
-    shorter piece over the words it is linked to - or a full line's
-    spread evenly."""
-
-    def run(lab: Lab) -> QWidget:
-        look = CaptionLook(
-            lab=CaptionLab(
-                flow=True, fill=Fill.PAIRED, run_on=True, aligned=True, placing=placing
-            ),
-            word_links=WordLinks.ARROWS,
-        )
-        shown = window(lab, look=look)
-        resize_steps(lab, shown)  # within the budgets packed lines are held to
-        new_captions(lab, [shown])
-        shown.canvas.repaint()
-        return shown
-
-    return run
-
-
 def _select(lab: Lab, shown: CaptionWindow, to: RowKind) -> CaptionWindow:
     """Words selected from part way through the third caption from the
     end (or the oldest in view) to part way through the newest's first clause on side `to`, as a
@@ -865,16 +747,6 @@ def selected(lab: Lab) -> QWidget:
     behind the text and its links."""
     look = CaptionLook(word_links=WordLinks.COLOURS)
     return _select(lab, window(lab, look=look), RowKind.ORIGINAL)
-
-
-def flow_selected(lab: Lab) -> QWidget:
-    """The New layout, captions running on: a selection from what was said
-    to a translation takes both sides of every clause between (358)."""
-    look = CaptionLook(
-        lab=CaptionLab(flow=True, fill=Fill.PAIRED, run_on=True),
-        word_links=WordLinks.COLOURS,
-    )
-    return _select(lab, window(lab, look=look), RowKind.TRANSLATION)
 
 
 def listening(lab: Lab) -> QWidget:
@@ -1039,11 +911,6 @@ def faces_light(lab: Lab) -> QWidget:
     return faces(lab, look)
 
 
-def faces_still_spoken(lab: Lab) -> QWidget:
-    look = CaptionLook(lab=CaptionLab(unfinished=Unfinished.ITALIC))
-    return faces(lab, look, still=True)
-
-
 class _Screen(QWidget):
     """The work area at a quarter of its size, with the windows on it."""
 
@@ -1066,15 +933,6 @@ class _Screen(QWidget):
                 QWidget.RenderFlag.DrawChildren,
             )  # fmt: skip
         painter.end()
-
-
-def spoken_question(lab: Lab) -> QWidget:
-    """Detect has heard its app speak Mandarin steadily: the window asks
-    whether to always hear it as Mandarin (317, decision 0109)."""
-    shown = window(lab)
-    shown.suggest_spoken("zh")
-    lab.pump()
-    return shown
 
 
 class _Together(QWidget):
@@ -1211,60 +1069,11 @@ def three_windows(lab: Lab) -> QWidget:
 
 
 def bar(lab: Lab) -> CaptionWindow:
-    """The one Saved button in the caption bar, including its count."""
+    """The caption bar's one way out, Transcript (row 5; 1673 carried
+    1326, which moved Saved sentences into the transcript's Saved tab)."""
     shown = window(lab, captions=8)
     hovered(lab, shown)
-    shown.controls["saved_sentences"].setText("2 saved sentences")
     return shown
-
-
-@contextmanager
-def side_panel_offered() -> Iterator[None]:
-    """The retained side panel, switched on while a side or drawer state opens it.
-
-    0.1.15 ships with the panel off (`SIDE_PANEL_OFFERED`, polyglotic-hq
-    DECISIONS #286); its states stay photographed until 0.1.16 deletes the panel
-    and retires them (933 PLAN section 2.6, tw-1b and tw-4). The tests' fixture of the same
-    name does this for pytest; the lab runs outside it.
-    """
-    # caption_windows and joined_window import the switch by name, so each
-    # module's own copy is set; mypy sees no re-export, hence the named attribute.
-    switch = "SIDE_PANEL_OFFERED"
-    modules = (caption_window_module, caption_windows_module, joined_window_module)
-    before = [getattr(module, switch) for module in modules]
-    for module in modules:
-        setattr(module, switch, True)
-    try:
-        yield
-    finally:
-        for module, was in zip(modules, before, strict=True):
-            setattr(module, switch, was)
-
-
-def _side_panel(lab: Lab, *, tab: int = 0, empty: bool = False) -> CaptionWindow:
-    shown = window(lab, captions=12)
-    if not empty:
-        vocabulary = chinese_tools().vocabulary
-        for line in shown.view.lines[:2]:
-            shown._saved_occurrences[line.key] = (vocabulary, "made-up-id")
-    with side_panel_offered():
-        shown.toggle_side_panel()
-    assert shown.side_panel is not None
-    shown.side_panel.tabs.setCurrentIndex(tab)
-    lab.pump()
-    return shown
-
-
-def side_saved(lab: Lab) -> CaptionWindow:
-    return _side_panel(lab)
-
-
-def side_saved_empty(lab: Lab) -> CaptionWindow:
-    return _side_panel(lab, empty=True)
-
-
-def side_transcript_live(lab: Lab) -> CaptionWindow:
-    return _side_panel(lab, tab=1)
 
 
 def end_kept(lab: Lab) -> QWidget:
@@ -1291,21 +1100,11 @@ STATES = [
     for name, run, scene in (
         ("idle", idle, True),
         ("bar", bar, True),
-        ("side_saved", side_saved, True),
-        ("side_saved_empty", side_saved_empty, True),
-        ("side_transcript_live", side_transcript_live, True),
         ("arriving", arriving, True),
         ("hovered", hovered_state, True),
         ("caption_hovered", caption_hovered, True),
         ("copied_toast", copied_toast, True),
         ("narrow", narrow, True),
-        ("pace_minimum", partial(speaking_pace, narrowest=True), True),
-        ("pace_normal", speaking_pace, True),
-        ("pace_short", partial(speaking_pace, narrowest=True, short=True), True),
-        ("pace_hidden", partial(speaking_pace, hidden=True), True),
-        ("pace_transparent", partial(speaking_pace, opacity=0), True),
-        ("pace_30", partial(speaking_pace, opacity=0.30, caption_pace=165), True),
-        ("pace_82", partial(speaking_pace, opacity=0.82, caption_pace=165), True),
         ("caption_info_off", caption_info_off, True),
         ("settings_popover", settings_popover, False),
         ("pick_app", pick_app, False),
@@ -1329,24 +1128,15 @@ STATES = [
         ("new", new_window, True),
         ("my_speech", my_speech, True),
         ("respoken", respoken, True),
-        ("filled", filled, True),
-        ("filled_lines", filled_lines, True),
-        ("flow_run_on", flow_run_on, True),
-        ("flow_arrows", flow_arrows, True),
-        ("flow_nearest", flow_placed(Placing.NEAREST), True),
-        ("flow_evenly", flow_placed(Placing.EVENLY), True),
         ("selected", selected, True),
-        ("flow_selected", flow_selected, True),
         ("listening", listening, True),
         ("listening_preview", listening_preview, True),
         ("listening_live", listening_live, True),
         ("listening_still", listening_still, True),
         ("preview_line", preview_line, True),
         ("three_windows", three_windows, True),
-        ("spoken_question", spoken_question, True),
         ("faces", faces, True),
         ("faces_light", faces_light, True),
-        ("faces_still_spoken", faces_still_spoken, True),
         ("set_up", set_up, False),
         ("set_up_spoken", set_up_spoken, False),
         ("first_heard", first_heard, False),
@@ -1355,12 +1145,11 @@ STATES = [
     )
 ] + [
     State(
-        f"ui_next.w1_overflow_{'carry' if choice is LongLines.GROUPED else choice.value}{'_video' if video else ''}_{percent}",
-        partial(overflow_lines, size=percent / 100, choice=choice, video=video),
+        f"ui_next.w1_overflow_{'carry' if choice is LongLines.GROUPED else choice.value}_{percent}",
+        partial(overflow_lines, size=percent / 100, choice=choice),
         gated=True,
         scene=True,
     )
     for choice in (LongLines.DISPLAY_NEW_LINES, LongLines.GROUPED)
-    for video in (False, True)
     for percent in (100, 200)
 ]

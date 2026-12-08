@@ -401,44 +401,32 @@ def test_nothing_heard_and_no_answer_are_said(rig: Rig) -> None:
 
 
 def test_australian_spelling_follows_the_setting(qapp: QApplication) -> None:
+    """Retired (1871): the setting in an older file types what was heard."""
     rig = Rig(dictation_australian=True)
     try:
         rig.hold(1.0)
         rig.mic.last_piece(0.0, 1.2)
         rig.answer("My favorite color.")
-        assert rig.typed == ["My favourite colour. "]
+        assert rig.typed == ["My favorite color. "]
     finally:
         rig.close()
 
 
 def test_english_set_is_typed_as_english_whatever_the_label(qapp: QApplication) -> None:
+    """Retired (1871): English set in an older file is unread - the server's
+    label decides, so a filler stays in a line it labels Mandarin."""
     rig = Rig(dictation_language="en", dictation_australian=True)
     try:
         rig.hold(1.0)
         rig.mic.last_piece(0.0, 1.2)
-        rig.answer("My favorite color.", language="zh")  # the server's label
-        assert rig.typed == ["My favourite colour. "]
+        rig.answer("Um, my favorite color.", language="zh")  # the server's label
+        assert rig.typed == ["Um, my favorite color. "]
+        rig.hold(1.0)
+        rig.mic.last_piece(2.0, 3.2)
+        rig.answer("Um, my favorite color.", language="en")
+        assert rig.typed[-1] == "My favorite color. "
     finally:
         rig.close()
-
-
-def test_every_language_the_speech_model_takes_is_offered_by_name(
-    qapp: QApplication,
-) -> None:
-    from polyglotic_desktop.core.listening.dictation import DICTATION_LANGUAGES
-    from polyglotic_desktop.ui_next.languages import dictation_choices
-
-    choices = dictation_choices(DICTATION_LANGUAGES, own=["ja"])
-    assert choices[0] == ("ja", "Japanese")  # the learner's own first (293)
-    names = dict(choices)
-    assert names["zh"] == "Mandarin (Simplified characters)"  # says its script
-    assert names["yue"] == "Cantonese (Hong Kong characters)"
-    assert len(choices) == 30
-    assert all(name != code for code, name in choices)  # each one named
-    rest = [name for _, name in choices[1:]]
-    assert rest == sorted(rest)  # then by name: nothing pinned (293)
-    taiwan = dictation_choices(DICTATION_LANGUAGES, own=["zh-hant", "en"])
-    assert [code for code, _ in taiwan[:2]] == ["zh", "en"]  # Mandarin, either script
 
 
 # -- what main adds ------------------------------------------------------------------
@@ -448,11 +436,9 @@ def test_dictation_is_a_source_of_its_own_on_the_session_only_when_on() -> None:
     off = listening_settings(AppSettings(dictation=False))
     assert DICTATION not in off.source_targets
     assert DICTATION in listening_settings(AppSettings()).source_targets  # on: 478
-    on = listening_settings(
-        AppSettings(dictation=True, dictation_language="zh", spoken_language="en")
-    )
+    on = listening_settings(AppSettings(dictation=True, spoken_language="en"))
     assert on.targets_of(DICTATION) == ()  # never translated
-    assert on.spoken_language_of(DICTATION) == Language("zh")
+    assert on.spoken_language_of(DICTATION) is None  # detected: 1871
     assert on.spoken_language == Language("en")  # the session's own, unchanged
     assert not on.original_only
     detect = listening_settings(AppSettings(dictation=True))
@@ -510,11 +496,13 @@ def test_dictation_settings_are_read_leniently() -> None:
             "dictation_australian": True,
         }
     )
-    assert (read.dictation, read.dictation_key, read.dictation_language) == (
-        True,
-        "f9",
-        "yue",
+    assert (read.dictation, read.dictation_key) == (True, "f9")
+    store = MemorySettingsStore(
+        {"dictation_language": "yue", "dictation_australian": True}
     )
+    settings = Settings(store)
+    settings.update(dictation_key="f9")
+    assert store.values["dictation_language"] == "yue"
     assert AppSettings.from_stored(read.to_stored()) == read
     bad = AppSettings.from_stored(
         {
@@ -523,11 +511,7 @@ def test_dictation_settings_are_read_leniently() -> None:
             "dictation_language": "Klingon",
         }
     )
-    assert (bad.dictation, bad.dictation_key, bad.dictation_language) == (
-        True,  # the default (478)
-        "right_ctrl",
-        None,
-    )
+    assert (bad.dictation, bad.dictation_key) == (True, "right_ctrl")
     assert AppSettings.from_stored({"dictation_key": 7}).dictation_key == "right_ctrl"
 
 

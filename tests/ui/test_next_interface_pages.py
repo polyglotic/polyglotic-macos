@@ -6,20 +6,28 @@ to the learning tools and the caption windows' lookup card. Made-up apps
 and learning; offscreen."""
 
 from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEvent, QRect, QTranslator
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_for
+from tests.ui.test_cantonese_cards import tools_with
 
 from polyglotic_desktop.connection.session import SessionState, Status
+from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
+from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem, Step
+from polyglotic_desktop.core.listening.display import ReadingSystem
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.main import Hub, Panels, QtListener
+from polyglotic_desktop.main import Hub, PackDelivery, Panels, QtListener, pack_reader
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.settings import TRANSCRIPT_LENGTHS
+from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -27,7 +35,6 @@ from polyglotic_desktop.ui_next.help_page import HelpPage
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import TranscriptLength
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 
@@ -35,19 +42,246 @@ from polyglotic_desktop.ui_next.words_page import WordsPage
 def hub(qapp: QApplication) -> Iterator[tuple[DesktopApp, Hub]]:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     store = MemorySettingsStore({"apps": ["Web Browser"], "targets": ["en"]})
+    with _build_hub(tools, store) as built:
+        yield built
+
+
+@contextmanager
+def _build_hub(
+    tools: LearningTools, store: MemorySettingsStore
+) -> Iterator[tuple[DesktopApp, Hub]]:
     desktop = DesktopApp(store, tools, FakeAppList())
     windows = CaptionWindows(
         store, MIC, lambda: [Rect(0, 0, 1920, 1040)], learner=tools
     )
     assert desktop.apps is not None
     built = Hub(desktop, windows, Panels(desktop.settings, windows), desktop.apps, True)
-    yield desktop, built
-    built.window.keep_in_tray = False
-    built.window.close()
-    built.window.deleteLater()  # not left to outlive the application
-    windows.close()
-    desktop.close()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    try:
+        yield desktop, built
+    finally:
+        built.window.keep_in_tray = False
+        built.window.close()
+        built.window.deleteLater()  # not left to outlive the application
+        windows.close()
+        desktop.close()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+class LanguagesTranslator(QTranslator):
+    def translate(
+        self,
+        context: str,
+        sourceText: str,
+        disambiguation: str | None = None,
+        n: int = -1,
+    ) -> str:
+        if (context, sourceText) == ("MainWindow", "Languages"):
+            return "Sprachen"
+        return sourceText
+
+
+def _rect_in(widget: QWidget, ancestor: QWidget) -> QRect:
+    return widget.rect().translated(widget.mapTo(ancestor, widget.rect().topLeft()))
+
+
+def test_languages_sidebar_and_visible_page_share_a_heading(qapp: QApplication) -> None:
+    translator = LanguagesTranslator()
+    qapp.installTranslator(translator)
+    try:
+        tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+        with _build_hub(tools, MemorySettingsStore({})) as (_, built):
+            window = built.window
+            window.show()
+            sidebar = window.nav_buttons["learning"]
+            sidebar.click()
+            qapp.processEvents()
+
+            page = built.learning
+            heading = page.findChild(QLabel, "PageTitle")
+            assert window.current == "learning" and page.isVisible()
+            assert sidebar.isVisible() and sidebar.text() == "Sprachen"
+            assert heading is not None and not heading.visibleRegion().isEmpty()
+            grab = window.grab()
+            assert (
+                not grab.isNull()
+                and grab.deviceIndependentSize().toSize() == window.size()
+            )
+            assert heading.text() == sidebar.text()
+    finally:
+        qapp.removeTranslator(translator)
+
+
+def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
+    qapp: QApplication,
+) -> None:
+    store = MemorySettingsStore({"learning": "zh"})
+    tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+
+    def open_zhuyin_button(built: Hub) -> QPushButton:
+        built.window.show()
+        built.window.nav_buttons["learning"].click()
+        shortcut = built.learning.findChild(QPushButton, "learning.zh.readings")
+        assert shortcut is not None and shortcut.text() == "Readings"
+        built.learning.ensureWidgetVisible(shortcut)
+        qapp.processEvents()
+        assert not shortcut.visibleRegion().isEmpty()
+        shortcut.click()
+        qapp.processEvents()
+        assert built.window.current == "settings" and built.settings.details.isVisible()
+        assert built.settings.reading is not None
+        assert not built.settings.word_links.isVisible()
+        assert built.settings.details.findChild(QWidget, "look.word_links") is None
+        zhuyin = built.settings.reading.reading_system.button_for(ReadingSystem.ZHUYIN)
+        assert zhuyin is not None
+        built.settings.ensureWidgetVisible(zhuyin)
+        qapp.processEvents()
+        assert not zhuyin.visibleRegion().isEmpty()
+        return zhuyin
+
+    with _build_hub(tools, store) as (_, built):
+        zhuyin = open_zhuyin_button(built)
+        assert not zhuyin.isChecked()
+        zhuyin.click()
+        assert zhuyin.isChecked()
+        QTest.qWait(600)
+        assert store.load()["reading_system"] == "zhuyin"
+
+        built.window.nav_buttons["settings"].click()
+        links = built.settings.word_links
+        built.settings.ensureWidgetVisible(links)
+        qapp.processEvents()
+        assert links.isVisible() and not built.settings.details.isVisible()
+        choice = links.coverage.button_for(LinkChoice.PAST_KNOWN)
+        assert choice is not None and not choice.visibleRegion().isEmpty()
+        choice.click()
+        QTest.qWait(600)
+        assert store.load()["word_link_coverage"] == LinkChoice.PAST_KNOWN.value
+
+    with _build_hub(tools, store) as (_, reopened):
+        assert open_zhuyin_button(reopened).isChecked()
+        reopened.window.nav_buttons["settings"].click()
+        assert reopened.settings.word_links.coverage.value() is LinkChoice.PAST_KNOWN
+
+
+@pytest.fixture
+def open_pack_learner(tmp_path: Path) -> Iterator[LearningTools]:
+    yield from tools_with(tmp_path, ("yue",))
+
+
+def test_the_visible_languages_card_aligns_level_and_dictionary_when_roomy(
+    qapp: QApplication, tmp_path: Path, open_pack_learner: LearningTools
+) -> None:
+    store = MemorySettingsStore({"learning": "en"})
+    try:
+        with _build_hub(open_pack_learner, store) as (desktop, built):
+            packs = PackDelivery(
+                tmp_path / "packs", open_pack_learner.basic, "en", pack_reader("0.2.0")
+            )
+            packs.progress["yue"] = PackProgress(
+                "yue",
+                Step.DOWNLOADING,
+                4_500_000,
+                13_131_253,
+                tries=1,
+                seconds_left=140.0,
+            )
+            built.use_packs(packs)
+            desktop.settings.update(also_learning=("yue",))
+            window = built.window
+            window.resize(1440, 1000)
+            window.show()
+            window.nav_buttons["learning"].click()
+            page = built.learning
+            english = page.card("en")
+            card = page.card("yue")
+            assert (
+                english is not None
+                and card is not None
+                and card.title is not None
+                and card.pack is not None
+                and card.change_level is not None
+                and card.stop is not None
+            )
+            english_level = english.findChild(QLabel, "learning.en.level")
+            level = card.findChild(QLabel, "learning.yue.level")
+            assert english_level is not None and level is not None
+            readings = card.findChild(QPushButton, "learning.yue.readings")
+            assert readings is not None
+            title, pack, change_level, stop = (
+                card.title,
+                card.pack,
+                card.change_level,
+                card.stop,
+            )
+            controls = (level, change_level, pack.said, pack.buttons["cancel"], stop)
+
+            def settle() -> None:
+                qapp.processEvents()
+                qapp.processEvents()
+
+            page.ensureWidgetVisible(change_level)
+            settle()
+            assert page.horizontalScrollBar().maximum() == 0
+            for widget in controls:
+                assert not widget.visibleRegion().isEmpty()
+
+            def assert_compact_rows() -> None:
+                title_rect = _rect_in(title, card)
+                stop_rect = _rect_in(stop, card)
+                assert title_rect.right() < stop_rect.left()
+                assert stop_rect.top() <= title_rect.bottom()
+
+                level_button = _rect_in(change_level, card)
+                level_text = _rect_in(level, card)
+                pack_rect = _rect_in(pack, card)
+                gives_rect = _rect_in(card.gives, card)
+                assert level_button.right() < pack_rect.left()
+                assert level_text.right() < pack_rect.left()
+                assert level_text.right() < gives_rect.left()
+                assert level_button.top() <= pack_rect.bottom()
+                assert pack_rect.top() <= level_button.bottom()
+                readings_rect = _rect_in(readings, card)
+                assert pack_rect.right() < readings_rect.left()
+                assert readings_rect.top() <= pack_rect.bottom()
+                assert pack_rect.top() <= readings_rect.bottom()
+
+                en_level_rect = _rect_in(english_level, english)
+                en_gives_rect = _rect_in(english.gives, english)
+                assert en_level_rect.right() < en_gives_rect.left()
+                assert en_gives_rect.top() <= en_level_rect.bottom()
+
+            assert_compact_rows()
+
+            built.settings.text_size.choose("largest")
+            settle()
+            assert page.horizontalScrollBar().maximum() == 0
+            assert_compact_rows()
+
+            window.resize(window.minimumWidth(), window.height())
+            settle()
+            assert page.horizontalScrollBar().maximum() == 0
+            assert _rect_in(pack, card).top() > _rect_in(level, card).bottom()
+            assert (
+                _rect_in(english.gives, english).top()
+                > _rect_in(english_level, english).bottom()
+            )
+
+            packs.progress["yue"] = PackProgress(
+                "yue", Step.DOWNLOADING, problem=Problem.OFFLINE
+            )
+            packs.line_changed.emit("yue")
+            built.settings.text_size.choose("normal")
+            window.resize(window.minimumWidth(), window.height())
+            settle()
+            assert page.horizontalScrollBar().maximum() == 0
+            assert _rect_in(pack, card).top() > _rect_in(change_level, card).bottom()
+            retry = pack.buttons["retry"]
+            assert not retry.isHidden() and not pack.buttons["cancel"].isHidden()
+            for item in (*controls, retry, readings):
+                left = item.mapTo(page.viewport(), item.rect().topLeft()).x()
+                assert 0 <= left < left + item.width() <= page.viewport().width()
+    finally:
+        style.use_app_text_size("normal")
 
 
 def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
@@ -59,22 +293,29 @@ def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
     assert isinstance(pages["settings"], SettingsPage)
     assert isinstance(pages["help"], HelpPage)
     assert "transcript" not in pages  # the transcripts are windows of their own
-    assert [
-        k for k, b in built.window.nav_buttons.items() if b.objectName() == "NavButton"
-    ] == ["home", "words", "learning", "account"]  # Learning: polyglotic-hq 262
+    key_of = {b: k for k, b in built.window.nav_buttons.items()}
+    assert [key_of[b] for b in built.window.top_buttons] == [
+        "home",
+        "words",
+        "learning",
+        "account",
+    ]  # as shown (row 41); `learning` is named Languages, History is off
     assert (
         built.words is not None and built.words.first.card is not None
     )  # the windows' card
 
 
 def test_the_theme_is_todays_setting_both_ways(hub: tuple[DesktopApp, Hub]) -> None:
+    """Light or dark is the one theme row (decision 0306): Margin draws for
+    every theme name, and a file's Glaze or Signal is kept as it was."""
     desktop, built = hub
-    built.settings.theme.choose("glaze")
+    desktop.settings.update(theme="glaze")  # an older build's choice
     built.settings.window_theme.choose("light")
     value = desktop.settings.value
     assert (value.theme, value.window_theme) == ("glaze", "light")
-    desktop.settings.update(theme="signal")
-    assert built.settings.theme.value() == "signal"
+    desktop.settings.update(window_theme="dark")
+    assert built.settings.window_theme.value() == "dark"
+    assert built.settings.findChild(QWidget, "settings.theme") is None
 
 
 def test_help_reports_with_the_checks_result(hub: tuple[DesktopApp, Hub]) -> None:
@@ -83,6 +324,23 @@ def test_help_reports_with_the_checks_result(hub: tuple[DesktopApp, Hub]) -> Non
     desktop.check_report_wanted.connect(reports.append)
     built.help.report.click()
     assert len(reports) == 1
+
+
+def test_help_opens_the_public_help_index(
+    hub: tuple[DesktopApp, Hub], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The normal Help route offers the website's complete Help index."""
+    _desktop, built = hub
+    opened: list[str] = []
+    monkeypatch.setattr(
+        QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
+    )
+
+    built.window.nav_buttons["help"].click()
+    built.help.full_help.click()
+
+    assert built.window.current == "help"
+    assert opened == ["https://polyglotic.io/help/"]
 
 
 def test_the_sessions_sign_in_state_reaches_the_new_account_page(
@@ -103,6 +361,7 @@ def test_words_follows_learning(hub: tuple[DesktopApp, Hub]) -> None:
     assert desktop.tools is not None and built.words is not None
     built.window.show()
     built.window.go_to("words")
+    built.words.select_tab(2)
     QApplication.processEvents()
     assert not built.words.first.hearing.words.items
     tools = desktop.tools
@@ -127,7 +386,7 @@ def test_the_app_text_size_is_the_settings_both_ways_and_applies_at_once(
     built.window.text_size_changed.connect(lambda: sizes.append(style.text_scale()))
     try:
         style.use_app_text_size("larger")  # as `main` applies it at start
-        desktop.settings.update(theme="signal")  # another setting changed
+        desktop.settings.update(window_theme="light")  # another setting changed
         assert style.app_text_size() == 1.45 and sizes == []
         built.settings.text_size.choose("largest")
         assert desktop.settings.value.interface_text_size == "largest"
@@ -138,27 +397,6 @@ def test_the_app_text_size_is_the_settings_both_ways_and_applies_at_once(
         assert sizes == [1.75, 1.3]
     finally:
         style.use_app_text_size("normal")
-
-
-def test_how_far_back_transcripts_go_is_the_settings_both_ways(
-    hub: tuple[DesktopApp, Hub],
-) -> None:
-    """Settings > App > Transcripts (polyglotic-hq 334): the newest 1,000
-    lines until chosen; chosen, it's saved; changed elsewhere, shown."""
-    desktop, built = hub
-    choice = built.settings.transcript_length
-    assert choice.value() == "newest"
-    choice.choose("three_hours")
-    assert desktop.settings.value.transcript_length == "three_hours"
-    desktop.settings.update(transcript_length="session")
-    assert choice.value() == "session"
-    ask = built.settings.transcript_ask.switch
-    assert ask.isChecked()  # Quit asks, until "Don't ask again"
-    ask.click()
-    assert desktop.settings.value.transcript_ask_at_quit is False
-    desktop.settings.update(transcript_ask_at_quit=True)
-    assert ask.isChecked()
-    assert tuple(length.value for length in TranscriptLength) == TRANSCRIPT_LENGTHS
 
 
 def test_words_says_whose_words_until_the_chosen_language_starts(

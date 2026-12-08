@@ -19,6 +19,9 @@ name: CI
 
 on:
   pull_request:
+    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
+    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
+    branches-ignore: ["sandbox/**"]
     # ready_for_review: a draft marked ready runs, and the train's pull
     # request, opened as a draft with its label, starts its checks that way
     types: [opened, synchronize, reopened, ready_for_review]
@@ -76,6 +79,14 @@ jobs:
       # Nothing of the app is installed here: these two need the standard library only
       - name: Gate growth of large Python source files (847)
         run: uv run --no-project --python 3.12 python -m tools.size_ratchet
+
+      # A file's ceiling raised by hand, with no size_raises.json entry,
+      # looks like any other to the gate above: compare the base's (1802-8)
+      - name: Check the size ledger against the base (1802)
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          SIZE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
 
       - name: Warn when a file gains unregistered literals (597)
         env:

@@ -13,18 +13,17 @@ import shiboken6
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.fakes import MemorySettingsStore
+from tests.ui_next.colour_palettes import BY_KEY, PRESETS
 from tests.ui_next.made_up import EN, finished_updates
 
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_window import look_ink
-from polyglotic_desktop.ui_next.panels import LookPanel
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, TextEdge
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
-from polyglotic_desktop.ui_next.views.panels import LookView
-from polyglotic_desktop.ui_next.views.presets import BY_KEY, PRESETS
 from polyglotic_desktop.ui_next.views.tone import edge_colour
 
 MADE: list[QWidget] = []
@@ -54,16 +53,26 @@ def test_nothing_is_drawn_around_the_letters_until_chosen() -> None:
     assert look_ink(Ink(), CaptionLook()).edge is TextEdge.NONE
     for edge in (TextEdge.SHADOW, TextEdge.OUTLINE):
         assert look_ink(Ink(), CaptionLook(edge=edge)).edge is edge
-        assert look_ink(Ink(), CaptionLook(edge=edge, quiet=True)).edge is edge
+        assert look_ink(Ink(), CaptionLook(edge=edge)).edge is edge
 
 
 def test_the_edge_is_kept_and_read_leniently() -> None:
-    look = replace(CaptionLook(), edge=TextEdge.OUTLINE)
-    stored = AppSettings().to_stored() | look_settings(look)
-    assert caption_look(AppSettings.from_stored(stored)).edge is TextEdge.OUTLINE
+    """An F row fixed at none (decision 0306): a saved outline stays on
+    disk, and the window reads the default."""
+    store = MemorySettingsStore({"caption_edge": "outline"})
+    settings = Settings(store)
+    settings.update(opacity=0.51)
+    assert store.values["caption_edge"] == "outline"
+    assert caption_look(settings.value).edge is TextEdge.NONE
     assert caption_look(AppSettings()).edge is TextEdge.NONE
+    assert "caption_edge" not in look_settings(
+        replace(CaptionLook(), edge=TextEdge.OUTLINE)
+    )
     for wrong in ("glow", 1, None, True):
-        assert AppSettings.from_stored({"caption_edge": wrong}).caption_edge == "none"
+        assert (
+            caption_look(AppSettings.from_stored({"caption_edge": wrong})).edge
+            is TextEdge.NONE
+        )
 
 
 def _line() -> Line:
@@ -115,60 +124,3 @@ def test_an_edge_draws_round_the_letters_on_a_dark_panel_and_a_light_one(
     if edge is TextEdge.OUTLINE:
         shadow = _count(_painted(TextEdge.SHADOW, grey, text), halo)
         assert edged > shadow
-
-
-def test_visibility_sits_with_the_caption_text_and_points_to_the_panel(
-    qapp: QApplication,
-) -> None:
-    view = LookView(CaptionLook())
-    panel = LookPanel(view, notes=True)
-    MADE.append(panel)
-    edge = panel.text.edge
-    assert edge.objectName() == "look.edge" and edge.value() == "none"
-    assert "panel" in edge.toolTip()  # how solid the panel is: Look's own slider
-    edge.choose("outline")
-    assert view.value.edge is TextEdge.OUTLINE
-    view.reset()
-    panel.refresh()
-    assert edge.value() == "none"
-
-
-def test_the_caption_text_fits_a_transcripts_rail_in_every_language(
-    qapp: QApplication,
-) -> None:
-    """503: the caption text's names over its sliders, and the ends' columns
-    as wide as their longest, leave Look no wider than a transcript's rail
-    in any interface language. Train B's UI lab run found Filipino's needing
-    376 px of the rail card's 314: the rail's column grew past its view, and
-    every line in it was cut off at the right."""
-    from PySide6.QtCore import QLocale
-
-    from polyglotic_desktop.ui import interface_language
-    from polyglotic_desktop.ui.interface_language import ENGLISH, formats, install
-    from polyglotic_desktop.ui_next import style
-    from polyglotic_desktop.ui_next.transcript_window import SettingsRail
-    from polyglotic_desktop.ui_next.views.transcript import RAIL_WIDTH
-
-    too_wide = {}
-    try:
-        for code in interface_language.OFFERED:
-            installed = install(qapp, code)
-            style.use_interface_language(code)
-            rail = SettingsRail()
-            MADE.append(rail)
-            rail.setStyleSheet(style.stylesheet(style.current()))
-            rail.add_panel(LookPanel(LookView(CaptionLook())))
-            rail.setFixedSize(style.px(RAIL_WIDTH), style.px(900))
-            rail.show()
-            qapp.processEvents()
-            column = rail.widget()
-            assert column is not None
-            needs = column.minimumSizeHint().width()
-            if needs > rail.viewport().width():
-                too_wide[code] = (needs, rail.viewport().width())
-            for translator in installed:
-                qapp.removeTranslator(translator)
-    finally:
-        style.use_interface_language(ENGLISH)
-        QLocale.setDefault(formats(ENGLISH, QLocale.system()))
-    assert too_wide == {}

@@ -74,14 +74,16 @@ def test_an_update_is_timed_from_the_sound_to_the_screen(
     seq = _through(tracer, clock)
     tracer.mark(seq, "handed", 100.31)
     tracer.mark(seq, "applied", 100.32)
-    tracer.released(seq, 1.75, 100.325)  # a paced mode's playout let it out
     tracer.windowed(seq, 100.33)
     tracer.painted(100.35)
     clock.now = 100.4
     [done] = tracer.recent()
-    assert done["end"] == "painted" and done["pace"] == 1.75
+    assert done["end"] == "painted"
     assert done["seq"] == seq and done["cap"] == "c1-aaaaa"  # 8 characters
-    assert [s for s in APP_STAGES if s in done["t"]] == list(APP_STAGES)
+    assert [s for s in APP_STAGES if s in done["t"]] == [
+        stage for stage in APP_STAGES if stage != "released"
+    ]
+    assert "pace" not in done and not hasattr(tracer, "released")
     assert done["srv"] == {
         "waited": 20,
         "queued": 2,
@@ -126,18 +128,19 @@ def test_the_servers_unanswered_updates_end_with_its_reason(
     assert ended == {first: "unanswered:overtaken_waiting"}
 
 
-def test_held_by_the_mouse_shows_when_the_window_lets_it_in(
+def test_a_caption_shows_when_the_window_lets_it_in(
     tracer: Tracer, clock: Clock
 ) -> None:
+    """Nothing marks a record held since Instant's windows hold nothing back
+    (`Tracer.held` went with the paced timings, polyglotic-hq 2301)."""
     seq = _through(tracer, clock)
     tracer.mark(seq, "applied", 100.32)
-    tracer.held(seq, "mouse")
-    tracer.painted(100.4)  # a paint while it waits doesn't show it
+    tracer.painted(100.4)  # a paint before the window takes it doesn't show it
     tracer.windowed(seq, 103.5)
     tracer.painted(103.52)
     clock.now = 104.0
     [done] = tracer.recent()
-    assert done["held"] == "mouse"
+    assert "held" not in done
     assert done["t"]["painted"] == 103.52
 
 
@@ -458,12 +461,20 @@ def test_a_problem_reports_log_carries_the_last_minutes_timelines(
     )
 
 
+@pytest.mark.parametrize(
+    ("timeline_label", "expected_mode"),
+    [(None, "instant"), ("live", "live"), ("steady", "steady")],
+)
 @pytest.mark.parametrize("usage", [True, False])
 def test_a_listening_sessions_timelines_go_with_consent_only(
-    server: FakeServer, usage: bool
+    server: FakeServer,
+    usage: bool,
+    timeline_label: str | None,
+    expected_mode: str,
 ) -> None:
     """caption_timeline_summarised beside listening_session_ended, only with
-    the user's consent to usage statistics: counts and milliseconds."""
+    the user's consent to usage statistics: counts, milliseconds and the
+    fallback or an explicit published caption mode."""
     from tests.test_connection import App
     from tests.test_session import SETTINGS, finished
 
@@ -472,7 +483,12 @@ def test_a_listening_sessions_timelines_go_with_consent_only(
     try:
         app = App(server.url)
         app.exchange.choose_consent(usage=usage, crashes=False, exposures=False)
-        session = app.connection.start_listening(SETTINGS, app.speech.take)
+        if timeline_label is None:
+            session = app.connection.start_listening(SETTINGS, app.speech.take)
+        else:
+            session = app.connection.start_listening(
+                SETTINGS, app.speech.take, timeline_label=timeline_label
+            )
         wait_until(app.listener.listening)
         app.speech.put(finished("c1"), b"OggS")
         session.speech_ready()
@@ -497,7 +513,7 @@ def test_a_listening_sessions_timelines_go_with_consent_only(
         return
     props = events["caption_timeline_summarised"]
     assert props["updates"] == 1 and props["shown"] == 1 and props["hangs"] == 0
-    assert props["caption_mode"] == "steady" and props["platform"] == "windows"
+    assert props["caption_mode"] == expected_mode and props["platform"] == "windows"
     assert "total_p50_ms" in props and "listening_seconds" in props
 
 

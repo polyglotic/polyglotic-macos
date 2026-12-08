@@ -10,8 +10,8 @@ from tests.ui.fakes import Built, MemorySettingsStore
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import KnownLine, LinkChoice
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.ui.level_picker import LevelPicker
 from polyglotic_desktop.ui.settings import AppSettings, learning_changes
+from polyglotic_desktop.ui_next.level_picker import LevelPicker
 from polyglotic_desktop.ui_next.views import known_words
 from polyglotic_desktop.ui_next.views.known_words import Choice
 from polyglotic_desktop.ui_next.views.words import level_line

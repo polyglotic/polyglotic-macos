@@ -1,8 +1,5 @@
-""" "Looks wrong?" (project 101): what differs between two versions of a line,
-how a check came out for the count, and the transcript keeping the better
-line. Domain level, no Qt."""
-
-from datetime import UTC, datetime
+""" "Looks wrong?" (project 101): what differs between two versions of a line
+and the transcript keeping the better line. Domain level, no Qt."""
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -10,15 +7,9 @@ from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
 )
-from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.recent_speech import HeldSpeech, RecentSpeech
 from polyglotic_desktop.core.listening.recheck import (
-    FlagOutcome,
-    RecheckOutcome,
-    RecheckResult,
     differences,
-    flag_outcome,
-    same_line,
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
@@ -61,37 +52,6 @@ def test_neighbouring_differences_make_one_box_and_punctuation_alone_none() -> N
     assert mine == [] and boxed("one two three", theirs) == ["three"]
 
 
-def test_the_same_line_is_the_same_words_and_translations() -> None:
-    assert same_line(SMALL, SMALL)
-    assert not same_line(SMALL, BEST)
-    same_words = (Clause(SMALL[0].original, {EN: "Something else."}),)
-    assert not same_line(SMALL, same_words)
-    # split differently into clauses, or a target only one has: still the same
-    split = (Clause("Mình đi ăn"), Clause("chước nha."))
-    assert same_line((Clause("Mình đi ăn chước nha."),), split)
-    assert same_line(SMALL, (Clause(SMALL[0].original),))
-
-
-def result(outcome: RecheckOutcome, clauses: tuple[Clause, ...] = ()) -> RecheckResult:
-    return RecheckResult(CaptionId("c1"), outcome, clauses)
-
-
-def test_how_a_check_came_out_for_the_count() -> None:
-    checked = RecheckOutcome.CHECKED
-    assert flag_outcome(SMALL, result(checked, BEST)) is FlagOutcome.DIFFERS
-    assert flag_outcome(SMALL, result(checked, SMALL)) is FlagOutcome.SAME
-    assert flag_outcome(SMALL, result(checked)) is FlagOutcome.NO_WORDS
-    for outcome, counted in (
-        (RecheckOutcome.BEST_UNAVAILABLE, FlagOutcome.BEST_UNAVAILABLE),
-        (RecheckOutcome.TRY_LATER, FlagOutcome.TRY_LATER),
-        (RecheckOutcome.NOT_HELD, FlagOutcome.NOT_HELD),
-        (RecheckOutcome.FAILED, FlagOutcome.FAILED),
-        (RecheckOutcome.NOT_LISTENING, FlagOutcome.FAILED),
-        (RecheckOutcome.NO_ANSWER, FlagOutcome.FAILED),
-    ):
-        assert flag_outcome(SMALL, result(outcome)) is counted
-
-
 def finished(caption: str, clauses: tuple[Clause, ...]) -> CaptionUpdate:
     return CaptionUpdate(
         CaptionId(caption),
@@ -101,29 +61,6 @@ def finished(caption: str, clauses: tuple[Clause, ...]) -> CaptionUpdate:
         Language("vi"),
         (Language("vi"),),
     )
-
-
-def test_the_transcript_keeps_the_best_models_line_in_its_place() -> None:
-    history = CaptionHistory(clock=lambda: datetime(2026, 11, 6, tzinfo=UTC))
-    history.apply(finished("c0", (Clause("Hôm nay trời nóng quá."),)))
-    first = history.apply(finished("c1", SMALL))
-    assert first is not None
-    version = history.version
-    checked = history.use_checked(CaptionId("c1"), BEST, Language("vi"), ())
-    assert checked is not None and history.version == version + 1
-    assert checked.checked and checked.first_shown == SMALL
-    assert checked.clauses == BEST and checked.key == first.key
-    assert [c.caption_id for c in history.captions] == ["c0", "c1"]
-    assert history.caption(CaptionId("c1")) == checked
-    # nothing to put in place: gone, live, or a version with no words
-    assert history.use_checked(CaptionId("gone"), BEST, None, ()) is None
-    assert history.use_checked(CaptionId("c0"), (), None, ()) is None
-    live = CaptionUpdate(CaptionId("c2"), SourceId("s"), CaptionKind.LIVE, SMALL)
-    history.apply(live)
-    assert history.use_checked(CaptionId("c2"), BEST, None, ()) is None
-    # a later join of the line replaces it as any finished update does
-    joined = history.apply(finished("c1", (Clause("Mình đi ăn trước nha, đi."),)))
-    assert joined is not None and not joined.checked
 
 
 class NoDetector:

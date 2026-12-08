@@ -1,0 +1,8 @@
+{
+  "by": 16,
+  "date": "2026-12-07",
+  "dimension": "physical_lines",
+  "new_ceiling": 141988,
+  "prior_ceiling": 141972,
+  "reason": "2706 Canvas reservation transfers the sizing and expiry path with 16 net physical lines"
+}

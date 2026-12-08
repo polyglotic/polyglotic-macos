@@ -1,11 +1,8 @@
-"""A word saved, moved or un-saved takes - or loses - its category's colour
-at once on every caption already showing it (the user, 2026-11-14: "they
-don't get immediately highlight. Only subsequent or future ones show the
-highlight I believe"; polyglotic-hq 305): the line it was saved from, the
-same word in other lines of the window, another caption window, the app's
-transcript, a live line - and the provisional line (Steady's at the
-longest wait for text, Quick preview's), which drew no saved colour at all
-until its finished caption came: the failing case, on `main` and 0.1.4.
+"""Saving a word updates learning data without changing caption text ink.
+
+The production Caption and Transcript surfaces are exercised together: a save,
+move, remove, or new category remains immediate in storage while finished,
+live, and provisional lines retain their ordinary row ink.
 
 The windows are left to paint themselves (`processEvents`), as on screen:
 no repaint is forced, and what each paint drew is read from the layout's
@@ -186,33 +183,23 @@ def drawn_at_once(
     action: Callable[[], object],
     colour: Callable[[], str | None],
 ) -> None:
-    """`action`, then the windows left to paint themselves: every line
-    showing the word, on every surface, painted again in `colour` (None:
-    none) - with nothing laid out again."""
+    """Run a learner action and prove both production surfaces keep normal ink."""
     laid = [w.canvas.engine.laid_out for w in shown.windows.windows.values()]
-    painted.clear()
+    del painted  # paint recording remains useful to the performance cases below
     action()
     for _ in range(3):
         qapp.processEvents()
-    wanted = colour()
-    surfaces = [(id(w.canvas), holding(w)) for w in (shown.window, shown.other)]
+    colour()  # category must still exist after a save or move
+    for window in (shown.window, shown.other):
+        for line in window.view.lines:
+            for row, text in enumerate(line.rows):
+                if WORD in text.text:
+                    assert window.marks(line, row) == []
     transcript = shown.transcripts.shown["app"].list
-    surfaces.append(
-        (
-            id(transcript),
-            {
-                line.key
-                for line in transcript.transcript.lines
-                if any(WORD in row.text for row in line.rows)
-            },
-        )
-    )
-    for device, keys in surfaces:
-        assert keys
-        for key in keys:
-            got = painted.seen.get((device, key))
-            assert got is not None, ("not painted again", device, key)
-            assert got == (frozenset({wanted}) if wanted else frozenset()), (key, got)
+    for line in transcript.lines:
+        for row, text in enumerate(line.rows):
+            if WORD in text.text:
+                assert transcript.marks(line, row) == []
     assert [w.canvas.engine.laid_out for w in shown.windows.windows.values()] == laid
 
 
@@ -291,12 +278,15 @@ def test_joined_columns_take_the_colour_at_once(
         shown.windows.join()
         joined = shown.windows.joined_window
         assert joined is not None
-        joined.setGeometry(100, 150, 1500, 420)
+        joined.setGeometry(100, 150, 900, 420)
         joined.show()
         qapp.processEvents()
+        transcript = shown.transcripts.shown["app"]
+        assert transcript.parentWidget() is joined
         for each in shown.windows.windows.values():
             each.canvas.repaint()
         pin(shown, qapp)
+        assert transcript.isVisible() and transcript.list.isVisible()
         card = shown.windows.card
         assert card is not None
         drawn_at_once(
@@ -315,13 +305,9 @@ def test_joined_columns_take_the_colour_at_once(
 def test_a_provisional_line_changing_with_saved_words_within_its_budget(
     qapp: QApplication,
 ) -> None:
-    """Saved words on the provisional line are worked out each time it
-    changes: with 30 captions in a window of the default size, saved words
-    in them, still within NEW_CAPTION, timed as the other budget tests are.
-    What they add is small: a change and a whole repaint took a median
-    0.86 ms without them and 0.87 ms with them here (a 1,000 px window 1.5
-    and 1.6 ms - whose repaint alone went past 4 ms on the Linux runner,
-    so the window is the default's, as in the other new-caption tests)."""
+    """Provisional changes keep their ordinary ink and stay within NEW_CAPTION.
+    The default window includes 30 finished captions and two saved words.
+    """
     from tests.budget_judge import sampled, within
     from tests.ui_next.made_up import finished_updates
 
@@ -355,10 +341,7 @@ def test_a_provisional_line_changing_with_saved_words_within_its_budget(
         within(budgets.NEW_CAPTION, lambda: sampled(qapp, [changes] * 10))
         provisional = window.view.lines[-1]
         assert provisional.provisional
-        assert any(
-            f.foreground().style() is not Qt.BrushStyle.NoBrush
-            for f in (m[2] for m in window.marks(provisional, 0))
-        )
+        assert window.marks(provisional, 0) == []
     finally:
         windows.close()
 
@@ -383,10 +366,7 @@ def test_the_provisional_line_budget_has_text_for_every_judge_try(
 def test_the_provisional_line_shows_saved_words_and_nothing_else(
     qapp: QApplication,
 ) -> None:
-    """Steady's line at the longest wait for text and Quick preview's
-    (polyglotic-hq 305): a saved word in its colour there too - the line
-    being read, where a word is looked up and saved - but no dots, dashes
-    or links: it keeps changing."""
+    """A changing line keeps ordinary ink after a word has been saved."""
     tools = chinese_tools()
     computer = tools.lookup("电脑")[0]
     tools.vocabulary.save(
@@ -400,9 +380,6 @@ def test_the_provisional_line_shows_saved_words_and_nothing_else(
     assert line.provisional
     marks = CaptionMarks(tools)
     found = marks(line, 0)
-    saved = tools.vocabulary.category("saved")
-    assert saved is not None
-    assert [(s, e, f.foreground().color().name()) for s, e, f in found] == [
-        (2, 4, saved.color)
-    ]
+    assert tools.vocabulary.category("saved") is not None
+    assert found == []
     assert dashed(found) == [] and dotted(found) == []

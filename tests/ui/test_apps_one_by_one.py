@@ -212,14 +212,17 @@ def test_the_record_holds_no_apps_name_and_survives_a_restart() -> None:
     )
 
 
-def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back() -> None:
-    """`main`'s handler sets the sources' `per_app` and follows the settings:
+def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back(
+    qapp: QApplication,
+) -> None:
+    """The trial's fallback is read when sources next follow the settings:
     the app's source goes, everything the PC plays comes."""
+    per_app, _, trials, _ = made(TRY)
     pipeline = FakePipeline()
     sources = Sources(
         pipeline,  # type: ignore[arg-type]
         FakeAppList(),
-        True,
+        per_app,
         lambda pid, name: FakeCapture(f"app {pid}"),
         lambda: FakeCapture("system"),
         lambda: FakeCapture("mic"),
@@ -228,10 +231,11 @@ def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back() -> Non
     value = AppSettings(whole_system=False, apps=("Web Browser",))
     sources.follow(value)
     assert sources.plan is not None and not sources.plan.whole_system
-    sources.per_app = False
+    trials.made[0].tell(REFUSED)
+    per_app.check()
     sources.follow(value)
     assert sources.plan.whole_system and pipeline.calls[-1].startswith("system:system:")
-    sources.per_app = True  # tried again
+    per_app.try_again()
     sources.follow(value)
     assert not sources.plan.whole_system and pipeline.calls[-1].endswith("app 20:False")
 

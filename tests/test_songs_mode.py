@@ -30,12 +30,12 @@ from polyglotic_desktop.core.listening.songs import (
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     FRAME_SAMPLES,
+    INSTANT_RULES,
     MAX_WAIT_FOR_TEXT_SEC,
     ONSET_LEAD_IN_SEC,
     CaptionTiming,
     SpeechKind,
     TranscriptionRequest,
-    default_caption_mode,
 )
 from polyglotic_desktop.platform.speech_detection import (
     Audio,
@@ -227,10 +227,7 @@ def _sent(
     """What the app sends of `audio` as finished captions (its detection,
     songs mode on or off, and the default caption timing): each caption's
     audio, start and end (s)."""
-    mode = default_caption_mode()
-    timing = CaptionTiming(
-        mode.live_update_interval(1.0), rules=mode.rules, max_wait=MAX_WAIT_FOR_TEXT_SEC
-    )
+    timing = CaptionTiming(1.0, rules=INSTANT_RULES, max_wait=MAX_WAIT_FOR_TEXT_SEC)
     source = Source(SourceId("music"), SourceCategory.MUSIC)
     timing.add_source(source)
     detector = SpeechDetector(model)

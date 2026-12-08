@@ -259,19 +259,6 @@
     </message>
 </context>
 <context>
-    <name>CaptionPreview</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Preview of the caption windows</source>
-        <translation>Попередній перегляд вікон субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Video</source>
-        <translation>Відео</translation>
-    </message>
-</context>
-<context>
     <name>CaptionSetUp</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_set_up.py"/>
@@ -317,24 +304,29 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away for general listening.</source>
-        <translation>Одразу показує слова для повсякденного прослуховування.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the PC plays is captioned here</source>
+        <translation>Тут показуються субтитри до всього звуку з ПК</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words with the least delay so you can reply in time.</source>
-        <translation>Показує слова з найменшою затримкою, щоб ви встигали відповідати.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the Mac plays is captioned here</source>
+        <translation>Тут показуються субтитри до всього звуку з Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Keeps the previous subtitle above the next one when space allows.</source>
-        <translation>Якщо вистачає місця, попередній субтитр залишається над наступним.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>{app}&apos;s captions appear here</source>
+        <translation>Тут з’являться субтитри {app}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away as you study.</source>
-        <translation>Одразу показує слова під час навчання.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Listening…</source>
+        <translation>Слухаю…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Waiting for audio…</source>
+        <translation>Чекаю на звук…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -358,11 +350,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{wpm} wpm</source>
-        <translation>{wpm} слів/хв</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Фурігана над японською: увімкніть її в Налаштуваннях, у розділі Читання</translation>
     </message>
@@ -375,21 +362,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Click any word to look it up</source>
         <translation>Клацніть слово, щоб знайти його</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the PC plays is captioned here</source>
-        <translation>Тут показуються субтитри до всього звуку з ПК</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the Mac plays is captioned here</source>
-        <translation>Тут показуються субтитри до всього звуку з Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app}&apos;s captions appear here</source>
-        <translation>Тут з’являться субтитри {app}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -628,16 +600,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Listening…</source>
-        <translation>Слухаю…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Waiting for audio…</source>
-        <translation>Чекаю на звук…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{spoken} → {translation}</source>
         <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
         <translation>{spoken} → {translation}</translation>
@@ -679,8 +641,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>OK</source>
-        <translation type="unfinished">OK</translation>
+        <source>Don&apos;t keep</source>
+        <translation>Не зберігати</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -692,66 +654,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Word links</source>
         <translation>Зв’язки слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Word links on or off. Colours show word class.</source>
-        <translation>Увімкніть або вимкніть зв’язки слів. Кольори показують частину мови.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view</source>
-        <translation>Тихий вигляд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Our curriculum</source>
-        <translation>Наша програма</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Words at your edge</source>
-        <translation>Слова на вашій межі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Learning load</source>
-        <translation>Навчальне навантаження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Saved words</source>
-        <translation>Збережені слова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width</source>
-        <translation>На всю ширину</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width, in every window: captions run on in lines as wide as the window, each line of what was said over its translation</source>
-        <translation>«На всю ширину» в усіх вікнах: субтитри займають усю ширину, переклад іде під кожним рядком оригіналу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts</source>
-        <translation>Вирівняти частини</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts, in every window: each part of what was said starts where its translation does, so a word&apos;s translation is under it</source>
-        <translation>«Вирівняти частини» в усіх вікнах: початки відповідних частин оригіналу й перекладу вирівнюються, щоб переклад слова був під ним</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Фарбувати зв’язані слова в сказаному</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Фарбувати зв’язані слова в перекладі</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -945,33 +847,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{now} wpm · avg {average}</source>
-        <extracomment>Speaking pace beside the speaker or microphone icon; {now} is current words per minute, {average} is session average.</extracomment>
-        <translation>{now} слів/хв · сер. {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Them: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for the other speakers&apos; pace row (speaker icon).</extracomment>
-        <translation>Співрозмовники: {now} слів за хвилину, у середньому {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>You: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for your own speaking pace row (microphone icon).</extracomment>
-        <translation>Ви: {now} слів за хвилину, у середньому {average}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>%n saved sentence(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n збережене речення</numerusform>
-            <numerusform>%n збережене речення</numerusform>
-            <numerusform>%n збережене речення</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Copy</source>
         <translation type="unfinished">Копіювати</translation>
     </message>
@@ -1004,143 +879,11 @@
             <numerusform>Скопійовано %Ln субтитрів</numerusform>
         </translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Steady</source>
-        <translation>Стабільно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Whole captions</source>
-        <translation>Цілі субтитри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Instant</source>
-        <translation>Миттєво</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Calm</source>
-        <translation>Спокійно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Scrolling</source>
-        <translation>Рухомий рядок</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words fill each line and continue on the next.</source>
-        <translation>Слова заповнюють рядок і продовжуються на наступному.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear one by one at the speaker&apos;s own pace, a moment behind, and rarely change once shown.</source>
-        <translation>Слова з’являються по одному в темпі мовця, з невеликою затримкою, і після показу рідко змінюються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words scroll sideways as the line fills.</source>
-        <translation>Коли рядок заповнюється, слова зсуваються вбік.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Like Steady, but only words the speech model is sure of: later, and almost nothing changes once shown.</source>
-        <translation>Як «Стабільно», але лише слова, у яких мовна модель упевнена: пізніше, і після показу майже нічого не змінюється.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence appears once, finished, about half a second after it ends. Nothing changes while you read.</source>
-        <translation>Кожна фраза з’являється один раз, повністю, приблизно через пів секунди після її кінця. Поки ви читаєте, нічого не змінюється.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear as they&apos;re said and rewrite themselves until the sentence ends - the quickest, but the words move.</source>
-        <translation>Слова з’являються під час мовлення й переписуються до кінця фрази — найшвидше, але слова рухаються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Word by word at the speaker&apos;s pace, a moment behind</source>
-        <translation>Слово за словом у темпі мовця, трохи пізніше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Only words the speech model is sure of: later, but they stay put</source>
-        <translation>Модель розпізнавання показує лише слова, у яких упевнена. Вони з’являються пізніше й не змінюються</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence once, finished: nothing moves as you read</source>
-        <translation>Кожне речення один раз, ціле: ніщо не рухається, поки ви читаєте</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words as they&apos;re said: the quickest, but they change</source>
-        <translation>Слова, щойно сказані: найшвидше, але вони змінюються</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation a moment later</source>
-        <translation>Переклад з’являється трохи пізніше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation with it</source>
-        <translation>Переклад одразу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line first, its translation a moment later</source>
-        <translation>Спершу кожен рядок, його переклад трохи згодом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line and its translation together</source>
-        <translation>Кожен рядок разом із перекладом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Video uses {effective} when {requested} is selected.</source>
-        <translation>Якщо вибрано режим «{requested}», у профілі «Відео» субтитри відображаються в режимі «{effective}».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Timing: {timing}</source>
-        <translation>Таймінг: {timing}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended</source>
-        <extracomment>Quiet tag shown beside the timing option recommended for the active preset</extracomment>
-        <translation>Рекомендовано</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended for {preset}: {reason}</source>
-        <extracomment>{preset} is the active preset&apos;s name; {reason} is why this timing is recommended for it</extracomment>
-        <translation>Рекомендовано для «{preset}»: {reason}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>{timing} doesn&apos;t suit {preset}: pick one of these</source>
-        <translation>«{timing}» не пасує до «{preset}»: виберіть один із цих</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show original</source>
-        <translation>Показати оригінал</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show translation</source>
-        <translation>Показати переклад</translation>
-    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Copied the newest caption</source>
         <translation>Останній субтитр скопійовано</translation>
     </message>
@@ -1148,26 +891,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
         <source>Undo</source>
         <translation>Повернути</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Subtitles: along the bottom of the screen</source>
-        <translation>Субтитри: унизу екрана</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Back where you put it</source>
-        <translation>Знову там, де ви його поставили</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Hold {key} and say it.</source>
-        <translation>Не вдалося розібрати? Утримуйте {key} і повторіть уголос.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Tap {key}, then hold it and say it.</source>
-        <translation>Не вдалося розібрати? Натисніть {key}, потім натисніть ще раз і утримуйте, повторюючи вголос.</translation>
     </message>
 </context>
 <context>
@@ -1234,402 +957,149 @@
     </message>
 </context>
 <context>
-    <name>ColourControls</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Classic</source>
-        <translation>Класика</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Broadcast</source>
-        <translation>Ефір</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Teletext</source>
-        <translation>Телетекст</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Ember</source>
-        <translation>Жар</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Violet</source>
-        <translation>Фіалка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Forest</source>
-        <translation>Ліс</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Paper</source>
-        <translation>Папір</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Quiet</source>
-        <translation>Тихий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>High contrast</source>
-        <translation>Високий контраст</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Clear</source>
-        <translation>Чіткий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Custom</source>
-        <translation>Власні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and warm yellow on a dark panel: Polyglotic&apos;s own, for most video.</source>
-        <translation>Білий і теплий жовтий на темній підкладці: власний стиль Polyglotic, для більшості відео.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: for bright, busy scenes.</source>
-        <translation>Білий і жовтий на суцільному чорному, як на ТБ: для яскравих, насичених сцен.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and cyan on solid black: for warm films where yellow blends in.</source>
-        <translation>Білий і бірюзовий на суцільному чорному: для фільмів у теплих тонах, де жовтий губиться.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pale blue and orange, a cool and a warm colour: safe for red-green colour blindness; for games and streams.</source>
-        <translation>Блідо-блакитний і помаранчевий, холодний і теплий кольори: підходить за червоно-зеленого дальтонізму; для ігор і стримів.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Lilac and gold on deep violet: for anime and night scenes.</source>
-        <translation>Бузковий і золотий на темно-фіолетовому: для аніме й нічних сцен.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Mint and green on dark green: easy on the eyes for long sessions, but the two rows are harder to tell apart with green colour blindness.</source>
-        <translation>М’ятний і зелений на темно-зеленому: легко для очей у довгих сеансах, але за дальтонізму щодо зеленого два рядки важче розрізнити.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark text on cream: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Темний текст на кремовому: для світлих кімнат, світлих програм і документів.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a faint panel: when the video matters more. Faint over bright scenes.</source>
-        <translation>М’який сірий і бурштиновий на блідій підкладці: коли відео важливіше. Бліде на світлих сценах.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and bright yellow on solid black: for low vision.</source>
-        <translation>Білий і яскраво-жовтий на суцільному чорному: для слабкого зору.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and orange on black, the rows furthest apart in brightness: safe for every kind of colour blindness.</source>
-        <translation>Білий і помаранчевий на чорному, рядки з найбільшою різницею яскравості: підходить за будь-якого дальтонізму.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a dark panel, every line crisp and vivid, Semibold with a soft shadow, readings in grey, Chinese in calligraphy.</source>
-        <translation>М’який сірий і бурштиновий на темній панелі, кожен рядок чіткий і яскравий, напівжирний із м’якою тінню, читання сірі, китайська каліграфією.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark ink on cream, a little crisper, readings in grey, Chinese in a textbook&apos;s handwriting: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Темне чорнило на кремовому, трохи чіткіше, читання сірі, китайська почерком із підручника: для світлих кімнат, світлих застосунків і документів.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: crisp and Bold, readings a size larger, Chinese in a plain sans. For bright, busy scenes.</source>
-        <translation>Білий і жовтий на суцільному чорному, як на телебаченні: чітко й жирно, читання на розмір більші, китайська простим гротеском. Для яскравих, строкатих сцен.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours, from {preset}.</source>
-        <translation>Ваші кольори на основі «{preset}».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours.</source>
-        <translation>Ваші кольори.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Colour: {what}</source>
-        <translation>Колір: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>{what}: exact colour</source>
-        <translation>{what}: точний колір</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick…</source>
-        <translation>Вибрати…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick a colour: {what}</source>
-        <translation>Виберіть колір: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Light</source>
-        <translation>Тонкий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Regular</source>
-        <translation>Звичайний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Medium</source>
-        <translation>Середній</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Semibold</source>
-        <translation>Напівжирний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Bold</source>
-        <translation>Жирний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Contrast</source>
-        <translation>Контраст</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft</source>
-        <translation>М’яко</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Crisp</source>
-        <translation>Чітко</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How strongly captions stand out from their panel. Soft is as faint as a line still being spoken, never too faint to read; Crisp draws every line at full strength.</source>
-        <translation>Наскільки сильно субтитри виділяються на підкладці. «М’яко» приглушує їх, як рядок, що ще звучить, але залишає читабельними. «Чітко» показує всі рядки з повним контрастом.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vibrance</source>
-        <translation>Соковитість</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Muted</source>
-        <translation>Приглушено</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vivid</source>
-        <translation>Яскраво</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How vivid captions&apos; colours are. Dull colours change most; white and grey stay as they are, and word links keep their colours so you can tell them apart.</source>
-        <translation>Наскільки соковиті кольори субтитрів. Найбільше змінюються тьмяні кольори; білий і сірий лишаються як є, а зв’язки слів зберігають свої кольори, щоб їх можна було розрізнити.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Thickness</source>
-        <translation>Товщина</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How thick captions&apos; letters are, and their readings a step thicker. A font without a weight draws the nearest it has.</source>
-        <translation>Товщина літер субтитрів. Позначення вимови на один ступінь товстіші. Якщо шрифт не має потрібної товщини, використовується найближча доступна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>None</source>
-        <translation>Немає</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft shadow</source>
-        <translation>М’яка тінь</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Outline</source>
-        <translation>Обведення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>What&apos;s drawn around captions&apos; letters, to read over a busy video. The panel behind them has its own slider, below.</source>
-        <translation>Що малюється навколо літер субтитрів, щоб їх було видно поверх строкатого відео. Підкладка за ними має власний повзунок, нижче.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Around the letters</source>
-        <translation>Навколо літер</translation>
-    </message>
-</context>
-<context>
     <name>ConsentDialog</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your data</source>
         <translation>Ваші дані</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>What Polyglotic sends, and what you choose</source>
         <translation>Що надсилає Polyglotic і що обираєте ви</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Sent to caption</source>
         <translation type="unfinished">Надсилається для субтитрів</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the privacy notice</source>
         <translation>Прочитати повідомлення про конфіденційність</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept by Polyglotic</source>
         <translation type="unfinished">Що зберігає Polyglotic</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another PC; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Ваш обліковий запис, хвилини прослуховування, дані про з’єднання (версія програми, країна підключення, тип програми, яку ви слухаєте, — без її назви) і дані навчання: слова зі словника, які ви шукаєте, зберігаєте чи позначаєте, і коли, — без речення навколо. Збережені слова та їхні статуси переходять із вами на інший ПК; ваші пошуки показують нам, як люди вчаться і чого бракує словникам. Дані навчання можна видалити будь-коли. Вони не є необов’язковими: без них сервіс не працює.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another computer; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Ваш обліковий запис, хвилини прослуховування, дані про з’єднання (версія програми, країна підключення, тип програми, яку ви слухаєте, — без її назви) і дані навчання: слова зі словника, які ви шукаєте, зберігаєте чи позначаєте, і коли, — без речення навколо. Збережені слова та їхні статуси переходять із вами на інший комп’ютер; ваші пошуки показують нам, як люди вчаться і чого бракує словникам. Дані навчання можна видалити будь-коли. Вони не є необов’язковими: без них сервіс не працює.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this PC</source>
         <translation type="unfinished">Зберігається на цьому комп’ютері</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this Mac</source>
         <translation type="unfinished">Зберігається на цьому Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>Your sessions&apos; captions and translations, until you delete them. Audio only from clips you record. You can change this in Settings.</source>
-        <translation type="unfinished">Субтитри й переклади ваших сеансів — доки ви їх не видалите. Звук — лише із записаних вами фрагментів. Це можна змінити в налаштуваннях.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.</source>
+        <translation type="unfinished">Ваші слова й транскрипти — доки ви їх не видалите. Записи — лише тих сесій і рядків, які ви збережете. Змінити можна в налаштуваннях.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You choose what to share</source>
         <translation type="unfinished">Ви обираєте, чим ділитися</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Usage statistics</source>
         <translation>Статистика використання</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and which well-known app you listen to most (like Chrome, Spotify or Steam). Never the words themselves, never audio, never the name of any other app.</source>
-        <translation type="unfinished">Як ви користуєтеся програмою: скільки слухаєте, як швидко з’являються субтитри, скільки слів шукаєте і яку відому програму слухаєте найчастіше (наприклад, Chrome, Spotify або Steam). Ніколи самі слова, ніколи звук, ніколи назва іншої програми.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and the kind of app you listen to (a browser, a video, a game or music). Never the words themselves, never audio, never an app&apos;s name.</source>
+        <translation type="unfinished">Як ви користуєтеся програмою: скільки слухаєте, як швидко з’являються субтитри, скільки слів шукаєте і тип програми, яку ви слухаєте (браузер, відео, гра чи музика). Ніколи самі слова, ніколи звук, ніколи назва програми.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Crash reports</source>
         <translation>Звіти про збої</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>When the app crashes, a report of what went wrong in its code - with no captions and no audio.</source>
         <translation>Коли програма падає — звіт про те, що пішло не так у її коді, без субтитрів і звуку.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Share how often you hear words</source>
         <translation>Ділитися тим, як часто ви чуєте слова</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this PC either way.</source>
         <translation>Щоденні підрахунки того, скільки разів ви чули кожне слово зі словника, — без речень, без часу доби, нічого з мікрофона. Вони допомагають нам покращувати рівні й підказки слів. Ваші підрахунки в будь-якому разі лишаються на цьому ПК.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this Mac either way.</source>
         <translation>Щоденні підрахунки того, скільки разів ви чули кожне слово зі словника, — без речень, без часу доби, нічого з мікрофона. Вони допомагають нам покращувати рівні й підказки слів. Ваші підрахунки в будь-якому разі лишаються на цьому Mac.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Help improve the dictionaries</source>
         <translation type="unfinished">Допомогти покращити словники</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Rare words we miss. No names, numbers or links, never tied to you.</source>
         <translation type="unfinished">Share rare words our dictionaries miss. Names, numbers, emails and links are left out, and words are never tied to you.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You&apos;re testing the alpha: usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Ви тестуєте альфа-версію: статистика використання і звіти про збої ввімкнені на час тестування, щоб ми могли знаходити й виправляти проблеми.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Testing the alpha? Then usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Тестуєте альфа-версію? Тоді статистика використання і звіти про збої ввімкнені на час тестування, щоб ми могли знаходити й виправляти проблеми.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You can change these any time on Account: Choose what to share.</source>
         <translation>Це можна будь-коли змінити в розділі «Обліковий запис»: «Обрати, чим ділитися».</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Continue</source>
         <translation>Продовжити</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Quit Polyglotic</source>
         <translation>Вийти з Polyglotic</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>I agree to the tester agreement.</source>
         <translation>Я приймаю угоду тестувальника.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You agreed to the tester agreement on {date}.</source>
         <translation>Ви прийняли угоду тестувальника {date}.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the tester agreement</source>
         <translation>Прочитати угоду тестувальника</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there.</source>
         <translation type="unfinished">Щоб створювати субтитри до того, що ви чуєте, Polyglotic надсилає виявлене мовлення на наш сервер. Воно використовується лише для ваших субтитрів і перекладів і ніколи там не зберігається.</translation>
     </message>
@@ -1754,68 +1224,68 @@
 <context>
     <name>DesktopApp</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
         <translation>Ваш Mac не дозволив Polyglotic користуватися мікрофоном, тому ваше власне мовлення не має субтитрів. Щоб вони були, дозвольте Polyglotic у «Системні параметри» &gt; «Приватність і безпека» &gt; «Мікрофон», а потім увімкніть «Показувати моє мовлення тут».</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the PC plays</source>
         <translation>Усе, що відтворює ПК</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the Mac plays</source>
         <translation>Усе, що відтворює Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything else</source>
         <translation>Усе інше</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>You</source>
         <translation>Ви</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Не вдалося отримати список джерел звуку на Mac. У Системних параметрах перевірте дозвіл на запис екрана й системного аудіо.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Частину ваших навчальних даних (мова «{language}») не вдалося видалити з цього ПК. Перезапустіть Polyglotic і видаліть їх ще раз у розділі «Обліковий запис».</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this Mac. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Частину ваших навчальних даних (мова «{language}») не вдалося видалити з цього Mac. Перезапустіть Polyglotic і видаліть їх ще раз у розділі «Обліковий запис».</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
         <translation>Не вдалося прочитати ваші налаштування, тому їх скинуто. Старий файл збережено поруч як {name}.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic {version}, {os} ({os_version})</source>
         <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Windows на цьому ПК не змогла виокремити звук однієї програми, тому Polyglotic створює субтитри до всього, що відтворює ПК. Спробувати програми знову можна на Головній.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This Mac couldn&apos;t caption one app alone, so Polyglotic captions everything the Mac plays. You can try apps again on Home.</source>
         <translation>Цей Mac не зміг виокремити звук однієї програми, тому Polyglotic створює субтитри до всього, що відтворює Mac. Спробувати програми знову можна на Головній.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Цей ПК не зміг виокремити звук однієї програми, тому Polyglotic створює субтитри до всього, що відтворює ПК. Спробувати програми знову можна на Головній.</translation>
     </message>
@@ -1841,16 +1311,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Dictation language</source>
-        <translation>Мова диктування</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>More languages…</source>
-        <translation>Інші мови…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Lock all caption windows</source>
         <translation>Закріпити всі вікна субтитрів</translation>
     </message>
@@ -1866,13 +1326,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Show each caption&apos;s delay</source>
-        <translation>Показувати затримку кожного субтитра</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Above each caption: how long after the speech started and ended it showed, and the server&apos;s share</source>
-        <translation>Над кожним субтитром: через скільки після початку й кінця мовлення він з’явився і скільки з цього зайняв сервер</translation>
+        <source>Start at sign-in</source>
+        <translation type="unfinished">Запускати під час входу</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -1918,11 +1373,6 @@
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Sample</source>
         <translation>Приклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Detect automatically</source>
-        <translation>Авто автоматично</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -2447,33 +1897,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>No answer from the server</source>
-        <translation>Немає відповіді сервера</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Not connected to the server</source>
-        <translation>Немає зв’язку із сервером</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Nothing else is being captioned to re-speak for</source>
-        <translation>Більше нічого не субтитрується — нема за кого повторювати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Dictation</source>
         <translation>Диктування</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the PC - let go to type it</source>
-        <translation>Слухаємо звук ПК. Відпустіть клавішу, щоб ввести текст.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the Mac - let go to type it</source>
-        <translation>Слухаємо звук Mac. Відпустіть клавішу, щоб ввести текст.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2484,46 +1909,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Working…</source>
         <translation>Обробка…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Didn&apos;t hear anyone</source>
-        <translation>Голосу не чути</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Couldn&apos;t capture speaker audio</source>
-        <translation>Не вдалося захопити звук динаміків</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Hold the key while they speak</source>
-        <translation>Утримуйте клавішу, поки співрозмовник говорить</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Choose a text field in another app</source>
-        <translation>Виберіть текстове поле в іншій програмі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Sign in to type what they said</source>
-        <translation>Увійдіть, щоб ввести слова співрозмовника</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Copied to the clipboard. Paste it where you want.</source>
-        <translation>Скопійовано до буфера обміну. Вставте текст у потрібне місце.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking for {name} - let go to caption</source>
-        <translation>Повторення за {name} — відпустіть клавішу, щоб з’явилися субтитри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking</source>
-        <translation>Повтор</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2549,16 +1934,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>History keeps this game&apos;s captions.</source>
-        <translation type="unfinished">Історія зберігає субтитри цієї гри.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>Never keep this game</source>
-        <translation type="unfinished">Ніколи не зберігати цю гру</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Session kept in History</source>
         <translation>Сеанс збережено в Історії</translation>
     </message>
@@ -2576,114 +1951,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Undo</source>
         <translation>Скасувати</translation>
-    </message>
-</context>
-<context>
-    <name>FaceRows</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Sans</source>
-        <translation>Без зарубок</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Serif</source>
-        <translation>Із зарубками</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Handwritten</source>
-        <translation>Рукописні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Calligraphy</source>
-        <translation>Каліграфія</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} isn&apos;t ready to download yet.</source>
-        <translation>{face} поки не можна завантажити.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} needs a newer Polyglotic.</source>
-        <translation>Для {face} потрібен новіший Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Refused: the list of downloads failed our signature check, so nothing was downloaded.</source>
-        <translation>Відхилено: список завантажень не пройшов перевірку підпису, тож нічого не завантажено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Waiting for another download to finish.</source>
-        <translation>Очікування: триває інше завантаження.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Downloading {face}: {done} of {total} MB</source>
-        <translation>Завантаження {face}: {done} з {total} МБ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Checking {face}.</source>
-        <translation>Перевірка {face}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Getting {face}.</source>
-        <translation>Отримання {face}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This PC&apos;s own</source>
-        <translation>Шрифти цього ПК</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This Mac&apos;s own</source>
-        <translation>Шрифти цього Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this PC</source>
-        <translation>Будь-який шрифт на цьому ПК</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this Mac</source>
-        <translation>Будь-який шрифт на цьому Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} (Default)</source>
-        <translation>{face} (за замовчуванням)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Download anyway</source>
-        <translation>Усе одно завантажити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Retry</source>
-        <translation>Повторити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Fonts</source>
-        <translation>Шрифти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>A font for each language&apos;s captions.</source>
-        <translation>Окремий шрифт для субтитрів кожною мовою.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{language} captions in</source>
-        <translation>{language}: шрифт субтитрів</translation>
     </message>
 </context>
 <context>
@@ -2812,12 +2079,12 @@
 <context>
     <name>FirstRun</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Step {number} of 3</source>
         <translation type="unfinished">Крок {number} з 3</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
@@ -2825,7 +2092,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic не має дозволу чути, що відтворює Mac</translation>
     </message>
@@ -2851,13 +2118,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Set up</source>
-        <translation>Налаштування</translation>
+        <source>Help and support</source>
+        <translation type="unfinished">Допомога й підтримка</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Questions</source>
-        <translation>Запитання</translation>
+        <source>Full Help</source>
+        <translation type="unfinished">Повна довідка</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -2903,11 +2170,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
         <source>Version {version}</source>
         <translation>Версія {version}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Move, lock and resize caption windows</source>
-        <translation>Переміщення, закріплення й зміна розміру вікон субтитрів</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -3295,339 +2557,23 @@
         <source>If the app&apos;s transcript shows captions, its caption window may be off-screen: Reset positions on Home puts every window back.</source>
         <translation>Якщо в розшифровці програми є субтитри, її вікно субтитрів може бути за краєм екрана: «Скинути розташування» на Головній поверне всі вікна.</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (Windows 11)</source>
-        <translation>Субтитри до доданих програм (Windows 11)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (macOS 14.2 or later)</source>
-        <translation>Субтитри до доданих програм (macOS 14.2 або новіша)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add</source>
-        <translation>Субтитри до доданих програм</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</source>
-        <translation>
-            <numerusform>На Головній додайте до %Ln програми зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. Windows 10 не розрізняє програми, тому там субтитри створюються до всього, що відтворює ПК.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. Windows 10 не розрізняє програми, тому там субтитри створюються до всього, що відтворює ПК.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. Windows 10 не розрізняє програми, тому там субтитри створюються до всього, що відтворює ПК.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</source>
-        <translation>
-            <numerusform>На Головній додайте до %Ln програми зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. До macOS 14.2 Mac не розрізняє програми, тому там субтитри створюються до всього, що відтворює Mac.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. До macOS 14.2 Mac не розрізняє програми, тому там субтитри створюються до всього, що відтворює Mac.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється. До macOS 14.2 Mac не розрізняє програми, тому там субтитри створюються до всього, що відтворює Mac.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</source>
-        <translation>
-            <numerusform>На Головній додайте до %Ln програми зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється.</numerusform>
-            <numerusform>На Головній додайте до %Ln програм зі звуком; кожна отримає власне вікно субтитрів зі своєю назвою. Додана, але не відкрита програма отримає субтитри, коли відкриється.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption one app separately</source>
-        <translation>Субтитри для однієї програми окремо</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. Windows can leave out only one app, so it&apos;s there with one app at a time (Windows 11).</source>
-        <translation type="unfinished">Додавши одну програму на Головній, увімкніть «Субтитри й до всього іншого, що відтворює ПК»: усе, крім цієї програми, отримає власне вікно субтитрів «Усе інше» — розмова в одному вікні, гра чи відео в іншому, без повторів. Windows може виключити лише одну програму, тож це працює з однією програмою за раз (Windows 11).</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the Mac plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Додавши одну програму на Головній, увімкніть «Субтитри й до всього іншого, що відтворює Mac»: усе, крім цієї програми, отримає власне вікно субтитрів «Усе інше» — розмова в одному вікні, гра чи відео в іншому, без повторів. Це працює з однією програмою за раз.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Додавши одну програму на Головній, увімкніть «Субтитри й до всього іншого, що відтворює ПК»: усе, крім цієї програми, отримає власне вікно субтитрів «Усе інше» — розмова в одному вікні, гра чи відео в іншому, без повторів. Це працює з однією програмою за раз.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the PC plays</source>
-        <translation>Субтитри до всього, що відтворює ПК</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the Mac plays</source>
-        <translation>Субтитри до всього, що відтворює Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the PC plays: all it plays through its default speakers or headset, labelled This PC. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>На Головній виберіть «Усе, що відтворює ПК»: усе, що звучить через динаміки чи гарнітуру за замовчуванням, під назвою «Цей ПК». Якщо ваша гарнітура не є пристроєм за замовчуванням, зробіть її такою.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the Mac plays: all it plays through its default speakers or headset, labelled This Mac. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>На Головній виберіть «Усе, що відтворює Mac»: усе, що звучить через динаміки чи гарнітуру за замовчуванням, під назвою «Цей Mac». Якщо ваша гарнітура не є пристроєм за замовчуванням, зробіть її такою.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption your own microphone</source>
-        <translation>Субтитри до власного мікрофона</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all (Ctrl+Alt+L) lets clicks pass through; Hide all is Ctrl+Alt+H; Pause captions is Ctrl+Alt+P. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Перетягніть вікно субтитрів, щоб перемістити, або його краї, щоб змінити розмір. «Закріпити всі» (Ctrl+Alt+L) пропускає клацання; «Сховати всі» — Ctrl+Alt+H; «Призупинити субтитри» — Ctrl+Alt+P. Загубили вікно? «Скинути розташування» на Головній поверне всі вікна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the tray menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Перетягніть вікно субтитрів, щоб перемістити, або його краї, щоб змінити розмір. «Закріпити всі» на Головній чи в меню трею пропускає клацання. Загубили вікно? «Скинути розташування» на Головній поверне всі вікна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the menu bar&apos;s menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Перетягніть вікно субтитрів, щоб перемістити, або його краї, щоб змінити розмір. «Закріпити всі» на Головній чи в меню в рядку меню пропускає клацання. Загубили вікно? «Скинути розташування» на Головній поверне всі вікна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Перетягніть вікно субтитрів, щоб перемістити, або його краї, щоб змінити розмір. «Закріпити всі» на Головній пропускає клацання. Загубили вікно? «Скинути розташування» на Головній поверне всі вікна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In a caption window, press Home or Ctrl+Home to jump to the first caption, and End or Ctrl+End to return to live.</source>
-        <translation>У вікні субтитрів натисніть Home або Ctrl+Home, щоб перейти до першого субтитру, а End або Ctrl+End — щоб повернутися до поточних.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Over a game</source>
-        <translation>Поверх гри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all (Ctrl+Alt+L) so clicks go through to the game; Hide all (Ctrl+Alt+H) in a fight. The hotkeys work while the game has focus; Settings &gt; Hotkeys changes them. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Вікно субтитрів ніколи не забирає в гри клавіатуру чи мишу: воно ніколи не стає активним. Поставте його туди, де воно не закриває потрібне, потім «Закріпити всі» (Ctrl+Alt+L), щоб клацання йшли в гру; «Сховати всі» (Ctrl+Alt+H) у бою. Гарячі клавіші працюють, поки гра у фокусі; змінити їх можна в «Налаштування &gt; Гарячі клавіші». Гра в ексклюзивному повноекранному режимі закриває всі вікна: виберіть режим без рамки або віконний повноекранний.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the tray menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Вікно субтитрів ніколи не забирає в гри клавіатуру чи мишу: воно ніколи не стає активним. Поставте його туди, де воно не закриває потрібне, потім «Закріпити всі» на Головній чи в меню трею, щоб клацання йшли в гру. Гра в ексклюзивному повноекранному режимі закриває всі вікна: виберіть режим без рамки або віконний повноекранний.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the menu bar&apos;s menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Вікно субтитрів ніколи не забирає в гри клавіатуру чи мишу: воно ніколи не стає активним. Поставте його туди, де воно не закриває потрібне, потім «Закріпити всі» на Головній чи в меню в рядку меню, щоб клацання йшли в гру. Гра в ексклюзивному повноекранному режимі закриває всі вікна: виберіть режим без рамки або віконний повноекранний.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Вікно субтитрів ніколи не забирає в гри клавіатуру чи мишу: воно ніколи не стає активним. Поставте його туди, де воно не закриває потрібне, потім «Закріпити всі» на Головній, щоб клацання йшли в гру. Гра в ексклюзивному повноекранному режимі закриває всі вікна: виберіть режим без рамки або віконний повноекранний.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Desktop shortcuts</source>
-        <translation>Гарячі клавіші</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where Polyglotic&apos;s hotkeys don&apos;t work (GNOME on Wayland), add a custom shortcut in your desktop&apos;s keyboard settings (GNOME: Settings &gt; Keyboard &gt; Custom Shortcuts) with the command {command} --lock, or --pause, or --hide. It does what the hotkey would.</source>
-        <translation>Де клавіатурні скорочення Polyglotic не працюють (GNOME на Wayland), додайте власне скорочення в налаштуваннях клавіатури робочого столу (GNOME: Налаштування &gt; Клавіатура &gt; Власні скорочення) з командою {command} --lock, --pause або --hide. Воно зробить те саме, що й скорочення Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the tray menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Утримуйте {key} і говоріть; відпустіть — і слова з’являться там, де курсор. Esc скасовує до набору. Диктування ввімкнено від самого початку: вимкніть його в Налаштування &gt; Диктування або в меню трею. Щоб вибрати іншу клавішу чи поєднання, клацніть клавішу в Налаштування &gt; Диктування й натисніть потрібну.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the menu bar&apos;s menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Утримуйте {key} і говоріть; відпустіть — і слова з’являться там, де курсор. Esc скасовує до набору. Диктування ввімкнено від самого початку: вимкніть його в Налаштування &gt; Диктування або в меню в рядку меню. Щоб вибрати іншу клавішу чи поєднання, клацніть клавішу в Налаштування &gt; Диктування й натисніть потрібну.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the tray menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Увімкніть диктування в Налаштування &gt; Диктування або в меню трею. Утримуйте {key} і говоріть; відпустіть — і слова з’являться там, де курсор. Esc скасовує до набору. Щоб вибрати іншу клавішу чи поєднання, клацніть клавішу в Налаштування &gt; Диктування й натисніть потрібну.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the menu bar&apos;s menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Увімкніть диктування в Налаштування &gt; Диктування або в меню в рядку меню. Утримуйте {key} і говоріть; відпустіть — і слова з’являться там, де курсор. Esc скасовує до набору. Щоб вибрати іншу клавішу чи поєднання, клацніть клавішу в Налаштування &gt; Диктування й натисніть потрібну.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictate into any app (preview)</source>
-        <translation>Диктування в будь-якій програмі (попередня версія)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Type what they said in Settings &gt; Dictation.</source>
-        <translation>Увімкніть «Введення слів співрозмовника» в меню «Налаштування &gt; Диктування».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Tap {key}, then hold it while they speak.</source>
-        <translation>Натисніть {key}, потім утримуйте клавішу, поки співрозмовник говорить.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Утримуйте {key}, поки співрозмовник говорить.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Use the words or translation from the caption window you’re watching. Without captions, listen to the speakers selected in Settings &gt; Speech.</source>
-        <translation>Використовується текст або переклад із вікна субтитрів, на яке ви дивитеся. Коли субтитрів немає, використовується звук із динаміків, вибраних у розділі «Налаштування &gt; Мовлення».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Відпустіть клавішу, щоб скопіювати слова до буфера обміну, потім вставте їх у потрібне місце.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Focus a text field in another app before you let go.</source>
-        <translation>Перш ніж відпустити клавішу, виберіть текстове поле в іншій програмі.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Choose the key and whether to type the original or its translation in Settings &gt; Dictation.</source>
-        <translation>У меню «Налаштування &gt; Диктування» виберіть клавішу та вкажіть, що вводити, оригінал чи переклад.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Type what they said</source>
-        <translation>Введення слів співрозмовника</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Your first caption window and Conversation windows show your speech as You by default. Use the microphone button on a window&apos;s bar to turn it on or off there.</source>
-        <translation>За замовчуванням у першому вікні субтитрів і вікнах «Розмова» ваше мовлення позначається як «Ви». Його можна ввімкнути або вимкнути кнопкою мікрофона на панелі вікна.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictation also uses the microphone while you hold its key.</source>
-        <translation>Диктування також використовує мікрофон, поки ви утримуєте його клавішу.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>macOS asks for microphone access.</source>
-        <translation>macOS запитує дозвіл на доступ до мікрофона.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>%Ln second(s)</source>
-        <translation>
-            <numerusform>%Ln секунда</numerusform>
-            <numerusform>%Ln секунди</numerusform>
-            <numerusform>%Ln секунд</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>{seconds} s</source>
-        <translation>{seconds} с</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>What we keep</source>
-        <translation>Що ми зберігаємо</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this PC. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this PC until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">З цього ПК надсилається лише мовлення. Наш сервер перетворює його на субтитри й переклади та не зберігає їх чи аудіо. Розшифровка залишається на цьому ПК до виходу з програми, якщо ви її не збережете. Ми зберігаємо ваш обліковий запис, хвилини, запис кожного сеансу (ніколи не сказане) і слова, які ви шукаєте, зберігаєте чи позначаєте. Що надсилати, ви вибираєте в розділі Обліковий запис &gt; Вибрати дані для надсилання. Решта міститься в повідомленні про конфіденційність.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this Mac. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this Mac until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">З цього Mac надсилається лише мовлення. Наш сервер перетворює його на субтитри й переклади та не зберігає їх чи аудіо. Розшифровка залишається на цьому Mac до виходу з програми, якщо ви її не збережете. Ми зберігаємо ваш обліковий запис, хвилини, запис кожного сеансу (ніколи не сказане) і слова, які ви шукаєте, зберігаєте чи позначаєте. Що надсилати, ви вибираєте в розділі Обліковий запис &gt; Вибрати дані для надсилання. Решта міститься в повідомленні про конфіденційність.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Why is a line wrong?</source>
-        <translation>Чому рядок неправильний?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong, most of all with names, slang, music behind a voice and several people talking at once. Add slang, memes and names you hear often - rizz, yyds, a streamer&apos;s name - in Names and slang, under Settings &gt; Speech, so they&apos;re spelled your way.</source>
-        <translation>Субтитри й переклади робить машина, і вони можуть помилятися, особливо в іменах, сленгу, за музики позаду голосу і коли говорять кілька людей одразу. Додайте сленг, меми й імена, які часто чуєте, — rizz, yyds, ім’я стрімера — в «Імена й сленг» у Налаштування &gt; Мовлення, щоб вони писалися по-вашому.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Are songs captioned?</source>
-        <translation>Чи отримують пісні субтитри?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In part. Polyglotic is made for speech: in a song it catches some of the lines sung, and a few come out wrong. Songs work best with Spoken language on Detect: with a language chosen there, a song in another language comes out as a translation into it. Music without words isn&apos;t captioned.</source>
-        <translation>Частково. Polyglotic зроблено для мовлення: у пісні він уловлює частину проспіваних рядків, і кілька виходять із помилками. Пісні найкраще працюють, коли «Мова мовлення» стоїть на «Авто»: якщо там вибрано мову, пісня іншою мовою виходить як переклад цією мовою. Музика без слів не отримує субтитрів.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>When do captions appear?</source>
-        <translation>Коли з’являються субтитри?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Instant, the default: words appear as they&apos;re said and may change until the sentence ends. Whole captions shows each finished sentence at once. Steady follows the speaker&apos;s pace with a short delay. Calm waits for words the speech model is sure of. Choose a mode in Settings &gt; Timing or from the caption bar. The longest wait for text is {wait} by default.</source>
-        <translation>Типовий режим — «Миттєво»: слова з’являються під час мовлення й можуть змінюватися до кінця речення. «Цілі субтитри» одразу показує все завершене речення. «Стабільно» відтворює темп мовця з невеликою затримкою. «Спокійно» чекає слів, у яких упевнена модель розпізнавання. Виберіть режим у розділі «Налаштування &gt; Таймінг» або на панелі субтитрів. Типовий максимальний час очікування — {wait}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Look up a word, and keep it</source>
-        <translation>Знайти слово й зберегти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Point at a word in a caption window or a transcript (the window unlocked): its reading and first meaning appear. Click it for the whole entry, or drag across a phrase. Add to deck keeps it with the line it was in; Known stops it being marked; Save to puts it in a category of yours. Esc closes the card.</source>
-        <translation>Наведіть на слово у вікні субтитрів чи розшифровці (вікно не закріплене): з’являться читання й перше значення. Клацніть для повної статті або протягніть по фразі. «До колоди» зберігає слово з рядком, де воно трапилося; «Знаю» прибирає позначку; «Зберегти в» кладе його у вашу категорію. Esc закриває картку.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where are my words?</source>
-        <translation>Де мої слова?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this PC and, with your account, on our server, so they follow you to another PC.</source>
-        <translation>Знайдені й збережені слова — у розділі «Слова». Вони зберігаються на цьому ПК і, з обліковим записом, на нашому сервері, тож переходять із вами на інший ПК.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this Mac and, with your account, on our server, so they follow you to another computer.</source>
-        <translation>Знайдені й збережені слова — у розділі «Слова». Вони зберігаються на цьому Mac і, з обліковим записом, на нашому сервері, тож переходять із вами на інший комп’ютер.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Put your words into Anki</source>
-        <translation>Перенести слова в Anki</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words &gt; Export for Anki. The deck file (.apkg) is the easy way: double-click it and Anki adds a Polyglotic deck with its own note type - word, reading, meaning, the sentence with the word in bold, its translation - and Anki&apos;s own text-to-speech for sound. The CSV imports as it is into Anki&apos;s Basic (front and back), whatever Anki&apos;s language. For a note type of your own, pick it in Anki&apos;s import dialog and match its fields to the columns by number: 1 word, 4 reading, 5 meaning, 6 sentence, 7 translation. Keep to one of the two: a word stays the kind of note it first came as. Exporting again updates the same cards rather than doubling them, and leaves your own notes and tags on words that haven&apos;t changed here; tick Only words not exported yet to keep the file short. Anki may call 行 (háng) and 行 (xíng) duplicates - it compares the first field only. They are two words: keep both.</source>
-        <translation>Слова &gt; Експорт для Anki. Файл колоди (.apkg) — найпростіший шлях: двічі клацніть, і Anki додасть колоду Polyglotic із власним типом нотатки — слово, читання, значення, фраза зі словом жирним, її переклад — і озвученням самого Anki. CSV імпортується як є в тип «Базовий» Anki (лицьовий і зворотний бік), хоч би якою мовою був Anki. Для власного типу нотатки виберіть його у вікні імпорту Anki й зіставте поля зі стовпцями за номерами: 1 слово, 4 читання, 5 значення, 6 фраза, 7 переклад. Тримайтеся одного з двох: слово лишається того типу нотатки, з яким прийшло вперше. Повторний експорт оновлює ті самі картки, а не подвоює їх, і зберігає ваші нотатки й мітки на словах, що тут не змінилися; позначте «Лише ще не експортовані», щоб файл був коротшим. Anki може вважати 行 (háng) і 行 (xíng) дублікатами — він порівнює лише перше поле. Це два слова: залиште обидва.</translation>
-    </message>
 </context>
 <context>
     <name>HistoryPage</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History</source>
-        <translation type="unfinished">Історія</translation>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Не вдалося повністю зберегти цей сеанс в історії.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Kept until you delete them</source>
-        <translation type="unfinished">Зберігаються до видалення</translation>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Не вдалося видалити сеанс. Спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History</source>
+        <translation type="unfinished">Історія</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3649,14 +2595,10 @@
         <source>Until you delete them</source>
         <translation type="unfinished">Доки ви їх не видалите</translation>
     </message>
-    <message numerus="yes">
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n days</source>
-        <translation type="unfinished">
-            <numerusform>%n день</numerusform>
-            <numerusform>%n дні</numerusform>
-            <numerusform>%n днів</numerusform>
-        </translation>
+        <source>Ask before quitting</source>
+        <translation type="unfinished">Запитувати перед виходом</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3710,6 +2652,30 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept until you delete them</source>
+        <translation type="unfinished">Зберігаються до видалення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Not kept</source>
+        <translation type="unfinished">Не зберігаються</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept for %n days</source>
+        <translation type="unfinished">
+            <numerusform>Зберігаються %n день</numerusform>
+            <numerusform>Зберігаються %n дні</numerusform>
+            <numerusform>Зберігаються %n днів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Keep these sessions in History?</source>
+        <translation type="unfinished">Зберегти ці сеанси в історії?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Session name</source>
         <translation type="unfinished">Назва сеансу</translation>
     </message>
@@ -3720,13 +2686,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this PC</source>
-        <translation type="unfinished">Історія займає {size} на цьому комп’ютері</translation>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">База даних розшифровок займає {size} на цьому комп’ютері</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this Mac</source>
-        <translation type="unfinished">Історія займає {size} на цьому Mac</translation>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">База даних розшифровок займає {size} на цьому Mac</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3790,6 +2756,41 @@
 <context>
     <name>Home</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in</source>
+        <translation>Увійти</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Upgrade</source>
+        <translation>Підвищити тариф</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Dismiss</source>
+        <translation type="unfinished">Закрити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Thank you for testing Polyglotic. Your alpha now runs until {date}.</source>
+        <translation type="unfinished">Дякуємо за тестування Polyglotic. Тепер ваш альфа-період триватиме до {date}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in with your email to keep the alpha price.</source>
+        <translation type="unfinished">Увійдіть за допомогою електронної пошти, щоб зберегти альфа-ціну.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more. Sign in to keep the alpha price.</source>
+        <translation type="unfinished">Ваш альфа-період завершився. Більше безкоштовного прослуховування щодня: близько години або більше. Увійдіть, щоб зберегти альфа-ціну.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more.</source>
+        <translation type="unfinished">Ваш альфа-період завершився. Більше безкоштовного прослуховування щодня: близько години або більше.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
         <translation>Polyglotic не може оновитися в цій теці. Перемістіть його до теки Applications (~/Applications) і запустіть звідти.</translation>
@@ -3828,16 +2829,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
         <translation>Дані навчання на цьому Mac були пошкоджені, тому зміни не зберігаються тут, доки ви не перезапустите Polyglotic. Тоді збережені слова повернуться з вашого облікового запису.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Sign in</source>
-        <translation>Увійти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Upgrade</source>
-        <translation>Підвищити тариф</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4649,16 +3640,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>View all changes</source>
-        <translation>Переглянути всі зміни</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Close</source>
-        <translation>Закрити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Listening moved to another device.</source>
         <translation>Прослуховування перейшло на інший пристрій.</translation>
     </message>
@@ -4756,21 +3737,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Downloading. This can take a few minutes.</source>
         <translation>Завантаження. Це може тривати кілька хвилин.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>What&apos;s new in Polyglotic {version}</source>
-        <translation>Що нового в Polyglotic {version}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Also new since your last update: {versions}.</source>
-        <translation>Також нове після вашого останнього оновлення: {versions}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>The release notes are in English.</source>
-        <translation>Примітки до випуску англійською.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4872,11 +3838,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Next preset</source>
-        <translation>Наступний пресет</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Caption text bigger</source>
         <translation>Субтитри більші</translation>
     </message>
@@ -4897,8 +3858,63 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type what they said</source>
-        <translation>Введення слів співрозмовника</translation>
+        <source>Find</source>
+        <translation type="unfinished">Знайти</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Back</source>
+        <translation type="unfinished">Назад</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">Перейменувати</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Side panel</source>
+        <translation type="unfinished">Бічна панель</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Відкрити в Polyglotic</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Save</source>
+        <translation type="unfinished">Зберегти</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Listen</source>
+        <translation type="unfinished">Прослухати</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Копіювати</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Edit</source>
+        <translation type="unfinished">Редагувати</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Показати в розшифровці</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Попередній збережений рядок</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Next saved line</source>
+        <translation type="unfinished">Наступний збережений рядок</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -4962,6 +3978,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Use it here instead</source>
+        <translation type="unfinished">Використати тут</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Choose any key or combination, and whether it acts only in Polyglotic&apos;s windows or everywhere. Click a key, then press the one you want.</source>
         <translation type="unfinished">Виберіть будь-яку клавішу або комбінацію та вкажіть, чи вона діє лише у вікнах Polyglotic, чи скрізь. Натисніть на поле клавіші, а потім потрібну клавішу.</translation>
     </message>
@@ -4974,6 +3995,21 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Every hotkey back to its own key</source>
         <translation>Повернути кожній гарячій клавіші її клавішу</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Line keys</source>
+        <translation type="unfinished">Клавіші рядка</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>In a window</source>
+        <translation>У вікні</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>On a line</source>
+        <translation type="unfinished">У рядку</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -5042,66 +4078,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold a key to type it</source>
-        <translation>Утримувати клавішу для введення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Types what was said, or its translation, from the caption window you&apos;re watching. With no captions, it listens to the speakers chosen in Settings &gt; Speech.</source>
-        <translation>Вводить сказане або його переклад із поточного вікна субтитрів. Якщо субтитрів немає, використовує звук із динаміків, вибраних у розділі «Налаштування» → «Мовлення».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type</source>
-        <translation>Вводити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>What they said</source>
-        <translation>Слова співрозмовника</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its translation</source>
-        <translation>Їхній переклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Share dictation&apos;s key</source>
-        <translation>Клавіша диктування</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its own key</source>
-        <translation>Своя клавіша</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Відпустіть клавішу, щоб скопіювати слова до буфера обміну, потім вставте їх у потрібне місце.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} зайнята іншою програмою: виберіть іншу.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Утримуйте {key}, поки співрозмовник говорить.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>the key you choose</source>
-        <translation>вибрана вами клавіша</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Tap {key}, then hold it while they speak. Held without a tap, it dictates.</source>
-        <translation>Натисніть {key}, потім утримуйте клавішу, поки співрозмовник говорить. Якщо одразу утримувати її, почнеться диктування.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Search a transcript</source>
         <translation>Пошук у розшифровці</translation>
     </message>
@@ -5124,11 +4100,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Close the search or the lookup</source>
         <translation>Закрити пошук або пошук у словнику</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>In a window</source>
-        <translation>У вікні</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -5185,642 +4156,24 @@
     </message>
 </context>
 <context>
-    <name>KnownMap</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>No change in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>За останній %Ln день без змін.</numerusform>
-            <numerusform>За останні %Ln дні без змін.</numerusform>
-            <numerusform>За останні %Ln днів без змін.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In the last %Ln day(s): {green} green, {red} red.</source>
-        <translation>
-            <numerusform>За останній %Ln день: зелених {green}, червоних {red}.</numerusform>
-            <numerusform>За останні %Ln дні: зелених {green}, червоних {red}.</numerusform>
-            <numerusform>За останні %Ln днів: зелених {green}, червоних {red}.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Within the about {words} words you know.</source>
-        <translation>У межах приблизно {words} слів, які ви знаєте.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Past the about {words} words you know.</source>
-        <translation>Поза межами приблизно {words} слів, які ви знаєте.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Your level isn&apos;t set yet, so that&apos;s a guess.</source>
-        <translation>Рівень ще не задано, тож це припущення.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said you know it.</source>
-        <translation>Ви сказали, що знаєте його.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Known from what you imported.</source>
-        <translation>Відоме з вашого імпорту.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A number written in numerals you know.</source>
-        <translation>Число, записане відомими вам цифрами.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You know the words it&apos;s made of.</source>
-        <translation>Ви знаєте слова, з яких воно складається.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Not all the words it&apos;s made of are known.</source>
-        <translation>Не всі слова, з яких воно складається, відомі.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In your deck.</source>
-        <translation>У вашій колоді.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice, so new to you for now.</source>
-        <translation>Шукали двічі, тож поки що воно для вас нове.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said it&apos;s new to you.</source>
-        <translation>Ви сказали, що воно для вас нове.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Nothing says how common it is.</source>
-        <translation>Ніщо не вказує, наскільки воно поширене.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Heard on %n day(s).</source>
-        <translation>
-            <numerusform>Чули протягом %n дня.</numerusform>
-            <numerusform>Чули протягом %n днів.</numerusform>
-            <numerusform>Чули протягом %n днів.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Saved.</source>
-        <translation>Збережено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up, then heard again without a lookup.</source>
-        <translation>Шукали, потім знову почули, не шукаючи.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Шукали за останній %Ln день.</numerusform>
-            <numerusform>Шукали за останні %Ln дні.</numerusform>
-            <numerusform>Шукали за останні %Ln днів.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice since you said you know it.</source>
-        <translation>Шукали двічі після того, як ви сказали, що знаєте його.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{word} · No. {place}</source>
-        <translation>{word} · № {place}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A name, or a word you ignore: not coloured.</source>
-        <translation>Ім&apos;я або слово, яке ви ігноруєте: без кольору.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>About {percent} likely you know it.</source>
-        <translation>Імовірність, що ви його знаєте, близько {percent}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know the language</source>
-        <translation>Наскільки добре ви знаєте мову</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Reading the language&apos;s words…</source>
-        <translation>Читаємо слова мови…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>This language&apos;s dictionary doesn&apos;t say how common its words are.</source>
-        <translation>Словник цієї мови не вказує, наскільки поширені її слова.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Its {count} most common words, one square each, commonest first. Point at a square to see its word and why it&apos;s that colour.</source>
-        <translation>Її {count} найпоширеніших слів, по клітинці на слово, найпоширеніші першими. Наведіть на клітинку, щоб побачити слово і чому воно такого кольору.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) green</source>
-        <translation>
-            <numerusform>%Ln слово зелене</numerusform>
-            <numerusform>%Ln слова зелених</numerusform>
-            <numerusform>%Ln слів зелених</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) between</source>
-        <translation>
-            <numerusform>%Ln слово посередині</numerusform>
-            <numerusform>%Ln слова посередині</numerusform>
-            <numerusform>%Ln слів посередині</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) red</source>
-        <translation>
-            <numerusform>%Ln слово червоне</numerusform>
-            <numerusform>%Ln слова червоних</numerusform>
-            <numerusform>%Ln слів червоних</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{share} of what you hear is green, by how often each word is said.</source>
-        <translation>{share} того, що ви чуєте, — зелене, з огляду на те, як часто звучить кожне слово.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Red: never met, or far past what you know. The colours between: words you&apos;ve heard or partly know. Green: mastered. A native speaker&apos;s map is all green.</source>
-        <translation>Червоний — ще не траплялося або далеко за межами того, що ви знаєте. Кольори між ними — слова, які ви чули або знаєте частково. Зелений — опановано. Мапа носія мови вся зелена.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know {language}</source>
-        <translation>Наскільки добре ви знаєте мову: {language}</translation>
-    </message>
-</context>
-<context>
-    <name>Lab</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{px} px</source>
-        <translation>{px} пкс</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} с</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Lab - experimental</source>
-        <translation>Лабораторія — експеримент</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Settings to try by feel. Each changes the caption windows and the preview at once. Tell us what works - they may change or go.</source>
-        <translation>Налаштування, які варто спробувати на відчуття. Кожне одразу змінює вікна субтитрів і попередній перегляд. Розкажіть, що працює, — вони можуть змінитися або зникнути.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off</source>
-        <translation>Вимк.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A few per caption</source>
-        <translation type="unfinished">Кілька на субтитр</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every new word</source>
-        <translation type="unfinished">Кожне нове слово</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Word introductions (experimental)</source>
-        <translation type="unfinished">Знайомство зі словами (експериментально)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Highlight likely new words in finished captions.</source>
-        <translation type="unfinished">Виділяти ймовірно нові слова в завершених субтитрах.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New captions stay bright</source>
-        <translation>Нові субтитри лишаються яскравими</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How long a caption stays at full brightness after it arrives, so several arriving together all look new. 0 s: only the newest.</source>
-        <translation>Скільки субтитр лишається повністю яскравим після появи, щоб кілька, що прийшли разом, виглядали новими. 0 с: лише найновіший.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once</source>
-        <translation>Одразу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gradually</source>
-        <translation>Поступово</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Then it dims</source>
-        <translation>Потім тьмяніє</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once, or fading over a second and a half.</source>
-        <translation>Одразу або згасаючи за півтори секунди.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions</source>
-        <translation>Старіші субтитри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How bright the captions before the newest stay. 100%: as bright as the newest. The translation dims a little less.</source>
-        <translation>Наскільки яскравими лишаються субтитри перед найновішим. 100%: як найновіший. Переклад тьмяніє трохи менше.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions dim</source>
-        <translation>Старіші субтитри тьмяніють</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once to Older captions&apos; brightness, or step by step, each caption back a little dimmer, over the number of captions you choose.</source>
-        <translation>Зменшувати яскравість одразу до рівня «Старіші субтитри» або поступово. За поступового згасання кожен попередній субтитр трохи тьмяніший у межах вибраної кількості.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Default</source>
-        <translation>Типово</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Same as finished</source>
-        <translation>Як готовий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Dimmer</source>
-        <translation>Тьмяніше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Italic</source>
-        <translation>Курсив</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Colour</source>
-        <translation>Колір</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Text still being spoken</source>
-        <translation>Текст, що ще вимовляється</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How a line that may still change looks beside finished text. Default: dim italic in Whole captions, a little dim in the other timings. Colour: the theme&apos;s blue.</source>
-        <translation>Як показувати рядок, що ще може змінитися, поряд із готовим текстом. Типово: тьмяний курсив у режимі «Цілі субтитри», трохи тьмяніший текст в інших режимах. «Колір»: синій колір теми.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Underline thickness</source>
-        <translation>Товщина підкреслення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A word link&apos;s underline, finer than Word links&apos; Thin, Medium and Thick. Picking one of those there again puts it back.</source>
-        <translation>Підкреслення зв’язку слів тонше, ніж «Тонке», «Середнє» й «Товсте» у зв’язках слів. Повторний вибір одного з них там усе поверне.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space above the translation</source>
-        <translation>Відступ над перекладом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between what was said and its translation.</source>
-        <translation>Між сказаним і його перекладом.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space between captions</source>
-        <translation>Відступ між субтитрами</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between one caption and the next.</source>
-        <translation>Між одним субтитром і наступним.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new captions</source>
-        <translation>Пауза між новими субтитрами</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions that arrive together come in one at a time, at least this far apart and in order - none is dropped. 0 s: as they come. None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Субтитри, що надійшли разом, показуються по черзі з указаним мінімальним інтервалом, без пропусків. 0 с — показувати в міру надходження. Час очікування обмежено параметром «Найдовше очікування тексту» в розділі «Таймінг».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new lines</source>
-        <translation>Пауза між новими рядками</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new caption&apos;s lines show one at a time, this far apart, instead of all together. 0 s: together (the default). None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Рядки нового субтитру з’являються по черзі із заданим інтервалом. 0 с — усі разом (типово). Час очікування обмежено параметром «Найдовше очікування тексту» в розділі «Таймінг».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Reset the Lab</source>
-        <translation>Скинути налаштування лабораторії</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every Lab setting back to its default.</source>
-        <translation>Відновити типові значення всіх налаштувань лабораторії.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech on the right</source>
-        <translation>Ваше мовлення праворуч</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>What you say lines up on the right, as in a chat.</source>
-        <translation>Те, що ви кажете, вирівнюється праворуч, як у чаті.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A tint behind your speech</source>
-        <translation>Підкладка під вашим мовленням</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A soft panel of your label&apos;s colour behind what you say.</source>
-        <translation>М&apos;яка підкладка кольору вашої мітки під тим, що ви кажете.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A bar beside your speech</source>
-        <translation>Смуга біля вашого мовлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A line of your label&apos;s colour at the side of what you say.</source>
-        <translation>Лінія кольору вашої мітки збоку від того, що ви кажете.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Badge</source>
-        <translation>Значок</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>None</source>
-        <translation>Немає</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech&apos;s label</source>
-        <translation>Мітка вашого мовлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>&quot;You&quot; over what you say: as usual, in a badge, or not shown.</source>
-        <translation>Позначку «Ви» над вашим мовленням можна показувати як завжди, виділити плашкою або приховати.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Translation below</source>
-        <translation>Переклад нижче</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line</source>
-        <translation>Рядок за рядком</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line: a line of what was said, then the line of its translation, both cut where their words match. A long clause that can&apos;t be cut wraps.</source>
-        <translation>«Рядок за рядком»: після кожного рядка оригіналу йде відповідний рядок перекладу. Межі рядків узгоджено за відповідниками слів. Якщо довгу частину фрази поділити так не вдається, вона переноситься на наступний рядок.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Fill the width</source>
-        <translation>На всю ширину</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off: each clause on a row of its own (the default). Translation below: a caption&apos;s clauses run on in lines as wide as the window, and its translation fills the lines under them. No Arrows while this is on.</source>
-        <translation>«Вимк.»: кожна частина фрази в окремому рядку (типово). «Переклад нижче»: частини йдуть поспіль на всю ширину вікна, переклад займає рядки під ними. Стрілки в цьому режимі вимкнено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Ellipsis</source>
-        <translation>Трикрапка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At line ends too</source>
-        <translation>І в кінці рядків</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space</source>
-        <translation>Пробіл</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between clauses</source>
-        <translation>Між частинами фрази</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>With Fill the width: an ellipsis where one clause ends and the next begins, one at the end of every line that runs on as well, or only a space. Choosing one while Fill the width is Off sets it to Translation below.</source>
-        <translation>У режимі «На всю ширину» між частинами фрази ставиться трикрапка, трикрапка також у кінці рядків із продовженням або лише пробіл. Якщо цей режим вимкнено, вибір варіанта вмикає «Переклад нижче».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New layout</source>
-        <translation>Нова розкладка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new way to lay out captions, with Fill the width on or off: Arrows and word links work in every layout and in Learning load, and Line by line always fills its lines.</source>
-        <translation>Нове розміщення субтитрів із режимом «На всю ширину» або без нього. Стрілки та зв’язки слів працюють за будь-якого розміщення й у режимі «Навчальне навантаження». У режимі «Рядок за рядком» рядки завжди заповнюються на всю ширину.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions run on</source>
-        <translation>Субтитри йдуть підряд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A caption carries on in the line the one before ended in, instead of starting a line of its own. Turning it on also turns on New layout and Line by line.</source>
-        <translation>Субтитр продовжується в рядку, де закінчився попередній, а не починає власний рядок. Якщо ввімкнути, ввімкнуться й «Нова розкладка», і «Рядок за рядком».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line up the parts</source>
-        <translation>Вирівняти частини</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Each part of what was said starts at the same place as its translation, so a word&apos;s translation is under it - however captions fill the width. Turning it on also turns on New layout.</source>
-        <translation>Кожна частина сказаного починається там само, де її переклад, тож переклад слова стоїть під ним - хоч як субтитри заповнюють ширину. Якщо ввімкнути, ввімкнеться й «Нова розкладка».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Packed</source>
-        <translation>Щільно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Nearest their links</source>
-        <translation>Ближче до зв’язків</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Evenly</source>
-        <translation>Рівномірно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Parts placed</source>
-        <translation>Розміщення частин</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Where the parts of a line go in the room the line has. Packed: each straight after the one before (the default). Nearest their links: each part moves over its translation&apos;s words, so the word links are as short as they can be. Evenly: a full line&apos;s parts are spread over the width. Choosing one also turns on New layout.</source>
-        <translation>Як розміщувати частини в межах рядка. «Щільно»: одна за одною (типово). «Ближче до зв’язків»: частини зсуваються до відповідників у перекладі, щоб зв’язки слів були якомога коротші. «Рівномірно»: частини повного рядка розподіляються по ширині. Вибір варіанта також вмикає «Нову розкладку».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Learning load</source>
-        <translation>Навчальне навантаження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every word in a colour by how well you know it: red, never met or far past what you know; the colours between, words you have heard or partly know; green, mastered. In place of the marks under new words.</source>
-        <translation>Кожне слово має колір за тим, наскільки добре ви його знаєте: червоний — ще не траплялося або далеко за межами того, що ви знаєте; кольори між ними — слова, які ви чули або знаєте частково; зелений — опановано. Замість позначок під новими словами.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{open} - its words, the check of what you know and its settings.</source>
-        <translation>{open} — слова, перевірка знань і налаштування.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Open it on Learning</source>
-        <translation>Відкрити в розділі «Навчання»</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green</source>
-        <translation>Від червоного до зеленого</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Orange to blue</source>
-        <translation>Від помаранчевого до синього</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Its colours</source>
-        <translation>Її кольори</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green, or orange to blue if red and green look alike to you. Both go from darker to lighter as you know a word better. Choosing one turns Learning load on.</source>
-        <translation>Від червоного до зеленого або від помаранчевого до синього, якщо червоний і зелений для вас схожі. Обидва йдуть від темнішого до світлішого, що краще ви знаєте слово. Вибір будь-якого вмикає Навчальне навантаження.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Only the newest</source>
-        <translation>Лише найновіший</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once</source>
-        <translation>Усі одразу</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Over %n caption(s)</source>
-        <translation>
-            <numerusform>За %n субтитр</numerusform>
-            <numerusform>За %n субтитри</numerusform>
-            <numerusform>За %n субтитрів</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>No dimming</source>
-        <translation>Без затемнення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>As they come</source>
-        <translation>Як приходять</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Together</source>
-        <translation>Разом</translation>
-    </message>
-</context>
-<context>
     <name>LanguagePicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Your language</source>
         <translation>Ваша мова</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Polyglotic will restart in this language.</source>
         <translation>Polyglotic перезапуститься цією мовою.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Continue</source>
         <translation>Продовжити</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Translations into {name} - change any time in Settings</source>
         <translation>Переклад на мову: {name} — можна змінити будь-коли в Налаштуваннях</translation>
     </message>
@@ -6061,16 +4414,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Mandarin (Simplified characters)</source>
-        <translation>Мандаринська (спрощені ієрогліфи)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Cantonese (Hong Kong characters)</source>
-        <translation>Кантонська (гонконзькі ієрогліфи)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>This sounds like {language}. Always hear it as {language}?</source>
         <translation>Схоже, це {language}. Завжди чути як мову «{language}»?</translation>
     </message>
@@ -6078,7 +4421,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Reset</source>
         <translation>Скинути</translation>
     </message>
@@ -6154,21 +4497,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No new words are pointed out. Words you&apos;ve saved or put in your deck still show in their colours.</source>
-        <translation>Нові слова не позначаються. Збережені слова й слова в колоді й далі показуються своїми кольорами.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>The commonest new words and the ones you keep hearing - at most about one word in twenty, and two a line.</source>
-        <translation>Найуживаніші нові слова й ті, що ви постійно чуєте, — не більше приблизно одного слова з двадцяти й двох на рядок.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word that&apos;s new to you. Busy in fast speech; good for slow, careful listening.</source>
-        <translation>Кожне нове для вас слово. Багато за швидкого мовлення; добре для повільного уважного слухання.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Reset {language}&apos;s known words?</source>
         <translation>Скинути відомі слова ({language})?</translation>
     </message>
@@ -6180,6 +4508,11 @@
             <numerusform>Близько %Ln слів, позначених відомими разом, знову будуть новими, а ваш рівень повернеться до: {level}. Слова, які ви позначили самі, залишаться як є.</numerusform>
             <numerusform>Близько %Ln слів, позначених відомими разом, знову будуть новими, а ваш рівень повернеться до: {level}. Слова, які ви позначили самі, залишаться як є.</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Main</source>
+        <translation type="unfinished">Основна</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6198,53 +4531,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: a click on any word corrects it.</source>
-        <translation>Слова вашого рівня й нижче вважаються знайомими, а наступні позначаються. Жодних тестів: клацання будь-якого слова виправляє його.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>You can change it while {language} is in use.</source>
         <translation>Його можна змінити, поки використовується {language}.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word</source>
-        <translation>Усі слова</translation>
+        <source>Remove</source>
+        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words beyond your level</source>
-        <translation>Слова поза вашим рівнем</translation>
+        <source>Stop learning {language}</source>
+        <translation>Перестати вчити мову «{language}»</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Off</source>
-        <translation>Вимк.</translation>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Слова цієї мови зберігаються. Видалити їх можна в розділі «Обліковий запис»</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Word links</source>
-        <translation>Зв’язки слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Choose whether every word or only words beyond a frequency rank or your level get links to their translation.</source>
-        <translation>Виберіть, які слова пов’язувати з перекладом: усі чи лише ті, що поза вашим рівнем або за заданою межею частотності.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionary ranks {language} words yet, so only key words are linked.</source>
-        <translation>{language}: словника з частотністю слів ще немає, тому пов’язуються лише ключові слова.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Link words after</source>
-        <translation type="unfinished">Зв’язувати слова після</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Frequency rank {rank}</source>
-        <translation>Місце за частотністю: {rank}</translation>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Інші параметри для мови {language}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6258,13 +4566,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Stop learning {language}</source>
-        <translation>Перестати вчити мову «{language}»</translation>
+        <source>Mark common words as known</source>
+        <translation>Позначити поширені слова як знайомі</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Слова цієї мови зберігаються. Видалити їх можна в розділі «Обліковий запис»</translation>
+        <source>About this dictionary</source>
+        <translation type="unfinished">Про цей словник</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Remove only its dictionary</source>
+        <translation type="unfinished">Видалити лише словник</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6285,11 +4598,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Mark known</source>
         <translation>Позначити відомими</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Mark common words as known</source>
-        <translation>Позначити поширені слова як знайомі</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6324,51 +4632,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Позначено разом. Скидання поверне ваш рівень до: {level}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>New words to highlight</source>
-        <translation>Виділення нових слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of words</source>
-        <translation>Кількість слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of new words to highlight</source>
-        <translation>Скільки нових слів виділяти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>{least} to {most}</source>
-        <translation>від {least} до {most}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights every word beyond your level, however rare. Hover or click any word to look it up.</source>
-        <translation>Виділяє всі слова поза вашим рівнем, зокрема й найрідкісніші. Наведіть вказівник на будь-яке слово або клацніть його, щоб відкрити словник.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights this many words beyond your level. Rarer words are left alone; hover or click one to look it up.</source>
-        <translation>Виділяє задану кількість слів поза вашим рівнем. Рідкісніші слова лишаються без позначки. Наведіть на слово або клацніть його, щоб відкрити словник.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Unlimited</source>
-        <translation>Без обмежень</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Custom</source>
-        <translation>Своє число</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Learning</source>
-        <translation>Навчання</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6437,11 +4700,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionaries downloaded. Add a language to get its dictionary.</source>
-        <translation>Словники ще не завантажено. Додайте мову, щоб отримати її словник.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Your learning data</source>
         <translation>Ваші дані навчання</translation>
     </message>
@@ -6459,11 +4717,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>{language}: version {version}, {size}</source>
         <translation>{language}: версія {version}, {size}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Remove</source>
-        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6699,252 +4952,55 @@
     </message>
 </context>
 <context>
-    <name>LearningLoad</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red</source>
-        <translation>Червоний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Orange</source>
-        <translation>Помаранчевий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Yellow</source>
-        <translation>Жовтий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Green</source>
-        <translation>Зелений</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Ready to check</source>
-        <translation>Готове до перевірки</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: waiting for room in the next colour</source>
-        <translation>{colour}: чекає місця в наступному кольорі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: heard {heard} of {needed}</source>
-        <translation>{colour}: почуто {heard} з {needed}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know this</source>
-        <translation>Я це знаю</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not yet</source>
-        <translation>Ще ні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add to my load</source>
-        <translation>Додати до мого навантаження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Learning load</source>
-        <translation>Навчальне навантаження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>An experiment, turned on in {lab}, where you can turn it off.</source>
-        <translation>Експеримент, увімкнений у {lab}, там його можна й вимкнути.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Settings &gt; Lab</source>
-        <translation>Налаштування &gt; Лабораторія</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In the load</source>
-        <translation>У навантаженні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Next to enter</source>
-        <translation>Наступні на вхід</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Graduated</source>
-        <translation>Випущені</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know these</source>
-        <translation>Я їх знаю</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not now</source>
-        <translation>Не зараз</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Show more</source>
-        <translation>Показати більше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add the next words now</source>
-        <translation>Додати наступні слова зараз</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>They come in ahead of graduations, and the load grows by them.</source>
-        <translation>Вони входять, не чекаючи випуску інших слів, і навантаження зростає на їхню кількість.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Words in the load</source>
-        <translation>Слів у навантаженні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Raise it and the next words come in at once. Lower it and the words heard least leave first; they keep their counts and come back when there is room.</source>
-        <translation>Збільште - і наступні слова увійдуть одразу. Зменште - і першими підуть слова, які ви чули найрідше; їхній лік зберігається, і вони повернуться, коли з’явиться місце.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Times heard to change colour</source>
-        <translation>Скільки разів почути для зміни кольору</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red, orange, yellow, green: a word moves on each time it has been heard this often, then is ready to check.</source>
-        <translation>Червоний, помаранчевий, жовтий, зелений: слово переходить далі щоразу, коли його почуто стільки разів, а потім готове до перевірки.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>What counts as hearing a word</source>
-        <translation>Що вважається почутим словом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Every time it is said</source>
-        <translation>Щоразу, коли його сказано</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a caption</source>
-        <translation>Один раз за субтитр</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a session</source>
-        <translation>Один раз за сеанс</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a day</source>
-        <translation>Один раз на день</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your PC plays counts, in finished captions - not what you say.</source>
-        <translation>Рахується лише те, що відтворює ваш ПК, у завершених субтитрах - не те, що кажете ви.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your Mac plays counts, in finished captions - not what you say.</source>
-        <translation>Рахується лише те, що відтворює ваш Mac, у завершених субтитрах - не те, що кажете ви.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Most words in one colour</source>
-        <translation>Найбільше слів одного кольору</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No limit</source>
-        <translation>Без обмеження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>For orange, yellow and green. When a colour is full, a word waits in the one before it, the most heard first.</source>
-        <translation>Для помаранчевого, жовтого й зеленого. Коли колір заповнений, слово чекає в попередньому; першими проходять найчастіше почуті.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day(s): {week}.</source>
-        <translation>
-            <numerusform>У вашому навантаженні: {words} з {size}. Готово до перевірки: {ready}. Випущено за останній %Ln день: {week}.</numerusform>
-            <numerusform>У вашому навантаженні: {words} з {size}. Готово до перевірки: {ready}. Випущено за останні %Ln дні: {week}.</numerusform>
-            <numerusform>У вашому навантаженні: {words} з {size}. Готово до перевірки: {ready}. Випущено за останні %Ln днів: {week}.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>This language&apos;s dictionary has no word frequencies yet, so it has no learning load.</source>
-        <translation>Словник цієї мови ще не має частот слів, тож навчального навантаження для неї немає.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>None yet. A word is ready to check once it has passed green; then one click here says whether you know it.</source>
-        <translation>Поки що немає. Слово готове до перевірки, коли пройшло зелений; тоді одне клацання тут скаже, чи знаєте ви його.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No words here now.</source>
-        <translation>Зараз тут немає слів.</translation>
-    </message>
-</context>
-<context>
     <name>LevelPicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Words you know</source>
         <translation>Слова, які ви знаєте</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About how many {language} words do you know?</source>
         <translation>{language}: скільки приблизно слів ви знаєте?</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it.</source>
         <translation>Найчастіші слова до цієї межі вважаються знайомими, наступні позначаються, а рідкісніші лишаються як є. Жодних тестів: змінити можна будь-коли, а клацання будь-якого слова виправляє його.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Not sure - start at about {count}</source>
         <translation>Не знаю — почати приблизно з {count}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>I&apos;m just starting</source>
         <translation>Я тільки починаю</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count} - HSK {level}</source>
         <translation>Близько {count} — HSK {level}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>{count} or more</source>
         <translation>{count} або більше</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count}</source>
         <translation>Близько {count}</translation>
     </message>
 </context>
 <context>
     <name>LineActions</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>{name} ({key})</source>
+        <translation type="unfinished">{name} ({key})</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Unsave caption</source>
@@ -7409,32 +5465,32 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Home</source>
         <translation>Головна</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Words</source>
         <translation>Слова</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
-        <source>Learning</source>
-        <translation>Навчання</translation>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>Languages</source>
+        <translation type="unfinished">Мови</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Account</source>
         <translation>Обліковий запис</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Help</source>
         <translation>Довідка</translation>
     </message>
@@ -7589,7 +5645,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Щоб відновити покупку з іншою адресою, вийдіть і підтвердьте цю адресу.</translation>
     </message>
@@ -7788,13 +5844,18 @@
 <context>
     <name>Pages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/widgets.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Opens in your browser</source>
         <translation>Відкривається в браузері</translation>
     </message>
 </context>
 <context>
     <name>Panels</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Readings</source>
+        <translation>Читання</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>{seconds}s</source>
@@ -7887,26 +5948,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Names and slang</source>
-        <translation>Імена й сленг</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>e.g. rizz, no cap, yyds, 鸡你太美, 原神</source>
-        <translation>напр. rizz, no cap, yyds, 鸡你太美, 原神</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slang, memes and names the speech model might mishear, written your way and separated by commas. Used only to recognise speech; the server doesn&apos;t keep them.</source>
-        <translation>Сленг, меми й імена, які модель мовлення може розчути неправильно, — у вашому написанні, через кому. Використовуються лише для розпізнавання мовлення; сервер їх не зберігає.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>For example slang - rizz, no cap, yyds (永远的神), 绝绝子; memes - 鸡你太美; a streamer&apos;s name or a game&apos;s - Valorant, 原神. Write each the way you want to see it.</source>
-        <translation>Наприклад, сленг — rizz, no cap, yyds (永远的神), 绝绝子; меми — 鸡你太美; ім’я стрімера чи гри — Valorant, 原神. Пишіть кожне так, як хочете бачити.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Translate into</source>
         <translation>Перекладати на</translation>
     </message>
@@ -7952,78 +5993,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Timing</source>
-        <translation>Таймінг</translation>
+        <source>Word links</source>
+        <translation>Зв’язки слів</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption timing</source>
-        <translation>Таймінг субтитрів</translation>
+        <source>Which words are linked</source>
+        <translation type="unfinished">Які слова пов’язувати</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the newest word too</source>
-        <translation>Показувати й найновіше слово</translation>
+        <source>Every word</source>
+        <translation>Усі слова</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A quarter of a second sooner, but the newest word is the one most often corrected. Off: it waits until the next update confirms it.</source>
-        <translation>На чверть секунди раніше, але найновіше слово виправляється найчастіше. Вимк.: воно чекає, поки його підтвердить наступне оновлення.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Card stack</source>
-        <translation>Стос карток</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Each line keeps its place, with its translation under it, and the lines roll up together as new ones come. Off: live lines below, earlier lines above.</source>
-        <translation>Кожен рядок лишається на своєму місці, переклад під ним. Коли з’являються нові рядки, усі разом зсуваються вгору. Якщо вимкнути, поточні рядки будуть унизу, попередні — вгорі.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Поточні рядки внизу, попередні вгорі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The lines being spoken stay at the foot of the caption window; each caption moves up, with its translation, once it has been read. Off: one list of captions.</source>
-        <translation>Поточні рядки залишаються внизу вікна. Після прочитання субтитр підіймається разом із перекладом. Якщо вимкнути, усі субтитри йдуть одним списком.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow</source>
-        <translation>Стежити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both</source>
-        <translation>Обидва</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Acquisition</source>
-        <translation>Засвоєння</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What you read first</source>
-        <translation>Що ви читаєте спершу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow: the translation leads, and what was said is smaller. Acquisition: what was said first, its translation a moment after each part. Both: the two together.</source>
-        <translation>Стежити: переклад веде, а сказане менше. Засвоєння: спершу сказане, переклад трохи згодом після кожної частини. Обидва: разом.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Translation after</source>
-        <translation>Переклад через</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long after a part is shown its translation appears.</source>
-        <translation>Через скільки після показу частини з’являється її переклад.</translation>
+        <source>Words beyond your level</source>
+        <translation>Слова поза вашим рівнем</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8032,183 +6018,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Faint ahead</source>
-        <translation>Блідо попереду</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>With the newest word</source>
-        <translation>З найновішим словом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words ahead</source>
-        <translation>Слова попереду</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words already heard wait in faint text, and each lights up at the speaker&apos;s pace.</source>
-        <translation>Уже почуті слова чекають блідим текстом, і кожне засвічується в темпі мовця.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live updates every</source>
-        <translation>Оновлювати наживо кожні</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner, and more of it changes.</source>
-        <translation>Коротший інтервал: текст з’являється раніше, більше слів змінюється.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The first update waits for a second of speech.</source>
-        <translation>Перше оновлення чекає на одну секунду мовлення.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text</source>
-        <translation>Найдовше очікування тексту</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner while someone talks on, more half sentences - the same in every timing.</source>
-        <translation>Коротше: текст раніше, коли хтось продовжує говорити, більше половинок фраз — однаково в усіх режимах.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Text can still change for</source>
-        <translation>Текст ще може змінюватися протягом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long words on screen can still be corrected as more is heard. Shorter: fewer words change while you read, and more mistakes stay - most of all with live updates faster than every second.</source>
-        <translation>Скільки часу слова на екрані ще можуть виправлятися, поки триває мовлення. За коротшого часу змін менше, зате більше помилок лишаються, особливо якщо субтитри оновлюються частіше ніж раз на секунду.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A dim line comes first if the speaker talks on for {seconds} seconds.</source>
-        <translation>Спершу з’являється блідий рядок, якщо мовець говорить далі {seconds} с.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text, below, is shorter, so text still comes every {seconds}.</source>
-        <translation>Параметр «Найдовше очікування тексту» нижче задає коротший час, тож текст і далі з’являється кожні {seconds}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Look</source>
-        <translation>Вигляд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every caption window.</source>
-        <translation>Усі вікна субтитрів.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Recommended looks</source>
-        <translation>Рекомендовані стилі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, caption text, readings and Chinese fonts together, in one click. Change anything after; your other choices stay.</source>
-        <translation>Кольори, текст субтитрів, читання й китайські шрифти разом, одним клацанням. Потім можна змінити що завгодно; інші ваші налаштування лишаються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours</source>
-        <translation>Кольори</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Matched colours for the text and the panel. Pick a set, then change any colour.</source>
-        <translation>Узгоджені кольори тексту й підкладки. Виберіть набір, тоді за потреби змініть кольори.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption text</source>
-        <translation>Текст субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Contrast, vibrance and thickness, in every caption window; contrast and vibrance in transcripts too. The middle of each is the default.</source>
-        <translation>Контрастність, насиченість і товщина літер у всіх вікнах субтитрів. Контрастність і насиченість також діють у розшифровках. Типові значення — посередині шкал.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said</source>
-        <translation>Сказане</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of what was said.</source>
-        <translation>Колір оригіналу.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The translation</source>
-        <translation>Переклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the translation. Keep it different from what was said, so you can tell the two apart at a glance.</source>
-        <translation>Колір перекладу. Нехай він відрізняється від сказаного, щоб розрізняти їх з одного погляду.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The panel</source>
-        <translation>Підкладка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the box behind the text. The slider below sets how solid it is.</source>
-        <translation>Колір підкладки за текстом. Повзунок нижче регулює її непрозорість.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Panel: how solid</source>
-        <translation>Підкладка: щільність</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>0 % is no box at all; 100 % hides the video behind the text. Over a bright film, 70 % or more keeps the text readable.</source>
-        <translation>0% — без плашки; 100% ховає відео за текстом. На світлому фільмі 70% і вище зберігають текст читабельним.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the original above the translation</source>
-        <translation>Показувати оригінал над перекладом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said, in its own language, over its translation. Off: just the translation.</source>
-        <translation>Сказане його мовою над перекладом. Вимк.: лише переклад.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the language</source>
-        <translation>Показувати мову</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which language each caption was spoken in, in small type above it.</source>
-        <translation>Якою мовою вимовлено кожен субтитр, дрібно над ним.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the source</source>
-        <translation>Показувати джерело</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The app&apos;s name, or “You”, above each caption, in its colour. Names and colours are on Home.</source>
-        <translation>Назва програми або «Ви» над кожним субтитром, її кольором. Назви й кольори — на Головній.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Word links</source>
-        <translation>Зв’язки слів</translation>
+        <source>When linking words beyond your level, each language uses its own level.</source>
+        <translation type="unfinished">Під час пов’язування слів вище за ваш рівень використовується окремий рівень кожної мови.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8232,194 +6043,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words in what was said and its translation that mean the same. On hover: point at a word. Underline: colours show word class. Arrows: curves join them. A caption window&apos;s preset menu turns them on and off, under Helpers.</source>
-        <translation>Зв’язки поєднують слова оригіналу й перекладу з однаковим значенням. «Наведення»: наведіть вказівник на слово. «Лінія»: кольори позначають частини мови. «Стрілки»: слова з’єднано дугами. Перемикач є в меню пресетів вікна субтитрів, у розділі «Помічники».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thin</source>
-        <translation>Тонке</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Medium</source>
-        <translation>Середнє</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thick</source>
-        <translation>Товсте</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How thick the line under linked words is. Thicker is easier to see under Chinese characters.</source>
-        <translation>Товщина лінії під пов’язаними словами. Товща — помітніша під китайськими ієрогліфами.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Close</source>
-        <translation>Ближче</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Far</source>
-        <translation>Далі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Underline gap</source>
-        <translation>Відступ підкреслення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How far below the words the underline is - always below letters like g and y, never through them.</source>
-        <translation>Як далеко під словами йде підкреслення — завжди нижче букв на кшталт g та y, ніколи крізь них.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words</source>
-        <translation>Ключові</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Most words</source>
-        <translation>Майже всі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words linked</source>
-        <translation>Пов’язані слова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words: content words only. Most words: pronouns, 是, 这个 and the like too.</source>
-        <translation>Ключові: лише повнозначні слова. Майже всі: ще й займенники, 是, 这个 та подібні.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Фарбувати зв’язки за частиною мови</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Use the class of the word that was said for both words in each link.</source>
-        <translation>Використовувати частину мови сказаного слова для обох слів кожного зв’язку.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Фарбувати зв’язані слова в сказаному</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their link&apos;s colour, like their underline.</source>
-        <translation>Пов’язані слова та їх підкреслення мають колір зв’язку.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Фарбувати зв’язані слова в перекладі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their word class&apos;s colour, like their underline.</source>
-        <translation>Пов’язані слова та їх підкреслення мають колір відповідної частини мови.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which words are marked as new is set on {learning}.</source>
-        <translation>Які слова позначати як нові, можна вибрати на сторінці «{learning}».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning</source>
-        <translation>Навчання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Quiet view</source>
-        <translation>Тихий вигляд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions in soft grey and gold, a little bigger, with pinyin over every word and only your chosen words in blue - no underlines or arrows. Point at a word to see the word it&apos;s linked to. Turns word links off.</source>
-        <translation>Трохи більші субтитри в м’яких сірих і золотистих тонах, піньїнь над кожним словом, вибрані слова синім. Підкреслень і стрілок немає. Режим вимикає «Зв’язки слів», а відповідник слова все одно можна побачити, навівши на нього вказівник.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Our curriculum</source>
-        <translation>Наша програма</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A few words just past what you know: the ones the talk is about, then the ones you hear most. A word from the talk leaves once you know it; the others after three days.</source>
-        <translation>Кілька слів трохи вище вашого рівня: спершу слова за темою розмови, потім найчастіші. Слова за темою зникають, коли ви їх засвоїли, решта — через три дні.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words at your edge</source>
-        <translation>Слова на вашій межі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Any word in your learning window, each time it&apos;s said - never names, numbers or everyday talk.</source>
-        <translation>Будь-яке слово з вашого вікна вивчення, щоразу, коли воно звучить, — крім імен, чисел і побутових фраз.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning load</source>
-        <translation>Навчальне навантаження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words you&apos;re learning now, coloured as in the Lab&apos;s Learning load.</source>
-        <translation>Слова, які ви зараз вивчаєте, виділено кольорами за налаштуванням «Навчальне навантаження» в лабораторії.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Saved words</source>
-        <translation>Збережені слова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words you saved, whatever their category.</source>
-        <translation>Слова, які ви зберегли, у будь-якій категорії.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Curriculum words</source>
-        <translation>Слів у програмі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How many words our curriculum holds at a time.</source>
-        <translation>Скільки слів наша програма тримає одночасно.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The language I&apos;m learning</source>
-        <translation>Мова, яку я вчу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both lines</source>
-        <translation>Обидва рядки</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Mark my words in</source>
-        <translation>Позначати мої слова в</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which line the quiet view marks your words in: the line in the language you&apos;re learning, every line in a language you learn, or only what was said.</source>
-        <translation>У якому рядку тихий вигляд позначає ваші слова: у рядку мовою, яку ви вчите, у кожному рядку мовою, яку ви вчите, або лише у сказаному.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings</source>
-        <extracomment>Settings &gt; Readings: the card of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese, furigana above Japanese, stress marks over Russian, romanization above Korean and Hindi, a respelling above English</extracomment>
-        <translation>Читання</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Зв’язки слів показують, які слова відповідають одне одному в оригіналі й перекладі. Їх видно під час наведення, у вигляді підкреслень або стрілок.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8473,6 +6098,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Both</source>
+        <translation>Обидва</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Japanese readings</source>
         <translation>Позначення японської вимови</translation>
     </message>
@@ -8513,26 +6143,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every word</source>
-        <translation>Усі слова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know</source>
-        <translation>Поза знайомим</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings over</source>
-        <translation>Читання над</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the words past your known line on Learning, the ones word introductions mark. Less to read as you learn.</source>
-        <translation>Вимова показується лише над словами поза вашим рівнем, які позначає «Знайомство зі словами» в розділі «Навчання». Що більше слів ви знаєте, то менше позначок.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Respelling above English</source>
         <translation>Вимова над англійською</translation>
     </message>
@@ -8544,71 +6154,6 @@
             <numerusform>Як звучить кожне англійське слово, простими літерами, наголошена частина великими (KAY-oss, ri-SEET) — для %Ln найчастіших слів, у сказаному й у перекладах англійською, коли ви вчите англійську.</numerusform>
             <numerusform>Як звучить кожне англійське слово, простими літерами, наголошена частина великими (KAY-oss, ri-SEET) — для %Ln найчастіших слів, у сказаному й у перекладах англійською, коли ви вчите англійську.</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Respelling over</source>
-        <translation>Вимова над</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the English words past your known line on Learning, so the words you know read plainly.</source>
-        <translation>Далі того, що ви знаєте: лише над англійськими словами за вашою межею відомих слів у Навчанні, щоб знайомі слова читалися без неї.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Small</source>
-        <translation>Малий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading size</source>
-        <translation>Розмір читання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Relative to the characters. Medium reads better in a small window.</source>
-        <translation>Розмір відносно ієрогліфів. У малому вікні середній розмір легше читати.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey</source>
-        <translation>Сірий</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Same as its line</source>
-        <translation>Як його рядок</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Its word link&apos;s colour</source>
-        <translation>Колір зв’язку слова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom</source>
-        <translation>Власний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading colour</source>
-        <translation>Колір читання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey keeps readings behind their text. With Grey or Its word link&apos;s colour, a linked word&apos;s reading takes its link&apos;s colour. Word links can colour the linked words too.</source>
-        <translation>«Сірий» робить позначення вимови менш помітними. У режимах «Сірий» і «Колір зв’язку слова» позначення вимови пов’язаного слова має колір його зв’язку. Зв’язки можуть забарвлювати й самі слова.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom reading colour</source>
-        <translation>Власний колір читання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The one colour readings are drawn in, over any line.</source>
-        <translation>Єдиний колір читання над будь-яким рядком.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8624,91 +6169,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Shows once the Japanese dictionary is here.</source>
         <translation>З’явиться після завантаження японського словника.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Behaviour</source>
-        <translation>Поведінка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in</source>
-        <translation>Виїзд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Appear</source>
-        <translation>Поява</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>New captions</source>
-        <translation>Нові субтитри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the PC&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Виїзд: новий субтитр піднімається на місце знизу — крім випадків, коли анімацію на ПК вимкнено. Поява: нічого не рухається.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the Mac&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Виїзд: новий субтитр піднімається на місце знизу — крім випадків, коли анімацію на Mac вимкнено. Поява: нічого не рухається.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Fade after silence</source>
-        <translation>Приховувати після тиші</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions disappear after this long without speech. Never: they stay until the next one.</source>
-        <translation>Субтитри зникають, якщо мовлення немає протягом цього часу. «Ніколи»: залишаються до наступного субтитру.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Pause hidden windows after</source>
-        <translation>Призупиняти приховані вікна через</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Nothing more of a hidden caption window&apos;s app is sent after this long. Showing the window carries on.</source>
-        <translation>Через цей час звук програми з прихованого вікна перестає надсилатися. Покажіть вікно, щоб продовжити.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show a hidden caption window when speech starts</source>
-        <translation>Показувати сховане вікно субтитрів, коли починається мовлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the tray says it&apos;s still captioning.</source>
-        <translation>Вимк.: вікно лишається схованим, а в області сповіщень видно, що субтитри ще створюються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the menu bar&apos;s icon says it&apos;s still captioning.</source>
-        <translation>Вимк.: вікно лишається схованим, а за значком у рядку меню видно, що субтитри ще створюються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and Home says it&apos;s still captioning.</source>
-        <translation>Вимк.: вікно лишається схованим, а на Головній видно, що субтитри ще створюються.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset</source>
-        <translation>Скинути</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset the look to Polyglotic&apos;s defaults</source>
-        <translation>Скинути вигляд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, panel, font, word links and fading. To move the windows back, use Reset positions on Home.</source>
-        <translation>Кольори, підкладка, шрифт, зв’язки слів і згасання. Щоб повернути вікна на місце, виберіть «Скинути розташування» на «Головній».</translation>
     </message>
 </context>
 <context>
@@ -8777,589 +6237,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/plan.py"/>
         <source>Get Plus</source>
         <translation>Оформити Plus</translation>
-    </message>
-</context>
-<context>
-    <name>Presets</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Everyday</source>
-        <translation>На щодень</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversation</source>
-        <translation>Розмова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Video, film &amp; TV</source>
-        <translation>Відео, кіно й ТБ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Learning</source>
-        <translation>Навчання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Custom</source>
-        <translation>Власний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Every helper on: the app&apos;s defaults</source>
-        <translation>Усі помічники ввімкнено. Це типові налаштування програми</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversations: your speech too</source>
-        <translation type="unfinished">Розмова й чати: з вашим мовленням</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Subtitles along the bottom, large</source>
-        <translation>Великі субтитри внизу екрана</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links and fewer word introductions</source>
-        <translation>Зв’язки між словами й менше нових слів для вивчення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Your settings from before presets</source>
-        <translation>Ваші налаштування до появи пресетів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>One of your own</source>
-        <translation>Ваш власний</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Both</source>
-        <translation>Обидва</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Original only</source>
-        <translation>Лише оригінал</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Translation only</source>
-        <translation>Лише переклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset: {name}</source>
-        <translation>Пресет: {name}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>%n change(s) not saved</source>
-        <translation>
-            <numerusform>%n зміна не збережена</numerusform>
-            <numerusform>%n зміни не збережені</numerusform>
-            <numerusform>%n змін не збережено</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Now {name}. Changes to {before} weren&apos;t saved.</source>
-        <translation>Тепер {name}. Зміни в {before} не збережено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Changes to {name} discarded.</source>
-        <translation>Зміни в {name} скинуто.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} is back to its defaults.</source>
-        <translation>{name}: початкові налаштування відновлено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} deleted.</source>
-        <translation>Пресет {name} видалено.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save changes to {name}</source>
-        <translation>Зберегти зміни в {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save as new preset…</source>
-        <translation>Зберегти як новий пресет…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Discard changes</source>
-        <translation>Скинути зміни</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Restore {name}&apos;s defaults</source>
-        <translation>Відновити початкові налаштування {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Undo</source>
-        <translation>Повернути</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset</source>
-        <translation>Пресет</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Show</source>
-        <translation>Показувати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Lines shown</source>
-        <extracomment>How many subtitle lines remain on screen in Video mode.</extracomment>
-        <translation>Кількість видимих рядків</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Helpers</source>
-        <translation>Помічники</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links</source>
-        <translation>Зв’язки слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Quiet view</source>
-        <translation>Тихий вигляд</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Readings</source>
-        <translation>Читання</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Pinyin, Jyutping or a respelling over the words</source>
-        <translation>Піньїнь, Jyutping або вимова над словами</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Rename…</source>
-        <translation>Перейменувати…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Delete</source>
-        <translation>Видалити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Customise presets…</source>
-        <translation>Налаштувати пресети…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Edit, rename, reset or add presets in Settings</source>
-        <translation>Змінити, перейменувати, скинути чи додати пресети — у Налаштуваннях</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Preset: {name} · {not_saved}</source>
-        <translation>Пресет: {name} · {not_saved}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Using the preset {name}</source>
-        <translation>Використовується пресет {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The new preset&apos;s name</source>
-        <translation>Назва нового пресету</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save</source>
-        <translation>Зберегти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Cancel</source>
-        <translation>Скасувати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save as new preset:</source>
-        <translation>Зберегти як новий пресет:</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save to {name}</source>
-        <translation>Зберегти в {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Five of your own at most: delete one first</source>
-        <translation>Не більше п&apos;яти власних: спершу видаліть один</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On</source>
-        <translation>Увімк.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Off</source>
-        <translation>Вимк.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Never</source>
-        <translation>Ніколи</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{seconds} s</source>
-        <translation>{seconds} с</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On hover</source>
-        <translation>Наведення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Underline</source>
-        <translation>Лінія</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Arrows</source>
-        <translation>Стрілки</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>None</source>
-        <translation>Немає</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Follow</source>
-        <translation>Стежити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Acquisition</source>
-        <translation>Засвоєння</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Steady</source>
-        <translation>Стабільно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Whole captions</source>
-        <translation>Цілі субтитри</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Instant</source>
-        <translation>Миттєво</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Calm</source>
-        <translation>Спокійно</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The default</source>
-        <translation>За замовчуванням</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Soft shadow</source>
-        <translation>М’яка тінь</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Outline</source>
-        <translation>Обведення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Faint ahead</source>
-        <translation>Блідо попереду</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>With the newest word</source>
-        <translation>З найновішим словом</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>A few</source>
-        <translation>Небагато</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Every new word</source>
-        <translation>Кожне нове слово</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Each window&apos;s own</source>
-        <translation>У кожного вікна своє</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Custom choices</source>
-        <translation>Власні варіанти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Default choices</source>
-        <translation>Типові варіанти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said</source>
-        <translation>Сказане</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation</source>
-        <translation>Переклад</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the language</source>
-        <translation>Показувати мову</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the source</source>
-        <translation>Показувати джерело звуку</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Fade after silence</source>
-        <translation>Приховувати після тиші</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Readings only past what you know</source>
-        <translation>Читання лише для того, чого ви ще не знаєте</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Word introductions</source>
-        <translation>Знайомство зі словами</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>How many word introductions</source>
-        <translation>Знайомство: скільки слів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Panel: how solid</source>
-        <translation>Підкладка: щільність</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said&apos;s colour</source>
-        <translation>Колір сказаного</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation&apos;s colour</source>
-        <translation>Колір перекладу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The panel&apos;s colour</source>
-        <translation>Колір підкладки</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Around the letters</source>
-        <translation>Навколо літер</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Thickness</source>
-        <translation>Товщина</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Contrast</source>
-        <translation>Контраст</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Vibrance</source>
-        <translation>Соковитість</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Caption timing</source>
-        <translation>Таймінг субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What you read first</source>
-        <translation>Що читати спочатку</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Translation after</source>
-        <translation>Переклад через</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the newest word too</source>
-        <translation>Показувати й найновіше слово</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Words ahead</source>
-        <translation>Слова попереду</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Поточні рядки внизу, попередні вгорі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Card stack</source>
-        <translation>Стос карток</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles along the bottom</source>
-        <translation>Субтитри внизу екрана</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; text size</source>
-        <translation>Розмір тексту субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; width</source>
-        <translation>Ширина субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>My speech</source>
-        <translation>Моє мовлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Lyrics</source>
-        <translation>Тексти пісень</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Window languages</source>
-        <translation>Мови вікна</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Second languages</source>
-        <translation>Другі мови</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Presets</source>
-        <translation>Пресети</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Pick one for what you&apos;re doing, here or on a caption window&apos;s bar. Changes on the bar are saved to the preset; changes here need Save.</source>
-        <translation>Виберіть пресет для поточного заняття тут або на панелі вікна субтитрів. Зміни на панелі зберігаються в пресеті автоматично. Тут потрібно натиснути «Зберегти».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>New preset</source>
-        <translation>Новий пресет</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The captions as they are now, as a preset of your own</source>
-        <translation>Субтитри як зараз — як ваш власний пресет</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>In use</source>
-        <translation>Використовується</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use</source>
-        <translation>Вибрати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use {name}</source>
-        <translation>Вибрати {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The preset in use</source>
-        <translation>Поточний пресет</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Its name</source>
-        <translation>Назва</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes</source>
-        <translation>Що він змінює</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from the app&apos;s defaults</source>
-        <translation>Що він змінює в налаштуваннях за замовчуванням</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from Everyday</source>
-        <translation>Що він змінює порівняно з «На щодень»</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Nothing yet.</source>
-        <translation>Поки нічого.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Back to the app&apos;s defaults</source>
-        <translation>Повернути налаштування за замовчуванням</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Your changes to it go; its built-in settings stay</source>
-        <translation>Відновлює початкові налаштування пресету</translation>
     </message>
 </context>
 <context>
@@ -9523,23 +6400,8 @@
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play</source>
-        <translation type="unfinished">Відтворити</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play saved sentence aloud</source>
-        <translation type="unfinished">Прочитати збережене речення вголос</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Move to…</source>
         <translation>Перемістити до…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Remove</source>
-        <translation>Видалити</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
@@ -9591,6 +6453,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Filter by spoken language</source>
+        <translation type="unfinished">Фільтрувати за мовою мовлення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Усі мови мовлення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Newest first</source>
         <translation type="unfinished">Спочатку нові</translation>
     </message>
@@ -9616,6 +6488,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Examples</source>
+        <translation type="unfinished">Приклади</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>{author} · Tatoeba #{number} · {licence}</source>
+        <translation type="unfinished">{author} · Tatoeba № {number} · {licence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All categories</source>
         <translation>Усі категорії</translation>
     </message>
@@ -9623,6 +6505,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All saved words</source>
         <translation>Усі збережені слова</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Невідома мова</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9646,18 +6533,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Restore as heard</source>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Виправити й у розшифровці</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Back to as heard</source>
         <translation type="unfinished">Повернути як прозвучало</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop</source>
-        <translation type="unfinished">Стоп</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop saved sentence</source>
-        <translation type="unfinished">Зупинити збережене речення</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9737,11 +6619,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Рядок як прозвучало: {line}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Show as heard</source>
         <translation type="unfinished">Показати як прозвучало</translation>
     </message>
@@ -9802,6 +6679,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Рядок як прозвучало: {line}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · змінена копія</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>This session wasn&apos;t kept</source>
         <translation type="unfinished">Цей сеанс не збережено</translation>
     </message>
@@ -9817,23 +6704,119 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · змінена копія</translation>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Збережену копію змінено; розшифровка лишається як прозвучало.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Збережену копію змінено; розшифровка лишається як прозвучало.</translation>
+        <source>{count} lines · in the line as heard</source>
+        <translation type="unfinished">Рядків: {count} · у рядку як прозвучало</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{count} lines</source>
         <translation type="unfinished">Рядків: {count}</translation>
     </message>
+</context>
+<context>
+    <name>SessionPlayback</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{count} lines · in the line as heard</source>
-        <translation type="unfinished">Рядків: {count} · у рядку як прозвучало</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Позиція відтворення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Play</source>
+        <translation type="unfinished">Відтворити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Швидкість відтворення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Gaps not recorded</source>
+        <translation type="unfinished">Незаписані ділянки</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete audio</source>
+        <translation type="unfinished">Видалити аудіо</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete this session&apos;s audio?</source>
+        <translation type="unfinished">Видалити аудіо цього сеансу?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Could not delete the audio. Try again.</source>
+        <translation type="unfinished">Не вдалося видалити аудіо. Спробуйте ще раз.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Pause</source>
+        <translation type="unfinished">Призупинити</translation>
+    </message>
+</context>
+<context>
+    <name>SessionRecall</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Quick recall</source>
+        <translation type="unfinished">Швидке повторення</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Показати в розшифровці</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Question {at} of {total}</source>
+        <translation type="unfinished">Запитання {at} із {total}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Finding lines for recall…</source>
+        <translation type="unfinished">Шукаємо фрази для повторення…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Recall complete</source>
+        <translation type="unfinished">Повторення завершено</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>There aren’t enough words in this session for recall.</source>
+        <translation type="unfinished">У цьому сеансі недостатньо слів для повторення.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Again</source>
+        <translation type="unfinished">Повторити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Next</source>
+        <translation type="unfinished">Далі</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Skip</source>
+        <translation type="unfinished">Пропустити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Right.</source>
+        <translation type="unfinished">Правильно.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>It was {word}.</source>
+        <translation type="unfinished">Правильна відповідь — {word}.</translation>
     </message>
 </context>
 <context>
@@ -9870,88 +6853,53 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption text size</source>
-        <translation>Розмір тексту субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>In every language: each script is sized to match.</source>
-        <translation>Діє для всіх мов. Розміри різних систем письма узгоджуються автоматично.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption size</source>
-        <translation>Розмір субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller caption size</source>
-        <translation>Субтитри дрібніше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger caption size</source>
-        <translation>Субтитри більше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Translation size</source>
-        <translation>Розмір перекладу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match</source>
-        <translation>Зрівняти</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match translation size to caption size</source>
-        <translation>Зрівняти розмір перекладу з розміром субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Зробити розмір перекладу таким самим, як розмір субтитрів</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller translation size</source>
-        <translation>Переклад дрібніше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger translation size</source>
-        <translation>Переклад більше</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text sizes are saved by language on this device.</source>
-        <translation>Розмір тексту зберігається на цьому пристрої окремо для кожної мови.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Appearance</source>
-        <translation>Оформлення</translation>
+        <source>Back to Settings</source>
+        <translation type="unfinished">Назад до налаштувань</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window and the transcripts, not the caption windows.</source>
-        <translation>Розмір тексту в цьому вікні й у розшифровках. Вікна субтитрів мають окремий розмір.</translation>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Версія {version} із Microsoft Store, він тримає її актуальною.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Theme</source>
-        <translation>Тема</translation>
+        <source>Version {version} ({channel}).</source>
+        <translation>Версія {version} ({channel}).</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window&apos;s colours and headings.</source>
-        <translation>Кольори й заголовки в цьому вікні.</translation>
+        <source>App language</source>
+        <translation>Мова програми</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Start Polyglotic when you sign in to your computer</source>
+        <translation>Запускати Polyglotic під час входу в комп&apos;ютер</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Captions and translations are made by machine and can be wrong.</source>
+        <translation>Субтитри й переклади робить машина, і вони можуть помилятися.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Want to help build Polyglotic?</source>
+        <translation>Хочете допомогти створювати Polyglotic?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Light or dark</source>
+        <translation>Світла чи темна</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>A few parts change at the next start.</source>
+        <translation>Деякі частини зміняться під час наступного запуску.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -9975,73 +6923,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Light or dark</source>
-        <translation>Світла чи темна</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>A few parts change at the next start.</source>
-        <translation>Деякі частини зміняться під час наступного запуску.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates</source>
-        <translation>Оновлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install when you quit Polyglotic.</source>
-        <translation>Оновлення завантажуються у фоновому режимі та встановлюються, коли ви виходите з Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install the next time Polyglotic starts.</source>
-        <translation>Оновлення завантажуються у фоновому режимі та встановлюються під час наступного запуску Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Check now</source>
-        <translation>Перевірити зараз</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Restart now</source>
-        <translation>Перезапустити зараз</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start at sign-in</source>
-        <translation>Запуск під час входу</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start Polyglotic when you sign in to your computer</source>
-        <translation>Запускати Polyglotic під час входу в комп&apos;ютер</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ready to caption from the moment you sign in.</source>
-        <translation>Субтитри готові одразу після входу.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>About Polyglotic</source>
-        <translation>Про Polyglotic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Субтитри й переклади робить машина, і вони можуть помилятися.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Want to help build Polyglotic?</source>
-        <translation>Хочете допомогти створювати Polyglotic?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text size</source>
-        <translation>Розмір тексту</translation>
+        <source>App text size</source>
+        <translation type="unfinished">Розмір тексту програми</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10070,64 +6953,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Transcripts</source>
-        <translation>Розшифровки</translation>
+        <source>Text size</source>
+        <translation>Розмір тексту</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back a transcript window scrolls and searches. Copy all and Save always have the whole session.</source>
-        <translation>Наскільки далеко назад вікно розшифровки прокручується й шукає. «Копіювати все» й «Зберегти» завжди мають увесь сеанс.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Newest %Ln line(s)</source>
-        <translation>
-            <numerusform>Останній %Ln рядок</numerusform>
-            <numerusform>Останні %Ln рядки</numerusform>
-            <numerusform>Останні %Ln рядків</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Last %Ln hour(s)</source>
-        <translation>
-            <numerusform>Остання %Ln година</numerusform>
-            <numerusform>Останні %Ln години</numerusform>
-            <numerusform>Останні %Ln годин</numerusform>
-        </translation>
+        <source>Caption contrast</source>
+        <translation type="unfinished">Контраст субтитрів</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Whole session</source>
-        <translation>Увесь сеанс</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back transcripts go</source>
-        <translation>Наскільки далеко назад сягають розшифровки</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ask to save before quitting</source>
-        <translation>Пропонувати зберегти перед виходом</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>With Last %Ln hour(s) or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</source>
-        <translation>
-            <numerusform>Для варіантів «Остання %Ln година» й «Увесь сеанс» Polyglotic перед виходом запропонує зберегти розшифровку, якщо в ній {line_limit} і її ще не збережено.</numerusform>
-            <numerusform>Для варіантів «Останні %Ln години» й «Увесь сеанс» Polyglotic перед виходом запропонує зберегти розшифровку, якщо в ній {line_limit} і її ще не збережено.</numerusform>
-            <numerusform>Для варіантів «Останні %Ln годин» і «Увесь сеанс» Polyglotic перед виходом запропонує зберегти розшифровку, якщо в ній {line_limit} і її ще не збережено.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>more than %Ln line(s)</source>
-        <translation>
-            <numerusform>довшу за %Ln рядок</numerusform>
-            <numerusform>довшу за %Ln рядки</numerusform>
-            <numerusform>довшу за %Ln рядків</numerusform>
-        </translation>
+        <source>Keyboard shortcuts</source>
+        <translation type="unfinished">Сполучення клавіш</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10171,116 +7008,68 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Dictation&apos;s language</source>
-        <translation>Мова диктування</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Language</source>
-        <translation>Мова</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Choose a language or use {detect} for when your speech isn&apos;t captioned.</source>
-        <translation>Виберіть мову або «{detect}» для диктування, коли ваше мовлення не показується в субтитрах.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The tray&apos;s menu switches it too.</source>
-        <translation>Меню в треї теж її перемикає.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The menu bar&apos;s menu switches it too.</source>
-        <translation>Меню в рядку меню теж її перемикає.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Australian spelling</source>
-        <translation>Австралійський правопис</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>English comes out as colour, centre and organise.</source>
-        <translation>Англійська пишеться як colour, centre та organise.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
         <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic не має дозволу набирати текст в інших програмах, тож нічого зі сказаного не набирається. У Системних параметрах відкрийте «Приватність і безпека», потім «Доступність» та ввімкніть Polyglotic.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} зайнята іншою програмою: виберіть іншу.</translation>
+        <source>Keep sessions</source>
+        <translation type="unfinished">Зберігати сеанси</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>{key} зайнята іншою програмою: лишено {kept}.</translation>
+        <source>Delete all history…</source>
+        <translation type="unfinished">Видалити всю історію…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">У вікнах Polyglotic утримуйте клавішу {key} й говоріть. Відпустіть клавішу, щоб увести текст.</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">Скасувати</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Утримуйте {key} і говоріть; відпустіть — і текст набрано.</translation>
+        <source>Delete all</source>
+        <translation type="unfinished">Видалити все</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n збережений сеанс</numerusform>
+            <numerusform>%n збережені сеанси</numerusform>
+            <numerusform>%n збережених сеансів</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Presets</source>
-        <extracomment>Settings&apos; section of the presets for use cases (conversation, video...)</extracomment>
-        <translation>Пресети</translation>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} у базі даних розшифровок</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Look</source>
-        <translation>Вигляд</translation>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Немає збережених сеансів</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Word links</source>
-        <translation>Зв’язки слів</translation>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Видалити всі розшифровки з історії та відповідні записи? {sessions}. Збережені слова, речення та їхні аудіозаписи залишаться.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Readings</source>
-        <extracomment>Settings&apos; section of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese</extracomment>
-        <translation>Читання</translation>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Видалення історії…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Timing</source>
-        <translation>Таймінг</translation>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Не вдалося завершити видалення історії. Спробуйте ще раз.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Speech</source>
-        <translation>Мовлення</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App</source>
-        <translation>Програма</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Lab</source>
-        <translation>Лабораторія</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Settings sections</source>
-        <translation>Розділи налаштувань</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App language</source>
-        <translation>Мова програми</translation>
+        <source>Recording mode</source>
+        <translation type="unfinished">Режим запису</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10296,6 +7085,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>From the next start</source>
         <translation>З наступного запуску</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Restart now</source>
+        <translation>Перезапустити зараз</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10319,48 +7113,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Версія {version} із Microsoft Store, він тримає її актуальною.</translation>
+        <source>Another program has {key}: choose another.</source>
+        <translation>{key} зайнята іншою програмою: виберіть іншу.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Версія {version} ({channel}).</translation>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>{key} зайнята іншою програмою: лишено {kept}.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Checking for updates…</source>
-        <translation>Перевірка оновлень…</translation>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">У вікнах Polyglotic утримуйте клавішу {key} й говоріть. Відпустіть клавішу, щоб увести текст.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is ready. Restart to install it.</source>
-        <translation>Версія {version} готова. Перезапустіть, щоб установити її.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Polyglotic is up to date.</source>
-        <translation>У вас остання версія Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Couldn&apos;t reach the update server. Polyglotic tries again later.</source>
-        <translation>Не вдалося підключитися до сервера оновлень. Polyglotic повторить спробу пізніше.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The update couldn&apos;t be downloaded. Polyglotic tries again later.</source>
-        <translation>Не вдалося завантажити оновлення. Polyglotic спробує пізніше.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is available. Your connection is metered, so it waits: Home can download it anyway.</source>
-        <translation>Доступна версія {version}. Через лімітоване з’єднання оновлення відкладено. Його можна завантажити вручну на «Головній».</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This copy wasn&apos;t installed by the installer, so it can&apos;t update itself.</source>
-        <translation>Цю копію встановлено не інсталятором, тому вона не може оновлюватися сама.</translation>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Утримуйте {key} і говоріть; відпустіть — і текст набрано.</translation>
     </message>
 </context>
 <context>
@@ -10422,17 +7191,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
         <translation>Субтитри почнуться, коли {app} відтворить звук, — перші секунди можуть загубитися</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show speaking pace (WPM)</source>
-        <translation>Показувати темп мовлення (слів/хв)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show caption info</source>
-        <extracomment>Toggle for each caption&apos;s header line (source, language, timestamp, WPM).</extracomment>
-        <translation>Показувати відомості про субтитр</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -10551,46 +7309,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Відкрити в Polyglotic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>This session</source>
-        <translation type="unfinished">Цей сеанс</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Close panel</source>
-        <translation type="unfinished">Закрити панель</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Від’єднати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Saved</source>
-        <translation type="unfinished">Збережені</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Find in transcript</source>
-        <translation type="unfinished">Знайти в розшифровці</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Розшифровка</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>All</source>
-        <translation>Усі</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Save a caption to keep it here</source>
-        <translation>Збережіть субтитр, щоб лишити його тут</translation>
     </message>
 </context>
 <context>
@@ -10761,6 +7479,11 @@
 <context>
     <name>SoundCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>What you say</source>
+        <translation>Що ви кажете</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>This PC&apos;s default</source>
         <translation>За замовчуванням на ПК</translation>
@@ -10812,11 +7535,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>What you say</source>
-        <translation>Що ви кажете</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>Show my speech in every window</source>
         <translation>Показувати моє мовлення в усіх вікнах</translation>
     </message>
@@ -10860,24 +7578,26 @@
     </message>
 </context>
 <context>
-    <name>SpokenNudge</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Yes</source>
-        <translation>Так</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Not now</source>
-        <translation>Не зараз</translation>
-    </message>
-</context>
-<context>
     <name>TranscriptWindow</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} — розшифровка</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Back</source>
         <translation type="unfinished">Назад</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Save transcript as…</source>
+        <translation>Зберегти як…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Лише оригінал (без перекладу)</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10891,13 +7611,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>checked by the best model</source>
-        <translation>перевірено найкращою моделлю</translation>
+        <source>No matches.</source>
+        <translation>Збігів немає.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>No matches.</source>
-        <translation>Збігів немає.</translation>
+        <source>Nothing saved yet - press {key} on a caption to save it.</source>
+        <translation type="unfinished">Ще нічого не збережено — натисніть {key} на субтитрі, щоб зберегти його.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10921,8 +7641,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} — розшифровка</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Транскрипт</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Збережено ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Save transcript</source>
+        <translation>Зберегти розшифровку</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10946,13 +7676,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Лише оригінал (без перекладу)</translation>
+        <source>Pop out</source>
+        <translation type="unfinished">Відкріпити</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Caption timing - for every window</source>
-        <translation>Таймінг субтитрів — для всіх вікон</translation>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">Відкріпити транскрипт</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10981,11 +7711,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript as…</source>
-        <translation>Зберегти як…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
         <translation>Зберегти готові субтитри як текст, субтитри (SRT) або CSV</translation>
     </message>
@@ -11003,6 +7728,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach</source>
+        <translation type="unfinished">Прикріпити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">Прикріпити транскрипт</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -11078,56 +7813,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript</source>
-        <translation>Зберегти розшифровку</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
         <translation>Текст (*.txt);;Субтитри (*.srt);;Таблиця (*.csv)</translation>
     </message>
 </context>
 <context>
     <name>Transcripts</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript?</source>
-        <translation>Зберегти розшифровку?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript of {app} before quitting?</source>
-        <translation>Зберегти розшифровку {app} перед виходом?</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>It has %Ln line(s), and it&apos;s gone when Polyglotic quits.</source>
-        <translation>
-            <numerusform>У ній %Ln рядок, і вона зникне під час виходу з Polyglotic.</numerusform>
-            <numerusform>У ній %Ln рядки, і вона зникне під час виходу з Polyglotic.</numerusform>
-            <numerusform>У ній %Ln рядків, і вона зникне під час виходу з Polyglotic.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save…</source>
-        <translation>Зберегти…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Quit without saving</source>
-        <translation>Вийти без збереження</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Cancel</source>
-        <translation>Скасувати</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Don&apos;t ask again</source>
-        <translation>Більше не питати</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
         <source>Transcript</source>
@@ -11150,9 +7841,14 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Місцеві ціни недоступні.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>{plan} is on.</source>
+        <translation type="unfinished">{plan} увімкнено.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11443,7 +8139,8 @@
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>A daily free allowance: about 20 minutes of listening.*
 *Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Щоденний безкоштовний ліміт: близько 20 хвилин прослуховування.* *Доступний за наявності ресурсів. Обсяг може змінюватися та бути меншим у години пік.</translation>
+        <translation type="unfinished">Щоденний безкоштовний ліміт: близько 20 хвилин прослуховування.*
+*Доступний за наявності ресурсів. Обсяг може змінюватися та бути меншим у години пік.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11738,16 +8435,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
         <source>Class unavailable</source>
         <translation>Частина мови невідома</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Фарбувати зв’язки за частиною мови</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Word class legend</source>
-        <translation>Легенда частин мови</translation>
     </message>
 </context>
 <context>
@@ -12046,6 +8733,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
         <source>Ignored</source>
         <translation>Приховане</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
+        <source>Add your note</source>
+        <translation type="unfinished">Додайте нотатку</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -12384,11 +9076,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Show all ({count})</source>
-        <translation>Показати всі ({count})</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>{count} more. Filter or search to find them.</source>
         <translation>Ще {count}. Знайдіть їх за допомогою фільтра або пошуку.</translation>
     </message>
@@ -12401,6 +9088,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Слів ще немає. Вони з’являться тут, коли ви їх почуєте.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Show all ({count})</source>
+        <translation>Показати всі ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -12508,7 +9200,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Не вдалося запустити Polyglotic, оскільки оновлення навчальних даних змінило б уже збережену інформацію. Нічого не було записано. Зв’яжіться з нами, перш ніж повторити спробу.</translation>
     </message>

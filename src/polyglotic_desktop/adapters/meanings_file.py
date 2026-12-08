@@ -35,6 +35,7 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
+from typing import Protocol
 
 from polyglotic_desktop.adapters.read_connections import ReadConnections
 
@@ -58,6 +59,40 @@ CREATE TABLE meanings (
     machine INTEGER NOT NULL
 ) WITHOUT ROWID;
 """
+
+
+class _SidecarReader(Protocol):
+    info: dict[str, str]
+
+    def close(self) -> None: ...
+
+
+def _newest_beside[Reader: _SidecarReader](
+    folders: Sequence[Path],
+    pattern: str,
+    open_reader: Callable[[Path], Reader],
+    invalid: type[Exception],
+    matches: Callable[[Mapping[str, str]], bool],
+) -> Reader | None:
+    best: tuple[tuple[int, ...], Reader] | None = None
+    for folder in folders:
+        paths = sorted(folder.glob(pattern)) if folder.is_dir() else ()
+        for path in paths:
+            try:
+                reader = open_reader(path)
+            except (invalid, OSError):
+                continue
+            try:
+                version = tuple(int(n) for n in reader.info.get("version", "0").split("."))  # fmt: skip
+            except ValueError:
+                version = (0,)
+            if not matches(reader.info) or (best is not None and best[0] >= version):
+                reader.close()
+                continue
+            if best is not None:
+                best[1].close()
+            best = (version, reader)
+    return best[1] if best is not None else None
 
 
 class NotAMeaningsFile(Exception):
@@ -149,30 +184,7 @@ def meanings_beside(
     folder, then the installer's): the newest by its `version` that opens
     and says it is that dictionary's in that language. None: there is none
     this app reads - the dictionary's own meanings are shown."""
-    best: tuple[tuple[int, ...], SqliteMeanings] | None = None
-    for folder in folders:
-        found = sorted(folder.glob(f"{dictionary}-{language}*{SUFFIX}"))
-        for path in found if folder.is_dir() else ():
-            try:
-                file = SqliteMeanings(path)
-            except (NotAMeaningsFile, OSError):
-                continue
-            info = file.info
-            try:
-                version = tuple(int(n) for n in info.get("version", "0").split("."))
-            except ValueError:
-                version = (0,)
-            wrong = (info.get("dictionary"), info.get("meanings_language")) != (
-                dictionary,
-                language,
-            )
-            if wrong or (best is not None and best[0] >= version):
-                file.close()
-                continue
-            if best is not None:
-                best[1].close()
-            best = (version, file)
-    return best[1] if best is not None else None
+    return _newest_beside(folders, f"{dictionary}-{language}*{SUFFIX}", SqliteMeanings, NotAMeaningsFile, lambda info: (info.get("dictionary"), info.get("meanings_language")) == (dictionary, language))  # fmt: skip
 
 
 class MeaningsShelf:

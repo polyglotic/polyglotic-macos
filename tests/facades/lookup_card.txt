@@ -22,7 +22,6 @@ dialect_name	polyglotic_desktop.ui_next.lookup_card	dialect_name
 dictionary_out	polyglotic_desktop.ui_next.lookup_card	dictionary_out
 dismiss_text	polyglotic_desktop.ui_next.lookup_card	dismiss_text
 heard_in	polyglotic_desktop.ui_next.lookup_card	heard_in
-here	polyglotic_desktop.ui_next.lookup_card	here
 more_readings	polyglotic_desktop.ui_next.lookup_card	more_readings
 never_again_text	polyglotic_desktop.ui_next.lookup_card	never_again_text
 no_voice_steps	polyglotic_desktop.ui_next.lookup_card	no_voice_steps

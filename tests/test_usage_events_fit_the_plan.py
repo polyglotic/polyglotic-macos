@@ -37,14 +37,9 @@ from polyglotic_desktop.connection.exchange import USAGE, DataExchange
 from polyglotic_desktop.connection.milestones import Milestones
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.recheck import Answer, FlagOutcome, LineFlagged
-from polyglotic_desktop.core.listening.sources import (
-    Capture,
-    CaptureMode,
-    known_app_id,
-)
+from polyglotic_desktop.core.listening.sources import Capture, CaptureMode
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
 from polyglotic_desktop.core.listening.summary import ListeningSessionEnded
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.perf.trace import Tracer
 from polyglotic_desktop.perf.trace_summary import (
     HANG_CAUSES,
@@ -52,8 +47,6 @@ from polyglotic_desktop.perf.trace_summary import (
     Hang,
     SessionTimelines,
 )
-from polyglotic_desktop.platform.macos import categories as mac_categories
-from polyglotic_desktop.platform.windows import categories as windows_categories
 from polyglotic_desktop.ports.capture import SourceCategory
 
 Props = dict[str, protocol.UsageValue]
@@ -154,14 +147,8 @@ def _platforms() -> list[str]:
 
 SUMMARY_VALUES: dict[str, list[Any]] = {
     "source_category": [*SourceCategory, None],
-    "caption_mode": [m.usage_value for m in CaptionMode],
+    "caption_mode": ["live"],
     "capture_mode": [m.value for m in CaptureMode],
-    "known_app": sorted(
-        {
-            known_app_id(name)
-            for name in windows_categories.known_names() | mac_categories.known_names()
-        }
-    ),
 }
 """`ListeningSessionEnded`'s text fields and where their values come from."""
 
@@ -219,7 +206,7 @@ def timelines() -> Iterator[Sent]:
         summary.by_segment[segment] = [120.0, 340.0]
     summary.hangs = [Hang(1.0, 2.5, "app-1", cause, 1) for cause in HANG_CAUSES]
     summary.held.update({"mouse": 2, "gap": 1})
-    for mode in [*(m.usage_value for m in CaptionMode), None]:
+    for mode in ["live", None]:
         for interval in (1.5, None):
             for platform in _platforms():
                 props = listening.timeline_summarised(found, mode, interval)
@@ -360,7 +347,38 @@ def test_the_check_refuses_what_the_server_refuses() -> None:
 
 def test_the_summarys_text_fields_each_have_a_fixed_list() -> None:
     """A new text field in the summary has to say where its values come
-    from, or this check couldn't list them (`SUMMARY_VALUES`)."""
+    from, or this check couldn't list them (`SUMMARY_VALUES`). No app's
+    name is one of them (polyglotic-hq DECISIONS.md #304): `known_app` is
+    neither a field nor in any summary the app can send."""
     fields = _summary_fields()
-    assert {"caption_mode", "known_app", "source_category"} <= fields.keys()
-    assert "discord" in fields["known_app"]
+    assert {"caption_mode", "source_category"} <= fields.keys()
+    assert "known_app" not in fields
+    assert not any("known_app" in props for _, props in session_summaries())
+
+
+def test_no_event_the_app_can_send_carries_known_app_or_call() -> None:
+    """Usage statistics carry a captioned app's category only - never its
+    name, not even a well-known one's (polyglotic-hq DECISIONS.md #304) -
+    and the app doesn't know about calls: a call app goes as `other`
+    (#279). Every event the builders make, each from every
+    `SourceCategory` value, and the milestones as the outbox keeps them."""
+    sent = [*built(), *((name, props) for name, _, props in milestones())]
+    named = sorted({name for name, props in sent if "known_app" in props})
+    assert named == [], "an app's name in: " + ", ".join(named)
+    calls = sorted({name for name, props in sent if "call" in props.values()})
+    assert calls == [], "`call` sent in: " + ", ".join(calls)
+    categories = {
+        event: {
+            props["source_category"]
+            for name, props in sent
+            if name == event and "source_category" in props
+        }
+        for event in (
+            listening.SESSION_ENDED,
+            listening.SOURCE_SELECTED,
+            listening.LINE_FLAGGED,
+        )
+    }
+    for name, values in categories.items():  # built from every category
+        assert SourceCategory.OTHER.value in values, name
+        assert len(values) >= 4, (name, values)

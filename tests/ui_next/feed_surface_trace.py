@@ -82,7 +82,6 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
     wire_caption_windows(windows, desktop, lambda: None)
     wire_transcripts(transcripts, desktop)
     windows.set_captioned(list(SOURCES))
-    windows.windows["Video Player"].set_video(True)
 
     vocabulary = tools.vocabulary
     counted = vocabulary.caption_finished
@@ -119,9 +118,9 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
         cast(Any, vocabulary).caption_finished = repeat_learning
 
     if mutation == "shifted-span":
-        from polyglotic_desktop.ui import captions
+        from polyglotic_desktop.app.listening import caption_feed
 
-        words_said = captions._words_said
+        words_said = caption_feed._words_said
 
         def shifted_words(*args: Any, **kwargs: Any) -> tuple[list[Any], list[str]]:
             words, forms = words_said(*args, **kwargs)
@@ -130,10 +129,10 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
 
         from dataclasses import replace
 
-        captions._words_said = shifted_words
+        caption_feed._words_said = shifted_words
 
     if mutation == "dropped-finish":
-        delivered_to_feed = desktop.feed.receive
+        delivered_to_feed = desktop.feed.worker_ingress
 
         def drop_finish(update: CaptionUpdate) -> None:
             if not (
@@ -141,7 +140,7 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
             ):
                 delivered_to_feed(update)
 
-        cast(Any, desktop.feed).receive = drop_finish
+        cast(Any, desktop.feed).worker_ingress = drop_finish
 
     def arrived(update: CaptionUpdate) -> None:
         events.append(
@@ -168,7 +167,6 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
                 }
                 if joined is not None
                 else {},
-                "video": _lines(windows.windows["Video Player"].view.lines),
             }
         )
 
@@ -181,7 +179,7 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
         return events
     finally:
         if mutation == "shifted-span":
-            captions._words_said = words_said
+            caption_feed._words_said = words_said
         transcripts.close()
         windows.close()
         desktop.close()

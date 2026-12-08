@@ -323,7 +323,7 @@ def ring_icons(lab: Lab) -> QWidget:
     shown.resize(shown._minimum().width, shown.height())
     _assert_ring_fits(lab, shown)
     assert shown.strip_labels is StripLabels.ICONS
-    assert all(not chip.isHidden() for chip in shown._chips)
+    assert not shown.chip.isHidden()
     return shown
 
 
@@ -333,12 +333,12 @@ def ring_overflow(lab: Lab) -> QWidget:
     width = (
         shown.tag.icon_width()
         + shown._strip_buttons_width()
-        + shown.preset_chip.iconSize().width()
+        + shown.chip.iconSize().width()
         + 2 * placement.CORNER_ZONE
     )
     shown.resize(width, shown.height())
     _assert_ring_fits(lab, shown)
-    assert any(chip.isHidden() for chip in shown._chips)
+    assert shown.chip.isHidden()
     assert shown.mic_button.isVisible()
     return shown
 

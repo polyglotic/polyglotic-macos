@@ -15,9 +15,7 @@ from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import caption_faces, fonts, reading_lines
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout
 from polyglotic_desktop.ui_next.caption_window import caption_style
-from polyglotic_desktop.ui_next.face_rows import FaceBox
 from polyglotic_desktop.ui_next.views.caption_window import face_chosen
-from polyglotic_desktop.ui_next.views.panels import LookView
 
 SETTINGS_FILES = Path(__file__).resolve().parent / "settings_files"
 
@@ -82,7 +80,10 @@ def test_empty_default_marker_moves_to_the_new_plain_default() -> None:
     look = caption_look(loaded)
     assert face_chosen(look, "zh") is None
     assert face_chosen(look, "zh-hant") is None
-    assert face_chosen(look, "en") == "PT Sans"
+    assert face_chosen(look, "en") is None  # kept on disk, not drawn (0306)
+    store = MemorySettingsStore(stored)
+    Settings(store).update(opacity=0.51)
+    assert store.values["caption_faces"] == stored["caption_faces"]
     assert (
         fonts.caption_families("zh", face_chosen(look, "zh"), system="win32")[0]
         == "Microsoft YaHei UI"
@@ -107,48 +108,38 @@ def test_empty_default_marker_moves_to_the_new_plain_default() -> None:
         ({"zh": "Polyglotic Kai"}, "zh", "Polyglotic Kai"),
     ],
 )
-def test_existing_user_who_picked_brush_face_keeps_it(
+def test_a_picked_brush_face_stays_on_disk_and_the_window_draws_the_plain_one(
     saved_faces: dict[str, str], language: str, expected: str
 ) -> None:
+    """The script font menu went with the Look editors (decision 0306;
+    REMOVALS.md): the face picked is kept in the file, never deleted, and
+    the caption window draws the language's own plain face."""
     stored = {"caption_faces": saved_faces, "changed": ["caption_faces"]}
-    loaded = Settings(MemorySettingsStore(stored)).value
+    store = MemorySettingsStore(stored)
+    loaded = Settings(store).value
+    Settings(store).update(opacity=0.51)
+    written_faces = store.values["caption_faces"]
+    assert isinstance(written_faces, dict)
+    assert written_faces[language] == expected
     look = caption_look(loaded)
-    assert face_chosen(look, language) == expected
+    assert face_chosen(look, language) is None
     assert (
         fonts.caption_families(language, face_chosen(look, language), system="win32")[0]
-        == expected
+        != expected
     )
 
 
-def test_legacy_global_brush_font_choice_is_preserved() -> None:
+def test_legacy_global_brush_font_choice_is_kept_but_not_drawn() -> None:
+    """The script font menu went with the Look editors (decision 0306): a
+    file's brush face stays on disk, and the window draws the app's own."""
     stored = {"caption_font": "Ma Shan Zheng Captions", "changed": ["caption_font"]}
-    loaded = AppSettings.from_stored(stored)
+    store = MemorySettingsStore(stored)
+    loaded = Settings(store).value
+    Settings(store).update(opacity=0.51)
+    assert store.values["caption_font"] == "Ma Shan Zheng Captions"
     look = caption_look(loaded)
-    assert face_chosen(look, "zh") == "Ma Shan Zheng Captions"
-    assert (
-        fonts.caption_families("zh", face_chosen(look, "zh"), system="win32")[0]
-        == "Ma Shan Zheng Captions"
-    )
-
-
-def test_resetting_the_look_clears_explicit_cjk_and_arabic_faces() -> None:
-    stored = {
-        "caption_faces": dict.fromkeys(
-            ("zh", "zh-hant", "yue", "ja", "ko", "ar", "fa", "ur"),
-            "Ma Shan Zheng Captions",
-        ),
-        "changed": ["caption_faces"],
-    }
-    view = LookView(
-        caption_look(AppSettings.from_stored(stored)),
-        first=caption_look(AppSettings()),
-    )
-
-    view.reset()
-
-    assert view.value.faces == ()
-    for code in stored["caption_faces"]:
-        assert not fonts.brushed(fonts.caption_families(code)[0])
+    assert face_chosen(look, "zh") == face_chosen(caption_look(AppSettings()), "zh")
+    assert (look.font, look.faces) == (None, ())
 
 
 def test_plain_default_readings_and_latin_follow_plain_face_metrics(
@@ -168,23 +159,3 @@ def test_plain_default_readings_and_latin_follow_plain_face_metrics(
     assert engine._latin(zh_row, font) is None
     reading = reading_lines.reading_font(font)
     assert reading.families()[0] == fonts.default_family("zh")
-
-
-def test_face_box_still_offers_brush_and_selects_explicitly(
-    qapp: QApplication,
-) -> None:
-    box = FaceBox("zh")
-    picked: list[object] = []
-    box.chosen.connect(picked.append)
-    try:
-        assert box.currentData() == ""
-        assert box.currentText() == f"{fonts.default_family('zh')} (Default)"
-        brush_index = box.findData("Ma Shan Zheng Captions")
-        assert brush_index >= 0
-        box.setCurrentIndex(brush_index)
-        assert picked == ["Ma Shan Zheng Captions"]
-        # Showing a previously explicit platform face matches the default entry cleanly
-        box.show_family(fonts.default_family("zh"))
-        assert box.currentData() == ""
-    finally:
-        box.deleteLater()

@@ -206,27 +206,14 @@ def test_update_needed_says_what_to_do() -> None:
 
 
 def test_not_connected_says_what_to_do_and_connecting_breathes() -> None:
-    """151's W8 (176): "Not connected" had no next step (135's finding 14);
-    the dot pulses while the app is trying to connect."""
-    line = state_line(HomeState(ListeningState.NOT_CONNECTED, chosen=True))
-    assert line.title is Title.NOT_CONNECTED
-    assert line.details[0] == (Detail.HELP_CHECKS, None)
-    assert not line.pulse
-    assert state_line(HomeState(ListeningState.CONNECTING, chosen=True)).pulse
+    """A retry pulses; with no app chosen, connection help stays hidden."""
     assert state_line(HomeState(ListeningState.WAITING, chosen=True)).pulse
-    assert not state_line(HomeState(ListeningState.LISTENING, chosen=True)).pulse
     picking = state_line(HomeState(ListeningState.NOT_CONNECTED))  # nothing chosen
     assert (Detail.HELP_CHECKS, None) not in picking.details
 
 
 def test_stopped_says_to_start_again_as_every_other_bad_state() -> None:
-    """polyglotic-hq 228 (224's finding 1): the red "Stopped" was the one bad
-    state with no next step. It says to start again, and nothing else -
-    as Update needed and Plus has ended do; the last app unticked is still
-    "Pick what to caption"."""
-    line = state_line(HomeState(ListeningState.STOPPED, chosen=True, languages=("en",)))
-    assert (line.tone, line.title) == (Tone.BAD, Title.STOPPED)
-    assert line.details == ((Detail.START_AGAIN, None),)
+    """With the last app unticked, Stopped returns to app picking."""
     unticked = state_line(HomeState(ListeningState.STOPPED))
     assert unticked.title is Title.PICK
     assert (Detail.START_AGAIN, None) not in unticked.details

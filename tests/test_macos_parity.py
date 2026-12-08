@@ -17,7 +17,8 @@ from typing import ClassVar, cast
 
 import pytest
 
-from polyglotic_desktop.main import check_parity, os_adapters
+from polyglotic_desktop.main import os_adapters
+from polyglotic_desktop.main.diagnostics import check_parity
 from polyglotic_desktop.platform.macos import hotkeys, startup, voices
 from polyglotic_desktop.platform.macos.hold_key import KEY_CODES
 from polyglotic_desktop.platform.macos.hotkeys import (

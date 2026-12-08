@@ -156,19 +156,6 @@ def test_a_commands_window_is_on_its_desktop_and_never_here(tmp_path: Path) -> N
         assert started.wait(10) is not None
 
 
-def test_speaker_caption_reaches_the_focused_text_box(tmp_path: Path) -> None:
-    output = tmp_path / "speaker-typing.txt"
-    shot = tmp_path / "speaker-typing.png"
-    with PrivateDesktop() as desktop:
-        started = desktop.start(
-            [sys.executable, "-m", "tests.type_theirs_on_a_desktop", str(shot)],
-            env=QT,
-            output=output,
-        )
-        assert started.wait(25) == 0, _tail(output)
-    assert not QImage(str(shot)).isNull()
-
-
 def test_stopping_ends_what_it_started_too(tmp_path: Path) -> None:
     child_pid = tmp_path / "child.txt"
     starts_a_child = (

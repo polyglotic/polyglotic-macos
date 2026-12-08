@@ -49,14 +49,14 @@ def hub(qapp: QApplication) -> Iterator[Hub]:
 
 def test_hidden_where_the_os_can_t_start_this_copy(hub: Hub) -> None:
     """From source, the Store's copy, and Linux before 571: no switch."""
-    assert hub.settings.start_card.isHidden()
+    assert hub.settings.start_at_sign_in.isHidden()
 
 
 def test_shown_as_it_is_and_off_by_default(hub: Hub) -> None:
     chosen: list[bool] = []
     hub.settings.start_at_sign_in_chosen.connect(chosen.append)
     hub.use_startup(Kept())
-    assert not hub.settings.start_card.isHidden()
+    assert not hub.settings.start_at_sign_in.isHidden()
     assert not hub.settings.start_at_sign_in.switch.isChecked()
     hub.use_startup(Kept(on=True))  # turned on before, here or by Home
     assert hub.settings.start_at_sign_in.switch.isChecked()

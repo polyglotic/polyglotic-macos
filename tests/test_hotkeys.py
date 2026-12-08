@@ -2,10 +2,13 @@
 conflict-free alternatives (core.listening.hotkeys; polyglotic-hq 567, 966;
 decision 0273)."""
 
+import json
 from datetime import datetime
+from pathlib import Path
 
 import pytest
 
+from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.dictation_keys import (
     KEYS,
@@ -37,9 +40,18 @@ from polyglotic_desktop.core.listening.hotkeys import (
     refusal,
     scopes,
 )
+from polyglotic_desktop.core.listening.line_keys import window_keys
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.core.listening.window_actions import (
+    assignments as window_action_assignments,
+)
+from polyglotic_desktop.core.listening.window_actions import defaults as window_defaults
+from polyglotic_desktop.core.listening.window_actions import (
+    resolve as resolve_window_action,
+)
+from polyglotic_desktop.ui.settings import AppSettings, Settings
 
 
 def key(text: str) -> DictationKey:
@@ -58,7 +70,6 @@ def test_lock_pause_hide_and_back_to_live_have_keys_and_the_rest_none() -> None:
         "hide": "ctrl+alt+h",
         "live": "space",
         "copy": None,
-        "preset": None,
         "bigger": None,
         "smaller": None,
         "bar": None,
@@ -102,6 +113,122 @@ def test_the_learner_s_keys_cleared_ones_and_ones_read_wrong() -> None:
     assert found[Hotkey.PAUSE] == key("ctrl+alt+p")  # unreadable: its default
     assert found[Hotkey.COPY] is None
     assert list(found) == list(ORDER)
+
+
+def test_window_actions_are_editable_and_never_register_globally() -> None:
+    """1621: editable commands remain an in-window, text-safe contract."""
+    rebound = window_action_assignments(
+        {"find": "ctrl+g", "back": "ctrl+left", "rename": "r"}
+    )
+
+    # The former defaults cease to act after assignment.
+    for old in ("ctrl+f", "alt+left", "f2"):
+        assert resolve_window_action(key(old), rebound, eligible_window=True) is None
+
+    assert (
+        resolve_window_action(key("ctrl+g"), rebound, eligible_window=True)
+        is WindowAction.FIND
+    )
+    assert (
+        resolve_window_action(key("ctrl+left"), rebound, eligible_window=True)
+        is WindowAction.BACK
+    )
+    assert (
+        resolve_window_action(key("r"), rebound, eligible_window=True)
+        is WindowAction.RENAME
+    )
+    assert resolve_window_action(key("ctrl+g"), rebound, eligible_window=False) is None
+
+    # A bare editable binding types normally while an editor owns the focus.
+    assert (
+        resolve_window_action(key("r"), rebound, eligible_window=True, editing=True)
+        is None
+    )
+    assert (
+        resolve_window_action(
+            key("ctrl+g"), rebound, eligible_window=True, editing=True
+        )
+        is WindowAction.FIND
+    )
+
+    # The settings-to-registration boundary accepts only global Hotkey IDs.
+    planted = AppSettings.from_stored(
+        {
+            "hotkeys": {
+                action.value: str(binding) for action, binding in rebound.items()
+            },
+            "hotkey_scopes": {
+                action.value: HotkeyScope.EVERYWHERE.value for action in WindowAction
+            },
+        }
+    )
+    registered = keys(planted.hotkeys)
+    registered_scopes = scopes(registered, planted.hotkey_scopes)
+    global_names = {
+        action.value
+        for action, binding in registered.items()
+        if binding is not None and registered_scopes[action] is HotkeyScope.EVERYWHERE
+    }
+    assert not global_names.intersection(action.value for action in WindowAction)
+
+
+@pytest.mark.parametrize(
+    "chord", ["ctrl+v", "ctrl+z", "ctrl+a", "ctrl+backspace", "ctrl+left"]
+)
+def test_a_saved_editing_chord_never_takes_the_key_from_a_text_field(
+    chord: str,
+) -> None:
+    """1801-1 (1850 M9): Find saved as a text field's own edit gives way to
+    the field while it has the focus, and still finds outside it."""
+    saved = window_action_assignments({"find": chord})
+
+    assert (
+        resolve_window_action(key(chord), saved, eligible_window=True, editing=True)
+        is None
+    )
+    assert (
+        resolve_window_action(key(chord), saved, eligible_window=True)
+        is WindowAction.FIND
+    )
+
+
+def test_default_window_keys_still_work_while_editing() -> None:
+    """1801-1: the defaults (Ctrl+F, Alt+Left, F2) aren't editing chords, so
+    they act with a text field focused."""
+    assigned = window_action_assignments({})
+
+    for pressed, action in (
+        ("ctrl+f", WindowAction.FIND),
+        ("alt+left", WindowAction.BACK),
+        ("f2", WindowAction.RENAME),
+    ):
+        assert (
+            resolve_window_action(
+                key(pressed), assigned, eligible_window=True, editing=True
+            )
+            is action
+        )
+
+
+def test_macos_back_uses_command_left_bracket_and_option_left_edits() -> None:
+    mac = window_action_assignments({}, Platform.MAC)
+
+    assert (
+        resolve_window_action(
+            key("win+bracket_left"), mac, eligible_window=True, editing=True
+        )
+        is WindowAction.BACK
+    )
+    assert (
+        resolve_window_action(key("alt+left"), mac, eligible_window=True, editing=True)
+        is None
+    )
+    for platform in (Platform.WINDOWS, Platform.LINUX):
+        assigned = window_action_assignments({}, platform)
+        assert (
+            resolve_window_action(key("alt+left"), assigned, eligible_window=True)
+            is WindowAction.BACK
+        )
 
 
 @pytest.mark.parametrize(
@@ -319,3 +446,82 @@ def test_the_newest_finished_caption_is_copied_with_its_translation() -> None:
     assert newest_finished((speaking,)) is None
     assert copied_text(newest) == "明天见\nSee you tomorrow"
     assert copied_text(caption(4, "好的")) == "好的"
+
+
+def test_p_and_o_are_window_actions_and_never_global_hotkeys() -> None:
+    """1801 DEEP-3, decision 1: Side panel (P) and Open in Polyglotic (O) act
+    only inside Polyglotic's windows. They're never `Hotkey`s, so 0.1.x's
+    `hotkeys` map, which refuses every key when one name is unknown, never
+    meets them, and no global-hotkey adapter is offered them."""
+    assert {"side_panel", "open"}.isdisjoint(hotkey.value for hotkey in Hotkey)
+    assert {"side_panel", "open"}.isdisjoint(hotkey.value for hotkey in ORDER)
+    for platform in Platform:
+        found = window_defaults(platform)
+        assert found[WindowAction.SIDE_PANEL] == DictationKey.parse("p")
+        assert found[WindowAction.OPEN] == DictationKey.parse("o")
+        assert "side_panel" not in {h.value for h in keys({}, platform)}
+        # a P kept under `hotkeys` by a hand-edited file is no hotkey either
+        assert set(keys({"side_panel": "p"}, platform)) == set(Hotkey)
+
+
+def test_a_saved_p_key_and_a_cleared_o_key_reopen_from_a_fresh_load(
+    tmp_path: Path,
+) -> None:
+    """1801 DEEP-3, decision 3: P set to F9 and O cleared are saved in the
+    settings file's own `window_keys`, never in `hotkeys` (which 0.1.x
+    refuses whole for a name it doesn't know), and a fresh start reads them
+    back. Plant: `to_stored` drops `window_keys`."""
+    path = tmp_path / "settings.json"
+    store = JsonSettingsStore(path)
+    try:
+        Settings(store).update(window_keys={"side_panel": "f9", "open": ""})
+    finally:
+        store.close()
+
+    on_disk = json.loads(path.read_text(encoding="utf-8"))
+    assert on_disk["window_keys"] == {"side_panel": "f9", "open": ""}
+    assert {"side_panel", "open"}.isdisjoint(on_disk["hotkeys"])
+    assert {"side_panel", "open"}.isdisjoint(on_disk["hotkeys_v2"])
+
+    fresh = JsonSettingsStore(path)
+    try:
+        reopened = Settings(fresh).value
+    finally:
+        fresh.close()
+    assert reopened.window_keys == {"side_panel": "f9", "open": ""}
+    found = window_keys(reopened.window_keys)
+    assert found[WindowAction.SIDE_PANEL] == key("f9")
+    assert found[WindowAction.OPEN] is None
+    assert found[WindowAction.FIND] == key("ctrl+f")  # not set: its default
+
+
+def test_one_bad_window_key_loses_only_itself() -> None:
+    """1801 DEEP-3: a file edited by hand with one window or line key read
+    wrong keeps every other one; `hotkeys` still loses the whole map.
+    Plant: refuse the whole map."""
+    read = AppSettings.from_stored(
+        {
+            "window_keys": {
+                "find": "f9",
+                "back": "",
+                "side_panel": "right_ctrl",  # a modifier alone
+                "open": "not_a_key",
+                "rename": 9,
+                "jump": "f8",  # no such window action
+            },
+            "line_keys": {"save": "f7", "copy": "shift", "skip": "k"},
+        }
+    )
+    assert read.window_keys == {"find": "f9", "back": ""}
+    assert read.line_keys == {"save": "f7"}
+    found = window_keys(read.window_keys)
+    assert found[WindowAction.FIND] == key("f9")
+    assert found[WindowAction.BACK] is None
+    assert found[WindowAction.SIDE_PANEL] == key("p")  # its default again
+    assert found[WindowAction.OPEN] == key("o")
+    for not_a_map in (["find", "f9"], "f9", None):
+        assert AppSettings.from_stored({"window_keys": not_a_map}).window_keys == {}
+    # unlike the hotkeys' map, which 0.1.x reads the same way
+    assert (
+        AppSettings.from_stored({"hotkeys": {"live": "f9", "jump": "f8"}}).hotkeys == {}
+    )

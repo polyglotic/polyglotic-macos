@@ -59,6 +59,12 @@ def test_it_opens_larger_than_its_minimum(
         opened.transcripts.show("a")
         qapp.processEvents()
         shown = opened.transcripts.shown["a"]
+        caption = opened.windows.windows["a"]
+        if shown.parentWidget() is caption:
+            assert shown.frameGeometry().height() == caption.frameGeometry().height()
+            shown.attach.click()  # independent windows retain the 586 contract
+            qapp.processEvents()
+        assert shown.parentWidget() is None
         assert shown.minimumWidth() < shown.width(), (shown.size(), area)
         assert shown.minimumHeight() < shown.height(), (shown.size(), area)
         assert shown.height() <= area.height and shown.width() <= area.width
@@ -72,6 +78,8 @@ def test_it_opens_at_the_size_left(qapp: QApplication, store: Store) -> None:
         opened.transcripts.show("a")
         qapp.processEvents()
         shown = opened.transcripts.shown["a"]
+        shown.attach.click()
+        qapp.processEvents()
         shown.resize(900, 640)
         qapp.processEvents()
         assert shown.choices.size == (900, 640)

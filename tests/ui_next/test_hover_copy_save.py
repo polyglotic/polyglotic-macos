@@ -10,11 +10,18 @@ from dataclasses import replace
 from datetime import datetime
 
 import pytest
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.budget_judge import sampled, within
+from tests.sandbox.test_caption_selection_journeys import (
+    SAID,
+    ctrl_c,
+    drag,
+    last_two,
+    point,
+)
 from tests.ui_next import test_lookup_card as cards
 from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_copy_from_the_transcript import (
@@ -24,13 +31,6 @@ from tests.ui_next.test_copy_from_the_transcript import (
     press_copy as transcript_ctrl_c,
 )
 from tests.ui_next.test_lookup_card import Keys, card, find, mouse, window
-from tests.ui_next.test_select_captions import (
-    SAID,
-    ctrl_c,
-    drag,
-    last_two,
-    point,
-)
 from tests.ui_next.test_transcript_lookup import both, listed
 from tests.ui_next.test_transcript_lookup import find as transcript_find
 
@@ -38,6 +38,7 @@ from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared.tunables import declarations
 from polyglotic_desktop.perf import budgets
+from polyglotic_desktop.ui_next.caption_window import STILL_OVER_MS
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.toast import (
@@ -107,8 +108,8 @@ def test_hover_tints_only_that_caption_and_shows_save_and_copy_without_layout_sh
     assert shown.line_actions.isVisible()
     assert shown.line_save_button.isVisible()
     assert shown.line_copy_button.isVisible()
-    assert shown.line_save_button.toolTip() == "Save caption"
-    assert shown.line_copy_button.toolTip() == "Copy"
+    assert shown.line_save_button.toolTip() == "Save caption (S)"
+    assert shown.line_copy_button.toolTip() == "Copy (Ctrl+C)"
     assert shown.line_save_button.accessibleName() == "Save caption"
     assert shown.line_copy_button.accessibleName() == "Copy"
     # Zero layout shift: canvas width and placed caption geometry stay identical.
@@ -130,7 +131,65 @@ def test_hover_tints_only_that_caption_and_shows_save_and_copy_without_layout_sh
     assert abs(_mean_luma(after_leave, *sample_first) - first_before) < 1.0
 
 
-def test_hover_tint_honours_panel_opacity_and_stays_off_over_video_subtitles(
+def test_caption_tint_and_resize_cursor_follow_the_pointer_after_a_lost_move(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    shown = window(windows)
+    shown.setGeometry(30, 30, 680, 560)
+    qapp.processEvents()
+    shown.canvas.repaint()
+    first, _, first_rect = shown.canvas.placed[-2]
+    second, _, second_rect = shown.canvas.placed[-1]
+    first_at = QPoint(shown.width() - 45, round(first_rect.center().y()))
+    second_at = QPoint(shown.width() - 45, round(second_rect.center().y()))
+    blank = QPoint(shown.width() // 2, 24)
+    edge = QPoint(1, shown.height() // 2)
+    sample_first = (round(first_rect.right()) - 4, round(first_rect.bottom()) - 3)
+    sample_second = (round(second_rect.right()) - 4, round(second_rect.bottom()) - 3)
+    baseline = _grab(shown.canvas)
+
+    pointer = shown.mapToGlobal(first_at)
+    shown.pointer = lambda: pointer
+    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=first_at)
+    assert shown.hovered_line == first.key
+    assert _mean_luma(_grab(shown.canvas), *sample_first) > (
+        _mean_luma(baseline, *sample_first) + 3.0
+    )
+
+    # The screen pointer moves without a Qt move reaching this window.
+    pointer = shown.mapToGlobal(second_at)
+    QTest.qWait(2 * STILL_OVER_MS)
+    assert shown.hovered_line == second.key
+    qapp.processEvents()
+    tinted = _grab(shown.canvas)
+    assert (
+        abs(_mean_luma(tinted, *sample_first) - _mean_luma(baseline, *sample_first))
+        < 1.0
+    )
+    assert (
+        _mean_luma(tinted, *sample_second) > _mean_luma(baseline, *sample_second) + 3.0
+    )
+
+    pointer = shown.mapToGlobal(edge)
+    QTest.qWait(2 * STILL_OVER_MS)
+    assert shown.cursor().shape() == Qt.CursorShape.SizeHorCursor
+    assert shown.hovered_line is None
+    assert not shown.line_actions.isVisible()
+
+    pointer = shown.mapToGlobal(blank)
+    QTest.qWait(2 * STILL_OVER_MS)
+    assert shown.cursor().shape() != Qt.CursorShape.SizeHorCursor
+    assert shown.hovered_line is None
+    assert (
+        abs(
+            _mean_luma(_grab(shown.canvas), *sample_second)
+            - _mean_luma(baseline, *sample_second)
+        )
+        < 1.0
+    )
+
+
+def test_hover_tint_honours_panel_opacity(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
     shown = window(windows)
@@ -146,19 +205,6 @@ def test_hover_tint_honours_panel_opacity_and_stays_off_over_video_subtitles(
     shown.canvas.repaint()
     after = _grab(shown.canvas)
     assert abs(_mean_luma(after, *sample) - _mean_luma(before, *sample)) < 0.5
-
-    # Video subtitles -> neither hover block nor side buttons appear.
-    windows.set_look(replace(windows.look, opacity=0.85))
-    shown.set_video(True)
-    shown.canvas.repaint()
-    qapp.processEvents()
-    assert shown.hovered_line is None
-    assert not shown.line_actions.isVisible()
-    if shown.canvas.placed:
-        mouse(shown, "move", shown.canvas.placed[-1][2].center(), held=False)
-        qapp.processEvents()
-        assert shown.hovered_line is None
-        assert not shown.line_actions.isVisible()
 
 
 def test_word_hover_lookup_still_opens_inside_hovered_caption(
@@ -367,41 +413,27 @@ def test_a_save_click_is_within_a_clicks_budget_beside_many_saved_sentences(
     hide_toast()
 
 
-def test_transcript_line_save_toggles_on_the_spot(
-    both: tuple[CaptionWindows, Transcripts],
-) -> None:
-    windows, transcripts = both
-    shown = listed(transcripts)
-    line = shown.transcript.lines[-2]
-    vocabulary = cards.tools(windows).vocabulary
-
-    assert shown.save_line(line)
-    assert line.key in shown._saved_occurrences
-    assert len(vocabulary.sentences) == 1
-    assert shown.line_menu(line).actions()[-1].text() == "Unsave caption"
-
-    assert shown.save_line(line)
-    assert line.key not in shown._saved_occurrences
-    assert vocabulary.sentences == []
-
-
 def test_transcript_bookmark_fills_and_unsaves_on_second_click(
     both: tuple[CaptionWindows, Transcripts], qapp: QApplication
 ) -> None:
-    _windows, transcripts = both
+    windows, transcripts = both
     shown = listed(transcripts)
     shown.repaint()
     qapp.processEvents()
     line = shown.transcript.lines[-2]
     point = shown._save_rect(line.key).center().toPoint()
+    vocabulary = cards.tools(windows).vocabulary
+    assert vocabulary.sentences == []
 
     QTest.mouseMove(shown, point)
     QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point)
     assert line.key in shown._saved_occurrences
-    assert shown.line_menu(line).actions()[-1].text() == "Unsave caption"
+    assert len(vocabulary.sentences) == 1
+    assert shown.line_menu(line).actions()[0].text() == "Unsave caption"
 
     QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point)
     assert line.key not in shown._saved_occurrences
+    assert vocabulary.sentences == []
 
 
 def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
@@ -423,7 +455,7 @@ def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
     vocabulary.unsave_sentence(saved.id)  # the Words page's Remove
 
     assert shown.save_glyph(line.key) is Glyph.SAVE
-    assert shown.line_menu(line).actions()[-1].text() == "Save caption"
+    assert shown.line_menu(line).actions()[0].text() == "Save caption"
     assert shown.save_line(line)  # saved again, not a second unsave
     assert len(vocabulary.sentences) == 1
     hide_toast()
@@ -458,10 +490,24 @@ def test_saved_bar_button_requests_saved_sentences_on_the_words_page(
     saved: list[bool] = []
     shown.saved_sentences_wanted.connect(lambda: saved.append(True))
 
-    shown.buttons["saved_sentences"].click()
+    shown.controls["saved_sentences"].trigger()  # 1673: on the menu now
 
     assert saved == [True]
-    assert shown.side_panel is None
+    assert not hasattr(shown, "side_panel")
+
+
+def test_transcript_bar_button_opens_the_transcript_without_a_side_panel(
+    windows: CaptionWindows,
+) -> None:
+    shown = window(windows)
+    wanted: list[bool] = []
+    shown.transcript_wanted.connect(lambda: wanted.append(True))
+
+    shown.buttons["transcript"].click()
+
+    assert wanted == [True]
+    assert not hasattr(shown, "side_panel")
+    assert shown.minimumWidth() <= shown.width()
 
 
 # -- Ctrl+C (selection and hovered caption, including over another app) ---------------
@@ -516,13 +562,31 @@ def test_ctrl_c_with_no_selection_copies_hovered_caption(
 
     # Case 2: another app has the keyboard -> its Ctrl+C is its own; the
     # hovered caption must not overwrite what was copied there.
+    QApplication.processEvents()
+    shown.canvas.repaint()
+    at = next(
+        rect.center().toPoint()
+        for line, _, rect in shown.canvas.placed
+        if line.key == target_line.key
+    )
+    # Keep the offscreen cursor on the caption when Qt checks for a missed leave.
+    monkeypatch.setattr(shown, "pointer", lambda: shown.mapToGlobal(at))
+    QTest.mouseMove(shown, at)
+    assert shown.hovered_line == target_line.key
+    QTest.qWait(60)
+    assert shown.hovered_line == target_line.key
+
     QGuiApplication.clipboard().setText(UNTOUCHED)
     hide_toast()
     monkeypatch.setattr(QApplication, "activeWindow", staticmethod(lambda: None))
     keys.held.add("copy")
-    shown._look_at_line_keys()
-    keys.held.discard("copy")
-    assert QGuiApplication.clipboard().text() == UNTOUCHED
+    try:
+        QTest.qWait(120)  # three intervals of the retired native hover poll
+        assert shown.hovered_line == target_line.key
+        assert QGuiApplication.clipboard().text() == UNTOUCHED
+        assert "copy" in keys.held
+    finally:
+        keys.held.discard("copy")
 
 
 def test_ctrl_c_in_transcript_copies_selection_or_hovered_caption(

@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/main.py",
+  "new_ceiling": 12851,
+  "reason": "0.2.0 batch (Claude's merge-up of desk-passed PRs): #1659 (1905, Plus said within seconds of paying) +31 and #1700 (1891, the signed-out sample) +38. Each raised it on its branch in the old ledger, which the merge-up replaced with the base's"
+}

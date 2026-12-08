@@ -20,8 +20,8 @@ from polyglotic_desktop.core.listening.delays import CAPTION_LOG
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     FRAME_SAMPLES,
+    INSTANT_RULES,
     CaptionId,
-    CaptionMode,
     CaptionTiming,
     Decision,
     SpeechKind,
@@ -169,11 +169,11 @@ def test_finished_speech_never_sent_is_told_so_its_caption_ends() -> None:
 
 
 def test_the_pieces_of_a_cut_meet_without_overlapping() -> None:
-    """polyglotic-hq 291: nonstop speech cut at Steady's 6s limit was sent
+    """polyglotic-hq 291: nonstop speech cut at the 6s breath limit was sent
     with 0.2s more audio each side of every cut, so 0.4s - a word or two of
     fast speech - went to both pieces. Now the audio has no margin at a cut:
     the pieces' audio adds up to the whole stretch, with its two margins."""
-    timing = CaptionTiming(None, rules=CaptionMode.WHOLE.rules)
+    timing = CaptionTiming(None, rules=INSTANT_RULES)
     pipeline = SpeechPipeline(LoudnessDetector, timing)
     pipeline.add_source(
         APP, FakeCapture(pattern((0.5, False), (13.0, True), (1.5, False)))
@@ -626,81 +626,15 @@ def test_old_hushes_are_forgotten() -> None:
     assert len(pipeline._hushes) == 1
 
 
-# -- legacy re-speaking still suppresses own speech (polyglotic-hq 567) -------------
-
-HELD_AT, LET_GO_AT = T0 + 2.0, T0 + 5.0
-"""A re-speaking hold starts 2 s in, and its mic closes 3 s later."""
-
-
-def test_the_mic_captions_nothing_while_legacy_respeaking_has_it() -> None:
-    """The learner talks, holds the re-speaking key and repeats, lets go and
-    talks on: what was said before the key went down is a "You" line,
-    finished as a pause would finish it; what was repeated never is; what
-    follows the tail is captioned again."""
-    talk = pattern((0.5, False), (4.0, True), (2.0, False), (2.0, True), (2.0, False))
-    pipeline = SpeechPipeline(
-        LoudnessDetector, CaptionTiming(live_update_interval=None)
-    )
-    pipeline.respeaking_holds(HELD_AT)
-    pipeline.respeaking_lets_go(LET_GO_AT)
-    buffer = pipeline.add_source(MIC, FakeCapture(talk), hears_the_app=True)
-    sent = [d for d, _ in drain(pipeline) if isinstance(d, TranscriptionRequest)]
-    finished = [r for r in sent if r.kind is SpeechKind.FINISHED]
-    assert finished  # before the key, and after the tail
-    for request in sent:  # nothing from the hold, padding aside
-        held = min(request.speech_end, LET_GO_AT) - max(request.speech_start, HELD_AT)
-        assert held <= 0.05
-    assert any(r.speech_end <= HELD_AT + 0.05 for r in finished)  # the line before
-    assert any(r.speech_start >= LET_GO_AT - 0.05 for r in finished)  # and after
-    silent = buffer.slice(HELD_AT + 0.01, LET_GO_AT - 0.01, pad=0)
-    assert silent is not None and not np.any(silent)
-    pipeline.stop()
-
-
-def test_while_the_key_is_held_the_mic_captions_nothing_to_its_end() -> None:
-    """The key still down (no let go yet): silence from the press on."""
-    talk = pattern((0.5, False), (6.0, True), (1.0, False))
-    pipeline = SpeechPipeline(
-        LoudnessDetector, CaptionTiming(live_update_interval=None)
-    )
-    pipeline.respeaking_holds(HELD_AT)
-    pipeline.add_source(MIC, FakeCapture(talk), hears_the_app=True)
-    sent = [d for d, _ in drain(pipeline) if isinstance(d, TranscriptionRequest)]
-    assert sent and all(r.speech_end <= HELD_AT + 0.05 for r in sent)
-    pipeline.stop()
-
-
-def test_legacy_respeaking_never_silences_an_app() -> None:
-    """Only the mic is re-speaking's: an app talking at the same time is
-    still captioned."""
-    talk = pattern((0.5, False), (6.0, True), (1.0, False))
-    pipeline = SpeechPipeline(
-        LoudnessDetector, CaptionTiming(live_update_interval=None)
-    )
-    pipeline.respeaking_holds(HELD_AT)
-    pipeline.respeaking_lets_go(LET_GO_AT)
-    buffer = pipeline.add_source(APP, FakeCapture(talk))
-    sent = [d for d, _ in drain(pipeline) if isinstance(d, TranscriptionRequest)]
-    assert any(r.speech_start < HELD_AT < r.speech_end for r in sent)
-    kept = buffer.slice(HELD_AT, LET_GO_AT, pad=0)
-    assert kept is not None and np.any(kept)
-    pipeline.stop()
-
-
 @pytest.mark.parametrize("source", [APP, MIC])
-@pytest.mark.parametrize("mode", list(CaptionMode))
-def test_watching_a_hold_keeps_the_caption_schedule_and_audio(
-    source: Source, mode: CaptionMode
-) -> None:
+def test_watching_a_hold_keeps_the_caption_schedule_and_audio(source: Source) -> None:
     class PushedCapture(FakeCapture):
         def start(self, on_audio: AudioCallback) -> None:
             self.push = on_audio
 
     def capture(typing: bool) -> tuple[list[Ready], tuple[TranscriptionRequest, ...]]:
         ids = (CaptionId(str(n)) for n in range(100))
-        timing = CaptionTiming(
-            mode.live_update_interval(1.5), lambda: next(ids), rules=mode.rules
-        )
+        timing = CaptionTiming(1.5, lambda: next(ids), rules=INSTANT_RULES)
         pipeline = SpeechPipeline(LoudnessDetector, timing)
         active = PushedCapture(np.empty(0, dtype=np.float32))
         pipeline.add_source(source, active)

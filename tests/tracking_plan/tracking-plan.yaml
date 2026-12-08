@@ -454,7 +454,7 @@ events:
     properties:
       # as listening_session_ended's: the app sends words (Steady, the
       # default) and calm since desktop decision 0246 (polyglotic-hq 556, 562)
-      caption_mode: {type: enum, values: [live, steady, preview, words, calm]}
+      caption_mode: {type: enum, values: [instant, live, steady, preview, words, calm]}
       live_interval_seconds: {type: number, required: false}
       listening_seconds: {type: number}
       platform: {type: enum, values: [windows, macos, linux, android, ios], required: false}

@@ -81,10 +81,10 @@ YOON = {"ゃ": "ya", "ゅ": "yu", "ょ": "yo"}
 
 
 def romaji(kana: str, *, particle: bool = False) -> str:
-    """Return ``kana`` in modified Hepburn, preserving non-kana text.
+    """Use modified Hepburn, leaving non-kana intact.
 
-    ``particle`` applies Sudachi's particle pronunciation to an exact は, へ,
-    or を token. Long *ou*, *oo*, and *uu* sounds use macrons.
+    Use the particle reading only for a token identified by Sudachi.
+    Long ou, oo and uu take macrons.
     """
     text = _hiragana(unicodedata.normalize("NFKC", kana))
     # The lexicalised greeting is written with historical particle は.

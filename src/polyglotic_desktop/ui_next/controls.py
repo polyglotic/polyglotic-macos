@@ -1,5 +1,5 @@
 """The new interface's small standard controls: a card, a setting's row, a
-row of choices, a switch, a colour choice, a status dot and a button that
+row of choices, a switch, a status dot and a button that
 opens one of our web pages in the browser.
 
 Like today's `ui.widgets` (which this package can't import - decision
@@ -11,50 +11,39 @@ and the dot paint themselves in the theme's colours at paint time.
 
 import math
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator
 from contextlib import contextmanager
 
 from PySide6.QtCore import (
-    QEvent,
     QPoint,
-    QRect,
     QRectF,
     QSize,
     Qt,
     QTimer,
-    QUrl,
-    Signal,
 )
 from PySide6.QtGui import (
     QColor,
-    QDesktopServices,
     QFont,
     QFontMetrics,
-    QFontMetricsF,
     QIcon,
     QPainter,
     QPaintEvent,
     QPalette,
     QPixmap,
     QResizeEvent,
-    QShowEvent,
     QTextLayout,
     QTextOption,
 )
 from PySide6.QtWidgets import (
     QAbstractButton,
-    QApplication,
     QCheckBox,
     QComboBox,
     QFrame,
     QHBoxLayout,
     QLayout,
-    QLayoutItem,
-    QMenu,
     QPushButton,
     QRadioButton,
     QSizePolicy,
-    QSpacerItem,
     QStyle,
     QStyleOptionButton,
     QStylePainter,
@@ -63,275 +52,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.dialog_widgets import (
+    Flow,
+    Segmented,
+    page_button,
+)
 from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.copying import Measured, Text
 
-
-def page_button(text: str, url: str, name: str) -> QPushButton:
-    """A button that opens `url` - a page of our website, such as the privacy
-    notice - in the learner's browser; never shown inside the app, so the
-    app and the site can't say different things (polyglotic-hq 185). Today's
-    dialogs have the same, `ui.widgets.page_button`."""
-    button = QPushButton(text)
-    button.setObjectName(name)
-    button.setProperty("url", url)
-    button.setCursor(Qt.CursorShape.PointingHandCursor)
-    button.setToolTip(QApplication.translate("Pages", "Opens in your browser"))
-    button.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(url)))
-    return button
+__all__ = ["Flow", "Segmented", "page_button"]
 
 
-class Flow(QLayout):
-    """A row that wraps (polyglotic-hq 354): its items left to right, and
-    what doesn't fit on the next line - so a row of buttons, or a title and
-    the choices beside it, fits the main window at its narrowest in every
-    language and text size instead of making the page scroll sideways.
-
-    Each line is as tall as its tallest item, the others centred in it. An
-    item that wraps its own words (a label with word wrap, a `WrapButton`)
-    is as wide as its words if they fit on a line, else the line's width.
-    `add_stretch` is the room a line has to spare, given out as a
-    QHBoxLayout's stretch is: on the line it falls on, it pushes what
-    follows to the right (a stretch at the start of a line is nothing);
-    a line with no stretch gives it to its items added with a stretch, if
-    any. The least width is the widest item's least. `right`: each line's
-    spare room on its left (a row of buttons at a card's right)."""
-
-    def __init__(
-        self,
-        parent: QWidget | None = None,
-        spacing: int = 8,
-        line_spacing: int = 6,
-        right: bool = False,
-    ) -> None:
-        super().__init__(parent)
-        self._right = right
-        self._items: list[QLayoutItem] = []
-        self._stretch: dict[int, int] = {}  # id(item) -> its stretch
-        self._spacing = spacing
-        self._line_spacing = line_spacing
-        self._heights: dict[int, int] = {}  # by width, until it's invalidated
-        self._least: QSize | None = None
-        self._placed = 0  # the width it was last laid out at
-        self._height_placed = 0
-        self.setContentsMargins(0, 0, 0, 0)
-
-    # -- QLayout -------------------------------------------------------------
-
-    def addItem(self, item: QLayoutItem) -> None:
-        self._items.append(item)
-        self.invalidate()
-
-    def add_widget(self, widget: QWidget, stretch: int = 0) -> None:
-        """`widget` at the line's end; with `stretch`, it takes a share of a
-        line's spare room when the line has no `add_stretch`."""
-        self.addWidget(widget)
-        if stretch:
-            self._stretch[id(self._items[-1])] = stretch
-
-    def add_stretch(self, stretch: int = 1) -> None:
-        spacer = QSpacerItem(
-            0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
-        )
-        self.addItem(spacer)
-        self._stretch[id(spacer)] = stretch
-
-    def add_layout(self, layout: QLayout, stretch: int = 0) -> QWidget:
-        """`layout` as one item, in a widget of its own (returned), its
-        margins none: a layout held straight in a layout written in Python
-        was deleted twice as its window closed (a crash, 354)."""
-        holder = QWidget()
-        layout.setContentsMargins(0, 0, 0, 0)
-        holder.setLayout(layout)
-        self.add_widget(holder, stretch)
-        return holder
-
-    def count(self) -> int:
-        return len(self._items)
-
-    def itemAt(self, index: int) -> QLayoutItem | None:
-        return self._items[index] if 0 <= index < len(self._items) else None
-
-    def takeAt(self, index: int) -> QLayoutItem | None:
-        if not 0 <= index < len(self._items):
-            return None
-        item = self._items.pop(index)
-        self._stretch.pop(id(item), None)
-        self.invalidate()
-        return item
-
-    def setSpacing(self, spacing: int) -> None:
-        self._spacing = spacing
-        self.invalidate()
-
-    def spacing(self) -> int:
-        return self._spacing
-
-    def expandingDirections(self) -> Qt.Orientation:
-        return Qt.Orientation.Horizontal
-
-    def hasHeightForWidth(self) -> bool:
-        return True
-
-    def heightForWidth(self, width: int) -> int:
-        if width not in self._heights:  # asked thousands of times a restyle
-            self._heights[width] = self._lay_out(QRect(0, 0, width, 0), place=False)
-        return self._heights[width]
-
-    def invalidate(self) -> None:
-        self._heights.clear()
-        self._least = None
-        super().invalidate()
-
-    def sizeHint(self) -> QSize:
-        """All on one line - as tall as its lines are at its width now, so
-        a widget of fixed height holding it is as tall as they are."""
-        shown = self._shown()
-        width = sum(item.sizeHint().width() for item in shown)
-        width += self._spacing * max(0, len(shown) - 1)
-        height = max((item.sizeHint().height() for item in shown), default=0)
-        hint = QSize(width, height) + self._margins()
-        if 0 < self._placed < hint.width():
-            hint.setHeight(self.heightForWidth(self._placed))
-        return hint
-
-    def minimumSize(self) -> QSize:
-        if self._least is None:
-            shown = self._shown()
-            width = max((item.minimumSize().width() for item in shown), default=0)
-            height = max((item.minimumSize().height() for item in shown), default=0)
-            self._least = QSize(width, height) + self._margins()
-        return QSize(self._least)
-
-    def setGeometry(self, rect: QRect) -> None:
-        super().setGeometry(rect)
-        height = self._lay_out(rect, place=True)
-        if rect.width() != self._placed and height != self._height_placed:
-            self._placed, self._height_placed = rect.width(), height
-            self.invalidate()  # its size hint's height follows its lines
-        self._placed = rect.width()
-
-    # -- the lines -----------------------------------------------------------
-
-    def _margins(self) -> QSize:
-        m = self.contentsMargins()
-        return QSize(m.left() + m.right(), m.top() + m.bottom())
-
-    def _shown(self) -> list[QLayoutItem]:
-        """The items that take room: shown widgets, layouts (stretches
-        take none until a line has room to spare)."""
-        return [
-            item
-            for item in self._items
-            if not item.isEmpty() and item.spacerItem() is None
-        ]
-
-    def _width(self, item: QLayoutItem, room: int) -> int:
-        least = item.minimumSize().width()
-        return max(least, min(item.sizeHint().width(), room))
-
-    def _height(self, item: QLayoutItem, width: int) -> int:
-        if item.hasHeightForWidth():
-            height = item.heightForWidth(width)
-        else:
-            height = item.sizeHint().height()
-        return max(height, item.minimumSize().height())
-
-    def _lines(self, room: int) -> list[list[QLayoutItem]]:
-        """The items (stretches among them) on each line, at `room` wide."""
-        lines: list[list[QLayoutItem]] = [[]]
-        used = 0
-        for item in self._items:
-            if item.spacerItem() is not None:
-                lines[-1].append(item)
-                continue
-            if item.isEmpty():
-                continue
-            width = self._width(item, room)
-            taken = [i for i in lines[-1] if i.spacerItem() is None]
-            if taken and used + self._spacing + width > room:
-                lines.append([])
-                used = 0
-                taken = []
-            used += width + (self._spacing if taken else 0)
-            lines[-1].append(item)
-        return lines
-
-    def _lay_out(self, rect: QRect, place: bool) -> int:
-        """Places the items in `rect` (if `place`); its height either way."""
-        m = self.contentsMargins()
-        area = rect.adjusted(m.left(), m.top(), -m.right(), -m.bottom())
-        room = max(0, area.width())
-        y = area.y()
-        first = True
-        for line in self._lines(room):
-            items = [i for i in line if i.spacerItem() is None]
-            if not items:
-                continue
-            # a stretch counts only between two of the line's items
-            start = line.index(items[0])
-            end = line.index(items[-1])
-            spacers = [i for i in line[start : end + 1] if i.spacerItem() is not None]
-            widths = {id(i): self._width(i, room) for i in items}
-            spare = room - sum(widths.values()) - self._spacing * (len(items) - 1)
-            stretched = [i for i in items if self._stretch.get(id(i))]
-            extra = self._share(spare, spacers + stretched, line)
-            for item in items:
-                widths[id(item)] += extra[id(item)]
-            heights = {id(i): self._height(i, widths[id(i)]) for i in items}
-            tall = max(heights.values())
-            if not first:
-                y += self._line_spacing
-            first = False
-            if place:
-                x = area.x()
-                if self._right and not any(extra.values()):
-                    x += max(0, spare)
-                for item in line[start : end + 1]:
-                    if item.spacerItem() is not None:
-                        x += extra[id(item)]
-                        continue
-                    if item.isEmpty():
-                        continue
-                    width, height = widths[id(item)], heights[id(item)]
-                    top = y + (tall - height) // 2
-                    if item.alignment() & Qt.AlignmentFlag.AlignTop:
-                        top = y
-                    item.setGeometry(QRect(x, top, width, height))
-                    x += width + self._spacing
-            y += tall
-        return y - area.y() + m.top() + m.bottom()
-
-    def _share(
-        self, spare: int, takers: list[QLayoutItem], line: list[QLayoutItem]
-    ) -> dict[int, int]:
-        """A line's `spare` room, given out to `takers` by their stretch, as
-        a QHBoxLayout does: an item no wider than its maximum, what it
-        can't take going to the stretches."""
-        extra = {id(i): 0 for i in line}
-        left = [i for i in takers if self._stretch.get(id(i))]
-        while spare > 0 and left:
-            total = sum(self._stretch[id(i)] for i in left)
-            given, full = 0, []
-            for item in left:
-                part = spare * self._stretch[id(item)] // total
-                if item.spacerItem() is None:
-                    most = item.maximumSize().width() - item.sizeHint().width()
-                    room = max(0, most - extra[id(item)])
-                    if part >= room:
-                        part = room
-                        full.append(item)
-                extra[id(item)] += part
-                given += part
-            spare -= given
-            left = [i for i in left if i not in full]
-            if not full:  # all given but the rounding's few px: to the last
-                if left:
-                    extra[id(left[-1])] += spare
-                break
-        return extra
-
-
+# Re-exported from the generation-neutral dialog controls.
 def least_width(text: str, font: QFont) -> int:
     """The widest piece of `text` a line can't break inside, in `font`: a
     word - or, in Chinese or Japanese, a character (Unicode's line breaking,
@@ -687,106 +419,7 @@ class Row(QWidget):
             column.addWidget(control)
 
 
-class Segmented(QFrame):
-    """A row of choices, one at a time - a handful that should all stay in
-    view rather than in a dropdown. Each choice is a Tab stop: the one-at-a-
-    time rule is kept here, not by an exclusive button group (which Qt
-    makes a single Tab stop, reached only at its checked choice). Its
-    choices wrap onto a second line where the room runs out (`Flow`), as
-    in a long language at the main window's narrowest (polyglotic-hq 354)."""
-
-    changed = Signal(object)
-
-    def __init__(
-        self, options: Sequence[tuple[object, str]], value: object = None
-    ) -> None:
-        super().__init__()
-        self.setProperty("segmented", True)  # its name is free for tests
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        # as wide as its choices on one line at most; narrower, they wrap
-        self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
-        self._values = [v for v, _ in options]
-        row = Flow(self, spacing=2, line_spacing=2)
-        row.setContentsMargins(3, 3, 3, 3)
-        self.buttons: list[QPushButton] = []
-        for index, (_, text) in enumerate(options):
-            button = self._make_button(text)
-            button.setCheckable(True)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(lambda _=False, i=index: self._clicked(i))
-            self.buttons.append(button)
-            row.addWidget(button)
-        self.set_value(value)
-
-    def showEvent(self, event: QShowEvent) -> None:
-        """Measure polished buttons before the first visible layout settles."""
-        super().showEvent(event)
-        self._remeasure_buttons()
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        """Keep a wrapped row tall enough after each width reflow."""
-        super().resizeEvent(event)
-        self._remeasure_buttons()
-
-    def _make_button(self, text: str) -> QPushButton:
-        return QPushButton(text)
-
-    def changeEvent(self, event: QEvent) -> None:
-        """Remeasure the fixed-height frame after its buttons are restyled."""
-        super().changeEvent(event)
-        if event.type() is QEvent.Type.StyleChange:
-            # A parent's style reaches this frame before it reaches the buttons.
-            # Measure on the next event-loop turn, once their new hints are known.
-            QTimer.singleShot(0, self._remeasure_after_style)
-
-    def _remeasure_after_style(self) -> None:
-        self._remeasure_buttons()
-
-    def _remeasure_buttons(self) -> None:
-        if (row := self.layout()) is None:
-            return
-        # A platform style can change a button's hint when it is polished,
-        # without sending this already-measured parent a StyleChange.  Ask the
-        # real buttons after polish, rather than trusting Flow's construction-
-        # time cache.  Include the frame around the layout's contents.
-        for button in self.buttons:
-            button.ensurePolished()
-        row.invalidate()
-        width = max(0, self.contentsRect().width())
-        required = (
-            max(
-                row.minimumSize().height(),
-                row.sizeHint().height(),
-                row.heightForWidth(width),
-            )
-            + 2 * self.frameWidth()
-        )
-        if self.minimumHeight() != required:
-            self.setMinimumHeight(required)
-            self.updateGeometry()
-
-    def _clicked(self, index: int) -> None:
-        self.set_value(self._values[index])  # a click on the chosen one keeps it
-        self.changed.emit(self._values[index])
-
-    def set_value(self, value: object) -> None:
-        if value not in self._values:
-            return
-        chosen = self._values.index(value)
-        for index, button in enumerate(self.buttons):
-            button.setChecked(index == chosen)
-
-    def value(self) -> object:
-        for index, button in enumerate(self.buttons):
-            if button.isChecked():
-                return self._values[index]
-        return None
-
-    def choose(self, value: object) -> None:
-        """Picks `value` as a click would."""
-        self.buttons[self._values.index(value)].click()
-
-
+# Re-exported from the generation-neutral dialog controls.
 INSET = 9
 """Where every row's words start inside its card or popover: a button's
 border and padding - so titles, notes, buttons and ticked choices line up."""
@@ -871,40 +504,6 @@ class Combo(QComboBox):
             DROP,
         )
         painter.end()
-
-
-LABEL_GAP = 6
-"""Between a choice's icon and its name, as Qt's stylesheet style draws a
-`Combo`'s label (CE_ComboBoxLabel: its rule's `spacing`, 6 when none is
-set) - where Qt's own measure of the box allows 4."""
-
-
-class FittingCombo(Combo):
-    """A `Combo` whose width is its own (a fixed size policy): its widest
-    choice fits as it's drawn, at the text size now. Qt's measure
-    (`QComboBox.sizeHint`) takes a name's ink, a pixel or two inside its
-    advance in Chinese, and 4 px beside an icon where the label is drawn
-    6 px from it: at the largest text size Settings' sections dropdown cut
-    "應用程式" (App, Traditional Chinese) 2 px short (polyglotic-hq 500).
-    Measured again whenever a choice changes (`AdjustToContents`)."""
-
-    def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
-        self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)
-
-    def sizeHint(self) -> QSize:
-        hint = super().sizeHint()
-        drawn, measured = QFontMetricsF(self.font()), self.fontMetrics()
-        icon = self.iconSize().width()
-        needed = held = 0
-        for index in range(self.count()):
-            name = self.itemText(index)
-            beside = not self.itemIcon(index).isNull()
-            advance = math.ceil(drawn.horizontalAdvance(name))
-            needed = max(needed, advance + (icon + LABEL_GAP if beside else 0))
-            ink = measured.boundingRect(name).width()
-            held = max(held, ink + (icon + 4 if beside else 0))  # Qt's own
-        return QSize(hint.width() + max(0, needed - held), hint.height())
 
 
 class GlyphButton(QToolButton):
@@ -1048,32 +647,6 @@ def swatch(colour: str, size: int = 16) -> QIcon:
     painter.drawEllipse(1, 1, size - 2, size - 2)
     painter.end()
     return QIcon(pixmap)
-
-
-class ColourChoice(QToolButton):
-    """A colour, chosen from a few that read well: its swatch, and a menu of
-    the others."""
-
-    chosen = Signal(str)
-
-    def __init__(self, choices: Sequence[str], colour: str, name: str) -> None:
-        super().__init__()
-        self.setObjectName(name)
-        self.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.colour = ""
-        menu = QMenu(self)
-        for each in choices:
-            action = menu.addAction(swatch(each), "")
-            action.setObjectName(f"{name}.{each}")
-            action.triggered.connect(lambda _=False, c=each: self.chosen.emit(c))
-        self.setMenu(menu)
-        self.show_colour(colour)
-
-    def show_colour(self, colour: str) -> None:
-        if colour != self.colour:
-            self.colour = colour
-            self.setIcon(swatch(colour))
 
 
 PULSE_SEC = 1.2

@@ -1,0 +1,316 @@
+"""Crash-tolerant whole-session audio in the learner's non-roaming data folder."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import threading
+import uuid
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager, suppress
+from datetime import UTC, datetime, timedelta
+from functools import partial
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import soundfile as sf
+
+from polyglotic_desktop.app.transcript_player import FloatPcm, RecordedSession, Stretch
+from polyglotic_desktop.core.listening.clip_limits import OPUS_BITRATE_KBPS
+from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+from polyglotic_desktop.ports.clips import InterruptedRecording, RecoveryChoice
+
+
+class SessionAudio:
+    """Own session Opus files; callers serialize writes on the clip worker."""
+
+    def __init__(
+        self,
+        root: Path,
+        *,
+        choose_recovery: Callable[[InterruptedRecording], RecoveryChoice] | None = None,
+        pending_deletions: Iterable[str] = (),
+        recover_on_open: bool = True,
+    ) -> None:
+        self.root = root
+        self._condition = threading.Condition()
+        self._readers: dict[str, int] = {}
+        self._pending_deletions = set(pending_deletions)
+        if recover_on_open:
+            self.recover(choose_recovery)
+
+    def prevent_playback(self, session: str) -> None:
+        """Keep new readers out while a confirmed deletion can be retried."""
+        with self._condition:
+            self._pending_deletions.add(session)
+
+    def recover(
+        self,
+        choose: Callable[[InterruptedRecording], RecoveryChoice] | None = None,
+    ) -> None:
+        """Recover verified interrupted audio according to the archive's choice."""
+        try:
+            sidecars = sorted(self.root.glob("*/*.json"))
+        except OSError:
+            return
+        for sidecar in sidecars:
+            if sidecar.parent.name in self._pending_deletions:
+                continue
+            metadata = _read_sidecar(sidecar)
+            if metadata is None or metadata.get("end_ms") is not None:
+                continue
+            start_ms = metadata.get("start_ms")
+            if not isinstance(start_ms, int) or start_ms < 0:
+                continue
+            audio = sidecar.with_suffix(".opus")
+            if any(path.is_symlink() for path in (sidecar.parent, sidecar, audio)):
+                continue
+            try:
+                info = sf.info(audio)
+            except sf.LibsndfileError:  # missing, or not parsed
+                if not _headers_only(audio):
+                    continue  # may hold audio: kept as it is
+                info = None
+            except OSError:
+                continue  # can't be opened now: kept, tried again next start
+            if info is None or info.frames == 0:
+                # Ended before its first packet: nothing to play, so nothing
+                # is kept (2058, DECISIONS #299).
+                with suppress(OSError):  # held open: left for the next start
+                    self._remove_empty(audio, sidecar)
+                continue
+            if info.subtype != "OPUS":
+                continue
+            end_ms = start_ms + round(1000 * info.frames / info.samplerate)
+            if choose is not None:
+                source, label = metadata.get("source"), metadata.get("label")
+                if not isinstance(source, str) or not isinstance(label, str):
+                    continue
+                try:
+                    # User-created directory names and unreadable files remain untouched.
+                    uuid.UUID(sidecar.parent.name)
+                    ended_at = datetime.fromtimestamp(audio.stat().st_mtime, UTC)
+                    origin = ended_at - timedelta(milliseconds=end_ms)
+                except (OSError, OverflowError, ValueError):
+                    continue
+                choice = choose(
+                    InterruptedRecording(
+                        sidecar.parent.name, source, label, origin, ended_at
+                    )
+                )
+                if choice is RecoveryChoice.RETRY:
+                    continue
+                if choice is RecoveryChoice.DISCARD:
+                    with suppress(OSError):  # leave the marker for a later retry
+                        self.delete(sidecar.parent.name)
+                    continue
+            metadata["end_ms"] = end_ms
+            with suppress(OSError):  # an unwritable marker can be retried next launch
+                self._write_sidecar(sidecar, metadata)
+
+    def _folder(self, session: str) -> Path | None:
+        if session in {"", ".", ".."} or Path(session).name != session:
+            return None
+        folder = self.root / session
+        return None if folder.is_symlink() or folder.is_junction() else folder
+
+    def recorded_session(self, session: str) -> RecordedSession | None:
+        """Read playable stretches at the durable History offsets in their sidecars."""
+        folder = self._folder(session)
+        if folder is None or session in self._pending_deletions:
+            return None
+        stretches: list[Stretch] = []
+        for sidecar in sorted(folder.glob("*.json")):
+            metadata = _read_sidecar(sidecar)
+            if metadata is None:
+                continue
+            start_ms, end_ms = metadata.get("start_ms"), metadata.get("end_ms")
+            if (
+                not isinstance(start_ms, int)
+                or start_ms < 0
+                or not isinstance(end_ms, int)
+                or end_ms < start_ms
+            ):
+                continue
+            filename = sidecar.with_suffix(".opus").name
+            try:
+                with self.read(session, filename) as path:
+                    info = sf.info(path)
+            except (OSError, sf.LibsndfileError):
+                continue
+            if info.subtype == "OPUS" and info.frames > 0:
+                stretches.append(
+                    Stretch(
+                        filename,
+                        start_ms,
+                        info.samplerate,
+                        info.frames,
+                        partial(self._read_frames, session, filename),
+                    )
+                )
+        if not stretches:
+            return None
+        return RecordedSession(
+            tuple(stretches), VAD_SAMPLE_RATE, has_history_timing=True
+        )
+
+    def _read_frames(
+        self, session: str, name: str, offset: int, frames: int
+    ) -> FloatPcm:
+        # Read and close a bounded block like the FLAC player. A deleted
+        # recording should interrupt playback instead of pinning the file.
+        try:
+            with self.read(session, name) as path:
+                samples, _ = sf.read(
+                    path, start=offset, frames=frames, dtype="float32", always_2d=True
+                )
+        except sf.LibsndfileError as error:
+            raise OSError("Session audio is no longer available") from error
+        return samples.mean(axis=1, dtype=np.float32)
+
+    def open(
+        self, session: str, source: str, label: str, start_ms: int
+    ) -> SessionAudioWriter:
+        with self._condition:  # not while an empty stretch removes the folder
+            folder = self.root / session
+            folder.mkdir(parents=True, exist_ok=True)
+            stem = folder / f"{start_ms:012d}-{uuid.uuid4().hex}"
+            try:
+                writer = SessionAudioWriter(stem, source, label, start_ms)
+            except (OSError, sf.LibsndfileError, ValueError):
+                with suppress(OSError):
+                    stem.with_suffix(".json.tmp").unlink(missing_ok=True)
+                    self._remove_empty(
+                        stem.with_suffix(".opus"), stem.with_suffix(".json")
+                    )
+                raise
+        writer.owner = self
+        return writer
+
+    def _remove_empty(self, audio: Path, sidecar: Path) -> None:
+        """Remove a stretch with no audio, and its folder if that leaves the
+        folder empty and nothing is reading its session."""
+        with self._condition:
+            audio.unlink(missing_ok=True)
+            sidecar.unlink(missing_ok=True)
+            folder = audio.parent
+            if (
+                not self._readers.get(folder.name, 0)
+                and folder.is_dir()
+                and not any(folder.iterdir())
+            ):
+                folder.rmdir()
+
+    def free_gib(self) -> float:
+        self.root.mkdir(parents=True, exist_ok=True)
+        return shutil.disk_usage(self.root).free / 1024**3
+
+    @contextmanager
+    def read(self, session: str, name: str) -> Iterator[Path]:
+        """Pin a recording until a player closes it (notably required on Windows)."""
+        with self._condition:
+            if session in self._pending_deletions:
+                raise FileNotFoundError("Session recording is being deleted")
+            self._readers[session] = self._readers.get(session, 0) + 1
+        try:
+            yield self.root / session / name
+        finally:
+            with self._condition:
+                self._readers[session] -= 1
+                self._condition.notify_all()
+
+    def delete(self, session: str) -> None:
+        with self._condition:
+            while self._readers.get(session, 0):
+                self._condition.wait()
+            folder = self._folder(session)
+            if folder is not None and folder.is_dir():
+                for item in folder.iterdir():
+                    item.unlink()
+                folder.rmdir()
+
+    def delete_all(self) -> None:
+        """Delete every session's recordings, each once its readers close."""
+        if not self.root.exists():
+            return
+        for folder in sorted(self.root.iterdir()):
+            if folder.is_dir():
+                self.delete(folder.name)
+
+    @staticmethod
+    def _write_sidecar(path: Path, metadata: dict[str, Any]) -> None:
+        temporary = path.with_suffix(".json.tmp")
+        temporary.write_text(json.dumps(metadata, sort_keys=True), encoding="utf-8")
+        temporary.replace(path)
+
+
+HEADERS_ONLY_BYTES = 1024
+"""Bytes, at most, of a stretch that ended before its first packet: the Ogg
+Opus headers alone, 869 bytes from today's libsndfile. A file libsndfile
+can't parse is removed at start only if it is no bigger than this, leaving
+room for a longer encoder tag; anything larger may hold audio and is kept."""
+
+
+def _read_sidecar(sidecar: Path) -> dict[str, Any] | None:
+    try:
+        metadata = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return metadata if isinstance(metadata, dict) else None
+
+
+def _headers_only(audio: Path) -> bool:
+    """Whether a stretch's file is missing or no bigger than its headers."""
+    try:
+        return audio.stat().st_size <= HEADERS_ONLY_BYTES
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+
+
+class SessionAudioWriter:
+    owner: SessionAudio | None = None
+    """The `SessionAudio` that opened it, whose lock an empty close takes."""
+
+    def __init__(self, stem: Path, source: str, label: str, start_ms: int) -> None:
+        self.path = stem.with_suffix(".opus")
+        self.sidecar = stem.with_suffix(".json")
+        self.metadata: dict[str, Any] = {
+            "source": source,
+            "label": label,
+            "start_ms": start_ms,
+            "sample_rate": VAD_SAMPLE_RATE,
+            "channels": 1,
+            "end_ms": None,
+            "bitrate_kbps": OPUS_BITRATE_KBPS.value,
+        }
+        SessionAudio._write_sidecar(self.sidecar, self.metadata)
+        # libsndfile maps Opus's 0..256 kbit/s range onto compression 1..0.
+        # Opus remains variable-rate, so the resulting file varies with speech.
+        self.file = sf.SoundFile(
+            self.path,
+            "w",
+            samplerate=VAD_SAMPLE_RATE,
+            channels=1,
+            format="OGG",
+            subtype="OPUS",
+            compression_level=1 - OPUS_BITRATE_KBPS.value / 256,
+        )
+        self.frames = 0
+
+    def write(self, samples: np.ndarray) -> None:
+        self.file.write(samples)
+        self.file.flush()
+        self.frames += len(samples)
+
+    def close(self) -> None:
+        self.file.close()
+        if self.frames == 0 and self.owner is not None:
+            self.owner._remove_empty(self.path, self.sidecar)
+            return
+        self.metadata["end_ms"] = self.metadata["start_ms"] + round(
+            self.frames * 1000 / VAD_SAMPLE_RATE
+        )
+        SessionAudio._write_sidecar(self.sidecar, self.metadata)

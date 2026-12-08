@@ -137,27 +137,26 @@ def test_no_line_until_english_is_learned(qapp: QApplication) -> None:
     assert reading_lines.reader(chinese_tools(), "en") is None
 
 
-def test_its_own_switch_and_its_own_choice_of_words(qapp: QApplication) -> None:
+def test_its_own_switch_and_its_words_fixed(qapp: QApplication) -> None:
+    """Its own switch stays; which words it goes over is fixed at the
+    fresh choice since the row went (REMOVALS.md `respelling_past` on)."""
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
     MADE.append(panel)
-    assert not panel.respelling_over.isEnabled()
-    assert panel.reading_size.isEnabled() and panel.reading_over.isEnabled()
     panel.english.click()
     assert view.value.reading_lines == ("en",)
-    assert panel.respelling_over.isEnabled() and panel.reading_over.isEnabled()
     panel.japanese.choose(JapaneseReading.OFF)
-    # the scripts' "Readings over" isn't English's
-    assert panel.respelling_over.isEnabled() and not panel.reading_over.isEnabled()
-    assert panel.reading_size.isEnabled()
-    panel.respelling_over.set_value(False)
-    panel.respelling_over.changed.emit(False)
-    assert view.value.respelling_past is False
+    assert view.value.reading_lines == ("en",)
+    assert view.value.respelling_past is True
 
 
 def test_the_switch_and_its_choice_are_saved() -> None:
     look = replace(RESPELLING, respelling_past=False)
     stored = AppSettings.from_stored(look_settings(look)).to_stored()
     again = caption_look(AppSettings.from_stored(stored))
-    assert again.reading_lines == ("en",) and again.respelling_past is False
+    assert again.reading_lines == ("en",)
+    assert "respelling_past" not in look_settings(look)  # fixed (0306)
+    old = AppSettings.from_stored({"respelling_past": False})
+    assert old.respelling_past is False  # kept on disk
+    assert caption_look(old).respelling_past is True
     assert caption_look(AppSettings()).respelling_past is True

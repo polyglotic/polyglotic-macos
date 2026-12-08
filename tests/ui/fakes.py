@@ -3,19 +3,35 @@ with sound, the app built on them - with the caption windows and the main
 window as `main` wires them - and learning tools on the sample
 dictionaries. Made-up names only."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
+from pathlib import Path
 
 import shiboken6
 from PySide6.QtWidgets import QSystemTrayIcon
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.lexicon.sample import chinese_sample
 
+from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
+from polyglotic_desktop.adapters.meanings_file import MeaningsShelf
+from polyglotic_desktop.core.learning.languages import (
+    LearningLanguages,
+    Tier,
+    open_beside,
+    packs_beside,
+    tier_of,
+)
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
-from polyglotic_desktop.main import Hub, Panels, chinese_word_split
+from polyglotic_desktop.main import (
+    Hub,
+    Panels,
+    learner_tools,
+    open_side_learner,
+    pack_learner_tools,
+)
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.app import DesktopApp
@@ -108,7 +124,6 @@ class Built:
         )
         if learner is not None:
             learner.changed.connect(self.windows.learning_changed)
-            self.windows.word_split = chinese_word_split(learner)
         self.panels = Panels(self.desktop.settings, self.windows)
         assert self.desktop.apps is not None
         self.hub = Hub(self.desktop, self.windows, self.panels, self.desktop.apps, True)
@@ -135,3 +150,47 @@ class RecordingTray(QSystemTrayIcon):
 
     def showMessage(self, title: str, text: str, *_: object) -> None:
         self.messages.append((title, text))
+
+
+def tools_beside(
+    tools: LearningTools,
+    dictionaries: Path,
+    data: Path,
+    languages: LearningLanguages,
+    own: str | None = None,
+    packs_ready: Collection[str] | None = None,
+    meanings: str = "en",
+    explained: MeaningsShelf | None = None,
+) -> list[tuple[LearningTools, BackgroundLearningStore]]:
+    """Open real side stores synchronously for view and storage fixtures.
+
+    Pack stores in the application are opened by QtExchange once ready.
+    These fixtures have already supplied a ready dictionary and build it
+    before opening the view, using the same store factory and version check.
+    """
+    opened = []
+    for code in (
+        *open_beside(languages, tools.language, own),
+        *packs_beside(languages, tools.basic if packs_ready is None else packs_ready),
+    ):
+        if code in tools.also:
+            continue
+
+        def load(language: str) -> tuple[LearningTools, BackgroundLearningStore]:
+            # the same basic packs as the main tools' (327): one dict for all
+            if tier_of(language) is Tier.FULL:
+                return learner_tools(
+                    dictionaries,
+                    language == "en",
+                    data,
+                    tools.basic,
+                    meanings,
+                    explained,
+                )
+            return pack_learner_tools(language, data, tools.basic)
+
+        found = open_side_learner(code, load)
+        if found is not None:
+            tools.learn_beside(found[0])
+            opened.append(found)
+    return opened

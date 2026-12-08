@@ -16,7 +16,7 @@ from tests.ui_next.test_transcript_lookup import both, card, find, listed, mouse
 
 from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.transcript_window import TranscriptList
+from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.transcript import selected_text
 
@@ -26,26 +26,26 @@ UNTOUCHED = "what was on the clipboard before"
 
 
 @pytest.fixture
-def shown(both: tuple[CaptionWindows, Transcripts]) -> Iterator[TranscriptList]:
+def shown(both: tuple[CaptionWindows, Transcripts]) -> Iterator[CaptionLineCanvas]:
     QGuiApplication.clipboard().setText(UNTOUCHED)
     yield listed(both[1])
 
 
-def drag(shown: TranscriptList, start: QPointF, end: QPointF) -> None:
+def drag(shown: CaptionLineCanvas, start: QPointF, end: QPointF) -> None:
     mouse(shown, QEvent.Type.MouseButtonPress, start)
     mouse(shown, QEvent.Type.MouseMove, (start + end) / 2)
     mouse(shown, QEvent.Type.MouseMove, end)
     mouse(shown, QEvent.Type.MouseButtonRelease, end)
 
 
-def press_copy(shown: TranscriptList) -> None:
+def press_copy(shown: CaptionLineCanvas) -> None:
     event = QKeyEvent(
         QEvent.Type.KeyPress, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier, "\x03"
     )
     QApplication.sendEvent(shown, event)
 
 
-def shift_click(shown: TranscriptList, pos: QPointF) -> None:
+def shift_click(shown: CaptionLineCanvas, pos: QPointF) -> None:
     event = QMouseEvent(
         QEvent.Type.MouseButtonPress,
         pos,
@@ -61,7 +61,7 @@ def shift_click(shown: TranscriptList, pos: QPointF) -> None:
 
 
 def test_the_text_between_two_places_is_each_row_on_its_own_line(
-    shown: TranscriptList,
+    shown: CaptionLineCanvas,
 ) -> None:
     lines = shown.transcript.lines
     first, second = lines[-2], lines[-1]
@@ -74,7 +74,7 @@ def test_the_text_between_two_places_is_each_row_on_its_own_line(
     assert selected_text(lines, start, start) == ""
 
 
-def test_a_search_s_lines_are_what_s_copied(shown: TranscriptList) -> None:
+def test_a_search_s_lines_are_what_s_copied(shown: CaptionLineCanvas) -> None:
     """Only the lines listed: those between that a search hides aren't."""
     lines = shown.transcript.lines
     shown_lines = (lines[-3], lines[-1])
@@ -88,7 +88,7 @@ def test_a_search_s_lines_are_what_s_copied(shown: TranscriptList) -> None:
 
 
 def test_a_drag_across_lines_selects_them_and_ctrl_c_copies_it(
-    shown: TranscriptList,
+    shown: CaptionLineCanvas,
 ) -> None:
     _, start = find(shown, "电脑")
     _, end = find(shown, "游戏")
@@ -100,7 +100,7 @@ def test_a_drag_across_lines_selects_them_and_ctrl_c_copies_it(
     assert QGuiApplication.clipboard().text() == said
 
 
-def test_a_drag_within_a_line_selects_part_of_it(shown: TranscriptList) -> None:
+def test_a_drag_within_a_line_selects_part_of_it(shown: CaptionLineCanvas) -> None:
     word, start = find(shown, "电脑")
     end = QPointF(start.x() + 1, start.y())
     for line, laid, at in shown.drawn:
@@ -114,7 +114,7 @@ def test_a_drag_within_a_line_selects_part_of_it(shown: TranscriptList) -> None:
 
 
 def test_synthetic_selection_ctrl_c_and_right_click_copy_without_actions(
-    both: tuple[CaptionWindows, Transcripts], shown: TranscriptList
+    both: tuple[CaptionWindows, Transcripts], shown: CaptionLineCanvas
 ) -> None:
     """Both copy entry points copy only the real drag selection.
 
@@ -166,7 +166,7 @@ def test_synthetic_selection_ctrl_c_and_right_click_copy_without_actions(
 
 
 def test_a_drag_doesn_t_look_the_word_up_and_a_click_does(
-    both: tuple[CaptionWindows, Transcripts], shown: TranscriptList
+    both: tuple[CaptionWindows, Transcripts], shown: CaptionLineCanvas
 ) -> None:
     shared = card(both[0])
     _, start = find(shown, "电脑")
@@ -179,7 +179,7 @@ def test_a_drag_doesn_t_look_the_word_up_and_a_click_does(
     assert not shown.hasSelectedText()  # and it clears the selection
 
 
-def test_shift_click_extends_the_selection(shown: TranscriptList) -> None:
+def test_shift_click_extends_the_selection(shown: CaptionLineCanvas) -> None:
     _, start = find(shown, "电脑")
     _, end = find(shown, "游戏")
     drag(shown, start, QPointF(start.x() + 12, start.y()))
@@ -191,12 +191,17 @@ def test_shift_click_extends_the_selection(shown: TranscriptList) -> None:
 
 
 def test_the_right_click_menu_copies_the_selection_or_offers_the_line_s(
-    shown: TranscriptList,
+    shown: CaptionLineCanvas,
 ) -> None:
     _, start = find(shown, "电脑")
     menu = shown.menu_at(start.y())
     assert menu is not None
-    assert [a.text() for a in menu.actions()][:2] == ["Copy", "Copy what was said"]
+    # the caption bar's order first (0.2.0 row 13): Save, then the copies
+    assert [a.text() for a in menu.actions()][:3] == [
+        "Save caption",
+        "Copy",
+        "Copy what was said",
+    ]
     menu.deleteLater()
     _, end = find(shown, "游戏")
     drag(shown, start, end)
@@ -217,7 +222,7 @@ def test_the_right_click_menu_copies_the_selection_or_offers_the_line_s(
 
 def test_ctrl_c_is_the_transcript_s_with_a_card_pinned(
     both: tuple[CaptionWindows, Transcripts],
-    shown: TranscriptList,
+    shown: CaptionLineCanvas,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A pinned card's Ctrl+C copies the card (333) - but not over text
@@ -235,7 +240,7 @@ def test_ctrl_c_is_the_transcript_s_with_a_card_pinned(
 
 
 def test_nothing_copied_is_logged(
-    shown: TranscriptList, caplog: pytest.LogCaptureFixture
+    shown: CaptionLineCanvas, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.DEBUG)
     _, start = find(shown, "电脑")

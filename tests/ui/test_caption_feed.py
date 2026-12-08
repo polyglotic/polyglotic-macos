@@ -12,6 +12,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, chinese_sample, english_sample
 from tests.ui.fakes import chinese_tools, tools_for
 
+from polyglotic_desktop.app.listening.caption_feed import UNCOUNTED_MOST
 from polyglotic_desktop.core.learning.exposures import in_learned_language
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
@@ -23,7 +24,7 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.timing import CaptionId, WithdrawalReason
-from polyglotic_desktop.ui.captions import UNCOUNTED_MOST, CaptionFeed
+from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.recorded_captions import (
     MIC,
     clause,
@@ -62,7 +63,7 @@ def test_updates_from_another_thread_are_applied_on_the_qt_thread(
     history = CaptionHistory(your_sources=[MIC])
     feed = CaptionFeed(history, None)
     thread = threading.Thread(
-        target=feed.receive, args=(finished("a", clause("你好。")),)
+        target=feed.worker_ingress, args=(finished("a", clause("你好。")),)
     )
     thread.start()
     thread.join()
@@ -193,8 +194,8 @@ def test_captions_waiting_on_the_dictionary_are_capped(qapp: QApplication) -> No
     for n in range(UNCOUNTED_MOST + 50):
         feed.apply(finished(f"c{n}", clause("电脑。")))
     assert not tools.ready
-    assert len(feed._uncounted) == UNCOUNTED_MOST
-    assert feed._uncounted[0][0].caption_id == "c50"  # the oldest let go
+    assert len(feed.record.pending) == UNCOUNTED_MOST
+    assert feed.record.pending[0][0].caption_id == "c50"  # the oldest let go
 
 
 def test_only_captions_in_the_language_being_learned_count(

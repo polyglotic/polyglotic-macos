@@ -1,4 +1,4 @@
-"""The fourteen split modules keep every old import (859's S1).
+"""The thirteen split modules keep every old import (859's S1; Video's went in 2401).
 
 `tests/facades/<module>.txt` lists each name that `src`, `tests` and `tools`
 import from a module R1 splits, with the module that owns it. After a move

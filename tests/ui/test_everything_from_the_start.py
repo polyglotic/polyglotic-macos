@@ -12,6 +12,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.test_main_wiring import FakePipeline
+from tests.ui.test_sample import sources_with_sample
 
 from polyglotic_desktop.core.listening.sources import (
     WHOLE_SYSTEM,
@@ -227,10 +229,12 @@ def test_start_and_stop_on_home_follow_the_real_capture_choice(
         card.rows["system"].stop.click()
         assert not desktop.settings.value.source_chosen
         assert built.home.state.pause.isHidden()
-        built.sample_on = True
+        built.sources = sources = sources_with_sample(FakePipeline(), FakeAppList())
+        sources.follow(desktop.settings.value)
+        sources.play_sample(True)
         built.follow()
         assert not built.home.state.pause.isHidden()
-        built.sample_on = False
+        sources.play_sample(False)
         built.follow()
         assert built.home.state.pause.isHidden()
         desktop.apps._take(FakeAppList().playing_apps())  # the next discovery result

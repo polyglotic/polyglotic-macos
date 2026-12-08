@@ -1,7 +1,7 @@
 """The desktop's rules against the shared test cases (docs/rule-cases/).
 
 polyglotic-hq project 051 (from project 050: mobile kept open): the
-timing rules, the level curve, highlights, the Chinese word split and the
+timing rules, the level curve, the Chinese word split and the
 caption display rules, written as JSON cases a later port must pass.
 These tests read only the JSON - as a port would - and run this app's
 rules on it, so the files and the rules can't drift apart: a rule changed
@@ -17,10 +17,8 @@ from typing import Any
 
 import pytest
 
-from polyglotic_desktop.core.learning.highlights import caption_cap, unfamiliar_words
 from polyglotic_desktop.core.learning.levels import (
     DEFAULT_WINDOW,
-    UNLIMITED,
     WORDS,
     KnownLine,
     place,
@@ -41,7 +39,6 @@ from polyglotic_desktop.core.listening.timing import (
     BreathCut,
     CaptionId,
     CaptionTiming,
-    LiveSchedule,
     TimingRules,
     TranscriptionRequest,
     WithdrawCaption,
@@ -49,8 +46,6 @@ from polyglotic_desktop.core.listening.timing import (
 from polyglotic_desktop.core.shared import (
     EntryFacts,
     EntryId,
-    WordInLine,
-    WordStatus,
 )
 from polyglotic_desktop.ports.capture import SourceCategory
 from polyglotic_desktop.ports.dictionary import EntryRecord
@@ -67,10 +62,8 @@ def load(name: str) -> dict[str, Any]:
 
 TIMING = load("timing.json")
 LEVELS = load("levels.json")
-HIGHLIGHTS = load("highlights.json")
 SPLIT = load("word-split.json")
 DISPLAY = load("display.json")
-PLAYOUT = load("playout.json")
 
 
 def test_the_files_are_what_the_rules_give_now() -> None:
@@ -105,7 +98,6 @@ def frames(pattern: list[list[Any]], t0: float) -> list[tuple[float, bool]]:
 def timing_rules(data: dict[str, Any]) -> TimingRules:
     cut = data["breath_cut"]
     return TimingRules(
-        schedule=LiveSchedule(data["schedule"]),
         silence_hangover=data["silence_hangover"],
         breath_cut=BreathCut(**cut) if cut else None,
         turn_cut=data["turn_cut"],
@@ -177,7 +169,7 @@ def test_timing(case: dict[str, Any]) -> None:
 @pytest.mark.parametrize(
     "case",
     LEVELS["cases"],
-    ids=lambda c: f"{c['scale']}-{c['known']}-{c['window_size']}",
+    ids=lambda c: f"{c['scale']}-{c['known']}",
 )
 def test_known_line(case: dict[str, Any]) -> None:
     assert LEVELS["constants"] == {"words": WORDS, "default_window": DEFAULT_WINDOW}
@@ -185,8 +177,7 @@ def test_known_line(case: dict[str, Any]) -> None:
     stored = case["stored"]
     assert KnownLine.stored(stored["scheme"], stored["midpoint"]) == line
     assert line.midpoint == stored["midpoint"]
-    size = case["window_size"]
-    window = line.window(UNLIMITED if size == UNLIMITED.value else size)
+    window = line.window()
     assert window.last == case["window_last"]
     for row in case["words"]:
         facts = EntryFacts(
@@ -195,40 +186,6 @@ def test_known_line(case: dict[str, Any]) -> None:
         assert place(facts) == row["place"]
         assert line.knows(facts) is row["known"]
         assert window.reaches(facts) is row["reached"]
-        assert window.holds(facts) is row["in_window"]
-
-
-# -- highlights ------------------------------------------------------------------------
-
-
-def test_caption_cap() -> None:
-    for row in HIGHLIGHTS["caption_cap"]:
-        assert caption_cap(row["words"]) == row["cap"]
-
-
-@pytest.mark.parametrize("case", HIGHLIGHTS["cases"], ids=lambda c: c["name"])
-def test_highlights(case: dict[str, Any]) -> None:
-    statuses: dict[EntryId, WordStatus] = {}
-    lines = []
-    for line in case["lines"]:
-        words = []
-        for w in line:
-            entry_id = EntryId(f"case:{w['word']}")
-            statuses[entry_id] = WordStatus(w["status"])
-            facts = EntryFacts(entry_id, w["level"], w["rank"], w["name"])
-            words.append(WordInLine(w["start"], w["end"], facts))
-        lines.append(words)
-    heard: Mapping[str, int] = case["heard"]
-    shown = unfamiliar_words(
-        lines,
-        lambda facts: statuses[facts.entry_id],
-        KnownLine(case["scale"], case["known"]).window(),
-        lambda entry_id: heard.get(entry_id.removeprefix("case:"), 0),
-        case["common_only"],
-    )
-    assert [
-        [w.entry.entry_id.removeprefix("case:") for w in line] for line in shown
-    ] == case["shown"]
 
 
 # -- the Chinese word split ------------------------------------------------------------
@@ -335,49 +292,3 @@ def test_following_top(case: dict[str, Any]) -> None:
         case["reanchor"],
     )
     assert abs(top - case["top"]) < CLOSE
-
-
-# -- the playout and the two zones (decisions 0245, 0251) ------------------------------
-
-
-@pytest.mark.parametrize("case", PLAYOUT["tokens"], ids=lambda c: repr(c["text"]))
-def test_playout_tokens(case: dict[str, Any]) -> None:
-    """Boundaries as tokens: a clause's text as the words played out."""
-    tokens = rule_cases.tokens_of(case["text"])
-    assert tokens == case["tokens"]
-    assert "".join(t["text"] for t in tokens) == case["text"]  # nothing lost
-
-
-@pytest.mark.parametrize("case", PLAYOUT["cases"], ids=lambda c: c["name"])
-def test_playout(case: dict[str, Any]) -> None:
-    shown = rule_cases.played_out(
-        rule_cases.playout_rules(case["rules"]), case["heard"]
-    )
-    assert len(shown) == len(case["shown"])
-    for got, wanted in zip(shown, case["shown"], strict=True):
-        assert got["at"] == pytest.approx(wanted["at"], abs=CLOSE)
-        assert {**got, "at": 0} == {**wanted, "at": 0}
-    # every case ends with the caption whole, and nothing shown before its time
-    heard = case["heard"]
-    last = {h["caption"]: "".join(c["original"] for c in h["clauses"]) for h in heard}
-    final = {s["caption"]: s["text"] for s in shown}
-    newest = heard[-1]["caption"]
-    assert final[newest] == last[newest]
-    assert all(s["at"] >= heard[0]["at"] for s in shown)
-
-
-@pytest.mark.parametrize("case", PLAYOUT["zones"], ids=lambda c: c["name"])
-def test_zones(case: dict[str, Any]) -> None:
-    assert rule_cases.zones_played(case["steps"]) == case["answers"]
-
-
-def test_the_playouts_constants_are_the_codes() -> None:
-    from polyglotic_desktop.core.listening import playout
-    from polyglotic_desktop.ui_next.views import zones
-
-    constants = PLAYOUT["constants"]
-    assert constants["delay"] == playout.DELAY_SEC
-    assert constants["eager_delay"] == playout.EAGER_DELAY_SEC
-    assert constants["min_gap"] == playout.MIN_GAP_SEC
-    assert constants["pause"] == zones.PAUSE_SEC
-    assert constants["live_lines_monologue"] == zones.LIVE_LINES_MONOLOGUE

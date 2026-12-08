@@ -7,6 +7,7 @@ from itertools import pairwise
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
+from tests.ui.fakes import MemorySettingsStore
 from tests.ui_next.line_replay import FIXTURES, glyphs, load, measure
 from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_caption_window import _on_words, areas, window_of
@@ -22,7 +23,7 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
-from polyglotic_desktop.ui.settings import ARRIVALS, AppSettings
+from polyglotic_desktop.ui.settings import ARRIVALS, AppSettings, Settings
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -82,7 +83,7 @@ def test_a_burst_of_captions_too_much_to_follow_is_at_rest_at_once(
     settled = []
 
     def observe(window: CaptionWindow, now: float) -> None:
-        if window.bursts:
+        if window.canvas.bursts:
             settled.append(not window.arriving)
 
     result = measure(load(FIXTURES / "m.json"), qapp, observe=observe)
@@ -168,7 +169,7 @@ def test_list_arrival_keeps_text_still_visible_above_its_resting_page(
         # As in the 116 s recording, a whole earlier caption still fits
         # above the page while the stack is one caption below its destination.
         offset = canvas._height(previous) + canvas._gap() - at_rest[0].top
-        window.glide.push(clock.now, offset, most=window.height())
+        window.canvas.glide.push(clock.now, offset, most=window.height())
         assert previous.key in tops(window)
     finally:
         window.close()
@@ -388,17 +389,22 @@ def test_a_joined_window_s_columns_slide_too(qapp: QApplication, clock: Clock) -
 # -- kept with the settings --------------------------------------------------------------
 
 
-def test_the_choice_is_kept_with_the_settings() -> None:
-    assert AppSettings().caption_arrival == "step_and_slide"
+def test_the_choice_is_kept_with_the_settings_and_the_window_slides() -> None:
+    """An F row fixed at step and slide (REMOVALS.md; decision 0306): a
+    saved Step stays on disk, never written over, and the window reads the
+    default."""
     assert set(ARRIVALS) == {arrival.value for arrival in Arrival}
-    back = AppSettings.from_stored(AppSettings(caption_arrival="step").to_stored())
-    look = caption_look(back)
-    assert look.arrival is Arrival.STEP
-    assert look_settings(replace(look, arrival=Arrival.STEP_AND_SLIDE))[
-        "caption_arrival"
-    ] == ("step_and_slide")
-    assert AppSettings.from_stored({"caption_arrival": "fade"}).caption_arrival == (
-        "step_and_slide"
+    store = MemorySettingsStore({"caption_arrival": "step"})
+    settings = Settings(store)
+    settings.update(opacity=0.51)
+    assert store.values["caption_arrival"] == "step"
+    assert not hasattr(settings.value, "caption_arrival")
+    look = caption_look(settings.value)
+    assert look.arrival is Arrival.STEP_AND_SLIDE
+    assert "caption_arrival" not in look_settings(look)
+    assert (
+        caption_look(AppSettings.from_stored({"caption_arrival": "fade"})).arrival
+        is Arrival.STEP_AND_SLIDE
     )
 
 
@@ -476,12 +482,12 @@ def test_editing_an_earlier_original_does_not_restart_the_arrival_slide(
         window.receive(third)
         clock.now += 0.2
         before = tops(window)
-        speed = window.glide.speed
+        speed = window.canvas.glide.speed
         assert speed < 0
         edited, newest = sorted(before)[-2:]
         revision = replace(second, clauses=(Clause("Some more words. " * 11),))
         window.receive(revision)
-        assert window.glide.speed == pytest.approx(speed)
+        assert window.canvas.glide.speed == pytest.approx(speed)
         after = tops(window)
         assert after[edited] == pytest.approx(before[edited])
         assert after[newest] == pytest.approx(before[newest])
@@ -512,7 +518,7 @@ def test_the_first_caption_enters_below_the_foot_and_clears_it(
         _, laid, rect = window.canvas.placed[-1]
         row = laid.rows[0]
         first_row.append(rect.y() + row.top + row.layout.lineAt(0).y())
-        foot = PAD + window.canvas._seen_height()
+        foot = PAD + window.canvas._view_height()
 
     result = measure(stream, qapp, observe=observe)
     assert first_row[0] == pytest.approx(foot + ENTRY_GAP_PX.value)
@@ -637,9 +643,9 @@ def test_the_spring_keeps_its_pace_at_each_speech_cadence(
             clock.now += interval
             window.speaking = speaking
             arrive(window, 1)
-            start = window.glide.px
+            start = window.canvas.glide.px
             clock.now += 0.2
-            samples.append(start - window.glide.to(clock.now))
+            samples.append(start - window.canvas.glide.to(clock.now))
         finally:
             window.close()
     assert samples[0] > 0

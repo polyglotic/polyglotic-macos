@@ -9,6 +9,7 @@ from dataclasses import replace
 import pytest
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.colour_palettes import PRESETS
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_joined_window import THREE, areas, joined
 
@@ -17,7 +18,7 @@ from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import BAR_CONTRAST, bar_ink
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.presets import PRESETS, contrast
+from polyglotic_desktop.ui_next.views.contrast import contrast
 
 ICON_CONTRAST = 3.0
 """WCAG 2.2's 1.4.11 for an icon against what's behind it."""
@@ -99,7 +100,7 @@ def test_the_top_bars_words_and_icons_read_over_a_light_or_dark_video(
     """The bar as it's seen (polyglotic-hq 284): its band over the panel at
     zero opacity over the video, where the controls have the least protection."""
     from polyglotic_desktop.ui_next.caption_window import band_alpha
-    from polyglotic_desktop.ui_next.views.presets import _mix
+    from polyglotic_desktop.ui_next.views.contrast import _mix
 
     background = preset.background  # type: ignore[attr-defined]
     band = _mix(video, background, band_alpha(background, 0.0))

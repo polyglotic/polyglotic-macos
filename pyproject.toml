@@ -134,6 +134,7 @@ pythonpath = ["."]
 # the same name in two folders both run (polyglotic-hq 209, 213)
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 markers = [
+    "row(id): identifies a 0.2.0 parity row covered by this test",
     "slow_budget: large reference-machine performance budget (set POLYGLOTIC_SLOW_BUDGETS=1)",
     "internet: needs public DNS or a real Internet host; skipped in offline Codex Cloud",
     "timing: measures wall-clock performance; skipped on shared Codex Cloud and run on the performance lanes",
@@ -195,7 +196,7 @@ protected_modules = [
     "polyglotic_desktop.platform.linux",
     "polyglotic_desktop.adapters.windows_credentials",
 ]
-allowed_importers = ["polyglotic_desktop.main", "polyglotic_desktop.harness"]
+allowed_importers = ["polyglotic_desktop.main", "polyglotic_desktop.main.host", "polyglotic_desktop.harness"]
 
 [[tool.importlinter.contracts]]
 id = "views-no-qt"
@@ -341,7 +342,6 @@ source_modules = [
     "polyglotic_desktop.ui_next.caption_marks",
     "polyglotic_desktop.ui_next.reading_lines",
     "polyglotic_desktop.ui_next.caption_selection",
-    "polyglotic_desktop.ui_next.video",
 ]
 forbidden_modules = [
     "polyglotic_desktop.ui_next.caption_window",

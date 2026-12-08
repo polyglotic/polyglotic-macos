@@ -142,9 +142,9 @@ class Evening:
             replaces=(),
         )
         for _ in range(2):  # live updates first, as the timing rules send them
-            self.desktop.feed.receive(replace(heard, kind=CaptionKind.LIVE))
+            self.desktop.feed.worker_ingress(replace(heard, kind=CaptionKind.LIVE))
             self.qapp.processEvents()
-        self.desktop.feed.receive(heard)
+        self.desktop.feed.worker_ingress(heard)
         self.qapp.processEvents()
 
     def _look_up(self) -> None:

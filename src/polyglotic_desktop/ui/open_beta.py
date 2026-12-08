@@ -1,16 +1,11 @@
 """Email sign-in and the worker used by the open-beta account screens."""
 
-import itertools
 import logging
-import threading
 from collections.abc import Callable
-from contextlib import suppress
 from datetime import UTC, datetime, timedelta, tzinfo
 from functools import partial
 from http import HTTPStatus
-from typing import cast
 
-import shiboken6
 from PySide6.QtCore import (
     QDateTime,
     QEventLoop,
@@ -19,8 +14,6 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
     QTimeZone,
-    Signal,
-    Slot,
 )
 from PySide6.QtWidgets import (
     QApplication,
@@ -40,10 +33,15 @@ from polyglotic_desktop.core.shared.papers import (
     MINIMUM_AGE,
     minimum_age,
 )
+from polyglotic_desktop.dialog_widgets import (
+    TextDialog,
+    add_back,
+    add_step,
+    page_button,
+)
 from polyglotic_desktop.ports.open_beta import AccountError, Region
-from polyglotic_desktop.ui.first_run import add_back, add_step
+from polyglotic_desktop.ui.sign_in import AccountWork as AccountWork  # noqa: PLC0414
 from polyglotic_desktop.ui.sign_in import Redeem, SignInDialog
-from polyglotic_desktop.ui.widgets import TextDialog, page_button
 
 SIGN_IN_WIDTH = 460  # logical px; room for consent text at default text size
 EMAIL_LENGTH = 254  # SMTP mailbox limit, in bytes at the server
@@ -159,91 +157,6 @@ def _cross_border_fields(layout: QVBoxLayout) -> tuple[QWidget, QCheckBox]:
     consent.setObjectName("pipl_cross_border")
     layout.addWidget(consent)
     return notice, consent
-
-
-class AccountRelay(QObject):
-    """Carries every account request's answer to the interface thread: one
-    object for the app's whole life, never a page's. A worker emitted on its
-    page's own `AccountWork` until polyglotic-hq 999, and a page closed or a
-    test torn down mid-request deleted that object under the emit: #1262's
-    segmentation fault. Each request has a token; the answer to one whose
-    `AccountWork` is gone, or that has a newer one, is dropped."""
-
-    answered = Signal(int, object)
-
-    def __init__(self) -> None:
-        super().__init__()  # no parent: kept by `relay`, never deleted
-        self._waiting: dict[int, AccountWork] = {}
-        self._tokens = itertools.count(1)
-        self.answered.connect(self._deliver)
-
-    def wait_for(self, work: "AccountWork") -> int:
-        """A new request's token, its answer to go to `work`."""
-        token = next(self._tokens)
-        self._waiting[token] = work
-        return token
-
-    @Slot(int, object)
-    def _deliver(self, token: int, answer: object) -> None:
-        work = self._waiting.pop(token, None)
-        if work is not None and shiboken6.isValid(work):  # else its page closed
-            work._done(token, answer)
-
-
-_relay: AccountRelay | None = None
-
-
-def relay() -> AccountRelay:
-    """The app's one `AccountRelay`, made on the interface thread (where
-    the first `AccountWork` is) so its answers are delivered there."""
-    global _relay
-    if _relay is None:
-        _relay = AccountRelay()
-    return _relay
-
-
-class AccountWork(QObject):
-    """Run one blocking account request and deliver its result to Qt -
-    through `relay`, so the worker never touches this object, which the
-    page that owns it may delete at any moment."""
-
-    def __init__(self, parent: QObject) -> None:
-        super().__init__(parent)
-        self._receive: Callable[[object], None] | None = None
-        self._token = 0
-        self._relay = relay()
-
-    @property
-    def busy(self) -> bool:
-        return self._receive is not None
-
-    def run[T](
-        self, call: Callable[[], T], receive: Callable[[T | AccountError], None]
-    ) -> None:
-        if self.busy:
-            raise RuntimeError("an account request is already running")
-        self._receive = cast(Callable[[object], None], receive)
-        answers = self._relay  # the worker holds the relay, never `self`
-        token = self._token = answers.wait_for(self)
-
-        def work() -> None:
-            try:
-                answer: T | AccountError = call()
-            except AccountError as failed:
-                answer = failed
-            except (OSError, ValueError):
-                answer = AccountError("unavailable")
-            with suppress(RuntimeError):  # the app ended while it ran
-                answers.answered.emit(token, answer)
-
-        threading.Thread(target=work, name="account-request", daemon=True).start()
-
-    def _done(self, token: int, result: object) -> None:
-        if token != self._token:
-            return  # an older request's answer
-        receive, self._receive = self._receive, None
-        if receive is not None:
-            receive(result)
 
 
 def request_sign_in_region(
@@ -458,7 +371,8 @@ class EmailSignIn(TextDialog):
         self.consent.setVisible(needed)
 
     def _submit(self) -> None:
-        if self._work.busy or (self._needs_consent and not self.consent.isChecked()):
+        # Return in either field follows the same checks as the submit button.
+        if not self.ok.isEnabled():
             return
         self.message.clear()
         if self._challenge is not None:

@@ -29,8 +29,7 @@ and so the speech sent. An app captioned on its own never hears this app.
 
 **Typing can follow captions** (polyglotic-hq 703): a typing hold watches
 the finished requests of a matching source without changing its audio,
-timing or queue. The legacy re-speaking feature still hushes the mic's
-own captions while it captures speech for another source.
+timing or queue.
 
 **Sound without speech is counted** (polyglotic-hq 549, decision 0256):
 each source's frames also go to its `SoundUnheard`, and each stretch over
@@ -100,8 +99,6 @@ HUSH_AFTER_SEC = 0.4
 for the mic - Bluetooth speakers add 0.1-0.3 s."""
 HUSHES_KEPT_SEC = 60.0
 """A hush older than this is forgotten: audio arrives within a second."""
-UNTIL_LET_GO = float("inf")
-"""The end of a re-speaking span while its key is still held."""
 SOUNDING_EVERY_SEC = 1.0
 """A stretch of sound without speech going on is given to the caption
 timelines as it stands this often, for a problem report sent during it."""
@@ -173,8 +170,6 @@ class SpeechPipeline:
         self._hushes: tuple[tuple[float, float], ...] = ()
         """When the app's own sound plays, margins included (`hush`):
         replaced whole, so a capture thread reads it without a lock."""
-        self._respoken: tuple[tuple[float, float], ...] = ()
-        """When legacy re-speaking has the mic, the mic's captions hear silence."""
         self._caption_spans: set[CaptionSpan] = set()
         self._hush_lock = threading.Lock()  # for the writers
         self._unheard: dict[SourceId, SoundUnheard] = {}
@@ -247,8 +242,6 @@ class SpeechPipeline:
             audio = np.frombuffer(samples, dtype=np.float32)
             if hears_the_app and self._hushes:
                 audio = _silenced(start, audio, self._hushes)
-            if the_mic and self._respoken:
-                audio = _silenced(start, audio, self._respoken)
             decisions = caption_audio(start, audio, detector, delivered)
             if self.clips is not None:
                 self.clips.frame(source.id, start, audio)
@@ -360,20 +353,6 @@ class SpeechPipeline:
         with self._hush_lock:
             kept = tuple(h for h in self._hushes if h[1] > start - HUSHES_KEPT_SEC)
             self._hushes = (*kept, span)
-
-    def respeaking_holds(self, start: float) -> None:
-        """Legacy re-speaking has the mic from start on the capture clock."""
-        with self._hush_lock:
-            kept = tuple(d for d in self._respoken if d[1] > start - HUSHES_KEPT_SEC)
-            self._respoken = (*kept, (start, UNTIL_LET_GO))
-
-    def respeaking_lets_go(self, at: float) -> None:
-        """The legacy re-speaking recorder closes at this capture time."""
-        with self._hush_lock:
-            self._respoken = tuple(
-                (low, at if high == UNTIL_LET_GO else high)
-                for low, high in self._respoken
-            )
 
     def watch_captions(self, source: SourceId, start: float) -> CaptionSpan | None:
         """Watch an active caption capture from start on the capture clock."""

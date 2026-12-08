@@ -20,7 +20,7 @@ from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_window import Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
-from polyglotic_desktop.ui_next.transcript_window import TranscriptList
+from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -50,11 +50,11 @@ def both(qapp: QApplication) -> Iterator[tuple[CaptionWindows, Transcripts]]:
     windows.close()
 
 
-def listed(transcripts: Transcripts) -> TranscriptList:
+def listed(transcripts: Transcripts) -> CaptionLineCanvas:
     return transcripts.shown["app"].list
 
 
-def find(shown: TranscriptList, text: str) -> tuple[Marked, QPointF]:
+def find(shown: CaptionLineCanvas, text: str) -> tuple[Marked, QPointF]:
     """`text` in the newest lines drawn, and a point on its first character."""
     for line, laid, at in reversed(shown.drawn):
         for row in laid.rows:
@@ -70,7 +70,7 @@ def find(shown: TranscriptList, text: str) -> tuple[Marked, QPointF]:
     raise LookupError(text)
 
 
-def mouse(shown: TranscriptList, kind: QEvent.Type, pos: QPointF) -> None:
+def mouse(shown: CaptionLineCanvas, kind: QEvent.Type, pos: QPointF) -> None:
     held = kind == QEvent.Type.MouseButtonPress
     event = QMouseEvent(
         kind,
@@ -88,7 +88,7 @@ def mouse(shown: TranscriptList, kind: QEvent.Type, pos: QPointF) -> None:
         shown.mousePressEvent(event)
 
 
-def click_list(shown: TranscriptList, pos: QPointF) -> None:
+def click_list(shown: CaptionLineCanvas, pos: QPointF) -> None:
     """A click: pressed and let go where it was - a word is looked up on
     the release, unless the mouse dragged (polyglotic-hq 343)."""
     mouse(shown, QEvent.Type.MouseButtonPress, pos)

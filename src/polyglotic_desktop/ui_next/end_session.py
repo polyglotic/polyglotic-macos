@@ -44,8 +44,6 @@ class EndSessionCard(QFrame):
         *,
         kept: bool,
         delete: Callable[[], None],
-        game_kept: bool = False,
-        never_keep_game: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("caption.end_session")
@@ -68,7 +66,6 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self._delete = delete
         self._discard = False
-        self._never_keep_game = never_keep_game
         self._quiet_row: QWidget | None = None
         parent.installEventFilter(self)
         self.setGeometry(parent.rect())
@@ -94,22 +91,6 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
             message.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             message.setWordWrap(True)
             self.line.addWidget(message)
-
-        self.game = QWidget(self)
-        game_line = QHBoxLayout(self.game)
-        game_line.setContentsMargins(0, 0, 0, 0)
-        game_line.addWidget(
-            QLabel(_tr("History keeps this game's captions."), self.game)
-        )
-        game_line.addWidget(
-            self._button(
-                _tr("Never keep this game"),
-                self.never_keep_this_game,
-                "caption.end_session.never_keep_game",
-            )
-        )
-        self.game.setVisible(game_kept)
-        layout.addWidget(self.game, alignment=Qt.AlignmentFlag.AlignCenter)
 
         self._timer = QTimer(
             self, singleShot=True, interval=round(END_CARD_SEC.value * 1000)
@@ -230,12 +211,6 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
     def undo(self) -> None:
         self._discard = False
         self._show_kept()
-
-    def never_keep_this_game(self) -> None:
-        if self._never_keep_game is not None:
-            self._never_keep_game()
-        self.game.hide()
-        self.finish()
 
     def finish(self) -> None:
         if self._discard:

@@ -17,13 +17,13 @@ from PySide6.QtCore import QEvent, Qt, Signal
 from PySide6.QtGui import QFocusEvent, QHideEvent, QKeyEvent
 from PySide6.QtWidgets import QApplication, QPushButton
 
+from polyglotic_desktop import os_words
 from polyglotic_desktop.core.listening.dictation_keys import (
     KEYS,
     DictationKey,
     Modifier,
     Refusal,
 )
-from polyglotic_desktop.ui_next import os_words
 
 
 def _tr(text: str) -> str:

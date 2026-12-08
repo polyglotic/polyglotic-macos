@@ -17,16 +17,17 @@ from polyglotic_desktop.core.listening.captions import (
     CaptionUpdate,
     Language,
 )
-from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import APP, MIC, recorded_captions
-from polyglotic_desktop.ui_next.caption_surface import CaptionSurface
+from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
+from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_WINDOW_LINES,
     TRANSCRIPT_LINES,
-    CaptionLines,
 )
+from polyglotic_desktop.ui_next.views.placement import Rect
 from tools.ui_lab.lab import Lab, State
 
 EN = Language("en")
@@ -60,16 +61,30 @@ def surface(
     captions: int,
     target: Language | None = EN,
     with_you: bool = False,
-) -> CaptionSurface:
-    sources = (APP, MIC) if with_you else (APP,)
-    view = CaptionLines(sources, target, keep=keep, yours=(MIC,))
+) -> Canvas:
+    choices = WindowChoices(
+        translate_into=str(target) if target is not None else "", show_mic=with_you
+    )
+    window = CaptionWindow(
+        "Discord.exe",
+        APP,
+        choices,
+        SourceLabel("Discord", "#4dd0e1"),
+        mic=MIC if with_you else None,
+        areas=lambda: [Rect(0, 0, 1920, 1040)],
+    )
+    # This privacy fixture records no standard-widget words; the Canvas text is
+    # still inspected by place, never copied into the lab result.
+    window.setWindowTitle("")
+    view = window.view
     for n, update in enumerate(finished(captions)):
         if with_you and n % 4 == 3:
             update = replace(update, source_id=MIC)
         view.apply(update)
-    shown = CaptionSurface(view)
-    shown.resize(*size)
-    shown.show()
+    shown = window.canvas
+    window.resize(*size)
+    window.apply_changed(new_caption=True)
+    window.show()
     lab.pump()
     return shown
 
@@ -86,7 +101,7 @@ def resize_steps(lab: Lab, widget: QWidget, action: str = "resize_step") -> None
     widget.resize(width, height)
 
 
-def text_sizes(lab: Lab, shown: CaptionSurface) -> None:
+def text_sizes(lab: Lab, shown: Canvas) -> None:
     def size(scale: float) -> None:
         shown.view.set_text_size(scale)
         shown.repaint()
@@ -95,7 +110,7 @@ def text_sizes(lab: Lab, shown: CaptionSurface) -> None:
         lab.time("text_size", partial(size, scale), budget=budgets.DISPLAY_CHANGE)
 
 
-def new_captions(lab: Lab, shown: list[CaptionSurface], budget: budgets.Budget) -> None:
+def new_captions(lab: Lab, shown: list[Canvas], budget: budgets.Budget) -> None:
     arriving = iter(finished(10, start=CAPTIONS))
 
     def arrive() -> None:
@@ -110,7 +125,7 @@ def new_captions(lab: Lab, shown: list[CaptionSurface], budget: budgets.Budget) 
 def caption_window_empty(lab: Lab) -> QWidget:
     shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, 0)
     new_captions(lab, [shown], budgets.NEW_CAPTION)
-    return shown
+    return shown.owner
 
 
 def caption_window_1000(lab: Lab) -> QWidget:
@@ -118,19 +133,19 @@ def caption_window_1000(lab: Lab) -> QWidget:
     resize_steps(lab, shown)
     text_sizes(lab, shown)
     new_captions(lab, [shown], budgets.NEW_CAPTION)
-    return shown
+    return shown.owner
 
 
 def caption_window_captions_only(lab: Lab) -> QWidget:
     shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS, target=None)
     resize_steps(lab, shown)
-    return shown
+    return shown.owner
 
 
 def caption_window_with_you(lab: Lab) -> QWidget:
     shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS, with_you=True)
     resize_steps(lab, shown)
-    return shown
+    return shown.owner
 
 
 def transcript_1000(lab: Lab) -> QWidget:
@@ -143,7 +158,7 @@ def transcript_1000(lab: Lab) -> QWidget:
     shown.view.scroll.follow()
     new_captions(lab, [window, shown], budgets.NEW_CAPTION_WITH_TRANSCRIPT)
     window.close()
-    return shown
+    return shown.owner
 
 
 def transcript_scrolled_back(lab: Lab) -> QWidget:
@@ -151,7 +166,7 @@ def transcript_scrolled_back(lab: Lab) -> QWidget:
     shown = surface(lab, TRANSCRIPT, TRANSCRIPT_LINES, CAPTIONS)
     _scrolled(shown, 2_000)
     new_captions(lab, [shown], budgets.NEW_CAPTION)
-    return shown
+    return shown.owner
 
 
 def joined_three(lab: Lab) -> QWidget:
@@ -170,7 +185,7 @@ def joined_three(lab: Lab) -> QWidget:
     return joined
 
 
-def _scrolled(shown: CaptionSurface, dy: float) -> None:
+def _scrolled(shown: Canvas, dy: float) -> None:
     shown.scroll_by(dy)
     shown.repaint()
 

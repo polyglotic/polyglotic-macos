@@ -11,7 +11,6 @@ from polyglotic_desktop.core.releases.notes import (
     plain_items,
     sections,
     seen_at_start,
-    unseen,
     version_order,
 )
 from polyglotic_desktop.core.releases.updates import whats_new
@@ -109,34 +108,6 @@ def test_versions_in_order() -> None:
 
 def test_a_fresh_installs_first_run_has_seen_this_version() -> None:
     assert seen_at_start(None, "0.1.6", fresh=True) == "0.1.6"
-    assert unseen(seen_at_start(None, "0.1.6", fresh=True), "0.1.6", NOTES) == ()
-
-
-def test_after_an_update_this_versions_notes_until_closed() -> None:
-    seen = seen_at_start("0.1.5", "0.1.6", fresh=False)
-    assert [n.version for n in unseen(seen, "0.1.6", NOTES)] == ["0.1.6"]
-    # closed: seen is now this version, and nothing shows at the next start
-    assert unseen("0.1.6", "0.1.6", NOTES) == ()
-
-
-def test_several_versions_skipped_newest_first() -> None:
-    assert [n.version for n in unseen("0.1.4", "0.1.6", NOTES)] == ["0.1.6", "0.1.5"]
-
-
-def test_from_a_version_that_kept_nothing_this_versions_only() -> None:
-    """0.1.5 and before kept no `seen`: where it came from isn't known."""
-    assert [n.version for n in unseen(None, "0.1.6", NOTES)] == ["0.1.6"]
-
-
-def test_nothing_newer_than_this_version_nor_after_a_downgrade() -> None:
-    assert [n.version for n in unseen("0.1.4", "0.1.5", NOTES)] == ["0.1.5"]
-    assert unseen("0.1.6", "0.1.5", NOTES) == ()  # back a channel: nothing
-
-
-def test_run_from_source_or_with_no_notes_nothing() -> None:
-    assert unseen("0.1.5", "dev", NOTES) == ()
-    assert unseen("0.1.5", "0.1.7", ()) == ()
-    assert unseen("garbled", "0.1.6", NOTES) == ()
 
 
 def test_plain_text_for_help() -> None:

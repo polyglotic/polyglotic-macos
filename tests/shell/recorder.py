@@ -24,17 +24,21 @@ import sys
 import threading
 import time
 import urllib.error
+import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Self
 
+import pytest
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from nacl.signing import SigningKey
-from PySide6.QtCore import QMetaMethod, QObject, QTimer
+from PySide6.QtCore import QEvent, QMetaMethod, QObject, QTimer
+from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QLocalSocket
-from PySide6.QtWidgets import QApplication, QSystemTrayIcon
+from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon
 from tests.fake_server import FakeServer
 from tests.test_sqlite_dictionary import write_sample
 
@@ -63,6 +67,8 @@ from polyglotic_desktop.ports.credentials import DeviceCredentials
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.ui import one_copy
+
+WORDS_RESTART_SCENARIOS = ("cantonese_caption_save", "cantonese_words_reopen")
 
 # Use intervals for unnamed timers. The update timer has an object name because
 # it shares its interval with the sharing timer.
@@ -111,14 +117,16 @@ def load_main_module(fault: str | None, work_dir: Path) -> Any:
     source = source_path.read_text(encoding="utf-8")
     if fault == "swapped_close":
         old = (
-            "        interface.close()  # the windows' choices saved\n"
-            "        desktop.close()\n"
-            "        store.close()  # after the last save: written before the app ends"
+            "        interface.close,  # the windows' choices and History discard go to their workers\n"
+            "        clips.close,\n"
+            "        desktop.close,\n"
+            "        store.close,  # after the last save: written before the app ends"
         )
         new = (
-            "        store.close()  # PLANTED FAULT: closed before interface\n"
-            "        desktop.close()\n"
-            "        interface.close()  # the windows' choices saved"
+            "        store.close,  # PLANTED FAULT: closed before interface\n"
+            "        clips.close,\n"
+            "        desktop.close,\n"
+            "        interface.close,  # the windows' choices and History discard go to their workers"
         )
     elif fault == "doubled_about_to_quit":
         old = "    app.aboutToQuit.connect(quit_cleanly)\n"
@@ -535,6 +543,8 @@ class _HttpAnswer:
 
 def _install_check_network_standins(main_mod: Any, log: EventLog) -> None:
     """Replace network calls used by `--check-tls` and `--check-release`."""
+    from polyglotic_desktop.main import diagnostics
+
     channel = main_mod.this_copys_release().channel
     feed = json.dumps(
         {
@@ -580,7 +590,6 @@ def _install_check_network_standins(main_mod: Any, log: EventLog) -> None:
 
     tls.urlopen = fake_urlopen  # type: ignore[assignment]
     tls.roots = lambda: {"count": 1}
-    main_mod._open_url = fake_urlopen
     main_mod.FEED_KEYS = (public,)
 
     def fake_redeem(*_args: object, **_kwargs: object) -> object:
@@ -593,7 +602,7 @@ def _install_check_network_standins(main_mod: Any, log: EventLog) -> None:
         log.record("check_tls.session")
         return "opened"
 
-    main_mod.session_reached = fake_session_reached
+    pytest.MonkeyPatch().setattr(diagnostics, "session_reached", fake_session_reached)
 
 
 def _wrap_deferred_modules(
@@ -608,7 +617,7 @@ def _wrap_deferred_modules(
     """
     from polyglotic_desktop.connection import feedback, problem_reports
     from polyglotic_desktop.platform import dictation_mic, speech_pipeline
-    from polyglotic_desktop.ui import dictation, respeaking
+    from polyglotic_desktop.ui import dictation
 
     orig_sender_close = feedback.FeedbackSender.close
 
@@ -659,22 +668,6 @@ def _wrap_deferred_modules(
     dictation.Dictating.__init__ = dictating_init  # type: ignore[method-assign]
     dictation.Dictating.stop = dictating_stop  # type: ignore[method-assign]
 
-    orig_respeaking_init = respeaking.Respeaking.__init__
-    orig_respeaking_stop = respeaking.Respeaking.stop
-
-    def respeaking_init(self: Any, *args: Any, **kwargs: Any) -> None:
-        orig_respeaking_init(self, *args, **kwargs)
-        state["respeaking"] = self
-        log.record("respeaking.init")
-
-    def respeaking_stop(self: Any) -> None:
-        if log.phase == "stop":
-            log.record("respeaking.stop", phase="stop")
-        orig_respeaking_stop(self)
-
-    respeaking.Respeaking.__init__ = respeaking_init  # type: ignore[method-assign]
-    respeaking.Respeaking.stop = respeaking_stop  # type: ignore[method-assign]
-
     orig_dmic_init = dictation_mic.DictationMic.__init__
     orig_dmic_stop = dictation_mic.DictationMic.stop
     dmic_count = [0]
@@ -682,12 +675,7 @@ def _wrap_deferred_modules(
     def dmic_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_dmic_init(self, *args, **kwargs)
         dmic_count[0] += 1
-        if kwargs.get("single_piece"):
-            label = "speakers"
-        elif kwargs.get("encode") is dictation_mic.encode_respeaking:
-            label = "respeak_mic"
-        else:
-            label = "dictation_mic"
+        label = "dictation_mic"
         self._shell_net_label = label
         log.record(f"{label}.init")
 
@@ -863,6 +851,8 @@ def _install_main_wrappers(
 
     main_mod.CrashLog.install = cl_install
 
+    from polyglotic_desktop import startup_updates
+
     # Updater & BackgroundUpdates
     if fake_updater is not None:
 
@@ -874,10 +864,10 @@ def _install_main_wrappers(
     else:
         wrap_fn("updater", "updater")
 
-    orig_bu_check = main_mod.BackgroundUpdates.check
-    orig_bu_restart = main_mod.BackgroundUpdates.restart_when_quitting
-    orig_bu_update_now = main_mod.BackgroundUpdates.update_now
-    orig_bu_at_exit = main_mod.BackgroundUpdates.at_exit
+    orig_bu_check = startup_updates.BackgroundUpdates.check
+    orig_bu_restart = startup_updates.BackgroundUpdates.restart_when_quitting
+    orig_bu_update_now = startup_updates.BackgroundUpdates.update_now
+    orig_bu_at_exit = startup_updates.BackgroundUpdates.at_exit
 
     def bu_check(self: Any) -> None:
         state["updates"] = self
@@ -896,10 +886,16 @@ def _install_main_wrappers(
         log.record("updates.at_exit", phase="stop")
         orig_bu_at_exit(self)
 
-    main_mod.BackgroundUpdates.check = bu_check
-    main_mod.BackgroundUpdates.restart_when_quitting = bu_restart
-    main_mod.BackgroundUpdates.update_now = bu_update_now
-    main_mod.BackgroundUpdates.at_exit = bu_at_exit
+    pytest.MonkeyPatch().setattr(startup_updates.BackgroundUpdates, "check", bu_check)
+    pytest.MonkeyPatch().setattr(
+        startup_updates.BackgroundUpdates, "restart_when_quitting", bu_restart
+    )
+    pytest.MonkeyPatch().setattr(
+        startup_updates.BackgroundUpdates, "update_now", bu_update_now
+    )
+    pytest.MonkeyPatch().setattr(
+        startup_updates.BackgroundUpdates, "at_exit", bu_at_exit
+    )
 
     # QApplication
     orig_qapp = main_mod.QApplication
@@ -972,7 +968,6 @@ def _install_main_wrappers(
                     "per_app": state.get("per_app"),
                     "dictating": state.get("dictating"),
                     "typing_theirs": state.get("typing_theirs"),
-                    "respeaking": state.get("respeaking"),
                     **{
                         f"timer.{name}": timer
                         for name, timer in state.get("timers", {}).items()
@@ -1113,7 +1108,6 @@ def _install_main_wrappers(
     orig_da_init = main_mod.DesktopApp.__init__
     orig_da_show_tray = main_mod.DesktopApp.show_tray
     orig_da_show_window = main_mod.DesktopApp.show_window
-    orig_da_may_quit = main_mod.DesktopApp.may_quit
     orig_da_close = main_mod.DesktopApp.close
 
     def da_init(self: Any, *args: Any, **kwargs: Any) -> None:
@@ -1129,11 +1123,6 @@ def _install_main_wrappers(
         log.record("desktop.show_window")
         orig_da_show_window(self)
 
-    def da_may_quit(self: Any) -> bool:
-        log.enter_stop()
-        log.record("desktop.may_quit", phase="stop")
-        return bool(orig_da_may_quit(self))
-
     def da_close(self: Any) -> None:
         log.record("desktop.close", phase="stop")
         orig_da_close(self)
@@ -1141,7 +1130,6 @@ def _install_main_wrappers(
     main_mod.DesktopApp.__init__ = da_init
     main_mod.DesktopApp.show_tray = da_show_tray
     main_mod.DesktopApp.show_window = da_show_window
-    main_mod.DesktopApp.may_quit = da_may_quit
     main_mod.DesktopApp.close = da_close
 
     # AppsOneByOne
@@ -1243,7 +1231,7 @@ def _install_main_wrappers(
 
     main_mod.caption_connection = wrapped_caption_conn
 
-    # PackDelivery & FontDelivery
+    # PackDelivery owns both dictionary and font delivery lanes.
     orig_packs_init = main_mod.PackDelivery.__init__
     orig_packs_close = main_mod.PackDelivery.close
 
@@ -1258,14 +1246,6 @@ def _install_main_wrappers(
 
     main_mod.PackDelivery.__init__ = packs_init
     main_mod.PackDelivery.close = packs_close
-
-    orig_faces_init = main_mod.FontDelivery.__init__
-
-    def faces_init(self: Any, *args: Any, **kwargs: Any) -> None:
-        log.record("faces.init")
-        orig_faces_init(self, *args, **kwargs)
-
-    main_mod.FontDelivery.__init__ = faces_init
 
     # UpdateShown (captures `restart_into_update` callback for update-restart tests)
     orig_us_init = main_mod.UpdateShown.__init__
@@ -1312,7 +1292,7 @@ def _install_main_wrappers(
     main_mod.DictationKeyHeld.__init__ = dk_init
     main_mod.DictationKeyHeld.stop = dk_stop
 
-    # ThreadPoolExecutor for `pack_learners`
+    # ThreadPoolExecutor for pack learners
     orig_tpe = main_mod.ThreadPoolExecutor
 
     class RecordingTPE(orig_tpe):  # type: ignore[valid-type, misc]
@@ -1366,11 +1346,13 @@ def run_scenario(
     server: FakeServer | None = None
     server_url = "http://127.0.0.1:9"
     needs_server = scenario in (
+        *WORDS_RESTART_SCENARIOS,
         "upgrade_market_refusal",
         "normal_tray_quit",
         "normal_with_beside",
         "language_relaunch",
         "linux_start_to_quit",
+        "legacy_profile_restart",
         "quit_close_last_window_with_tray",
         "quit_close_last_window_no_tray_quit",
         "quit_close_last_window_no_tray_keep",
@@ -1439,6 +1421,7 @@ def _dispatch_scenario(
         log, available=None, installed=False
     )
     on_exec: Callable[[QApplication], None] | None = None
+    direct_patch: pytest.MonkeyPatch | None = None
     argv: list[str] = [
         "--data",
         str(data),
@@ -1453,6 +1436,55 @@ def _dispatch_scenario(
     if scenario == "normal_tray_quit":
         seed_data_folder(data, settings=base_settings)
         on_exec = lambda _app: state["desktop"].quit.trigger()
+
+    elif scenario == "legacy_profile_restart":
+        import traceback
+
+        from PySide6.QtCore import Qt
+        from PySide6.QtTest import QTest
+
+        def inspect_profile(app: QApplication) -> None:
+            try:
+                hub = state["interface"].hub
+                window = hub.window
+                window.nav_buttons["settings"].click()
+                app.processEvents()
+                size = hub.settings.text_size
+                starting_size = size.value()
+                assert size.isVisible()
+                size.buttons[2].click()
+                window.nav_buttons["history"].click()
+                app.processEvents()
+                history = window.pages["history"]
+                sessions = {}
+                for row in range(history.list.count()):
+                    session_id = history.list.item(row).data(Qt.ItemDataRole.UserRole)
+                    if not session_id:
+                        continue
+                    history.list.setCurrentRow(row)
+                    QTest.keyClick(history.list, Qt.Key.Key_Return)
+                    app.processEvents()
+                    session = history.session
+                    assert session is not None and session.isVisible()
+                    sessions[session_id] = {
+                        "title": session.title.text(),
+                        "lines": [
+                            session.transcript.item(line).text()
+                            for line in range(session.transcript.count())
+                        ],
+                    }
+                    session.back.click()
+                    app.processEvents()
+                log.notes["legacy_profile"] = {
+                    "starting_size": starting_size,
+                    "sessions": sessions,
+                }
+            except Exception:  # noqa: BLE001 - return Qt callback errors to pytest
+                log.notes["legacy_profile_failure"] = traceback.format_exc()
+            finally:
+                state["desktop"].quit.trigger()
+
+        on_exec = inspect_profile
 
     elif scenario == "upgrade_market_refusal":
         seed_data_folder(data, settings=base_settings)
@@ -1534,10 +1566,151 @@ def _dispatch_scenario(
         on_exec = drive_upgrade
 
     elif scenario == "linux_start_to_quit":
+        base_settings["learning"] = "ja"
         seed_data_folder(data, settings=base_settings)
         on_linux_override = True
         dictation = False
-        on_exec = lambda _app: state["desktop"].quit.trigger()
+        from tests.packs_server import StandIn
+        from tests.packs_storage import PUBLIC
+        from tests.test_font_packs import built_faces, publish
+
+        from polyglotic_desktop.adapters.pack_downloads import PackDeliveries
+
+        # The normal app receives the same signed list through its two real
+        # transports.  Its first injected request is the dictionary lane; hold
+        # that response while the font lane uses the direct list route and the
+        # injected payload route.
+        bucket = work_dir / "font-bucket"
+        with pytest.MonkeyPatch.context() as publish_environment:
+            assert (
+                publish(
+                    publish_environment,
+                    bucket,
+                    built_faces(work_dir / "faces", "notosansjp"),
+                )
+                == 0
+            )
+        font_server = StandIn(bucket)
+        font_server.__enter__()
+        argv.extend(["--packs-from", font_server.base, "--packs-key", PUBLIC])
+
+        dictionary_gate = threading.Event()
+        dictionary_waiting = threading.Event()
+        injected: list[str] = []
+        direct: list[str] = []
+        dictionary_list_held = False
+
+        def routed_open(request: Any, timeout: float) -> Any:
+            nonlocal dictionary_list_held
+            injected.append(request.full_url)
+            if (
+                request.full_url.endswith("/packs/v1/list.signed")
+                and not dictionary_list_held
+            ):
+                dictionary_list_held = True
+                dictionary_waiting.set()
+                if not dictionary_gate.wait(15):
+                    raise TimeoutError("dictionary gate was not released")
+            return direct_open(request, timeout=timeout)
+
+        main_mod._open_pack_url = routed_open
+        direct_open = signed_feed.urllib.request.urlopen
+
+        def record_direct(request: Any, *args: Any, **kwargs: Any) -> Any:
+            direct.append(
+                request.full_url if hasattr(request, "full_url") else str(request)
+            )
+            return direct_open(request, *args, **kwargs)
+
+        direct_patch = pytest.MonkeyPatch()
+        direct_patch.setattr(signed_feed.urllib.request, "urlopen", record_direct)
+        closed_lanes: list[str] = []
+        log.notes["pack_worker_shutdown"] = closed_lanes
+        close_worker = PackDeliveries.close
+
+        def record_worker_close(worker: PackDeliveries) -> None:
+            close_worker(worker)
+            closed_lanes.append(worker.folder.folder.name)
+
+        direct_patch.setattr(PackDeliveries, "close", record_worker_close)
+
+        registered = threading.Event()
+        registered_families: list[str] = []
+        add_faces = main_mod.caption_faces.add
+
+        def record_faces(paths: Any) -> Any:
+            families = add_faces(paths)
+            registered_families.extend(families)
+            if families and all(QFontDatabase.hasFamily(family) for family in families):
+                registered.set()
+            return families
+
+        main_mod.caption_faces.add = record_faces
+        font_language_seeded = False
+        proof_deadline = time.monotonic() + 15
+
+        class RepaintAfterFont(QObject):
+            repainted = False
+
+            def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+                if registered.is_set() and event.type() == QEvent.Type.UpdateRequest:
+                    self.repainted = True
+                return False
+
+        repaint = RepaintAfterFont()
+
+        def grab_main_window_then_quit(app: QApplication) -> None:
+            """Keep the journey's proof at the learner-visible Qt boundary."""
+            nonlocal font_language_seeded
+            if not font_language_seeded:
+                font_language_seeded = True
+                state["interface"].hub.window.installEventFilter(repaint)
+                state["interface"].hub.window.go_to("learning")
+                state["interface"].panels.languages.follow(
+                    main_mod.SessionLanguages(in_use=("ja",))
+                )
+            if not (
+                dictionary_waiting.is_set()
+                and registered.is_set()
+                and repaint.repainted
+            ):
+                if time.monotonic() >= proof_deadline:
+                    log.notes["automatic_fonts"] = {
+                        "dictionary_held": not dictionary_gate.is_set(),
+                        "direct": [
+                            url.removeprefix(font_server.base) for url in direct
+                        ],
+                        "injected": [
+                            url.removeprefix(font_server.base) for url in injected
+                        ],
+                        "registered_families": registered_families,
+                        "repainted": repaint.repainted,
+                    }
+                    dictionary_gate.set()
+                    state["desktop"].quit.trigger()
+                    font_server.__exit__()
+                    return
+                QTimer.singleShot(10, lambda: grab_main_window_then_quit(app))
+                return
+            log.notes["automatic_fonts"] = {
+                "dictionary_held": not dictionary_gate.is_set(),
+                "direct": [url.removeprefix(font_server.base) for url in direct],
+                "injected": [url.removeprefix(font_server.base) for url in injected],
+                "registered_families": registered_families,
+                "repainted": repaint.repainted,
+            }
+            app.processEvents()
+            frame = state["interface"].hub.window.grab()
+            log.notes["main_window_grab"] = {
+                "is_null": frame.isNull(),
+                "width": frame.width(),
+                "height": frame.height(),
+            }
+            dictionary_gate.set()
+            state["desktop"].quit.trigger()
+            font_server.__exit__()
+
+        on_exec = grab_main_window_then_quit
 
     elif scenario == "normal_with_beside":
         seed_data_folder(data, settings=base_settings)
@@ -1607,7 +1780,6 @@ def _dispatch_scenario(
 
     elif scenario in ("check_capture_non_windows", "check_capture_windows"):
         os_name = "windows-11" if scenario == "check_capture_windows" else "linux-6"
-        main_mod.CHECK_CAPTURE_SEC = 0.01
         argv = ["--check-capture", str(report_path)]
 
     elif scenario == "check_parity_non_macos":
@@ -1838,6 +2010,39 @@ def _dispatch_scenario(
 
         on_exec = press_ctrl_c
 
+    elif scenario in WORDS_RESTART_SCENARIOS:
+        from tests.shell.cantonese_words import reopen_in_words, save_from_caption
+
+        if scenario == "cantonese_caption_save":
+            seed_data_folder(
+                data,
+                settings={
+                    **base_settings,
+                    "window_theme": "light",
+                    "history_enabled": True,
+                    "kept_session_notice_shown": True,
+                    "source_chosen": True,
+                    "apps": ["app"],
+                },
+            )
+
+        def caption_words(_app: QApplication) -> None:
+            desktop = state["desktop"]
+            interface = state["interface"]
+            try:
+                if scenario == "cantonese_caption_save":
+                    log.notes["words_restart"] = save_from_caption(
+                        interface, desktop, data
+                    )
+                else:
+                    log.notes["words_restart"] = reopen_in_words(interface, desktop)
+            except Exception:  # noqa: BLE001 - record Qt callback failures before quitting
+                log.notes["words_restart_error"] = traceback.format_exc()
+            finally:
+                desktop.quit.trigger()
+
+        on_exec = caption_words
+
     elif scenario in RUN_HEALTH_SCENARIOS:
         if not (data / "settings.json").exists():  # the runs before kept theirs
             seed_data_folder(data, settings=base_settings)
@@ -1870,6 +2075,15 @@ def _dispatch_scenario(
         hang=hang,
         work_dir=work_dir,
     )
+    if scenario == "check_install":
+        from polyglotic_desktop.main import diagnostics
+
+        direct_patch = pytest.MonkeyPatch()
+        direct_patch.setattr(diagnostics, "QApplication", main_mod.QApplication)
+    if scenario == "linux_start_to_quit":
+        # This scenario deliberately replaces the general shell-net refusal
+        # with its two observed local transport lanes.
+        main_mod._open_pack_url = routed_open
     _install_run_health_wrappers(
         main_mod,
         log,
@@ -1886,6 +2100,8 @@ def _dispatch_scenario(
         exit_code = ended.code if isinstance(ended.code, int) else str(ended.code)
         log.record(f"sys.exit({exit_code})", phase="stop")
     finally:
+        if direct_patch is not None:
+            direct_patch.undo()
         # Close any background worker left open by an early exit so the
         # subprocess exits cleanly without altering the recorded trace.
         updates_obj = state.get("updates")
@@ -1921,6 +2137,7 @@ RUN_HEALTH_SCENARIOS: tuple[str, ...] = (
     "freeze_traced",
     "crash_fatal",
     "crash_before_paint",
+    "crash_recoverable",
     "crash_offer_send",
     "crash_offer_dont_send",
 )
@@ -1975,9 +2192,17 @@ def _run_health_action(
         plant_lines("B")
         crash_with_fatal_error()
 
+    def recoverable(_app: QApplication) -> None:
+        error = RuntimeError("synthetic recovered Qt callback")
+        sys.excepthook(type(error), error, None)
+        state["desktop"].quit.trigger()
+
     def offered(choice: str) -> Callable[[QApplication], None]:
         def act(app: QApplication) -> None:
             offer = state.get("crash_offer")
+            home = state["interface"].hub.home
+            report = home.findChild(QPushButton, "home.crash.send")
+            log.notes["home_crash_offer_shown"] = report is not None
             submitted = state.setdefault("submitted", [])
             log.notes["offer_shown"] = offer is not None and offer.isVisible()
             log.notes["sent_before_a_choice"] = list(submitted)
@@ -2008,6 +2233,7 @@ def _run_health_action(
         "freeze_traced": freeze,
         "crash_fatal": crash,
         "crash_before_paint": crash,  # never reached: it faults before the loop
+        "crash_recoverable": recoverable,
         "crash_offer_send": offered("send"),
         "crash_offer_dont_send": offered("dont"),
     }
@@ -2050,7 +2276,9 @@ def main() -> None:
         choices=(
             *ALL_SCENARIOS,
             *RUN_HEALTH_SCENARIOS,
+            *WORDS_RESTART_SCENARIOS,
             "upgrade_market_refusal",
+            "legacy_profile_restart",
             "all",
         ),
     )

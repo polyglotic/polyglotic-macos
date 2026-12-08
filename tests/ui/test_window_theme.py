@@ -136,12 +136,14 @@ def test_a_source_colour_reads_on_the_light_window_too() -> None:
     assert TranscriptColors().readable("#4dd0e1") == QColor("#4dd0e1")  # dark: as it is
 
 
-def test_margin_is_the_default_and_dark_still_the_default_mode() -> None:
+def test_new_profiles_default_to_margin_light_and_keep_saved_modes() -> None:
     assert AppSettings().theme == "margin" == theme.DEFAULT_THEME
-    assert AppSettings().window_theme == "dark"  # as before (project 054)
+    assert AppSettings().window_theme == "light"
     assert AppSettings.from_stored({"theme": "glaze"}).theme == "glaze"
     assert AppSettings.from_stored({"theme": "pink"}).theme == "margin"
-    assert AppSettings.from_stored({"window_theme": "pink"}).window_theme == "dark"
+    assert AppSettings.from_stored({"window_theme": "pink"}).window_theme == "light"
+    for mode in ("dark", "light", "system"):
+        assert AppSettings.from_stored({"window_theme": mode}).window_theme == mode
 
 
 def test_the_learners_theme_reaches_every_window_and_not_the_whole_app(
@@ -150,18 +152,20 @@ def test_the_learners_theme_reaches_every_window_and_not_the_whole_app(
     """A choice in Settings changes the colours the windows take
     (`main.window_theme`) and says so (`themed`); no stylesheet is set on
     the whole app (decision 0031)."""
-    store = MemorySettingsStore()
-    app = make_app(store)
+    app = make_app(MemorySettingsStore())
     told: list[bool] = []
     app.themed.connect(lambda: told.append(True))
-    assert (theme.current_theme, theme.current) == ("margin", "dark")
+    assert (theme.current_theme, theme.current) == ("margin", "light")
+    assert window_theme()["BG"] == theme.MARGIN.light.BG
+    app.settings.update(window_theme="dark")
     assert window_theme()["BG"] == theme.MARGIN.dark.BG
     app.settings.update(window_theme="light")
     assert theme.current == "light" and window_theme()["BG"] == theme.MARGIN.light.BG
-    app.settings.update(theme="glaze")
+    app.settings.update(theme="glaze")  # an older build's: Margin draws (0306)
     assert theme.current_theme == "glaze"
-    assert window_theme().heading_family == theme.GLAZE.heading_family
-    assert len(told) == 2 and qapp.styleSheet() == ""
+    assert window_theme().heading_family == theme.MARGIN.heading_family
+    assert window_theme()["BG"] == theme.MARGIN.light.BG
+    assert len(told) == 3 and qapp.styleSheet() == ""
     app.settings.update(window_theme="system")
     assert theme.current == theme.system_theme()
     app.settings.update(theme="margin", window_theme="dark")

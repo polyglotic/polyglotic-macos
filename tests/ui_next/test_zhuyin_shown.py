@@ -21,7 +21,7 @@ from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
-from polyglotic_desktop.ui_next.views.lab import CaptionLab, Fill
+from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.panels import LookView
 
 ZHUYIN = CaptionLook(reading_lines=("zh",), reading_system=ReadingSystem.ZHUYIN)
@@ -71,11 +71,7 @@ def zhuyin_only(texts: list[str]) -> bool:
     )
 
 
-@pytest.mark.parametrize(
-    "lab",
-    [CaptionLab(), CaptionLab(flow=True, fill=Fill.PAIRED, aligned=True)],
-    ids=["today", "new, line by line, lined up"],
-)
+@pytest.mark.parametrize("lab", [CaptionLab()], ids=["today"])
 def test_zhuyin_over_what_was_said(qapp: QApplication, lab: CaptionLab) -> None:
     shown = window(qapp, replace(ZHUYIN, lab=lab))
     for update in finished_updates(6):

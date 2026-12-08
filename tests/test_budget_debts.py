@@ -11,7 +11,22 @@ from tests.budget_judge import Sampled, within
 
 from polyglotic_desktop.perf import budgets
 
-LOOK_DRAG = "tests/ui/test_look_drag.py::test_a_step_of_a_look_drag_within_a_frame"
+LISTED = budget_debts.DEBTS
+"""The ledger as listed. It's empty today: every debt's test went, the
+Look drag's with the Look editors (decision 0306) and run-on's and the
+lined-up parts' with the Lab (2405)."""
+
+FRAME_DEBT = "tests/ui_next/test_made_up.py::test_a_step_within_a_frame"
+"""A made-up frame debt with a 10 ms ceiling, judged as a listed one."""
+
+MADE_UP = Debt(
+    test=FRAME_DEBT,
+    budget=budgets.FRAME,
+    ceiling_ms=10.0,
+    measured="made up for these tests",
+    milestone="M1",
+    source="tests/test_budget_debts.py",
+)
 
 
 @pytest.fixture(autouse=True)
@@ -24,6 +39,7 @@ def judged_alone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path))
     monkeypatch.setattr(budget_judge, "JUDGED", [])
     monkeypatch.setattr(budget_judge, "NOTES", [])
+    monkeypatch.setattr(budget_debts, "DEBTS", (MADE_UP,))
 
 
 def as_test(monkeypatch: pytest.MonkeyPatch, test: str) -> None:
@@ -33,7 +49,7 @@ def as_test(monkeypatch: pytest.MonkeyPatch, test: str) -> None:
 def test_a_listed_debt_over_its_budget_within_its_ceiling_is_named_not_failed(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    as_test(monkeypatch, LOOK_DRAG)
+    as_test(monkeypatch, FRAME_DEBT)
     within(budgets.FRAME, lambda: Sampled((8.4, 8.6, 8.7), busy=0.1))
     (judged,) = budget_judge.JUDGED
     assert judged.passed and len(judged.tries) == 2  # taken again, as ever
@@ -46,7 +62,7 @@ def test_a_listed_debt_over_its_budget_within_its_ceiling_is_named_not_failed(
 def test_a_listed_debt_worse_than_its_ceiling_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    as_test(monkeypatch, LOOK_DRAG)
+    as_test(monkeypatch, FRAME_DEBT)
     with pytest.raises(AssertionError, match="worse than its known debt's ceiling"):
         within(budgets.FRAME, lambda: Sampled((10.2, 10.4, 10.5), busy=0.1))
     (judged,) = budget_judge.JUDGED
@@ -56,7 +72,7 @@ def test_a_listed_debt_worse_than_its_ceiling_fails(
 def test_a_listed_debt_still_fails_a_run_over_the_slot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    as_test(monkeypatch, LOOK_DRAG)
+    as_test(monkeypatch, FRAME_DEBT)
     with pytest.raises(AssertionError, match="any one run 50 ms"):
         within(budgets.FRAME, lambda: Sampled((8.4, 8.6, 51.0), busy=0.1))
 
@@ -64,14 +80,14 @@ def test_a_listed_debt_still_fails_a_run_over_the_slot(
 def test_an_unlisted_test_over_its_budget_fails_as_before(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    as_test(monkeypatch, "tests/ui/test_look_drag.py::another_drag")
+    as_test(monkeypatch, "tests/ui_next/test_reading_lines_shown.py::another_step")
     with pytest.raises(AssertionError, match="frame over its 8 ms"):
         within(budgets.FRAME, lambda: Sampled((8.4, 8.6, 8.7), busy=0.1))
 
 
 def test_a_debt_is_its_own_budget_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The look drag's debt is the frame's; a click budget there would fail."""
-    as_test(monkeypatch, LOOK_DRAG)
+    """A frame debt is the frame's; a click budget there would fail."""
+    as_test(monkeypatch, FRAME_DEBT)
     with pytest.raises(AssertionError, match="click over its 30 ms"):
         within(budgets.CLICK, lambda: Sampled((31.0,), busy=0.1))
 
@@ -79,19 +95,18 @@ def test_a_debt_is_its_own_budget_only(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_listed_debt_within_its_budget_says_its_entry_can_go(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    as_test(monkeypatch, LOOK_DRAG)
+    as_test(monkeypatch, FRAME_DEBT)
     within(budgets.FRAME, lambda: Sampled((6.1, 6.4), busy=0.1))
     (judged,) = budget_judge.JUDGED
     assert judged.passed and judged.verdict() == "ok"
     (note,) = budget_judge.NOTES
-    assert "known debt within its budget here" in note and LOOK_DRAG in note
+    assert "known debt within its budget here" in note and FRAME_DEBT in note
 
 
 def test_every_debt_is_named_with_its_figures_milestone_and_a_ceiling() -> None:
-    assert budget_debts.DEBTS
-    tests = [debt.test for debt in budget_debts.DEBTS]
+    tests = [debt.test for debt in LISTED]
     assert len(tests) == len(set(tests))
-    for debt in budget_debts.DEBTS:
+    for debt in LISTED:
         assert isinstance(debt, Debt)
         assert "::" in debt.test
         assert (

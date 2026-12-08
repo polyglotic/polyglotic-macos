@@ -20,8 +20,8 @@ from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
 from polyglotic_desktop.adapters.sqlite_outbox import open_outbox
 from polyglotic_desktop.ports.dictionary import EntryRecord
-from polyglotic_desktop.ui.consent import agreement_needed
 from polyglotic_desktop.ui.settings import Settings
+from polyglotic_desktop.ui_next.consent import agreement_needed
 
 
 def ranked_dictionary(path: Path, entries: int) -> Path:

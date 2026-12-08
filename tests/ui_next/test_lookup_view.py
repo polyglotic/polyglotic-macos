@@ -13,12 +13,9 @@ from tests.lexicon.test_basic import SPANISH, FakeSplit
 from tests.lexicon.test_compounds import GERMAN
 from tools.dictionaries import kaikki, packs
 
-from polyglotic_desktop.core.learning.knowledge import Knowledge
+from polyglotic_desktop.core.learning.knowing import WordKnowledge
 from polyglotic_desktop.core.learning.languages import LearningLanguages, learned_code
-from polyglotic_desktop.core.learning.levels import (
-    UNKNOWN_LEVEL_LINKS_FROM,
-    LanguageChoices,
-)
+from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon import compounds
@@ -115,9 +112,7 @@ class Learner:
     def pack_of(self, language: str | None) -> BasicDictionary | None:
         return self.basic.get(language or "")
 
-    def knowledge_of(self, language: str | None) -> Knowledge | None:
-        if language in self.basic:
-            return Knowledge.by_line(UNKNOWN_LEVEL_LINKS_FROM)
+    def knowledge_of(self, language: str | None) -> WordKnowledge | None:
         return self.of(language).vocabulary.knowledge
 
     def form_reading(self, word: str, language: str | None = None) -> str:
@@ -132,9 +127,6 @@ class Learner:
 
     def facts(self, entry: DictionaryEntry) -> EntryFacts:
         return entry.facts(self.vocabulary.scheme)
-
-    def add_to_load(self, entry_id: EntryId) -> bool:
-        return self.vocabulary.add_to_load(entry_id)
 
 
 def learner(english: bool = False) -> Learner:
@@ -167,12 +159,33 @@ def test_hover_shows_the_headword_reading_status_and_first_sense_only() -> None:
     assert not card.categories and card.heard == 0
 
 
+def test_a_card_reads_status_from_the_authoritative_knowledge_model() -> None:
+    tools = learner()
+
+    def obsolete_projection(_facts: EntryFacts) -> object:
+        raise AssertionError("the card must not construct a second status answer")
+
+    lookup = Lookup(tools)
+    lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
+    tools.vocabulary.status = obsolete_projection  # type: ignore[assignment,method-assign]
+
+    assert lookup.card().status is WordStatus.NEW
+
+
 def test_pinned_shows_the_actions_parts_heard_and_the_context_line() -> None:
     tools = learner()
+    tools.vocabulary.caption_finished("c1", tools.words_in(LINE), by_you=False)
     lookup = Lookup(tools)
+    lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
+    assert lookup.known() is not None
+    assert lookup.save_to("tricky") is not None
+    lookup.close()
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
     card = lookup.card()
     assert card.actions and card.pinned
+    assert card.saved_in is not None and card.saved_in.name == "Tricky"
+    assert card.status is WordStatus.KNOWN
+    assert card.heard == 1
     assert card.readings[0].measure_words == ("台 tái",)
     assert card.parts_title is PartsTitle.INSIDE
     assert [(p.word, p.reading, p.meaning) for p in card.parts] == [
@@ -461,6 +474,21 @@ def test_a_compound_the_pack_hasnt_got_shows_its_parts_not_as_its_own() -> None:
     model.part(1)  # a part looks up as any word, and Back returns
     assert model.card().shows is Shows.ENTRY and model.card().base == "Material"
     assert model.back() and model.word == "Internetmaterialien"
+    model.show(
+        "Blog-Unbekannt-Materialien",
+        LookupContext("Die Blog-Unbekannt-Materialien."),
+        pinned=True,
+        language="de",
+    )
+    mixed = model.card()
+    assert mixed.shows is Shows.NOT_FOUND and mixed.basic
+    assert mixed.meaning == "blog + ? + material"
+    assert mixed.parts_title is PartsTitle.INSIDE
+    assert [(p.word, p.reading, p.meaning) for p in mixed.parts] == [
+        ("Blog", "", "(noun) blog"),
+        ("Unbekannt", "", ""),
+        ("Materialien", "Material", "(noun) material"),
+    ]
 
 
 def test_a_word_with_no_parts_is_just_not_in_the_dictionary() -> None:
@@ -470,6 +498,59 @@ def test_a_word_with_no_parts_is_just_not_in_the_dictionary() -> None:
     model.show("Kovelun", LookupContext("Kovelun."), pinned=True, language="de")
     card = model.card()
     assert card.shows is Shows.NOT_FOUND and card.meaning == "" and card.parts == ()
+
+
+def test_basic_compound_parts_keep_readings_definition_free_parts_and_cap() -> None:
+    rows = [
+        EntryRecord(
+            "wiktde:Eins",
+            "Eins",
+            "",
+            "/aɪns/",
+            ("(noun) one", "(noun) ace", "(noun) single"),
+            100,
+        ),
+        EntryRecord("wiktde:Leer", "Leer", "", "/leːɐ̯/", (), 200),
+        EntryRecord(
+            "wiktde:Material",
+            "Material",
+            "",
+            "/ma/",
+            ("(noun) material", "(noun) fabric", "(noun) stuff"),
+            300,
+        ),
+        EntryRecord("wiktde:Vier", "Vier", "", "", ("(noun) four",), 400),
+        EntryRecord("wiktde:Fuenf", "Fuenf", "", "", ("(noun) five",), 500),
+        EntryRecord("wiktde:Sechs", "Sechs", "", "", ("(noun) six",), 600),
+        EntryRecord("wiktde:Sieben", "Sieben", "", "", ("(noun) seven",), 700),
+        EntryRecord("wiktde:Acht", "Acht", "", "", ("(noun) eight",), 800),
+    ]
+    file = FakeDictionaryFile(
+        rows,
+        {row.headword: [row.entry_id] for row in rows},
+        lemmas={"Materialien": "Material"},
+    )
+    tools = learner()
+    tools.basic["de"] = BasicDictionary(file, FakeSplit(), "de")
+    model = Lookup(tools)
+    word = "Eins-Unbekannt-Leer-Materialien-Vier-Fuenf-Sechs-Sieben-Acht-Fehlt"
+    model.show(word, LookupContext(word), pinned=True, language="de")
+    card = model.card()
+    assert card.shows is Shows.NOT_FOUND and card.basic
+    assert (
+        card.meaning == "one + ? + ? + material + four + five + six + seven + eight + ?"
+    )
+    assert card.parts_title is PartsTitle.INSIDE
+    assert [(p.word, p.reading, p.meaning) for p in card.parts] == [
+        ("Eins", "/aɪns/", "(noun) one; (noun) ace"),
+        ("Unbekannt", "", ""),
+        ("Leer", "/leːɐ̯/", ""),
+        ("Materialien", "Material  /ma/", "(noun) material; (noun) fabric"),
+        ("Vier", "", "(noun) four"),
+        ("Fuenf", "", "(noun) five"),
+        ("Sechs", "", "(noun) six"),
+        ("Sieben", "", "(noun) seven"),
+    ]
 
 
 def test_without_a_pack_for_its_language_a_row_uses_the_learners_dictionary() -> None:

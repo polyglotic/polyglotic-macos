@@ -179,21 +179,17 @@ def test_without_a_tray_closing_asks_once_then_just_hides(hub: Hub) -> None:
 
 
 def test_without_a_tray_quit_in_the_box_quits(
-    hub: Hub, monkeypatch: pytest.MonkeyPatch
+    hub: Hub, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    quits: list[bool] = []
-
-    def may_quit() -> bool:  # asked: so Quit was chosen (and the test runs on)
-        quits.append(True)
-        return False
-
-    monkeypatch.setattr(hub.desktop, "may_quit", may_quit)
+    exits: list[int] = []
+    # Observe the requested exit without ending the pytest event loop.
+    monkeypatch.setattr(qapp, "exit", exits.append)
     hub.keep_running = lambda _parent: False
     hub.window.no_tray = True
     hub.window.show()
     hub.window.close()
     QCoreApplication.processEvents()  # Quit runs once the close is done
-    assert quits == [True]
+    assert exits == [0]
 
 
 def test_with_a_tray_or_quitting_nothing_is_asked(hub: Hub) -> None:

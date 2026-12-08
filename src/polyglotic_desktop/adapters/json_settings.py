@@ -67,6 +67,9 @@ class JsonSettingsStore:
         self._closed = False
 
     def load(self) -> dict[str, object]:
+        return self.load_for_save() or {}
+
+    def load_for_save(self) -> dict[str, object] | None:
         with self._lock:
             known = self._known
             if known is not None and (self._pending or self._unsaved):
@@ -82,7 +85,7 @@ class JsonSettingsStore:
             return dict(known)  # unchanged since: not read again
         return self._read(known)
 
-    def _read(self, known: dict[str, object] | None) -> dict[str, object]:
+    def _read(self, known: dict[str, object] | None) -> dict[str, object] | None:
         try:
             with self.path.open(encoding="utf-8") as f:
                 values = json.load(f)
@@ -108,7 +111,7 @@ class JsonSettingsStore:
             self._set_aside(problem)
         elif problem is not None:
             log.warning("settings not read, using the defaults: %s", problem)
-        return {}
+        return None
 
     def _set_aside(self, problem: str) -> None:
         """The file isn't settings: renamed beside the settings, with the

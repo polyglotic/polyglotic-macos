@@ -88,7 +88,7 @@ def _rows(window: CaptionWindow) -> dict[RowId, Row]:
                     )
                 )
             top = canvas.clear_top
-            foot = min(rect.bottom(), PAD + canvas._seen_height())
+            foot = min(rect.bottom(), PAD + canvas._view_height())
             visible = tuple(b for b in boxes if b.top + b.height > top and b.top < foot)
             key = (line.key, row.row.clause, row.row.kind)
             previous = result.get(key, Row(line.rows[row.index].text, (), ()))
@@ -118,7 +118,7 @@ def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
                 start, end = part.textStart(), part.textStart() + part.textLength()
                 top = rect.y() + row.top + part.y()
                 shown = top + part.height() > canvas.clear_top and top < min(
-                    rect.bottom(), PAD + canvas._seen_height()
+                    rect.bottom(), PAD + canvas._view_height()
                 )
                 # Qt cursor positions are UTF-16 offsets, also for supplementary Han.
                 text = (
@@ -231,29 +231,25 @@ def measure(
         look,
         reading_lines=("zh",) if readings else (),
         word_links=WordLinks.ARROWS if options.get("arrows") else look.word_links,
-        lab=replace(
-            look.lab,
-            own_right=options.get("own_right", True),
-            arrival_gap=0,
-            line_gap=0,
-        ),
+        lab=replace(look.lab, own_right=options.get("own_right", True)),
     )
     window = window_of(qapp, captions=0, look=look, show_mic=True)
     try:
         window.canvas.engine.readings = lambda text, lang: readings.get(text)
         window.resize(options["width"], options["height"])
+        if scale := options.get("text_scale"):
+            window.set_text_size(scale)
+            window.set_translation_size(scale)
         qapp.processEvents()
         now = 0.0
         window.clock = lambda: now
         note = window._note_arrivals
 
-        def old_reflow(*, revealed_line: bool = False) -> None:
-            if not revealed_line and window._known == {
-                ln.key for ln in window.canvas.lines_in_view()
-            }:
+        def old_reflow() -> None:
+            if window.canvas._known == {ln.key for ln in window.canvas.lines_in_view()}:
                 window.canvas.at_rest = window.canvas.rest_rows()
                 return
-            note(revealed_line=revealed_line)
+            note()
 
         events = iter(replay["events"])
         event = next(events, None)
@@ -279,12 +275,12 @@ def measure(
                 window._tick()
                 window.canvas.repaint()
                 rows = _rows(window)
-                clip = (window.canvas.clear_top, PAD + window.canvas._seen_height())
-                if result.bursts == window.bursts:
+                clip = (window.canvas.clear_top, PAD + window.canvas._view_height())
+                if result.bursts == window.canvas.bursts:
                     _compare(previous, rows, result, now, clip, not window.arriving)
                     if letters:
                         _compare_letters(letters, _letters(window), result)
-                result.bursts = window.bursts
+                result.bursts = window.canvas.bursts
                 newest = window.view.lines[-1] if window.view.lines else None
                 open_clause = (
                     max((r.clause for r in newest.rows), default=-1) if newest else -1

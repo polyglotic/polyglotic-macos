@@ -22,12 +22,11 @@ daily counts stay on this PC; they're never sent (the server has its own
 minutes, and coverage is the learner's).
 """
 
-from collections import OrderedDict
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import date
 
-from polyglotic_desktop.core.learning.exposures import RECENT_CAPTIONS
+from polyglotic_desktop.core.learning.exposures import RecentCaptionCounter
 from polyglotic_desktop.core.shared import EntryFacts, WordInLine, WordStatus
 
 MIN_TOKENS = 200
@@ -107,12 +106,9 @@ class _Counted:
     day: date
 
 
-class CoverageCounter:
+class CoverageCounter(RecentCaptionCounter[_Counted]):
     """Turns finished and withdrawn captions into changes in the days'
     coverage, once per caption."""
-
-    def __init__(self) -> None:
-        self._recent: OrderedDict[str, _Counted] = OrderedDict()
 
     def finished(
         self, caption_id: str, coverage: Coverage, day: date
@@ -120,15 +116,12 @@ class CoverageCounter:
         """A finished caption (or one finished again by a join), counted on
         `day`: the change to each day - what it counted before taken back,
         what it counts now added."""
-        before = self._recent.pop(caption_id, None)
-        self._recent[caption_id] = _Counted(coverage, day)
-        while len(self._recent) > RECENT_CAPTIONS:
-            self._recent.popitem(last=False)
-        return _changes(before, _Counted(coverage, day))
+        after = _Counted(coverage, day)
+        return _changes(self._replace(caption_id, after), after)
 
     def withdrawn(self, caption_id: str) -> dict[date, Coverage]:
         """A caption taken back: whatever it counted is taken back too."""
-        return _changes(self._recent.pop(caption_id, None), None)
+        return _changes(self._replace(caption_id, None), None)
 
 
 def _changes(before: _Counted | None, after: _Counted | None) -> dict[date, Coverage]:

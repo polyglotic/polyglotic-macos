@@ -228,15 +228,14 @@ class PackFolder:
         """Files in the folder (never `also`) an `installed` one of the same
         language and meanings supersedes: left by an update that couldn't
         delete them while they were open."""
-        newest = {path for _, path in self.installed().values()}
-        old = []
-        for path in (
-            sorted(self.folder.glob("*.sqlite")) if self.folder.is_dir() else ()
-        ):
-            pack = _pack_of(path) if path not in newest else None
-            if pack is not None and (pack.language, pack.meanings) in self.installed():
-                old.append(path)
-        return old
+        inventory = self.installed()
+        newest = {path for _, path in inventory.values()}
+        return [
+            path
+            for path in sorted(self.folder.glob("*.sqlite"))
+            if path not in newest and (pack := _pack_of(path)) is not None
+            if (pack.language, pack.meanings) in inventory
+        ]
 
     def remove(self, paths: Iterable[Path]) -> int:
         """Deletes `paths` (in the folder, never `also`); the bytes freed. A
@@ -382,11 +381,6 @@ class PackDeliveries:
         )
         self._thread.start()
 
-    @property
-    def fonts(self) -> tuple[FontOffer, ...]:
-        """The caption faces the list last read offers (polyglotic-hq 482)."""
-        return self._packs.fonts
-
     # -- asked from any thread ------------------------------------------------
 
     def refresh(self) -> None:
@@ -472,6 +466,16 @@ class PackDeliveries:
         with self._lock:
             return language in self._cancelled
 
+    def _allow_metered(
+        self, wanted: Wanted, progress: PackProgress | None = None, done: int = 0
+    ) -> None:
+        if not wanted.metered_ok and not self._go_on and self._metered():
+            if progress is not None:
+                self._last[wanted.language] = replace(
+                    progress, step=Step.DOWNLOADING, done=done
+                )
+            raise PackFailed(Problem.METERED)
+
     def _refresh(self) -> None:
         """The list read again for Learning - whatever goes wrong, said in
         the log and handed over as the list kept (None if there's none) with
@@ -550,26 +554,14 @@ class PackDeliveries:
                 )
                 if wanted.update and failed.problem is not Problem.NO_ROOM:
                     return None  # quiet: tried again at the next day's check
-                if failed.problem is Problem.METERED:
-                    self._pause()  # before it's said: a click then is heard
-                    self._progress(progress)
-                    if not self._wait_for_go_on():
-                        return self._dropped(language)
+                metered = failed.problem is Problem.METERED
+                if wait is None and not metered:
+                    return progress
+                if not self._wait(None if metered else wait, progress):
+                    return self._dropped(language)
+                if metered:
                     wanted = replace(wanted, metered_ok=True)
                     tries = 0
-                    continue
-                if wait is None:
-                    return progress
-                self._pause()
-                self._progress(progress)
-                if not self._wait(wait, progress):
-                    return self._dropped(language)
-
-    def _pause(self) -> None:
-        """The current download waits from now: a Retry or Download anyway
-        asked from here on cuts the wait short (`want`)."""
-        with self._lock:
-            self._pausing = True
 
     def _dropped(self, language: str) -> PackProgress:
         """Cancelled: what was downloaded is deleted."""
@@ -579,31 +571,34 @@ class PackDeliveries:
         log.info("dictionary pack %s: cancelled", language)
         return PackProgress(language, Step.CANCELLED)
 
-    def _wait(self, seconds: float, progress: PackProgress) -> bool:
-        """Waits for the next try - counting down, each second said - or
-        until Retry cuts it short; False if cancelled meanwhile."""
-        end = self._clock() + seconds
-        while (left := end - self._clock()) > 0:
-            if self._now.wait(min(1.0, left)):
-                break
-            self._progress(replace(progress, retry_in=max(0.0, end - self._clock())))
-        return self._resumed(progress.language)
+    def _wait(self, seconds: float | None, progress: PackProgress) -> bool:
+        """The current download waits from now: a Retry or Download anyway
+        asked from here on cuts the wait short (`want`).
 
-    def _wait_for_go_on(self) -> bool:
-        """Paused on a metered connection until the learner says go on (or
-        cancels), or Windows stops calling it metered; False if cancelled."""
+        Waits for the next try - counting down, each second said - or
+        until Retry cuts it short; False if cancelled meanwhile.
+        With no countdown it is paused on a metered connection until the learner
+        says go on (or cancels), or Windows stops calling it metered.
+        """
         with self._lock:
-            language = self._current or ""
-        while not self._now.wait(5.0):
-            if not self._metered():
-                break
-        return self._resumed(language)
-
-    def _resumed(self, language: str) -> bool:
+            self._pausing = True  # before it's said: a click then is heard
+        self._progress(progress)
+        if seconds is None:
+            while not self._now.wait(5.0):
+                if not self._metered():
+                    break
+        else:
+            end = self._clock() + seconds
+            while (left := end - self._clock()) > 0:
+                if self._now.wait(min(1.0, left)):
+                    break
+                self._progress(
+                    replace(progress, retry_in=max(0.0, end - self._clock()))
+                )
         with self._lock:
             self._pausing = False
             self._now.clear()
-            return language not in self._cancelled
+            return progress.language not in self._cancelled
 
     def _try(self, wanted: Wanted, progress: PackProgress) -> None:
         if wanted.font:
@@ -637,18 +632,14 @@ class PackDeliveries:
                 self._riders(wanted, offer, progress)  # one that didn't arrive
             return  # nothing newer after all
         here = installed[0].version if installed is not None else None
-        if installed is not None and installed[0].version == offer.version:
-            log.info(
-                "dictionary pack %s %s: on this PC already", language, offer.version
-            )
+        already = here == offer.version
+        if installed is not None and already:
+            path = installed[1]
+            log.info("dictionary pack %s %s: on this PC already", language, here)
             self._progress(
                 PackProgress(language, Step.DONE, offer.gz_size, offer.gz_size)
             )
-            self._required_dictionary(wanted, offer, progress)
-            self._installed(offer, installed[1])
-            self._riders(wanted, offer, progress)
-            return
-        if here is not None and not newer(offer.version, here):
+        elif here is not None and not newer(offer.version, here):
             # never an older version over a newer one, whatever a list says
             log.info(
                 "dictionary pack %s: %s on this PC is newer than the list's %s",
@@ -658,39 +649,30 @@ class PackDeliveries:
             )
             self._progress(PackProgress(language, Step.DONE))
             return
-        self.folder.folder.mkdir(parents=True, exist_ok=True)
-        self.folder.drop_parts(offer)
-        part = self.folder.part(offer)
-        self._parts[language] = part
-        have = part.stat().st_size if part.is_file() else 0
-        needed = offer.gz_size - have + offer.size + ROOM_TO_SPARE  # both, a while
-        if self._free(self.folder.folder) < needed:
-            self._last[language] = replace(progress, needed=needed - ROOM_TO_SPARE)
-            raise PackFailed(Problem.NO_ROOM)
-        if not wanted.metered_ok and not self._go_on and self._metered():
-            self._last[language] = replace(
-                progress, step=Step.DOWNLOADING, done=have, total=offer.gz_size
+        else:
+            self.folder.folder.mkdir(parents=True, exist_ok=True)
+            self.folder.drop_parts(offer)
+            path = self._download(wanted, offer, progress)
+            log.info(
+                "dictionary pack %s/%s %s: installed, %d bytes, try %d (%.1f s)",
+                offer.language,
+                offer.meanings,
+                offer.version,
+                offer.size,
+                progress.tries,
+                self._clock() - started,
             )
-            raise PackFailed(Problem.METERED)
-        self._download(
-            wanted, offer, part, have, replace(progress, total=offer.gz_size)
-        )
-        path = self._check_and_open(offer, part, progress)
-        log.info(
-            "dictionary pack %s/%s %s: installed, %d bytes, try %d (%.1f s)",
-            offer.language,
-            offer.meanings,
-            offer.version,
-            offer.size,
-            progress.tries,
-            self._clock() - started,
-        )
         self._required_dictionary(wanted, offer, progress)
-        self._progress(
-            PackProgress(
-                language, Step.DONE, offer.gz_size, offer.gz_size, update=wanted.update
+        if not already:
+            self._progress(
+                PackProgress(
+                    language,
+                    Step.DONE,
+                    offer.gz_size,
+                    offer.gz_size,
+                    update=wanted.update,
+                )
             )
-        )
         self._installed(offer, path)
         self._riders(wanted, offer, progress)
 
@@ -710,21 +692,7 @@ class PackDeliveries:
             ):
                 return
             path.unlink(missing_ok=True)
-        part = self.folder.part(RIDER)
-        self._parts[wanted.language] = part
-        have = part.stat().st_size if part.is_file() else 0
-        needed = RIDER.gz_size - have + RIDER.size + ROOM_TO_SPARE
-        if self._free(self.folder.folder) < needed:
-            self._last[wanted.language] = replace(
-                progress, needed=needed - ROOM_TO_SPARE
-            )
-            raise PackFailed(Problem.NO_ROOM)
-        if not wanted.metered_ok and not self._go_on and self._metered():
-            raise PackFailed(Problem.METERED)
-        state = replace(progress, total=RIDER.gz_size)
-        self._download(wanted, RIDER, part, have, state)
-        unpacked = self._checked(RIDER, part, state, wanted.language)
-        os.replace(unpacked, path)
+        self._download(wanted, RIDER, progress, required=True)
 
     def _riders(
         self, wanted: Wanted, offer: PackOffer | BuiltIn, progress: PackProgress
@@ -741,17 +709,10 @@ class PackDeliveries:
             if path.is_file() and path.stat().st_size == rider.size:
                 continue
             try:
-                if not wanted.metered_ok and not self._go_on and self._metered():
-                    raise PackFailed(Problem.METERED)
+                self._allow_metered(wanted)
                 # a built-in dictionary's may be the first file in it
                 self.folder.folder.mkdir(parents=True, exist_ok=True)
-                part = self.folder.part(rider)
-                have = part.stat().st_size if part.is_file() else 0
-                if self._free(self.folder.folder) < rider.gz_size + rider.size:
-                    raise PackFailed(Problem.NO_ROOM)
-                self._download(wanted, rider, part, have, quiet)
-                unpacked = self._checked(rider, part, quiet, offer.language)
-                os.replace(unpacked, path)
+                self._download(wanted, rider, quiet, check_language=offer.language)
             except Cancelled:
                 return
             except PackFailed as failed:
@@ -776,6 +737,7 @@ class PackDeliveries:
         step said as one download's (polyglotic-hq 482); then done."""
         self._report(progress, force=True)
         self._list()
+        # The list last read is the authority for published caption faces (482).
         offer = next((f for f in self._packs.fonts if f.font == wanted.font), None)
         if offer is None:
             raise PackFailed(Problem.NOT_OFFERED)
@@ -789,22 +751,8 @@ class PackDeliveries:
         for rider in riders:
             path = self.folder.folder / rider.file
             if not (path.is_file() and path.stat().st_size == rider.size):
-                if not wanted.metered_ok and not self._go_on and self._metered():
-                    self._last[language] = replace(
-                        progress, step=Step.DOWNLOADING, done=done
-                    )
-                    raise PackFailed(Problem.METERED)
-                part = self.folder.part(rider)
-                self._parts[language] = part
-                have = part.stat().st_size if part.is_file() else 0
-                if self._free(self.folder.folder) < rider.gz_size + rider.size:
-                    self._last[language] = replace(
-                        progress, needed=rider.gz_size + rider.size
-                    )
-                    raise PackFailed(Problem.NO_ROOM)
-                self._download(wanted, rider, part, have, progress, offset=done)
-                unpacked = self._checked(rider, part, progress, language)
-                os.replace(unpacked, path)
+                self._allow_metered(wanted, progress, done)
+                self._download(wanted, rider, progress, offset=done)
                 log.info("caption face %s: %s is in", offer.font, rider.file)
                 self._rider(offer, rider, path)
             done += rider.gz_size
@@ -816,10 +764,52 @@ class PackDeliveries:
         self,
         wanted: Wanted,
         offer: PackOffer | Rider,
+        progress: PackProgress,
+        *,
+        required: bool = False,
+        check_language: str | None = None,
+        offset: int = 0,
+    ) -> Path:
+        dictionary = isinstance(offer, PackOffer)
+        part = self.folder.part(offer)
+        report_space = dictionary or required or bool(wanted.font)
+        if report_space:
+            self._parts[wanted.language] = part
+        have = part.stat().st_size if part.is_file() else 0
+        # room for both the download and its unpacked file, for a while
+        needed = offer.gz_size + offer.size
+        reserve = 0
+        if dictionary or required:
+            needed -= have
+            reserve = ROOM_TO_SPARE
+        if self._free(self.folder.folder) < needed + reserve:
+            if report_space:
+                self._last[wanted.language] = replace(progress, needed=needed)
+            raise PackFailed(Problem.NO_ROOM)
+        if dictionary or required:
+            progress = replace(progress, total=offer.gz_size)
+            if dictionary:
+                self._allow_metered(wanted, progress, have)
+            else:
+                self._allow_metered(wanted)
+        self._transfer(wanted, offer, part, have, progress, offset)
+        checked = self._checked(
+            offer, part, progress, check_language or wanted.language
+        )
+        if isinstance(offer, PackOffer):
+            return self._open(offer, checked, progress)
+        path = self.folder.folder / offer.file
+        os.replace(checked, path)
+        return path
+
+    def _transfer(
+        self,
+        wanted: Wanted,
+        offer: PackOffer | Rider,
         part: Path,
         have: int,
         progress: PackProgress,
-        offset: int = 0,
+        offset: int,
     ) -> None:
         """`offer`'s file into `part` from byte `have`; said as `progress`,
         `offset` bytes of it done before this file (a caption face's
@@ -895,17 +885,13 @@ class PackDeliveries:
             self._clock() - started,
         )
         if got < offer.gz_size:
-            if not wanted.metered_ok and not self._go_on and self._metered():
-                raise PackFailed(Problem.METERED)
+            self._allow_metered(wanted)
             raise PackFailed(Problem.OFFLINE)  # the connection ended early
 
-    def _check_and_open(
-        self, offer: PackOffer, part: Path, progress: PackProgress
-    ) -> Path:
+    def _open(self, offer: PackOffer, part: Path, progress: PackProgress) -> Path:
         """The download checked whole, unpacked, the unpacked file checked,
         opened as the pack the list says, then put in place."""
         language = offer.language
-        part = self._checked(offer, part, progress, language)
         self._report(
             replace(progress, step=Step.OPENING, done=offer.size, total=offer.size),
             force=True,

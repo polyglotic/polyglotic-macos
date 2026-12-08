@@ -9,7 +9,6 @@ from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit
 from tests.ui.fakes import tools_for
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
@@ -176,7 +175,7 @@ def linked(marks: CaptionMarks, line: Line, row_: int = 0) -> list[str]:
 
 def marks_for(tools: LearningTools) -> CaptionMarks:
     marks = CaptionMarks(tools)
-    marks.set_look(WordLinks.COLOURS, WordIntroductions.OFF)
+    marks.set_look(WordLinks.COLOURS, coverage=LinkChoice.PAST_KNOWN)
     return marks
 
 
@@ -188,13 +187,9 @@ def test_links_only_on_words_past_what_the_learner_knows(qapp: QApplication) -> 
     marks, line = marks_for(tools), line_of()
     assert linked(marks, line) == ["awkward"]
     assert linked(marks, line, 1) == ["尴尬"]  # its counterpart, and only it
-    # every word (as before 323, and until the learner chooses)
-    tools.set_choices(LanguageChoices())
-    marks.learning_changed("level")
+    marks.set_look(WordLinks.ARROWS, coverage=LinkChoice.EVERY)
     assert linked(marks, line) == ["They", "keep", "running", "awkward"]
-    # off for this language
-    tools.set_choices(LanguageChoices(links=LinkChoice.OFF))
-    marks.learning_changed("level")
+    marks.set_look(WordLinks.ARROWS, coverage=LinkChoice.OFF)
     assert linked(marks, line) == [] and linked(marks, line, 1) == []
 
 
@@ -212,12 +207,14 @@ def test_chinese_every_word_doesnt_link_every_word_of_english(
 
 
 def test_where_links_start_can_be_moved_from_the_line(qapp: QApplication) -> None:
-    """The user's example: 3,000 known, links from 2,000 up - here 1,000
-    known and links from 200: keep (250th) and run (202nd) are linked too."""
+    """The learner's current level determines which words get links."""
     tools = english_tools(LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=200))
     marks, line = marks_for(tools), line_of()
-    assert linked(marks, line) == ["keep", "running", "awkward"]
+    assert linked(marks, line) == ["awkward"]
     tools.set_choices(LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=3000))
+    marks.learning_changed("level")
+    assert linked(marks, line) == ["awkward"]
+    tools.vocabulary.set_known_words(3000)
     marks.learning_changed("level")
     assert linked(marks, line) == []
 
@@ -237,17 +234,14 @@ def test_the_learners_own_word_wins_over_the_estimate(qapp: QApplication) -> Non
 def test_a_language_learned_without_a_full_dictionary_links_key_words(
     qapp: QApplication,
 ) -> None:
-    """The tester's Vietnamese (2026-11-14): no dictionary says which words
-    are common, so "past what I know" shows the key links only - and a
-    language that isn't learned is linked as before."""
+    """Where no dictionary ranks the words, Past known keeps key links."""
     tools = english_tools(LanguageChoices())
     marks, line = marks_for(tools), line_of(VI)
-    assert linked(marks, line) == ["They", "keep", "running", "awkward"]  # not learned
+    assert linked(marks, line) == ["keep", "running", "awkward"]  # "They": minor
     tools.set_choices(LanguageChoices(), {"vi": PAST})
     marks.learning_changed("level")
-    assert linked(marks, line) == ["keep", "running", "awkward"]  # "They": minor
-    tools.set_choices(LanguageChoices(), {"vi": LanguageChoices(links=LinkChoice.OFF)})
-    marks.learning_changed("level")
+    assert linked(marks, line) == ["keep", "running", "awkward"]
+    marks.set_look(WordLinks.COLOURS, coverage=LinkChoice.OFF)
     assert linked(marks, line) == []
 
 
@@ -257,7 +251,7 @@ def test_a_language_with_its_pack_links_past_the_packs_ranks(
     """Russian with its pack (polyglotic-hq 338): only key links showed, and
     the server marks every Russian word key - every word was linked, и and
     в too. The pack ranks its words (decision 0120): links start past the
-    1,000 commonest, or where the learner chose."""
+    1,000 commonest for a pack's language without a learning level."""
     tools = english_tools(LanguageChoices())
     tools.basic["es"] = BasicDictionary(SPANISH, FakeSplit(), "es")
     view = CaptionLines(
@@ -280,7 +274,7 @@ def test_a_language_with_its_pack_links_past_the_packs_ranks(
         {"es": LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=5000)},
     )
     marks.learning_changed("level")
-    assert linked(marks, line) == ["Darwin"]
+    assert linked(marks, line) == ["casar", "Darwin"]
     del tools.basic["es"]  # no pack on this PC: key links, as before
     marks.learning_changed("level")
     assert linked(marks, line) == ["supe", "casa", "casar", "Darwin"]

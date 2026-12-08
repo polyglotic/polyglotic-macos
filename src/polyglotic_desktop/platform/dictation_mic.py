@@ -21,9 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 
 from polyglotic_desktop.core.listening.dictation import PIECE_MAX_SEC, quietest_cut
-from polyglotic_desktop.core.listening.respeaking import RESPEAK_GAIN, RESPEAK_PEAK
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.core.listening.type_theirs import SILENCE_PEAK
 from polyglotic_desktop.platform.opus import encode_ogg_opus
 from polyglotic_desktop.platform.speech_detection import Audio
 from polyglotic_desktop.ports.capture import AudioCapture, MicPiece
@@ -32,21 +30,6 @@ STEP_SEC = 0.1
 """The loudness is measured in steps this long to find where to cut."""
 LEVEL_GAIN = 12.0
 """Speech's loudness (RMS around 0.02-0.08) times this fills the meter."""
-
-
-def encode_respeaking(audio: Audio) -> bytes:
-    """Bring quiet held-mic audio up before encoding, with a gain limit."""
-    peak = float(np.max(np.abs(audio), initial=0.0))
-    if 0.0 < peak < RESPEAK_PEAK.configured:
-        audio = audio * min(RESPEAK_GAIN.configured, RESPEAK_PEAK.configured / peak)
-    return encode_ogg_opus(audio)
-
-
-def encode_speakers(audio: Audio) -> bytes | None:
-    """Skip near-silence. Normalise quiet audio before encoding."""
-    if float(np.max(np.abs(audio), initial=0.0)) < SILENCE_PEAK.configured:
-        return None
-    return encode_respeaking(audio)
 
 
 class DictationMic:
@@ -205,12 +188,3 @@ def _cut_at(audio: Audio) -> int:
     steps = audio[: whole * step].reshape(whole, step)
     levels = np.sqrt(np.mean(steps**2, axis=1))
     return max(step, quietest_cut([float(x) for x in levels], STEP_SEC) * step)
-
-
-def speaker_hold(
-    loopback: Callable[[str | None], AudioCapture], selected: Callable[[], str | None]
-) -> DictationMic:
-    """Read the Speakers setting when the hold starts, including OS default."""
-    return DictationMic(
-        lambda: loopback(selected()), encode=encode_speakers, single_piece=True
-    )

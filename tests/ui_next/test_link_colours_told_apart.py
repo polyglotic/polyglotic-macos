@@ -10,6 +10,7 @@ from itertools import combinations
 
 import pytest
 from PySide6.QtGui import QColor
+from tests.ui_next.colour_palettes import PRESETS, ColourPreset
 
 from polyglotic_desktop.ui_next.caption_layout import Ink, link_ink
 from polyglotic_desktop.ui_next.caption_marks import (
@@ -18,14 +19,9 @@ from polyglotic_desktop.ui_next.caption_marks import (
     Panel,
     link_colours,
 )
-from polyglotic_desktop.ui_next.views.presets import (
-    PRESETS,
-    VIDEOS,
-    ColourPreset,
-    _mix,
-)
-from polyglotic_desktop.ui_next.views.presets import ciede2000 as colours_apart
-from polyglotic_desktop.ui_next.views.presets import ciede2000_lab as ciede2000
+from polyglotic_desktop.ui_next.views.contrast import VIDEOS, _mix
+from polyglotic_desktop.ui_next.views.contrast import ciede2000 as colours_apart
+from polyglotic_desktop.ui_next.views.contrast import ciede2000_lab as ciede2000
 
 TOLD_APART = 13.0
 """The least CIEDE2000 between any two link colours as drawn: over the

@@ -42,8 +42,8 @@ from PySide6.QtCore import QCoreApplication, QObject, Qt, QTimer
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication
 
+from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ports.one_copy import LetToFront
-from polyglotic_desktop.ui.os_words import pc_mac_or_linux
 
 log = logging.getLogger(__name__)
 

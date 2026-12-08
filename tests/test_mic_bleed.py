@@ -304,7 +304,7 @@ def test_the_survey_finds_the_speakers_lag_even_past_the_checks() -> None:
 def test_the_harness_says_what_the_numbers_mean() -> None:
     """`harness bleed` prints numbers, then one line saying what they mean -
     the speakers past the check's lag, above all (decision 0082)."""
-    from polyglotic_desktop.harness import bleed_lines
+    from tools.desktop_harness import bleed_lines
 
     far = survey(buffer(0.04 * late(THEM, 1500) + NOISE), buffer(THEM), T0 + 2, T0 + 6)
     said = bleed_lines(far, 1)

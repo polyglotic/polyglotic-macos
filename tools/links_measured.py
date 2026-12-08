@@ -293,7 +293,7 @@ def measure(
             for text in sentences
         ]
         marks = CaptionMarks(tools)
-        marks.set_look(WordLinks.COLOURS, marks.introductions)
+        marks.set_look(WordLinks.COLOURS)
         result = Measured(code, known)
         for n, row in enumerate(rows):
             caption = Line(n, SourceId("probe"), False, (row,), False, False, _AT)

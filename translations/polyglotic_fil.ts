@@ -257,19 +257,6 @@
     </message>
 </context>
 <context>
-    <name>CaptionPreview</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Preview of the caption windows</source>
-        <translation>Preview ng mga window ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Video</source>
-        <translation>Video</translation>
-    </message>
-</context>
-<context>
     <name>CaptionSetUp</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_set_up.py"/>
@@ -315,24 +302,29 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away for general listening.</source>
-        <translation>Ipinapakita agad ang mga salita para sa pangkalahatang pakikinig.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the PC plays is captioned here</source>
+        <translation>Dito lumalabas ang caption ng lahat ng pinapatugtog ng PC</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words with the least delay so you can reply in time.</source>
-        <translation>Ipinapakita ang mga salita nang may pinakamaliit na pagkaantala para makasagot ka agad.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the Mac plays is captioned here</source>
+        <translation>Dito lumalabas ang caption ng lahat ng pinapatugtog ng Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Keeps the previous subtitle above the next one when space allows.</source>
-        <translation>Kung may sapat na puwang, mananatili ang naunang subtitle sa itaas ng kasunod.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>{app}&apos;s captions appear here</source>
+        <translation>Lalabas dito ang mga caption ng {app}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away as you study.</source>
-        <translation>Ipinapakita agad ang mga salita habang nag-aaral ka.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Listening…</source>
+        <translation>Nakikinig…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Waiting for audio…</source>
+        <translation>Naghihintay ng audio…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -356,11 +348,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{wpm} wpm</source>
-        <translation>{wpm} wpm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Furigana sa ibabaw ng Japanese: i-on ito sa Settings, sa Basa</translation>
     </message>
@@ -373,21 +360,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Click any word to look it up</source>
         <translation>I-click ang kahit anong salita para hanapin ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the PC plays is captioned here</source>
-        <translation>Dito lumalabas ang caption ng lahat ng pinapatugtog ng PC</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the Mac plays is captioned here</source>
-        <translation>Dito lumalabas ang caption ng lahat ng pinapatugtog ng Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app}&apos;s captions appear here</source>
-        <translation>Lalabas dito ang mga caption ng {app}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -626,16 +598,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Listening…</source>
-        <translation>Nakikinig…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Waiting for audio…</source>
-        <translation>Naghihintay ng audio…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{spoken} → {translation}</source>
         <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
         <translation>{spoken} → {translation}</translation>
@@ -677,8 +639,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>OK</source>
-        <translation type="unfinished">OK</translation>
+        <source>Don&apos;t keep</source>
+        <translation>Huwag itago</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -690,66 +652,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Word links</source>
         <translation>Ugnay ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Word links on or off. Colours show word class.</source>
-        <translation>I-on o i-off ang mga link ng salita. Ipinapakita ng kulay ang uri ng salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view</source>
-        <translation>Tahimik na tanaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Our curriculum</source>
-        <translation>Aming kurikulum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Words at your edge</source>
-        <translation>Mga salita sa iyong hangganan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Learning load</source>
-        <translation>Karga sa pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Saved words</source>
-        <translation>Mga naka-save na salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width</source>
-        <translation>Punuin ang lapad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width, in every window: captions run on in lines as wide as the window, each line of what was said over its translation</source>
-        <translation>Punuin ang lapad sa lahat ng window: tuloy-tuloy ang caption sa buong lapad ng window, nasa ilalim ng bawat linya ng sinabi ang salin nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts</source>
-        <translation>Itapat ang mga bahagi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts, in every window: each part of what was said starts where its translation does, so a word&apos;s translation is under it</source>
-        <translation>Itapat ang mga bahagi sa lahat ng window: pareho ang simula ng bawat bahagi ng sinabi at ng salin nito, kaya nasa ilalim ng salita ang katumbas nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Kulayan ang mga salitang naka-ugnay sa sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Kulayan ang mga salitang naka-ugnay sa salin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -943,32 +845,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{now} wpm · avg {average}</source>
-        <extracomment>Speaking pace beside the speaker or microphone icon; {now} is current words per minute, {average} is session average.</extracomment>
-        <translation type="unfinished">{now} wpm · avg {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Them: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for the other speakers&apos; pace row (speaker icon).</extracomment>
-        <translation>Sila: {now} salita kada minuto, karaniwang {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>You: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for your own speaking pace row (microphone icon).</extracomment>
-        <translation>Ikaw: {now} salita kada minuto, karaniwang {average}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>%n saved sentence(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n naka-save na pangungusap</numerusform>
-            <numerusform>%n naka-save na pangungusap</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Copy</source>
         <translation type="unfinished">Kopyahin</translation>
     </message>
@@ -1000,143 +876,11 @@
             <numerusform>Nakopya ang %Ln caption</numerusform>
         </translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Steady</source>
-        <translation>Matatag</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Whole captions</source>
-        <translation>Buong caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Instant</source>
-        <translation>Agad-agad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Calm</source>
-        <translation>Kalmado</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Scrolling</source>
-        <translation>Pahalang na pag-scroll</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words fill each line and continue on the next.</source>
-        <translation>Pinupuno ng mga salita ang bawat linya at nagpapatuloy sa susunod.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear one by one at the speaker&apos;s own pace, a moment behind, and rarely change once shown.</source>
-        <translation>Lumalabas ang mga salita nang isa-isa sa sariling bilis ng nagsasalita, sandaling nahuhuli, at bihirang magbago kapag naipakita na.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words scroll sideways as the line fills.</source>
-        <translation>Pahalang na gumagalaw ang mga salita habang napupuno ang linya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Like Steady, but only words the speech model is sure of: later, and almost nothing changes once shown.</source>
-        <translation>Tulad ng Matatag, pero mga salita lang na sigurado ang speech model: mas huli, at halos walang nagbabago kapag naipakita na.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence appears once, finished, about half a second after it ends. Nothing changes while you read.</source>
-        <translation>Lumalabas ang bawat pangungusap nang isang beses, tapos na, mga kalahating segundo matapos itong matapos. Walang nagbabago habang nagbabasa ka.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear as they&apos;re said and rewrite themselves until the sentence ends - the quickest, but the words move.</source>
-        <translation>Lumalabas ang mga salita habang sinasabi at isinusulat ulit hanggang matapos ang pangungusap - pinakamabilis, pero gumagalaw ang mga salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Word by word at the speaker&apos;s pace, a moment behind</source>
-        <translation>Salita-salita sa bilis ng nagsasalita, bahagyang nahuhuli</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Only words the speech model is sure of: later, but they stay put</source>
-        <translation>Mga salitang sigurado ang speech model: mas huli, pero hindi na magbabago</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence once, finished: nothing moves as you read</source>
-        <translation>Bawat pangungusap nang isang beses, buo na: walang gumagalaw habang nagbabasa ka</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words as they&apos;re said: the quickest, but they change</source>
-        <translation>Mga salita habang sinasabi: pinakamabilis, pero nagbabago</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation a moment later</source>
-        <translation>Susunod ang salin maya-maya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation with it</source>
-        <translation>Salin kasabay nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line first, its translation a moment later</source>
-        <translation>Bawat linya muna, ang salin nito makalipas ang ilang sandali</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line and its translation together</source>
-        <translation>Bawat linya at ang salin nito nang magkasama</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Video uses {effective} when {requested} is selected.</source>
-        <translation>Kapag pinili ang {requested}, ginagamit ng Video ang {effective} para sa mga subtitle.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Timing: {timing}</source>
-        <translation type="unfinished">Oras: {timing}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended</source>
-        <extracomment>Quiet tag shown beside the timing option recommended for the active preset</extracomment>
-        <translation>Inirerekomenda</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended for {preset}: {reason}</source>
-        <extracomment>{preset} is the active preset&apos;s name; {reason} is why this timing is recommended for it</extracomment>
-        <translation>Inirerekomenda para sa {preset}: {reason}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>{timing} doesn&apos;t suit {preset}: pick one of these</source>
-        <translation>Hindi bagay ang {timing} sa {preset}: pumili ng isa rito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show original</source>
-        <translation>Ipakita ang orihinal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show translation</source>
-        <translation>Ipakita ang salin</translation>
-    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Copied the newest caption</source>
         <translation>Nakopya ang pinakabagong caption</translation>
     </message>
@@ -1144,26 +888,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
         <source>Undo</source>
         <translation>I-undo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Subtitles: along the bottom of the screen</source>
-        <translation>Subtitle: sa ibaba ng screen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Back where you put it</source>
-        <translation>Bumalik kung saan mo ito inilagay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Hold {key} and say it.</source>
-        <translation>Hindi malinaw? Pindutin nang matagal ang {key} at ulitin ang sinabi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Tap {key}, then hold it and say it.</source>
-        <translation>Hindi malinaw? Pindutin ang {key}, saka ito pindutin nang matagal at ulitin ang sinabi.</translation>
     </message>
 </context>
 <context>
@@ -1230,402 +954,149 @@
     </message>
 </context>
 <context>
-    <name>ColourControls</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Classic</source>
-        <translation>Klasiko</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Broadcast</source>
-        <translation>Brodkast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Teletext</source>
-        <translation>Teletext</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Ember</source>
-        <translation>Baga</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Violet</source>
-        <translation>Lila</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Forest</source>
-        <translation>Gubat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Paper</source>
-        <translation>Papel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Quiet</source>
-        <translation>Tahimik</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>High contrast</source>
-        <translation>Mataas na contrast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Clear</source>
-        <translation>Malinaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Custom</source>
-        <translation>Sarili</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and warm yellow on a dark panel: Polyglotic&apos;s own, for most video.</source>
-        <translation>Puti at mainit na dilaw sa madilim na panel: ang sa Polyglotic, para sa karamihan ng video.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: for bright, busy scenes.</source>
-        <translation>Puti at dilaw sa purong itim, gaya sa TV: para sa maliliwanag at abalang eksena.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and cyan on solid black: for warm films where yellow blends in.</source>
-        <translation>Puti at cyan sa purong itim: para sa mga pelikulang mainit ang kulay kung saan nalulunod ang dilaw.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pale blue and orange, a cool and a warm colour: safe for red-green colour blindness; for games and streams.</source>
-        <translation>Maputlang asul at orange, isang malamig at isang mainit na kulay: ligtas sa red-green color blindness; para sa mga laro at stream.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Lilac and gold on deep violet: for anime and night scenes.</source>
-        <translation>Lilac at ginto sa malalim na lila: para sa anime at mga eksena sa gabi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Mint and green on dark green: easy on the eyes for long sessions, but the two rows are harder to tell apart with green colour blindness.</source>
-        <translation>Mint at berde sa madilim na berde: magaan sa mata sa mahabang session, pero mas mahirap paghiwalayin ang dalawang linya kung green color blind.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark text on cream: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Madilim na teksto sa cream: para sa maliliwanag na kuwarto, maliliwanag na app at dokumento.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a faint panel: when the video matters more. Faint over bright scenes.</source>
-        <translation>Malambot na gray at amber sa malabong panel: kapag mas mahalaga ang video. Malabo sa maliliwanag na eksena.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and bright yellow on solid black: for low vision.</source>
-        <translation>Puti at matingkad na dilaw sa purong itim: para sa malabong paningin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and orange on black, the rows furthest apart in brightness: safe for every kind of colour blindness.</source>
-        <translation>Puti at orange sa itim, ang mga linyang pinakamagkalayo sa liwanag: ligtas sa bawat uri ng color blindness.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a dark panel, every line crisp and vivid, Semibold with a soft shadow, readings in grey, Chinese in calligraphy.</source>
-        <translation>Malambot na abuhin at amber sa madilim na panel, malinaw at matingkad ang bawat linya, Semibold na may malambot na anino, abuhin ang mga basa, nasa kaligrapya ang Chinese.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark ink on cream, a little crisper, readings in grey, Chinese in a textbook&apos;s handwriting: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Madilim na tinta sa krema, medyo mas malinaw, abuhin ang mga basa, nasa sulat-kamay ng aklat-aralin ang Chinese: para sa maliliwanag na kuwarto, maliliwanag na app at dokumento.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: crisp and Bold, readings a size larger, Chinese in a plain sans. For bright, busy scenes.</source>
-        <translation>Puti at dilaw sa purong itim, gaya ng sa TV: malinaw at Bold, isang laki na mas malaki ang mga basa, nasa simpleng sans ang Chinese. Para sa maliliwanag at magulong eksena.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours, from {preset}.</source>
-        <translation>Sarili mong mga kulay, mula sa {preset}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours.</source>
-        <translation>Sarili mong mga kulay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Colour: {what}</source>
-        <translation>Kulay: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>{what}: exact colour</source>
-        <translation>{what}: eksaktong kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick…</source>
-        <translation>Pumili…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick a colour: {what}</source>
-        <translation>Pumili ng kulay: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Light</source>
-        <translation>Manipis</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Regular</source>
-        <translation>Karaniwan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Medium</source>
-        <translation>Katamtaman</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Semibold</source>
-        <translation>Medyo makapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Bold</source>
-        <translation>Makapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Contrast</source>
-        <translation>Contrast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft</source>
-        <translation>Malambot</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Crisp</source>
-        <translation>Matalas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How strongly captions stand out from their panel. Soft is as faint as a line still being spoken, never too faint to read; Crisp draws every line at full strength.</source>
-        <translation>Gaano kalinaw ang mga caption laban sa panel. Sa Malambot, kasingkupas ng linyang sinasabi pa lang pero mababasa pa rin. Sa Matalas, pantay ang linaw ng bawat linya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vibrance</source>
-        <translation>Sigla ng kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Muted</source>
-        <translation>Mahina</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vivid</source>
-        <translation>Matingkad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How vivid captions&apos; colours are. Dull colours change most; white and grey stay as they are, and word links keep their colours so you can tell them apart.</source>
-        <translation>Gaano katingkad ang mga kulay ng caption. Ang mga mapurol na kulay ang pinakamaraming nagbabago; nananatili ang puti at abo, at pinapanatili ng mga ugnay ng salita ang kanilang kulay para makilala mo ang mga ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Thickness</source>
-        <translation>Kapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How thick captions&apos; letters are, and their readings a step thicker. A font without a weight draws the nearest it has.</source>
-        <translation>Kapal ng mga letra sa caption. Mas makapal nang isang antas ang mga gabay sa pagbasa. Kung wala sa font ang napiling kapal, ang pinakamalapit ang gagamitin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>None</source>
-        <translation>Wala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft shadow</source>
-        <translation>Malambot na anino</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Outline</source>
-        <translation>Balangkas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>What&apos;s drawn around captions&apos; letters, to read over a busy video. The panel behind them has its own slider, below.</source>
-        <translation>Ang iginuguhit sa paligid ng mga titik ng caption para mabasa sa ibabaw ng magulong video. May sariling slider ang panel sa likod nila, sa ibaba.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Around the letters</source>
-        <translation>Sa paligid ng mga titik</translation>
-    </message>
-</context>
-<context>
     <name>ConsentDialog</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your data</source>
         <translation>Ang data mo</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>What Polyglotic sends, and what you choose</source>
         <translation>Ano ang ipinapadala ng Polyglotic, at ano ang pipiliin mo</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Sent to caption</source>
         <translation type="unfinished">Ipinapadala para ma-caption</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the privacy notice</source>
         <translation>Basahin ang abiso sa privacy</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept by Polyglotic</source>
         <translation type="unfinished">Iniimbak ng Polyglotic</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another PC; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Ang account mo, ang mga minutong nakikinig ka, detalye ng koneksiyon (bersiyon ng app, ang bansang pinagkokonektahan mo, ang uri ng app na pinakikinggan mo - hindi ang pangalan nito) at ang data ng pag-aaral mo: ang mga salita sa diksiyonaryo na hinahanap, sine-save o minamarkahan mo, at kailan - hindi ang pangungusap sa paligid nito. Sumusunod sa iyo sa ibang PC ang mga naka-save na salita at status ng salita; ipinapakita sa amin ng mga hinahanap mo kung paano natututo ang tao at ano ang kulang sa mga diksiyonaryo. Puwede mong burahin ang data ng pag-aaral mo anumang oras. Hindi ito opsiyonal: kung wala ito, walang serbisyo.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another computer; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Ang account mo, ang mga minutong nakikinig ka, detalye ng koneksiyon (bersiyon ng app, ang bansang pinagkokonektahan mo, ang uri ng app na pinakikinggan mo - hindi ang pangalan nito) at ang data ng pag-aaral mo: ang mga salita sa diksiyonaryo na hinahanap, sine-save o minamarkahan mo, at kailan - hindi ang pangungusap sa paligid nito. Sumusunod sa iyo sa ibang computer ang mga naka-save na salita at status ng salita; ipinapakita sa amin ng mga hinahanap mo kung paano natututo ang tao at ano ang kulang sa mga diksiyonaryo. Puwede mong burahin ang data ng pag-aaral mo anumang oras. Hindi ito opsiyonal: kung wala ito, walang serbisyo.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this PC</source>
         <translation type="unfinished">Itinatago sa PC na ito</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this Mac</source>
         <translation type="unfinished">Itinatago sa Mac na ito</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>Your sessions&apos; captions and translations, until you delete them. Audio only from clips you record. You can change this in Settings.</source>
-        <translation type="unfinished">Ang mga caption at salin ng mga session mo, hanggang burahin mo. Audio lang mula sa mga clip na nire-record mo. Puwede mo itong baguhin sa Settings.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.</source>
+        <translation type="unfinished">Ang iyong mga salita at transcript, hanggang burahin mo ang mga ito. Mga recording lang ng mga session at linyang itatago mo. Baguhin sa Settings.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You choose what to share</source>
         <translation type="unfinished">Ikaw ang pipili kung ano ang ibabahagi</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Usage statistics</source>
         <translation>Mga istatistika ng paggamit</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and which well-known app you listen to most (like Chrome, Spotify or Steam). Never the words themselves, never audio, never the name of any other app.</source>
-        <translation type="unfinished">Kung paano mo ginagamit ang app: gaano katagal kang nakikinig, gaano kabilis lumalabas ang mga caption, ilang salita ang hinahanap mo, at aling kilalang app ang pinakamadalas mong pinakikinggan (gaya ng Chrome, Spotify o Steam). Hindi kailanman ang mismong mga salita, hindi audio, hindi ang pangalan ng ibang app.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and the kind of app you listen to (a browser, a video, a game or music). Never the words themselves, never audio, never an app&apos;s name.</source>
+        <translation type="unfinished">Kung paano mo ginagamit ang app: gaano katagal kang nakikinig, gaano kabilis lumalabas ang mga caption, ilang salita ang hinahanap mo, at ang uri ng app na pinakikinggan mo (browser, video, laro o musika). Hindi kailanman ang mismong mga salita, hindi audio, hindi ang pangalan ng isang app.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Crash reports</source>
         <translation>Mga crash report</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>When the app crashes, a report of what went wrong in its code - with no captions and no audio.</source>
         <translation>Kapag nag-crash ang app, ulat kung ano ang nagkamali sa code nito - walang caption at walang audio.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Share how often you hear words</source>
         <translation>Ibahagi kung gaano kadalas mong naririnig ang mga salita</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this PC either way.</source>
         <translation>Araw-araw na bilang kung ilang beses mong narinig ang bawat salita sa diksiyonaryo - walang pangungusap, walang oras, walang galing sa mic mo. Tumutulong ito sa amin na pagbutihin ang mga antas at mungkahing salita. Nananatili sa PC na ito ang mga bilang mo anuman ang piliin mo.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this Mac either way.</source>
         <translation>Araw-araw na bilang kung ilang beses mong narinig ang bawat salita sa diksiyonaryo - walang pangungusap, walang oras, walang galing sa mic mo. Tumutulong ito sa amin na pagbutihin ang mga antas at mungkahing salita. Nananatili sa Mac na ito ang mga bilang mo anuman ang piliin mo.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Help improve the dictionaries</source>
         <translation type="unfinished">Tumulong pagandahin ang mga diksiyonaryo</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Rare words we miss. No names, numbers or links, never tied to you.</source>
         <translation type="unfinished">Share rare words our dictionaries miss. Names, numbers, emails and links are left out, and words are never tied to you.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You&apos;re testing the alpha: usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Tine-test mo ang alpha: naka-on ang mga istatistika ng paggamit at crash report habang nagte-test ka, para mahanap at maayos namin ang mga problema.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Testing the alpha? Then usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Nagte-test ng alpha? Kung gayon, naka-on ang mga istatistika ng paggamit at crash report habang nagte-test ka, para mahanap at maayos namin ang mga problema.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You can change these any time on Account: Choose what to share.</source>
         <translation>Puwede mo itong baguhin anumang oras sa Account: Piliin ang ibabahagi.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Continue</source>
         <translation>Magpatuloy</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Quit Polyglotic</source>
         <translation>Lumabas sa Polyglotic</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>I agree to the tester agreement.</source>
         <translation>Sumasang-ayon ako sa kasunduan ng tester.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You agreed to the tester agreement on {date}.</source>
         <translation>Sumang-ayon ka sa kasunduan ng tester noong {date}.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the tester agreement</source>
         <translation>Basahin ang kasunduan ng tester</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there.</source>
         <translation type="unfinished">Para ma-caption ang naririnig mo, ipinapadala ng Polyglotic sa aming server ang pagsasalitang natutukoy nito. Ginagamit lang ito para gawin ang mga caption at salin mo, at hindi kailanman iniimbak doon.</translation>
     </message>
@@ -1748,68 +1219,68 @@
 <context>
     <name>DesktopApp</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
         <translation>Hindi pinayagan ng Mac mo ang Polyglotic na gamitin ang mikropono, kaya walang caption ang sarili mong boses. Para ma-caption ito, payagan ang Polyglotic sa System Settings &gt; Privacy &amp; Security &gt; Microphone, saka i-on ang Ipakita rito ang boses ko.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the PC plays</source>
         <translation>Lahat ng pinapatugtog ng PC</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the Mac plays</source>
         <translation>Lahat ng pinapatugtog ng Mac</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything else</source>
         <translation>Lahat ng iba pa</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>You</source>
         <translation>Ikaw</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Hindi mailista ng Mac ang mga pinagmumulan ng audio. Tingnan ang pahintulot sa pag-record ng screen at audio ng system sa System Settings.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Hindi nabura sa PC na ito ang ilan sa iyong learning data sa {language}. I-restart ang Polyglotic, pagkatapos ay burahin ulit sa Account.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this Mac. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Hindi nabura sa Mac na ito ang ilan sa iyong learning data sa {language}. I-restart ang Polyglotic, pagkatapos ay burahin ulit sa Account.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
         <translation>Hindi mabasa ang iyong settings, kaya ibinalik ang mga ito sa default. Nasa tabi ang lumang file bilang {name}.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic {version}, {os} ({os_version})</source>
         <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Hindi ma-caption ng Windows sa PC na ito ang iisang app lang, kaya kina-caption ng Polyglotic ang lahat ng pinapatugtog ng PC. Puwede mong subukan ulit ang mga app sa Home.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This Mac couldn&apos;t caption one app alone, so Polyglotic captions everything the Mac plays. You can try apps again on Home.</source>
         <translation>Hindi ma-caption ng Mac na ito ang iisang app lang, kaya kina-caption ng Polyglotic ang lahat ng pinapatugtog ng Mac. Puwede mong subukan ulit ang mga app sa Home.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Hindi ma-caption ng PC na ito ang iisang app lang, kaya kina-caption ng Polyglotic ang lahat ng pinapatugtog ng PC. Puwede mong subukan ulit ang mga app sa Home.</translation>
     </message>
@@ -1835,16 +1306,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Dictation language</source>
-        <translation>Wika ng dictation</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>More languages…</source>
-        <translation>Iba pang wika…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Lock all caption windows</source>
         <translation>I-lock lahat ng window ng caption</translation>
     </message>
@@ -1860,13 +1321,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Show each caption&apos;s delay</source>
-        <translation>Ipakita ang delay ng bawat caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Above each caption: how long after the speech started and ended it showed, and the server&apos;s share</source>
-        <translation>Sa ibabaw ng bawat caption: gaano katagal matapos magsimula at matapos ang pagsasalita bago ito lumabas, at ang bahagi ng server</translation>
+        <source>Start at sign-in</source>
+        <translation type="unfinished">Simulan sa pag-sign in</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -1912,11 +1368,6 @@
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Sample</source>
         <translation>Halimbawa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Detect automatically</source>
-        <translation>Awtomatikong alamin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -2440,33 +1891,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>No answer from the server</source>
-        <translation>Walang sagot ang server</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Not connected to the server</source>
-        <translation>Hindi nakakonekta sa server</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Nothing else is being captioned to re-speak for</source>
-        <translation>Wala nang ibang kina-caption para umulit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Dictation</source>
         <translation type="unfinished">Dikta</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the PC - let go to type it</source>
-        <translation>Nakikinig sa audio ng PC. Bitawan ang key para i-type ang narinig.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the Mac - let go to type it</source>
-        <translation>Nakikinig sa audio ng Mac. Bitawan ang key para i-type ang narinig.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2477,46 +1903,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Working…</source>
         <translation>Pinoproseso…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Didn&apos;t hear anyone</source>
-        <translation>Walang narinig na nagsasalita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Couldn&apos;t capture speaker audio</source>
-        <translation>Hindi nakuha ang audio ng speaker</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Hold the key while they speak</source>
-        <translation>Pindutin nang matagal ang key habang nagsasalita sila</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Choose a text field in another app</source>
-        <translation>Pumili ng field ng teksto sa ibang app</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Sign in to type what they said</source>
-        <translation>Mag-sign in para i-type ang sinabi nila</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Copied to the clipboard. Paste it where you want.</source>
-        <translation>Nakopya sa clipboard. I-paste kung saan mo gusto.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking for {name} - let go to caption</source>
-        <translation>Inuulit ang sinabi ni {name} — bitawan para lumabas ang caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking</source>
-        <translation>Umuulit</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2541,16 +1927,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>History keeps this game&apos;s captions.</source>
-        <translation type="unfinished">Pinapanatili ng History ang mga caption ng larong ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>Never keep this game</source>
-        <translation type="unfinished">Huwag kailanman panatilihin ang larong ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Session kept in History</source>
         <translation>Itinago ang session sa History</translation>
     </message>
@@ -2568,114 +1944,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Undo</source>
         <translation>I-undo</translation>
-    </message>
-</context>
-<context>
-    <name>FaceRows</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Sans</source>
-        <translation>Sans</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Serif</source>
-        <translation>Serif</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Handwritten</source>
-        <translation>Sulat-kamay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Calligraphy</source>
-        <translation>Kaligrapya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} isn&apos;t ready to download yet.</source>
-        <translation>Hindi pa ma-download ang {face}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} needs a newer Polyglotic.</source>
-        <translation>Kailangan ng {face} ang mas bagong Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Refused: the list of downloads failed our signature check, so nothing was downloaded.</source>
-        <translation>Tinanggihan: hindi pumasa ang listahan ng mga download sa aming pagsusuri ng pirma, kaya walang na-download.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Waiting for another download to finish.</source>
-        <translation>Hinihintay matapos ang ibang download.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Downloading {face}: {done} of {total} MB</source>
-        <translation>Dina-download ang {face}: {done} sa {total} MB</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Checking {face}.</source>
-        <translation>Sinusuri ang {face}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Getting {face}.</source>
-        <translation>Kinukuha ang {face}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This PC&apos;s own</source>
-        <translation>Sariling font ng PC na ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This Mac&apos;s own</source>
-        <translation>Sariling font ng Mac na ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this PC</source>
-        <translation>Kahit anong font sa PC na ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this Mac</source>
-        <translation>Kahit anong font sa Mac na ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} (Default)</source>
-        <translation>{face} (Default)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Download anyway</source>
-        <translation>I-download pa rin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Retry</source>
-        <translation>Subukan ulit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Fonts</source>
-        <translation>Mga font</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>A font for each language&apos;s captions.</source>
-        <translation>Isang font para sa mga caption ng bawat wika.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{language} captions in</source>
-        <translation>{language}: font ng mga caption</translation>
     </message>
 </context>
 <context>
@@ -2804,12 +2072,12 @@
 <context>
     <name>FirstRun</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Step {number} of 3</source>
         <translation type="unfinished">Hakbang {number} sa 3</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Back</source>
         <translation>Bumalik</translation>
     </message>
@@ -2817,7 +2085,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Walang pahintulot ang Polyglotic na marinig ang pinapatugtog ng Mac</translation>
     </message>
@@ -2843,13 +2111,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Set up</source>
-        <translation>Pag-set up</translation>
+        <source>Help and support</source>
+        <translation type="unfinished">Tulong at suporta</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Questions</source>
-        <translation>Mga tanong</translation>
+        <source>Full Help</source>
+        <translation type="unfinished">Kumpletong tulong</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -2895,11 +2163,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
         <source>Version {version}</source>
         <translation>Bersyon {version}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Move, lock and resize caption windows</source>
-        <translation>Ilipat, i-lock at baguhin ang laki ng mga window ng caption</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -3281,335 +2544,23 @@
         <source>If the app&apos;s transcript shows captions, its caption window may be off-screen: Reset positions on Home puts every window back.</source>
         <translation>Kung may caption sa transcript ng app, baka nasa labas ng screen ang window ng caption nito: ibinabalik ng I-reset ang posisyon sa Home ang bawat window.</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (Windows 11)</source>
-        <translation>I-caption ang mga app na idinagdag mo (Windows 11)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (macOS 14.2 or later)</source>
-        <translation>I-caption ang mga app na idinagdag mo (macOS 14.2 o mas bago)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add</source>
-        <translation>I-caption ang mga app na idinagdag mo</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</source>
-        <translation>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Hindi mapaghiwalay ng Windows 10 ang mga app, kaya doon kina-caption ang lahat ng pinapatugtog ng PC.</numerusform>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Hindi mapaghiwalay ng Windows 10 ang mga app, kaya doon kina-caption ang lahat ng pinapatugtog ng PC.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</source>
-        <translation>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Bago ang macOS 14.2, hindi mapaghiwalay ng Mac ang mga app, kaya doon kina-caption ang lahat ng pinapatugtog ng Mac.</numerusform>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Bago ang macOS 14.2, hindi mapaghiwalay ng Mac ang mga app, kaya doon kina-caption ang lahat ng pinapatugtog ng Mac.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</source>
-        <translation>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Hindi mapaghiwalay ng</numerusform>
-            <numerusform>Sa Home, magdagdag ng hanggang %Ln app na may bukas na tunog; may sariling window ng caption ang bawat isa, may pangalan nito. Kina-caption ang idinagdag na app na hindi pa bukas kapag nabuksan ito. Hindi mapaghiwalay ng</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption one app separately</source>
-        <translation>I-caption ang isang app nang hiwalay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. Windows can leave out only one app, so it&apos;s there with one app at a time (Windows 11).</source>
-        <translation type="unfinished">Kapag may isang app sa Home, i-on ang I-caption din ang lahat ng iba pang pinapatugtog ng PC: may sariling window ng caption ang lahat maliban sa app na iyon, na may pangalang Lahat ng iba pa - ang pag-uusap sa isang window, ang laro o video sa isa pa, walang doble. Isang app lang ang kayang ihiwalay ng Windows, kaya gumagana ito sa isang app nang sabay (Windows 11).</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the Mac plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Kapag may isang app sa Home, i-on ang I-caption din ang lahat ng iba pang pinapatugtog ng Mac: may sariling window ng caption ang lahat maliban sa app na iyon, na may pangalang Lahat ng iba pa - ang pag-uusap sa isang window, ang laro o video sa isa pa, walang doble. Gumagana ito sa isang app nang sabay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Kapag may isang app sa Home, i-on ang I-caption din ang lahat ng iba pang pinapatugtog ng PC: may sariling window ng caption ang lahat maliban sa app na iyon, na may pangalang Lahat ng iba pa - ang pag-uusap sa isang window, ang laro o video sa isa pa, walang doble. Gumagana ito sa isang app nang sabay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the PC plays</source>
-        <translation>I-caption ang lahat ng pinapatugtog ng PC</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the Mac plays</source>
-        <translation>I-caption ang lahat ng pinapatugtog ng Mac</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the PC plays: all it plays through its default speakers or headset, labelled This PC. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>Sa Home, piliin ang Lahat ng pinapatugtog ng PC: lahat ng tumutunog sa default na speaker o headset nito, may pangalang PC na ito. Kung hindi default na device ang headset mo, gawin itong default.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the Mac plays: all it plays through its default speakers or headset, labelled This Mac. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>Sa Home, piliin ang Lahat ng pinapatugtog ng Mac: lahat ng tumutunog sa default na speaker o headset nito, may pangalang Mac na ito. Kung hindi default na device ang headset mo, gawin itong default.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption your own microphone</source>
-        <translation>I-caption ang sarili mong mic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all (Ctrl+Alt+L) lets clicks pass through; Hide all is Ctrl+Alt+H; Pause captions is Ctrl+Alt+P. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Hilahin ang window ng caption para ilipat ito, o ang mga gilid nito para baguhin ang laki. Pinatatagos ng I-lock lahat (Ctrl+Alt+L) ang mga click; Ctrl+Alt+H ang Itago lahat; Ctrl+Alt+P ang I-pause ang mga caption. May nawala? Ibinabalik ng I-reset ang posisyon sa Home ang bawat window.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the tray menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Hilahin ang window ng caption para ilipat ito, o ang mga gilid nito para baguhin ang laki. Pinatatagos ng I-lock lahat, sa Home o sa menu ng tray, ang mga click. May nawala? Ibinabalik ng I-reset ang posisyon sa Home ang bawat window.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the menu bar&apos;s menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Hilahin ang window ng caption para ilipat ito, o ang mga gilid nito para baguhin ang laki. Pinatatagos ng I-lock lahat, sa Home o sa menu ng menu bar, ang mga click. May nawala? Ibinabalik ng I-reset ang posisyon sa Home ang bawat window.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Hilahin ang window ng caption para ilipat ito, o ang mga gilid nito para baguhin ang laki. Pinatatagos ng I-lock lahat, sa Home, ang mga click. May nawala? Ibinabalik ng I-reset ang posisyon sa Home ang bawat window.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In a caption window, press Home or Ctrl+Home to jump to the first caption, and End or Ctrl+End to return to live.</source>
-        <translation>Sa window ng caption, pindutin ang Home o Ctrl+Home para pumunta sa unang caption. Pindutin ang End o Ctrl+End para bumalik sa live na caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Over a game</source>
-        <translation>Sa ibabaw ng laro</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all (Ctrl+Alt+L) so clicks go through to the game; Hide all (Ctrl+Alt+H) in a fight. The hotkeys work while the game has focus; Settings &gt; Hotkeys changes them. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Hindi kailanman kinukuha ng window ng caption ang keyboard o mouse ng laro: hindi ito kailanman ang aktibong window. Ilagay ito kung saan hindi nito natatakpan ang kailangan mong makita, saka I-lock lahat (Ctrl+Alt+L) para sa laro mapunta ang mga click; Itago lahat (Ctrl+Alt+H) habang naglalaban. Gumagana ang mga hotkey habang naka-focus ang laro; binabago ang mga ito sa Settings &gt; Mga hotkey. Tinatakpan ng larong naka-exclusive full screen ang lahat ng ibang window: piliin na lang ang borderless o windowed full screen nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the tray menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Hindi kailanman kinukuha ng window ng caption ang keyboard o mouse ng laro: hindi ito kailanman ang aktibong window. Ilagay ito kung saan hindi nito natatakpan ang kailangan mong makita, saka I-lock lahat sa Home o sa menu ng tray para sa laro mapunta ang mga click. Tinatakpan ng larong naka-exclusive full screen ang lahat ng ibang window: piliin na lang ang borderless o windowed full screen nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the menu bar&apos;s menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Hindi kailanman kinukuha ng window ng caption ang keyboard o mouse ng laro: hindi ito kailanman ang aktibong window. Ilagay ito kung saan hindi nito natatakpan ang kailangan mong makita, saka I-lock lahat sa Home o sa menu ng menu bar para sa laro mapunta ang mga click. Tinatakpan ng larong naka-exclusive full screen ang lahat ng ibang window: piliin na lang ang borderless o windowed full screen nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Hindi kailanman kinukuha ng window ng caption ang keyboard o mouse ng laro: hindi ito kailanman ang aktibong window. Ilagay ito kung saan hindi nito natatakpan ang kailangan mong makita, saka I-lock lahat sa Home para sa laro mapunta ang mga click. Tinatakpan ng larong naka-exclusive full screen ang lahat ng ibang window: piliin na lang ang borderless o windowed full screen nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Desktop shortcuts</source>
-        <translation>Mga shortcut sa desktop</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where Polyglotic&apos;s hotkeys don&apos;t work (GNOME on Wayland), add a custom shortcut in your desktop&apos;s keyboard settings (GNOME: Settings &gt; Keyboard &gt; Custom Shortcuts) with the command {command} --lock, or --pause, or --hide. It does what the hotkey would.</source>
-        <translation>Kung saan hindi gumagana ang mga hotkey ng Polyglotic (GNOME sa Wayland), magdagdag ng custom shortcut sa keyboard settings ng iyong desktop (GNOME: Settings &gt; Keyboard &gt; Custom Shortcuts) na may command na {command} --lock, o --pause, o --hide. Ginagawa nito ang gagawin ng hotkey.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the tray menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Pindutin ang {key} at magsalita; bitawan, at ita-type ang mga salita mo kung nasaan ang cursor. Kinakansela ng Esc bago ma-type. Naka-on ang Dictation mula sa simula: i-off ito sa Settings &gt; Dictation, o sa menu ng tray. Para gumamit ng ibang key o kombinasyon, i-click ang key sa Settings &gt; Dictation at pindutin ang gusto mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the menu bar&apos;s menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Pindutin ang {key} at magsalita; bitawan, at ita-type ang mga salita mo kung nasaan ang cursor. Kinakansela ng Esc bago ma-type. Naka-on ang Dictation mula sa simula: i-off ito sa Settings &gt; Dictation, o sa menu ng menu bar. Para gumamit ng ibang key o kombinasyon, i-click ang key sa Settings &gt; Dictation at pindutin ang gusto mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the tray menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>I-on ang Dictation sa Settings &gt; Dictation, o sa menu ng tray. Pindutin ang {key} at magsalita; bitawan, at ita-type ang mga salita mo kung nasaan ang cursor. Kinakansela ng Esc bago ma-type. Para gumamit ng ibang key o kombinasyon, i-click ang key sa Settings &gt; Dictation at pindutin ang gusto mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the menu bar&apos;s menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>I-on ang Dictation sa Settings &gt; Dictation, o sa menu ng menu bar. Pindutin ang {key} at magsalita; bitawan, at ita-type ang mga salita mo kung nasaan ang cursor. Kinakansela ng Esc bago ma-type. Para gumamit ng ibang key o kombinasyon, i-click ang key sa Settings &gt; Dictation at pindutin ang gusto mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictate into any app (preview)</source>
-        <translation>Magdikta sa kahit anong app (preview)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Type what they said in Settings &gt; Dictation.</source>
-        <translation>I-on ang I-type ang sinabi nila sa Settings &gt; Dictation.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Tap {key}, then hold it while they speak.</source>
-        <translation>Pindutin sandali ang {key}, saka ito pindutin nang matagal habang nagsasalita sila.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Pindutin nang matagal ang {key} habang nagsasalita sila.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Use the words or translation from the caption window you’re watching. Without captions, listen to the speakers selected in Settings &gt; Speech.</source>
-        <translation>Gamitin ang mga salita o salin mula sa window ng mga caption na tinitingnan mo. Kung walang mga caption, gamitin ang tunog mula sa mga speaker na pinili sa Mga Setting &gt; Pananalita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Bitawan ang key para kopyahin ang sinabi sa clipboard, saka i-paste kung saan mo gusto.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Focus a text field in another app before you let go.</source>
-        <translation>Pumili ng field ng teksto sa ibang app bago bitawan ang key.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Choose the key and whether to type the original or its translation in Settings &gt; Dictation.</source>
-        <translation>Piliin ang key at kung ita-type ang orihinal o salin nito sa Settings &gt; Dictation.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Type what they said</source>
-        <translation>I-type ang sinabi nila</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Your first caption window and Conversation windows show your speech as You by default. Use the microphone button on a window&apos;s bar to turn it on or off there.</source>
-        <translation>Bilang default, ipinapakita ng una mong window ng caption at ng mga window ng Usapan ang sinasabi mo bilang Ikaw. Gamitin ang button ng mikropono sa bar ng window para ipakita o itago ito roon.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictation also uses the microphone while you hold its key.</source>
-        <translation>Ginagamit din sa pagdidikta ang mikropono habang pinipindot nang matagal ang key nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>macOS asks for microphone access.</source>
-        <translation>Humihingi ang macOS ng pahintulot na gamitin ang mikropono.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>%Ln second(s)</source>
-        <translation>
-            <numerusform>%Ln segundo</numerusform>
-            <numerusform>%Ln segundo</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>{seconds} s</source>
-        <translation type="unfinished">{seconds} seg</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>What we keep</source>
-        <translation>Ang iniimbak namin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this PC. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this PC until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">Pagsasalita lang ang lumalabas sa PC na ito. Ginagawang mga caption at salin ito ng aming server at hindi nito iniimbak ang mga iyon o ang audio. Nananatili sa PC na ito ang transcript hanggang umalis ka, maliban kung ise-save mo ito. Itinatago namin ang account mo, mga minuto mo, tala ng bawat session (hindi kailanman ang sinabi), at mga salitang hinanap, sine-save, o minarkahan mo. Ikaw ang pipili kung ano ang ibabahagi sa Account &gt; Piliin ang data na ibabahagi. Nasa abiso sa privacy ang iba pa.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this Mac. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this Mac until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">Pagsasalita lang ang lumalabas sa Mac na ito. Ginagawang mga caption at salin ito ng aming server at hindi nito iniimbak ang mga iyon o ang audio. Nananatili sa Mac na ito ang transcript hanggang umalis ka, maliban kung ise-save mo ito. Itinatago namin ang account mo, mga minuto mo, tala ng bawat session (hindi kailanman ang sinabi), at mga salitang hinanap, sine-save, o minarkahan mo. Ikaw ang pipili kung ano ang ibabahagi sa Account &gt; Piliin ang data na ibabahagi. Nasa abiso sa privacy ang iba pa.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Why is a line wrong?</source>
-        <translation>Bakit mali ang isang linya?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong, most of all with names, slang, music behind a voice and several people talking at once. Add slang, memes and names you hear often - rizz, yyds, a streamer&apos;s name - in Names and slang, under Settings &gt; Speech, so they&apos;re spelled your way.</source>
-        <translation>Gawa ng makina ang mga caption at salin at puwedeng magkamali, lalo na sa mga pangalan, slang, musika sa likod ng boses at ilang taong sabay na nagsasalita. Idagdag ang slang, meme at pangalang madalas mong marinig - rizz, yyds, pangalan ng isang streamer - sa Mga pangalan at slang, sa Settings &gt; Pagsasalita, para maisulat sila sa paraan mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Are songs captioned?</source>
-        <translation>May caption ba ang mga kanta?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In part. Polyglotic is made for speech: in a song it catches some of the lines sung, and a few come out wrong. Songs work best with Spoken language on Detect: with a language chosen there, a song in another language comes out as a translation into it. Music without words isn&apos;t captioned.</source>
-        <translation>Bahagya lang. Ginawa ang Polyglotic para sa pananalita: sa isang kanta, nahuhuli nito ang ilan sa mga linyang kinakanta, at may ilang lumalabas na mali. Pinakamahusay ang mga kanta kapag nakatakda sa Alamin ang Wikang sinasalita: kapag may piniling wika roon, lumalabas ang kantang nasa ibang wika bilang salin sa wikang iyon. Hindi kina-caption ang musikang walang salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>When do captions appear?</source>
-        <translation>Kailan lumalabas ang mga caption?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Instant, the default: words appear as they&apos;re said and may change until the sentence ends. Whole captions shows each finished sentence at once. Steady follows the speaker&apos;s pace with a short delay. Calm waits for words the speech model is sure of. Choose a mode in Settings &gt; Timing or from the caption bar. The longest wait for text is {wait} by default.</source>
-        <translation>Agad-agad ang default: lumalabas ang mga salita habang sinasabi at maaaring magbago hanggang matapos ang pangungusap. Ipinapakita ng Buong caption ang buong natapos na pangungusap nang sabay. Sinusundan ng Matatag ang bilis ng nagsasalita nang may kaunting antala. Hinihintay ng Kalmado ang mga salitang tiyak ang modelo ng pagkilala sa boses. Pumili sa Settings &gt; Timing o sa bar ng caption. Ang default na pinakamahabang paghihintay ay {wait}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Look up a word, and keep it</source>
-        <translation>Hanapin ang isang salita, at itabi ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Point at a word in a caption window or a transcript (the window unlocked): its reading and first meaning appear. Click it for the whole entry, or drag across a phrase. Add to deck keeps it with the line it was in; Known stops it being marked; Save to puts it in a category of yours. Esc closes the card.</source>
-        <translation>Ituro ang salita sa window ng caption o transcript (naka-unlock ang window): lalabas ang bigkas at unang kahulugan nito. I-click para sa buong entry, o hilahin sa isang parirala. Itinatabi ito ng Idagdag sa deck kasama ang linyang pinanggalingan; itinitigil ng Alam ko ang pagmamarka rito; inilalagay ito ng I-save sa sa isang kategorya mo. Isinasara ng Esc ang card.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where are my words?</source>
-        <translation>Nasaan ang mga salita ko?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this PC and, with your account, on our server, so they follow you to another PC.</source>
-        <translation>Nasa Mga Salita ang mga salitang hinahanap at sine-save mo. Itinatabi sila sa PC na ito at, kasama ang account mo, sa aming server, kaya sumusunod sila sa iyo sa ibang PC.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this Mac and, with your account, on our server, so they follow you to another computer.</source>
-        <translation>Nasa Mga Salita ang mga salitang hinahanap at sine-save mo. Itinatabi sila sa Mac na ito at, kasama ang account mo, sa aming server, kaya sumusunod sila sa iyo sa ibang computer.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Put your words into Anki</source>
-        <translation>Ilagay ang mga salita mo sa Anki</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words &gt; Export for Anki. The deck file (.apkg) is the easy way: double-click it and Anki adds a Polyglotic deck with its own note type - word, reading, meaning, the sentence with the word in bold, its translation - and Anki&apos;s own text-to-speech for sound. The CSV imports as it is into Anki&apos;s Basic (front and back), whatever Anki&apos;s language. For a note type of your own, pick it in Anki&apos;s import dialog and match its fields to the columns by number: 1 word, 4 reading, 5 meaning, 6 sentence, 7 translation. Keep to one of the two: a word stays the kind of note it first came as. Exporting again updates the same cards rather than doubling them, and leaves your own notes and tags on words that haven&apos;t changed here; tick Only words not exported yet to keep the file short. Anki may call 行 (háng) and 行 (xíng) duplicates - it compares the first field only. They are two words: keep both.</source>
-        <translation>Mga Salita &gt; I-export para sa Anki. Ang deck file (.apkg) ang pinakamadali: i-double-click at magdadagdag ang Anki ng Polyglotic deck na may sariling note type - salita, bigkas, kahulugan, ang pangungusap na naka-bold ang salita, ang salin nito - at ang sariling text-to-speech ng Anki para sa tunog. Ini-import ang CSV nang ganoon sa Basic ng Anki (harap at likod), anuman ang wika ng Anki. Para sa sarili mong note type, piliin ito sa import dialog ng Anki at itugma ang mga field sa mga column ayon sa numero: 1 salita, 4 bigkas, 5 kahulugan, 6 pangungusap, 7 salin. Manatili sa isa sa dalawa: nananatili ang salita sa note type na unang pinasukan nito. Ina-update ng pag-export ulit ang parehong mga card sa halip na dumoble, at iniiwan ang sarili mong notes at tag sa mga salitang hindi nagbago rito; i-check ang Mga salitang hindi pa na-export lang para maikli ang file. Baka ituring ng Anki na doble ang 行 (háng) at 行 (xíng) - unang field lang ang ikinukumpara nito. Dalawang salita sila: itabi ang pareho.</translation>
-    </message>
 </context>
 <context>
     <name>HistoryPage</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History</source>
-        <translation type="unfinished">History</translation>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Hindi natapos ang pag-save ng session na ito sa History.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Kept until you delete them</source>
-        <translation type="unfinished">Itinatago hanggang burahin mo</translation>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Hindi ma-delete ang session. Pakisubukan muli.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History</source>
+        <translation type="unfinished">History</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3631,13 +2582,10 @@
         <source>Until you delete them</source>
         <translation type="unfinished">Hanggang sa burahin mo ang mga ito</translation>
     </message>
-    <message numerus="yes">
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n days</source>
-        <translation type="unfinished">
-            <numerusform>%n araw</numerusform>
-            <numerusform>%n araw</numerusform>
-        </translation>
+        <source>Ask before quitting</source>
+        <translation type="unfinished">Magtanong bago lumabas</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3691,6 +2639,29 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept until you delete them</source>
+        <translation type="unfinished">Itinatago hanggang burahin mo</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Not kept</source>
+        <translation type="unfinished">Hindi itinatago</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept for %n days</source>
+        <translation type="unfinished">
+            <numerusform>Itinatago nang %n araw</numerusform>
+            <numerusform>Itinatago nang %n araw</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Keep these sessions in History?</source>
+        <translation type="unfinished">Panatilihin ang mga sesyong ito sa Kasaysayan?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Session name</source>
         <translation type="unfinished">Pangalan ng session</translation>
     </message>
@@ -3701,13 +2672,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this PC</source>
-        <translation type="unfinished">Gumagamit ang history ng {size} sa PC na ito</translation>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa PC na ito</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this Mac</source>
-        <translation type="unfinished">Gumagamit ang history ng {size} sa Mac na ito</translation>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">{size} ang ginagamit ng database ng transcript sa Mac na ito</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3769,6 +2740,41 @@
 <context>
     <name>Home</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in</source>
+        <translation>Mag-sign in</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Upgrade</source>
+        <translation>Mag-upgrade</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Dismiss</source>
+        <translation type="unfinished">Isara</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Thank you for testing Polyglotic. Your alpha now runs until {date}.</source>
+        <translation type="unfinished">Salamat sa pagsubok sa Polyglotic. Tatakbo na ngayon ang iyong alpha hanggang {date}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in with your email to keep the alpha price.</source>
+        <translation type="unfinished">Mag-sign in gamit ang iyong email para mapanatili ang alpha price.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more. Sign in to keep the alpha price.</source>
+        <translation type="unfinished">Tapos na ang iyong alpha. Mas maraming libreng pakikinig araw-araw: mga isang oras o higit pa. Mag-sign in para mapanatili ang alpha price.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more.</source>
+        <translation type="unfinished">Tapos na ang iyong alpha. Mas maraming libreng pakikinig araw-araw: mga isang oras o higit pa.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
         <translation>Hindi kayang mag-update ng Polyglotic sa folder na ito. Ilipat ito sa iyong Applications folder (~/Applications) at buksan ito mula roon.</translation>
@@ -3807,16 +2813,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
         <translation>Sira ang data ng pag-aaral mo sa Mac na ito, kaya hindi itinatabi rito ang mga pagbabago hanggang i-restart mo ang Polyglotic. Babalik ang mga naka-save na salita mula sa account mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Sign in</source>
-        <translation>Mag-sign in</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Upgrade</source>
-        <translation>Mag-upgrade</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4626,16 +3622,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>View all changes</source>
-        <translation>Tingnan ang lahat ng pagbabago</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Close</source>
-        <translation>Isara</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Listening moved to another device.</source>
         <translation>Lumipat ang pakikinig sa ibang device.</translation>
     </message>
@@ -4733,21 +3719,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Downloading. This can take a few minutes.</source>
         <translation>Nagda-download. Maaaring tumagal ito nang ilang minuto.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>What&apos;s new in Polyglotic {version}</source>
-        <translation>Ano&apos;ng bago sa Polyglotic {version}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Also new since your last update: {versions}.</source>
-        <translation>Bago rin mula sa huli mong update: {versions}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>The release notes are in English.</source>
-        <translation>Nasa Ingles ang release notes.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4849,11 +3820,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Next preset</source>
-        <translation>Susunod na preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Caption text bigger</source>
         <translation>Mas malaking teksto ng caption</translation>
     </message>
@@ -4874,8 +3840,63 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type what they said</source>
-        <translation>I-type ang sinabi nila</translation>
+        <source>Find</source>
+        <translation type="unfinished">Hanapin</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Back</source>
+        <translation type="unfinished">Bumalik</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">Palitan ang pangalan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Side panel</source>
+        <translation type="unfinished">Panel sa gilid</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Buksan sa Polyglotic</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Save</source>
+        <translation type="unfinished">I-save</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Listen</source>
+        <translation type="unfinished">Pakinggan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Kopyahin</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Edit</source>
+        <translation type="unfinished">I-edit</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Ipakita sa transcript</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Nakaraang naka-save na linya</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Next saved line</source>
+        <translation type="unfinished">Susunod na naka-save na linya</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -4939,6 +3960,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Use it here instead</source>
+        <translation type="unfinished">Gamitin dito sa halip</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Choose any key or combination, and whether it acts only in Polyglotic&apos;s windows or everywhere. Click a key, then press the one you want.</source>
         <translation type="unfinished">Pumili ng kahit anong key o kumbinasyon, at kung gagana lang ito sa mga window ng Polyglotic o kahit saan. I-click ang key, pagkatapos pindutin ang gusto mo.</translation>
     </message>
@@ -4951,6 +3977,21 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Every hotkey back to its own key</source>
         <translation>Ibalik ang bawat hotkey sa sarili nitong key</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Line keys</source>
+        <translation type="unfinished">Mga key ng linya</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>In a window</source>
+        <translation>Sa isang window</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>On a line</source>
+        <translation type="unfinished">Sa isang linya</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -5019,66 +4060,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold a key to type it</source>
-        <translation>I-hold ang key para i-type ang sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Types what was said, or its translation, from the caption window you&apos;re watching. With no captions, it listens to the speakers chosen in Settings &gt; Speech.</source>
-        <translation>Ita-type ang sinabi o ang salin nito mula sa window ng caption na tinitingnan mo. Kung walang caption, makikinig ito sa mga speaker na pinili mo sa Settings &gt; Pagsasalita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type</source>
-        <translation>I-type</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>What they said</source>
-        <translation>Ang sinabi nila</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its translation</source>
-        <translation>Ang salin nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Share dictation&apos;s key</source>
-        <translation>Gamitin ang key ng dictation</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its own key</source>
-        <translation>Sariling key</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Bitawan ang key para kopyahin ang sinabi sa clipboard, saka i-paste kung saan mo gusto.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>Nasa ibang program ang {key}: pumili ng iba.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Pindutin nang matagal ang {key} habang nagsasalita sila.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>the key you choose</source>
-        <translation>ang key na pinili mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Tap {key}, then hold it while they speak. Held without a tap, it dictates.</source>
-        <translation>Pindutin sandali ang {key}, saka ito pindutin nang matagal habang nagsasalita sila. Kung pipindutin ito nang matagal kaagad, magsisimula ang pagdidikta.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Search a transcript</source>
         <translation>Maghanap sa transcript</translation>
     </message>
@@ -5101,11 +4082,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Close the search or the lookup</source>
         <translation>Isara ang paghahanap o ang paghahanap ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>In a window</source>
-        <translation>Sa isang window</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -5162,634 +4138,24 @@
     </message>
 </context>
 <context>
-    <name>KnownMap</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>No change in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Walang pagbabago sa nakaraang %Ln araw.</numerusform>
-            <numerusform>Walang pagbabago sa nakaraang %Ln araw.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In the last %Ln day(s): {green} green, {red} red.</source>
-        <translation>
-            <numerusform>Sa nakaraang %Ln araw: {green} berde, {red} pula.</numerusform>
-            <numerusform>Sa nakaraang %Ln araw: {green} berde, {red} pula.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Within the about {words} words you know.</source>
-        <translation>Nasa loob ng mga {words} salitang alam mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Past the about {words} words you know.</source>
-        <translation>Lampas sa mga {words} salitang alam mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Your level isn&apos;t set yet, so that&apos;s a guess.</source>
-        <translation>Hindi pa nakatakda ang antas mo, kaya hula ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said you know it.</source>
-        <translation>Sinabi mong alam mo ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Known from what you imported.</source>
-        <translation>Alam mula sa inimport mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A number written in numerals you know.</source>
-        <translation>Numerong isinulat sa mga digit na alam mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You know the words it&apos;s made of.</source>
-        <translation>Alam mo ang mga salitang bumubuo rito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Not all the words it&apos;s made of are known.</source>
-        <translation>Hindi lahat ng salitang bumubuo rito ay alam.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In your deck.</source>
-        <translation>Nasa deck mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice, so new to you for now.</source>
-        <translation>Dalawang beses hinanap, kaya bago pa sa iyo sa ngayon.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said it&apos;s new to you.</source>
-        <translation>Sinabi mong bago ito sa iyo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Nothing says how common it is.</source>
-        <translation>Walang nagsasabi kung gaano ito kadalas.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Heard on %n day(s).</source>
-        <translation>
-            <numerusform>Narinig sa %n araw.</numerusform>
-            <numerusform>Narinig sa %n araw.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Saved.</source>
-        <translation>Na-save.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up, then heard again without a lookup.</source>
-        <translation>Hinanap, saka narinig ulit nang hindi hinahanap.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Hinanap sa nakaraang %Ln araw.</numerusform>
-            <numerusform>Hinanap sa nakaraang %Ln araw.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice since you said you know it.</source>
-        <translation>Dalawang beses hinanap mula nang sabihin mong alam mo ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{word} · No. {place}</source>
-        <translation>{word} · Blg. {place}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A name, or a word you ignore: not coloured.</source>
-        <translation>Isang pangalan, o salitang binabalewala mo: walang kulay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>About {percent} likely you know it.</source>
-        <translation>Mga {percent} ang tsansang alam mo ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know the language</source>
-        <translation>Gaano mo kakilala ang wika</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Reading the language&apos;s words…</source>
-        <translation>Binabasa ang mga salita ng wika…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>This language&apos;s dictionary doesn&apos;t say how common its words are.</source>
-        <translation>Hindi sinasabi ng diksiyonaryo ng wikang ito kung gaano kadalas ang mga salita nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Its {count} most common words, one square each, commonest first. Point at a square to see its word and why it&apos;s that colour.</source>
-        <translation>Ang {count} pinakamadalas na salita nito, isang parisukat bawat isa, pinakamadalas muna. Ituro ang isang parisukat para makita ang salita at kung bakit ganoon ang kulay.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) green</source>
-        <translation>
-            <numerusform>%Ln salitang berde</numerusform>
-            <numerusform>%Ln salitang berde</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) between</source>
-        <translation>
-            <numerusform>%Ln salitang nasa pagitan</numerusform>
-            <numerusform>%Ln salitang nasa pagitan</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) red</source>
-        <translation>
-            <numerusform>%Ln salitang pula</numerusform>
-            <numerusform>%Ln salitang pula</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{share} of what you hear is green, by how often each word is said.</source>
-        <translation>{share} ng naririnig mo ay berde, ayon sa dalas ng pagbigkas sa bawat salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Red: never met, or far past what you know. The colours between: words you&apos;ve heard or partly know. Green: mastered. A native speaker&apos;s map is all green.</source>
-        <translation>Pula: hindi pa nakikita, o malayo sa alam mo. Ang mga kulay sa pagitan: mga salitang narinig mo na o bahagyang kilala. Berde: kabisado na. Puro berde ang mapa ng katutubong nagsasalita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know {language}</source>
-        <translation>Gaano mo kakilala ang {language}</translation>
-    </message>
-</context>
-<context>
-    <name>Lab</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{px} px</source>
-        <translation>{px} px</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} seg</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Lab - experimental</source>
-        <translation>Lab - eksperimental</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Settings to try by feel. Each changes the caption windows and the preview at once. Tell us what works - they may change or go.</source>
-        <translation>Mga setting na susubukan ayon sa pakiramdam. Agad binabago ng bawat isa ang mga window ng caption at ang preview. Sabihin sa amin kung ano ang gumagana - puwede silang magbago o mawala.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off</source>
-        <translation>Naka-off</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A few per caption</source>
-        <translation type="unfinished">Ilan sa bawat caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every new word</source>
-        <translation type="unfinished">Bawat bagong salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Word introductions (experimental)</source>
-        <translation type="unfinished">Pagpapakilala ng mga salita (eksperimental)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Highlight likely new words in finished captions.</source>
-        <translation type="unfinished">I-highlight ang malamang na mga bagong salita sa mga natapos na caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New captions stay bright</source>
-        <translation>Nananatiling maliwanag ang mga bagong caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How long a caption stays at full brightness after it arrives, so several arriving together all look new. 0 s: only the newest.</source>
-        <translation>Gaano katagal nananatiling buong liwanag ang caption pagdating nito, para mukhang bago ang ilang sabay na dumating. 0 seg: ang pinakabago lang.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once</source>
-        <translation>Agad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gradually</source>
-        <translation>Unti-unti</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Then it dims</source>
-        <translation>Saka lumalabo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once, or fading over a second and a half.</source>
-        <translation>Agad, o unti-unting lumalabo sa loob ng isa&apos;t kalahating segundo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions</source>
-        <translation>Mas lumang mga caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How bright the captions before the newest stay. 100%: as bright as the newest. The translation dims a little less.</source>
-        <translation>Gaano kaliwanag ang mga caption bago ang pinakabago. 100%: kasingliwanag ng pinakabago. Medyo mas kaunti ang paglabo ng salin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions dim</source>
-        <translation>Lumalabo ang mas lumang caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once to Older captions&apos; brightness, or step by step, each caption back a little dimmer, over the number of captions you choose.</source>
-        <translation>Puwedeng sabay-sabay na humina sa liwanag na itinakda sa Mas lumang mga caption, o dahan-dahan: mas kupas ang bawat mas lumang caption hanggang sa bilang na pinili mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Default</source>
-        <translation>Default</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Same as finished</source>
-        <translation>Gaya ng tapos</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Dimmer</source>
-        <translation>Mas malabo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Italic</source>
-        <translation>Italic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Colour</source>
-        <translation>Kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Text still being spoken</source>
-        <translation>Tekstong sinasabi pa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How a line that may still change looks beside finished text. Default: dim italic in Whole captions, a little dim in the other timings. Colour: the theme&apos;s blue.</source>
-        <translation>Hitsura ng linyang puwede pang magbago katabi ng tapos na teksto. Default: kupas at italic sa Buong caption, bahagyang kupas sa ibang timing. Kulay: asul ng tema.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Underline thickness</source>
-        <translation>Kapal ng underline</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A word link&apos;s underline, finer than Word links&apos; Thin, Medium and Thick. Picking one of those there again puts it back.</source>
-        <translation>Ang underline ng ugnay ng salita, mas manipis kaysa Manipis, Katamtaman at Makapal ng Ugnay ng salita. Ibinabalik ito kapag pinili ulit ang isa sa mga iyon doon.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space above the translation</source>
-        <translation>Puwang sa ibabaw ng salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between what was said and its translation.</source>
-        <translation>Sa pagitan ng sinabi at ng salin nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space between captions</source>
-        <translation>Puwang sa pagitan ng mga caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between one caption and the next.</source>
-        <translation>Sa pagitan ng isang caption at ng susunod.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new captions</source>
-        <translation>Pagitan ng mga bagong caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions that arrive together come in one at a time, at least this far apart and in order - none is dropped. 0 s: as they come. None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Kung sabay dumating ang mga caption, isa-isa silang lalabas ayon sa pagkakasunod at may ganitong pagitan o mas mahaba. Walang lalaktawan. Sa 0 s, lalabas agad ang bawat isa. Hanggang sa Pinakamatagal na hintay sa teksto sa Timing lang ang paghihintay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new lines</source>
-        <translation>Pagitan ng mga bagong linya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new caption&apos;s lines show one at a time, this far apart, instead of all together. 0 s: together (the default). None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Isa-isang lalabas ang mga linya ng bagong caption, na may ganitong pagitan. Sa 0 s, sabay-sabay (default). Hanggang sa Pinakamatagal na hintay sa teksto sa Timing lang ang paghihintay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Reset the Lab</source>
-        <translation>I-reset ang Lab</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every Lab setting back to its default.</source>
-        <translation>Ibalik sa default ang lahat ng setting sa Lab.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech on the right</source>
-        <translation>Ang boses mo sa kanan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>What you say lines up on the right, as in a chat.</source>
-        <translation>Nakahanay sa kanan ang sinasabi mo, gaya sa chat.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A tint behind your speech</source>
-        <translation>May kulay sa likod ng boses mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A soft panel of your label&apos;s colour behind what you say.</source>
-        <translation>Isang malambot na panel na kulay ng label mo sa likod ng sinasabi mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A bar beside your speech</source>
-        <translation>May bar sa tabi ng boses mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A line of your label&apos;s colour at the side of what you say.</source>
-        <translation>Isang guhit na kulay ng label mo sa gilid ng sinasabi mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Badge</source>
-        <translation>Badge</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>None</source>
-        <translation>Wala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech&apos;s label</source>
-        <translation>Label ng boses mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>&quot;You&quot; over what you say: as usual, in a badge, or not shown.</source>
-        <translation>Ang “Ikaw” sa itaas ng sinasabi mo: gaya ng dati, may badge, o nakatago.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Translation below</source>
-        <translation>Salin sa ibaba</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line</source>
-        <translation>Linya-linya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line: a line of what was said, then the line of its translation, both cut where their words match. A long clause that can&apos;t be cut wraps.</source>
-        <translation>Linya-linya: bawat linya ng sinabi ay sinusundan ng salin nito. Pareho silang hinahati sa puntong magkatugma ang mga salita. Kung hindi mahati ang mahabang sugnay, magpapatuloy ito sa susunod na linya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Fill the width</source>
-        <translation>Punuin ang lapad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off: each clause on a row of its own (the default). Translation below: a caption&apos;s clauses run on in lines as wide as the window, and its translation fills the lines under them. No Arrows while this is on.</source>
-        <translation>Kapag naka-off (default), sariling linya ang bawat sugnay. Sa Salin sa ibaba, tuloy-tuloy ang mga sugnay sa buong lapad ng window at nasa mga linya sa ilalim ang salin. Walang Arrow habang naka-on ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Ellipsis</source>
-        <translation>Tatlong tuldok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At line ends too</source>
-        <translation>Sa dulo ng linya rin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space</source>
-        <translation>Espasyo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between clauses</source>
-        <translation>Sa pagitan ng mga sugnay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>With Fill the width: an ellipsis where one clause ends and the next begins, one at the end of every line that runs on as well, or only a space. Choosing one while Fill the width is Off sets it to Translation below.</source>
-        <translation>Sa Punuin ang lapad, pumili ng ellipsis sa pagitan ng mga sugnay, ellipsis din sa dulo ng bawat linyang may kasunod, o espasyo lang. Kapag naka-off ang Punuin ang lapad at pumili ka, lilipat ito sa Salin sa ibaba.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New layout</source>
-        <translation>Bagong layout</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new way to lay out captions, with Fill the width on or off: Arrows and word links work in every layout and in Learning load, and Line by line always fills its lines.</source>
-        <translation>Bagong layout ng caption na gumagana kahit naka-off ang Punuin ang lapad. Gumagana ang Arrow at Ugnay ng salita sa lahat ng layout, pati sa Karga sa pag-aaral. Laging pinupuno ng Linya-linya ang lapad.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions run on</source>
-        <translation>Tuloy-tuloy ang mga caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A caption carries on in the line the one before ended in, instead of starting a line of its own. Turning it on also turns on New layout and Line by line.</source>
-        <translation>Nagpapatuloy ang caption sa linyang pinagtapusan ng nauna, sa halip na magsimula ng sarili nitong linya. Kapag in-on ito, naka-on din ang Bagong layout at Linya-linya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line up the parts</source>
-        <translation>Itapat ang mga bahagi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Each part of what was said starts at the same place as its translation, so a word&apos;s translation is under it - however captions fill the width. Turning it on also turns on New layout.</source>
-        <translation>Nagsisimula ang bawat bahagi ng sinabi sa parehong puwesto ng salin nito, kaya nasa ilalim ng salita ang salin nito - paano man punuin ng caption ang lapad. Kapag in-on ito, naka-on din ang Bagong layout.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Packed</source>
-        <translation>Dikit-dikit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Nearest their links</source>
-        <translation>Malapit sa mga ugnay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Evenly</source>
-        <translation>Pantay-pantay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Parts placed</source>
-        <translation>Puwesto ng mga bahagi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Where the parts of a line go in the room the line has. Packed: each straight after the one before (the default). Nearest their links: each part moves over its translation&apos;s words, so the word links are as short as they can be. Evenly: a full line&apos;s parts are spread over the width. Choosing one also turns on New layout.</source>
-        <translation>Pagkakaayos ng mga bahagi sa isang linya. Sa Dikit-dikit (default), magkakasunod ang mga bahagi. Sa Malapit sa mga ugnay, nasa tapat ng salin ang bawat bahagi para mas maikli ang mga ugnay. Sa Pantay-pantay, pantay ang pagitan ng mga bahagi sa buong linya. Kapag pumili ka, mag-o-on din ang Bagong layout.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Learning load</source>
-        <translation>Karga sa pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every word in a colour by how well you know it: red, never met or far past what you know; the colours between, words you have heard or partly know; green, mastered. In place of the marks under new words.</source>
-        <translation>Bawat salita ay may kulay ayon sa kung gaano mo ito kakilala: pula, hindi pa nakikita o malayo sa alam mo; ang mga kulay sa pagitan, mga salitang narinig mo na o bahagyang kilala; berde, kabisado na. Kapalit ng mga marka sa ilalim ng mga bagong salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{open} - its words, the check of what you know and its settings.</source>
-        <translation>{open} — mga salita, pagsuri sa alam mo at mga setting ng wika.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Open it on Learning</source>
-        <translation>Buksan ito sa Pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green</source>
-        <translation>Pula hanggang berde</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Orange to blue</source>
-        <translation>Kahel hanggang asul</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Its colours</source>
-        <translation>Mga kulay nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green, or orange to blue if red and green look alike to you. Both go from darker to lighter as you know a word better. Choosing one turns Learning load on.</source>
-        <translation>Pula hanggang berde, o kahel hanggang asul kung magkamukha sa iyo ang pula at berde. Pareho itong lumalabo mula madilim papuntang maliwanag habang mas nakikilala mo ang isang salita. Ang pagpili ng isa ay nagbubukas ng Karga sa pag-aaral.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Only the newest</source>
-        <translation>Ang pinakabago lang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once</source>
-        <translation>Sabay-sabay</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Over %n caption(s)</source>
-        <translation>
-            <numerusform>Sa %n caption</numerusform>
-            <numerusform>Sa %n na caption</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>No dimming</source>
-        <translation>Walang paglabo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>As they come</source>
-        <translation>Habang dumarating</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Together</source>
-        <translation>Sabay-sabay</translation>
-    </message>
-</context>
-<context>
     <name>LanguagePicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Your language</source>
         <translation>Iyong wika</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Polyglotic will restart in this language.</source>
         <translation>Magsisimula muli ang Polyglotic sa wikang ito.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Continue</source>
         <translation>Magpatuloy</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Translations into {name} - change any time in Settings</source>
         <translation>Mga salin sa {name} — palitan anumang oras sa Settings</translation>
     </message>
@@ -6028,16 +4394,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Mandarin (Simplified characters)</source>
-        <translation>Mandarin (simplified na mga karakter)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Cantonese (Hong Kong characters)</source>
-        <translation>Cantonese (mga karakter ng Hong Kong)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>This sounds like {language}. Always hear it as {language}?</source>
         <translation>Mukhang {language} ito. Laging pakinggan bilang {language}?</translation>
     </message>
@@ -6045,7 +4401,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Reset</source>
         <translation>I-reset</translation>
     </message>
@@ -6121,21 +4477,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No new words are pointed out. Words you&apos;ve saved or put in your deck still show in their colours.</source>
-        <translation>Walang bagong salitang itinuturo. Nananatili sa kanilang kulay ang mga salitang na-save mo o nasa deck mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>The commonest new words and the ones you keep hearing - at most about one word in twenty, and two a line.</source>
-        <translation>Ang pinakakaraniwang bagong salita at ang mga palagi mong naririnig - hanggang mga isa sa bawat dalawampung salita, at dalawa bawat linya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word that&apos;s new to you. Busy in fast speech; good for slow, careful listening.</source>
-        <translation>Bawat salitang bago sa iyo. Siksik sa mabilis na salita; maganda sa mabagal at maingat na pakikinig.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Reset {language}&apos;s known words?</source>
         <translation>I-reset ang mga alam na salita sa {language}?</translation>
     </message>
@@ -6146,6 +4487,11 @@
             <numerusform>Mga %Ln salitang minarkahan mong alam nang maramihan ang magiging bago ulit, at babalik ang antas mo sa: {level}. Mananatili ang mga salitang ikaw mismo ang nagmarka.</numerusform>
             <numerusform>Mga %Ln salitang minarkahan mong alam nang maramihan ang magiging bago ulit, at babalik ang antas mo sa: {level}. Mananatili ang mga salitang ikaw mismo ang nagmarka.</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Main</source>
+        <translation type="unfinished">Pangunahin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6164,53 +4510,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: a click on any word corrects it.</source>
-        <translation>Itinuturing na alam ang mga salita sa antas mo o mas mababa, at itinuturo ang mga kasunod. Walang test: naitatama ng click ang kahit anong salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>You can change it while {language} is in use.</source>
         <translation>Mababago mo ito habang ginagamit ang {language}.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word</source>
-        <translation>Bawat salita</translation>
+        <source>Remove</source>
+        <translation>Alisin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words beyond your level</source>
-        <translation>Lampas sa antas mo</translation>
+        <source>Stop learning {language}</source>
+        <translation>Itigil ang pag-aaral ng {language}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Off</source>
-        <translation>Naka-off</translation>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Mananatili ang mga salita sa wikang ito. Burahin ang mga ito sa Account</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Word links</source>
-        <translation>Ugnay ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Choose whether every word or only words beyond a frequency rank or your level get links to their translation.</source>
-        <translation>Piliin kung iuugnay sa salin ang lahat ng salita o ang mga lampas lang sa antas mo o sa napiling ranggo ng dalas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionary ranks {language} words yet, so only key words are linked.</source>
-        <translation>{language}: wala pang diksyunaryong nag-aayos ng mga salita ayon sa dalas, kaya mga pangunahing salita lang ang inuugnay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Link words after</source>
-        <translation type="unfinished">Iugnay ang lampas sa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Frequency rank {rank}</source>
-        <translation>Ranggo ng dalas {rank}</translation>
+        <source>More options for {language}</source>
+        <translation type="unfinished">Iba pang opsyon para sa {language}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6224,13 +4545,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Stop learning {language}</source>
-        <translation>Itigil ang pag-aaral ng {language}</translation>
+        <source>Mark common words as known</source>
+        <translation>Markahang alam na ang mga karaniwang salita</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Mananatili ang mga salita sa wikang ito. Burahin ang mga ito sa Account</translation>
+        <source>About this dictionary</source>
+        <translation type="unfinished">Tungkol sa diksyunaryong ito</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Remove only its dictionary</source>
+        <translation type="unfinished">Alisin lang ang diksyunaryo nito</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6251,11 +4577,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Mark known</source>
         <translation>Markahang alam</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Mark common words as known</source>
-        <translation>Markahang alam na ang mga karaniwang salita</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6289,51 +4610,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Minarkahan nang maramihan. Ibabalik ng I-reset ang antas mo sa: {level}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>New words to highlight</source>
-        <translation>Mga bagong salitang iha-highlight</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of words</source>
-        <translation>Bilang ng mga salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of new words to highlight</source>
-        <translation>Bilang ng bagong salitang iha-highlight</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>{least} to {most}</source>
-        <translation>{least} hanggang {most}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights every word beyond your level, however rare. Hover or click any word to look it up.</source>
-        <translation>Hina-highlight ang lahat ng salitang lampas sa antas mo, kahit bihira. Itapat ang cursor sa salita o i-click ito para hanapin ang kahulugan.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights this many words beyond your level. Rarer words are left alone; hover or click one to look it up.</source>
-        <translation>Ganito karaming salita na lampas sa antas mo ang hina-highlight. Puwede mo pa ring hanapin ang kahulugan ng mas bihirang salita: itapat ang cursor o i-click ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Unlimited</source>
-        <translation>Walang limitasyon</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Custom</source>
-        <translation>Pasadya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Learning</source>
-        <translation>Pag-aaral</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6402,11 +4678,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionaries downloaded. Add a language to get its dictionary.</source>
-        <translation>Wala pang na-download na diksiyonaryo. Magdagdag ng wika para makuha ang diksiyonaryo nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Your learning data</source>
         <translation>Ang data ng pag-aaral mo</translation>
     </message>
@@ -6424,11 +4695,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>{language}: version {version}, {size}</source>
         <translation>{language}: bersyon {version}, {size}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Remove</source>
-        <translation>Alisin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6663,251 +4929,55 @@
     </message>
 </context>
 <context>
-    <name>LearningLoad</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red</source>
-        <translation>Pula</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Orange</source>
-        <translation>Kahel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Yellow</source>
-        <translation>Dilaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Green</source>
-        <translation>Berde</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Ready to check</source>
-        <translation>Handa nang suriin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: waiting for room in the next colour</source>
-        <translation>{colour}: naghihintay ng puwesto sa susunod na kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: heard {heard} of {needed}</source>
-        <translation>{colour}: narinig nang {heard} sa {needed}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know this</source>
-        <translation>Alam ko ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not yet</source>
-        <translation>Hindi pa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add to my load</source>
-        <translation>Idagdag sa aking karga</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Learning load</source>
-        <translation>Karga sa pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>An experiment, turned on in {lab}, where you can turn it off.</source>
-        <translation>Isang eksperimento, naka-on sa {lab}, kung saan mo ito maaaring i-off.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Settings &gt; Lab</source>
-        <translation type="unfinished">Mga Setting &gt; Lab</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In the load</source>
-        <translation>Nasa karga</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Next to enter</source>
-        <translation>Susunod na papasok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Graduated</source>
-        <translation>Nagtapos</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know these</source>
-        <translation>Alam ko ang mga ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not now</source>
-        <translation>Hindi ngayon</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Show more</source>
-        <translation>Ipakita pa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add the next words now</source>
-        <translation>Idagdag na ngayon ang mga susunod na salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>They come in ahead of graduations, and the load grows by them.</source>
-        <translation>Pumapasok sila bago pa may magtapos, at lumalaki ang karga ayon sa bilang nila.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Words in the load</source>
-        <translation>Mga salita sa karga</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Raise it and the next words come in at once. Lower it and the words heard least leave first; they keep their counts and come back when there is room.</source>
-        <translation>Taasan ito at papasok agad ang mga susunod na salita. Babaan ito at unang aalis ang mga salitang pinakamadalang marinig; nananatili ang bilang nila at babalik sila kapag may puwesto.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Times heard to change colour</source>
-        <translation>Ilang beses marinig para magpalit ng kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red, orange, yellow, green: a word moves on each time it has been heard this often, then is ready to check.</source>
-        <translation>Pula, kahel, dilaw, berde: umuusad ang salita tuwing narinig ito nang ganito karaming beses, saka handa nang suriin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>What counts as hearing a word</source>
-        <translation>Ano ang binibilang na pagkarinig sa salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Every time it is said</source>
-        <translation>Tuwing sinasabi ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a caption</source>
-        <translation>Isang beses bawat caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a session</source>
-        <translation>Isang beses bawat session</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a day</source>
-        <translation>Isang beses bawat araw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your PC plays counts, in finished captions - not what you say.</source>
-        <translation>Ang pinapatugtog lang ng PC mo ang binibilang, sa mga tapos nang caption - hindi ang sinasabi mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your Mac plays counts, in finished captions - not what you say.</source>
-        <translation>Ang pinapatugtog lang ng Mac mo ang binibilang, sa mga tapos nang caption - hindi ang sinasabi mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Most words in one colour</source>
-        <translation>Pinakamaraming salita sa isang kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No limit</source>
-        <translation>Walang limitasyon</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>For orange, yellow and green. When a colour is full, a word waits in the one before it, the most heard first.</source>
-        <translation>Para sa kahel, dilaw at berde. Kapag puno ang isang kulay, naghihintay ang salita sa kulay bago nito; nauuna ang pinakamadalas marinig.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day(s): {week}.</source>
-        <translation>
-            <numerusform>Sa karga mo: {words} sa {size}. Handa nang suriin: {ready}. Nagtapos sa huling %Ln araw: {week}.</numerusform>
-            <numerusform>Sa karga mo: {words} sa {size}. Handa nang suriin: {ready}. Nagtapos sa huling %Ln araw: {week}.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>This language&apos;s dictionary has no word frequencies yet, so it has no learning load.</source>
-        <translation>Wala pang dalas ng salita ang diksyunaryo ng wikang ito, kaya wala itong karga sa pag-aaral.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>None yet. A word is ready to check once it has passed green; then one click here says whether you know it.</source>
-        <translation>Wala pa. Handa nang suriin ang salita kapag nalampasan na nito ang berde; saka isang click dito ang magsasabi kung alam mo ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No words here now.</source>
-        <translation>Walang salita rito ngayon.</translation>
-    </message>
-</context>
-<context>
     <name>LevelPicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Words you know</source>
         <translation>Mga salitang alam mo</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About how many {language} words do you know?</source>
         <translation>{language}: mga ilang salita ang alam mo?</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it.</source>
         <translation>Itinuturing na alam ang pinakakaraniwang mga salita hanggang dito, itinuturo ang mga kasunod, at hindi ginagalaw ang mas bihira. Walang test: mababago mo ito kahit kailan, at naitatama ng click ang kahit anong salita.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Not sure - start at about {count}</source>
         <translation>Hindi sigurado - magsimula sa mga {count}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>I&apos;m just starting</source>
         <translation>Nagsisimula pa lang ako</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count} - HSK {level}</source>
         <translation>Mga {count} - HSK {level}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>{count} or more</source>
         <translation>{count} o higit pa</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count}</source>
         <translation>Mga {count}</translation>
     </message>
 </context>
 <context>
     <name>LineActions</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>{name} ({key})</source>
+        <translation type="unfinished">{name} ({key})</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Unsave caption</source>
@@ -7370,32 +5440,32 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Home</source>
         <translation type="unfinished">Tahanan</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Words</source>
         <translation>Mga Salita</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
-        <source>Learning</source>
-        <translation>Pag-aaral</translation>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>Languages</source>
+        <translation type="unfinished">Mga wika</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Account</source>
         <translation>Account</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Settings</source>
         <translation type="unfinished">Mga Setting</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Help</source>
         <translation>Tulong</translation>
     </message>
@@ -7550,7 +5620,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Para ibalik ang binili gamit ang ibang email, mag-sign out at beripikahin ang email na iyon.</translation>
     </message>
@@ -7745,13 +5815,18 @@
 <context>
     <name>Pages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/widgets.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Opens in your browser</source>
         <translation>Bubukas sa browser mo</translation>
     </message>
 </context>
 <context>
     <name>Panels</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Readings</source>
+        <translation>Basa</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>{seconds}s</source>
@@ -7844,26 +5919,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Names and slang</source>
-        <translation>Mga pangalan at slang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>e.g. rizz, no cap, yyds, 鸡你太美, 原神</source>
-        <translation>hal. rizz, no cap, yyds, 鸡你太美, 原神</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slang, memes and names the speech model might mishear, written your way and separated by commas. Used only to recognise speech; the server doesn&apos;t keep them.</source>
-        <translation>Slang, meme at pangalang baka mali ang dinig ng speech model, isinulat sa paraan mo at pinaghiwalay ng kuwit. Ginagamit lang para makilala ang pagsasalita; hindi ito iniimbak ng server.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>For example slang - rizz, no cap, yyds (永远的神), 绝绝子; memes - 鸡你太美; a streamer&apos;s name or a game&apos;s - Valorant, 原神. Write each the way you want to see it.</source>
-        <translation>Halimbawa, slang - rizz, no cap, yyds (永远的神), 绝绝子; meme - 鸡你太美; pangalan ng streamer o laro - Valorant, 原神. Isulat ang bawat isa ayon sa gusto mong makita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Translate into</source>
         <translation>Isalin sa</translation>
     </message>
@@ -7909,78 +5964,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Timing</source>
-        <translation type="unfinished">Oras</translation>
+        <source>Word links</source>
+        <translation>Ugnay ng salita</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption timing</source>
-        <translation>Timing ng caption</translation>
+        <source>Which words are linked</source>
+        <translation type="unfinished">Aling mga salita ang iuugnay</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the newest word too</source>
-        <translation>Ipakita rin ang pinakabagong salita</translation>
+        <source>Every word</source>
+        <translation>Bawat salita</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A quarter of a second sooner, but the newest word is the one most often corrected. Off: it waits until the next update confirms it.</source>
-        <translation>Sangkapat na segundo na mas maaga, pero ang pinakabagong salita ang pinakamadalas itama. Naka-off: naghihintay ito hanggang kumpirmahin ng susunod na update.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Card stack</source>
-        <translation>Salansan ng mga card</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Each line keeps its place, with its translation under it, and the lines roll up together as new ones come. Off: live lines below, earlier lines above.</source>
-        <translation>Nananatili ang bawat linya sa puwesto nito, na may salin sa ilalim. Sabay silang umaakyat kapag may bagong linya. Kapag naka-off, nasa ibaba ang mga live na linya at nasa itaas ang mga nauna.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Live sa ibaba, nauna sa itaas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The lines being spoken stay at the foot of the caption window; each caption moves up, with its translation, once it has been read. Off: one list of captions.</source>
-        <translation>Nasa ibaba ng window ang mga linyang sinasabi pa lang. Aakyat ang bawat caption kasama ng salin sa oras na mabasa ito. Kapag naka-off, nasa iisang listahan ang lahat ng caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow</source>
-        <translation>Sumunod</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both</source>
-        <translation>Pareho</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Acquisition</source>
-        <translation>Pagkatuto</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What you read first</source>
-        <translation>Ano ang una mong binabasa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow: the translation leads, and what was said is smaller. Acquisition: what was said first, its translation a moment after each part. Both: the two together.</source>
-        <translation>Sumunod: nangunguna ang salin, at mas maliit ang sinabi. Pagkatuto: una ang sinabi, ang salin nito sandali matapos ang bawat bahagi. Pareho: magkasama ang dalawa.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Translation after</source>
-        <translation>Salin pagkatapos ng</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long after a part is shown its translation appears.</source>
-        <translation>Gaano katagal matapos ipakita ang isang bahagi bago lumabas ang salin nito.</translation>
+        <source>Words beyond your level</source>
+        <translation>Lampas sa antas mo</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -7989,183 +5989,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Faint ahead</source>
-        <translation>Malabo sa unahan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>With the newest word</source>
-        <translation>Kasama ang pinakabagong salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words ahead</source>
-        <translation>Mga salita sa unahan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words already heard wait in faint text, and each lights up at the speaker&apos;s pace.</source>
-        <translation>Naghihintay sa malabong teksto ang mga salitang narinig na, at umiilaw ang bawat isa sa bilis ng nagsasalita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live updates every</source>
-        <translation>Live update kada</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner, and more of it changes.</source>
-        <translation>Mas maikli: mas maagang lalabas ang teksto, pero mas marami ang babaguhin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The first update waits for a second of speech.</source>
-        <translation>Naghihintay ng isang segundo ng pagsasalita ang unang pag-update.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text</source>
-        <translation>Pinakamatagal na hintay sa teksto</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner while someone talks on, more half sentences - the same in every timing.</source>
-        <translation>Mas maikli: mas maagang teksto habang tuloy ang nagsasalita, mas maraming putol na pangungusap - pareho sa bawat timing.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Text can still change for</source>
-        <translation>Puwede pang magbago ang teksto sa loob ng</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long words on screen can still be corrected as more is heard. Shorter: fewer words change while you read, and more mistakes stay - most of all with live updates faster than every second.</source>
-        <translation>Gaano katagal puwedeng itama ang nasa screen habang may bagong naririnig. Kung mas maikli, mas kaunting salita ang magbabago habang nagbabasa ka, pero mas maraming maling salita ang maiiwan, lalo na kung mas madalas sa isang beses bawat segundo ang live na update.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A dim line comes first if the speaker talks on for {seconds} seconds.</source>
-        <translation>May malabong linyang mauuna kung magpatuloy sa pagsasalita ang nagsasalita nang {seconds} segundo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text, below, is shorter, so text still comes every {seconds}.</source>
-        <translation>Mas maikli ang Pinakamatagal na hintay sa teksto (nasa ibaba), kaya may bagong teksto pa rin kada {seconds}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Look</source>
-        <translation>Itsura</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every caption window.</source>
-        <translation>Bawat window ng caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Recommended looks</source>
-        <translation>Mga inirerekomendang hitsura</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, caption text, readings and Chinese fonts together, in one click. Change anything after; your other choices stay.</source>
-        <translation>Mga kulay, teksto ng caption, basa at mga Chinese na font nang sabay-sabay, sa isang click. Puwede mong baguhin ang kahit ano pagkatapos; mananatili ang iba mong pinili.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours</source>
-        <translation>Mga kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Matched colours for the text and the panel. Pick a set, then change any colour.</source>
-        <translation>Magkakatugmang kulay ng teksto at panel. Pumili ng set at baguhin ang alinmang kulay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption text</source>
-        <translation>Teksto ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Contrast, vibrance and thickness, in every caption window; contrast and vibrance in transcripts too. The middle of each is the default.</source>
-        <translation>Contrast, tingkad ng kulay at kapal ng letra sa lahat ng window ng caption. Sa mga transcript, contrast at tingkad lang. Gitna ang default sa bawat isa.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said</source>
-        <translation>Ang sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of what was said.</source>
-        <translation>Kulay ng tekstong nagpapakita ng sinabi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The translation</source>
-        <translation>Ang salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the translation. Keep it different from what was said, so you can tell the two apart at a glance.</source>
-        <translation>Ang kulay ng salin. Gawin itong iba sa sinabi, para mapaghiwalay mo sila sa isang tingin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The panel</source>
-        <translation>Ang panel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the box behind the text. The slider below sets how solid it is.</source>
-        <translation>Kulay ng panel sa likod ng teksto. Gamitin ang slider sa ibaba para ayusin kung gaano ito kaaninag.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Panel: how solid</source>
-        <translation>Panel: kapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>0 % is no box at all; 100 % hides the video behind the text. Over a bright film, 70 % or more keeps the text readable.</source>
-        <translation>Walang kahon ang 0%; tinatakpan ng 100% ang video sa likod ng teksto. Sa maliwanag na pelikula, nananatiling nababasa ang teksto sa 70% pataas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the original above the translation</source>
-        <translation>Ipakita ang orihinal sa ibabaw ng salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said, in its own language, over its translation. Off: just the translation.</source>
-        <translation>Ang sinabi, sa sarili nitong wika, sa ibabaw ng salin nito. Naka-off: salin lang.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the language</source>
-        <translation>Ipakita ang wika</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which language each caption was spoken in, in small type above it.</source>
-        <translation>Kung anong wika sinabi ang bawat caption, maliit sa ibabaw nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the source</source>
-        <translation>Ipakita ang pinagmulan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The app&apos;s name, or “You”, above each caption, in its colour. Names and colours are on Home.</source>
-        <translation>Ang pangalan ng app, o &quot;Ikaw&quot;, sa ibabaw ng bawat caption, sa kulay nito. Nasa Home ang mga pangalan at kulay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Word links</source>
-        <translation>Ugnay ng salita</translation>
+        <source>When linking words beyond your level, each language uses its own level.</source>
+        <translation type="unfinished">Kapag nag-uugnay ng mga salitang lampas sa iyong antas, sariling antas ng bawat wika ang ginagamit.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8189,194 +6014,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words in what was said and its translation that mean the same. On hover: point at a word. Underline: colours show word class. Arrows: curves join them. A caption window&apos;s preset menu turns them on and off, under Helpers.</source>
-        <translation>Pinag-uugnay ang magkasingkahulugang salita sa sinabi at sa salin. Sa Kapag itinuro, itapat ang cursor sa salita. Sa Linya, ang kulay ay ayon sa uri ng salita. Sa Arrow, may kurbadong nagdurugtong sa mga salita. I-on o i-off ang mga ito sa Mga pantulong sa menu ng preset ng window ng caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thin</source>
-        <translation>Manipis</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Medium</source>
-        <translation>Katamtaman</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thick</source>
-        <translation>Makapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How thick the line under linked words is. Thicker is easier to see under Chinese characters.</source>
-        <translation>Gaano kakapal ang linya sa ilalim ng magkaugnay na salita. Mas madaling makita ang mas makapal sa ilalim ng Chinese na karakter.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Close</source>
-        <translation>Malapit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Far</source>
-        <translation>Malayo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Underline gap</source>
-        <translation>Agwat ng underline</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How far below the words the underline is - always below letters like g and y, never through them.</source>
-        <translation>Gaano kalayo sa ilalim ng mga salita ang underline - laging sa ilalim ng mga titik gaya ng g at y, hindi kailanman tumatagos.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words</source>
-        <translation>Mahahalagang salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Most words</source>
-        <translation>Karamihan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words linked</source>
-        <translation>Mga salitang inuugnay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words: content words only. Most words: pronouns, 是, 这个 and the like too.</source>
-        <translation>Mahahalagang salita: mga salitang may laman lang. Karamihan: kasama rin ang panghalip, 是, 这个 at mga katulad.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Kulayan ang mga link ayon sa uri ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Use the class of the word that was said for both words in each link.</source>
-        <translation>Gamitin ang uri ng binigkas na salita para sa parehong salita sa bawat link.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Kulayan ang mga salitang naka-ugnay sa sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their link&apos;s colour, like their underline.</source>
-        <translation>Kulay ng ugnay ang gamit sa salitang may ugnay at sa salungguhit nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Kulayan ang mga salitang naka-ugnay sa salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their word class&apos;s colour, like their underline.</source>
-        <translation>Kulay ng uri ng salita ang gamit sa salitang may ugnay at sa salungguhit nito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which words are marked as new is set on {learning}.</source>
-        <translation>Sa {learning} mo pipiliin kung aling mga salita ang mamarkahang bago.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning</source>
-        <translation>Pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Quiet view</source>
-        <translation>Tahimik na tanaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions in soft grey and gold, a little bigger, with pinyin over every word and only your chosen words in blue - no underlines or arrows. Point at a word to see the word it&apos;s linked to. Turns word links off.</source>
-        <translation>Bahagyang mas malaki ang mga caption at banayad ang kulay na abuhin at ginto. May pinyin sa itaas ng bawat salita. Asul lang ang mga pinili mong salita at walang salungguhit o arrow. Itapat ang cursor sa salita para makita ang katumbas nito. Ino-off nito ang Ugnay ng salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Our curriculum</source>
-        <translation>Aming kurikulum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A few words just past what you know: the ones the talk is about, then the ones you hear most. A word from the talk leaves once you know it; the others after three days.</source>
-        <translation type="unfinished">Ilang salita na bahagyang lampas sa alam mo: uunahin ang mga salitang kaugnay ng usapan, saka ang madalas mong marinig. Aalis sa listahan ang salitang mula sa usapan kapag alam mo na ito. Aalis ang iba pagkalipas ng tatlong araw.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words at your edge</source>
-        <translation>Mga salita sa iyong hangganan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Any word in your learning window, each time it&apos;s said - never names, numbers or everyday talk.</source>
-        <translation>Anumang salita sa iyong saklaw ng pag-aaral, tuwing ito&apos;y sinasabi - hindi kailanman pangalan, numero o karaniwang usapan.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning load</source>
-        <translation>Karga sa pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words you&apos;re learning now, coloured as in the Lab&apos;s Learning load.</source>
-        <translation>Mga salitang pinag-aaralan mo ngayon, na may kulay ayon sa Karga sa pag-aaral sa Lab.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Saved words</source>
-        <translation>Mga naka-save na salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words you saved, whatever their category.</source>
-        <translation>Mga salitang na-save mo, anuman ang kategorya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Curriculum words</source>
-        <translation>Mga salita sa kurikulum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How many words our curriculum holds at a time.</source>
-        <translation>Ilang salita ang hawak ng aming kurikulum nang sabay.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The language I&apos;m learning</source>
-        <translation>Ang wikang pinag-aaralan ko</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both lines</source>
-        <translation>Parehong linya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Mark my words in</source>
-        <translation>Markahan ang mga salita ko sa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which line the quiet view marks your words in: the line in the language you&apos;re learning, every line in a language you learn, or only what was said.</source>
-        <translation>Sa aling linya minamarkahan ng tahimik na tanaw ang mga salita mo: ang linya sa wikang pinag-aaralan mo, bawat linya sa wikang pinag-aaralan mo, o ang sinabi lang.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings</source>
-        <extracomment>Settings &gt; Readings: the card of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese, furigana above Japanese, stress marks over Russian, romanization above Korean and Hindi, a respelling above English</extracomment>
-        <translation>Basa</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Ipinapakita ng ugnay ng salita kung aling mga salita ang magkatugma sa orihinal at salin. Nakikita ang ugnay kapag itinuro ang salita, sa pamamagitan ng salungguhit o sa pamamagitan ng arrow.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8430,6 +6069,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Both</source>
+        <translation>Pareho</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Japanese readings</source>
         <translation>Gabay sa pagbasa ng Japanese</translation>
     </message>
@@ -8470,26 +6114,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every word</source>
-        <translation>Bawat salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know</source>
-        <translation>Lampas sa alam mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings over</source>
-        <translation>Basa sa ibabaw ng</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the words past your known line on Learning, the ones word introductions mark. Less to read as you learn.</source>
-        <translation type="unfinished">Sa Lampas sa alam mo, may gabay lang sa mga salitang lampas sa antas mo sa Pag-aaral, na minamarkahan sa Pagpapakilala ng salita. Kumokonti ang babasahin habang natututo ka.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Respelling above English</source>
         <translation>Bigkas sa ibabaw ng English</translation>
     </message>
@@ -8500,71 +6124,6 @@
             <numerusform>Kung paano tumunog ang bawat salitang English, sa simpleng titik, ang may diin ay naka-capital (KAY-oss, ri-SEET) - para sa %Ln pinakakaraniwang salita, sa sinabi at sa mga pagsasalin sa English, kapag nag-aaral ka na ng English.</numerusform>
             <numerusform>Kung paano tumunog ang bawat salitang English, sa simpleng titik, ang may diin ay naka-capital (KAY-oss, ri-SEET) - para sa %Ln pinakakaraniwang salita, sa sinabi at sa mga pagsasalin sa English, kapag nag-aaral ka na ng English.</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Respelling over</source>
-        <translation>Bigkas sa ibabaw ng</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the English words past your known line on Learning, so the words you know read plainly.</source>
-        <translation>Lampas sa alam mo: sa ibabaw lang ng mga salitang English na lampas sa linya ng alam mo sa Pag-aaral, para mabasa nang payak ang mga salitang alam mo na.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Small</source>
-        <translation>Maliit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading size</source>
-        <translation>Laki ng basa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Relative to the characters. Medium reads better in a small window.</source>
-        <translation>Laki kumpara sa mga karakter. Mas madaling basahin ang Katamtaman sa maliit na window.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey</source>
-        <translation>Abuhin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Same as its line</source>
-        <translation>Kapareho ng linya nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Its word link&apos;s colour</source>
-        <translation>Kulay ng ugnay ng salita nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom</source>
-        <translation type="unfinished">Sarili</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading colour</source>
-        <translation>Kulay ng basa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey keeps readings behind their text. With Grey or Its word link&apos;s colour, a linked word&apos;s reading takes its link&apos;s colour. Word links can colour the linked words too.</source>
-        <translation>Sa Abuhin, mas litaw ang teksto kaysa sa gabay sa pagbasa. Sa Abuhin o Kulay ng ugnay ng salita nito, kulay ng ugnay ang gagamitin sa gabay ng salitang may ugnay. Puwede ring kulayan ng Ugnay ng salita ang mismong mga salita.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom reading colour</source>
-        <translation>Custom na kulay ng basa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The one colour readings are drawn in, over any line.</source>
-        <translation>Ang iisang kulay ng basa, sa ibabaw ng anumang linya.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8580,91 +6139,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Shows once the Japanese dictionary is here.</source>
         <translation>Lalabas kapag na-download na ang diksiyonaryong Japanese.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Behaviour</source>
-        <translation>Pag-uugali</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in</source>
-        <translation>Pumasok nang padulas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Appear</source>
-        <translation>Lumitaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>New captions</source>
-        <translation>Mga bagong caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the PC&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Pumasok nang padulas: umaakyat sa puwesto mula sa ibaba ang bagong caption - hindi kapag naka-off ang animation effects ng PC. Lumitaw: walang gumagalaw.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the Mac&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Pumasok nang padulas: umaakyat sa puwesto mula sa ibaba ang bagong caption - hindi kapag naka-off ang animation effects ng Mac. Lumitaw: walang gumagalaw.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Fade after silence</source>
-        <translation>Itago kapag walang nagsasalita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions disappear after this long without speech. Never: they stay until the next one.</source>
-        <translation>Mawawala ang mga caption kapag ganito katagal na walang nagsasalita. Sa Hindi kailanman, mananatili ang mga ito hanggang sa susunod na caption.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Pause hidden windows after</source>
-        <translation>I-pause ang nakatagong window matapos ang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Nothing more of a hidden caption window&apos;s app is sent after this long. Showing the window carries on.</source>
-        <translation>Kapag ganito katagal na nakatago ang window ng caption, hihinto ang pagpapadala ng audio ng app nito. Ipakita ulit ang window para magpatuloy.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show a hidden caption window when speech starts</source>
-        <translation>Ipakita ang nakatagong window ng caption kapag may nagsimulang magsalita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the tray says it&apos;s still captioning.</source>
-        <translation>Naka-off: mananatili itong nakatago, at sasabihin ng system tray na nagka-caption pa rin ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the menu bar&apos;s icon says it&apos;s still captioning.</source>
-        <translation>Naka-off: mananatili itong nakatago, at sasabihin ng icon sa menu bar na nagka-caption pa rin ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and Home says it&apos;s still captioning.</source>
-        <translation>Naka-off: mananatili itong nakatago, at sasabihin ng Home na nagka-caption pa rin ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset</source>
-        <translation>I-reset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset the look to Polyglotic&apos;s defaults</source>
-        <translation>I-reset ang itsura</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, panel, font, word links and fading. To move the windows back, use Reset positions on Home.</source>
-        <translation>Mga kulay, panel, font, ugnay ng salita at pagkawala ng caption. Para ibalik ang puwesto ng mga window, gamitin ang I-reset ang posisyon sa Home.</translation>
     </message>
 </context>
 <context>
@@ -8733,588 +6207,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/plan.py"/>
         <source>Get Plus</source>
         <translation>Kumuha ng Plus</translation>
-    </message>
-</context>
-<context>
-    <name>Presets</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Everyday</source>
-        <translation>Araw-araw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversation</source>
-        <translation>Usapan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Video, film &amp; TV</source>
-        <translation>Video, pelikula at TV</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Learning</source>
-        <translation>Pag-aaral</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Custom</source>
-        <translation type="unfinished">Sarili</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Every helper on: the app&apos;s defaults</source>
-        <translation>Naka-on lahat ng pantulong: mga default ng app</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversations: your speech too</source>
-        <translation type="unfinished">Mga pag-uusap at chat: pati ang boses mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Subtitles along the bottom, large</source>
-        <translation>Malalaking subtitle sa ibaba</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links and fewer word introductions</source>
-        <translation>Mga link ng salita at mas kaunting bagong salitang aralin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Your settings from before presets</source>
-        <translation>Ang settings mo bago nagkaroon ng preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>One of your own</source>
-        <translation>Sarili mong gawa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Both</source>
-        <translation>Pareho</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Original only</source>
-        <translation>Orihinal lang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Translation only</source>
-        <translation>Salin lang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset: {name}</source>
-        <translation>Preset: {name}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>%n change(s) not saved</source>
-        <translation>
-            <numerusform>%n pagbabagong hindi naka-save</numerusform>
-            <numerusform>%n pagbabagong hindi naka-save</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Now {name}. Changes to {before} weren&apos;t saved.</source>
-        <translation>{name} na ngayon. Hindi na-save ang mga pagbabago sa {before}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Changes to {name} discarded.</source>
-        <translation>Itinapon ang mga pagbabago sa {name}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} is back to its defaults.</source>
-        <translation>Balik na sa default ang {name}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} deleted.</source>
-        <translation>Binura ang {name}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save changes to {name}</source>
-        <translation>I-save ang mga pagbabago sa {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save as new preset…</source>
-        <translation>I-save bilang bagong preset…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Discard changes</source>
-        <translation>Itapon ang mga pagbabago</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Restore {name}&apos;s defaults</source>
-        <translation>Ibalik ang mga default ng {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Undo</source>
-        <translation>I-undo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset</source>
-        <translation>Preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Show</source>
-        <translation>Ipakita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Lines shown</source>
-        <extracomment>How many subtitle lines remain on screen in Video mode.</extracomment>
-        <translation>Bilang ng linya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Helpers</source>
-        <translation>Mga pantulong</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links</source>
-        <translation>Ugnay ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Quiet view</source>
-        <translation>Tahimik na tanaw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Readings</source>
-        <translation>Basa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Pinyin, Jyutping or a respelling over the words</source>
-        <translation>Pinyin, Jyutping o bigkas sa ibabaw ng mga salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Rename…</source>
-        <translation>Palitan ang pangalan…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Delete</source>
-        <translation>Burahin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Customise presets…</source>
-        <translation>I-customize ang mga preset…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Edit, rename, reset or add presets in Settings</source>
-        <translation>Mag-edit, magpalit ng pangalan, mag-reset o magdagdag ng preset sa Settings</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Preset: {name} · {not_saved}</source>
-        <translation>Preset: {name} · {not_saved}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Using the preset {name}</source>
-        <translation>Ginagamit ang preset na {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The new preset&apos;s name</source>
-        <translation>Pangalan ng bagong preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save</source>
-        <translation>I-save</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Cancel</source>
-        <translation>Kanselahin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save as new preset:</source>
-        <translation>I-save bilang bagong preset:</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save to {name}</source>
-        <translation>I-save sa {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Five of your own at most: delete one first</source>
-        <translation>Hanggang lima lang ang sarili mo: burahin muna ang isa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On</source>
-        <translation>Naka-on</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Off</source>
-        <translation>Naka-off</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{percent}%</source>
-        <translation>{percent}%</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Never</source>
-        <translation>Hindi kailanman</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{seconds} s</source>
-        <translation>{seconds} seg</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On hover</source>
-        <translation>Kapag itinuro</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Underline</source>
-        <translation>Linya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Arrows</source>
-        <translation>Arrow</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>None</source>
-        <translation>Wala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Follow</source>
-        <translation>Sumunod</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Acquisition</source>
-        <translation>Pagkatuto</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Steady</source>
-        <translation>Matatag</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Whole captions</source>
-        <translation>Buong caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Instant</source>
-        <translation>Agad-agad</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Calm</source>
-        <translation>Kalmado</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The default</source>
-        <translation>Ang default</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Soft shadow</source>
-        <translation>Malambot na anino</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Outline</source>
-        <translation>Balangkas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Faint ahead</source>
-        <translation>Malabo sa unahan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>With the newest word</source>
-        <translation>Kasama ang pinakabagong salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>A few</source>
-        <translation>Ilan lang</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Every new word</source>
-        <translation>Bawat bagong salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Each window&apos;s own</source>
-        <translation>Ayon sa bawat window</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Custom choices</source>
-        <translation>Mga pasadyang pagpipilian</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Default choices</source>
-        <translation>Mga default na pagpipilian</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said</source>
-        <translation>Ang sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation</source>
-        <translation>Ang salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the language</source>
-        <translation>Ipakita ang wika</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the source</source>
-        <translation>Ipakita ang pinagmulan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Fade after silence</source>
-        <translation>Itago kapag walang nagsasalita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Readings only past what you know</source>
-        <translation>Basa lang para sa hindi mo pa alam</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Word introductions</source>
-        <translation>Pagpapakilala ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>How many word introductions</source>
-        <translation>Ilang salita ang ipapakilala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Panel: how solid</source>
-        <translation>Opacity ng panel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said&apos;s colour</source>
-        <translation>Kulay ng sinabi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation&apos;s colour</source>
-        <translation>Kulay ng salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The panel&apos;s colour</source>
-        <translation>Kulay ng panel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Around the letters</source>
-        <translation>Sa paligid ng mga titik</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Thickness</source>
-        <translation>Kapal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Contrast</source>
-        <translation>Contrast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Vibrance</source>
-        <translation>Sigla ng kulay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Caption timing</source>
-        <translation>Timing ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What you read first</source>
-        <translation>Ano ang una mong binabasa</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Translation after</source>
-        <translation>Salin pagkatapos</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the newest word too</source>
-        <translation>Ipakita rin ang pinakabagong salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Words ahead</source>
-        <translation>Mga salita sa unahan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Live sa ibaba, nauna sa itaas</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Card stack</source>
-        <translation>Salansan ng mga card</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles along the bottom</source>
-        <translation>Subtitle sa ibaba</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; text size</source>
-        <translation>Laki ng text ng subtitle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; width</source>
-        <translation>Lapad ng subtitle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>My speech</source>
-        <translation>Boses ko</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Lyrics</source>
-        <translation>Liriko</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Window languages</source>
-        <translation>Mga wika ng window</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Second languages</source>
-        <translation>Mga pangalawang wika</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Presets</source>
-        <translation>Mga preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Pick one for what you&apos;re doing, here or on a caption window&apos;s bar. Changes on the bar are saved to the preset; changes here need Save.</source>
-        <translation>Pumili ng preset ayon sa ginagawa mo, dito o sa bar ng window ng caption. Awtomatikong nase-save sa preset ang mga pagbabago sa bar. Dito, kailangan mong pindutin ang I-save.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>New preset</source>
-        <translation>Bagong preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The captions as they are now, as a preset of your own</source>
-        <translation>Ang mga caption sa ayos nila ngayon, bilang sarili mong preset</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>In use</source>
-        <translation>Ginagamit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use</source>
-        <translation>Gamitin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use {name}</source>
-        <translation>Gamitin ang {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The preset in use</source>
-        <translation>Ang preset na ginagamit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Its name</source>
-        <translation>Pangalan nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes</source>
-        <translation>Ano ang binabago nito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from the app&apos;s defaults</source>
-        <translation>Ano ang binabago nito mula sa default ng app</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from Everyday</source>
-        <translation>Ano ang binabago nito mula sa Araw-araw</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Nothing yet.</source>
-        <translation>Wala pa.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Back to the app&apos;s defaults</source>
-        <translation>Ibalik sa default ng app</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Your changes to it go; its built-in settings stay</source>
-        <translation>Mawawala ang mga pagbabago mo rito at babalik ang mga default ng preset</translation>
     </message>
 </context>
 <context>
@@ -9477,23 +6369,8 @@
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play</source>
-        <translation type="unfinished">I-play</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play saved sentence aloud</source>
-        <translation type="unfinished">Basahin nang malakas ang naka-save na pangungusap</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Move to…</source>
         <translation>Ilipat sa…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Remove</source>
-        <translation>Alisin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
@@ -9543,6 +6420,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Filter by spoken language</source>
+        <translation type="unfinished">I-filter ayon sa wikang sinasalita</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Lahat ng wikang sinasalita</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Newest first</source>
         <translation type="unfinished">Pinakabago muna</translation>
     </message>
@@ -9568,6 +6455,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Examples</source>
+        <translation type="unfinished">Mga halimbawa</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>{author} · Tatoeba #{number} · {licence}</source>
+        <translation type="unfinished">{author} · Tatoeba blg. {number} · {licence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All categories</source>
         <translation>Lahat ng kategorya</translation>
     </message>
@@ -9575,6 +6472,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All saved words</source>
         <translation>Lahat ng na-save na salita</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Hindi kilalang wika</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9598,18 +6500,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Restore as heard</source>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Itama rin sa transcript</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Back to as heard</source>
         <translation type="unfinished">Ibalik gaya ng narinig</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop</source>
-        <translation type="unfinished">Ihinto</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop saved sentence</source>
-        <translation type="unfinished">Ihinto ang naka-save na pangungusap</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9688,11 +6585,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Linya gaya ng narinig: {line}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Show as heard</source>
         <translation type="unfinished">Ipakita gaya ng narinig</translation>
     </message>
@@ -9753,6 +6645,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Linya gaya ng narinig: {line}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · na-edit na kopya</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>This session wasn&apos;t kept</source>
         <translation type="unfinished">Hindi itinago ang session na ito</translation>
     </message>
@@ -9768,23 +6670,119 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · na-edit na kopya</translation>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Na-edit ang naka-save na kopya; nananatili ang transcript gaya ng narinig.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Na-edit ang naka-save na kopya; nananatili ang transcript gaya ng narinig.</translation>
+        <source>{count} lines · in the line as heard</source>
+        <translation type="unfinished">{count} linya · sa linya gaya ng narinig</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{count} lines</source>
         <translation type="unfinished">{count} linya</translation>
     </message>
+</context>
+<context>
+    <name>SessionPlayback</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{count} lines · in the line as heard</source>
-        <translation type="unfinished">{count} linya · sa linya gaya ng narinig</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Posisyon ng audio</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Play</source>
+        <translation type="unfinished">I-play</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Bilis ng pag-play</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Gaps not recorded</source>
+        <translation type="unfinished">Mga bahaging hindi na-record</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete audio</source>
+        <translation type="unfinished">Burahin ang audio</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete this session&apos;s audio?</source>
+        <translation type="unfinished">I-delete ang audio ng session na ito?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Could not delete the audio. Try again.</source>
+        <translation type="unfinished">Hindi nabura ang audio. Subukan ulit.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Pause</source>
+        <translation type="unfinished">I-pause</translation>
+    </message>
+</context>
+<context>
+    <name>SessionRecall</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Quick recall</source>
+        <translation type="unfinished">Mabilisang pagrepaso</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Ipakita sa transcript</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Question {at} of {total}</source>
+        <translation type="unfinished">Tanong {at} sa {total}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Finding lines for recall…</source>
+        <translation type="unfinished">Naghahanap ng mga linya para sa pagrepaso…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Recall complete</source>
+        <translation type="unfinished">Tapos na ang pagrepaso</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>There aren’t enough words in this session for recall.</source>
+        <translation type="unfinished">Kulang ang mga salita sa sesyong ito para sa pagrepaso.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Again</source>
+        <translation type="unfinished">Ulitin</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Next</source>
+        <translation type="unfinished">Susunod</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Skip</source>
+        <translation type="unfinished">Laktawan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Right.</source>
+        <translation type="unfinished">Tama.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>It was {word}.</source>
+        <translation type="unfinished">Ang sagot ay {word}.</translation>
     </message>
 </context>
 <context>
@@ -9821,88 +6819,53 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption text size</source>
-        <translation>Laki ng teksto ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>In every language: each script is sized to match.</source>
-        <translation>Inaangkop ang laki ng bawat sistema ng pagsulat para magkatugma sa lahat ng wika.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption size</source>
-        <translation>Laki ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller caption size</source>
-        <translation>Mas maliit na caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger caption size</source>
-        <translation>Mas malaking caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Translation size</source>
-        <translation>Laki ng salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match</source>
-        <translation>Itugma</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match translation size to caption size</source>
-        <translation>Itugma ang laki ng salin sa laki ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Itakda ang laki ng salin na kapareho ng laki ng caption</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller translation size</source>
-        <translation>Mas maliit na salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger translation size</source>
-        <translation>Mas malaking salin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text sizes are saved by language on this device.</source>
-        <translation>Naka-save sa device na ito ang laki ng teksto para sa bawat wika.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Settings</source>
         <translation type="unfinished">Mga Setting</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Appearance</source>
-        <translation>Itsura</translation>
+        <source>Back to Settings</source>
+        <translation type="unfinished">Bumalik sa Mga Setting</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window and the transcripts, not the caption windows.</source>
-        <translation>Sa window na ito at sa mga transcript lang.</translation>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Bersiyon {version}, mula sa Microsoft Store, na nag-a-update dito.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Theme</source>
-        <translation>Tema</translation>
+        <source>Version {version} ({channel}).</source>
+        <translation>Bersiyon {version} ({channel}).</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window&apos;s colours and headings.</source>
-        <translation>Mga kulay at heading ng window na ito.</translation>
+        <source>App language</source>
+        <translation>Wika ng app</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Start Polyglotic when you sign in to your computer</source>
+        <translation>Simulan ang Polyglotic kapag nag-sign in ka sa computer mo</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Captions and translations are made by machine and can be wrong.</source>
+        <translation>Gawa ng makina ang mga caption at salin at puwedeng magkamali.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Want to help build Polyglotic?</source>
+        <translation>Gusto mo bang tumulong gumawa ng Polyglotic?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Light or dark</source>
+        <translation>Maliwanag o madilim</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>A few parts change at the next start.</source>
+        <translation>May ilang bahaging magbabago sa susunod na pagbukas.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -9926,73 +6889,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Light or dark</source>
-        <translation>Maliwanag o madilim</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>A few parts change at the next start.</source>
-        <translation>May ilang bahaging magbabago sa susunod na pagbukas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates</source>
-        <translation>Mga update</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install when you quit Polyglotic.</source>
-        <translation>Dina-download ang mga update habang ginagamit mo ang app at ini-install kapag lumabas ka sa Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install the next time Polyglotic starts.</source>
-        <translation>Dina-download ang mga update habang ginagamit mo ang app at ini-install sa susunod na pagbukas ng Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Check now</source>
-        <translation>Suriin ngayon</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Restart now</source>
-        <translation>I-restart ngayon</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start at sign-in</source>
-        <translation>Magsimula sa pag-sign in</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start Polyglotic when you sign in to your computer</source>
-        <translation>Simulan ang Polyglotic kapag nag-sign in ka sa computer mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ready to caption from the moment you sign in.</source>
-        <translation>Handa nang mag-caption mula sa pag-sign in mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>About Polyglotic</source>
-        <translation>Tungkol sa Polyglotic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Gawa ng makina ang mga caption at salin at puwedeng magkamali.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Want to help build Polyglotic?</source>
-        <translation>Gusto mo bang tumulong gumawa ng Polyglotic?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text size</source>
-        <translation>Laki ng teksto</translation>
+        <source>App text size</source>
+        <translation type="unfinished">Laki ng teksto ng app</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10021,60 +6919,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Transcripts</source>
-        <translation>Mga transcript</translation>
+        <source>Text size</source>
+        <translation>Laki ng teksto</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back a transcript window scrolls and searches. Copy all and Save always have the whole session.</source>
-        <translation>Gaano kalayo pabalik nag-i-scroll at naghahanap ang transcript window. Laging nasa Kopyahin lahat at I-save ang buong session.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Newest %Ln line(s)</source>
-        <translation>
-            <numerusform>Pinakabagong %Ln linya</numerusform>
-            <numerusform>Pinakabagong %Ln linya</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Last %Ln hour(s)</source>
-        <translation>
-            <numerusform>Huling %Ln oras</numerusform>
-            <numerusform>Huling %Ln oras</numerusform>
-        </translation>
+        <source>Caption contrast</source>
+        <translation type="unfinished">Contrast ng caption</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Whole session</source>
-        <translation>Buong session</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back transcripts go</source>
-        <translation>Gaano kalayo pabalik ang mga transcript</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ask to save before quitting</source>
-        <translation>Magtanong kung i-save bago lumabas</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>With Last %Ln hour(s) or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</source>
-        <translation>
-            <numerusform>Sa Huling %Ln oras o Buong session, tatanungin ka bago lumabas kung may transcript na may {line_limit} na hindi pa nase-save.</numerusform>
-            <numerusform>Sa Huling %Ln oras o Buong session, tatanungin ka bago lumabas kung may transcript na may {line_limit} na hindi pa nase-save.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>more than %Ln line(s)</source>
-        <translation>
-            <numerusform>lampas %Ln linya</numerusform>
-            <numerusform>lampas %Ln linya</numerusform>
-        </translation>
+        <source>Keyboard shortcuts</source>
+        <translation type="unfinished">Mga keyboard shortcut</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10118,116 +6974,67 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Dictation&apos;s language</source>
-        <translation>Wika ng dictation</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Language</source>
-        <translation>Wika</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Choose a language or use {detect} for when your speech isn&apos;t captioned.</source>
-        <translation>Pumili ng wika o gamitin ang {detect} kapag walang caption ang sinasabi mo.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The tray&apos;s menu switches it too.</source>
-        <translation>Napapalitan din ito sa menu ng tray.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The menu bar&apos;s menu switches it too.</source>
-        <translation>Napapalitan din ito sa menu ng menu bar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Australian spelling</source>
-        <translation>Pagbaybay na Australian</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>English comes out as colour, centre and organise.</source>
-        <translation>Lumalabas ang English bilang colour, centre at organise.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
         <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Hindi pinapayagan ang Polyglotic na mag-type sa ibang app, kaya walang nata-type sa mga sinasabi mo. Sa System Settings, buksan ang Privacy &amp; Security, pagkatapos ang Accessibility, at i-on ang Polyglotic.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>Nasa ibang program ang {key}: pumili ng iba.</translation>
+        <source>Keep sessions</source>
+        <translation type="unfinished">Itago ang mga session</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>Nasa ibang program ang {key}: itinabi ang {kept}.</translation>
+        <source>Delete all history…</source>
+        <translation type="unfinished">Burahin ang buong History…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Sa mga window ng Polyglotic, pindutin nang matagal ang {key} habang nagsasalita. Bitawan ang key para i-type ang teksto.</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">Kanselahin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>Pindutin ang {key} at magsalita; bitawan, at mata-type ito.</translation>
+        <source>Delete all</source>
+        <translation type="unfinished">Burahin lahat</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n session ang napanatili</numerusform>
+            <numerusform>%n session ang napanatili</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Presets</source>
-        <extracomment>Settings&apos; section of the presets for use cases (conversation, video...)</extracomment>
-        <translation>Mga preset</translation>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · {size} sa database ng transcript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Look</source>
-        <translation>Itsura</translation>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Walang napanatiling session</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Word links</source>
-        <translation>Ugnay ng salita</translation>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Burahin ang lahat ng transcript sa History at ang mga recording nito? {sessions}. Mananatili ang mga na-save na salita at pangungusap kasama ang audio nito.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Readings</source>
-        <extracomment>Settings&apos; section of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese</extracomment>
-        <translation>Basa</translation>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Binubura ang History…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Timing</source>
-        <translation type="unfinished">Oras</translation>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Hindi natapos ang pagbura ng History. Subukan ulit.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Speech</source>
-        <translation>Pagsasalita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App</source>
-        <translation>App</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Lab</source>
-        <translation>Lab</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Settings sections</source>
-        <translation>Mga seksiyon ng settings</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App language</source>
-        <translation>Wika ng app</translation>
+        <source>Recording mode</source>
+        <translation type="unfinished">Mode ng pag-record</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10243,6 +7050,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>From the next start</source>
         <translation>Mula sa susunod na pagbukas</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Restart now</source>
+        <translation>I-restart ngayon</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10266,48 +7078,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Bersiyon {version}, mula sa Microsoft Store, na nag-a-update dito.</translation>
+        <source>Another program has {key}: choose another.</source>
+        <translation>Nasa ibang program ang {key}: pumili ng iba.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Bersiyon {version} ({channel}).</translation>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>Nasa ibang program ang {key}: itinabi ang {kept}.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Checking for updates…</source>
-        <translation>Tumitingin ng mga update…</translation>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Sa mga window ng Polyglotic, pindutin nang matagal ang {key} habang nagsasalita. Bitawan ang key para i-type ang teksto.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is ready. Restart to install it.</source>
-        <translation>Handa na ang bersyon {version}. I-restart para i-install ito.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Polyglotic is up to date.</source>
-        <translation>Pinakabago na ang Polyglotic.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Couldn&apos;t reach the update server. Polyglotic tries again later.</source>
-        <translation>Hindi makakonekta sa update server. Susubok ulit ang Polyglotic mamaya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The update couldn&apos;t be downloaded. Polyglotic tries again later.</source>
-        <translation>Hindi ma-download ang update. Susubok ulit ang Polyglotic mamaya.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is available. Your connection is metered, so it waits: Home can download it anyway.</source>
-        <translation>May bersiyong {version} na. May limitasyon sa data ang koneksyon mo kaya maghihintay ang app. Puwede mo pa rin itong i-download sa Home.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This copy wasn&apos;t installed by the installer, so it can&apos;t update itself.</source>
-        <translation>Hindi na-install ng installer ang kopyang ito, kaya hindi nito kayang mag-update nang kusa.</translation>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>Pindutin ang {key} at magsalita; bitawan, at mata-type ito.</translation>
     </message>
 </context>
 <context>
@@ -10369,17 +7156,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
         <translation>Magsisimula ang pag-caption kapag nagpatugtog ng tunog ang {app} - baka lumampas ang unang mga segundo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show speaking pace (WPM)</source>
-        <translation>Ipakita ang bilis (WPM)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show caption info</source>
-        <extracomment>Toggle for each caption&apos;s header line (source, language, timestamp, WPM).</extracomment>
-        <translation>Detalye ng caption</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -10498,46 +7274,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Buksan sa Polyglotic</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>This session</source>
-        <translation type="unfinished">Session na ito</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Close panel</source>
-        <translation type="unfinished">Isara ang panel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Ihiwalay</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Saved</source>
-        <translation type="unfinished">Naka-save</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Find in transcript</source>
-        <translation type="unfinished">Maghanap sa transcript</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transcript</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>All</source>
-        <translation>Lahat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Save a caption to keep it here</source>
-        <translation>Mag-save ng caption para panatilihin ito rito</translation>
     </message>
 </context>
 <context>
@@ -10707,6 +7443,11 @@
 <context>
     <name>SoundCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>What you say</source>
+        <translation>Ang sinasabi mo</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>This PC&apos;s default</source>
         <translation>Default ng PC na ito</translation>
@@ -10758,11 +7499,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>What you say</source>
-        <translation>Ang sinasabi mo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>Show my speech in every window</source>
         <translation>Ipakita ang boses ko sa lahat ng window</translation>
     </message>
@@ -10806,24 +7542,26 @@
     </message>
 </context>
 <context>
-    <name>SpokenNudge</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Yes</source>
-        <translation>Oo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Not now</source>
-        <translation>Hindi muna</translation>
-    </message>
-</context>
-<context>
     <name>TranscriptWindow</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} - Transcript</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Back</source>
         <translation type="unfinished">Bumalik</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Save transcript as…</source>
+        <translation>I-save bilang…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Orihinal lang (walang salin)</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10837,13 +7575,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>checked by the best model</source>
-        <translation>nasuri ng pinakamahusay na model</translation>
+        <source>No matches.</source>
+        <translation>Walang tugma.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>No matches.</source>
-        <translation>Walang tugma.</translation>
+        <source>Nothing saved yet - press {key} on a caption to save it.</source>
+        <translation type="unfinished">Wala pang naka-save - pindutin ang {key} sa isang caption para i-save ito.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10867,8 +7605,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} - Transcript</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkripsyon</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Naka-save ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Save transcript</source>
+        <translation>I-save ang transcript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10892,13 +7640,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Orihinal lang (walang salin)</translation>
+        <source>Pop out</source>
+        <translation type="unfinished">Ihiwalay</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Caption timing - for every window</source>
-        <translation>Timing ng caption - para sa bawat window</translation>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">Ihiwalay ang transcript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10927,11 +7675,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript as…</source>
-        <translation>I-save bilang…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
         <translation>I-save ang mga tapos na caption bilang teksto, subtitle (SRT) o CSV</translation>
     </message>
@@ -10949,6 +7692,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Settings</source>
         <translation type="unfinished">Mga Setting</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach</source>
+        <translation type="unfinished">Ikabit</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">Ikabit ang transcript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -11021,55 +7774,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript</source>
-        <translation>I-save ang transcript</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
         <translation>Teksto (*.txt);;Subtitle (*.srt);;Spreadsheet (*.csv)</translation>
     </message>
 </context>
 <context>
     <name>Transcripts</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript?</source>
-        <translation>I-save ang transcript?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript of {app} before quitting?</source>
-        <translation>I-save ang transcript ng {app} bago lumabas?</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>It has %Ln line(s), and it&apos;s gone when Polyglotic quits.</source>
-        <translation>
-            <numerusform>May %Ln linya ito, at mawawala ito kapag lumabas ang Polyglotic.</numerusform>
-            <numerusform>May %Ln linya ito, at mawawala ito kapag lumabas ang Polyglotic.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save…</source>
-        <translation>I-save…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Quit without saving</source>
-        <translation>Lumabas nang hindi nagse-save</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Cancel</source>
-        <translation>Kanselahin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Don&apos;t ask again</source>
-        <translation>Huwag nang itanong</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
         <source>Transcript</source>
@@ -11092,9 +7802,14 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Hindi available ang mga lokal na presyo.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>{plan} is on.</source>
+        <translation type="unfinished">Aktibo na ang {plan}.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11385,7 +8100,8 @@
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>A daily free allowance: about 20 minutes of listening.*
 *Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Araw-araw na libreng allowance: humigit-kumulang 20 minuto ng pakikinig.* *Available habang kaya ng kapasidad. Maaaring magbago ang dami at maaaring mas kaunti sa mga oras na abala.</translation>
+        <translation type="unfinished">Araw-araw na libreng allowance: humigit-kumulang 20 minuto ng pakikinig.*
+*Available habang kaya ng kapasidad. Maaaring magbago ang dami at maaaring mas kaunti sa mga oras na abala.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11681,16 +8397,6 @@
         <source>Class unavailable</source>
         <translation>Hindi matukoy ang uri ng salita</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Kulayan ang mga link ayon sa uri ng salita</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Word class legend</source>
-        <translation>Gabay sa mga uri ng salita</translation>
-    </message>
 </context>
 <context>
     <name>Words</name>
@@ -11981,6 +8687,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
         <source>Ignored</source>
         <translation>Binalewala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
+        <source>Add your note</source>
+        <translation type="unfinished">Idagdag ang iyong tala</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -12313,11 +9024,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Show all ({count})</source>
-        <translation>Ipakita lahat ({count})</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>{count} more. Filter or search to find them.</source>
         <translation>May {count} pa. Gamitin ang filter o paghahanap para makita ang mga ito.</translation>
     </message>
@@ -12330,6 +9036,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Wala pang salita. Lalabas dito ang mga salita kapag narinig mo na ang mga ito.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Show all ({count})</source>
+        <translation>Ipakita lahat ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -12434,7 +9145,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Hindi makapagsimula ang Polyglotic dahil mababago ng pag-upgrade sa iyong data sa pag-aaral ang impormasyong naka-save na roon. Walang isinulat. Mangyaring makipag-ugnayan sa amin bago subukang muli.</translation>
     </message>

@@ -30,6 +30,8 @@ import threading
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
+from polyglotic_desktop.adapters.meanings_file import _newest_beside
+
 FORMAT = "1"
 KIND = "audio"
 SUFFIX = ".audio"
@@ -139,25 +141,4 @@ def audio_beside(folders: Sequence[Path], dictionary: str) -> SqliteAudio | None
     """`dictionary`'s audio file from `folders` (the packs' folder, then the
     installer's): the newest by its `version` that opens and says it is
     that dictionary's. None: there is none this app reads."""
-    best: tuple[tuple[int, ...], SqliteAudio] | None = None
-    for folder in folders:
-        found = sorted(folder.glob(f"{dictionary}*{SUFFIX}"))
-        for path in found if folder.is_dir() else ():
-            try:
-                file = SqliteAudio(path)
-            except (NotAnAudioFile, OSError):
-                continue
-            try:
-                version = tuple(
-                    int(n) for n in file.info.get("version", "0").split(".")
-                )
-            except ValueError:
-                version = (0,)
-            wrong = file.info.get("dictionary") != dictionary
-            if wrong or (best is not None and best[0] >= version):
-                file.close()
-                continue
-            if best is not None:
-                best[1].close()
-            best = (version, file)
-    return best[1] if best is not None else None
+    return _newest_beside(folders, f"{dictionary}*{SUFFIX}", SqliteAudio, NotAnAudioFile, lambda info: info.get("dictionary") == dictionary)  # fmt: skip

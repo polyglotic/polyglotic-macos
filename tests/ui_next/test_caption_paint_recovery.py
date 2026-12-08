@@ -3,8 +3,6 @@
 from collections.abc import Iterator
 from contextlib import nullcontext
 from dataclasses import replace
-from pathlib import Path
-from unittest.mock import patch
 
 import pytest
 import shiboken6
@@ -12,16 +10,13 @@ from PySide6.QtCore import QEvent, QObject, QPointF
 from PySide6.QtGui import QColor, QPainter, QTextLayout
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import chinese_tools
-from tests.ui_next.line_replay import FRAME
 from tests.ui_next.made_up import EN, ZH, at_one_moment
-from tests.ui_next.paint_detector import PaintDetector
 from tests.ui_next.test_caption_window import areas
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
     Clause,
-    Language,
 )
 from polyglotic_desktop.core.listening.display import (
     CaptionRow,
@@ -30,7 +25,7 @@ from polyglotic_desktop.core.listening.display import (
     RowKind,
 )
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.core.listening.timing import CaptionId, CaptionMode
+from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -53,13 +48,12 @@ def caption_window(qapp: QApplication) -> Iterator[CaptionWindow]:
     window = CaptionWindow(
         "app",
         APP,
-        WindowChoices(translate_into=EN, show_mic=True, show_caption_info=False),
+        WindowChoices(translate_into=EN, show_mic=True),
         SourceLabel("App", "#4dd0e1"),
         mic=MIC,
         areas=areas,
         learner=chinese_tools(ready=True),
     )
-    window.set_timing(CaptionMode.INSTANT)
     window.resize(760, 440)
     try:
         yield window
@@ -82,7 +76,7 @@ def test_late_translation_keeps_one_break_per_visual_line(
         )
     )
     window.set_second_languages({EN: ZH})
-    window.set_presets(replace(window.preset_menu, long_lines=long_lines))
+    window.set_line_choices(replace(window.line_choices, long_lines=long_lines))
     window.show()
     words = ["play", "games", "and", "take", "a", "walk", "outside"]
     # Two short clauses fit side by side, with the second translation still pending.
@@ -102,7 +96,7 @@ def test_late_translation_keeps_one_break_per_visual_line(
             if long_lines is LongLines.DISPLAY_NEW_LINES:
                 # The pending words still fit alongside the existing translation.
                 assert reserved.height == bare.height
-                assert not window._translation_slots[line.key].spaces
+                assert not window.canvas._translation_slots[line.key].spaces
             else:
                 assert reserved.height > bare.height
             assert reserved.breaks[-1] == reserved.height
@@ -140,44 +134,21 @@ def test_reserving_translation_space_without_a_text_line(qapp: QApplication) -> 
         assert reserve_translation_space(laid, {0: 20.0}) is laid
 
 
-@pytest.mark.parametrize("route", ["receive", "due-paced", "revealed-line"])
 @pytest.mark.parametrize("atomic", [True, False], ids=["atomic", "planted-flash"])
 def test_a_caption_update_cannot_paint_before_its_arrival_layout_is_complete(
     caption_window: CaptionWindow,
     qapp: QApplication,
     monkeypatch: pytest.MonkeyPatch,
     atomic: bool,
-    route: str,
 ) -> None:
     """A queued paint delivered inside ``_refresh`` used to expose the new
-    text before ``_note_arrivals`` had carried the running glide forward."""
+    text before ``_note_arrivals`` had carried the running glide forward.
+    (The paced and line-by-line routes went with the Lab in 0.2.0, 2405.)"""
     window = caption_window
     now = 10.0
     window.clock = lambda: now
-    if route == "revealed-line":
-        window.set_look(
-            replace(window.look, lab=replace(window.look.lab, line_gap=0.25))
-        )
     window.show()
     qapp.processEvents()
-    if route == "revealed-line":
-        seed = CaptionUpdate(
-            CaptionId("seed"), APP, CaptionKind.FINISHED, (Clause("First."),), EN
-        )
-        assert window.receive(seed)
-        multi = CaptionUpdate(
-            CaptionId("multi"),
-            APP,
-            CaptionKind.FINISHED,
-            (
-                Clause("Primer renglón.", {EN: "First line."}),
-                Clause("Segundo renglón.", {EN: "Second line."}),
-            ),
-            Language("es"),
-        )
-        assert window.receive(multi)
-        assert window.reveal.pending
-        qapp.processEvents()
     ready = False
     painted: list[bool] = []
 
@@ -196,9 +167,9 @@ def test_a_caption_update_cannot_paint_before_its_arrival_layout_is_complete(
         refresh()
         qapp.processEvents()
 
-    def finish_arrival_layout(*, revealed_line: bool = False) -> None:
+    def finish_arrival_layout() -> None:
         nonlocal ready
-        note_arrivals(revealed_line=revealed_line)
+        note_arrivals()
         ready = True
 
     monkeypatch.setattr(window, "_refresh", refresh_and_deliver_queued_paints)
@@ -212,136 +183,9 @@ def test_a_caption_update_cannot_paint_before_its_arrival_layout_is_complete(
         (Clause("Every row arrives together."),),
         EN,
     )
-    if route == "due-paced":
-        window.pacing.add(update, window.clock())
-        assert window._let_paced()
-    elif route == "revealed-line":
-        now += 0.30
-        window._show_next_line()
-    else:
-        assert window.receive(update)
+    assert window.receive(update)
     qapp.processEvents()
     assert painted and all(painted) is atomic
-
-
-def test_due_paced_update_is_atomic(
-    caption_window: CaptionWindow, qapp: QApplication, tmp_path: Path
-) -> None:
-    """Due paced captions released on the pace timer glide cleanly without flashes."""
-    window = caption_window
-    window.set_look(
-        replace(window.look, lab=replace(window.look.lab, arrival_gap=0.35))
-    )
-    now = 10.0
-    window.clock = lambda: now
-    window.show()
-    qapp.processEvents()
-    detector = PaintDetector(strip_dir=tmp_path / "strips_due_paced")
-    es = Language("es")
-    with patch(
-        "polyglotic_desktop.ui_next.caption_window.reduced_motion", return_value=False
-    ):
-        for i in range(4):
-            window.receive(
-                CaptionUpdate(
-                    CaptionId(f"paced-{i}"),
-                    APP,
-                    CaptionKind.FINISHED,
-                    (
-                        Clause(
-                            f"Oración pausada número {i + 1} en el flujo.",
-                            {EN: f"Paced sentence number {i + 1} in the stream."},
-                        ),
-                    ),
-                    es,
-                    (es,),
-                )
-            )
-        assert len(window.pacing) == 3
-        for _ in range(120):
-            now += FRAME
-            wait = window.pacing.wait_for(now, 0.35, window.longest_wait)
-            if wait is not None and wait <= 0.0:
-                window._let_paced()
-            window._tick()
-            window.canvas.repaint()
-            detector.observe(window, now)
-    assert len(window.pacing) == 0
-    report = detector.report()
-    assert report.ok, report
-
-
-def test_line_reveal_during_glide_never_hides_shown_rows(
-    caption_window: CaptionWindow, qapp: QApplication, tmp_path: Path
-) -> None:
-    """Paced line reveals during an active glide never hide or reverse shown rows."""
-    window = caption_window
-    window.set_look(replace(window.look, lab=replace(window.look.lab, line_gap=0.20)))
-    now = 10.0
-    window.clock = lambda: now
-    window.show()
-    qapp.processEvents()
-    detector = PaintDetector(strip_dir=tmp_path / "strips_reveal")
-    es = Language("es")
-    saw_pending = False
-    with patch(
-        "polyglotic_desktop.ui_next.caption_window.reduced_motion", return_value=False
-    ):
-        window.receive(
-            CaptionUpdate(
-                CaptionId("reveal-seed"),
-                APP,
-                CaptionKind.FINISHED,
-                (Clause("Inicio del diálogo.", {EN: "Start of the dialogue."}),),
-                es,
-                (es,),
-            )
-        )
-        schedule = {
-            1: 10.05,
-            2: 10.60,
-            3: 11.15,
-        }
-        sent: set[int] = set()
-        for _ in range(260):
-            now += FRAME
-            for idx, when in schedule.items():
-                if idx not in sent and now >= when:
-                    sent.add(idx)
-                    window.receive(
-                        CaptionUpdate(
-                            CaptionId(f"reveal-{idx}"),
-                            APP,
-                            CaptionKind.FINISHED,
-                            (
-                                Clause(
-                                    f"Primera parte del bloque {idx},",
-                                    {EN: f"First part of block {idx},"},
-                                ),
-                                Clause(
-                                    f"segunda parte del bloque {idx},",
-                                    {EN: f"second part of block {idx},"},
-                                ),
-                                Clause(
-                                    f"tercera parte del bloque {idx}.",
-                                    {EN: f"third part of block {idx}."},
-                                ),
-                            ),
-                            es,
-                            (es,),
-                        )
-                    )
-                    saw_pending = saw_pending or window.reveal.pending
-            wait = window.reveal.wait_for(now, 0.20, window.longest_wait)
-            if wait is not None and wait <= 0.0:
-                window._show_next_line()
-            window._tick()
-            window.canvas.repaint()
-            detector.observe(window, now)
-    assert saw_pending
-    assert not window.reveal.pending
-    report = detector.report()
-    assert report.ok, report
 
 
 def test_a_failed_caption_paint_clears_the_frame_and_logs_once_per_minute(

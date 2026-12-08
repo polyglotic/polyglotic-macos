@@ -88,36 +88,6 @@ def caption_tooltip(lab: Lab) -> QWidget:
     )
 
 
-def timing_tooltip(lab: Lab) -> QWidget:
-    """A caption timing's tooltip in the bar's timing dropdown (593; the
-    window's settings had them before): what Whole captions does (F22,
-    249)."""
-    shown = caption_window.window(lab, captions=3)
-    caption_window.hovered(lab, shown)
-    shown.toggle_timings()
-    popover = shown.timings
-    assert popover is not None
-    button = next(
-        b
-        for b in popover.findChildren(QAbstractButton)
-        if b.objectName() == "timings.timing.steady"
-    )
-    lab.pump()  # the popover's own events first: one of them hides a tooltip
-    # at the screen's corner: the lab's work area is bigger than its screen,
-    # and Qt shows no tooltip off every screen
-    # Production sets the tooltip font when it sizes the tray. An isolated
-    # timing photograph also needs that font, regardless of the preceding state.
-    QToolTip.setFont(style.at_app_text_size(QApplication.font()))
-    QToolTip.showText(QPoint(10, 10), button.toolTip())
-    lab.closing.append(QToolTip.hideText)
-    lab.closing.append(shown.close)
-    return next(
-        w
-        for w in QApplication.topLevelWidgets()
-        if w.metaObject().className() == "QTipLabel" and w.isVisible()
-    )
-
-
 def dialog(lab: Lab) -> QWidget:
     """The sign-out question, with no window under it: Qt's message box."""
     box = sign_out_question(None, unsent=True)
@@ -189,7 +159,6 @@ STATES = [
         ("tray_menu", tray_menu),
         ("tray_needs_source", tray_needs_source),
         ("caption_tooltip", caption_tooltip),
-        ("timing_tooltip", timing_tooltip),
         ("dialog", dialog),
         ("problem_report", problem_report),
         ("feedback_suggestion", suggestion),

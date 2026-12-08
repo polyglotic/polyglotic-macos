@@ -43,9 +43,12 @@ from polyglotic_desktop.core.learning.sentences import (
 )
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.caption_model import Words
+from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, CaptionRow, RowKind
 from polyglotic_desktop.core.listening.history import Caption, is_cjk, join_text
 from polyglotic_desktop.core.listening.read_aloud import Origin, Stretch
+from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui_next.views.captions import Line
 
 Piece = tuple[Line, CaptionRow, int, int]
@@ -65,6 +68,10 @@ class Selected:
     language: str | None
     translation_language: str
     captions: tuple[tuple[str, str], ...] = ()
+
+
+SentenceVocabulary = Callable[[str | None, Callable[[Vocabulary | None], None]], None]
+"""Resolve the storage owner for a whole-caption save, possibly after opening."""
 
 
 def _shown(line: Line, row: CaptionRow) -> str:
@@ -134,9 +141,8 @@ def selected_sentence(
 ) -> Selected | None:
     """`pieces` (in reading order) as a sentence; None when nothing but
     spaces is selected. `speaker` names a line's speaker; `caption_of`
-    gives a line's caption, for its word links - all of them, whether the
-    window shows them or not (word links off, or only those past what the
-    learner knows); without it, those its rows show."""
+    gives a line's caption for its original and word links when the
+    window hides them."""
     parts: list[SentencePart] = []
     language: str | None = None
     translation_language = ""
@@ -147,8 +153,21 @@ def selected_sentence(
         texts, clips = held.texts, held.clips
         original_row = rows.get(RowKind.ORIGINAL)
         translation_row = rows.get(RowKind.TRANSLATION)
+        caption = caption_of(line.key) if caption_of is not None else None
+        raw = (
+            caption.clauses[clause]
+            if caption is not None and clause < len(caption.clauses)
+            else None
+        )
+        if raw is not None and original_row is None:
+            start, end = _trimmed(raw.original, 0, len(raw.original))
+            texts[RowKind.ORIGINAL] = raw.original[start:end]
+            clips[RowKind.ORIGINAL] = (start, end)
         if first:
-            language = original_row.language if original_row else None
+            if original_row is not None:
+                language = original_row.language
+            elif caption is not None:
+                language = caption.language
             first = False
         if translation_row is not None and not translation_language:
             translation_language = translation_row.language or ""
@@ -160,9 +179,7 @@ def selected_sentence(
                     original_row,
                     translation_row,
                     clips,
-                    _caption_links(
-                        caption_of, line, clause, original_row, translation_row
-                    ),
+                    _caption_links(raw, original_row, translation_row),
                 ),
                 speaker(line),
             )
@@ -181,28 +198,55 @@ def selected_sentence(
     )
 
 
-def _caption_links(
-    caption_of: CaptionOf | None,
+def line_sentence(
+    line: Line, speaker: Callable[[Line], str], caption_of: CaptionOf
+) -> Selected | None:
+    pieces = [(line, row, 0, len(_shown(line, row))) for row in line.rows]
+    return selected_sentence(pieces, speaker, caption_of)
+
+
+def save_occurrence(
+    vocabulary: Vocabulary,
+    found: Selected,
     line: Line,
-    clause: int,
+    line_for: Callable[[CaptionId], LineRef | None],
+    *,
+    clip: bool = False,
+) -> tuple[SentenceId, str] | None:
+    """Save one line with its History reference and optional clip."""
+    category = vocabulary.category("saved") or next(iter(vocabulary.categories), None)
+    if category is None:
+        return None
+    reference = line_for(line.caption_id)
+    sentence = vocabulary.save_sentence(
+        found.parts,
+        found.original,
+        found.translation,
+        category.id,
+        found.translation_language,
+        reference.session_id if reference is not None else None,
+        reference.line_number if reference is not None else None,
+        captions=((line.source, line.caption_id),) if clip else (),
+    )
+    return sentence.id, category.name
+
+
+def _caption_links(
+    clause: Clause | None,
     original: CaptionRow | None,
     translation: CaptionRow | None,
 ) -> list[tuple[tuple[int, int], tuple[int, int], bool]] | None:
     """The clause's own word links into the translation shown - when its
     rows show its text as it is (a live caption's, or one settling, may
     not); None to take the rows' instead."""
-    if caption_of is None or original is None or translation is None:
+    if clause is None or translation is None:
         return None
-    caption = caption_of(line.key)
-    if caption is None or clause >= len(caption.clauses):
-        return None
-    held = caption.clauses[clause]
     target = translation.target or translation.language
-    if target is None or held.original != original.text:
+    if target is None or (original is not None and clause.original != original.text):
         return None
-    if held.translations.get(target) != translation.text:
+    if clause.translations.get(target) != translation.text:
         return None
-    return [(k.original, k.translation, k.key) for k in held.links.get(target, ())]
+    return [(k.original, k.translation, k.key) for k in clause.links.get(target, ())]
 
 
 def _links(
@@ -214,13 +258,13 @@ def _links(
     """The clause's word links inside both kept sides, from where each
     side's kept text starts: the caption's own (`caption`), else those its
     rows show."""
-    if original is None or translation is None:
-        return ()
     (o_start, o_end), (t_start, t_end) = (
         clips[RowKind.ORIGINAL],
         clips[RowKind.TRANSLATION],
     )
     if caption is None:
+        if original is None or translation is None:
+            return ()
         across = {each.link: each for each in translation.links}
         caption = [
             ((each.start, each.end), (other.start, other.end), each.key)

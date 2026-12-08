@@ -13,7 +13,6 @@
     "scheme": "hsk-2025",
     "midpoint": 0.5
    },
-   "window_size": null,
    "window_last": 1,
    "words": [
     {
@@ -22,8 +21,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 1,
@@ -31,8 +29,7 @@
      "rank": 8000,
      "place": 300,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 2,
@@ -40,8 +37,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 2,
@@ -49,8 +45,7 @@
      "rank": 8000,
      "place": 500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -58,8 +53,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -67,8 +61,7 @@
      "rank": 8000,
      "place": 1000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 4,
@@ -76,8 +69,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 4,
@@ -85,8 +77,7 @@
      "rank": 8000,
      "place": 2000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -94,8 +85,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -103,8 +93,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -112,8 +101,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -121,8 +109,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -130,8 +117,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -139,8 +125,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -148,8 +133,7 @@
      "rank": 1,
      "place": 1,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -157,8 +141,7 @@
      "rank": 1000,
      "place": 1000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -166,8 +149,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -175,8 +157,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -184,8 +165,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -193,8 +173,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -202,8 +181,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -211,8 +189,7 @@
      "rank": 2500,
      "place": 2500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -220,8 +197,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -232,7 +208,6 @@
     "scheme": "hsk-2025",
     "midpoint": 2.5
    },
-   "window_size": null,
    "window_last": 3,
    "words": [
     {
@@ -241,8 +216,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 1,
@@ -250,8 +224,7 @@
      "rank": 8000,
      "place": 300,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -259,8 +232,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -268,8 +240,7 @@
      "rank": 8000,
      "place": 500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -277,8 +248,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 3,
@@ -286,8 +256,7 @@
      "rank": 8000,
      "place": 1000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 4,
@@ -295,8 +264,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 4,
@@ -304,8 +272,7 @@
      "rank": 8000,
      "place": 2000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -313,8 +280,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -322,8 +288,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -331,8 +296,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -340,8 +304,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -349,8 +312,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -358,8 +320,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -367,8 +328,7 @@
      "rank": 1,
      "place": 1,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -376,8 +336,7 @@
      "rank": 1000,
      "place": 1000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -385,8 +344,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -394,8 +352,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -403,8 +360,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -412,8 +368,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -421,8 +376,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -430,8 +384,7 @@
      "rank": 2500,
      "place": 2500,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -439,8 +392,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -451,7 +403,6 @@
     "scheme": "hsk-2025",
     "midpoint": 4.5
    },
-   "window_size": 100,
    "window_last": 5,
    "words": [
     {
@@ -460,8 +411,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 1,
@@ -469,8 +419,7 @@
      "rank": 8000,
      "place": 300,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -478,8 +427,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -487,8 +435,7 @@
      "rank": 8000,
      "place": 500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -496,8 +443,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -505,8 +451,7 @@
      "rank": 8000,
      "place": 1000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -514,8 +459,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -523,8 +467,7 @@
      "rank": 8000,
      "place": 2000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 5,
@@ -532,8 +475,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 5,
@@ -541,8 +483,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 6,
@@ -550,8 +491,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -559,8 +499,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -568,8 +507,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -577,8 +515,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -586,8 +523,7 @@
      "rank": 1,
      "place": 1,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -595,8 +531,7 @@
      "rank": 1000,
      "place": 1000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -604,8 +539,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -613,8 +547,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -622,8 +555,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -631,8 +563,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -640,8 +571,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -649,8 +579,7 @@
      "rank": 2500,
      "place": 2500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": null,
@@ -658,8 +587,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -670,7 +598,6 @@
     "scheme": "en-frequency",
     "midpoint": 3.5
    },
-   "window_size": null,
    "window_last": 4,
    "words": [
     {
@@ -679,8 +606,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 1,
@@ -688,8 +614,7 @@
      "rank": 8000,
      "place": 300,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -697,8 +622,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -706,8 +630,7 @@
      "rank": 8000,
      "place": 500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -715,8 +638,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -724,8 +646,7 @@
      "rank": 8000,
      "place": 1000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -733,8 +654,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 4,
@@ -742,8 +662,7 @@
      "rank": 8000,
      "place": 2000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 5,
@@ -751,8 +670,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -760,8 +678,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -769,8 +686,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -778,8 +694,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -787,8 +702,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -796,8 +710,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -805,8 +718,7 @@
      "rank": 1,
      "place": 1,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -814,8 +726,7 @@
      "rank": 1000,
      "place": 1000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -823,8 +734,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -832,8 +742,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -841,8 +750,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -850,8 +758,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -859,8 +766,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -868,8 +774,7 @@
      "rank": 2500,
      "place": 2500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": null,
@@ -877,8 +782,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -889,7 +793,6 @@
     "scheme": "words",
     "midpoint": 0.0
    },
-   "window_size": null,
    "window_last": 1000,
    "words": [
     {
@@ -898,8 +801,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 1,
@@ -907,8 +809,7 @@
      "rank": 8000,
      "place": 300,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 2,
@@ -916,8 +817,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 2,
@@ -925,8 +825,7 @@
      "rank": 8000,
      "place": 500,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 3,
@@ -934,8 +833,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 3,
@@ -943,8 +841,7 @@
      "rank": 8000,
      "place": 1000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 4,
@@ -952,8 +849,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 4,
@@ -961,8 +857,7 @@
      "rank": 8000,
      "place": 2000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 5,
@@ -970,8 +865,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 5,
@@ -979,8 +873,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -988,8 +881,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 6,
@@ -997,8 +889,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -1006,8 +897,7 @@
      "rank": 40,
      "place": 40,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 7,
@@ -1015,8 +905,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1024,8 +913,7 @@
      "rank": 1,
      "place": 1,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -1033,8 +921,7 @@
      "rank": 1000,
      "place": 1000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -1042,8 +929,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1051,8 +937,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1060,8 +945,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1069,8 +953,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1078,8 +961,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -1087,8 +969,7 @@
      "rank": 2500,
      "place": 2500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1096,8 +977,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -1108,7 +988,6 @@
     "scheme": "words",
     "midpoint": 1000.0
    },
-   "window_size": null,
    "window_last": 2000,
    "words": [
     {
@@ -1117,8 +996,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 1,
@@ -1126,8 +1004,7 @@
      "rank": 8000,
      "place": 300,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -1135,227 +1012,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 8000,
-     "place": 500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 8000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 8000,
-     "place": 2000,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 8000,
-     "place": 3600,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 8000,
-     "place": 5400,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 8000,
-     "place": 8000,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1,
-     "place": 1,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1001,
-     "place": 1001,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1500,
-     "place": 1500,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3000,
-     "place": 3000,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3001,
-     "place": 3001,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 5000,
-     "place": 5000,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": null,
-     "rank": 2500,
-     "place": 2500,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": null,
-     "place": null,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    }
-   ]
-  },
-  {
-   "scale": "words",
-   "known": 1000,
-   "stored": {
-    "scheme": "words",
-    "midpoint": 1000.0
-   },
-   "window_size": 500,
-   "window_last": 1500,
-   "words": [
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 8000,
-     "place": 300,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -1363,8 +1020,7 @@
      "rank": 8000,
      "place": 500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -1372,8 +1028,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -1381,8 +1036,7 @@
      "rank": 8000,
      "place": 1000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -1390,8 +1044,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -1399,8 +1052,7 @@
      "rank": 8000,
      "place": 2000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 5,
@@ -1408,8 +1060,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 5,
@@ -1417,8 +1068,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 6,
@@ -1426,8 +1076,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 6,
@@ -1435,8 +1084,7 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 7,
@@ -1444,8 +1092,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 7,
@@ -1453,8 +1100,7 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1462,8 +1108,7 @@
      "rank": 1,
      "place": 1,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": null,
@@ -1471,8 +1116,7 @@
      "rank": 1000,
      "place": 1000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": null,
@@ -1480,8 +1124,7 @@
      "rank": 1001,
      "place": 1001,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -1489,8 +1132,7 @@
      "rank": 1500,
      "place": 1500,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -1498,8 +1140,7 @@
      "rank": 3000,
      "place": 3000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1507,8 +1148,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1516,8 +1156,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": 3,
@@ -1525,8 +1164,7 @@
      "rank": 2500,
      "place": 2500,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     },
     {
      "level": null,
@@ -1534,8 +1172,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": false,
-     "in_window": false
+     "reached": false
     }
    ]
   },
@@ -1546,8 +1183,7 @@
     "scheme": "words",
     "midpoint": 3000.0
    },
-   "window_size": 2000,
-   "window_last": 5000,
+   "window_last": 4000,
    "words": [
     {
      "level": 1,
@@ -1555,8 +1191,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 1,
@@ -1564,8 +1199,7 @@
      "rank": 8000,
      "place": 300,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -1573,227 +1207,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 8000,
-     "place": 500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 8000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 8000,
-     "place": 2000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 8000,
-     "place": 3600,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 8000,
-     "place": 5400,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 8000,
-     "place": 8000,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1,
-     "place": 1,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1001,
-     "place": 1001,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1500,
-     "place": 1500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3000,
-     "place": 3000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3001,
-     "place": 3001,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 5000,
-     "place": 5000,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 3,
-     "level_words": null,
-     "rank": 2500,
-     "place": 2500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": null,
-     "place": null,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    }
-   ]
-  },
-  {
-   "scale": "words",
-   "known": 3000,
-   "stored": {
-    "scheme": "words",
-    "midpoint": 3000.0
-   },
-   "window_size": 3000,
-   "window_last": 6000,
-   "words": [
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 8000,
-     "place": 300,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 2,
@@ -1801,8 +1215,7 @@
      "rank": 8000,
      "place": 500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -1810,8 +1223,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 3,
@@ -1819,8 +1231,7 @@
      "rank": 8000,
      "place": 1000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -1828,8 +1239,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 4,
@@ -1837,8 +1247,7 @@
      "rank": 8000,
      "place": 2000,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 5,
@@ -1846,227 +1255,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 8000,
-     "place": 3600,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 8000,
-     "place": 5400,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 8000,
-     "place": 8000,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1,
-     "place": 1,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1001,
-     "place": 1001,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1500,
-     "place": 1500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3000,
-     "place": 3000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3001,
-     "place": 3001,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 5000,
-     "place": 5000,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 3,
-     "level_words": null,
-     "rank": 2500,
-     "place": 2500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": null,
-     "place": null,
-     "known": false,
-     "reached": false,
-     "in_window": false
-    }
-   ]
-  },
-  {
-   "scale": "words",
-   "known": 3000,
-   "stored": {
-    "scheme": "words",
-    "midpoint": 3000.0
-   },
-   "window_size": "unlimited",
-   "window_last": null,
-   "words": [
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 8000,
-     "place": 300,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 8000,
-     "place": 500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 8000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 8000,
-     "place": 2000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": 5,
@@ -2074,8 +1263,7 @@
      "rank": 8000,
      "place": 3600,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 6,
@@ -2083,227 +1271,7 @@
      "rank": 40,
      "place": 40,
      "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 8000,
-     "place": 5400,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 7,
-     "level_words": 11000,
-     "rank": 8000,
-     "place": 8000,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1,
-     "place": 1,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1001,
-     "place": 1001,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 1500,
-     "place": 1500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3000,
-     "place": 3000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 3001,
-     "place": 3001,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": 5000,
-     "place": 5000,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 3,
-     "level_words": null,
-     "rank": 2500,
-     "place": 2500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": null,
-     "level_words": null,
-     "rank": null,
-     "place": null,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    }
-   ]
-  },
-  {
-   "scale": "hsk-2025",
-   "known": 4,
-   "stored": {
-    "scheme": "hsk-2025",
-    "midpoint": 4.5
-   },
-   "window_size": "unlimited",
-   "window_last": null,
-   "words": [
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 1,
-     "level_words": 300,
-     "rank": 8000,
-     "place": 300,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 2,
-     "level_words": 500,
-     "rank": 8000,
-     "place": 500,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 3,
-     "level_words": 1000,
-     "rank": 8000,
-     "place": 1000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 40,
-     "place": 40,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 4,
-     "level_words": 2000,
-     "rank": 8000,
-     "place": 2000,
-     "known": true,
-     "reached": true,
-     "in_window": false
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 40,
-     "place": 40,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 5,
-     "level_words": 3600,
-     "rank": 8000,
-     "place": 3600,
-     "known": false,
-     "reached": true,
-     "in_window": true
-    },
-    {
-     "level": 6,
-     "level_words": 5400,
-     "rank": 40,
-     "place": 40,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": 6,
@@ -2311,17 +1279,15 @@
      "rank": 8000,
      "place": 5400,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": false
     },
     {
      "level": 7,
      "level_words": 11000,
      "rank": 40,
      "place": 40,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": 7,
@@ -2329,53 +1295,47 @@
      "rank": 8000,
      "place": 8000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": false
     },
     {
      "level": null,
      "level_words": null,
      "rank": 1,
      "place": 1,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": null,
      "level_words": null,
      "rank": 1000,
      "place": 1000,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": null,
      "level_words": null,
      "rank": 1001,
      "place": 1001,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": null,
      "level_words": null,
      "rank": 1500,
      "place": 1500,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": null,
      "level_words": null,
      "rank": 3000,
      "place": 3000,
-     "known": false,
-     "reached": true,
-     "in_window": true
+     "known": true,
+     "reached": true
     },
     {
      "level": null,
@@ -2383,8 +1343,7 @@
      "rank": 3001,
      "place": 3001,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": true
     },
     {
      "level": null,
@@ -2392,8 +1351,7 @@
      "rank": 5000,
      "place": 5000,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": false
     },
     {
      "level": 3,
@@ -2401,8 +1359,7 @@
      "rank": 2500,
      "place": 2500,
      "known": true,
-     "reached": true,
-     "in_window": false
+     "reached": true
     },
     {
      "level": null,
@@ -2410,8 +1367,7 @@
      "rank": null,
      "place": null,
      "known": false,
-     "reached": true,
-     "in_window": true
+     "reached": false
     }
    ]
   }

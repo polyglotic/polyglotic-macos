@@ -9,24 +9,28 @@ A card in each language's section of Words, after Saved words:
 - **the filters** - a category (shared with saved words), and a saved
   word: only the sentences it's in;
 - **the sentences**, newest first with no search: each what was said, its
-  translation, and a line with its category, who said it and when; Move
-  to… (a category) and Remove. `SHOWN` at first, then Show more.
+  translation, and a line with its category, who said it and when; the line
+  actions with their keys, and Move to…. `SHOWN` at first, then Show more.
 
 Read when the card is first shown, not at the start (`Vocabulary`'s
 sentences are read when first wanted). Holds caption text: never log it.
 """
 
-from collections.abc import Callable, Sequence
+from bisect import bisect_right
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from datetime import UTC, datetime
 
 import shiboken6
-from PySide6.QtCore import QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QFocusEvent, QKeyEvent
+from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
+from PySide6.QtGui import QKeyEvent, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
     QHBoxLayout,
+    QLabel,
     QLineEdit,
     QMenu,
     QPushButton,
@@ -36,19 +40,27 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.core.learning.languages import learned_code
 from polyglotic_desktop.core.learning.saved_words import CategoryId
 from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.caption_model import Words
+from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.perf import spans
+from polyglotic_desktop.ports.dictionary import Example
+from polyglotic_desktop.ports.history import SessionIndex, SessionLine
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import Card, Combo, Flow, label
+from polyglotic_desktop.ui_next.controls import Card, Flow, label
+from polyglotic_desktop.ui_next.glyphs import icon
+from polyglotic_desktop.ui_next.languages import spoken_name
 from polyglotic_desktop.ui_next.line_actions import (
+    LINE_ACTION_ICON_PX,
     LineActionKey,
     LineSpeaker,
     by_key,
+    listen_action,
 )
 from polyglotic_desktop.ui_next.line_actions import (
     actions as declared_line_actions,
@@ -57,16 +69,57 @@ from polyglotic_desktop.ui_next.list_keys import (
     UndoStack,
     apply_row_selection,
     copy_sentences_to_clipboard,
+    focus_is_typing,
     handle_sentence_list_key,
-    remove_sentence_rows_with_undo,
+    restore_sentence,
 )
-from polyglotic_desktop.ui_next.saved_sentence_row import SentenceRow, saved_when
-from polyglotic_desktop.ui_next.saved_sentence_view import SavedSentenceView
+from polyglotic_desktop.ui_next.saved_sentence_row import (
+    SentenceRow,
+    SentenceRowSource,
+    open_transcript,
+    saved_when,
+)
+from polyglotic_desktop.ui_next.saved_sentence_view import (
+    SavedSentenceView,
+    SentenceFilter,
+)
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
+from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 SHOWN = 20
 """Sentences listed at first, and how many more Show more adds."""
+
+type ArchiveOccurrence = tuple[str | None, int | None]
+
+
+def _spoken_at_occurrences(
+    history: SessionIndex | None, sentences: Iterable[SavedSentence]
+) -> dict[ArchiveOccurrence, str]:
+    """Read the exact saved links in bounded pages of each durable session."""
+    if history is None:
+        return {}
+    wanted: dict[str, set[int]] = {}
+    for sentence in sentences:
+        if sentence.session_id is not None and sentence.line_number is not None:
+            wanted.setdefault(sentence.session_id, set()).add(sentence.line_number)
+    spoken: dict[ArchiveOccurrence, str] = {}
+    for session, numbers in wanted.items():
+        ordered = sorted(numbers)
+        at = 0
+        while at < len(ordered):
+            lines = history.lines_after(session, ordered[at] - 1, limit=SHOWN)
+            if not lines:
+                break
+            for line in lines:
+                code = learned_code(line.spoken_language)
+                if line.number in numbers and code in SPOKEN_LANGUAGES:
+                    spoken[session, line.number] = code
+            at = bisect_right(ordered, lines[-1].number, lo=at)
+    return spoken
+
+
 SEARCH_AFTER_MS = 150
 """The search runs this long after the last key (as Your words')."""
 OPENED_LIT_SEC = tunable(
@@ -97,48 +150,10 @@ def found_said(found: int, total: int, searching: bool) -> str:
     return _trn("%Ln saved sentence(s)", total)
 
 
-class _Filter(Combo):
-    """A filter's box, as wide as its widest choice draws. Qt sizes a box
-    to its contents by each choice's ink (`QFontMetrics.boundingRect`) but
-    draws it by its advance, wider in Korean's Malgun Gothic: "모든 저장한
-    단어" ran 2 px past the box's text room (polyglotic-hq 472)."""
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.before_use: Callable[[], None] | None = None
-        """Builds an expensive list of choices when the learner first opens
-        the box or moves into it by keyboard, not when it is shown; armed
-        again whenever those choices may have changed (polyglotic-hq 1067)."""
-
-    def _build(self) -> None:
-        before, self.before_use = self.before_use, None
-        if before is not None:
-            before()
-
-    def showPopup(self) -> None:
-        self._build()
-        super().showPopup()
-
-    def focusInEvent(self, event: QFocusEvent) -> None:
-        self._build()  # arrow keys and type-ahead choose without the list
-        super().focusInEvent(event)
-
-    def sizeHint(self) -> QSize:
-        hint = super().sizeHint()
-        metrics = self.fontMetrics()
-        texts = [self.itemText(i) for i in range(self.count())]
-        if not texts:
-            return hint
-        drawn = max(metrics.horizontalAdvance(t) for t in texts)
-        ink = max(metrics.boundingRect(t).width() for t in texts)
-        return QSize(hint.width() + max(0, drawn - ink), hint.height())
-
-
 class SavedSentences(Card):
     """The Saved sentences card of one language's Words. `vocabulary` gives
     that language's vocabulary."""
 
-    show_in_transcript_wanted = Signal(str, int)
     listen_wanted = Signal(str, str)
     """Listen on a sentence with its own recorded clip (its id, what was
     said): `main` plays the clip, the PC's voice if it's gone (1128)."""
@@ -148,7 +163,10 @@ class SavedSentences(Card):
         vocabulary: Callable[[], Vocabulary],
         speech: WordSpeech | None = None,
         language: str = "",
+        *,
+        undo: UndoStack | None = None,
     ) -> None:
+        """Share the page's undo stack so Ctrl+Z reaches sentence and word removals."""
         super().__init__(
             _tr("Saved sentences"),
             _tr("Save a caption to keep it here"),
@@ -156,7 +174,6 @@ class SavedSentences(Card):
         self.setObjectName("words.sentences")
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         self.vocabulary = vocabulary
-        self.line_action_factory: Callable[..., object] = declared_line_actions
         self.speech = speech
         self.reading: SelectionReading | None = None
         self.language = language
@@ -164,7 +181,7 @@ class SavedSentences(Card):
         self.clip_speaker: LineSpeaker | None = None
         """Whether a sentence has its own recorded clip (`main`, 1128)."""
         if speech is not None:
-            speech.changed.connect(self._speech_changed)
+            speech.changed.connect(self._reading_changed)
         self.shown = SHOWN
         filters = Flow()
         self.search = QLineEdit()
@@ -179,24 +196,33 @@ class SavedSentences(Card):
         self._searching = QTimer(self, singleShot=True, interval=SEARCH_AFTER_MS)
         self._searching.timeout.connect(self.refresh)
         self.search.textChanged.connect(lambda _: self._searching.start())
-        self.category = _Filter()
-        self.category.setSizeAdjustPolicy(Combo.SizeAdjustPolicy.AdjustToContents)
+        self.category = SentenceFilter()
+        self.category.setSizeAdjustPolicy(
+            SentenceFilter.SizeAdjustPolicy.AdjustToContents
+        )
         self.category.setObjectName("words.sentence_category")
         self.category.setAccessibleName(_tr("Filter by category"))
         self.category.currentIndexChanged.connect(lambda _: self.refresh())
-        self.sort = _Filter()
+        self.spoken = SentenceFilter()
+        self.spoken.setObjectName("words.sentence_spoken")
+        self.spoken.setAccessibleName(_tr("Filter by spoken language"))
+        self.spoken.addItem(_tr("All spoken languages"), None)
+        self.spoken.currentIndexChanged.connect(lambda _: self.refresh())
+        self.spoken.hide()
+        self.sort = SentenceFilter()
         self.sort.setObjectName("words.sentence_sort")
         self.sort.setAccessibleName(_tr("Newest first"))
         self.sort.addItem(_tr("Newest first"), "newest")
         self.sort.addItem(_tr("Oldest first"), "oldest")
         self.sort.currentIndexChanged.connect(lambda _: self.refresh())
-        self.word = _Filter()
-        self.word.setSizeAdjustPolicy(Combo.SizeAdjustPolicy.AdjustToContents)
+        self.word = SentenceFilter()
+        self.word.setSizeAdjustPolicy(SentenceFilter.SizeAdjustPolicy.AdjustToContents)
         self.word.setObjectName("words.sentence_word")
         self.word.setAccessibleName(_tr("Filter by saved word"))
         self.word.currentIndexChanged.connect(lambda _: self.refresh())
         filters.add_widget(self.search, 1)
         filters.addWidget(self.category)
+        filters.addWidget(self.spoken)
         filters.addWidget(self.word)
         filters.addWidget(self.sort)
         self.add(filters)
@@ -224,22 +250,32 @@ class SavedSentences(Card):
         )
         self.empty.setObjectName("words.sentences_empty")
         self.add(self.empty)
+        self.examples = QWidget()
+        self.examples.setObjectName("words.examples")
+        self.example_rows = QVBoxLayout(self.examples)
+        self.example_rows.setContentsMargins(0, 0, 0, 0)
+        self.example_rows.setSpacing(6)
+        self.examples.hide()
+        self.add(self.examples)
         self.menu: QMenu | None = None
         self._opened_word: EntryId | None = None
-        self._row_list: list[SentenceRow] = []
         self._view = SavedSentenceView()
         self._selection = self._view.selection
-        self._undo = UndoStack()
+        self._undo = undo if undo is not None else UndoStack()
         self.on_before_restore: Callable[[], None] | None = None
         self.on_refreshed: Callable[[], None] | None = None
 
-    def use_undo(self, stack: UndoStack) -> None:
-        """Share the page's undo stack so Ctrl+Z reaches sentence and word removals."""
-        self._undo = stack
+    @property
+    def _row_list(self) -> list[SentenceRow]:
+        return self._view.rows
 
     def selected_sentences(self) -> list[SavedSentence]:
         """Currently selected sentences in display order."""
-        return self._view.selected(self._row_list)
+        return [
+            self._row_list[index].sentence
+            for index in self._selection.ordered()
+            if index < len(self._row_list)
+        ]
 
     def reveal_after_layout(
         self, area: QScrollArea, row: SentenceRow, *, centre: bool = False
@@ -257,7 +293,7 @@ class SavedSentences(Card):
         vocabulary = self.vocabulary()
         newest = vocabulary.sentences[0] if vocabulary.sentences else None
         if newest is None:
-            self._set_pending_selection([], False)
+            self._view.request([], False)
             self.refresh()
             return None
         return self.select_sentence(newest.id)
@@ -270,18 +306,13 @@ class SavedSentences(Card):
         if vocabulary.sentence(sentence_id) is None:
             return None
         self._opened_word = None
-        self.search.clear()
-        self._searching.stop()
-        for combo in (self.category, self.word):
-            combo.blockSignals(True)
-            combo.setCurrentIndex(0)
-            combo.blockSignals(False)
+        self._set_filters()
         found = vocabulary.find_sentences()
         if self.sort.currentData() == "oldest":
             found.reverse()
         at = next(i for i, item in enumerate(found) if item.sentence.id == sentence_id)
         self.shown = max(self.shown, at + 1)
-        self._set_pending_selection([sentence_id], True)
+        self._view.request([sentence_id], True)
         self.refresh()
         return next(
             (row for row in self._row_list if row.sentence_id == sentence_id), None
@@ -304,22 +335,31 @@ class SavedSentences(Card):
         """Copy selected sentences to the clipboard with a themed toast."""
         return copy_sentences_to_clipboard(self, self.selected_sentences())
 
-    def open_word(self, entry_id: EntryId) -> None:
-        """Show the saved sentences containing an opened word, newest first."""
+    def open_word(self, entry_id: EntryId, examples: Sequence[Example] = ()) -> None:
+        """Show the saved sentences containing an opened word."""
         self._opened_word = entry_id
         self._fill_filters(self.vocabulary())
         # Opening a word is not the filter's lazy first use: its choice must
         # be present now so the closed box can name what was opened.
         self._fill_word_filter()
-        at = self.word.findData(entry_id)
-        self.word.blockSignals(True)
-        self.word.setCurrentIndex(at)
-        self.word.blockSignals(False)
+        self._set_filters(self.word.findData(entry_id))
         if self.title is not None:
             self.title.setText(
                 _tr("Heard in: {word}").format(word=self.word.currentText())
             )
+        self._show_examples(examples)
         self.refresh()
+
+    def _set_filters(self, word_index: int = 0) -> None:
+        self.search.clear()
+        self._searching.stop()
+        for combo, index in (
+            (self.category, 0),
+            (self.spoken, 0),
+            (self.word, word_index),
+        ):
+            with QSignalBlocker(combo):
+                combo.setCurrentIndex(index)
 
     def close_word(self) -> None:
         """Return from a word's Heard in list to all saved sentences."""
@@ -329,16 +369,87 @@ class SavedSentences(Card):
             self.title.setText(_tr("Saved sentences"))
         self.refresh()
 
+    def _show_examples(self, examples: Sequence[Example]) -> None:
+        while (item := self.example_rows.takeAt(0)) is not None:
+            widget = item.widget()
+            if widget is not None:
+                widget.hide()
+                widget.deleteLater()
+        if not examples:
+            return
+        self.example_rows.addWidget(label(_tr("Examples"), "CardTitle"))
+        for example in examples:
+            card = QWidget()
+            layout = QVBoxLayout(card)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(3)
+            for text, author, number, licence in (
+                (example.text, example.author, example.sentence_id, example.licence),
+                (
+                    example.translation,
+                    example.translation_author,
+                    example.translation_sentence_id,
+                    example.translation_licence,
+                ),
+            ):
+                if text:
+                    sentence = QLabel(text)
+                    sentence.setTextFormat(Qt.TextFormat.PlainText)
+                    sentence.setWordWrap(True)
+                    sentence.setTextInteractionFlags(
+                        Qt.TextInteractionFlag.TextSelectableByMouse
+                    )
+                    credit = QLabel(
+                        _tr("{author} · Tatoeba #{number} · {licence}").format(
+                            author=author, number=number, licence=licence
+                        )
+                    )
+                    credit.setTextFormat(Qt.TextFormat.PlainText)
+                    credit.setWordWrap(True)
+                    credit.setProperty("role", "Dim")
+                    layout.addWidget(sentence)
+                    layout.addWidget(credit)
+            self.example_rows.addWidget(card)
+
     def use_speech(self, speech: WordSpeech) -> None:
         """Use the app-wide speaker for rows made now and on later refreshes."""
         if self.speech is speech:
             return
         if self.speech is not None:
-            self.speech.changed.disconnect(self._speech_changed)
+            self.speech.changed.disconnect(self._reading_changed)
         self.speech = speech
-        speech.changed.connect(self._speech_changed)
-        for row in self._rows():
+        speech.changed.connect(self._reading_changed)
+        for row in self._row_list:
             row.speech = speech
+
+    history_lines: SessionIndex | None = None
+    """History's lines, when History is on (`main`, 1888): the editor then
+    fixes, and restores, a sentence's transcript line with it."""
+
+    def use_history_lines(self, lines: SessionIndex | None) -> None:
+        """Read the exact archived line for spoken labels and transcript edits."""
+        if lines is self.history_lines:
+            return
+        self.history_lines = lines
+        if lines is None:
+            with QSignalBlocker(self.spoken):
+                self.spoken.setCurrentIndex(0)
+        if self._row_list:
+            self.refresh()
+
+    def use_clips(
+        self, has_clip: Callable[[str], bool], speaker: LineSpeaker | None
+    ) -> None:
+        """Saved sentences' Listen plays a sentence's own clip first (1128)."""
+        self.has_clip = has_clip
+        if self.clip_speaker is speaker:
+            return
+        if self.clip_speaker is not None:
+            self.clip_speaker.changed.disconnect(self._reading_changed)
+        self.clip_speaker = speaker
+        if speaker is not None:
+            speaker.changed.connect(self._reading_changed)
+        self._reading_changed()
 
     def use_say_it(self, reading: SelectionReading) -> None:
         """Read saved sentences through the app-wide Say it path."""
@@ -355,13 +466,8 @@ class SavedSentences(Card):
         """Stop Say it only if it reads one of these rows."""
         if self.reading is None:
             return
-        for row in self._rows():
+        for row in self._row_list:
             self.reading.stop_for(row)
-
-    @staticmethod
-    def _set_row_selected(row: QWidget, on: bool) -> None:
-        if isinstance(row, SentenceRow):
-            row.set_selected(on)
 
     def _row_clicked(self, row: SentenceRow, shift: bool, ctrl: bool) -> None:
         self._view.cancel_queued_reveal()
@@ -377,7 +483,7 @@ class SavedSentences(Card):
             self._row_list,
             self._selection,
             changed,
-            self._set_row_selected,
+            self._view.set_row_selected,
             focus_current=False,
         )
 
@@ -388,13 +494,31 @@ class SavedSentences(Card):
             self.speech.stop()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        chosen = [i for i in self._selection.ordered() if i < len(self._row_list)]
+        typed = QKeySequence(event.keyCombination())
+        found = [a.key for a in declared_line_actions() if a.shortcut == typed]
+        if found and chosen and not event.isAutoRepeat() and not focus_is_typing():
+            at = self._selection.current
+            one = self._row_list[at if at in chosen else chosen[0]]
+            acts: dict[LineActionKey, Callable[[], None]] = {
+                LineActionKey.SAVE: lambda: self._remove_rows(
+                    [self._row_list[i] for i in chosen]
+                ),
+                LineActionKey.LISTEN: one.play.click,
+                LineActionKey.EDIT: one.edit.click,
+                LineActionKey.SHOW_IN_TRANSCRIPT: one.show_in_transcript.click,
+            }  # Copy's Ctrl+C: `handle_sentence_list_key`, as for a list
+            if found[0] in acts:
+                acts[found[0]]()
+                event.accept()
+                return
         if handle_sentence_list_key(
             self,
             event,
             self._row_list,
             self._selection,
             self._undo,
-            self._set_row_selected,
+            self._view.set_row_selected,
             on_stop_speech=self._stop_speech,
             on_copy=self.copy_selected,
             on_remove=lambda idxs: self._remove_rows(
@@ -425,6 +549,17 @@ class SavedSentences(Card):
         ):
             self._fill_filter(self.word, _tr("All saved words"), [])
         self.word.before_use = self._fill_word_filter
+        self.spoken.before_use = self._fill_spoken_filter
+
+    def _fill_spoken_filter(self) -> None:
+        saved = self.vocabulary().sentences
+        codes = _spoken_at_occurrences(self.history_lines, saved)
+        choices = sorted((spoken_name(code), code) for code in set(codes.values()))
+        if choices and any(
+            (row.session_id, row.line_number) not in codes for row in saved
+        ):
+            choices.append((_tr("Unknown language"), ""))
+        self._fill_filter(self.spoken, _tr("All spoken languages"), choices)
 
     def _fill_word_filter(self) -> None:
         """The saved words to filter by, built when the box is first used
@@ -438,7 +573,7 @@ class SavedSentences(Card):
 
     @staticmethod
     def _fill_filter(
-        combo: _Filter, first: str, choices: Sequence[tuple[str, object]]
+        combo: SentenceFilter, first: str, choices: Sequence[tuple[str, object]]
     ) -> None:
         chosen = combo.currentData()
         combo.blockSignals(True)
@@ -467,12 +602,34 @@ class SavedSentences(Card):
             if missing_open_word:
                 word = self._opened_word
             found = vocabulary.find_sentences(query, category, word)
-            empty_open_word = self._opened_word is not None and not found
             if self.sort.currentData() == "oldest":
                 found = list(reversed(found))
-            total = len(vocabulary.sentences)
-            searching = bool(query.strip()) or category is not None or word is not None
-            self._list([f.sentence for f in found[: self.shown]], vocabulary)
+            wanted = self.spoken.currentData()
+            to_label = found[: self.shown] if wanted is None else found
+            spoken = _spoken_at_occurrences(
+                self.history_lines, (row.sentence for row in to_label)
+            )
+            if wanted is not None:
+                found = [
+                    row
+                    for row in found
+                    if spoken.get(
+                        (row.sentence.session_id, row.sentence.line_number), ""
+                    )
+                    == wanted
+                ]
+            empty_open_word = self._opened_word is not None and not found
+            saved = vocabulary.sentences
+            total = len(saved)
+            searching = (
+                bool(query.strip())
+                or category is not None
+                or word is not None
+                or wanted is not None
+            )
+            self._list(
+                [row.sentence for row in found[: self.shown]], vocabulary, spoken
+            )
             self.said.setText(found_said(len(found), total, searching))
             self.said.setVisible(total > 0)
             self.more.setVisible(len(found) > self.shown)
@@ -485,6 +642,13 @@ class SavedSentences(Card):
                 )
             )
             self.empty.setVisible(total == 0 or empty_open_word)
+            if self.subtitle is not None:
+                self.subtitle.setVisible(self._opened_word is None)
+            self.examples.setVisible(
+                self._opened_word is not None
+                and word == self._opened_word
+                and self.example_rows.count() > 0
+            )
             for each in (
                 self.search,
                 self.category,
@@ -492,102 +656,177 @@ class SavedSentences(Card):
                 self.sort,
             ):
                 each.setVisible(total > 0)
+            self.spoken.setVisible(
+                self.history_lines is not None
+                and any(
+                    row.session_id is not None and row.line_number is not None
+                    for row in saved
+                )
+            )
             if self.on_refreshed is not None:
                 self.on_refreshed()
 
-    def _list(self, sentences: Sequence[SavedSentence], vocabulary: Vocabulary) -> None:
-        snap = self._view.snapshot(self._row_list)
-        if self.reading is not None:
-            for old in self._rows():
-                self.reading.stop_for(old)
-        focused = QApplication.focusWidget()
-        if focused is not None and self.rows.isAncestorOf(focused):
-            # Hiding a focused row hands focus to the next one, and the
-            # page's scroll area scrolls to each in turn: Undo's refresh
-            # walked the page away from where it was (1744). The card holds
-            # focus while the rows are replaced; `snap` gives it back.
-            self.setFocus(Qt.FocusReason.OtherFocusReason)
-        while self.list.count():
-            item = self.list.takeAt(0)
-            gone = item.widget() if item is not None else None
-            if gone is not None:  # gone from sight now, deleted soon after
-                gone.hide()
-                gone.deleteLater()
-        self._row_list = []
-        selected_indices: list[int] = []
-        current_index: int | None = None
-        for index, sentence in enumerate(sentences):
+    def _list(
+        self,
+        sentences: Sequence[SavedSentence],
+        vocabulary: Vocabulary,
+        spoken: Mapping[ArchiveOccurrence, str],
+    ) -> None:
+        sources: list[SentenceRowSource] = []
+        for sentence in sentences:
             category = vocabulary.category(sentence.category_id)
-            row = SentenceRow(
-                sentence,
-                category.name if category else "",
-                category.color if category else style.current()["BORDER"],
-                saved_when(sentence.saved_at),
-                self.rows,
-                self.speech,
-                self.language,
-            )
-            row.on_click = self._row_clicked
-            row.play.clicked.connect(lambda _=False, r=row: self._play(r))
-            row.edit.clicked.connect(lambda _=False, r=row: self._edit(r))
-            row.move_to.clicked.connect(
-                lambda _=False, r=row: self._move_menu(r.sentence_id, r)
-            )
-            row.remove.clicked.connect(lambda _=False, r=row: self._remove(r))
-            if sentence.session_id is not None and sentence.line_number is not None:
-                row.show_in_transcript.clicked.connect(
-                    lambda _=False, s=sentence: self.show_in_transcript_wanted.emit(
-                        s.session_id or "", s.line_number or 0
-                    )
+            code = spoken.get((sentence.session_id, sentence.line_number))
+            sources.append(
+                (
+                    sentence,
+                    category.name if category else "",
+                    category.color if category else style.current()["BORDER"],
+                    self.transcript_opener is not None,
+                    spoken_name(code) if code else "",
                 )
-            self.list.addWidget(row)
-            self._row_list.append(row)
-            if sentence.id in snap.keep_ids:
-                selected_indices.append(index)
-            if sentence.id == snap.focus_id:
-                current_index = index
-            row.show()
-        changed = self._selection.reset(
-            len(self._row_list), selected_indices, current_index
+            )
+        self._view.reconcile(
+            self, self.list, sources, self._make_row, self._discard_row
         )
-        apply_row_selection(
-            self,
-            self._row_list,
-            self._selection,
-            changed,
-            self._set_row_selected,
-            focus_current=snap.want_focus,
+
+    def _make_row(self, source: SentenceRowSource) -> SentenceRow:
+        sentence, category, colour, show_in_transcript, spoken = source
+        row = SentenceRow(
+            sentence,
+            category,
+            colour,
+            saved_when(sentence.saved_at),
+            self.rows,
+            self.speech,
+            self.language,
+            show_in_transcript,
+            spoken,
         )
+        row.source = source
+        row.on_click = self._row_clicked
+        row.play.clicked.connect(lambda _=False, r=row: self._play(r))
+        row.edit.clicked.connect(lambda _=False, r=row: self._edit(r))
+        row.move_to.clicked.connect(
+            lambda _=False, r=row: self._move_menu(r.sentence_id, r)
+        )
+        row.remove.clicked.connect(lambda _=False, r=row: self._remove(r))
+        row.show_in_transcript.clicked.connect(
+            lambda _=False, r=row: open_transcript(r, self.transcript_opener)
+        )
+        return row
+
+    def _discard_row(self, row: SentenceRow) -> None:
+        focused = QApplication.focusWidget()
+        if focused is row or (focused is not None and row.isAncestorOf(focused)):
+            # Hiding a focused row hands focus to the next one, which scrolls
+            # the page away from its reading position (1744). Hold focus on
+            # the card until the keyed refresh can restore the selection.
+            self.setFocus(Qt.FocusReason.OtherFocusReason)
+        if self.reading is not None:
+            self.reading.stop_for(row)
+        if self.clip_speaker is not None and self.clip_speaker.playing(
+            row.sentence.original, self.language, row.sentence_id
+        ):
+            self.clip_speaker.stop()
+        self.list.removeWidget(row)
+        row.hide()  # gone from sight now, deleted soon after
+        row.deleteLater()
 
     def _edit(self, row: SentenceRow) -> None:
+        """The one editor for a saved sentence (1888, rows 32, 33 and 102):
+        both sides, what was heard beneath, and - when History keeps its
+        line - "Also fix it in the transcript", ticked each time. Save on
+        Ctrl+Enter, Cancel on Esc; Back to as heard once it was edited."""
+        sentence = row.sentence
+        history = self.history_lines
+        line = self._kept_line(sentence)
         dialog = QDialog(self)
+        dialog.setObjectName("words.sentence_editor")
         dialog.setWindowTitle(by_key(declared_line_actions(), LineActionKey.EDIT).name)
         form = QFormLayout(dialog)
-        original = QLineEdit(row.sentence.original)
-        translation = QLineEdit(row.sentence.translation)
+        original = QLineEdit(sentence.original)
+        original.setObjectName("words.sentence_editor.original")
+        translation = QLineEdit(sentence.translation)
+        translation.setObjectName("words.sentence_editor.translation")
         form.addRow(_tr("Sentence"), original)
         form.addRow(_tr("Translation"), translation)
-        if row.sentence.edited:
-            restore = QPushButton(_tr("Restore as heard"))
+        said = _tr("As heard: {sentence}").format(sentence=sentence.heard_original)
+        heard = label(said, "Faint", wrap=True)
+        heard.setObjectName("words.sentence_editor.heard")
+        form.addRow(heard)
+        fix: QCheckBox | None = None
+        if line is not None:
+            fix = QCheckBox(_tr("Also fix it in the transcript"))
+            fix.setObjectName("words.sentence_editor.fix_transcript")
+            fix.setChecked(True)
+            form.addRow(fix)
+        restored = False
+        if sentence.edited:
+            back = QPushButton(_tr("Back to as heard"))
+            back.setObjectName("words.sentence_editor.back")
 
-            def restore_text() -> None:
-                original.setText(row.sentence.heard_original)
-                translation.setText(row.sentence.heard_translation)
+            def back_to_as_heard() -> None:
+                nonlocal restored
+                self._back_to_as_heard(sentence, line)
+                restored = True
+                dialog.reject()
 
-            restore.clicked.connect(restore_text)
-            form.addRow("", restore)
+            back.clicked.connect(back_to_as_heard)
+            form.addRow(back)
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save
             | QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(dialog.accept)
-        buttons.rejected.connect(dialog.reject)
+        buttons.rejected.connect(dialog.reject)  # and Esc, as every dialog
+        for keys in ("Ctrl+Return", "Ctrl+Enter"):
+            QShortcut(QKeySequence(keys), dialog, dialog.accept)
         form.addRow(buttons)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            self.vocabulary().edit_sentence(
-                row.sentence_id, original.text(), translation.text()
+            edited = self.vocabulary().edit_sentence(
+                sentence.id, original.text(), translation.text()
             )
-            self.refresh()
+            ticked = fix is not None and fix.isChecked()
+            if history is not None and line is not None and ticked:
+                history.edit_line(  # beside the heard line, never over it
+                    line.session_id,
+                    line.number,
+                    edited.original,
+                    edited.translation,
+                    datetime.now(UTC).isoformat(),
+                )
+        elif not restored:
+            return
+        self.refresh()
+
+    def _kept_line(self, sentence: SavedSentence) -> SessionLine | None:
+        """The sentence's transcript line, when History is on, still keeps
+        it, and the sentence is that whole line as heard: a swept or deleted
+        session has none to fix, and a sentence over several captions or a
+        part of one can't be written into one line without changing what
+        the others, or the rest of it, said."""
+        history = self.history_lines
+        session, number = sentence.session_id, sentence.line_number
+        if history is None or session is None or number is None:
+            return None
+        try:
+            found = history.open_at(session, number, limit=1)
+        except RuntimeError:  # the store's integrity error: no such session
+            return None
+        if not found or found[0].number != number:
+            return None
+        line = found[0]
+        whole = line.original.strip() == sentence.heard_original.strip()
+        return line if whole else None
+
+    def _back_to_as_heard(
+        self, sentence: SavedSentence, line: SessionLine | None
+    ) -> None:
+        """Restore the sentence and its transcript line together (row 102)."""
+        self.vocabulary().restore_as_heard(sentence.id)
+        history = self.history_lines
+        if history is not None and line is not None and line.edited_at is not None:
+            history.restore_line(line.session_id, line.number)
 
     def _play(self, row: SentenceRow) -> None:
         """The one Listen: the sentence's own recorded clip if it has one,
@@ -609,21 +848,8 @@ class SavedSentences(Card):
                 self.speech.stop()
             self.reading.toggle(row, row.side)
 
-    def _speech_changed(self) -> None:
-        self._reading_changed()
-
-    def _rows(self) -> list[SentenceRow]:
-        """The list's sentence rows, in order."""
-        rows: list[SentenceRow] = []
-        for at in range(self.list.count()):
-            item = self.list.itemAt(at)
-            row = item.widget() if item is not None else None
-            if isinstance(row, SentenceRow):
-                rows.append(row)
-        return rows
-
     def _reading_changed(self) -> None:
-        for row in self._rows():
+        for row in self._row_list:
             playing = (
                 self.reading is not None and self.reading.reads(row, row.side)
             ) or (
@@ -632,19 +858,24 @@ class SavedSentences(Card):
                     row.sentence.original, self.language, row.sentence_id
                 )
             )
-            row.play.setText(_tr("Stop") if playing else _tr("Play"))
-            row.play.setAccessibleName(
-                _tr("Stop saved sentence")
-                if playing
-                else _tr("Play saved sentence aloud")
-            )
+            listen = listen_action(playing)
+            if row.play.accessibleName() != listen.name:
+                colour = row.play.palette().color(row.play.foregroundRole()).name()
+                row.play.setIcon(icon(listen.icon, colour, LINE_ACTION_ICON_PX.value))
+                row.play.setToolTip(listen.tooltip)
+                row.play.setAccessibleName(listen.name)
+
+    transcript_opener: Callable[[str, int], bool] | None = None
+
+    def use_transcript_opener(self, opener: Callable[[str, int], bool] | None) -> None:
+        """Show in transcript opens a kept session (id) at a line (1887)."""
+        changed, self.transcript_opener = opener is not self.transcript_opener, opener
+        if changed and self._row_list:
+            self.refresh()
 
     def _said_now(self, owner: object, words: dict[int, list[Words]]) -> None:
         if isinstance(owner, SentenceRow):
             owner.light(words)
-
-    def _set_pending_selection(self, ids: list[SentenceId], focus: bool) -> None:
-        self._view.request(ids, focus)
 
     def _remove(self, row: SentenceRow) -> None:
         """Remove without moving the sentence that was directly below it."""
@@ -655,24 +886,57 @@ class SavedSentences(Card):
     ) -> None:
         """Remove one or more sentence rows as a single undoable step while
         keeping viewport scroll in place."""
-        remove_sentence_rows_with_undo(
+        picked = set(target_rows)
+        indices = [index for index, row in enumerate(self._row_list) if row in picked]
+        if not indices:
+            return
+        removed = [self._row_list[index].sentence for index in indices]
+        remaining = [row for row in self._row_list if row not in picked]
+        bar = self._view.scroll_bar(self)
+        before = bar.value() if bar is not None else 0
+        if focus_next and remaining:
+            next_row = remaining[min(indices[0], len(remaining) - 1)]
+            self._view.request([next_row.sentence_id], True)
+        else:
+            self._view.request([], False)
+            self.setFocus(Qt.FocusReason.OtherFocusReason)
+        vocabulary = self.vocabulary()
+        for sentence in removed:
+            vocabulary.unsave_sentence(sentence.id, keep_clip=True)
+        self.refresh()
+
+        before_restore = self.on_before_restore
+
+        def restore() -> None:
+            for sentence in removed:
+                restore_sentence(vocabulary, sentence)
+            self._view.request([sentence.id for sentence in removed], True)
+            if before_restore is not None:
+                before_restore()
+            if self._view.pending_ids is not None:
+                self.refresh()
+
+        def finalize() -> None:
+            for sentence in removed:
+                vocabulary.delete_sentence_clip(sentence.id)
+
+        undo = self._undo
+        entry = undo.push(restore, finalize)
+
+        def expire() -> None:
+            undo.finalize_through(entry)
+
+        show_toast(
+            _trn("%Ln sentence(s) removed — Undo", len(removed)),
             self,
-            self.list,
-            self._row_list,
-            self._selection,
-            self._undo,
-            self.vocabulary(),
-            target_rows,
-            lambda r: r.sentence,
-            self._set_row_selected,
-            lambda r: self.reading.stop_for(r) if self.reading is not None else None,
-            lambda n: _trn("%Ln sentence(s) removed — Undo", n),
-            self._set_pending_selection,
-            lambda: self._view.pending_ids is not None,
-            self.refresh,
-            focus_next=focus_next,
-            before_restore=self.on_before_restore,
+            duration=UNDO_TOAST_SEC.value,
+            action=lambda: undo.undo_entry(entry),
+            expired=expire,
         )
+        if bar is not None:
+            QTimer.singleShot(
+                0, lambda: bar.setValue(before) if shiboken6.isValid(bar) else None
+            )
 
     def _show_more(self) -> None:
         self.shown += SHOWN

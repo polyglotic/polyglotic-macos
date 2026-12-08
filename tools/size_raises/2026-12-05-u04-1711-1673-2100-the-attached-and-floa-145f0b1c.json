@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
+  "new_ceiling": 2508,
+  "reason": "U04 (#1711, 1673/2100): the attached and floating transcript beside the captions; its branch raised this to 2480 in the old baseline, re-recorded at the merged size on Claude's merge-up of release/0.2.0"
+}

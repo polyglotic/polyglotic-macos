@@ -6,31 +6,19 @@ main caption window instead of font change")."""
 import sys
 from dataclasses import replace
 
-from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QIcon
-from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from tests.ui_next.test_caption_window import MIC, Store, areas, window_of
 from tests.ui_next.test_joined_window import THREE
 
-from polyglotic_desktop.core.listening.captions import WordClass
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ui_next.caption_window import STRIP, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.panels import WordLinksPanel
 from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
-from polyglotic_desktop.ui_next.views.presets import BY_KEY, contrast
-from polyglotic_desktop.ui_next.word_classes import (
-    CLASS_ALTERNATES,
-    CLASS_COLOURS,
-    CLASS_CONTRAST,
-    WordClassLegend,
-    class_colour,
-)
 
 
 def test_word_links_is_the_first_icon_in_the_strip() -> None:
@@ -44,7 +32,7 @@ def test_the_button_shows_and_asks_for_word_links(qapp: QApplication) -> None:
     try:
         button = window.controls["links"]
         assert window.buttons["links"].defaultAction() is button
-        assert window.glyphs["links"] is Glyph.LINKS
+        assert window.controls["links"].glyph is Glyph.LINKS
         assert not button.icon().isNull()
         assert button.text() == "Word links"
         assert button.toolTip()  # what they are, in plain words
@@ -180,87 +168,3 @@ def test_the_text_size_is_in_the_settings_popover(qapp: QApplication) -> None:
         assert "90%" in heading.text()
     finally:
         window.close()
-
-
-def test_word_class_legend_opens_on_hover_and_from_keyboard(qapp: QApplication) -> None:
-    window = window_of(qapp)
-    try:
-        window.show()
-        window.open_bar_controls()
-        qapp.processEvents()
-        chooser = window.bar_controls
-        assert chooser is not None
-        legend = chooser.rows["bar_word_classes"]
-        assert isinstance(legend, WordClassLegend)
-        assert not legend.toggle.isChecked()
-        assert not legend.button.isVisible()
-        wanted: list[bool] = []
-        window.class_colours_wanted.connect(wanted.append)
-        legend.toggle.click()
-        assert wanted == [True]
-        window.set_look(replace(window.look, colour_links_by_word_class=True))
-        chooser.refresh()
-        for _ in range(len(chooser.rows)):
-            focused = qapp.focusWidget()
-            assert focused is not None
-            if focused is legend.button:
-                break
-            QTest.keyClick(focused, Qt.Key.Key_Tab)
-        assert qapp.focusWidget() is legend.button
-        QTest.keyClick(legend.button, Qt.Key.Key_Space)
-        assert legend.labels.isVisible()
-        assert "Adjective" in legend.labels.text()
-        adverb = CLASS_COLOURS[WordClass.ADVERB]
-        alternate = CLASS_ALTERNATES[WordClass.ADVERB][0]
-        assert f"color:{adverb}" not in legend.labels.text()
-        assert f"color:{alternate}" in legend.labels.text()
-        window.close_settings()
-
-        button = window.buttons["links"]
-        qapp.sendEvent(button, QEvent(QEvent.Type.Enter))
-        window.tips._show()
-        assert "Noun" in window.tips.label.text()
-        assert "Class unavailable" in window.tips.label.text()
-        assert window.tips.label.isVisible()
-        assert f"color:{adverb}" not in window.tips.label.text()
-        assert f"color:{alternate}" in window.tips.label.text()
-
-        paper = BY_KEY["paper"]
-        window.set_look(
-            replace(
-                window.look,
-                original=paper.original,
-                translation=paper.translation,
-                background=paper.background,
-                opacity=paper.opacity,
-            )
-        )
-        window.tips._show()
-        assert (
-            f"color:{CLASS_ALTERNATES[WordClass.ADVERB][2]}" in window.tips.label.text()
-        )
-        assert f"color:{adverb}" not in window.tips.label.text()
-    finally:
-        window.close()
-
-
-def test_class_marks_keep_the_palette_over_white_at_default_panel_opacity() -> None:
-    for pos, swatch in CLASS_COLOURS.items():
-        assert class_colour(pos, "#0a0c10", 0.72, "#ffffff") == swatch
-        assert contrast(swatch, "#4f5053") >= CLASS_CONTRAST
-
-
-def test_settings_word_links_has_the_same_legend(qapp: QApplication) -> None:
-    panel = WordLinksPanel(
-        LookView(CaptionLook(colour_links_by_word_class=True)), learning=True
-    )
-    try:
-        panel.show()
-        legend = panel.findChild(WordClassLegend)
-        assert legend is not None
-        assert legend.button.focusPolicy() != Qt.FocusPolicy.NoFocus
-        QTest.keyClick(legend.button, Qt.Key.Key_Space)
-        assert legend.labels.isVisible()
-        assert "Particle, connector or interjection" in legend.labels.text()
-    finally:
-        panel.close()

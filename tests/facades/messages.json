@@ -288,18 +288,6 @@
     false
   ],
   [
-    "CaptionPreview",
-    "Preview of the caption windows",
-    "",
-    false
-  ],
-  [
-    "CaptionPreview",
-    "Video",
-    "",
-    false
-  ],
-  [
     "CaptionSetUp",
     "Choose a translation language, or show only the original.",
     "",
@@ -346,12 +334,6 @@
     "Use these choices for new caption windows and skip this card",
     "",
     false
-  ],
-  [
-    "CaptionWindow",
-    "%n saved sentence(s)",
-    "",
-    true
   ],
   [
     "CaptionWindow",
@@ -410,12 +392,6 @@
   [
     "CaptionWindow",
     "Busy time - live updates slowed; captions continue",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Calm",
     "",
     false
   ],
@@ -481,18 +457,6 @@
   ],
   [
     "CaptionWindow",
-    "Colour linked words in the translation",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Colour linked words in what was said",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Colours, font, word links, timing and the rest - for every window, in Settings",
     "",
     false
@@ -553,37 +517,19 @@
   ],
   [
     "CaptionWindow",
+    "Don't keep",
+    "",
+    false
+  ],
+  [
+    "CaptionWindow",
     "Drag the top edge for more lines",
     "",
     false
   ],
   [
     "CaptionWindow",
-    "Each line and its translation together",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Each line first, its translation a moment later",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Each sentence appears once, finished, about half a second after it ends. Nothing changes while you read.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Each sentence once, finished: nothing moves as you read",
     "",
     false
   ],
@@ -619,25 +565,7 @@
   ],
   [
     "CaptionWindow",
-    "Fill the width",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Fill the width, in every window: captions run on in lines as wide as the window, each line of what was said over its translation",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Furigana above Japanese: turn it on in Settings, under Readings",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Instant",
     "",
     false
   ],
@@ -649,37 +577,7 @@
   ],
   [
     "CaptionWindow",
-    "Keeps the previous subtitle above the next one when space allows.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Languages: {languages}",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Learning load",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Like Steady, but only words the speech model is sure of: later, and almost nothing changes once shown.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Line up the parts",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Line up the parts, in every window: each part of what was said starts where its translation does, so a word's translation is under it",
     "",
     false
   ],
@@ -793,12 +691,6 @@
   ],
   [
     "CaptionWindow",
-    "OK",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Offline - trying again in {n} s",
     "",
     false
@@ -806,12 +698,6 @@
   [
     "CaptionWindow",
     "Offline - trying to reconnect",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Only words the speech model is sure of: later, but they stay put",
     "",
     false
   ],
@@ -842,12 +728,6 @@
   [
     "CaptionWindow",
     "Original only",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Our curriculum",
     "",
     false
   ],
@@ -907,25 +787,7 @@
   ],
   [
     "CaptionWindow",
-    "Quiet view",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Quiet view: captions in grey and gold, only your chosen words in blue, no underlines. Point at a word to see the word it's linked to",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Recommended",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Recommended for {preset}: {reason}",
     "",
     false
   ],
@@ -956,18 +818,6 @@
   [
     "CaptionWindow",
     "Saved sentences",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Saved words",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Scrolling",
     "",
     false
   ],
@@ -1015,36 +865,6 @@
   ],
   [
     "CaptionWindow",
-    "Show original",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Show translation",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Shows words right away as you study.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Shows words right away for general listening.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Shows words with the least delay so you can reply in time.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Smaller captions (Ctrl+wheel)",
     "",
     false
@@ -1064,12 +884,6 @@
   [
     "CaptionWindow",
     "Start new windows with these languages",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Steady",
     "",
     false
   ],
@@ -1099,19 +913,7 @@
   ],
   [
     "CaptionWindow",
-    "Them: {now} words a minute, average {average}",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "This window's settings: its translation, timing and more",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Timing: {timing}",
     "",
     false
   ],
@@ -1141,25 +943,7 @@
   ],
   [
     "CaptionWindow",
-    "Translation a moment later",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Translation with it",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Update needed - captions paused; see Home",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Video uses {effective} when {requested} is selected.",
     "",
     false
   ],
@@ -1177,18 +961,6 @@
   ],
   [
     "CaptionWindow",
-    "Whole captions",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Word by word at the speaker's pace, a moment behind",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Word links",
     "",
     false
@@ -1196,54 +968,6 @@
   [
     "CaptionWindow",
     "Word links need what was said: turn on “Show the original above the translation” in Settings",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Word links on or off. Colours show word class.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words appear as they're said and rewrite themselves until the sentence ends - the quickest, but the words move.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words appear one by one at the speaker's own pace, a moment behind, and rarely change once shown.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words as they're said: the quickest, but they change",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words at your edge",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words fill each line and continue on the next.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Words scroll sideways as the line fills.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "You: {now} words a minute, average {average}",
     "",
     false
   ],
@@ -1285,25 +1009,7 @@
   ],
   [
     "CaptionWindow",
-    "{now} wpm · avg {average}",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "{spoken} → {translation}",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "{timing} doesn't suit {preset}: pick one of these",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "{wpm} wpm",
     "",
     false
   ],
@@ -1315,31 +1021,7 @@
   ],
   [
     "CaptionWindows",
-    "Back where you put it",
-    "",
-    false
-  ],
-  [
-    "CaptionWindows",
     "Copied the newest caption",
-    "",
-    false
-  ],
-  [
-    "CaptionWindows",
-    "Didn't catch that? Hold {key} and say it.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindows",
-    "Didn't catch that? Tap {key}, then hold it and say it.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindows",
-    "Subtitles: along the bottom of the screen",
     "",
     false
   ],
@@ -1422,306 +1104,6 @@
     false
   ],
   [
-    "ColourControls",
-    "Around the letters",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Bold",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Broadcast",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Classic",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Clear",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Colour: {what}",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Contrast",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Crisp",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Custom",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Dark ink on cream, a little crisper, readings in grey, Chinese in a textbook's handwriting: for bright rooms, light apps and documents.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Dark text on cream: for bright rooms, light apps and documents.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Ember",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Forest",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "High contrast",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "How strongly captions stand out from their panel. Soft is as faint as a line still being spoken, never too faint to read; Crisp draws every line at full strength.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "How thick captions' letters are, and their readings a step thicker. A font without a weight draws the nearest it has.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "How vivid captions' colours are. Dull colours change most; white and grey stay as they are, and word links keep their colours so you can tell them apart.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Light",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Lilac and gold on deep violet: for anime and night scenes.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Medium",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Mint and green on dark green: easy on the eyes for long sessions, but the two rows are harder to tell apart with green colour blindness.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Muted",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "None",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Outline",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Pale blue and orange, a cool and a warm colour: safe for red-green colour blindness; for games and streams.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Paper",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Pick a colour: {what}",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Pick…",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Quiet",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Regular",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Semibold",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Soft",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Soft grey and amber on a dark panel, every line crisp and vivid, Semibold with a soft shadow, readings in grey, Chinese in calligraphy.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Soft grey and amber on a faint panel: when the video matters more. Faint over bright scenes.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Soft shadow",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Teletext",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Thickness",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Vibrance",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Violet",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Vivid",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "What's drawn around captions' letters, to read over a busy video. The panel behind them has its own slider, below.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and bright yellow on solid black: for low vision.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and cyan on solid black: for warm films where yellow blends in.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and orange on black, the rows furthest apart in brightness: safe for every kind of colour blindness.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and warm yellow on a dark panel: Polyglotic's own, for most video.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and yellow on solid black, as on TV: crisp and Bold, readings a size larger, Chinese in a plain sans. For bright, busy scenes.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "White and yellow on solid black, as on TV: for bright, busy scenes.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Your own colours, from {preset}.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "Your own colours.",
-    "",
-    false
-  ],
-  [
-    "ColourControls",
-    "{what}: exact colour",
-    "",
-    false
-  ],
-  [
     "ConsentDialog",
     "Continue",
     "",
@@ -1753,7 +1135,7 @@
   ],
   [
     "ConsentDialog",
-    "How you use the app: how long you listen, how quickly captions appear, how many words you look up, and which well-known app you listen to most (like Chrome, Spotify or Steam). Never the words themselves, never audio, never the name of any other app.",
+    "How you use the app: how long you listen, how quickly captions appear, how many words you look up, and the kind of app you listen to (a browser, a video, a game or music). Never the words themselves, never audio, never an app's name.",
     "",
     false
   ],
@@ -1891,7 +1273,7 @@
   ],
   [
     "ConsentDialog",
-    "Your sessions' captions and translations, until you delete them. Audio only from clips you record. You can change this in Settings.",
+    "Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.",
     "",
     false
   ],
@@ -2017,12 +1399,6 @@
   ],
   [
     "DesktopApp",
-    "Above each caption: how long after the speech started and ended it showed, and the server's share",
-    "",
-    false
-  ],
-  [
-    "DesktopApp",
     "Another program also uses {key} ({name}). Polyglotic shares it so it still works; open Settings > Hotkeys to switch.",
     "",
     false
@@ -2065,19 +1441,7 @@
   ],
   [
     "DesktopApp",
-    "Detect automatically",
-    "",
-    false
-  ],
-  [
-    "DesktopApp",
     "Dictation (preview)",
-    "",
-    false
-  ],
-  [
-    "DesktopApp",
-    "Dictation language",
     "",
     false
   ],
@@ -2168,12 +1532,6 @@
   [
     "DesktopApp",
     "Lots of speech at once - captions update less often",
-    "",
-    false
-  ],
-  [
-    "DesktopApp",
-    "More languages…",
     "",
     false
   ],
@@ -2275,12 +1633,6 @@
   ],
   [
     "DesktopApp",
-    "Show each caption's delay",
-    "",
-    false
-  ],
-  [
-    "DesktopApp",
     "Some of your {language} learning data couldn't be deleted from this Mac. Restart Polyglotic, then delete it again on Account.",
     "",
     false
@@ -2288,6 +1640,12 @@
   [
     "DesktopApp",
     "Some of your {language} learning data couldn't be deleted from this PC. Restart Polyglotic, then delete it again on Account.",
+    "",
+    false
+  ],
+  [
+    "DesktopApp",
+    "Start at sign-in",
     "",
     false
   ],
@@ -2761,24 +2119,6 @@
   ],
   [
     "DictationSign",
-    "Choose a text field in another app",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Copied to the clipboard. Paste it where you want.",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Couldn't capture speaker audio",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
     "Couldn't type it here",
     "",
     false
@@ -2792,18 +2132,6 @@
   [
     "DictationSign",
     "Didn't catch that",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Didn't hear anyone",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Hold the key while they speak",
     "",
     false
   ],
@@ -2833,24 +2161,6 @@
   ],
   [
     "DictationSign",
-    "Listening to the Mac - let go to type it",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Listening to the PC - let go to type it",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "No answer from the server",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
     "No answer from the server - nothing typed",
     "",
     false
@@ -2869,43 +2179,13 @@
   ],
   [
     "DictationSign",
-    "Not connected to the server",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
     "Not connected to the server - nothing typed",
     "",
     false
   ],
   [
     "DictationSign",
-    "Nothing else is being captioned to re-speak for",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Re-speaking",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Re-speaking for {name} - let go to caption",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
     "Sign in to dictate",
-    "",
-    false
-  ],
-  [
-    "DictationSign",
-    "Sign in to type what they said",
     "",
     false
   ],
@@ -2924,18 +2204,6 @@
   [
     "EndSessionCard",
     "Don't keep",
-    "",
-    false
-  ],
-  [
-    "EndSessionCard",
-    "History keeps this game's captions.",
-    "",
-    false
-  ],
-  [
-    "EndSessionCard",
-    "Never keep this game",
     "",
     false
   ],
@@ -2960,132 +2228,6 @@
   [
     "EndSessionCard",
     "Undo",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "A font for each language's captions.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Any font on this Mac",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Any font on this PC",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Calligraphy",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Checking {face}.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Download anyway",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Downloading {face}: {done} of {total} MB",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Fonts",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Getting {face}.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Handwritten",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Refused: the list of downloads failed our signature check, so nothing was downloaded.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Retry",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Sans",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Serif",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "This Mac's own",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "This PC's own",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "Waiting for another download to finish.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "{face} (Default)",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "{face} isn't ready to download yet.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "{face} needs a newer Polyglotic.",
-    "",
-    false
-  ],
-  [
-    "FaceRows",
-    "{language} captions in",
     "",
     false
   ],
@@ -3247,90 +2389,6 @@
   ],
   [
     "Help",
-    "%Ln second(s)",
-    "",
-    true
-  ],
-  [
-    "Help",
-    "A caption window never takes the game's keyboard or mouse: it is never the active window. Put it where it doesn't cover what you need to see, then Lock all (Ctrl+Alt+L) so clicks go through to the game; Hide all (Ctrl+Alt+H) in a fight. The hotkeys work while the game has focus; Settings > Hotkeys changes them. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "A caption window never takes the game's keyboard or mouse: it is never the active window. Put it where it doesn't cover what you need to see, then Lock all on Home or in the menu bar's menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "A caption window never takes the game's keyboard or mouse: it is never the active window. Put it where it doesn't cover what you need to see, then Lock all on Home or in the tray menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "A caption window never takes the game's keyboard or mouse: it is never the active window. Put it where it doesn't cover what you need to see, then Lock all on Home so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Are songs captioned?",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption apps you add",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption apps you add (Windows 11)",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption apps you add (macOS 14.2 or later)",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption everything the Mac plays",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption everything the PC plays",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption one app separately",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Caption your own microphone",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Captions and translations are made by machine and can be wrong, most of all with names, slang, music behind a voice and several people talking at once. Add slang, memes and names you hear often - rizz, yyds, a streamer's name - in Names and slang, under Settings > Speech, so they're spelled your way.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Captions are failing on the server",
     "",
     false
@@ -3421,61 +2479,13 @@
   ],
   [
     "Help",
-    "Choose the key and whether to type the original or its translation in Settings > Dictation.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Connecting to the server…",
     "",
     false
   ],
   [
     "Help",
-    "Desktop shortcuts",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Dictate into any app (preview)",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Dictation also uses the microphone while you hold its key.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Drag a caption window to move it, or drag its edges to resize it. Lock all (Ctrl+Alt+L) lets clicks pass through; Hide all is Ctrl+Alt+H; Pause captions is Ctrl+Alt+P. Lost one? Reset positions on Home puts every window back.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the menu bar's menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the tray menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home, lets clicks pass through. Lost one? Reset positions on Home puts every window back.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Focus a text field in another app before you let go.",
+    "Full Help",
     "",
     false
   ],
@@ -3499,19 +2509,7 @@
   ],
   [
     "Help",
-    "Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they're typed. Dictation is on from the start: turn it off in Settings > Dictation, or in the menu bar's menu. To use another key or combination, click the key in Settings > Dictation and press the one you want.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they're typed. Dictation is on from the start: turn it off in Settings > Dictation, or in the tray menu. To use another key or combination, click the key in Settings > Dictation and press the one you want.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Hold {key} while they speak.",
+    "Help and support",
     "",
     false
   ],
@@ -3530,24 +2528,6 @@
   [
     "Help",
     "In System Settings, open Privacy & Security, then Screen & System Audio Recording, and turn on Polyglotic under System Audio Recording Only. Then quit Polyglotic and open it again.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "In a caption window, press Home or Ctrl+Home to jump to the first caption, and End or Ctrl+End to return to live.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "In part. Polyglotic is made for speech: in a song it catches some of the lines sung, and a few come out wrong. Songs work best with Spoken language on Detect: with a language chosen there, a song in another language comes out as a translation into it. Music without words isn't captioned.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Instant, the default: words appear as they're said and may change until the sentence ends. Whole captions shows each finished sentence at once. Steady follows the speaker's pace with a short delay. Calm waits for words the speech model is sure of. Choose a mode in Settings > Timing or from the caption bar. The longest wait for text is {wait} by default.",
     "",
     false
   ],
@@ -3595,18 +2575,6 @@
   ],
   [
     "Help",
-    "Look up a word, and keep it",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Move, lock and resize caption windows",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Music and sound effects aren't captioned. Play clear speech louder than any background sound.",
     "",
     false
@@ -3649,55 +2617,7 @@
   ],
   [
     "Help",
-    "On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn't open is captioned when it opens.",
-    "",
-    true
-  ],
-  [
-    "Help",
-    "On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn't open is captioned when it opens. Before macOS 14.2 a Mac can't tell apps apart, so there everything the Mac plays is captioned.",
-    "",
-    true
-  ],
-  [
-    "Help",
-    "On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn't open is captioned when it opens. Windows 10 can't tell apps apart, so there everything the PC plays is captioned.",
-    "",
-    true
-  ],
-  [
-    "Help",
-    "On Home, choose Everything the Mac plays: all it plays through its default speakers or headset, labelled This Mac. If your headset isn't the default device, make it the default.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "On Home, choose Everything the PC plays: all it plays through its default speakers or headset, labelled This PC. If your headset isn't the default device, make it the default.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Only speech leaves this Mac. Our server turns it into captions and translations and doesn't store them or the audio. Your transcript stays on this Mac until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what's shared in Account > Choose shared data. The privacy notice has the rest.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Only speech leaves this PC. Our server turns it into captions and translations and doesn't store them or the audio. Your transcript stays on this PC until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what's shared in Account > Choose shared data. The privacy notice has the rest.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Open it to start captions.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Over a game",
     "",
     false
   ],
@@ -3728,12 +2648,6 @@
   [
     "Help",
     "Plus has ended",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Point at a word in a caption window or a transcript (the window unlocked): its reading and first meaning appear. Click it for the whole entry, or drag across a phrase. Add to deck keeps it with the line it was in; Known stops it being marked; Save to puts it in a category of yours. Esc closes the card.",
     "",
     false
   ],
@@ -3793,18 +2707,6 @@
   ],
   [
     "Help",
-    "Put your words into Anki",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Questions",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Quit Polyglotic and start it again. If it keeps happening, report a problem.",
     "",
     false
@@ -3823,19 +2725,7 @@
   ],
   [
     "Help",
-    "Release to copy the speech to the clipboard, then paste it where you want.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Report a problem",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Set up",
     "",
     false
   ],
@@ -3901,12 +2791,6 @@
   ],
   [
     "Help",
-    "Tap {key}, then hold it while they speak.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Tester agreement",
     "",
     false
@@ -3949,30 +2833,6 @@
   ],
   [
     "Help",
-    "Turn on Dictation in Settings > Dictation, or in the menu bar's menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they're typed. To use another key or combination, click the key in Settings > Dictation and press the one you want.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Turn on Dictation in Settings > Dictation, or in the tray menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they're typed. To use another key or combination, click the key in Settings > Dictation and press the one you want.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Turn on Type what they said in Settings > Dictation.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Type what they said",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Use Hide all on Home or the menu bar's menu. An app's transcript shows whether captions are arriving.",
     "",
     false
@@ -3991,12 +2851,6 @@
   ],
   [
     "Help",
-    "Use the words or translation from the caption window you’re watching. Without captions, listen to the speakers selected in Settings > Speech.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "Version {version}",
     "",
     false
@@ -4009,79 +2863,7 @@
   ],
   [
     "Help",
-    "What we keep",
-    "",
-    false
-  ],
-  [
-    "Help",
     "What's new",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "When do captions appear?",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Where Polyglotic's hotkeys don't work (GNOME on Wayland), add a custom shortcut in your desktop's keyboard settings (GNOME: Settings > Keyboard > Custom Shortcuts) with the command {command} --lock, or --pause, or --hide. It does what the hotkey would.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Where are my words?",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Why is a line wrong?",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "With one app added on Home, turn on Also caption everything else the Mac plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It's there with one app at a time.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It's there with one app at a time.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. Windows can leave out only one app, so it's there with one app at a time (Windows 11).",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Words > Export for Anki. The deck file (.apkg) is the easy way: double-click it and Anki adds a Polyglotic deck with its own note type - word, reading, meaning, the sentence with the word in bold, its translation - and Anki's own text-to-speech for sound. The CSV imports as it is into Anki's Basic (front and back), whatever Anki's language. For a note type of your own, pick it in Anki's import dialog and match its fields to the columns by number: 1 word, 4 reading, 5 meaning, 6 sentence, 7 translation. Keep to one of the two: a word stays the kind of note it first came as. Exporting again updates the same cards rather than doubling them, and leaves your own notes and tags on words that haven't changed here; tick Only words not exported yet to keep the file short. Anki may call 行 (háng) and 行 (xíng) duplicates - it compares the first field only. They are two words: keep both.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Words you look up and save are on Words. They are kept on this Mac and, with your account, on our server, so they follow you to another computer.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Words you look up and save are on Words. They are kept on this PC and, with your account, on our server, so they follow you to another PC.",
-    "",
-    false
-  ],
-  [
-    "Help",
-    "Your first caption window and Conversation windows show your speech as You by default. Use the microphone button on a window's bar to turn it on or off there.",
     "",
     false
   ],
@@ -4117,12 +2899,6 @@
   ],
   [
     "Help",
-    "macOS asks for microphone access.",
-    "",
-    false
-  ],
-  [
-    "Help",
     "{name} is added on Home",
     "",
     false
@@ -4140,18 +2916,6 @@
     false
   ],
   [
-    "Help",
-    "{seconds} s",
-    "",
-    false
-  ],
-  [
-    "HistoryPage",
-    "%n days",
-    "",
-    true
-  ],
-  [
     "HistoryPage",
     "%n new word(s)",
     "",
@@ -4165,6 +2929,12 @@
   ],
   [
     "HistoryPage",
+    "Ask before quitting",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
     "At the same time",
     "",
     false
@@ -4172,6 +2942,12 @@
   [
     "HistoryPage",
     "Change",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Could not delete the session. Try again.",
     "",
     false
   ],
@@ -4207,13 +2983,7 @@
   ],
   [
     "HistoryPage",
-    "History uses {size} on this Mac",
-    "",
-    false
-  ],
-  [
-    "HistoryPage",
-    "History uses {size} on this PC",
+    "History could not finish saving this session.",
     "",
     false
   ],
@@ -4249,7 +3019,25 @@
   ],
   [
     "HistoryPage",
+    "Keep these sessions in History?",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Kept for %n days",
+    "",
+    true
+  ],
+  [
+    "HistoryPage",
     "Kept until you delete them",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Not kept",
     "",
     false
   ],
@@ -4292,6 +3080,18 @@
   [
     "HistoryPage",
     "Start captioning",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "The transcript database uses {size} on this Mac",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "The transcript database uses {size} on this PC",
     "",
     false
   ],
@@ -4352,12 +3152,6 @@
   [
     "Home",
     "Also caption everything else",
-    "",
-    false
-  ],
-  [
-    "Home",
-    "Also new since your last update: {versions}.",
     "",
     false
   ],
@@ -4435,12 +3229,6 @@
   ],
   [
     "Home",
-    "Close",
-    "",
-    false
-  ],
-  [
-    "Home",
     "Colour",
     "",
     false
@@ -4472,6 +3260,12 @@
   [
     "Home",
     "Ctrl+Alt+L",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Dismiss",
     "",
     false
   ],
@@ -4957,6 +3751,12 @@
   ],
   [
     "Home",
+    "Sign in with your email to keep the alpha price.",
+    "",
+    false
+  ],
+  [
+    "Home",
     "Something wrong, or an idea?",
     "",
     false
@@ -5017,13 +3817,13 @@
   ],
   [
     "Home",
-    "The caption windows as one, a column each",
+    "Thank you for testing Polyglotic. Your alpha now runs until {date}.",
     "",
     false
   ],
   [
     "Home",
-    "The release notes are in English.",
+    "The caption windows as one, a column each",
     "",
     false
   ],
@@ -5131,19 +3931,7 @@
   ],
   [
     "Home",
-    "View all changes",
-    "",
-    false
-  ],
-  [
-    "Home",
     "What to caption",
-    "",
-    false
-  ],
-  [
-    "Home",
-    "What's new in Polyglotic {version}",
     "",
     false
   ],
@@ -5168,6 +3956,18 @@
   [
     "Home",
     "You {average} avg · {peak} peak",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Your alpha has ended. More free listening every day: about an hour or more.",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Your alpha has ended. More free listening every day: about an hour or more. Sign in to keep the alpha price.",
     "",
     false
   ],
@@ -5605,12 +4405,6 @@
   ],
   [
     "Hotkeys",
-    "Another program has {key}: choose another.",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
     "Another program uses {key}, so it won't work here. Choose a free key:",
     "",
     false
@@ -5618,6 +4412,12 @@
   [
     "Hotkeys",
     "Another program uses {key}, so it won't work here. Choose another.",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Back",
     "",
     false
   ],
@@ -5677,6 +4477,12 @@
   ],
   [
     "Hotkeys",
+    "Copy",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
     "Copy the newest caption",
     "",
     false
@@ -5707,6 +4513,12 @@
   ],
   [
     "Hotkeys",
+    "Edit",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
     "Esc closes things in every program: choose another key.",
     "",
     false
@@ -5720,6 +4532,12 @@
   [
     "Hotkeys",
     "Everywhere",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Find",
     "",
     false
   ],
@@ -5749,18 +4567,6 @@
   ],
   [
     "Hotkeys",
-    "Hold a key to type it",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "Hold {key} while they speak.",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
     "Hold ⌘, ⌥, ⇧ or ⌃ with a key, or choose an F key.",
     "",
     false
@@ -5779,18 +4585,6 @@
   ],
   [
     "Hotkeys",
-    "Its own key",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "Its translation",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
     "Jump to the first caption",
     "",
     false
@@ -5803,7 +4597,19 @@
   ],
   [
     "Hotkeys",
-    "Next preset",
+    "Line keys",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Listen",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Next saved line",
     "",
     false
   ],
@@ -5815,13 +4621,31 @@
   ],
   [
     "Hotkeys",
+    "On a line",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
     "Open a caption window's controls",
     "",
     false
   ],
   [
     "Hotkeys",
-    "Release to copy the speech to the clipboard, then paste it where you want.",
+    "Open in Polyglotic",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Previous saved line",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
+    "Rename",
     "",
     false
   ],
@@ -5833,19 +4657,25 @@
   ],
   [
     "Hotkeys",
+    "Save",
+    "",
+    false
+  ],
+  [
+    "Hotkeys",
     "Search a transcript",
     "",
     false
   ],
   [
     "Hotkeys",
-    "Share dictation's key",
+    "Show in transcript",
     "",
     false
   ],
   [
     "Hotkeys",
-    "Tap {key}, then hold it while they speak. Held without a tap, it dictates.",
+    "Side panel",
     "",
     false
   ],
@@ -5863,19 +4693,7 @@
   ],
   [
     "Hotkeys",
-    "Type",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "Type what they said",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "Types what was said, or its translation, from the caption window you're watching. With no captions, it listens to the speakers chosen in Settings > Speech.",
+    "Use it here instead",
     "",
     false
   ],
@@ -5887,19 +4705,7 @@
   ],
   [
     "Hotkeys",
-    "What they said",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
     "While a caption window, a transcript or a word's card is the active window.",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "the key you choose",
     "",
     false
   ],
@@ -5976,702 +4782,6 @@
     false
   ],
   [
-    "KnownMap",
-    "%Ln word(s) between",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "%Ln word(s) green",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "%Ln word(s) red",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "A name, or a word you ignore: not coloured.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "A number written in numerals you know.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "About {percent} likely you know it.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Heard on %n day(s).",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "How well you know the language",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "How well you know {language}",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "In the last %Ln day(s): {green} green, {red} red.",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "In your deck.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Its {count} most common words, one square each, commonest first. Point at a square to see its word and why it's that colour.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Known from what you imported.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Looked up in the last %Ln day(s).",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "Looked up twice since you said you know it.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Looked up twice, so new to you for now.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Looked up, then heard again without a lookup.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "No change in the last %Ln day(s).",
-    "",
-    true
-  ],
-  [
-    "KnownMap",
-    "Not all the words it's made of are known.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Nothing says how common it is.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Past the about {words} words you know.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Reading the language's words…",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Red: never met, or far past what you know. The colours between: words you've heard or partly know. Green: mastered. A native speaker's map is all green.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Saved.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "This language's dictionary doesn't say how common its words are.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Within the about {words} words you know.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "You know the words it's made of.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "You said it's new to you.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "You said you know it.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "Your level isn't set yet, so that's a guess.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "{share} of what you hear is green, by how often each word is said.",
-    "",
-    false
-  ],
-  [
-    "KnownMap",
-    "{word} · No. {place}",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "\"You\" over what you say: as usual, in a badge, or not shown.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A bar beside your speech",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A caption carries on in the line the one before ended in, instead of starting a line of its own. Turning it on also turns on New layout and Line by line.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A few per caption",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A line of your label's colour at the side of what you say.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A new caption's lines show one at a time, this far apart, instead of all together. 0 s: together (the default). None waits longer than Longest wait for text, in Timing.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A new way to lay out captions, with Fill the width on or off: Arrows and word links work in every layout and in Learning load, and Line by line always fills its lines.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A soft panel of your label's colour behind what you say.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A tint behind your speech",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "A word link's underline, finer than Word links' Thin, Medium and Thick. Picking one of those there again puts it back.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "All at once",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "All at once to Older captions' brightness, or step by step, each caption back a little dimmer, over the number of captions you choose.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "As they come",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "At line ends too",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "At once",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "At once, or fading over a second and a half.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Badge",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Between clauses",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Between one caption and the next.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Between what was said and its translation.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Captions run on",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Captions that arrive together come in one at a time, at least this far apart and in order - none is dropped. 0 s: as they come. None waits longer than Longest wait for text, in Timing.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Colour",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Default",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Dimmer",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Each part of what was said starts at the same place as its translation, so a word's translation is under it - however captions fill the width. Turning it on also turns on New layout.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Ellipsis",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Evenly",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Every Lab setting back to its default.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Every new word",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Every word in a colour by how well you know it: red, never met or far past what you know; the colours between, words you have heard or partly know; green, mastered. In place of the marks under new words.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Fill the width",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Gap between new captions",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Gap between new lines",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Gradually",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Highlight likely new words in finished captions.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "How a line that may still change looks beside finished text. Default: dim italic in Whole captions, a little dim in the other timings. Colour: the theme's blue.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "How bright the captions before the newest stay. 100%: as bright as the newest. The translation dims a little less.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "How long a caption stays at full brightness after it arrives, so several arriving together all look new. 0 s: only the newest.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Italic",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Its colours",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Lab - experimental",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Learning load",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Line by line",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Line by line: a line of what was said, then the line of its translation, both cut where their words match. A long clause that can't be cut wraps.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Line up the parts",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Nearest their links",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "New captions stay bright",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "New layout",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "No dimming",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "None",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Off",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Off: each clause on a row of its own (the default). Translation below: a caption's clauses run on in lines as wide as the window, and its translation fills the lines under them. No Arrows while this is on.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Older captions",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Older captions dim",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Only the newest",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Open it on Learning",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Orange to blue",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Over %n caption(s)",
-    "",
-    true
-  ],
-  [
-    "Lab",
-    "Packed",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Parts placed",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Red to green",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Red to green, or orange to blue if red and green look alike to you. Both go from darker to lighter as you know a word better. Choosing one turns Learning load on.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Reset the Lab",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Same as finished",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Settings to try by feel. Each changes the caption windows and the preview at once. Tell us what works - they may change or go.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Space",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Space above the translation",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Space between captions",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Text still being spoken",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Then it dims",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Together",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Translation below",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Underline thickness",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "What you say lines up on the right, as in a chat.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Where the parts of a line go in the room the line has. Packed: each straight after the one before (the default). Nearest their links: each part moves over its translation's words, so the word links are as short as they can be. Evenly: a full line's parts are spread over the width. Choosing one also turns on New layout.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "With Fill the width: an ellipsis where one clause ends and the next begins, one at the end of every line that runs on as well, or only a space. Choosing one while Fill the width is Off sets it to Translation below.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Word introductions (experimental)",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Your speech on the right",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "Your speech's label",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "{open} - its words, the check of what you know and its settings.",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "{percent}%",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "{px} px",
-    "",
-    false
-  ],
-  [
-    "Lab",
-    "{seconds}s",
-    "",
-    false
-  ],
-  [
     "LanguagePicker",
     "Continue",
     "",
@@ -6722,12 +4832,6 @@
   [
     "Languages",
     "Cantonese",
-    "",
-    false
-  ],
-  [
-    "Languages",
-    "Cantonese (Hong Kong characters)",
     "",
     false
   ],
@@ -6877,12 +4981,6 @@
   ],
   [
     "Languages",
-    "Mandarin (Simplified characters)",
-    "",
-    false
-  ],
-  [
-    "Languages",
     "Mongolian",
     "",
     false
@@ -7027,6 +5125,12 @@
   ],
   [
     "Learning",
+    "About this dictionary",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Add language",
     "",
     false
@@ -7105,18 +5209,6 @@
   ],
   [
     "Learning",
-    "Choose whether every word or only words beyond a frequency rank or your level get links to their translation.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Custom",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Dictionaries on this Mac",
     "",
     false
@@ -7159,25 +5251,7 @@
   ],
   [
     "Learning",
-    "Every word",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Every word that's new to you. Busy in fast speech; good for slow, careful listening.",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Every word up to the number you choose counts as known - your level moves there. Words you marked yourself stay as you set them.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Frequency rank {rank}",
     "",
     false
   ],
@@ -7196,18 +5270,6 @@
   [
     "Learning",
     "Get it now",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Highlights every word beyond your level, however rare. Hover or click any word to look it up.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Highlights this many words beyond your level. Rarer words are left alone; hover or click one to look it up.",
     "",
     false
   ],
@@ -7297,13 +5359,7 @@
   ],
   [
     "Learning",
-    "Learning",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Link words after",
+    "Main",
     "",
     false
   ],
@@ -7333,7 +5389,7 @@
   ],
   [
     "Learning",
-    "New words to highlight",
+    "More options for {language}",
     "",
     false
   ],
@@ -7345,25 +5401,7 @@
   ],
   [
     "Learning",
-    "No dictionaries downloaded. Add a language to get its dictionary.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "No dictionary ranks {language} words yet, so only key words are linked.",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "No dictionary yet",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "No new words are pointed out. Words you've saved or put in your deck still show in their colours.",
     "",
     false
   ],
@@ -7382,24 +5420,6 @@
   [
     "Learning",
     "Not enough room on this PC: it needs {size} free.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Number of new words to highlight",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Number of words",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Off",
     "",
     false
   ],
@@ -7483,6 +5503,12 @@
   ],
   [
     "Learning",
+    "Remove only its dictionary",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Remove the {language} dictionary too?",
     "",
     false
@@ -7520,12 +5546,6 @@
   [
     "Learning",
     "Takes effect when Polyglotic next starts",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "The commonest new words and the ones you keep hearing - at most about one word in twenty, and two a line.",
     "",
     false
   ],
@@ -7597,37 +5617,13 @@
   ],
   [
     "Learning",
-    "Unlimited",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Waiting for another dictionary to finish.",
     "",
     false
   ],
   [
     "Learning",
-    "Word links",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Words",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: a click on any word corrects it.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Words beyond your level",
     "",
     false
   ],
@@ -7681,12 +5677,6 @@
   ],
   [
     "Learning",
-    "{least} to {most}",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "{size} MB",
     "",
     false
@@ -7700,240 +5690,6 @@
   [
     "LearningLanguage",
     "English",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Add the next words now",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Add to my load",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "An experiment, turned on in {lab}, where you can turn it off.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Every time it is said",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "For orange, yellow and green. When a colour is full, a word waits in the one before it, the most heard first.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Graduated",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Green",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "I know these",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "I know this",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "In the load",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day(s): {week}.",
-    "",
-    true
-  ],
-  [
-    "LearningLoad",
-    "Learning load",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Most words in one colour",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Next to enter",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "No limit",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "No words here now.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "None yet. A word is ready to check once it has passed green; then one click here says whether you know it.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Not now",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Not yet",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Once a caption",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Once a day",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Once a session",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Only what your Mac plays counts, in finished captions - not what you say.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Only what your PC plays counts, in finished captions - not what you say.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Orange",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Raise it and the next words come in at once. Lower it and the words heard least leave first; they keep their counts and come back when there is room.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Ready to check",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Red",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Red, orange, yellow, green: a word moves on each time it has been heard this often, then is ready to check.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Settings > Lab",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Show more",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "They come in ahead of graduations, and the load grows by them.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "This language's dictionary has no word frequencies yet, so it has no learning load.",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Times heard to change colour",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "What counts as hearing a word",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Words in the load",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "Yellow",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "{colour}: heard {heard} of {needed}",
-    "",
-    false
-  ],
-  [
-    "LearningLoad",
-    "{colour}: waiting for room in the next colour",
     "",
     false
   ],
@@ -8048,6 +5804,12 @@
   [
     "LineActions",
     "Unsave caption",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "{name} ({key})",
     "",
     false
   ],
@@ -8545,7 +6307,7 @@
   ],
   [
     "MainWindow",
-    "Learning",
+    "Languages",
     "",
     false
   ],
@@ -8929,30 +6691,6 @@
   ],
   [
     "Panels",
-    "0 % is no box at all; 100 % hides the video behind the text. Over a bright film, 70 % or more keeps the text readable.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "A dim line comes first if the speaker talks on for {seconds} seconds.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "A few words just past what you know: the ones the talk is about, then the ones you hear most. A word from the talk leaves once you know it; the others after three days.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "A quarter of a second sooner, but the newest word is the one most often corrected. Off: it waits until the next update confirms it.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "A small syllable over each Cantonese character, its tone as a raised number (hai⁶), from the Cantonese dictionary - once its dictionary is here.",
     "",
     false
@@ -8960,12 +6698,6 @@
   [
     "Panels",
     "A small syllable over each Chinese character, in what was said and in translations into Chinese. Copying and lookups leave it out.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Acquisition",
     "",
     false
   ],
@@ -8983,25 +6715,7 @@
   ],
   [
     "Panels",
-    "Any word in your learning window, each time it's said - never names, numbers or everyday talk.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Appear",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Arrows",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Behaviour",
     "",
     false
   ],
@@ -9013,115 +6727,13 @@
   ],
   [
     "Panels",
-    "Both lines",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Caption text",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Caption timing",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Captions disappear after this long without speech. Never: they stay until the next one.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Captions in soft grey and gold, a little bigger, with pinyin over every word and only your chosen words in blue - no underlines or arrows. Point at a word to see the word it's linked to. Turns word links off.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Captions singing in Spotify and other music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent.",
     "",
     false
   ],
   [
     "Panels",
-    "Card stack",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Chinese readings in",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Close",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colour linked words in the translation",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colour linked words in what was said",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colour word links by word class",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colours",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colours, caption text, readings and Chinese fonts together, in one click. Change anything after; your other choices stay.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Colours, panel, font, word links and fading. To move the windows back, use Reset positions on Home.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Contrast, vibrance and thickness, in every caption window; contrast and vibrance in transcripts too. The middle of each is the default.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Curriculum words",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Custom",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Custom reading colour",
     "",
     false
   ],
@@ -9151,61 +6763,13 @@
   ],
   [
     "Panels",
-    "Each line keeps its place, with its translation under it, and the lines roll up together as new ones come. Off: live lines below, earlier lines above.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Every caption window",
     "",
     false
   ],
   [
     "Panels",
-    "Every caption window.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Every word",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Fade after silence",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Faint ahead",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Far",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Follow",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Follow: the translation leads, and what was said is smaller. Acquisition: what was said first, its translation a moment after each part. Both: the two together.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "For example slang - rizz, no cap, yyds (永远的神), 绝绝子; memes - 鸡你太美; a streamer's name or a game's - Valorant, 原神. Write each the way you want to see it.",
     "",
     false
   ],
@@ -9223,57 +6787,9 @@
   ],
   [
     "Panels",
-    "Grey",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Grey keeps readings behind their text. With Grey or Its word link's colour, a linked word's reading takes its link's colour. Word links can colour the linked words too.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "How each English word sounds, in plain letters, its stressed part in capitals (KAY-oss, ri-SEET) - for the %Ln commonest word(s), in what was said and in translations into English, once you learn English.",
     "",
     true
-  ],
-  [
-    "Panels",
-    "How far below the words the underline is - always below letters like g and y, never through them.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "How long after a part is shown its translation appears.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "How long words on screen can still be corrected as more is heard. Shorter: fewer words change while you read, and more mistakes stay - most of all with live updates faster than every second.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "How many words our curriculum holds at a time.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "How thick the line under linked words is. Thicker is easier to see under Chinese characters.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Its word link's colour",
-    "",
-    false
   ],
   [
     "Panels",
@@ -9307,18 +6823,6 @@
   ],
   [
     "Panels",
-    "Key words",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Key words: content words only. Most words: pronouns, 是, 这个 and the like too.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Languages",
     "",
     false
@@ -9331,61 +6835,7 @@
   ],
   [
     "Panels",
-    "Learning",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Learning load",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Lines already in a window's language",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Linked words take their link's colour, like their underline.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Linked words take their word class's colour, like their underline.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Live lines below, earlier above",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Live updates every",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Longest wait for text",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Longest wait for text, below, is shorter, so text still comes every {seconds}.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Look",
     "",
     false
   ],
@@ -9397,43 +6847,7 @@
   ],
   [
     "Panels",
-    "Mark my words in",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Matched colours for the text and the panel. Pick a set, then change any colour.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Medium",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Most words",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Names and slang",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Never",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "New captions",
     "",
     false
   ],
@@ -9445,31 +6859,7 @@
   ],
   [
     "Panels",
-    "Nothing more of a hidden caption window's app is sent after this long. Showing the window carries on.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Off",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Off: it stays hidden, and Home says it's still captioning.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Off: it stays hidden, and the menu bar's icon says it's still captioning.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Off: it stays hidden, and the tray says it's still captioning.",
     "",
     false
   ],
@@ -9487,42 +6877,6 @@
   ],
   [
     "Panels",
-    "Our curriculum",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Panel: how solid",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Past what you know",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Past what you know: only over the English words past your known line on Learning, so the words you know read plainly.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Past what you know: only over the words past your known line on Learning, the ones word introductions mark. Less to read as you learn.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Pause hidden windows after",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Pinyin",
     "",
     false
@@ -9535,67 +6889,13 @@
   ],
   [
     "Panels",
-    "Quiet view",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Reading colour",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Reading size",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Readings",
     "",
     false
   ],
   [
     "Panels",
-    "Readings over",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Recommended looks",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Relative to the characters. Medium reads better in a small window.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Reset",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Reset the look to Polyglotic's defaults",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Respelling above English",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Respelling over",
     "",
     false
   ],
@@ -9613,67 +6913,13 @@
   ],
   [
     "Panels",
-    "Same as its line",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Saved words",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Shorter: text sooner while someone talks on, more half sentences - the same in every timing.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Shorter: text sooner, and more of it changes.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Show Mandarin in",
     "",
     false
   ],
   [
     "Panels",
-    "Show a hidden caption window when speech starts",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Show my speech here",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Show the language",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Show the newest word too",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Show the original above the translation",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Show the source",
     "",
     false
   ],
@@ -9686,36 +6932,6 @@
   [
     "Panels",
     "Simplified ({sample})",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Slang, memes and names the speech model might mishear, written your way and separated by commas. Used only to recognise speech; the server doesn't keep them.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Slide in",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Slide in: a new caption rises into place from below - not while the Mac's animation effects are off. Appear: nothing moves.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Slide in: a new caption rises into place from below - not while the PC's animation effects are off. Appear: nothing moves.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Small",
     "",
     false
   ],
@@ -9745,19 +6961,7 @@
   ],
   [
     "Panels",
-    "Text can still change for",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "The Japanese dictionary is downloading: {percent}%.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The app's name, or “You”, above each caption, in its colour. Names and colours are on Home.",
     "",
     false
   ],
@@ -9769,97 +6973,13 @@
   ],
   [
     "Panels",
-    "The colour of the box behind the text. The slider below sets how solid it is.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The colour of the translation. Keep it different from what was said, so you can tell the two apart at a glance.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The colour of what was said.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The first update waits for a second of speech.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The language I'm learning",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The lines being spoken stay at the foot of the caption window; each caption moves up, with its translation, once it has been read. Off: one list of captions.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The one colour readings are drawn in, over any line.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The panel",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The translation",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The words already heard wait in faint text, and each lights up at the speaker's pace.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "The words you're learning now, coloured as in the Lab's Learning load.",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "They aren't translated there unless you pick a second language for them.",
     "",
     false
   ],
   [
     "Panels",
-    "Thick",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Thin",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "This window - {app}",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Timing",
     "",
     false
   ],
@@ -9877,67 +6997,19 @@
   ],
   [
     "Panels",
-    "Translation after",
-    "",
-    false
-  ],
-  [
-    "Panels",
     "Underline",
     "",
     false
   ],
   [
     "Panels",
-    "Underline gap",
+    "When linking words beyond your level, each language uses its own level.",
     "",
     false
   ],
   [
     "Panels",
-    "Use the class of the word that was said for both words in each link.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "What was said",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "What was said, in its own language, over its translation. Off: just the translation.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "What you read first",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Which language each caption was spoken in, in small type above it.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Which line the quiet view marks your words in: the line in the language you're learning, every line in a language you learn, or only what was said.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Which words are marked as new is set on {learning}.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "With the newest word",
+    "Which words are linked",
     "",
     false
   ],
@@ -9949,31 +7021,13 @@
   ],
   [
     "Panels",
-    "Words ahead",
+    "Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.",
     "",
     false
   ],
   [
     "Panels",
-    "Words at your edge",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Words in what was said and its translation that mean the same. On hover: point at a word. Underline: colours show word class. Arrows: curves join them. A caption window's preset menu turns them on and off, under Helpers.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Words linked",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "Words you saved, whatever their category.",
+    "Words beyond your level",
     "",
     false
   ],
@@ -9992,12 +7046,6 @@
   [
     "Panels",
     "Zhuyin (bopomofo, ㄅㄆㄇㄈ) is how readers in Taiwan learn the sounds: the same readings as pinyin, in its symbols and tone marks.",
-    "",
-    false
-  ],
-  [
-    "Panels",
-    "e.g. rizz, no cap, yyds, 鸡你太美, 原神",
     "",
     false
   ],
@@ -10094,696 +7142,6 @@
   [
     "Plan",
     "Plus, renews {date}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "%n change(s) not saved",
-    "",
-    true
-  ],
-  [
-    "Presets",
-    "A few",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Acquisition",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Around the letters",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Arrows",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Back to the app's defaults",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Both",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Calm",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Cancel",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Caption timing",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Card stack",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Changes to {name} discarded.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Contrast",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Conversation",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Conversations: your speech too",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Custom",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Custom choices",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Customise presets…",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Default choices",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Delete",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Discard changes",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Each window's own",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Edit, rename, reset or add presets in Settings",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Every helper on: the app's defaults",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Every new word",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Everyday",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Fade after silence",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Faint ahead",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Five of your own at most: delete one first",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Follow",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Helpers",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "How many word introductions",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "In use",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Instant",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Its name",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Learning",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Lines shown",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Live lines below, earlier above",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Lyrics",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "My speech",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Never",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "New preset",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "None",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Nothing yet.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Now {name}. Changes to {before} weren't saved.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Off",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "On",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "On hover",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "One of your own",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Original only",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Outline",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Panel: how solid",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Pick one for what you're doing, here or on a caption window's bar. Changes on the bar are saved to the preset; changes here need Save.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Pinyin, Jyutping or a respelling over the words",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Preset",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Preset: {name}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Preset: {name} · {not_saved}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Presets",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Quiet view",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Readings",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Readings only past what you know",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Rename…",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Restore {name}'s defaults",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Save",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Save as new preset:",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Save as new preset…",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Save changes to {name}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Save to {name}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Second languages",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Show",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Show the language",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Show the newest word too",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Show the source",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Soft shadow",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Steady",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Subtitles along the bottom",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Subtitles along the bottom, large",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Subtitles' text size",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Subtitles' width",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The captions as they are now, as a preset of your own",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The default",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The new preset's name",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The panel's colour",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The preset in use",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The translation",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "The translation's colour",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Thickness",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Translation after",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Translation only",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Underline",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Undo",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Use",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Use {name}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Using the preset {name}",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Vibrance",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Video, film & TV",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What it changes",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What it changes from Everyday",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What it changes from the app's defaults",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What was said",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What was said's colour",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "What you read first",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Whole captions",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Window languages",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "With the newest word",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Word introductions",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Word links",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Word links and fewer word introductions",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Words ahead",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Your changes to it go; its built-in settings stay",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "Your settings from before presets",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "{name} deleted.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "{name} is back to its defaults.",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "{percent}%",
-    "",
-    false
-  ],
-  [
-    "Presets",
-    "{seconds} s",
     "",
     false
   ],
@@ -10987,13 +7345,37 @@
   ],
   [
     "SavedSentences",
+    "All spoken languages",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Also fix it in the transcript",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
     "As heard: {sentence}",
     "",
     false
   ],
   [
     "SavedSentences",
+    "Back to as heard",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
     "Clear search",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Examples",
     "",
     false
   ],
@@ -11006,6 +7388,12 @@
   [
     "SavedSentences",
     "Filter by saved word",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Filter by spoken language",
     "",
     false
   ],
@@ -11047,30 +7435,6 @@
   ],
   [
     "SavedSentences",
-    "Play",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
-    "Play saved sentence aloud",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
-    "Remove",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
-    "Restore as heard",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
     "Save a caption to keep it here",
     "",
     false
@@ -11101,19 +7465,19 @@
   ],
   [
     "SavedSentences",
-    "Stop",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
-    "Stop saved sentence",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
     "Translation",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Unknown language",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "{author} · Tatoeba #{number} · {licence}",
     "",
     false
   ],
@@ -11316,14 +7680,128 @@
     false
   ],
   [
-    "Settings",
-    "A few parts change at the next start.",
+    "SessionPlayback",
+    "Audio position",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Could not delete the audio. Try again.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Delete audio",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Delete this session's audio?",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Gaps not recorded",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Pause",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Play",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Playback speed",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Again",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Finding lines for recall…",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "It was {word}.",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Next",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Question {at} of {total}",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Quick recall",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Recall complete",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Right.",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Show in transcript",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "Skip",
+    "",
+    false
+  ],
+  [
+    "SessionRecall",
+    "There aren’t enough words in this session for recall.",
     "",
     false
   ],
   [
     "Settings",
-    "About Polyglotic",
+    "%n kept session(s)",
+    "",
+    true
+  ],
+  [
+    "Settings",
+    "A few parts change at the next start.",
     "",
     false
   ],
@@ -11341,31 +7819,19 @@
   ],
   [
     "Settings",
-    "App",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "App language",
     "",
     false
   ],
   [
     "Settings",
-    "Appearance",
+    "App text size",
     "",
     false
   ],
   [
     "Settings",
-    "Ask to save before quitting",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Australian spelling",
+    "Back to Settings",
     "",
     false
   ],
@@ -11377,49 +7843,19 @@
   ],
   [
     "Settings",
-    "Bigger caption size",
+    "Cancel",
     "",
     false
   ],
   [
     "Settings",
-    "Bigger translation size",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Caption size",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Caption text size",
+    "Caption contrast",
     "",
     false
   ],
   [
     "Settings",
     "Captions and translations are made by machine and can be wrong.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Check now",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Checking for updates…",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Choose a language or use {detect} for when your speech isn't captioned.",
     "",
     false
   ],
@@ -11437,13 +7873,37 @@
   ],
   [
     "Settings",
-    "Couldn't reach the update server. Polyglotic tries again later.",
+    "Could not finish deleting History. Try again.",
     "",
     false
   ],
   [
     "Settings",
     "Dark",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Delete all",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Delete all history…",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Deleting History…",
     "",
     false
   ],
@@ -11456,18 +7916,6 @@
   [
     "Settings",
     "Dictation (preview)",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Dictation's language",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "English comes out as colour, centre and organise.",
     "",
     false
   ],
@@ -11509,19 +7957,7 @@
   ],
   [
     "Settings",
-    "How far back a transcript window scrolls and searches. Copy all and Save always have the whole session.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "How far back transcripts go",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "In every language: each script is sized to match.",
+    "Keep sessions",
     "",
     false
   ],
@@ -11533,13 +7969,7 @@
   ],
   [
     "Settings",
-    "Lab",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Language",
+    "Keyboard shortcuts",
     "",
     false
   ],
@@ -11554,12 +7984,6 @@
     "Largest",
     "",
     false
-  ],
-  [
-    "Settings",
-    "Last %Ln hour(s)",
-    "",
-    true
   ],
   [
     "Settings",
@@ -11599,25 +8023,7 @@
   ],
   [
     "Settings",
-    "Look",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "Machine draft",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Match",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Match translation size to caption size",
     "",
     false
   ],
@@ -11635,12 +8041,6 @@
   ],
   [
     "Settings",
-    "Newest %Ln line(s)",
-    "",
-    true
-  ],
-  [
-    "Settings",
     "No native speaker has checked the app's text in this language yet.",
     "",
     false
@@ -11648,6 +8048,12 @@
   [
     "Settings",
     "Normal",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Nothing kept",
     "",
     false
   ],
@@ -11665,31 +8071,13 @@
   ],
   [
     "Settings",
-    "Polyglotic is up to date.",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "Polyglotic isn't allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy & Security, then Accessibility, and turn on Polyglotic.",
     "",
     false
   ],
   [
     "Settings",
-    "Presets",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Readings",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Ready to caption from the moment you sign in.",
+    "Recording mode",
     "",
     false
   ],
@@ -11707,19 +8095,7 @@
   ],
   [
     "Settings",
-    "Set the translation size equal to the caption size",
-    "",
-    false
-  ],
-  [
     "Settings",
-    "Settings",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Settings sections",
     "",
     false
   ],
@@ -11731,31 +8107,7 @@
   ],
   [
     "Settings",
-    "Smaller caption size",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Smaller translation size",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Speech",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "Start Polyglotic when you sign in to your computer",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Start at sign-in",
     "",
     false
   ],
@@ -11773,37 +8125,7 @@
   ],
   [
     "Settings",
-    "Text sizes are saved by language on this device.",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "The app's language",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "The menu bar's menu switches it too.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "The tray's menu switches it too.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "The update couldn't be downloaded. Polyglotic tries again later.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Theme",
     "",
     false
   ],
@@ -11815,73 +8137,7 @@
   ],
   [
     "Settings",
-    "This copy wasn't installed by the installer, so it can't update itself.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "This window and the transcripts, not the caption windows.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "This window's colours and headings.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Timing",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Transcripts",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Translation size",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Updates",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Updates download in the background and install the next time Polyglotic starts.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Updates download in the background and install when you quit Polyglotic.",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "Version {version} ({channel}).",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Version {version} is available. Your connection is metered, so it waits: Home can download it anyway.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Version {version} is ready. Restart to install it.",
     "",
     false
   ],
@@ -11899,27 +8155,9 @@
   ],
   [
     "Settings",
-    "Whole session",
+    "{sessions} · {size} in the transcript database",
     "",
     false
-  ],
-  [
-    "Settings",
-    "With Last %Ln hour(s) or Whole session, Quit asks first if a transcript of {line_limit} isn't saved.",
-    "",
-    true
-  ],
-  [
-    "Settings",
-    "Word links",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "more than %Ln line(s)",
-    "",
-    true
   ],
   [
     "SettingsPopover",
@@ -12031,19 +8269,7 @@
   ],
   [
     "SettingsPopover",
-    "Show caption info",
-    "",
-    false
-  ],
-  [
-    "SettingsPopover",
     "Show my speech here",
-    "",
-    false
-  ],
-  [
-    "SettingsPopover",
-    "Show speaking pace (WPM)",
     "",
     false
   ],
@@ -12133,55 +8359,7 @@
   ],
   [
     "SidePanel",
-    "All",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Close panel",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Find in transcript",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
     "Open in Polyglotic",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Pop out",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Save a caption to keep it here",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Saved",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "This session",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Transcript",
     "",
     false
   ],
@@ -12486,18 +8664,6 @@
     false
   ],
   [
-    "SpokenNudge",
-    "Not now",
-    "",
-    false
-  ],
-  [
-    "SpokenNudge",
-    "Yes",
-    "",
-    false
-  ],
-  [
     "TranscriptWindow",
     "%Ln line(s)",
     "",
@@ -12508,6 +8674,18 @@
     "%Ln match(es)",
     "",
     true
+  ],
+  [
+    "TranscriptWindow",
+    "Attach",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
+    "Attach transcript",
+    "",
+    false
   ],
   [
     "TranscriptWindow",
@@ -12530,12 +8708,6 @@
   [
     "TranscriptWindow",
     "Bigger text (Ctrl+wheel)",
-    "",
-    false
-  ],
-  [
-    "TranscriptWindow",
-    "Caption timing - for every window",
     "",
     false
   ],
@@ -12601,6 +8773,12 @@
   ],
   [
     "TranscriptWindow",
+    "Nothing saved yet - press {key} on a caption to save it.",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
     "Nothing yet - finished captions collect here.",
     "",
     false
@@ -12625,6 +8803,18 @@
   ],
   [
     "TranscriptWindow",
+    "Pop out",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
+    "Pop out transcript",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
     "Previous saved line",
     "",
     false
@@ -12644,6 +8834,12 @@
   [
     "TranscriptWindow",
     "Save transcript as…",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
+    "Saved ({count})",
     "",
     false
   ],
@@ -12679,13 +8875,13 @@
   ],
   [
     "TranscriptWindow",
-    "Translate into: {language}",
+    "Transcript",
     "",
     false
   ],
   [
     "TranscriptWindow",
-    "checked by the best model",
+    "Translate into: {language}",
     "",
     false
   ],
@@ -12734,48 +8930,6 @@
   [
     "TranscriptWindow",
     "{app} - shows my speech",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "Cancel",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "Don't ask again",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "It has %Ln line(s), and it's gone when Polyglotic quits.",
-    "",
-    true
-  ],
-  [
-    "Transcripts",
-    "Quit without saving",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "Save the transcript of {app} before quitting?",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "Save the transcript?",
-    "",
-    false
-  ],
-  [
-    "Transcripts",
-    "Save…",
     "",
     false
   ],
@@ -13285,6 +9439,12 @@
   ],
   [
     "Upgrade",
+    "{plan} is on.",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
     "{plan} · {percent}% of allowance left",
     "",
     false
@@ -13459,12 +9619,6 @@
   ],
   [
     "WordClasses",
-    "Colour word links by word class",
-    "",
-    false
-  ],
-  [
-    "WordClasses",
     "Noun",
     "",
     false
@@ -13490,12 +9644,6 @@
   [
     "WordClasses",
     "Verb",
-    "",
-    false
-  ],
-  [
-    "WordClasses",
-    "Word class legend",
     "",
     false
   ],
@@ -13550,6 +9698,12 @@
   [
     "Words",
     "Add to deck",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Add your note",
     "",
     false
   ],

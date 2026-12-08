@@ -1,6 +1,6 @@
 """A caption window marks the caption timelines (perf.trace; polyglotic-hq 543):
-when it puts an update into its view, when it paints, and why it kept one
-waiting - the mouse over it, or the Lab's gap between new captions. The
+when it puts an update into its view and when it paints (the Lab's gap
+between new captions, which held some, went in 0.2.0, 2405). The
 user's "delay and then process it all at once" is visible there: the
 updates reach the window in time, and the window lets them in together."""
 
@@ -10,7 +10,6 @@ from dataclasses import replace
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import finished_updates
-from tests.ui_next.test_arrival_gap import paced
 from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, SpeechTimes
@@ -64,21 +63,6 @@ def test_the_mouse_holds_no_update(qapp: QApplication, tracer: Tracer) -> None:
         window.close()
 
 
-def test_updates_the_gap_held_say_so(qapp: QApplication, tracer: Tracer) -> None:
-    window, _ = paced(qapp, 0.5)
-    try:
-        first, second = numbered(tracer, finished_updates(2, start=2))
-        assert window.receive(first) is True
-        assert window.receive(second) is False  # waits for the gap
-        tracer.flush()
-        held = {r["seq"]: r.get("held") for r in tracer.recent()}
-        assert first.times is not None and second.times is not None
-        assert held[first.times.seq] is None
-        assert held[second.times.seq] == "gap"
-    finally:
-        window.close()
-
-
 def test_only_a_window_marks_an_update_on_screen(tracer: Tracer) -> None:
     """A transcript collects each update into lines of its own, unseen (its
     `CaptionLines`): that isn't the screen. The first real run (543, 346's
@@ -90,40 +74,3 @@ def test_only_a_window_marks_an_update_on_screen(tracer: Tracer) -> None:
     tracer.flush()
     [done] = tracer.recent()
     assert "windowed" not in done["t"]
-
-
-def test_steadys_playout_marks_its_pace_not_a_windows_hold(
-    qapp: QApplication, tracer: Tracer
-) -> None:
-    """Steady keeps each word until its moment plus its delay: the trace
-    counted that as the window's hold, and every utterance's start as a
-    2-2.8 s hang (polyglotic-hq 551, 548's traces). The playout's wait is
-    `released` and the record's `pace`; the window shows it at once."""
-    from tests.ui_next.test_lookup_card import AREA
-    from tests.ui_next.test_steady_words import Clock, live
-
-    from polyglotic_desktop.core.listening.playout import PlayoutRules
-    from polyglotic_desktop.core.listening.timing import CaptionMode
-    from polyglotic_desktop.ui.recorded_captions import APP, MIC
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-
-    clock = Clock()
-    windows = CaptionWindows(None, MIC, lambda: [AREA])
-    try:
-        windows.word_clock = clock
-        windows.set_captioned([("app", APP)])
-        windows.set_playout(PlayoutRules(delay=1.75))
-        windows.set_timing(CaptionMode.STEADY)
-        [update] = numbered(tracer, [live("cat dog bird fish", 98.0, 100.0)])
-        assert update.times is not None
-        seq = update.times.seq
-        windows.apply(update)  # nothing yet: its first word is due later
-        clock.now = 100.3
-        windows.release_words()
-        windows.windows["app"].repaint()
-        tracer.flush()
-        [done] = [r for r in tracer.recent() if r["seq"] == seq]
-        assert done["pace"] == 1.75 and "held" not in done
-        assert done["t"]["applied"] <= done["t"]["released"] <= done["t"]["windowed"]
-    finally:
-        windows.close()

@@ -1,0 +1,8 @@
+{
+  "by": 169,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 146650,
+  "prior_ceiling": 146481,
+  "reason": "2026-12-05 project 2519 restores preserved dialog behavior documentation"
+}

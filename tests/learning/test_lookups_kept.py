@@ -7,8 +7,6 @@ import pytest
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.learning.test_vocabulary import ENTRIES, eid, lookup
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
-from polyglotic_desktop.core.learning.levels import UNLIMITED
 from polyglotic_desktop.core.learning.lookups import (
     CHECK_AFTER,
     DEEP_WITHIN,
@@ -22,7 +20,6 @@ from polyglotic_desktop.core.shared import (
     EntryFacts,
     EntryId,
     Level,
-    WordInLine,
     WordStatus,
 )
 from polyglotic_desktop.ports.learning import StoredLookups, StoredStatus
@@ -105,12 +102,12 @@ def test_a_word_only_assumed_known_turns_new_on_its_second_pinned_lookup() -> No
 
 
 @pytest.mark.parametrize("scheme", ["en-frequency", "hsk-2025"])
-def test_one_click_never_dots_a_common_word_as_new(scheme: str) -> None:
-    """397: in preview 1 "the", "that", "you", "but" and "man" were dotted
-    as new (a few per caption, the window unlimited): each had been clicked
-    once, and one click turned a word assumed known new. A learner who
-    never set a line, and one at 2,000 words, click every one of the
-    language's 1,000 commonest words once: none is new, none dotted.
+def test_one_click_leaves_a_common_words_learner_facing_status_unchanged(
+    scheme: str,
+) -> None:
+    """397: in preview 1 "the", "that", "you", "but" and "man" became new
+    after one click. A learner who never set a line, and one at 2,000 words,
+    click every one of the language's 1,000 commonest words once: all stay known.
     (Chinese's are HSK 3 or below here: by level, as main reads a line
     until 349's step 3, a commoner HSK 4 word is new without a click.)"""
     words = [
@@ -131,15 +128,10 @@ def test_one_click_never_dots_a_common_word_as_new(scheme: str) -> None:
         for word in words:
             vocab.looked_up(word, pinned=False)  # the card on hover, then
             vocab.looked_up(word, pinned=True)  # the click
-        assert [
-            w for w in words if vocab.status(w).status is not WordStatus.KNOWN
-        ] == []
-        caption = [WordInLine(n, n + 1, w) for n, w in enumerate(words)]
-        for every in (WordIntroductions.A_FEW, WordIntroductions.EVERY):
-            for size in (None, UNLIMITED):
-                shown = vocab.highlights([("x" * len(words), caption)], every, size)
-                assert shown[0].unfamiliar == [], (scheme, line, every, size)
-        assert not any(vocab.knowledge.of(w).status is WordStatus.NEW for w in words)
+        assert {vocab.status(word).status for word in words} == {WordStatus.KNOWN}
+        assert {vocab.knowledge.known(word).status for word in words} == {
+            WordStatus.KNOWN
+        }
 
 
 def test_no_number_of_clicks_makes_a_word_deep_within_the_line_new() -> None:
@@ -190,7 +182,7 @@ def test_a_status_one_click_left_before_397_is_not_read() -> None:
     again = vocabulary(store, clock)
     assert again.status(ME).status is WordStatus.KNOWN  # one click: the line's
     assert again.status(ME).source is StatusSource.ESTIMATED
-    assert again.knowledge.of(ME).known
+    assert again.knowledge.links_answer(ME).known
     assert again.status(SUPERMARKET).status is WordStatus.NEW  # twice: kept
     assert eid("我") in store.statuses  # the file as it was
 

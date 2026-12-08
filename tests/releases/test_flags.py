@@ -20,7 +20,8 @@ def test_no_flag_is_past_its_expiry() -> None:
 
 
 def test_a_flag_set_for_a_run_and_back_to_its_default() -> None:
-    flag = flags.SPOKEN_NUDGE
+    # none is declared today (2404 and 2405 took the last two): a made-up one
+    flag = flags.Flag("made_up", "A made-up flag", "this test", date(2099, 1, 1), False)
     flags.set_value(flag, not flag.default)
     assert flags.on(flag) is not flag.default
     flags.set_value(flag, None)

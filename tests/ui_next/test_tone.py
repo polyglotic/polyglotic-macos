@@ -5,15 +5,9 @@ OKLCH - 0 today's look on both. Plain Python, no Qt."""
 import math
 
 import pytest
+from tests.ui_next.colour_palettes import PRESETS, ColourPreset
 
-from polyglotic_desktop.ui_next.views.presets import (
-    LARGE_TEXT,
-    PRESETS,
-    VIDEOS,
-    ColourPreset,
-    _mix,
-    contrast,
-)
+from polyglotic_desktop.ui_next.views.contrast import LARGE_TEXT, VIDEOS, _mix, contrast
 from polyglotic_desktop.ui_next.views.tone import (
     FLOOR,
     MUTE,
@@ -160,3 +154,41 @@ def test_thickness_is_a_weight_medium_today_and_readings_a_step_above() -> None:
     assert [reading_weight(w) for w in THICKNESSES] == [400, 500, 600, 700, 700]
     assert reading_weight(THICKNESS) == 600  # today's DemiBold pinyin
     assert reading_weight(450) == 600  # not a step: as today's
+
+
+# -- readings' grey, worked out once (unit 1940; 1720's finding 1) ----------------------
+
+
+def test_reading_grey_is_worked_out_once_per_panel_and_ink(
+    qapp: object, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`reading_grey` is a pure function of the panel and what was said's
+    colour: a caption window's second paint works out no OKLab again. Qt
+    here only, through the real window (imported in the test, so the rest
+    of this file stays plain Python)."""
+    import shiboken6
+    from tests.ui_next.test_reading_lines_shown import LABS, read_window
+
+    from polyglotic_desktop.ui_next.views import tone
+
+    window = read_window(qapp, LABS["today"], 150)  # type: ignore[arg-type]
+    try:
+        clear = getattr(tone.reading_grey, "cache_clear", None)
+        if clear is not None:
+            clear()
+        worked: list[str] = []
+        oklab = tone._oklab
+
+        def counted(colour: str) -> tuple[float, float, float]:
+            worked.append(colour)
+            return oklab(colour)
+
+        monkeypatch.setattr(tone, "_oklab", counted)
+        window.canvas.repaint()
+        first = len(worked)
+        assert first > 0  # the grey worked out on the first paint
+        window.canvas.repaint()
+        assert len(worked) == first
+    finally:
+        window.close()
+        shiboken6.delete(window)

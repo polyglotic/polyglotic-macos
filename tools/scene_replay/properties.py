@@ -227,8 +227,9 @@ STEP_LEAST = 0.008
 the picture's 256 levels on the default panel. Today's first step is about
 0.013 (polyglotic-hq 996's measures)."""
 NEW_FOR = 3.25
-"""Seconds a caption may stay at full ink after it first showed: the Lab's
-`new_for` (3 s, `views.lab.CaptionLab`) and a margin for the frame."""
+"""Seconds a caption may stay at full ink after it first showed:
+`views.lab.NEW_FOR_SEC` (3 s, the Lab's New for as it shipped) and a margin
+for the frame."""
 OWN_LEAST = 0.3
 """A character this far or more along the way from the paper to a colour
 is in that colour; nearer the paper, every colour's way looks alike."""

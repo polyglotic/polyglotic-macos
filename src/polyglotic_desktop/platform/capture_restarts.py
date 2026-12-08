@@ -18,6 +18,10 @@ again. Now each capture, Windows' and the Mac's:
 Plain Python, no clock of its own: the capture says how long it ran.
 """
 
+import threading
+
+from polyglotic_desktop.ports.capture import AudioCallback, TrialOutcome
+
 FIRST_SEC = 1.0
 """The first wait after a failure."""
 MAX_SEC = 30.0
@@ -51,3 +55,65 @@ def why(error: BaseException) -> str:
     code = getattr(error, "winerror", None)
     name = type(error).__name__
     return f"{name} {code & 0xFFFFFFFF:#010x}" if isinstance(code, int) else name
+
+
+class CaptureThread:
+    """Starts and stops the worker behind a native AudioCapture."""
+
+    def __init__(self) -> None:
+        self._thread: threading.Thread | None = None
+        self._stop = threading.Event()
+        self._capturing: str | None = None
+        self._error: str | None = None
+        self._restarts = 0  # failures it tried again after (566)
+
+    @property
+    def capturing(self) -> str | None:
+        return self._capturing
+
+    @property
+    def error(self) -> str | None:
+        return self._error
+
+    @property
+    def restarts(self) -> int:
+        return self._restarts
+
+    def start(self, on_audio: AudioCallback) -> None:
+        if self._thread is not None:
+            return
+        self._stop.clear()
+        self._before_start()
+        self._thread = threading.Thread(
+            target=self._run, args=(on_audio,), name=type(self).__name__, daemon=True
+        )
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread is not None:
+            self._thread.join(timeout=3)
+            self._thread = None
+
+    def _before_start(self) -> None:
+        """Reset native state before the worker can use it."""
+
+    def _run(self, on_audio: AudioCallback) -> None:
+        raise NotImplementedError
+
+
+class Trial:
+    """The AppCaptureTrial port. The first outcome stands across threads."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._outcome: TrialOutcome | None = None
+
+    @property
+    def outcome(self) -> TrialOutcome | None:
+        return self._outcome
+
+    def tell(self, outcome: TrialOutcome) -> None:
+        with self._lock:
+            if self._outcome is None:
+                self._outcome = outcome

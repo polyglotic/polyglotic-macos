@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 
-from polyglotic_desktop.core.learning.bands import MetWord
+from polyglotic_desktop.core.learning.bands import MetWord, Tally
 from polyglotic_desktop.core.learning.coverage import Coverage
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level, WordStatus
@@ -94,7 +94,9 @@ def test_words_shows_the_last_7_days_coverage_as_captions_finish(
     page.resize(900, 700)
     page.show()
     settle()
-    tile = page.first.heard.coverage
+    tile = page.select_tab(3).heard.coverage
+    settle()
+    page.first._progress_delay_finished()
     assert tile.number.isHidden() and tile.meaning.text() == "Not enough heard yet"
     vocabulary = tools.vocabulary
     vocabulary.set_status(tools.lookup("电脑")[0].entry_id, WordStatus.LEARNING)
@@ -147,6 +149,9 @@ def test_words_shows_listening_as_captions_come(
     for _ in range(31):  # 30 gaps of 2 s: one minute
         vocabulary.listened("video")
         vocabulary._clock.advance(seconds=2)  # type: ignore[attr-defined]
+    page.select_tab(3)
+    settle()
+    page.first._progress_delay_finished()
     page.refresh()
     assert page.first.heard.listening.number.text() == "1 min"
     assert page.first.heard.listening.meaning.text() == "1 min in the last 7 days"
@@ -175,7 +180,10 @@ def test_the_bands_by_frequency_and_by_hsk_level(qapp: QApplication) -> None:
         _met(20000, None, WordStatus.NEW),
     ]
     sizes = ([1000, 1000, 3000, 5000], {1: 300, 2: 200, 3: 500})
-    bands.set_words(met, sizes, ("1", "2", "3", "4", "5", "6", "7-9"))
+    counts = Tally()
+    for word in met:
+        counts.add(word)
+    bands.set_words(counts, sizes, ("1", "2", "3", "4", "5", "6", "7-9"))
     bands.show()
     settle()
     shown = [r for r in bands.rows if not r.isHidden()]
@@ -197,7 +205,7 @@ def test_the_bands_by_frequency_and_by_hsk_level(qapp: QApplication) -> None:
     assert [r.name.text() for r in shown] == ["HSK 1", "HSK 2", "HSK 3"]
     assert shown[2].counts.text() == "0 known · 0 in deck · 1 new · 499 not heard"
     assert not shown[2].bar.isHidden()
-    bands.set_words(met, (sizes[0], {}), ())  # an English learner: no levels
+    bands.set_words(counts, (sizes[0], {}), ())  # an English learner: no levels
     assert bands.view.isHidden() and bands.view.value() == BY_FREQUENCY
     assert len([r for r in bands.rows if not r.isHidden()]) == 5
     bands.close()
@@ -227,7 +235,11 @@ def test_words_shows_the_summary_line_and_words_met(
     page = WordsPage(tools, None)
     page.show()
     settle()
+    page.select_tab(3)
+    settle()
+    page.first._progress_delay_finished()
     assert page.first.summary.isHidden()  # nothing heard yet
+    page.select_tab(0)
     tools.vocabulary.caption_finished("c1", tools.words_in("研究生命电脑"), False)
     page.refresh()
     assert page.first.heard.met.number.text() == "3"
@@ -236,7 +248,7 @@ def test_words_shows_the_summary_line_and_words_met(
     # The summary is Progress's own line (1258): a refresh never shows it over
     # Sentences, where the page opens, and opening Progress shows it.
     assert page.first.summary.isHidden()
-    page.tabs.setCurrentIndex(3)
+    page.select_tab(3)
     settle()
     assert not page.first.summary.isHidden()
     page.close()

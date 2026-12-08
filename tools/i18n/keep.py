@@ -6,6 +6,8 @@
 - **The count** (`%n`, `%Ln`) in every form of a count's text.
 - **Its HTML tags**, in the same order: a tag changed or lost breaks the
   text a label shows as rich text.
+- **Its line breaks**, as many as the English has (2065: a footnote on a
+  line of its own stays on one); never a tab.
 - **How many forms a count has** in the language (`PLURAL_FORMS`, Qt's
   rules: Japanese one, German two, Polish three) - any other number and
   Qt shows the wrong form, or none.
@@ -75,6 +77,9 @@ def broken(source: str, forms: tuple[str, ...], language: str | None = None) -> 
             return f"unexpected count (%n or %Ln): {form!r}"
         if TAG.findall(form) != tags:
             return f"keep the tags {' '.join(tags) or '(none)'} in order: {form!r}"
-        if "\t" in form or "\n" in form:
-            return f"no tab or line break: {form!r}"
+        if "\t" in form:
+            return f"no tab: {form!r}"
+        if form.count("\n") != source.count("\n"):
+            breaks = source.count("\n")
+            return f"keep the English's {breaks} line break(s), no more: {form!r}"
     return ""

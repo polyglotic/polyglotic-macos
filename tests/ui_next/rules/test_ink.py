@@ -17,6 +17,7 @@ from dataclasses import replace
 import pytest
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.colour_palettes import BY_KEY
 from tools.scene_replay import drive, plants, properties, streams
 from tools.scene_replay.frames import FRAME, Frame, Row
 from tools.scene_replay.rulebook import breaks, pins
@@ -26,12 +27,8 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.card_window_defaults import LINK_FADE_SEC
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
-from polyglotic_desktop.ui_next.views.presets import (
-    AA_TEXT,
-    BY_KEY,
-    contrast,
-)
+from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
+from polyglotic_desktop.ui_next.views.lab import NEW_FOR_SEC
 from polyglotic_desktop.ui_next.word_classes import APART_FROM_TEXT
 
 LINKED = "rules/linked-words"
@@ -272,11 +269,7 @@ def test_the_replays_colours_are_the_looks_own() -> None:
 
 OWN = [
     (LINKED, "panel+links"),
-    (LINKED, "zones+links"),
-    (LINKED, "cards+links"),
     (LINKED, "joined+links"),
-    (LINKED, "video-instant+links"),
-    (LINKED, "video-scrolling+links"),
     ("lines/a", "panel+narrow+links"),
     ("rebuild/two_speakers", "panel+links"),
 ]
@@ -312,7 +305,6 @@ SPOKEN = [
     (LINKED, "panel+links"),
     (LINKED, "joined+links"),
     (LINKED, "panel+narrow+links"),
-    (LINKED, "video-instant+links"),
     ("lines/a", "panel+links"),
     ("rebuild/live_supersedes_words", "panel+links"),
 ]
@@ -341,13 +333,12 @@ def test_a_live_caption_in_full_ink_is_seen(qapp: QApplication) -> None:
 
 @pins("ink.older-captions-step-back")
 def test_a_caption_is_new_for_the_time_the_rulebook_allows() -> None:
-    assert CaptionLab().new_for <= properties.NEW_FOR
+    assert NEW_FOR_SEC <= properties.NEW_FOR
 
 
 STEPS = [
     (LINKED, "panel+links"),
     (LINKED, "joined+links"),
-    (LINKED, "cards+links"),
     ("lines/a", "panel+links"),
     ("lines/b", "panel+links"),
 ]
@@ -371,10 +362,7 @@ def test_older_captions_as_bright_as_the_newest_are_seen(qapp: QApplication) -> 
 LINKS = [
     (LINKED, "panel+links"),
     (LINKED, "panel+narrow+links"),
-    (LINKED, "zones+links"),
     (LINKED, "joined+links"),
-    (LINKED, "video-instant+links"),
-    (LINKED, "video-scrolling+links"),
     ("rebuild/mandarin_to_english", "panel+links"),
 ]
 
@@ -388,19 +376,6 @@ def test_a_link_is_one_colour_at_both_ends(
     frames = replay(stream, setup)
     assert any(row.bars for frame in frames for row in frame.rows), "no link drawn"
     assert properties.one_link_colour(frames) == []
-
-
-@pins("ink.a-link-is-one-colour")
-@pytest.mark.xfail(
-    strict=True,
-    reason="the card stack draws a caption still being spoken in full ink and"
-    " the underlines of its finished clauses faint (rules.toml: the rule's"
-    " conflict with Text still being spoken is fainter)",
-)
-def test_a_link_is_one_colour_in_the_card_stack_while_spoken(
-    qapp: QApplication,
-) -> None:
-    assert properties.one_link_colour(replay(LINKED, "cards+links")) == []
 
 
 @pins("ink.a-link-is-one-colour")
@@ -427,7 +402,7 @@ def test_the_distance_kept_from_the_text_is_the_one_the_rulebook_states() -> Non
 
 
 @pins("ink.links-clear-of-the-text")
-@pytest.mark.parametrize("setup", ["panel+links", "joined+links", "cards+links"])
+@pytest.mark.parametrize("setup", ["panel+links", "joined+links"])
 def test_no_link_reads_like_its_rows_text(qapp: QApplication, setup: str) -> None:
     frames = replay(LINKED, setup)
     drawn = {
@@ -449,9 +424,7 @@ def test_the_orange_beside_the_gold_is_seen(qapp: QApplication) -> None:
 
 
 @pins("ink.no-links-while-spoken")
-@pytest.mark.parametrize(
-    "setup", ["panel+links", "joined+links", "video-instant+links", "zones+links"]
-)
+@pytest.mark.parametrize("setup", ["panel+links", "joined+links"])
 def test_a_caption_still_being_spoken_has_no_links(
     qapp: QApplication, setup: str
 ) -> None:

@@ -91,7 +91,7 @@ def test_replay_writes_plain_pytest_steps() -> None:
         ]
     )
     assert result.startswith("def test_replayed_follow_sighting(window, qapp):")
-    assert "window.scroll_cards(1)  # scrolled_back" in result
+    assert "window.canvas.scroll_by(48)  # scrolled_back" in result
     assert "window.go_live()  # back_to_live" in result
     assert "window.resize(960, 320)  # resized" in result
     assert "window.set_show_mic" in result

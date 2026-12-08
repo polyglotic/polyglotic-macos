@@ -1,9 +1,11 @@
 from datetime import UTC, datetime
+from inspect import signature
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from PySide6.QtCore import QPoint, QRect, Qt
+import numpy as np
+from PySide6.QtCore import QObject, QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLabel, QPushButton, QWidget
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -28,15 +30,19 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import show_history_session_end
+from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
 
 NOW = datetime(2026, 11, 29, tzinfo=UTC)
 
 
-class EndWindows:
+class EndWindows(QObject):
     def __init__(self, parent: QWidget) -> None:
-        self.parent = parent
+        super().__init__(parent)
+        self.host = parent
         self.card: EndSessionCard | None = None
 
     def show_session_end(
@@ -44,12 +50,18 @@ class EndWindows:
     ) -> None:
         assert callable(delete)
         self.card = EndSessionCard(
-            self.parent,
+            self.host,
             captions,
             kept=kept,
             delete=delete,
-            **options,  # type: ignore[arg-type]
+            **options,
         )
+
+
+def finish_for_card(history: CaptionArchiveSubscription, windows: EndWindows) -> None:
+    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    assert history.recorder.flush()
+    QApplication.processEvents()
 
 
 def real_history(
@@ -179,30 +191,13 @@ def test_never_keep_card_has_no_question(qapp: QApplication) -> None:
 def test_first_game_notice_declines_and_is_not_shown_again(
     qapp: QApplication, tmp_path: Path
 ) -> None:
+    """The one-time game notice went in 1872 (polyglotic-hq DECISIONS #301):
+    a first game, a later game and an ordinary source all end on the
+    generic card, with no game line and no never-keep offer."""
     path = tmp_path / "history.db"
     history = real_history(path, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
-    seen: list[bool] = []
-    never: list[str] = []
-    show_history_session_end(
-        SimpleNamespace(captions=1),
-        history,
-        windows,  # type: ignore[arg-type]
-        game_notice_seen=False,
-        game_notice_shown=lambda: seen.append(True),
-        never_keep_game=never.append,
-    )
-    assert windows.card is not None
-    assert windows.card.game.isVisibleTo(windows.card)
-    button = windows.card.findChild(QPushButton, "caption.end_session.never_keep_game")
-    assert button is not None
-    button.click()
-    assert history.recorder.flush()
-    assert seen == [True] and never == ["player.exe"]
-    assert archive_counts(path) == (1, 0)
-
-    # A later game and an ordinary source do not get the one-time line.
-    for category in (AppCategory.GAME, AppCategory.VIDEO):
+    for category in (AppCategory.GAME, AppCategory.GAME, AppCategory.VIDEO):
 
         def describe(_source: str, category: AppCategory = category) -> SourceFacts:
             return SourceFacts(AppFacts(category, ("player.exe",)))
@@ -219,34 +214,66 @@ def test_first_game_notice_declines_and_is_not_shown_again(
                 (language,),
             )
         )
-        show_history_session_end(
-            SimpleNamespace(captions=1),
-            history,
-            windows,  # type: ignore[arg-type]
-            game_notice_seen=True,
+        finish_for_card(history, windows)
+        card = windows.card
+        assert card is not None and not hasattr(card, "game")
+        assert (
+            card.findChild(QPushButton, "caption.end_session.never_keep_game") is None
         )
-        assert windows.card is not None and not windows.card.game.isVisibleTo(
-            windows.card
-        )
+        assert card.findChild(QPushButton, "caption.end_session.dont_keep")
     history.close()
 
 
-def test_game_line_does_not_move_caption_parent(qapp: QApplication) -> None:
-    parent = QWidget()
-    parent.setGeometry(QRect(10, 20, 480, 220))
-    parent.show()
-    before = parent.geometry()
-    card = EndSessionCard(
-        parent,
-        1,
-        kept=True,
-        delete=lambda: None,
-        game_kept=True,
-        never_keep_game=lambda: None,
-    )
-    card.show()
+def test_a_game_session_ends_with_the_generic_keep_or_discard(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """A learner who never saw the old game notice finishes a game session
+    through the end path the app wires (`show_history_session_end` with
+    only History and the windows): the card is the generic keep or
+    discard, and discarding deletes the session's lines."""
+    # The app wires the end path with History and the windows alone: it can
+    # no longer be handed the stored `history_game_notice_seen`.
+    assert list(signature(show_history_session_end).parameters) == [
+        "summary",
+        "history",
+        "windows",
+    ]
+    path = tmp_path / "history.db"
+    history = real_history(path, category=AppCategory.GAME)
+    windows = EndWindows(QWidget())
+    finish_for_card(history, windows)
+    card = windows.card
+    assert card is not None and not hasattr(card, "game")  # the line went (U5)
+    assert card.findChild(QPushButton, "caption.end_session.never_keep_game") is None
+    status = card.findChild(QLabel, "caption.end_session.status")
+    assert status is not None and status.text() == "Session kept in History"
+    discard = card.findChild(QPushButton, "caption.end_session.dont_keep")
+    assert discard is not None
+    card.dont_keep()
+    card.finish()
     qapp.processEvents()
-    assert parent.geometry() == before
+    assert history.recorder.flush()
+    assert archive_counts(path)[1] == 0
+    history.close()
+
+
+def test_never_keep_list_still_skips_a_listed_app(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """The never-keep list stays (1872 removed only the game notice): a
+    listed game's session is not kept, and the card says why."""
+    path = tmp_path / "history.db"
+    history = real_history(path, never_keep=True, category=AppCategory.GAME)
+    windows = EndWindows(QWidget())
+    finish_for_card(history, windows)
+    card = windows.card
+    assert card is not None
+    status = card.findChild(QLabel, "caption.end_session.status")
+    assert status is not None
+    assert status.text() == "Not kept: this app is on your never-keep list"
+    assert history.recorder.flush()
+    assert archive_counts(path)[1] == 0
+    history.close()
 
 
 def test_dont_keep_is_deferred_and_leaves_header(tmp_path: Path) -> None:
@@ -269,8 +296,8 @@ def test_dont_keep_is_deferred_and_leaves_header(tmp_path: Path) -> None:
     recorder.close()
 
     archive = SqliteHistory(path, rules=rules, now=now)
-    assert [item.id for item in archive.list_sessions()] == ["session"]
-    assert archive.open_at("session", 1) == []
+    assert archive.list_sessions() == []
+    assert archive.lines_after("session", None, limit=2) == []
     archive.close()
 
 
@@ -320,7 +347,7 @@ def test_real_history_file_keeps_lines_when_card_gets_no_action(
 ) -> None:
     history = real_history(tmp_path / "history.db")
     windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    finish_for_card(history, windows)
     assert history.recorder.flush()
     assert archive_counts(tmp_path / "history.db") == (1, 1)
     history.close()
@@ -329,17 +356,46 @@ def test_real_history_file_keeps_lines_when_card_gets_no_action(
 def test_real_history_file_deletes_lines_only_after_card_finishes(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    history = real_history(tmp_path / "history.db")
-    windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
-    assert windows.card is not None
-    windows.card.dont_keep()
-    assert history.recorder.flush()
-    assert archive_counts(tmp_path / "history.db") == (1, 1)
-    windows.card.finish()
-    assert history.recorder.flush()
-    assert archive_counts(tmp_path / "history.db") == (1, 0)
-    history.close()
+    history_path = tmp_path / "history.db"
+    clip_path = tmp_path / "clips.db"
+    history = real_history(history_path)
+    line = history.line_for("line-1")
+    assert line is not None
+    clips = ClipRecorder(ClipStore(clip_path))
+    history.recording = clips
+    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
+    for key, session, mode in (
+        ("discarded", line.session_id, ClipMode.SESSION),
+        ("saved", line.session_id, ClipMode.SENTENCE),
+        ("neighbour", "other-session", ClipMode.SESSION),
+    ):
+        clips.store.append(
+            Recording(key, session, 0, mode, "synthetic", 0), [(0, flac(pcm))]
+        )
+
+    try:
+        windows = EndWindows(QWidget())
+        finish_for_card(history, windows)
+        assert windows.card is not None
+        action = windows.card.findChild(QPushButton, "caption.end_session.dont_keep")
+        assert action is not None
+        action.click()
+        assert history.recorder.flush()
+        assert archive_counts(history_path) == (1, 1)
+        assert list(clips.playback("discarded"))
+        windows.card.finish()
+        assert history.recorder.flush()
+        assert archive_counts(history_path) == (0, 0)
+    finally:
+        history.close()
+        clips.close()
+
+    reopened = ClipStore(clip_path)
+    assert {item.key for item in reopened.recordings()} == {"saved", "neighbour"}
+    for key in ("saved", "neighbour"):
+        assert (
+            b"".join(block for block, _rate in reopened.playback(key)) == pcm.tobytes()
+        )
 
 
 def test_real_history_file_keeps_lines_after_undo(
@@ -347,7 +403,7 @@ def test_real_history_file_keeps_lines_after_undo(
 ) -> None:
     history = real_history(tmp_path / "history.db")
     windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    finish_for_card(history, windows)
     assert windows.card is not None
     windows.card.dont_keep()
     windows.card.undo()
@@ -384,7 +440,7 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
 
     history = real_history(tmp_path / "history.db")
     windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    finish_for_card(history, windows)
     assert windows.card is not None
     windows.card.dont_keep()
     windows.card.finish()
@@ -401,7 +457,7 @@ def test_never_keep_file_is_empty_and_card_explains_why(
 ) -> None:
     history = real_history(tmp_path / "history.db", never_keep=True)
     windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    finish_for_card(history, windows)
     assert windows.card is not None
     status = windows.card.findChild(QLabel, "caption.end_session.status")
     assert status is not None
@@ -424,6 +480,6 @@ def test_listening_end_ends_the_real_recorder_once(
     history = real_history(tmp_path / "history.db")
     history.recorder.end = Mock(wraps=history.recorder.end)  # type: ignore[method-assign]
     windows = EndWindows(QWidget())
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    finish_for_card(history, windows)
     assert history.recorder.end.call_count == 1
     history.close()

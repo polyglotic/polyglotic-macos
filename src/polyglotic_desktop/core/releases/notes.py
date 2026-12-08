@@ -7,18 +7,9 @@ update feed carries (polyglotic-hq 299). The app carries the whole file, so
 an updated copy knows its own version's notes and every version's before
 it, whichever it updated from.
 
-The rules for showing them:
-- **Once per version, after an update:** the first start of a version the
-  learner hasn't seen the notes of shows them on Home, until the learner
-  closes the card (`seen` becomes this version). Help keeps them.
-- **Never on a fresh install's first run:** it starts having seen this
-  version (`seen_at_start`).
-- **Several versions skipped:** each one's notes, newest first - Home
-  shows the newest, and the others are a click away in Help.
-- **From a version that kept nothing** (0.1.5 and before): this version's
-  notes only, since which version it came from isn't known.
+A fresh install starts having seen its current version (`seen_at_start`).
 
-No I/O here: `main` reads the file and keeps `seen` in the settings.
+No I/O here.
 """
 
 import re
@@ -94,32 +85,6 @@ def seen_at_start(seen: str | None, current: str, fresh: bool) -> str | None:
     install's first run has seen this version's (it shows none); otherwise
     what was kept."""
     return current if fresh else seen
-
-
-def unseen(
-    seen: str | None, current: str, notes: tuple[ReleaseNotes, ...]
-) -> tuple[ReleaseNotes, ...]:
-    """The notes to show on Home, newest first: each version after `seen`
-    up to this one (`current`). `seen` None - a copy updated from a version
-    that kept nothing - this version's only. () when they're seen, or this
-    version has no place in order (run from source)."""
-    now = version_order(current)
-    if now is None:
-        return ()
-    after = version_order(seen) if seen is not None else None
-    if seen is not None and after is None:
-        return ()
-    shown: list[tuple[tuple[int, int, int], ReleaseNotes]] = []
-    for each in notes:
-        at = version_order(each.version)
-        if (
-            at is not None
-            and at <= now
-            and (at == now if after is None else at > after)
-        ):
-            shown.append((at, each))
-    shown.sort(key=lambda found: found[0], reverse=True)
-    return tuple(each for _, each in shown)
 
 
 def plain_items(markdown: str) -> list[str]:

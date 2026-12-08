@@ -9,7 +9,7 @@ and lives here because two plugs can't import each other (decision 0008).
 """
 
 from collections.abc import Mapping
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 class SettingsStore(Protocol):
@@ -20,4 +20,11 @@ class SettingsStore(Protocol):
 
     def save(self, values: Mapping[str, object]) -> None:
         """Keeps `values` in place of what was saved, all or nothing."""
+        ...
+
+
+@runtime_checkable
+class SettingsStoreWithReadStatus(SettingsStore, Protocol):
+    def load_for_save(self) -> dict[str, object] | None:
+        """The current or last valid document, including a valid empty one."""
         ...

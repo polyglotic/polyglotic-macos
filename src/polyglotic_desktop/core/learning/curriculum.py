@@ -90,7 +90,9 @@ class ChosenWords(StrEnum):
     CURRICULUM = "curriculum"
     """Our curriculum: the active set (this module)."""
     LOAD = "load"
-    """The learning load's words (`core.learning.load`)."""
+    """The learning load's words: retired with the load in 0.2.0 (1663 U5).
+    Kept so a choice already stored survives a save; nothing offers it and
+    nothing lights by it."""
     SAVED = "saved"
     """Saved words, whatever their category."""
     EDGE = "edge"
@@ -99,6 +101,11 @@ class ChosenWords(StrEnum):
     (`Vocabulary.at_edge`; polyglotic-hq 496, DECISIONS #215: a Mandarin
     talk repeats too few words for the set alone to reach the user's "2-10
     words on each screen")."""
+
+
+OFFERED_CHOSEN = (ChosenWords.CURRICULUM, ChosenWords.SAVED, ChosenWords.EDGE)
+"""The choices the quiet view offers: every `ChosenWords` but the retired
+`LOAD`, which a stored choice may still hold (and a save keeps)."""
 
 
 EDGE_PER_CAPTION = 2

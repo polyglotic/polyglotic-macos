@@ -510,51 +510,6 @@ def compact(record: Mapping[str, Any]) -> list[Any]:
     ]
 
 
-_BEFORE_PACE = tuple(stage for stage in APP_STAGES if stage != "released")
-"""The stages a report's rows have from an app before 551's `released`."""
-
-
-def expand(row: Sequence[Any]) -> dict[str, Any]:
-    """A `compact` row back as a record - an older app's too (no pace)."""
-    if row and row[0] == UNHEARD:
-        _, src, began, ended, levels, resets, after, end = row
-        return {
-            "kind": UNHEARD,
-            "src": src,
-            "t": {"began": began, "ended": ended},
-            "len": round(ended - began, 2),
-            "dbfs": levels,
-            "resets": resets,
-            "after_reset": after,
-            "end": end,
-        }
-    seq, cap, kind, sec, src, audio, end, held, zero, offsets, server = row[:11]
-    pace = row[11] if len(row) > 11 else None
-    stages = APP_STAGES if len(offsets) == len(APP_STAGES) else _BEFORE_PACE
-    times: dict[str, float] = {}
-    if zero is not None:
-        for stage, ms in zip(stages, offsets, strict=False):
-            if ms is not None:
-                times[stage] = float(zero) + ms / 1000
-    found: dict[str, Any] = {
-        "seq": seq,
-        "cap": cap,
-        "kind": kind,
-        "sec": sec,
-        "src": src,
-        "audio": audio,
-        "t": times,
-        "end": end,
-    }
-    if server:
-        found["srv"] = dict(server)
-    if held is not None:
-        found["held"] = held
-    if pace is not None:
-        found["pace"] = pace
-    return found
-
-
 def report_text(records: Sequence[Mapping[str, Any]], limit: int) -> str:
     """The timelines for a problem report's log, at most `limit`
     characters: a header, a line of what they say, then one `compact` row

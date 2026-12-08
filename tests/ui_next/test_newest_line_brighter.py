@@ -9,6 +9,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.colour_palettes import PRESETS
 from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_caption_window import window_of
 from tools.ui_lab.checks import contrast
@@ -24,8 +25,8 @@ from polyglotic_desktop.ui_next.views.arrivals import (
     older_alphas,
 )
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
-from polyglotic_desktop.ui_next.views.presets import PRESETS, contrast_alpha
+from polyglotic_desktop.ui_next.views.contrast import contrast_alpha
+from polyglotic_desktop.ui_next.views.lab import by_place, ink_between
 
 
 def _inks(window: CaptionWindow, monkeypatch: pytest.MonkeyPatch) -> dict[int, Ink]:
@@ -46,15 +47,21 @@ def _inks(window: CaptionWindow, monkeypatch: pytest.MonkeyPatch) -> dict[int, I
 def _older_alpha(window: CaptionWindow) -> float:
     ink = window._ink()
     assert ink.panel is not None
-    return contrast_alpha(ink.original.name(), ink.panel, window.look.lab.older)
+    return contrast_alpha(ink.original.name(), ink.panel, OLDER_ALPHA)
+
+
+def _stepped(window: CaptionWindow, key: int) -> float:
+    """A caption's ink by its place back from the newest (305: a step each,
+    over five captions)."""
+    keys = [line.key for line in window.view.lines if not line.provisional]
+    place = len(keys) - 1 - keys.index(key)
+    return ink_between(_older_alpha(window), by_place(place))
 
 
 def test_the_newest_caption_is_full_and_older_ones_step_back(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    window = window_of(
-        qapp, captions=12, look=CaptionLook(lab=CaptionLab(new_for=0, older_steps=1))
-    )
+    window = window_of(qapp, captions=12, look=CaptionLook())
     try:
         assert window.look.arrival is Arrival.STEP_AND_SLIDE  # D: it steps too
         drawn = _inks(window, monkeypatch)
@@ -63,7 +70,8 @@ def test_the_newest_caption_is_full_and_older_ones_step_back(
         assert (drawn[newest].alpha, drawn[newest].translation_alpha) == (1.0, 1.0)
         for key, ink in drawn.items():
             if key != newest:
-                assert ink.alpha == _older_alpha(window)
+                assert ink.alpha == pytest.approx(_stepped(window, key))
+                assert ink.alpha < 1.0
     finally:
         window.close()
 
@@ -74,9 +82,7 @@ def test_scrolled_back_every_caption_is_full_until_back_at_the_newest(
     """Scrolled back, the learner is reading deliberately: every line at
     full ink (249's detail, taken with DECISIONS.md #104; 267). Back at the
     newest, the step returns."""
-    window = window_of(
-        qapp, captions=12, look=CaptionLook(lab=CaptionLab(new_for=0, older_steps=1))
-    )
+    window = window_of(qapp, captions=12, look=CaptionLook())
     try:
         window.canvas.scroll_by(300)
         assert not window.view.scroll.following
@@ -88,9 +94,10 @@ def test_scrolled_back_every_caption_is_full_until_back_at_the_newest(
         window.go_live()
         drawn = _inks(window, monkeypatch)
         newest = window.view.lines[-1].key
-        assert all(
-            ink.alpha == _older_alpha(window) for k, ink in drawn.items() if k != newest
-        )
+        for key, ink in drawn.items():
+            if key != newest:
+                assert ink.alpha == pytest.approx(_stepped(window, key))
+                assert ink.alpha < 1.0
     finally:
         window.close()
 
@@ -104,7 +111,7 @@ def test_a_new_caption_arrives_at_full_ink_without_a_fade(
     window = window_of(
         qapp,
         captions=3,
-        look=CaptionLook(arrival=arrival, lab=CaptionLab(new_for=0, older_steps=1)),
+        look=CaptionLook(arrival=arrival),
     )
     try:
         window.canvas.repaint()
@@ -114,7 +121,8 @@ def test_a_new_caption_arrives_at_full_ink_without_a_fade(
         drawn = _inks(window, monkeypatch)
         newest = window.view.lines[-1].key
         assert (drawn[newest].alpha, drawn[newest].translation_alpha) == (1.0, 1.0)
-        assert drawn[newest - 1].alpha == _older_alpha(window)
+        assert drawn[newest - 1].alpha == pytest.approx(_stepped(window, newest - 1))
+        assert drawn[newest - 1].alpha < 1.0
     finally:
         window.close()
 

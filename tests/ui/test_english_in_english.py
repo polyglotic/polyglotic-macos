@@ -7,6 +7,7 @@ every interface but Chinese, which keeps `ecdict.sqlite`'s Chinese."""
 
 from pathlib import Path
 
+from tests.ui.fakes import tools_beside
 from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
@@ -79,7 +80,7 @@ def test_english_beside_chinese_is_in_the_interfaces_language(tmp_path: Path) ->
     folder = with_english(tmp_path)
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data, meanings="en")
-    beside = main.tools_beside(
+    beside = tools_beside(
         tools, folder, data, LearningLanguages("zh", ("en",)), meanings="en"
     )
     try:

@@ -81,7 +81,6 @@ def zhuyin(syllable: str) -> str:
 
 
 def _spelt(letters: str) -> str | None:
-    """Initial + final, or None."""
     for initial, symbol in INITIALS.items():
         if letters.startswith(initial):
             final = letters[len(initial) :]

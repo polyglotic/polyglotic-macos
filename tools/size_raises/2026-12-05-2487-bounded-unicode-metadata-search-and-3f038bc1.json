@@ -1,0 +1,8 @@
+{
+  "by": 73,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 146910,
+  "prior_ceiling": 146837,
+  "reason": "2487 bounded Unicode metadata search and cursor paging"
+}

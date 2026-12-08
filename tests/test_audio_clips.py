@@ -27,7 +27,7 @@ from polyglotic_desktop.core.listening.timing import (
     TranscriptionRequest,
 )
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-from polyglotic_desktop.platform.clip_store import ClipStore
+from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.speaker import ClipSpeaker
@@ -95,6 +95,86 @@ def legacy_store(path: Path) -> None:
             "INSERT INTO recordings VALUES ('keep','sess',1.0,'sentence','Public')"
         )
         legacy.execute("INSERT INTO blocks VALUES ('keep',0,?)", (PUBLIC.read_bytes(),))
+
+
+def test_reopened_session_uses_history_time_after_a_late_recording_start(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "audio-clips.sqlite"
+    now = 102.0
+    recorder = ClipRecorder(ClipStore(path), clock=lambda: now)
+    first = np.full(RATE, 0.25, dtype=np.float32)
+    second = np.full(RATE, -0.25, dtype=np.float32)
+    try:
+        recorder.start(
+            "app",
+            "Public",
+            ClipMode.SESSION,
+            session_id="history",
+            session_origin=100.0,
+        )
+        recorder.frame("app", now + 0.25, first)
+        recorder.stop("app")
+        now = 112.0
+        recorder.start(
+            "app",
+            "Public",
+            ClipMode.SESSION,
+            session_id="history",
+            session_origin=100.0,
+        )
+        recorder.frame("app", now + 0.25, second)
+    finally:
+        recorder.close()
+
+    reopened = ClipStore(path).session_audio("history")
+    assert reopened is not None
+    assert list(reopened.recorded_ranges()) == [(2250, 3250), (12250, 13250)]
+    assert reopened.has_history_timing
+    assert reopened.duration_ms == 13250
+
+    positions: list[int] = []
+    playing = reopened.playback(0, threading.Event(), positions.append)
+    frames, rate = next(playing)
+    assert positions == [2250]
+    assert frames == pcm(first[: len(frames) // 2]) and rate == RATE
+    playing.close()
+
+    positions.clear()
+    playing = reopened.playback(7000, threading.Event(), positions.append)
+    frames, rate = next(playing)
+    assert positions == [12250]
+    assert frames == pcm(second[: len(frames) // 2]) and rate == RATE
+    playing.close()
+
+
+def test_legacy_session_and_older_writer_stay_playable_after_clock_upgrade(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "audio-clips.sqlite"
+    legacy_store(path)
+    samples = np.full(RATE, 0.25, dtype=np.float32)
+    encoded = flac(np.frombuffer(pcm(samples), dtype="<i2"))
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute(
+            "INSERT INTO recordings VALUES ('old','history',1.0,'session','Public')"
+        )
+        db.execute("INSERT INTO blocks VALUES ('old',?,?)", (90 * RATE, encoded))
+
+    upgraded = ClipStore(path)
+    with closing(sqlite3.connect(path)) as db, db:
+        # An earlier writer still supplies only its existing columns.
+        db.execute(
+            "INSERT INTO recordings (id,session,created,mode,source)"
+            " VALUES ('resumed','history',2.0,'session','Public')"
+        )
+        db.execute("INSERT INTO blocks VALUES ('resumed',?,?)", (95 * RATE, encoded))
+
+    session = upgraded.session_audio("history")
+    assert session is not None
+    assert list(session.recorded_ranges()) == [(0, 1000), (5000, 6000)]
+    assert not session.has_history_timing
+    assert read(upgraded, "old") == read(upgraded, "resumed") == pcm(samples)
 
 
 def test_marked_clip_is_hidden_unmarked_on_undo_and_purged_on_reopen(

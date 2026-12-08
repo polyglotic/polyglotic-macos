@@ -13,7 +13,6 @@ import numpy as np
 import pytest
 import shiboken6
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
@@ -23,19 +22,8 @@ from polyglotic_desktop.main import Sources
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import SoundDevice, SoundDevices
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next.home import HomePage
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
-from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.sound_card import SoundCard
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.home import Picker, PickerView
-from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
-    LookView,
-    SessionLanguages,
-    Timing,
-    TimingView,
-)
 from polyglotic_desktop.ui_next.views.sound import Sound, SoundView, level_of
 
 SPEAKERS = SoundDevice("{out-1}", "Speakers (Realtek Audio)")
@@ -342,38 +330,6 @@ def test_the_meter_reads_only_while_what_i_say_is_captioned(qapp: QApplication) 
     assert not card.levels.isActive()  # no timer on a page no one sees
 
 
-def test_home_and_settings_show_one_state(qapp: QApplication) -> None:
-    commands = Commands()
-    view = view_with(Sound(PLUGGED), commands)
-    home = HomePage(
-        PickerView(Picker(), None),  # type: ignore[arg-type]
-        QAction("Pause"),
-        QAction("Lock"),
-        QAction("Hide"),
-        ("#4dd0e1",),
-        sound=view,
-    )
-    MADE.append(home)
-    settings = SettingsPage(
-        [("margin", "Margin")],
-        QAction("Tell us"),
-        look=LookView(CaptionLook()),
-        timing=TimingView(Timing()),
-        speech=LanguagesView(SessionLanguages()),
-        sound=view,
-    )
-    MADE.append(settings)
-    assert home.sound is not None and settings.sound is not None
-    # Settings > Speech: Sound first
-    column = settings._section_layout("speech")
-    assert column.indexOf(settings.sound) < column.indexOf(settings.speech)
-    home.sound.speakers.activated.emit(1)
-    assert view.value.speaker == HEADSET.id
-    assert settings.sound.speakers.currentIndex() == 1
-    settings.sound.my_speech.switch.click()
-    assert home.sound.my_speech.switch.isChecked()
-
-
 # -- as `main` wires it --------------------------------------------------------------
 
 
@@ -382,7 +338,7 @@ def test_the_hub_saves_the_choices_and_captions_what_i_say(qapp: QApplication) -
     try:
         hub = built.hub
         hub.list_devices = lambda: PLUGGED
-        assert hub.home.sound is not None and hub.settings.sound is not None
+        assert hub.home.sound is not None  # Home's; Settings has no Sound card
         hub.sound.look_again()
         hub.sound.set_mic(HEADSET_MIC.id)
         hub.sound.set_speaker(HEADSET.id)

@@ -6,6 +6,7 @@ what's stale (258)."""
 import json
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PySide6.QtCore import Qt
@@ -214,9 +215,11 @@ def test_approve_only_runs_the_states_named_and_prune_is_its_own_step(
     drawn: list[str] = []
     run = lab.run
 
-    def noted(chosen: list[lab.State], out: Path) -> list[lab.Result]:
+    def noted(
+        chosen: list[lab.State], out: Path, *args: Any, **kwargs: Any
+    ) -> list[lab.Result]:
         drawn.extend(s.name for s in chosen)
-        return run(chosen, out)
+        return run(chosen, out, *args, **kwargs)
 
     monkeypatch.setattr(lab, "run", noted)
     (store / "ui_next.two.png").unlink()  # one to approve again
@@ -261,8 +264,15 @@ def test_approve_only_runs_the_states_named_and_prune_is_its_own_step(
         "ui_next.one.png",
         "ui_next.two.png",
     ]
-    with pytest.raises(SystemExit):
-        cli.main(["--only", "ui_next.one", "--out", out])  # only with approve
+
+    # Outside `approve`, --only runs just the states it names and writes,
+    # approves and prunes no golden: one left missing stays missing.
+    (store / "ui_next.one.png").unlink()
+    kept = {p.name: p.read_bytes() for p in store.iterdir()}
+    drawn.clear()
+    cli.main(["--only", "ui_next.one", "--out", out])
+    assert drawn == ["ui_next.one"]
+    assert {p.name: p.read_bytes() for p in store.iterdir()} == kept
 
 
 def test_every_new_state_has_a_golden_and_none_is_left_over() -> None:

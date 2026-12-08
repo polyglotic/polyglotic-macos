@@ -11,7 +11,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
-import shiboken6
 from PySide6.QtCore import (
     QEvent,
     QItemSelection,
@@ -20,20 +19,18 @@ from PySide6.QtCore import (
     QObject,
     QRect,
     Qt,
-    QTimer,
 )
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence, QMouseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QLabel,
-    QLayout,
     QScrollArea,
     QTableView,
     QWidget,
 )
 
-from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
+from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next.copying import TYPING, copied_to_clipboard
@@ -83,7 +80,6 @@ __all__ = [
     "is_undo_key",
     "jump_table_row",
     "remove_saved_words_with_undo",
-    "remove_sentence_rows_with_undo",
     "reset_table_selection",
     "restore_sentence",
     "restore_table_selection",
@@ -713,88 +709,3 @@ def remove_saved_words_with_undo(
         action=lambda: undo.undo_entry(entry),
         expired=expire,
     )
-
-
-def remove_sentence_rows_with_undo[RowT: QWidget](
-    owner: QWidget,
-    layout: QLayout,
-    row_list: list[RowT],
-    selection: ListSelection,
-    undo: UndoStack,
-    vocabulary: Vocabulary,
-    target_rows: Sequence[RowT],
-    sentence_of: Callable[[RowT], SavedSentence],
-    set_selected: Callable[[QWidget, bool], None],
-    stop_reading: Callable[[RowT], None],
-    toast_text: Callable[[int], str],
-    set_pending: Callable[[list[SentenceId], bool], None],
-    has_pending: Callable[[], bool],
-    refresh: Callable[[], None],
-    *,
-    focus_next: bool = True,
-    before_restore: Callable[[], None] | None = None,
-) -> None:
-    """Remove sentence rows as one undoable group while preserving scroll position."""
-    indices = sorted({row_list.index(r) for r in target_rows if r in row_list})
-    if not indices:
-        return
-    ordered = [row_list[i] for i in indices]
-    first_at = indices[0]
-    for row in ordered:
-        stop_reading(row)
-    page = owner.parentWidget()
-    while page is not None and not hasattr(page, "verticalScrollBar"):
-        page = page.parentWidget()
-    bar = page.verticalScrollBar() if page is not None else None
-    before = bar.value() if bar is not None else 0
-    removed = [sentence_of(row) for row in ordered]
-    drop = set(indices)
-    row_list[:] = [r for i, r in enumerate(row_list) if i not in drop]
-    for row in ordered:
-        layout.removeWidget(row)
-        row.hide()
-        row.deleteLater()
-    next_idx = min(first_at, len(row_list) - 1) if row_list else None
-    if focus_next and next_idx is not None:
-        set_pending([sentence_of(row_list[next_idx]).id], True)
-        changed = selection.reset(len(row_list), [next_idx], next_idx)
-        apply_row_selection(
-            owner, row_list, selection, changed, set_selected, focus_current=True
-        )
-    else:
-        set_pending([], False)
-        selection.reset(len(row_list))
-        owner.setFocus(Qt.FocusReason.OtherFocusReason)
-    for sentence in removed:
-        vocabulary.unsave_sentence(sentence.id, keep_clip=True)
-
-    def restore() -> None:
-        for sentence in removed:
-            restore_sentence(vocabulary, sentence)
-        set_pending([s.id for s in removed], True)
-        if before_restore is not None:
-            before_restore()
-        if has_pending():
-            refresh()
-
-    def finalize() -> None:
-        for sentence in removed:
-            vocabulary.delete_sentence_clip(sentence.id)
-
-    entry = undo.push(restore, finalize)
-
-    def expire() -> None:
-        undo.finalize_through(entry)
-
-    show_toast(
-        toast_text(len(removed)),
-        owner,
-        duration=UNDO_TOAST_SEC.value,
-        action=lambda: undo.undo_entry(entry),
-        expired=expire,
-    )
-    if bar is not None:
-        QTimer.singleShot(
-            0,
-            lambda: bar.setValue(before) if shiboken6.isValid(bar) else None,
-        )

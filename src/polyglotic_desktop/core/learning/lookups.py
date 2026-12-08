@@ -23,6 +23,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import datetime
 
+from polyglotic_desktop.core.shared.language_rules import rules
+
 CHECK_AFTER = 2
 """Pinned lookups of a word the learner said they know, after they said
 so, that offer it in a check (the user, DECISIONS #176 (d): "looked up
@@ -99,13 +101,12 @@ class LookupContext:
     the caption's word links join it to ("" for none). For the card only."""
     counterpart_language: str = ""
     """The counterpart's language code, for its font ("" if unknown)."""
-    word_class: str | None = None
     """Display class of the word in this caption, if available."""
 
 
 def is_chinese(language: str) -> bool:
     """Mandarin in any script, or Cantonese (protocol.md's codes)."""
-    return language == "zh" or language.startswith("zh-") or language == "yue"
+    return rules(language).chinese
 
 
 def lookup_context(line: str, versions: Mapping[str, str]) -> LookupContext:

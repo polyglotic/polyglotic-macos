@@ -13,7 +13,6 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
     DisplayOptions,
@@ -34,7 +33,6 @@ from polyglotic_desktop.ui_next.caption_layout import (
 )
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.caption_window import caption_style
-from polyglotic_desktop.ui_next.panels import WordLinksPanel
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 
@@ -57,7 +55,7 @@ def _line(chinese: str, english: str, pairs: tuple[tuple[str, str], ...]) -> Lin
 
 def _red_marks(line: Line, row: int) -> list[Mark]:
     marks = CaptionMarks(None)
-    marks.set_look(WordLinks.COLOURS, WordIntroductions.A_FEW)
+    marks.set_look(WordLinks.COLOURS)
     found = []
     for start, end, format_ in marks(line, row):
         format_ = type(format_)(format_)
@@ -173,29 +171,15 @@ def test_rows_make_room_for_it_only_while_links_are_underlined() -> None:
     ).link_room
 
 
-def test_the_choices_are_kept_with_the_settings() -> None:
+def test_the_choices_are_kept_with_the_settings_and_the_window_draws_medium() -> None:
+    """Link line and gap are F rows fixed at medium (decision 0306): a
+    saved choice stays on disk, the window draws the default, and a save
+    never writes over the file's value."""
     assert (AppSettings().link_line, AppSettings().link_gap) == ("medium", "medium")
     stored = AppSettings(link_line="thick", link_gap="far").to_stored()
     back = AppSettings.from_stored(stored)
+    assert (back.link_line, back.link_gap) == ("thick", "far")
     look = caption_look(back)
-    assert (look.link_line, look.link_gap) == (LinkLine.THICK, LinkGap.FAR)
-    assert look_settings(look)["link_line"] == "thick"
+    assert (look.link_line, look.link_gap) == (LinkLine.MEDIUM, LinkGap.MEDIUM)
+    assert "link_line" not in look_settings(look)
     assert AppSettings.from_stored({"link_line": "huge"}).link_line == "medium"
-
-
-def test_the_word_links_panel_offers_them_with_underlined_links(
-    qapp: QApplication,
-) -> None:
-    from polyglotic_desktop.ui_next.views.panels import LookView
-
-    view = LookView(CaptionLook())
-    panel = WordLinksPanel(view)
-    assert not panel.link_line.isEnabled() and not panel.link_gap.isEnabled()
-    view.set_word_links(WordLinks.COLOURS)
-    assert panel.link_line.isEnabled() and panel.link_gap.isEnabled()
-    panel.link_line.buttons[2].click()
-    panel.link_gap.buttons[0].click()
-    assert (view.value.link_line, view.value.link_gap) == (
-        LinkLine.THICK,
-        LinkGap.CLOSE,
-    )

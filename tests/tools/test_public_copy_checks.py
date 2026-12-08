@@ -7,6 +7,7 @@ A stand-in GitHub here; the real one was run by hand (981's report)."""
 
 import base64
 import io
+import itertools
 import json
 import os
 import re
@@ -888,6 +889,243 @@ def test_a_missed_budget_whose_message_pytest_shortened_is_listed_not_failed(
     results = checks.read_reports([path])
     assert [nid for nid, _, _ in results.over_budget] == ["tests/ui/test_d.py::drag"]
     assert [nid for nid, _, _ in results.failed] == ["tests/test_o.py::other"]
+
+
+OVER_BUDGET = (
+    '<testcase file="tests/test_a.py" classname="tests.test_a" name="frame" time="1">'
+    '<failure message="the frame took 30 ms, over its 8.0 ms (any one run)">'
+    "x</failure></testcase>"
+)
+
+
+def copy_run(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    event_name: str,
+    payload: dict[str, Any],
+) -> tuple[int, dict[str, dict[str, Any]], list[str], str]:
+    """CI's step as ci.yml runs it (`python -m tools.public_copy_checks`'s
+    main) on a pull request's or a push's event, with a stand-in for the
+    public copy's GitHub: each dispatched run answers with one passing
+    report per shard and part of the plan it was sent, as remote-test.yml
+    does, and the timing run's has a missed budget. gitleaks, `git push`
+    and the artifacts' storage are the other edges; git runs for real.
+    The exit, each dispatched run's inputs by lane, the branches pushed,
+    and the job's summary."""
+    root = repo(
+        tmp_path / "r",
+        {"src/a.py": "a = 1\n", "tests/test_a.py": "def test_a() -> None:\n    pass\n"},
+    )
+    monkeypatch.setattr(checks, "ROOT", root)
+    monkeypatch.setattr(checks, "STATE", tmp_path / "state")
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps(payload), encoding="utf-8")
+    for name, value in {
+        "PUBLIC_COPY_TOKEN": "t",
+        "PUBLIC_COPY_SCAN": "ex owner",
+        "GITLEAKS": "gitleaks-stand-in",
+        "PUBLIC_COPY_AUTHOR": "someone|1",
+        "PUBLIC_COPY_LABEL": "pr1",
+        "GITHUB_RUN_ID": "1",
+        "GITHUB_RUN_ATTEMPT": "1",
+        "GITHUB_STEP_SUMMARY": str(tmp_path / "summary.md"),
+        "GITHUB_EVENT_NAME": event_name,
+        "GITHUB_EVENT_PATH": str(event),
+    }.items():
+        monkeypatch.setenv(name, value)
+    real = subprocess.run
+    pushed: list[str] = []
+
+    def run(command: list[str], **kwargs: Any) -> Any:
+        if command[0] == "gitleaks-stand-in":
+            return subprocess.CompletedProcess(command, 0, "", "")
+        if command[:2] == ["git", "push"]:
+            pushed.extend(ref.split("refs/heads/")[-1] for ref in command[4:])
+            return subprocess.CompletedProcess(command, 0, "", "")
+        return real(command, **kwargs)
+
+    monkeypatch.setattr(checks.subprocess, "run", run)
+    runs: dict[int, dict[str, Any]] = {}  # run id: its dispatch's inputs
+
+    def dispatched(path: str) -> dict[str, Any]:
+        run_id = 100 + len(runs)
+        runs[run_id] = github.calls[-1][2]["inputs"]
+        return {"workflow_run_id": run_id}
+
+    def a_run(path: str) -> Any:
+        run_id = int(path.split("/actions/runs/")[1].split("/")[0].split("?")[0])
+        if "/jobs" in path:
+            return {"jobs": [{"name": "x", "status": "completed", "conclusion": "ok"}]}
+        if "/artifacts" in path:
+            return {"artifacts": [{"id": run_id}]}
+        return {"status": "completed"}
+
+    def reports(url: str, timeout: float = 0) -> Any:
+        inputs = runs[int(url.rsplit("/", 1)[1])]
+        plan = json.loads(zlib.decompress(base64.b64decode(inputs["plan"])))
+        lane = inputs["ref"].rsplit("-", 1)[1]
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            for shard, share in enumerate(plan["shards"]):
+                nested = "each" not in plan and share and isinstance(share[0], list)
+                for name in (
+                    [f"{shard}-{p}" for p in range(len(share))]
+                    if nested
+                    else [str(shard)]
+                ):
+                    case = (
+                        f'<testcase file="tests/test_a.py" classname="tests.test_a"'
+                        f' name="{lane}{name}" time="0.1"/>'
+                    )
+                    extra = OVER_BUDGET if lane == "timing" and name == "0-0" else ""
+                    archive.writestr(f"junit-{name}.xml", junit(case + extra))
+        return io.BytesIO(buffer.getvalue())
+
+    public = f"/repos/{checks.PUBLIC}"
+    github = stand_in({
+        ("POST", f"{public}/actions/workflows/"): dispatched,
+        ("GET", f"{public}/actions/runs/"): a_run,
+        ("GET", f"{public}/actions/artifacts/"): lambda path: {
+            "location": f"https://storage.example/{path.split('/')[-2]}"
+        },
+    })  # fmt: skip
+    monkeypatch.setattr(checks, "GitHub", lambda token: github)
+    monkeypatch.setattr(checks.urllib.request, "urlopen", reports)
+    code = checks.main([])
+    by_lane = {inputs["ref"].rsplit("-", 1)[1]: inputs for inputs in runs.values()}
+    summary = (tmp_path / "summary.md").read_text(encoding="utf-8")
+    return code, by_lane, pushed, summary
+
+
+def test_a_pull_request_run_dispatches_no_timing_lane(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An ordinary pull request's Linux check has no timing lane: on
+    GitHub's machines it was red 88 % of the time and proved nothing
+    (polyglotic-hq 1722 F2.3), and the train's Windows runners judge the
+    budgets (RULES #4). The timing tests don't move into the tests' lane."""
+    payload = {"pull_request": {"number": 1, "labels": [{"name": "stacked"}]}}
+    code, lanes, pushed, summary = copy_run(
+        tmp_path, monkeypatch, "pull_request", payload
+    )
+    assert code == 0
+    assert sorted(lanes) == ["static", "tests"]
+    assert sorted(branch.rsplit("-", 1)[1] for branch in pushed) == ["static", "tests"]
+    tests = json.loads(zlib.decompress(base64.b64decode(lanes["tests"]["plan"])))
+    assert tests["common"][-2:] == ["-m", "not timing"]
+    assert "The timing budgets: not run on this pull request" in summary
+    assert "the timing lane runs on trains and main" in summary
+
+
+def test_a_release_pull_request_runs_timing_tests_functional_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code, lanes, _, summary = copy_run(
+        tmp_path,
+        monkeypatch,
+        "pull_request",
+        {
+            "pull_request": {
+                "labels": [{"name": "needs-desk"}],
+                "base": {"ref": "release/0.2.0"},
+            }
+        },
+    )
+
+    assert code == 0
+    assert sorted(lanes) == ["static", "tests"]
+    tests = json.loads(zlib.decompress(base64.b64decode(lanes["tests"]["plan"])))
+    common = tests["common"]
+    assert "not timing" not in common
+    assert ("-p", "tools.pytest_budgets_not_judged") in itertools.pairwise(common)
+    assert "The timing budgets: functional only, budgets not judged" in summary
+    assert "not run" not in summary
+
+
+def test_the_plugin_sets_the_switch_in_every_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("POLYGLOTIC_BUDGETS_NOT_JUDGED", raising=False)
+    test_file = tmp_path / "test_worker.py"
+    test_file.write_text(
+        "import os\n"
+        "import pytest\n"
+        "\n"
+        "@pytest.mark.timing\n"
+        "def test_timing():\n"
+        "    assert os.environ.get('POLYGLOTIC_BUDGETS_NOT_JUDGED') == '1'\n"
+        "\n"
+        "def test_ordinary():\n"
+        "    assert 'POLYGLOTIC_BUDGETS_NOT_JUDGED' not in os.environ\n",
+        encoding="utf-8",
+    )
+    worker = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "pytest",
+            "-q",
+            "-o",
+            "markers=timing",
+            "-p",
+            "tools.pytest_budgets_not_judged",
+            test_file.name,
+        ],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(checks.ROOT)},
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert worker.returncode == 0, worker.stdout + worker.stderr
+    assert "2 passed" in worker.stdout
+
+
+@pytest.mark.parametrize(
+    ("event_name", "payload"),
+    [
+        ("push", {"ref": "refs/heads/main"}),
+        ("pull_request", {"pull_request": {"labels": [{"name": "train"}]}}),
+    ],
+    ids=["main", "train"],
+)
+def test_a_train_or_main_run_still_times(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    event_name: str,
+    payload: dict[str, Any],
+) -> None:
+    """main and the train's pull request keep the timing lane, and its
+    missed budget is still listed, not failed."""
+    code, lanes, pushed, summary = copy_run(tmp_path, monkeypatch, event_name, payload)
+    assert sorted(lanes) == ["static", "tests", "timing"]
+    assert sorted(b.rsplit("-", 1)[1] for b in pushed) == ["static", "tests", "timing"]
+    timing = json.loads(zlib.decompress(base64.b64decode(lanes["timing"]["plan"])))
+    assert timing["common"][-2:] == ["-m", "timing"]
+    assert code == 0 and "1 over budget" in summary and "FAILED" not in summary
+    assert "- The timing budgets (one worker): https://" in summary
+
+
+def test_a_release_train_keeps_its_timing_lane(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code, lanes, _, summary = copy_run(
+        tmp_path,
+        monkeypatch,
+        "pull_request",
+        {
+            "pull_request": {
+                "labels": [{"name": "train"}],
+                "base": {"ref": "release/0.2.0"},
+            }
+        },
+    )
+    assert code == 0
+    assert sorted(lanes) == ["static", "tests", "timing"]
+    tests = json.loads(zlib.decompress(base64.b64decode(lanes["tests"]["plan"])))
+    assert tests["common"][-2:] == ["-m", "not timing"]
+    assert "tools.pytest_budgets_not_judged" not in tests["common"]
+    assert "- The timing budgets (one worker): https://" in summary
 
 
 def test_the_base_is_fetched_whole_and_a_changed_one_is_not_used(

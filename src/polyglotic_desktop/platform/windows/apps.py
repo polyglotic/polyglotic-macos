@@ -10,6 +10,7 @@ process's tree catches all of its sound, even if the child is replaced.
 import ctypes
 import functools
 import os
+from collections.abc import Callable
 from ctypes import POINTER, byref, c_int, c_void_p, wintypes
 
 from polyglotic_desktop.platform.windows.categories import category_of, known_name
@@ -174,8 +175,10 @@ def top_process(process_id: int, processes: dict[int, tuple[int, str]]) -> int:
     return process_id
 
 
-def _sessions(device_id: str) -> list[tuple[int, bool]]:
-    """(process id, active?) of each app's audio session on one output."""
+def _read_sessions[Value](
+    device_id: str, read: Callable[[c_void_p], tuple[int, Value]]
+) -> list[tuple[int, Value]]:
+    """Read each owned audio session on one output while its control is held."""
     manager = activate(device_id, _IID_IAudioSessionManager2)
     try:
         sessions = c_void_p()
@@ -188,18 +191,9 @@ def _sessions(device_id: str) -> list[tuple[int, bool]]:
                 control = c_void_p()
                 method(sessions, 4, c_int, POINTER(c_void_p))(i, byref(control))
                 try:
-                    state = c_int()
-                    method(control, 3, POINTER(c_int))(byref(state))
-                    control2 = query_interface(control, _IID_IAudioSessionControl2)
-                    try:
-                        if method(control2, 15)() == 0:  # IsSystemSoundsSession: S_OK
-                            continue
-                        pid = wintypes.DWORD()
-                        method(control2, 14, POINTER(wintypes.DWORD))(byref(pid))
-                        if pid.value:
-                            found.append((pid.value, state.value == _SESSION_ACTIVE))
-                    finally:
-                        release(control2)
+                    owner, value = read(control)
+                    if owner:
+                        found.append((owner, value))
                 finally:
                     release(control)
             return found
@@ -207,6 +201,25 @@ def _sessions(device_id: str) -> list[tuple[int, bool]]:
             release(sessions)
     finally:
         release(manager)
+
+
+def _session_process(control: c_void_p, *, apps_only: bool = False) -> int:
+    control2 = query_interface(control, _IID_IAudioSessionControl2)
+    try:
+        if apps_only and method(control2, 15)() == 0:  # IsSystemSoundsSession: S_OK
+            return 0
+        pid = wintypes.DWORD()
+        method(control2, 14, POINTER(wintypes.DWORD))(byref(pid))
+        return pid.value
+    finally:
+        release(control2)
+
+
+def _activity(control: c_void_p) -> tuple[int, bool]:
+    """The owning app's process ID and whether its session is active."""
+    state = c_int()
+    method(control, 3, POINTER(c_int))(byref(state))
+    return _session_process(control, apps_only=True), state.value == _SESSION_ACTIVE
 
 
 def in_tree(process_id: int, root: int, processes: dict[int, tuple[int, str]]) -> bool:
@@ -224,43 +237,17 @@ def in_tree(process_id: int, root: int, processes: dict[int, tuple[int, str]]) -
     return False
 
 
-def _peaks(device_id: str) -> list[tuple[int, float]]:
-    """(process id, peak) of each app's audio session on one output: the
-    session's meter (IAudioMeterInformation, Windows 7+), 0 to 1 - how loud
-    it played lately, a number, never the audio itself."""
-    manager = activate(device_id, _IID_IAudioSessionManager2)
+def _peak(control: c_void_p) -> tuple[int, float]:
+    """The owning process ID and the session's IAudioMeterInformation peak
+    (Windows 7+), 0 to 1. A number, never the audio itself."""
+    pid = _session_process(control)
+    meter = query_interface(control, _IID_IAudioMeterInformation)
     try:
-        sessions = c_void_p()
-        method(manager, 5, POINTER(c_void_p))(byref(sessions))  # GetSessionEnumerator
-        try:
-            count = c_int()
-            method(sessions, 3, POINTER(c_int))(byref(count))
-            found = []
-            for i in range(count.value):
-                control = c_void_p()
-                method(sessions, 4, c_int, POINTER(c_void_p))(i, byref(control))
-                try:
-                    control2 = query_interface(control, _IID_IAudioSessionControl2)
-                    try:
-                        pid = wintypes.DWORD()
-                        method(control2, 14, POINTER(wintypes.DWORD))(byref(pid))
-                    finally:
-                        release(control2)
-                    meter = query_interface(control, _IID_IAudioMeterInformation)
-                    try:
-                        peak = ctypes.c_float()
-                        method(meter, 3, POINTER(ctypes.c_float))(byref(peak))
-                    finally:
-                        release(meter)
-                    if pid.value:
-                        found.append((pid.value, peak.value))
-                finally:
-                    release(control)
-            return found
-        finally:
-            release(sessions)
+        peak = ctypes.c_float()
+        method(meter, 3, POINTER(ctypes.c_float))(byref(peak))
+        return pid, peak.value
     finally:
-        release(manager)
+        release(meter)
 
 
 def app_peak(process_id: int) -> float:
@@ -274,7 +261,7 @@ def app_peak(process_id: int) -> float:
             (
                 peak
                 for device in active_devices(Flow.OUTPUT)
-                for pid, peak in _peaks(device.id)
+                for pid, peak in _read_sessions(device.id, _peak)
                 if in_tree(pid, process_id, processes)
             ),
             default=0.0,
@@ -308,7 +295,7 @@ class WindowsAppList:
         this = os.getpid()
         playing: dict[int, bool] = {}
         for device in active_devices(Flow.OUTPUT):
-            for pid, active in _sessions(device.id):
+            for pid, active in _read_sessions(device.id, _activity):
                 top = top_process(pid, processes)
                 playing[top] = playing.get(top, False) or active
         apps = []

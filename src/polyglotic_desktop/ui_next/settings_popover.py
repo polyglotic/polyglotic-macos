@@ -118,7 +118,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 )
 from polyglotic_desktop.ui_next.views.captions import CAPTION_TEXT_SIZES
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.word_classes import WordClassLegend
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -136,20 +135,11 @@ LIST_HEIGHT = 180
 TEXT, DIM, SURFACE, LINE, ACCENT = "#e9ecf2", "#a0a8b6", "#191d24", "#2a303b", "#7c9cff"
 INK = (ACCENT, DIM, SURFACE)
 """The row buttons' tick and switch: the accent, dimmed, and the knob on it."""
-RECOMMENDED_TAG_RADIUS = 6
-"""Logical px (2, 3, 6, 8, 9, 10, 12 design scale): corner radius of the quiet Recommended tag in popovers (638)."""
-RECOMMENDED_TAG_INSET = (1, 6)
-"""Logical px (0..10): vertical and horizontal padding of the Recommended tag (638)."""
-RECOMMENDED_TAG_BG = "rgba(124, 156, 255, 0.16)"
-"""Subtle accent tint behind the Recommended tag on the dark popover surface (638)."""
-RECOMMENDED_TAG_BORDER = "rgba(124, 156, 255, 0.34)"
-"""Quiet border around the Recommended tag on the dark popover surface (638)."""
-RECOMMENDED_TAG_INK = "#c7d6ff"
-"""Soft tinted text colour for the Recommended tag (>8:1 contrast on SURFACE; 638)."""
-
-BAR_ROWS = ("bar_timing", "bar_languages", "bar_presets")
-"""Chips in their overflow order. The keyboard shortcut also shows the mic toggle."""
-KEYBOARD_BAR_ROWS = (*BAR_ROWS, "bar_mic", "bar_word_classes")
+BAR_ROWS = ("bar_languages",)
+"""The bar's chip, here when it's folded away. The keyboard shortcut also
+shows the mic toggle. (The timing and preset chips went with every timing
+but Instant and the presets: polyglotic-hq DECISIONS #325.)"""
+KEYBOARD_BAR_ROWS = (*BAR_ROWS, "bar_mic")
 """Every control on the caption bar, reached through the keyboard shortcut."""
 ROWS = (
     "app",
@@ -158,18 +148,16 @@ ROWS = (
     "translation_size",
     "long_lines",
     "opacity",
-    "show_pace",
-    "show_caption_info",
     "transcript",
     "join",
     "stop",
     "all_settings",
 )
 """The popover's rows, top to bottom (polyglotic-hq 593, 635, 655): its app,
-any bar chips folded away at narrow widths (`BAR_ROWS`: timing, languages,
-preset - shown only when overflowed or reached by keyboard), independent
+the bar's languages chip when it's folded away at narrow widths
+(`BAR_ROWS` - shown only when overflowed or reached by keyboard), independent
 Caption size and Translation size (with Match), Long lines, panel opacity, the
-speaking pace and caption info switches, and its actions. Join windows shows
+and its actions. Join windows shows
 only with two or more windows."""
 COLUMN_ROWS = (
     "app",
@@ -178,8 +166,6 @@ COLUMN_ROWS = (
     "translation_size",
     "long_lines",
     "opacity",
-    "show_pace",
-    "show_caption_info",
     "transcript",
     "stop",
 )
@@ -208,14 +194,6 @@ def _style() -> str:
 QWidget {{ color: {TEXT}; font-size: {style.px(12)}px; }}
 QLabel {{ padding-left: {INSET}px; }}
 QLabel[note="true"] {{ color: {DIM}; font-size: {style.px(12)}px; }}
-QLabel[recommended="true"] {{
-  color: {RECOMMENDED_TAG_INK};
-  background: {RECOMMENDED_TAG_BG};
-  border: 1px solid {RECOMMENDED_TAG_BORDER};
-  border-radius: {RECOMMENDED_TAG_RADIUS}px;
-  padding: {RECOMMENDED_TAG_INSET[0]}px {RECOMMENDED_TAG_INSET[1]}px;
-  font-size: {style.px(12)}px;
-}}
 QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px;
   padding: 4px 8px; text-align: left; }}
 QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
@@ -558,22 +536,8 @@ class SettingsPopover(QWidget):
         button.clicked.connect(lambda: open_chip(keyboard=self.keyboard))
         return button
 
-    def _bar_timing_row(self) -> QPushButton:
-        return self._bar_chip(self._window.toggle_timings)
-
     def _bar_languages_row(self) -> QPushButton:
         return self._bar_chip(self._window.toggle_languages)
-
-    def _bar_presets_row(self) -> QPushButton:
-        return self._bar_chip(self._window.toggle_presets)
-
-    def _bar_word_classes_row(self) -> WordClassLegend:
-        legend = WordClassLegend(self, copyable=False, toggle=True)
-        legend.toggle.clicked.connect(
-            lambda on: self._window.class_colours_wanted.emit(bool(on))
-        )
-        legend.expanded.connect(self._fit)
-        return legend
 
     def _divider(self) -> QFrame:
         rule = QFrame(self)
@@ -581,28 +545,6 @@ class SettingsPopover(QWidget):
         rule.setFixedHeight(1)
         rule.setStyleSheet(f"background: {LINE}; border: none;")
         return rule
-
-    def _show_pace_row(self) -> QPushButton:
-        self.pace_switch = SwitchButton(self, INK)
-        self.pace_switch.setText(style.button_text(_tr("Show speaking pace (WPM)")))
-        self.pace_switch.setAccessibleName(_tr("Show speaking pace (WPM)"))
-        self.pace_switch.setProperty("switch", True)
-        self.pace_switch.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.pace_switch.setCheckable(True)
-        self.pace_switch.clicked.connect(self._window.set_show_pace)
-        return self.pace_switch
-
-    def _show_caption_info_row(self) -> QPushButton:
-        self.caption_info_switch = SwitchButton(self, INK)
-        #: Toggle for each caption's header line (source, language, timestamp, WPM).
-        label = _tr("Show caption info")
-        self.caption_info_switch.setText(style.button_text(label))
-        self.caption_info_switch.setAccessibleName(label)
-        self.caption_info_switch.setProperty("switch", True)
-        self.caption_info_switch.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.caption_info_switch.setCheckable(True)
-        self.caption_info_switch.clicked.connect(self._window.set_show_caption_info)
-        return self.caption_info_switch
 
     def _bar_mic_row(self) -> QPushButton:
         button = SwitchButton(self, INK)
@@ -1009,9 +951,6 @@ class SettingsPopover(QWidget):
     def refresh(self) -> None:
         """Shows the window's choices (the actions follow by themselves): each
         chip its value, with the arrow turned while its choices are open."""
-        legend = self.rows.get("bar_word_classes")
-        if isinstance(legend, WordClassLegend):
-            legend.set_look(self._window.look)
         if "spoken" in self.rows:
             self._show_spoken()
         if "lyrics" in self.rows:
@@ -1027,12 +966,8 @@ class SettingsPopover(QWidget):
                 item = self.languages.item(index)
                 item.setSelected(item.data(Qt.ItemDataRole.UserRole) == chosen)
             self.not_offered.setHidden(self.languages.isHidden())
-        if "show_pace" in self.rows:
-            self.pace_switch.setChecked(self._window.choices.show_pace)
-        if "show_caption_info" in self.rows:
-            self.caption_info_switch.setChecked(self._window.choices.show_caption_info)
         if "long_lines" in self.rows:
-            choice = self._window.preset_menu.long_lines
+            choice = self._window.line_choices.long_lines
             choices = self.long_lines_choices
             self.long_lines.setText(
                 _chip_text(long_lines_name(choice), choices.isVisible())
@@ -1057,17 +992,13 @@ class SettingsPopover(QWidget):
             self.no_app.setHidden(self.apps.isHidden())
         if "join" in self.rows:
             self.rows["join"].setVisible(self._window.windows > 1)
-        if "bar_timing" in self.rows:
-            for name, chip in zip(
-                BAR_ROWS,
-                (self._window.timing_chip, self._window.chip, self._window.preset_chip),
-                strict=True,
-            ):
-                row = cast(QPushButton, self.rows[name])
-                value = chip.accessibleName()
-                row.setText(style.button_text(value))
-                row.setAccessibleName(value)
-                row.setVisible(self.keyboard or chip.isHidden())
+        if "bar_languages" in self.rows:
+            chip = self._window.chip
+            row = cast(QPushButton, self.rows["bar_languages"])
+            value = chip.accessibleName()
+            row.setText(style.button_text(value))
+            row.setAccessibleName(value)
+            row.setVisible(self.keyboard or chip.isHidden())
         if "bar_mic" in self.rows:
             mic_row = cast(QPushButton, self.rows["bar_mic"])
             on = self._window.choices.show_mic

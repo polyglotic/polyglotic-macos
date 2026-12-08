@@ -4,9 +4,10 @@ whole, as few as possible, a phrase of two common words left to them."""
 
 from collections.abc import Mapping
 
-from tests.lexicon.sample import FakeDictionaryFile
+from tests.lexicon.sample import FakeDictionaryFile, chinese_sample
 
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
+from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.han import HanSplit
 from polyglotic_desktop.ports.dictionary import EntryRecord
 
@@ -68,6 +69,18 @@ def test_cantonese_words_stay_whole() -> None:
 def test_the_most_evenly_sized_cut_wins_a_tie() -> None:
     split = HanSplit(canto_file(WORDS))
     assert said("研究生命起源", split) == ["研究", "生命", "起源"]
+
+
+def test_chinese_and_cantonese_routes_share_selection_for_the_same_candidates() -> None:
+    """Both public dictionary routes resolve the same synthetic path alike."""
+    forms = {"研究": 500, "研究生": 4000, "生命": 700, "命": 1500, "起源": 3000}
+    lines = "\n".join(f"{word} {word} [a1] /meaning/" for word in forms)
+    mandarin = ChineseDictionary(chinese_sample(lines, frequency_ranks=forms))
+    cantonese = HanSplit(canto_file(forms))
+    text = "研究生命起源"
+
+    mandarin_words = [text[start:end] for start, end in mandarin.split(text)]
+    assert mandarin_words == said(text, cantonese) == ["研究", "生命", "起源"]
 
 
 def test_a_phrase_of_two_common_words_is_left_to_them() -> None:

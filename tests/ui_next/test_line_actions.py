@@ -1,13 +1,22 @@
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+from tests.ui_next import test_lookup_card as cards
+
 from polyglotic_desktop.ports.speaker import Voice
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import (
     LineActionKey,
     LineSpeaker,
-    SelectedLine,
     UndoUnsave,
     actions,
     by_key,
 )
+
+windows = cards.windows
+keys = cards.keys
+problem = cards.problem
 
 
 def test_the_five_actions_are_declared_once_with_state(qapp) -> None:
@@ -24,13 +33,30 @@ def test_an_old_saved_sentence_explains_that_transcripts_were_not_kept(qapp) -> 
     assert not show.enabled and show.reason == "Saved before transcripts were kept"
 
 
-def test_selected_line_lets_keys_act_without_a_pointer() -> None:
-    selected = SelectedLine()
-    called: list[int] = []
-    assert not selected.invoke(LineActionKey.COPY, {LineActionKey.COPY: called.append})
-    selected.select(42)
-    assert selected.invoke(LineActionKey.COPY, {LineActionKey.COPY: called.append})
-    assert called == [42]
+def test_selected_line_lets_keys_act_without_a_pointer(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    shown = cards.window(windows)
+    marked, at = cards.find(shown, "电脑")
+    selected = marked.key
+    other = next(line.key for line in shown.view.lines if line.key != selected)
+    vocabulary = cards.tools(windows).vocabulary
+    QTest.mouseClick(
+        shown,
+        Qt.MouseButton.LeftButton,
+        pos=at.toPoint(),
+    )
+    shown.setFocus()
+
+    # Once the rendered caption is selected and the window has the keyboard,
+    # Save follows that live selection without another pointer event.
+    QTest.keyClick(shown, Qt.Key.Key_S)
+    qapp.processEvents()
+
+    saved_keys = {line.key for line in shown.view.lines if shown._saved_line(line.key)}
+    assert selected in saved_keys
+    assert other not in saved_keys
+    assert len(vocabulary.sentences) == 1
 
 
 def test_unsave_can_be_undone_once() -> None:

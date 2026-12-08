@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-07",
+  "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
+  "new_ceiling": 2494,
+  "reason": "Canvas owns viewport and row motion moved from CaptionWindow, reducing total shipping source."
+}

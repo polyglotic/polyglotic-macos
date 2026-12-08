@@ -57,7 +57,6 @@ def start_and_quit(
     store = RecordingStore(initial)
     desktop = DesktopApp(store, None, FakeAppList())
     interface = new_interface(desktop, store, None, per_app=True)
-    desktop.quit_check = interface.transcripts.may_quit
 
     def close_interface() -> None:
         interface.close()

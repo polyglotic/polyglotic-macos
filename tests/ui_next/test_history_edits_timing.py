@@ -20,6 +20,7 @@ LINES = 4_000
 FIXED = 200
 
 
+@pytest.mark.row(28)
 @pytest.mark.timing
 def test_4000_line_session_with_200_fixes_first_paints_with_every_row_and_mark(
     qapp, tmp_path

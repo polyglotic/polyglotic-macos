@@ -9,7 +9,8 @@ import threading
 import time
 
 import pytest
-from PySide6.QtCore import QLocale
+import shiboken6
+from PySide6.QtCore import QEvent, QLocale
 from PySide6.QtWidgets import QApplication, QDialog, QLabel, QMessageBox
 from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, qt_stopped_at
 from tests.ui.test_consent_dialog import SCREENSHOTS
@@ -41,11 +42,11 @@ class Redeem:
     def __init__(self, *answers: SignInFailed | None) -> None:
         self.answers = list(answers)
         self.typed: list[str] = []
-        self.threads: list[str] = []
+        self.thread_ids: list[int] = []
 
     def __call__(self, code: str) -> SignInFailed | None:
         self.typed.append(code)
-        self.threads.append(threading.current_thread().name)
+        self.thread_ids.append(threading.get_ident())
         return self.answers.pop(0)
 
 
@@ -62,7 +63,8 @@ def test_a_failure_is_explained_then_success_closes(qapp: QApplication) -> None:
     settle(qapp, dialog)
     assert dialog.result() == QDialog.DialogCode.Accepted
     assert redeem.typed == ["7kqm-x2pd-9vht-c4ra"] * 2  # the connection reads it
-    assert redeem.threads == ["sign-in", "sign-in"]  # never the interface's thread
+    assert len(redeem.thread_ids) == 2
+    assert threading.get_ident() not in redeem.thread_ids
     assert dialog.code.text() == ""
 
 
@@ -100,6 +102,37 @@ def test_signed_in_here_before_the_screen_says_the_same_code_works_again(
     finally:
         before.deleteLater()
         never.deleteLater()
+
+
+def test_closing_invite_dialog_discards_a_late_answer(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    entered, release = threading.Event(), threading.Event()
+    workers: list[threading.Thread] = []
+    errors: list[threading.ExceptHookArgs] = []
+    monkeypatch.setattr(threading, "excepthook", errors.append)
+
+    def redeem(_: str) -> None:
+        workers.append(threading.current_thread())
+        entered.set()
+        assert release.wait(5.0)
+
+    dialog = SignInDialog(redeem)
+    try:
+        dialog.show()
+        dialog.code.setText("made-up code")
+        dialog.ok.click()
+        assert entered.wait(5.0)
+        dialog.close()
+        dialog.deleteLater()
+        qapp.sendPostedEvents(dialog, QEvent.Type.DeferredDelete)
+        assert not shiboken6.isValid(dialog)
+    finally:
+        release.set()
+        for worker in workers:
+            worker.join(5.0)
+    qapp.processEvents()
+    assert not errors, [str(error.exc_value) for error in errors]
 
 
 def test_nothing_typed_sends_nothing(qapp: QApplication) -> None:

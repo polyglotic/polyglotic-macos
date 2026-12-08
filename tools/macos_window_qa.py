@@ -50,7 +50,7 @@ class WindowChecks:
         )
         for name, button, popover in (
             ("settings", window.buttons["settings"], "popover"),
-            ("modes", window.preset_chip, "presets"),
+            ("languages", window.chip, "languages"),
         ):
             yield from self.click(button)
             popup = getattr(window, popover)
@@ -64,19 +64,6 @@ class WindowChecks:
             )
             if not opened:
                 continue
-            if name == "modes":
-                video = popup.findChild(QAbstractButton, "presets.preset.video")
-                yield from self.click(video)
-                yield kit.pause(1)
-                selected = kit.STATE["interface"].windows.preset_menu.chosen
-                self.evidence.record(
-                    "video-mode",
-                    window,
-                    before,
-                    "selected preset equals video",
-                    selected == "video",
-                    selected=selected,
-                )
             window.close_settings()
             self.pointer.post(self.pointer.q.kCGEventMouseMoved, centre(window))
             yield kit.pause(1)

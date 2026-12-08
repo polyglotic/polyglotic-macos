@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
+  "new_ceiling": 2531,
+  "reason": "forward merge of main's 0.1.17 fixes: 1692's caption-to-line show_caption on the canvas and the window, and 1489's amber translation ink, carried into release/0.2.0's transcript window"
+}

@@ -18,27 +18,63 @@ import re
 import threading
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import cast
 
 from polyglotic_desktop.core.lexicon import spoken
+from polyglotic_desktop.core.lexicon.dictionary import Dictionary
 from polyglotic_desktop.core.lexicon.entries import (
     SCHEMES,
     DictionaryEntry,
     entry_facts,
     is_number_word,
-    words_in_runs,
 )
 from polyglotic_desktop.core.lexicon.pinyin import mark_pinyin
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordInLine
-from polyglotic_desktop.ports.dictionary import DictionaryFile, EntryRecord
+from polyglotic_desktop.ports.dictionary import (
+    DictionaryFile,
+    EntryRecord,
+)
 
 MAX_WORD = 20  # characters - CC-CEDICT's longest entries are whole proverbs
 # Reverse lookup ranks at most this many entries per English word form, the
 # commonest: "to" is in about 35,000 meanings, and ranking them all takes 2s.
 REVERSE_CANDIDATES = 2000
+
+
+def _select_han_path(
+    length: int, candidates: Callable[[int], Iterable[tuple[int, float]]]
+) -> list[tuple[int, int]]:
+    """Choose fewest, most even, commonest words, then the longest first."""
+    # best[i]: (words, sum of squared lengths, -commonness, previous cut)
+    best: list[tuple[int, int, float, int] | None] = [(0, 0, 0.0, -1)] + [None] * length
+    for end in range(1, length + 1):
+        for start, commonness in candidates(end):
+            before = best[start]
+            if before is None:
+                continue
+            candidate = (
+                before[0] + 1,
+                before[1] + (end - start) ** 2,
+                before[2] - commonness,
+                start,
+            )
+            current = best[end]
+            # <=: on a tie the later start wins - the longer earlier word.
+            if current is None or candidate[:3] <= current[:3]:
+                best[end] = candidate
+
+    cuts = []
+    end = length
+    while end > 0:
+        step = best[end]
+        assert step is not None  # callers supply every single character
+        cuts.append((step[3], end))
+        end = step[3]
+    return cuts[::-1]
+
 
 # Readings put first by hand, where the rules in everyday_first get it wrong:
 # - characters read differently alone than in most of the words that contain
@@ -113,19 +149,9 @@ def has_han(text: str) -> bool:
 
 
 def entry_from_record(record: EntryRecord) -> DictionaryEntry:
-    """A CC-CEDICT entry with its pinyin tone-marked. Capitalised pinyin
-    marks a proper noun - a name or place - in CC-CEDICT."""
-    return DictionaryEntry(
-        entry_id=EntryId(record.entry_id),
-        headword=record.headword,
-        traditional=record.traditional,
+    return DictionaryEntry.from_record(
+        record,
         reading=mark_pinyin(record.reading),
-        meanings=record.meanings,
-        sense_classes=record.sense_classes,
-        sense_prefixes=record.sense_prefixes,
-        sense_dialects=record.sense_dialects,
-        frequency_rank=record.frequency_rank,
-        levels=record.levels,
         is_name=_is_name(record),
         spoken_rank=spoken.MANDARIN.rank(record.headword),
         is_filler=spoken.MANDARIN.is_filler(record.headword),
@@ -133,8 +159,7 @@ def entry_from_record(record: EntryRecord) -> DictionaryEntry:
 
 
 def facts_from_record(record: EntryRecord, scheme_id: str) -> EntryFacts:
-    """`entry_from_record(record).facts(scheme_id)`, without marking the
-    pinyin - most of making an entry (polyglotic-hq project 212)."""
+    """Read entry facts without the cost of marking pinyin for a whole entry."""
     return entry_facts(
         EntryId(record.entry_id),
         record.frequency_rank,
@@ -219,8 +244,6 @@ _INDEX_WORD = re.compile(r"[a-z]+")
 
 
 def index_words(entry: DictionaryEntry) -> set[str]:
-    """The English words reverse lookup finds `entry` by - none for a
-    "variant of" entry, and not from measure words ("CL:")."""
     if entry.variant_only:
         return set()
     words: set[str] = set()
@@ -247,8 +270,6 @@ _CONTRACTIONS = {"re": " are", "m": " am", "ll": " will", "ve": " have", "d": " 
 
 
 def _plain(text: str) -> str:
-    """A meaning (or English query) compared plainly: lower case, no
-    "(coll.)"-style notes, no articles, no leading "to"."""
     text = re.sub(r"\([^)]*\)", " ", text.lower())
     text = " ".join(
         w for w in re.findall(r"[a-z']+", text) if w not in ("a", "an", "the")
@@ -396,7 +417,6 @@ def _sound_piece(text: str, word: WordInLine) -> bool:
 
 
 def _unaccented(text: str) -> str:
-    """`text` without its accents (Lǚ, Zé)."""
     return "".join(
         c for c in unicodedata.normalize("NFD", text) if unicodedata.category(c) != "Mn"
     )
@@ -458,7 +478,7 @@ def _alone(text: str, spans: Sequence[tuple[int, int]], at: int, reading: str) -
     return reading
 
 
-class ChineseDictionary:
+class ChineseDictionary(Dictionary):
     """CC-CEDICT for Chinese learners: lookups in either script, the word
     split, parts, pinyin for a phrase, and English to Chinese.
 
@@ -470,9 +490,8 @@ class ChineseDictionary:
     queries."""
 
     def __init__(self, file: DictionaryFile) -> None:
-        self._file = file
+        super().__init__(file)
         self.language = "zh"
-        self._generation = 0
         self._left_to_words: dict[str, bool] = {}
         """Unranked forms of two common words met by the split, and whether
         each is a phrase the split leaves for its words (`_is_phrase`)."""
@@ -506,11 +525,6 @@ class ChineseDictionary:
         self._simplified_of = forms
         self._read = {}  # readings found, or not, by the forms before
 
-    @property
-    def generation(self) -> int:
-        """The word results' revision, changed when Traditional forms change."""
-        return self._generation
-
     def simplified(self, text: str) -> str:
         """`text` with each converted Traditional character back as its
         Simplified one - the same length; `text` as it is until Traditional
@@ -541,14 +555,9 @@ class ChineseDictionary:
                 self._split = commonness
 
     def _split_data(self) -> dict[str, float]:
-        """The headwords and their commonness, read now if not yet."""
         self.prepare()
         assert self._split is not None
         return self._split
-
-    @property
-    def has_sense_classes(self) -> bool:
-        return getattr(self._file, "has_sense_classes", True)
 
     def lookup(self, word: str) -> list[DictionaryEntry]:
         """Every entry for `word` (in either script), everyday reading first.
@@ -569,21 +578,12 @@ class ChineseDictionary:
         return entries
 
     def entry(self, entry_id: EntryId) -> DictionaryEntry | None:
-        """The entry with this ID - or the one it was merged into."""
         record = self._file.record(entry_id)
         return entry_from_record(record) if record else None
 
     def facts(self, entry_id: EntryId, scheme_id: str) -> EntryFacts | None:
-        """`entry(entry_id).facts(scheme_id)`, read without making the entry:
-        what Learning asks for every word met (polyglotic-hq project 212)."""
         record = self._file.record(entry_id)
         return facts_from_record(record, scheme_id) if record else None
-
-    def words_in_ranks(self, runs: Sequence[tuple[int, int]]) -> list[int]:
-        """How many words (written forms) each run of frequency ranks
-        (first, last) has - the sizes of Words' bands."""
-        last = max((last for _, last in runs), default=0)
-        return words_in_runs(self._file.words_ranked(last), runs)
 
     def words_past(
         self, after: int, limit: int, scheme_id: str
@@ -639,15 +639,6 @@ class ChineseDictionary:
             self._syllabus[scheme_id] = (placed, {word for _, _, word in placed})
         return self._syllabus[scheme_id]
 
-    def words_at_levels(self, scheme_id: str) -> Mapping[int, int]:
-        """How many headwords the level scheme puts at each level."""
-        return self._file.words_at_levels(scheme_id)
-
-    def merged_ids(self) -> list[EntryId]:
-        """The entry IDs merged into other entries (decision 0007): what
-        `Vocabulary.follow_merged_entries` checks at start."""
-        return [EntryId(old) for old in self._file.merged_ids()]
-
     def is_word(self, text: str) -> bool:
         return text in self._split_data()
 
@@ -691,39 +682,19 @@ class ChineseDictionary:
     def _split_run(self, run: str) -> list[tuple[int, int]]:
         words = self._split_data()  # a form -> its commonness
         simplified = self.simplified(run)  # a converted line splits as before (375)
-        n = len(run)
-        # best[i]: (words, sum of squared lengths, -commonness, previous cut)
-        # for run[:i]; commonness is the words' summed _commonness
-        best: list[tuple[int, int, float, int] | None] = [(0, 0, 0.0, -1)] + [None] * n
-        for end in range(1, n + 1):
+
+        def candidates(end: int) -> Iterable[tuple[int, float]]:
             for start in range(max(0, end - MAX_WORD), end):
-                before = best[start]
                 word = run[start:end]
                 if word not in words:
                     word = simplified[start:end]
-                if before is None or (
-                    end - start > 1
-                    and (word not in words or self._is_phrase(word, words))
+                if end - start > 1 and (
+                    word not in words or self._is_phrase(word, words)
                 ):
                     continue
-                candidate = (
-                    before[0] + 1,
-                    before[1] + (end - start) ** 2,
-                    before[2] - words.get(word, 0.0),
-                    start,
-                )
-                current = best[end]
-                # <=: on a tie the later start wins - the longer earlier word
-                if current is None or candidate[:3] <= current[:3]:
-                    best[end] = candidate
-        cuts = []
-        end = n
-        while end > 0:
-            step = best[end]
-            assert step is not None  # every single character is a step
-            cuts.append((step[3], end))
-            end = step[3]
-        return cuts[::-1]
+                yield start, words.get(word, 0.0)
+
+        return _select_han_path(len(run), candidates)
 
     def _is_phrase(self, form: str, words: Mapping[str, float]) -> bool:
         """Whether the dictionary form `form` is a phrase the split leaves
@@ -753,7 +724,6 @@ class ChineseDictionary:
     def words_for_split(
         self, text: str, scheme_id: str, split: Sequence[object]
     ) -> list[WordInLine]:
-        """Entry facts for an already worked-out split of ``text``."""
         found = []
         for part in split:
             start, end = cast(tuple[int, int], part)
@@ -1017,7 +987,6 @@ class ChineseDictionary:
     def _best_match(
         entry: DictionaryEntry, phrases: dict[str, bool], content: Sequence[str]
     ) -> tuple[int, bool, int] | None:
-        """(how well, stemmed, which meaning) of the best match, or None."""
         best: tuple[int, bool, int] | None = None
         # each sense on its own - a meaning is often several: "safe; secure"
         for position, meaning in enumerate(entry.meanings):

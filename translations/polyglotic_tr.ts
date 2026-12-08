@@ -255,19 +255,6 @@
     </message>
 </context>
 <context>
-    <name>CaptionPreview</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Preview of the caption windows</source>
-        <translation>Altyazı pencerelerinin önizlemesi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_preview.py"/>
-        <source>Video</source>
-        <translation>Video</translation>
-    </message>
-</context>
-<context>
     <name>CaptionSetUp</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_set_up.py"/>
@@ -313,24 +300,29 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away for general listening.</source>
-        <translation>Genel dinleme için kelimeleri hemen gösterir.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the PC plays is captioned here</source>
+        <translation>Bilgisayardan gelen tüm seslerin altyazısı burada görünür</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words with the least delay so you can reply in time.</source>
-        <translation>Zamanında yanıt verebilmeniz için kelimeleri en az gecikmeyle gösterir.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Everything the Mac plays is captioned here</source>
+        <translation>Mac&apos;ten gelen tüm seslerin altyazısı burada görünür</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Keeps the previous subtitle above the next one when space allows.</source>
-        <translation>Yer varsa önceki altyazı, sonraki altyazının üstünde kalır.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>{app}&apos;s captions appear here</source>
+        <translation>{app} altyazıları burada görünür</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/core/listening/preset_reading.py"/>
-        <source>Shows words right away as you study.</source>
-        <translation>Çalışırken kelimeleri hemen gösterir.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Listening…</source>
+        <translation>Dinleniyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <source>Waiting for audio…</source>
+        <translation>Ses bekleniyor…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -354,11 +346,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{wpm} wpm</source>
-        <translation>{wpm} kelime/dk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Japoncanın üstünde furigana: Ayarlar içinde Okunuşlar bölümünden açın</translation>
     </message>
@@ -371,21 +358,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Click any word to look it up</source>
         <translation>Bakmak için herhangi bir kelimeye tıkla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the PC plays is captioned here</source>
-        <translation>Bilgisayardan gelen tüm seslerin altyazısı burada görünür</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything the Mac plays is captioned here</source>
-        <translation>Mac&apos;ten gelen tüm seslerin altyazısı burada görünür</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{app}&apos;s captions appear here</source>
-        <translation>{app} altyazıları burada görünür</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -624,16 +596,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Listening…</source>
-        <translation>Dinleniyor…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Waiting for audio…</source>
-        <translation>Ses bekleniyor…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{spoken} → {translation}</source>
         <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
         <translation>{spoken} → {translation}</translation>
@@ -675,8 +637,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>OK</source>
-        <translation type="unfinished">Tamam</translation>
+        <source>Don&apos;t keep</source>
+        <translation>Saklama</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -688,66 +650,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Word links</source>
         <translation>Kelime bağları</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Word links on or off. Colours show word class.</source>
-        <translation>Sözcük bağlantılarını açın veya kapatın. Renkler sözcük türünü gösterir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view</source>
-        <translation>Sakin görünüm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Our curriculum</source>
-        <translation>Müfredatımız</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Words at your edge</source>
-        <translation>Sınırındaki kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Learning load</source>
-        <translation>Öğrenme yükü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Saved words</source>
-        <translation>Kayıtlı kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width</source>
-        <translation>Genişliği doldur</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Fill the width, in every window: captions run on in lines as wide as the window, each line of what was said over its translation</source>
-        <translation>Genişliği doldur, tüm pencereler için geçerlidir. Satırlar pencere genişliğine yayılır ve her satırın çevirisi hemen altında görünür</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts</source>
-        <translation>Parçaları hizala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Line up the parts, in every window: each part of what was said starts where its translation does, so a word&apos;s translation is under it</source>
-        <translation>Parçaları hizala, tüm pencereler için geçerlidir. Her parça çevirisiyle aynı hizadan başlar, böylece kelimelerin karşılıkları altlarında görünür</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Söylenendeki bağlı kelimeleri renklendir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Çevirideki bağlı kelimeleri renklendir</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -941,31 +843,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>{now} wpm · avg {average}</source>
-        <extracomment>Speaking pace beside the speaker or microphone icon; {now} is current words per minute, {average} is session average.</extracomment>
-        <translation>{now} kelime/dk · ort. {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Them: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for the other speakers&apos; pace row (speaker icon).</extracomment>
-        <translation>Diğerleri: dakikada {now} kelime, ortalama {average}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>You: {now} words a minute, average {average}</source>
-        <extracomment>Accessible name and tooltip for your own speaking pace row (microphone icon).</extracomment>
-        <translation>Sen: dakikada {now} kelime, ortalama {average}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>%n saved sentence(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n kayıtlı cümle</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Copy</source>
         <translation type="unfinished">Kopyala</translation>
     </message>
@@ -996,143 +873,11 @@
             <numerusform>%Ln altyazı kopyalandı</numerusform>
         </translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Steady</source>
-        <translation>Sabit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Whole captions</source>
-        <translation>Tam altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Instant</source>
-        <translation>Anında</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Calm</source>
-        <translation>Sakin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Scrolling</source>
-        <translation>Kaydırma</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words fill each line and continue on the next.</source>
-        <translation>Sözcükler satırı doldurur ve bir sonraki satırda devam eder.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear one by one at the speaker&apos;s own pace, a moment behind, and rarely change once shown.</source>
-        <translation>Kelimeler konuşanın kendi hızında, bir an geriden, tek tek belirir ve gösterildikten sonra nadiren değişir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words scroll sideways as the line fills.</source>
-        <translation>Satır doldukça sözcükler yana kayar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Like Steady, but only words the speech model is sure of: later, and almost nothing changes once shown.</source>
-        <translation>Sabit gibi, ama yalnızca konuşma modelinin emin olduğu kelimeler: daha geç gelir ve gösterildikten sonra neredeyse hiçbir şey değişmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence appears once, finished, about half a second after it ends. Nothing changes while you read.</source>
-        <translation>Her cümle bittikten yaklaşık yarım saniye sonra, bir kez ve tamamlanmış olarak görünür. Okurken hiçbir şey değişmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words appear as they&apos;re said and rewrite themselves until the sentence ends - the quickest, but the words move.</source>
-        <translation>Kelimeler söylendikçe görünür ve cümle bitene kadar kendini yeniden yazar - en hızlısı ama kelimeler kıpırdar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Word by word at the speaker&apos;s pace, a moment behind</source>
-        <translation>Konuşanın hızında kelime kelime, biraz geriden</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Only words the speech model is sure of: later, but they stay put</source>
-        <translation>Yalnızca konuşma modelinin emin olduğu kelimeler görünür. Daha geç gelirler ve değişmezler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each sentence once, finished: nothing moves as you read</source>
-        <translation>Her cümle bir kez, tamamlanmış: okurken hiçbir şey kıpırdamaz</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Words as they&apos;re said: the quickest, but they change</source>
-        <translation>Kelimeler söylendiği anda: en hızlısı, ama değişirler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation a moment later</source>
-        <translation>Çeviri biraz sonra</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Translation with it</source>
-        <translation>Çeviri aynı anda</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line first, its translation a moment later</source>
-        <translation>Önce her satır, çevirisi biraz sonra</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Each line and its translation together</source>
-        <translation>Her satır çevirisiyle birlikte</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Video uses {effective} when {requested} is selected.</source>
-        <translation>{requested} seçildiğinde Video önayarı altyazılar için {effective} modunu kullanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Timing: {timing}</source>
-        <translation>Zamanlama: {timing}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended</source>
-        <extracomment>Quiet tag shown beside the timing option recommended for the active preset</extracomment>
-        <translation>Önerilen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Recommended for {preset}: {reason}</source>
-        <extracomment>{preset} is the active preset&apos;s name; {reason} is why this timing is recommended for it</extracomment>
-        <translation>{preset} için önerilen: {reason}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>{timing} doesn&apos;t suit {preset}: pick one of these</source>
-        <translation>{timing}, {preset} için uygun değil: bunlardan birini seçin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show original</source>
-        <translation>Orijinali göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/timing_popover.py"/>
-        <source>Show translation</source>
-        <translation>Çeviriyi göster</translation>
-    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Copied the newest caption</source>
         <translation>En yeni altyazı kopyalandı</translation>
     </message>
@@ -1140,26 +885,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
         <source>Undo</source>
         <translation>Geri al</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Subtitles: along the bottom of the screen</source>
-        <translation>Altyazılar: ekranın altında</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Back where you put it</source>
-        <translation>Koyduğun yere geri döndü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Hold {key} and say it.</source>
-        <translation>Anlaşılmadı mı? {key} tuşunu basılı tutup tekrarlayın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Didn&apos;t catch that? Tap {key}, then hold it and say it.</source>
-        <translation>Anlaşılmadı mı? {key} tuşuna bir kez basın, ardından basılı tutup tekrarlayın.</translation>
     </message>
 </context>
 <context>
@@ -1226,402 +951,149 @@
     </message>
 </context>
 <context>
-    <name>ColourControls</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Classic</source>
-        <translation>Klasik</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Broadcast</source>
-        <translation>Yayın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Teletext</source>
-        <translation>Teletekst</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Ember</source>
-        <translation>Kor</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Violet</source>
-        <translation>Mor</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Forest</source>
-        <translation>Orman</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Paper</source>
-        <translation>Kâğıt</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Quiet</source>
-        <translation>Sakin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>High contrast</source>
-        <translation>Yüksek karşıtlık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Clear</source>
-        <translation>Saydam</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Custom</source>
-        <translation>Özel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and warm yellow on a dark panel: Polyglotic&apos;s own, for most video.</source>
-        <translation>Koyu panelde beyaz ve sıcak sarı: Polyglotic&apos;in kendi renkleri, çoğu video için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: for bright, busy scenes.</source>
-        <translation>Düz siyah üzerinde beyaz ve sarı, televizyondaki gibi: parlak, kalabalık sahneler için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and cyan on solid black: for warm films where yellow blends in.</source>
-        <translation>Düz siyah üzerinde beyaz ve camgöbeği: sarının kaybolduğu sıcak tonlu filmler için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pale blue and orange, a cool and a warm colour: safe for red-green colour blindness; for games and streams.</source>
-        <translation>Açık mavi ve turuncu, bir soğuk bir sıcak renk: kırmızı-yeşil renk körlüğüne uygun; oyunlar ve yayınlar için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Lilac and gold on deep violet: for anime and night scenes.</source>
-        <translation>Koyu mor üzerinde leylak ve altın: anime ve gece sahneleri için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Mint and green on dark green: easy on the eyes for long sessions, but the two rows are harder to tell apart with green colour blindness.</source>
-        <translation>Koyu yeşil üzerinde nane ve yeşil: uzun oturumlarda göz yormaz, ama yeşil renk körlüğünde iki satırı ayırmak zorlaşır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark text on cream: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Krem üzerinde koyu yazı: aydınlık odalar, açık renkli uygulamalar ve belgeler için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a faint panel: when the video matters more. Faint over bright scenes.</source>
-        <translation>Soluk panelde yumuşak gri ve kehribar: video daha önemliyken. Parlak sahnelerde soluk kalır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and bright yellow on solid black: for low vision.</source>
-        <translation>Düz siyah üzerinde beyaz ve parlak sarı: az gören kullanıcılar için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and orange on black, the rows furthest apart in brightness: safe for every kind of colour blindness.</source>
-        <translation>Siyah üzerinde beyaz ve turuncu, parlaklıkça en uzak satırlar: her tür renk körlüğüne uygun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft grey and amber on a dark panel, every line crisp and vivid, Semibold with a soft shadow, readings in grey, Chinese in calligraphy.</source>
-        <translation>Koyu bir panel üzerinde yumuşak gri ve kehribar, her satır net ve canlı, yumuşak gölgeli yarı kalın, okunuşlar gri, Çince kaligrafiyle.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Dark ink on cream, a little crisper, readings in grey, Chinese in a textbook&apos;s handwriting: for bright rooms, light apps and documents.</source>
-        <translation type="unfinished">Krem üzerinde koyu mürekkep, biraz daha net, okunuşlar gri, Çince ders kitabı el yazısıyla: aydınlık odalar, açık renkli uygulamalar ve belgeler için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>White and yellow on solid black, as on TV: crisp and Bold, readings a size larger, Chinese in a plain sans. For bright, busy scenes.</source>
-        <translation>Düz siyah üzerinde beyaz ve sarı, televizyondaki gibi: net ve kalın, okunuşlar bir boy büyük, Çince sade bir tırnaksız yazı tipiyle. Parlak, kalabalık sahneler için.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours, from {preset}.</source>
-        <translation>{preset} temelli kendi renklerin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Your own colours.</source>
-        <translation>Kendi renklerin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Colour: {what}</source>
-        <translation>Renk: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>{what}: exact colour</source>
-        <translation>{what}: tam renk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick…</source>
-        <translation>Seç…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Pick a colour: {what}</source>
-        <translation>Bir renk seç: {what}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Light</source>
-        <translation>Hafif</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Regular</source>
-        <translation>Normal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Medium</source>
-        <translation>Orta</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Semibold</source>
-        <translation>Yarı kalın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Bold</source>
-        <translation>Kalın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Contrast</source>
-        <translation>Kontrast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft</source>
-        <translation>Yumuşak</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Crisp</source>
-        <translation>Keskin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How strongly captions stand out from their panel. Soft is as faint as a line still being spoken, never too faint to read; Crisp draws every line at full strength.</source>
-        <translation>Altyazının panel üzerinde ne kadar belirgin olduğunu ayarlar. Yumuşak, satırları konuşma sürerken olduğu kadar soluk ama okunaklı gösterir. Keskin, tüm satırları en belirgin hâliyle gösterir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vibrance</source>
-        <translation>Canlılık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Muted</source>
-        <translation>Sönük</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Vivid</source>
-        <translation>Canlı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How vivid captions&apos; colours are. Dull colours change most; white and grey stay as they are, and word links keep their colours so you can tell them apart.</source>
-        <translation>Altyazı renklerinin ne kadar canlı olduğu. En çok donuk renkler değişir; beyaz ve gri olduğu gibi kalır, kelime bağları da ayırt edebilmen için renklerini korur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Thickness</source>
-        <translation>Kalınlık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>How thick captions&apos; letters are, and their readings a step thicker. A font without a weight draws the nearest it has.</source>
-        <translation>Altyazı harflerinin kalınlığı. Okunuşlar bir kademe daha kalın görünür. Yazı tipinde seçilen kalınlık yoksa en yakın kalınlık kullanılır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>None</source>
-        <translation>Yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Soft shadow</source>
-        <translation>Yumuşak gölge</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Outline</source>
-        <translation>Dış çizgi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>What&apos;s drawn around captions&apos; letters, to read over a busy video. The panel behind them has its own slider, below.</source>
-        <translation>Hareketli bir videonun üzerinde okunabilmesi için altyazı harflerinin çevresine çizilen şey. Arkalarındaki panelin kendi kaydırıcısı aşağıda.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/colour_controls.py"/>
-        <source>Around the letters</source>
-        <translation>Harflerin çevresi</translation>
-    </message>
-</context>
-<context>
     <name>ConsentDialog</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your data</source>
         <translation>Verilerin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>What Polyglotic sends, and what you choose</source>
         <translation>Polyglotic&apos;in gönderdikleri ve senin seçtiklerin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Sent to caption</source>
         <translation type="unfinished">Altyazı için gönderilir</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the privacy notice</source>
         <translation>Gizlilik bildirimini oku</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept by Polyglotic</source>
         <translation type="unfinished">Polyglotic&apos;in sakladıkları</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another PC; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Hesabın, dinlediğin dakikalar, bağlantı bilgileri (uygulama sürümü, bağlandığın ülke, dinlediğin uygulamanın türü - asla adı değil) ve öğrenme verilerin: sözlükte baktığın, kaydettiğin veya işaretlediğin kelimeler ve ne zaman - asla etrafındaki cümle değil. Kaydettiğin kelimeler ve durumları başka bir PC&apos;de de seninle gelir; baktığın kelimeler insanların nasıl öğrendiğini ve sözlüklerde neyin eksik olduğunu gösterir. Öğrenme verilerini istediğin zaman silebilirsin. Bunlar isteğe bağlı değildir: onlar olmadan hizmet olmaz.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Your account, the minutes you listen, connection details (app version, the country you connect from, the kind of app you listen to - never its name) and your learning data: the dictionary words you look up, save or mark, and when - never the sentence around them. Your saved words and word statuses follow you to another computer; your lookups show us how people learn and what the dictionaries miss. You can delete your learning data any time. These aren&apos;t optional: without them there&apos;s no service.</source>
         <translation type="unfinished">Hesabın, dinlediğin dakikalar, bağlantı bilgileri (uygulama sürümü, bağlandığın ülke, dinlediğin uygulamanın türü - asla adı değil) ve öğrenme verilerin: sözlükte baktığın, kaydettiğin veya işaretlediğin kelimeler ve ne zaman - asla etrafındaki cümle değil. Kaydettiğin kelimeler ve durumları başka bilgisayarda da seninle gelir; baktığın kelimeler insanların nasıl öğrendiğini ve sözlüklerde neyin eksik olduğunu gösterir. Öğrenme verilerini istediğin zaman silebilirsin. Bunlar isteğe bağlı değildir: onlar olmadan hizmet olmaz.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this PC</source>
         <translation type="unfinished">Bu bilgisayarda saklanır</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Kept on this Mac</source>
         <translation type="unfinished">Bu Mac&apos;te saklanır</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>Your sessions&apos; captions and translations, until you delete them. Audio only from clips you record. You can change this in Settings.</source>
-        <translation type="unfinished">Oturumlarının altyazıları ve çevirileri, sen silene kadar. Ses yalnızca kaydettiğin kliplerden. Bunu Ayarlar&apos;da değiştirebilirsin.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.</source>
+        <translation type="unfinished">Kelimelerin ve dökümlerin, sen silene kadar. Kayıtlar yalnızca sakladığın oturum ve satırlardan. Ayarlar’dan değiştir.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You choose what to share</source>
         <translation type="unfinished">Neyi paylaşacağını sen seçersin</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Usage statistics</source>
         <translation>Kullanım istatistikleri</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
-        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and which well-known app you listen to most (like Chrome, Spotify or Steam). Never the words themselves, never audio, never the name of any other app.</source>
-        <translation type="unfinished">Uygulamayı nasıl kullandığın: ne kadar dinlediğin, altyazıların ne kadar hızlı geldiği, kaç kelimeye baktığın ve en çok hangi bilinen uygulamayı dinlediğin (Chrome, Spotify veya Steam gibi). Asla kelimelerin kendisi, asla ses, asla başka bir uygulamanın adı değil.</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>How you use the app: how long you listen, how quickly captions appear, how many words you look up, and the kind of app you listen to (a browser, a video, a game or music). Never the words themselves, never audio, never an app&apos;s name.</source>
+        <translation type="unfinished">Uygulamayı nasıl kullandığın: ne kadar dinlediğin, altyazıların ne kadar hızlı geldiği, kaç kelimeye baktığın ve dinlediğin uygulamanın türü (tarayıcı, video, oyun veya müzik). Asla kelimelerin kendisi, asla ses, asla bir uygulamanın adı değil.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Crash reports</source>
         <translation>Çökme raporları</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>When the app crashes, a report of what went wrong in its code - with no captions and no audio.</source>
         <translation>Uygulama çöktüğünde, kodunda neyin ters gittiğine dair bir rapor - altyazı ve ses olmadan.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Share how often you hear words</source>
         <translation>Kelimeleri ne sıklıkla duyduğunu paylaş</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this PC either way.</source>
         <translation>Her sözlük kelimesini günde kaç kez duyduğunun sayıları - cümle yok, saat yok, mikrofonundan hiçbir şey yok. Seviyeleri ve kelime önerilerini geliştirmemize yardım eder. Sayıların her durumda bu bilgisayarda kalır.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Daily counts of how often you heard each dictionary word - no sentences, no times of day, nothing from your own mic. They help us improve levels and word suggestions. Your counts stay on this Mac either way.</source>
         <translation>Her sözlük kelimesini günde kaç kez duyduğunun sayıları - cümle yok, saat yok, mikrofonundan hiçbir şey yok. Seviyeleri ve kelime önerilerini geliştirmemize yardım eder. Sayıların her durumda bu bilgisayarda kalır.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Help improve the dictionaries</source>
         <translation type="unfinished">Sözlüklerin gelişmesine yardım et</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Rare words we miss. No names, numbers or links, never tied to you.</source>
         <translation type="unfinished">Share rare words our dictionaries miss. Names, numbers, emails and links are left out, and words are never tied to you.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You&apos;re testing the alpha: usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Alfa sürümünü test ediyorsun: sorunları bulup düzeltebilmemiz için test süresince kullanım istatistikleri ve çökme raporları açık.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Testing the alpha? Then usage statistics and crash reports are on while you test, so we can find and fix problems.</source>
         <translation>Alfa sürümünü mü test ediyorsun? O zaman sorunları bulup düzeltebilmemiz için test süresince kullanım istatistikleri ve çökme raporları açık.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You can change these any time on Account: Choose what to share.</source>
         <translation>Bunları istediğin zaman Hesap&apos;ta değiştirebilirsin: Neyin paylaşılacağını seç.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Continue</source>
         <translation>Devam</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Quit Polyglotic</source>
         <translation>Polyglotic&apos;ten çık</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>I agree to the tester agreement.</source>
         <translation>Test kullanıcısı sözleşmesini kabul ediyorum.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>You agreed to the tester agreement on {date}.</source>
         <translation>Test kullanıcısı sözleşmesini {date} tarihinde kabul ettin.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>Read the tester agreement</source>
         <translation>Test kullanıcısı sözleşmesini oku</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/consent.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
         <source>To caption what you hear, Polyglotic sends the speech it detects to our server. It is used only to make captions and translations for you, and is never stored there.</source>
         <translation type="unfinished">Duyduklarına altyazı eklemek için Polyglotic algıladığı konuşmayı sunucumuza gönderir. Konuşma yalnızca altyazılarını ve çevirilerini hazırlamak için kullanılır ve orada asla saklanmaz.</translation>
     </message>
@@ -1742,68 +1214,68 @@
 <context>
     <name>DesktopApp</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
         <translation>Mac&apos;in Polyglotic&apos;in mikrofonu kullanmasına izin vermedi, bu yüzden kendi konuşmana altyazı çıkmıyor. Altyazı için Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Mikrofon&apos;da Polyglotic&apos;e izin ver, sonra Konuşmamı burada göster&apos;i aç.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the PC plays</source>
         <translation>Bilgisayarın çaldığı her şey</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything the Mac plays</source>
         <translation>Bilgisayarın çaldığı her şey</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Everything else</source>
         <translation>Diğer her şey</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>You</source>
         <translation>Sen</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac ses kaynaklarını listeleyemedi. Sistem Ayarları’nda ekran ve sistem sesi kaydı iznini kontrol edin.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} öğrenme verilerinin bir kısmı bu bilgisayardan silinemedi. Polyglotic&apos;i yeniden başlat, sonra Hesap&apos;tan tekrar sil.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this Mac. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} öğrenme verilerinin bir kısmı bu bilgisayardan silinemedi. Polyglotic&apos;i yeniden başlat, sonra Hesap&apos;tan tekrar sil.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
         <translation>Ayarların okunamadı, bu yüzden sıfırlandı. Eski dosya yanında {name} olarak duruyor.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic {version}, {os} ({os_version})</source>
         <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Bu bilgisayardaki Windows tek bir uygulamaya altyazı ekleyemedi, bu yüzden Polyglotic bilgisayarın çaldığı her şeye altyazı ekliyor. Ana sayfada uygulamaları yeniden deneyebilirsin.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This Mac couldn&apos;t caption one app alone, so Polyglotic captions everything the Mac plays. You can try apps again on Home.</source>
         <translation>Bu Mac tek bir uygulamaya altyazı ekleyemedi, bu yüzden Polyglotic Mac&apos;in çaldığı her şeye altyazı ekliyor. Ana sayfada uygulamaları yeniden deneyebilirsin.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>This PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Bu bilgisayar tek bir uygulamaya altyazı ekleyemedi, bu yüzden Polyglotic bilgisayarın çaldığı her şeye altyazı ekliyor. Ana sayfada uygulamaları yeniden deneyebilirsin.</translation>
     </message>
@@ -1829,16 +1301,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Dictation language</source>
-        <translation>Dikte dili</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>More languages…</source>
-        <translation>Diğer diller…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Lock all caption windows</source>
         <translation>Tüm altyazı pencerelerini kilitle</translation>
     </message>
@@ -1854,13 +1316,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Show each caption&apos;s delay</source>
-        <translation>Her altyazının gecikmesini göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Above each caption: how long after the speech started and ended it showed, and the server&apos;s share</source>
-        <translation>Her altyazının üstünde: konuşma başladıktan ve bittikten ne kadar sonra göründüğü ve sunucunun payı</translation>
+        <source>Start at sign-in</source>
+        <translation type="unfinished">Oturum açınca başlat</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -1906,11 +1363,6 @@
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Sample</source>
         <translation>Örnek</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Detect automatically</source>
-        <translation>Otomatik algıla</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
@@ -2433,33 +1885,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>No answer from the server</source>
-        <translation>Sunucudan yanıt yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Not connected to the server</source>
-        <translation>Sunucuya bağlı değil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Nothing else is being captioned to re-speak for</source>
-        <translation>Tekrarlamak için altyazılanan başka bir şey yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Dictation</source>
         <translation>Dikte</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the PC - let go to type it</source>
-        <translation>Bilgisayarın sesi dinleniyor. Metni yazmak için tuşu bırakın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Listening to the Mac - let go to type it</source>
-        <translation>Mac’in sesi dinleniyor. Metni yazmak için tuşu bırakın.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2470,46 +1897,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
         <source>Working…</source>
         <translation>İşleniyor…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Didn&apos;t hear anyone</source>
-        <translation>Kimsenin konuştuğu duyulmadı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Couldn&apos;t capture speaker audio</source>
-        <translation>Hoparlör sesi yakalanamadı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Hold the key while they speak</source>
-        <translation>Karşı taraf konuşurken tuşu basılı tutun</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Choose a text field in another app</source>
-        <translation>Başka bir uygulamada bir metin alanı seçin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Sign in to type what they said</source>
-        <translation>Söylenenleri yazmak için oturum açın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Copied to the clipboard. Paste it where you want.</source>
-        <translation>Panoya kopyalandı. İstediğiniz yere yapıştırın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking for {name} - let go to caption</source>
-        <translation>{name} için tekrarlanıyor — altyazı için tuşu bırakın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
-        <source>Re-speaking</source>
-        <translation>Tekrarlanıyor</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/dictation_sign.py"/>
@@ -2533,16 +1920,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>History keeps this game&apos;s captions.</source>
-        <translation type="unfinished">Geçmiş, bu oyunun altyazılarını saklar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
-        <source>Never keep this game</source>
-        <translation type="unfinished">Bu oyunu hiçbir zaman saklama</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Session kept in History</source>
         <translation>Oturum Geçmişte saklandı</translation>
     </message>
@@ -2560,114 +1937,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Undo</source>
         <translation>Geri al</translation>
-    </message>
-</context>
-<context>
-    <name>FaceRows</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Sans</source>
-        <translation>Tırnaksız</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Serif</source>
-        <translation>Tırnaklı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Handwritten</source>
-        <translation>El yazısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Calligraphy</source>
-        <translation>Kaligrafi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} isn&apos;t ready to download yet.</source>
-        <translation>{face} henüz indirilemiyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} needs a newer Polyglotic.</source>
-        <translation>{face} için daha yeni bir Polyglotic gerekiyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Refused: the list of downloads failed our signature check, so nothing was downloaded.</source>
-        <translation>Reddedildi: indirme listesi imza denetimimizden geçemedi, bu yüzden hiçbir şey indirilmedi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Waiting for another download to finish.</source>
-        <translation>Başka bir indirmenin bitmesi bekleniyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Downloading {face}: {done} of {total} MB</source>
-        <translation>{face} indiriliyor: {done} / {total} MB</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Checking {face}.</source>
-        <translation>{face} denetleniyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Getting {face}.</source>
-        <translation>{face} alınıyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This PC&apos;s own</source>
-        <translation>Bu bilgisayarın yazı tipleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>This Mac&apos;s own</source>
-        <translation>Bu Mac&apos;in yazı tipleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this PC</source>
-        <translation>Bu bilgisayardaki herhangi bir yazı tipi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Any font on this Mac</source>
-        <translation>Bu Mac&apos;teki herhangi bir yazı tipi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{face} (Default)</source>
-        <translation>{face} (Varsayılan)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Download anyway</source>
-        <translation>Yine de indir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Retry</source>
-        <translation>Yeniden dene</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>Fonts</source>
-        <translation>Yazı tipleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>A font for each language&apos;s captions.</source>
-        <translation>Altyazılar için her dile ayrı bir yazı tipi seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/face_rows.py"/>
-        <source>{language} captions in</source>
-        <translation>{language}: altyazı yazı tipi</translation>
     </message>
 </context>
 <context>
@@ -2796,12 +2065,12 @@
 <context>
     <name>FirstRun</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Step {number} of 3</source>
         <translation type="unfinished">Adım {number}/3</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/first_run.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Back</source>
         <translation>Geri</translation>
     </message>
@@ -2809,7 +2078,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic&apos;in Mac&apos;in çaldığı sesi duyma izni yok</translation>
     </message>
@@ -2835,13 +2104,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Set up</source>
-        <translation>Kurulum</translation>
+        <source>Help and support</source>
+        <translation type="unfinished">Yardım ve destek</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Questions</source>
-        <translation>Sorular</translation>
+        <source>Full Help</source>
+        <translation type="unfinished">Tam yardım</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -2887,11 +2156,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
         <source>Version {version}</source>
         <translation>Sürüm {version}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Move, lock and resize caption windows</source>
-        <translation>Altyazı pencerelerini taşı, kilitle ve boyutlandır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
@@ -3267,331 +2531,23 @@
         <source>If the app&apos;s transcript shows captions, its caption window may be off-screen: Reset positions on Home puts every window back.</source>
         <translation>Uygulamanın dökümünde altyazılar varsa altyazı penceresi ekran dışında olabilir: Ana sayfadaki Konumları sıfırla her pencereyi geri getirir.</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (Windows 11)</source>
-        <translation>Eklediğin uygulamalara altyazı ekle (Windows 11)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add (macOS 14.2 or later)</source>
-        <translation>Eklediğin uygulamalara altyazı ekle (macOS 14.2 veya üstü)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption apps you add</source>
-        <translation>Eklediğin uygulamalara altyazı ekle</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</source>
-        <translation>
-            <numerusform>Ana sayfada sesi açık en fazla %Ln uygulama ekle; her biri kendi adıyla etiketlenmiş ayrı bir altyazı penceresi alır. Eklenmiş ama açık olmayan bir uygulamaya açıldığında altyazı eklenir. Windows 10 uygulamaları ayırt edemez, bu yüzden orada bilgisayarın çaldığı her şeye altyazı eklenir.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</source>
-        <translation>
-            <numerusform>Ana sayfada sesi açık en fazla %Ln uygulama ekle; her biri kendi adıyla etiketlenmiş ayrı bir altyazı penceresi alır. Eklenmiş ama açık olmayan bir uygulamaya açıldığında altyazı eklenir. macOS 14.2&apos;den önce Mac uygulamaları ayırt edemez, bu yüzden orada Mac&apos;in çaldığı her şeye altyazı eklenir.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</source>
-        <translation>
-            <numerusform>Ana sayfada sesi açık en fazla %Ln uygulama ekle; her biri kendi adıyla etiketlenmiş ayrı bir altyazı penceresi alır. Eklenmiş ama açık olmayan bir uygulamaya açıldığında altyazı eklenir.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption one app separately</source>
-        <translation>Bir uygulamanın altyazısını ayrı göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. Windows can leave out only one app, so it&apos;s there with one app at a time (Windows 11).</source>
-        <translation type="unfinished">Ana sayfada bir uygulama ekliyken Bilgisayarın çaldığı diğer her şeye de altyazı ekle&apos;yi aç: o uygulama dışındaki her şey Diğer her şey etiketli ayrı bir altyazı penceresi alır - bir pencerede sohbet, diğerinde oyun ya da video, ikisinde birden hiçbir şey. Windows yalnızca bir uygulamayı dışarıda bırakabilir, bu yüzden aynı anda tek uygulamayla çalışır (Windows 11).</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the Mac plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Ana sayfada bir uygulama ekliyken Bilgisayarın çaldığı diğer her şeye de altyazı ekle&apos;yi aç: o uygulama dışındaki her şey Diğer her şey etiketli ayrı bir altyazı penceresi alır - bir pencerede sohbet, diğerinde oyun ya da video, ikisinde birden hiçbir şey. Aynı anda tek uygulamayla çalışır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>With one app added on Home, turn on Also caption everything else the PC plays: everything except that app gets a caption window of its own, labelled Everything else - a conversation in one window, the game or video in the other, nothing in both. It&apos;s there with one app at a time.</source>
-        <translation type="unfinished">Ana sayfada bir uygulama ekliyken Bilgisayarın çaldığı diğer her şeye de altyazı ekle&apos;yi aç: o uygulama dışındaki her şey Diğer her şey etiketli ayrı bir altyazı penceresi alır - bir pencerede sohbet, diğerinde oyun ya da video, ikisinde birden hiçbir şey. Aynı anda tek uygulamayla çalışır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the PC plays</source>
-        <translation>Bilgisayarın çaldığı her şeye altyazı ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption everything the Mac plays</source>
-        <translation>Bilgisayarın çaldığı her şeye altyazı ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the PC plays: all it plays through its default speakers or headset, labelled This PC. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>Ana sayfada Bilgisayarın çaldığı her şey&apos;i seç: varsayılan hoparlör veya kulaklıktan çalan her şey, Bu bilgisayar etiketiyle. Kulaklığın varsayılan aygıt değilse onu varsayılan yap.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, choose Everything the Mac plays: all it plays through its default speakers or headset, labelled This Mac. If your headset isn&apos;t the default device, make it the default.</source>
-        <translation>Ana sayfada Bilgisayarın çaldığı her şey&apos;i seç: varsayılan hoparlör veya kulaklıktan çalan her şey, Bu bilgisayar etiketiyle. Kulaklığın varsayılan aygıt değilse onu varsayılan yap.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Caption your own microphone</source>
-        <translation>Kendi mikrofonuna altyazı ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all (Ctrl+Alt+L) lets clicks pass through; Hide all is Ctrl+Alt+H; Pause captions is Ctrl+Alt+P. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Bir altyazı penceresini taşımak için sürükle, boyutlandırmak için kenarlarını sürükle. Tümünü kilitle (Ctrl+Alt+L) tıklamaları geçirir; Tümünü gizle Ctrl+Alt+H; Altyazıları duraklat Ctrl+Alt+P. Birini mi kaybettin? Ana sayfadaki Konumları sıfırla her pencereyi geri getirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the tray menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Bir altyazı penceresini taşımak için sürükle, boyutlandırmak için kenarlarını sürükle. Ana sayfadaki ya da tepsi menüsündeki Tümünü kilitle tıklamaları geçirir. Birini mi kaybettin? Ana sayfadaki Konumları sıfırla her pencereyi geri getirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home or in the menu bar&apos;s menu, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Bir altyazı penceresini taşımak için sürükle, boyutlandırmak için kenarlarını sürükle. Ana sayfadaki ya da menü çubuğunun menüsündeki Tümünü kilitle tıklamaları geçirir. Birini mi kaybettin? Ana sayfadaki Konumları sıfırla her pencereyi geri getirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Drag a caption window to move it, or drag its edges to resize it. Lock all, on Home, lets clicks pass through. Lost one? Reset positions on Home puts every window back.</source>
-        <translation>Bir altyazı penceresini taşımak için sürükle, boyutlandırmak için kenarlarını sürükle. Ana sayfadaki Tümünü kilitle tıklamaları geçirir. Birini mi kaybettin? Ana sayfadaki Konumları sıfırla her pencereyi geri getirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In a caption window, press Home or Ctrl+Home to jump to the first caption, and End or Ctrl+End to return to live.</source>
-        <translation>Altyazı penceresinde ilk altyazıya gitmek için Home veya Ctrl+Home, canlı altyazıya dönmek için End veya Ctrl+End tuşlarına bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Over a game</source>
-        <translation>Bir oyunun üzerinde</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all (Ctrl+Alt+L) so clicks go through to the game; Hide all (Ctrl+Alt+H) in a fight. The hotkeys work while the game has focus; Settings &gt; Hotkeys changes them. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Altyazı penceresi oyunun klavyesini ya da faresini asla almaz: asla etkin pencere olmaz. Görmen gerekeni kapatmayacağı bir yere koy, sonra tıklamalar oyuna gitsin diye Tümünü kilitle (Ctrl+Alt+L); kavgada Tümünü gizle (Ctrl+Alt+H). Kısayol tuşları oyun odaktayken çalışır; Ayarlar &gt; Kısayol tuşları onları değiştirir. Özel tam ekrandaki bir oyun diğer tüm pencereleri kapatır: onun yerine kenarlıksız ya da pencereli tam ekranı seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the tray menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Altyazı penceresi oyunun klavyesini ya da faresini asla almaz: asla etkin pencere olmaz. Görmen gerekeni kapatmayacağı bir yere koy, sonra tıklamalar oyuna gitsin diye Ana sayfada ya da tepsi menüsünde Tümünü kilitle&apos;yi seç. Özel tam ekrandaki bir oyun diğer tüm pencereleri kapatır: onun yerine kenarlıksız ya da pencereli tam ekranı seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home or in the menu bar&apos;s menu so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Altyazı penceresi oyunun klavyesini ya da faresini asla almaz: asla etkin pencere olmaz. Görmen gerekeni kapatmayacağı bir yere koy, sonra tıklamalar oyuna gitsin diye Ana sayfada ya da menü çubuğunun menüsünde Tümünü kilitle&apos;yi seç. Özel tam ekrandaki bir oyun diğer tüm pencereleri kapatır: onun yerine kenarlıksız ya da pencereli tam ekranı seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>A caption window never takes the game&apos;s keyboard or mouse: it is never the active window. Put it where it doesn&apos;t cover what you need to see, then Lock all on Home so clicks go through to the game. A game in exclusive full screen covers every other window: choose its borderless or windowed full screen instead.</source>
-        <translation>Altyazı penceresi oyunun klavyesini ya da faresini asla almaz: asla etkin pencere olmaz. Görmen gerekeni kapatmayacağı bir yere koy, sonra tıklamalar oyuna gitsin diye Ana sayfada Tümünü kilitle&apos;yi seç. Özel tam ekrandaki bir oyun diğer tüm pencereleri kapatır: onun yerine kenarlıksız ya da pencereli tam ekranı seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Desktop shortcuts</source>
-        <translation>Masaüstü kısayolları</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where Polyglotic&apos;s hotkeys don&apos;t work (GNOME on Wayland), add a custom shortcut in your desktop&apos;s keyboard settings (GNOME: Settings &gt; Keyboard &gt; Custom Shortcuts) with the command {command} --lock, or --pause, or --hide. It does what the hotkey would.</source>
-        <translation>Polyglotic&apos;in kısayol tuşlarının çalışmadığı yerde (Wayland&apos;de GNOME), masaüstünüzün klavye ayarlarında özel bir kısayol ekleyin (GNOME: Ayarlar &gt; Klavye &gt; Özel Kısayollar), komut olarak {command} --lock, --pause ya da --hide. Kısayol tuşunun yapacağını yapar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the tray menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>{key} tuşunu basılı tut ve konuş; bırak, sözlerin imlecin olduğu yere yazılır. Yazılmadan önce Esc iptal eder. Dikte baştan açıktır: Ayarlar &gt; Dikte&apos;de ya da tepsi menüsünde kapatabilirsin. Başka bir tuş ya da kombinasyon için Ayarlar &gt; Dikte&apos;de tuşa tıkla ve istediğine bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. Dictation is on from the start: turn it off in Settings &gt; Dictation, or in the menu bar&apos;s menu. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>{key} tuşunu basılı tut ve konuş; bırak, sözlerin imlecin olduğu yere yazılır. Yazılmadan önce Esc iptal eder. Dikte baştan açıktır: Ayarlar &gt; Dikte&apos;de ya da menü çubuğunun menüsünde kapatabilirsin. Başka bir tuş ya da kombinasyon için Ayarlar &gt; Dikte&apos;de tuşa tıkla ve istediğine bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the tray menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Ayarlar &gt; Dikte&apos;de ya da tepsi menüsünde Dikte&apos;yi aç. {key} tuşunu basılı tut ve konuş; bırak, sözlerin imlecin olduğu yere yazılır. Yazılmadan önce Esc iptal eder. Başka bir tuş ya da kombinasyon için Ayarlar &gt; Dikte&apos;de tuşa tıkla ve istediğine bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Dictation in Settings &gt; Dictation, or in the menu bar&apos;s menu. Hold {key} and speak; let go, and your words are typed where your cursor is. Esc cancels before they&apos;re typed. To use another key or combination, click the key in Settings &gt; Dictation and press the one you want.</source>
-        <translation>Ayarlar &gt; Dikte&apos;de ya da menü çubuğunun menüsünde Dikte&apos;yi aç. {key} tuşunu basılı tut ve konuş; bırak, sözlerin imlecin olduğu yere yazılır. Yazılmadan önce Esc iptal eder. Başka bir tuş ya da kombinasyon için Ayarlar &gt; Dikte&apos;de tuşa tıkla ve istediğine bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictate into any app (preview)</source>
-        <translation>Herhangi bir uygulamaya dikte et (önizleme)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Turn on Type what they said in Settings &gt; Dictation.</source>
-        <translation>Ayarlar &gt; Dikte bölümünde Söylenenleri yaz özelliğini açın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Tap {key}, then hold it while they speak.</source>
-        <translation>{key} tuşuna bir kez basın, ardından karşı taraf konuşurken tuşu basılı tutun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Karşı taraf konuşurken {key} tuşunu basılı tutun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Use the words or translation from the caption window you’re watching. Without captions, listen to the speakers selected in Settings &gt; Speech.</source>
-        <translation>Baktığınız altyazı penceresindeki metni veya çeviriyi kullanın. Altyazı yoksa Ayarlar &gt; Konuşma bölümünde seçilen hoparlörler dinlenir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Konuşmayı panoya kopyalamak için tuşu bırakın, ardından metni istediğiniz yere yapıştırın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Focus a text field in another app before you let go.</source>
-        <translation>Tuşu bırakmadan önce başka bir uygulamada bir metin alanı seçin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Choose the key and whether to type the original or its translation in Settings &gt; Dictation.</source>
-        <translation>Ayarlar &gt; Dikte bölümünde tuşu ve özgün metnin mi, çevirinin mi yazılacağını seçin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Type what they said</source>
-        <translation>Söylenenleri yaz</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Your first caption window and Conversation windows show your speech as You by default. Use the microphone button on a window&apos;s bar to turn it on or off there.</source>
-        <translation>İlk altyazı pencereniz ve Sohbet pencereleri varsayılan olarak konuşmanızı Siz etiketiyle gösterir. İlgili pencerede konuşmanızı göstermek veya gizlemek için pencere çubuğundaki mikrofon düğmesini kullanın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Dictation also uses the microphone while you hold its key.</source>
-        <translation>Dikte tuşunu basılı tuttuğunuzda mikrofon da kullanılır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>macOS asks for microphone access.</source>
-        <translation>macOS mikrofona erişim izni ister.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>%Ln second(s)</source>
-        <translation>
-            <numerusform>%Ln saniye</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>{seconds} s</source>
-        <translation>{seconds} sn</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>What we keep</source>
-        <translation>Neleri saklıyoruz</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this PC. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this PC until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">Bu PC üzerinden yalnızca konuşma gönderilir. Sunucumuz bunu altyazıya ve çeviriye dönüştürür; bunları veya sesi saklamaz. Dökümün, kaydetmediğin sürece uygulamadan çıkana kadar bu PC üzerinde kalır. Hesabını, dakikalarını, her oturumun kaydını (asla söylenenleri değil) ve baktığın, kaydettiğin ya da işaretlediğin kelimeleri saklarız. Neyin paylaşılacağını Hesap &gt; Paylaşılacak verileri seç bölümünden sen seçersin. Diğer bilgiler gizlilik bildirimindedir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Only speech leaves this Mac. Our server turns it into captions and translations and doesn&apos;t store them or the audio. Your transcript stays on this Mac until you quit, unless you save it. We keep your account, your minutes, a record of each session (never what was said) and the words you look up, save or mark. You choose what&apos;s shared in Account &gt; Choose shared data. The privacy notice has the rest.</source>
-        <translation type="unfinished">Bu Mac üzerinden yalnızca konuşma gönderilir. Sunucumuz bunu altyazıya ve çeviriye dönüştürür; bunları veya sesi saklamaz. Dökümün, kaydetmediğin sürece uygulamadan çıkana kadar bu Mac üzerinde kalır. Hesabını, dakikalarını, her oturumun kaydını (asla söylenenleri değil) ve baktığın, kaydettiğin ya da işaretlediğin kelimeleri saklarız. Neyin paylaşılacağını Hesap &gt; Paylaşılacak verileri seç bölümünden sen seçersin. Diğer bilgiler gizlilik bildirimindedir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Why is a line wrong?</source>
-        <translation>Bir satır neden yanlış?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong, most of all with names, slang, music behind a voice and several people talking at once. Add slang, memes and names you hear often - rizz, yyds, a streamer&apos;s name - in Names and slang, under Settings &gt; Speech, so they&apos;re spelled your way.</source>
-        <translation>Altyazılar ve çeviriler makine tarafından yapılır ve yanlış olabilir; özellikle isimler, argo, bir sesin arkasındaki müzik ve aynı anda konuşan birkaç kişi varken. Sık duyduğun argo, mim ve isimleri - rizz, yyds, bir yayıncının adı - Ayarlar &gt; Konuşma altındaki İsimler ve argo&apos;ya ekle, böylece senin istediğin gibi yazılırlar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Are songs captioned?</source>
-        <translation>Şarkılara altyazı eklenir mi?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>In part. Polyglotic is made for speech: in a song it catches some of the lines sung, and a few come out wrong. Songs work best with Spoken language on Detect: with a language chosen there, a song in another language comes out as a translation into it. Music without words isn&apos;t captioned.</source>
-        <translation>Kısmen. Polyglotic konuşma için yapıldı: bir şarkıda söylenen satırların bir kısmını yakalar ve birkaçı yanlış çıkar. Şarkılar en iyi, Konuşulan dil Algıla&apos;dayken çalışır: orada bir dil seçiliyse, başka dildeki bir şarkı o dile çeviri olarak çıkar. Sözsüz müziğe altyazı eklenmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>When do captions appear?</source>
-        <translation>Altyazılar ne zaman görünür?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Instant, the default: words appear as they&apos;re said and may change until the sentence ends. Whole captions shows each finished sentence at once. Steady follows the speaker&apos;s pace with a short delay. Calm waits for words the speech model is sure of. Choose a mode in Settings &gt; Timing or from the caption bar. The longest wait for text is {wait} by default.</source>
-        <translation>Anında, varsayılan moddur: sözcükler söylendikçe görünür ve cümle bitene dek değişebilir. Tam altyazılar her bitmiş cümleyi tek seferde gösterir. Sabit konuşanın hızını kısa bir gecikmeyle izler. Sakin konuşma modelinin emin olduğu sözcükleri bekler. Ayarlar &gt; Zamanlama’dan veya altyazı çubuğundan mod seçin. Varsayılan en uzun bekleme süresi {wait}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Look up a word, and keep it</source>
-        <translation>Bir kelimeye bak ve sakla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Point at a word in a caption window or a transcript (the window unlocked): its reading and first meaning appear. Click it for the whole entry, or drag across a phrase. Add to deck keeps it with the line it was in; Known stops it being marked; Save to puts it in a category of yours. Esc closes the card.</source>
-        <translation>Bir altyazı penceresinde ya da dökümde (pencere kilitli değilken) bir kelimenin üzerine gel: okunuşu ve ilk anlamı görünür. Tüm madde için tıkla ya da bir ifadenin üzerinden sürükle. Desteye ekle onu içinde geçtiği satırla saklar; Biliyorum işaretlemeyi bırakır; Kaydet onu kendi kategorine koyar. Esc kartı kapatır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Where are my words?</source>
-        <translation>Kelimelerim nerede?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this PC and, with your account, on our server, so they follow you to another PC.</source>
-        <translation>Baktığın ve kaydettiğin kelimeler Kelimeler&apos;de. Bu bilgisayarda ve hesabınla sunucumuzda tutulur, böylece başka bilgisayarda da seninle gelir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words you look up and save are on Words. They are kept on this Mac and, with your account, on our server, so they follow you to another computer.</source>
-        <translation>Baktığın ve kaydettiğin kelimeler Kelimeler&apos;de. Bu bilgisayarda ve hesabınla sunucumuzda tutulur, böylece başka bilgisayarda da seninle gelir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Put your words into Anki</source>
-        <translation>Kelimelerini Anki&apos;ye aktar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>Words &gt; Export for Anki. The deck file (.apkg) is the easy way: double-click it and Anki adds a Polyglotic deck with its own note type - word, reading, meaning, the sentence with the word in bold, its translation - and Anki&apos;s own text-to-speech for sound. The CSV imports as it is into Anki&apos;s Basic (front and back), whatever Anki&apos;s language. For a note type of your own, pick it in Anki&apos;s import dialog and match its fields to the columns by number: 1 word, 4 reading, 5 meaning, 6 sentence, 7 translation. Keep to one of the two: a word stays the kind of note it first came as. Exporting again updates the same cards rather than doubling them, and leaves your own notes and tags on words that haven&apos;t changed here; tick Only words not exported yet to keep the file short. Anki may call 行 (háng) and 行 (xíng) duplicates - it compares the first field only. They are two words: keep both.</source>
-        <translation>Kelimeler &gt; Anki için dışa aktar. Deste dosyası (.apkg) kolay yoldur: çift tıkla, Anki kendi not türüyle bir Polyglotic destesi ekler - kelime, okunuş, anlam, kelimesi kalın yazılmış cümle, çevirisi - ve ses için Anki&apos;nin kendi metin okuma özelliği. CSV, Anki&apos;nin dili ne olursa olsun Anki&apos;nin Temel türüne (ön ve arka) olduğu gibi aktarılır. Kendi not türün için onu Anki&apos;nin içe aktarma penceresinde seç ve alanlarını sütunlara numarayla eşle: 1 kelime, 4 okunuş, 5 anlam, 6 cümle, 7 çeviri. İkisinden birinde kal: bir kelime ilk geldiği not türünde kalır. Yeniden dışa aktarmak aynı kartları iki katına çıkarmak yerine günceller ve burada değişmeyen kelimelerdeki kendi notlarını ve etiketlerini korur; kısa bir dosya için Yalnızca henüz dışa aktarılmamış kelimeler&apos;i işaretle. Anki 行 (háng) ve 行 (xíng) kelimelerini kopya sayabilir - yalnızca ilk alanı karşılaştırır. Bunlar iki ayrı kelime: ikisini de sakla.</translation>
-    </message>
 </context>
 <context>
     <name>HistoryPage</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History</source>
-        <translation type="unfinished">Geçmiş</translation>
+        <source>History could not finish saving this session.</source>
+        <translation type="unfinished">Bu oturum Geçmiş’e tamamen kaydedilemedi.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Kept until you delete them</source>
-        <translation type="unfinished">Sen silene kadar saklanır</translation>
+        <source>Could not delete the session. Try again.</source>
+        <translation type="unfinished">Oturum silinemedi. Lütfen tekrar deneyin.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>History</source>
+        <translation type="unfinished">Geçmiş</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3613,12 +2569,10 @@
         <source>Until you delete them</source>
         <translation type="unfinished">Siz silene kadar</translation>
     </message>
-    <message numerus="yes">
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n days</source>
-        <translation type="unfinished">
-            <numerusform>%n gün</numerusform>
-        </translation>
+        <source>Ask before quitting</source>
+        <translation type="unfinished">Çıkmadan önce sor</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3672,6 +2626,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept until you delete them</source>
+        <translation type="unfinished">Sen silene kadar saklanır</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Not kept</source>
+        <translation type="unfinished">Saklanmaz</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept for %n days</source>
+        <translation type="unfinished">
+            <numerusform>%n gün saklanır</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Keep these sessions in History?</source>
+        <translation type="unfinished">Bu oturumlar Geçmiş’te tutulsun mu?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Session name</source>
         <translation type="unfinished">Oturum adı</translation>
     </message>
@@ -3682,13 +2658,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this PC</source>
-        <translation type="unfinished">Geçmiş bu bilgisayarda {size} kullanıyor</translation>
+        <source>The transcript database uses {size} on this PC</source>
+        <translation type="unfinished">Bu bilgisayarda döküm veritabanı {size} yer kaplıyor</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>History uses {size} on this Mac</source>
-        <translation type="unfinished">Geçmiş bu Mac&apos;te {size} kullanıyor</translation>
+        <source>The transcript database uses {size} on this Mac</source>
+        <translation type="unfinished">Bu Mac’te döküm veritabanı {size} yer kaplıyor</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -3748,6 +2724,41 @@
 <context>
     <name>Home</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in</source>
+        <translation>Oturum aç</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Upgrade</source>
+        <translation>Yükselt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Dismiss</source>
+        <translation type="unfinished">Kapat</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Thank you for testing Polyglotic. Your alpha now runs until {date}.</source>
+        <translation type="unfinished">Polyglotic’i test ettiğiniz için teşekkür ederiz. Alfa süreniz artık {date} tarihine kadar devam edecek.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Sign in with your email to keep the alpha price.</source>
+        <translation type="unfinished">Alfa fiyatını korumak için e-postanızla oturum açın.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more. Sign in to keep the alpha price.</source>
+        <translation type="unfinished">Alfa süreniz sona erdi. Her gün daha fazla ücretsiz dinleme: yaklaşık bir saat veya daha fazla. Alfa fiyatını korumak için oturum açın.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/alpha_notice.py"/>
+        <source>Your alpha has ended. More free listening every day: about an hour or more.</source>
+        <translation type="unfinished">Alfa süreniz sona erdi. Her gün daha fazla ücretsiz dinleme: yaklaşık bir saat veya daha fazla.</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Polyglotic can&apos;t update itself in this folder. Move it to your Applications folder (~/Applications) and start it from there.</source>
         <translation>Polyglotic bu klasörde kendini güncelleyemiyor. Applications klasörüne (~/Applications) taşıyıp oradan başlat.</translation>
@@ -3786,16 +2797,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Your learning data on this Mac was damaged, so changes aren&apos;t kept on this Mac until you restart Polyglotic. Your saved words then come back from your account.</source>
         <translation>Bu bilgisayardaki öğrenme verilerin hasar görmüştü, bu yüzden Polyglotic&apos;i yeniden başlatana kadar değişiklikler burada saklanmaz. Kayıtlı kelimelerin o zaman hesabından geri gelir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Sign in</source>
-        <translation>Oturum aç</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Upgrade</source>
-        <translation>Yükselt</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4603,16 +3604,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>View all changes</source>
-        <translation>Tüm değişiklikleri gör</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Close</source>
-        <translation>Kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Listening moved to another device.</source>
         <translation>Dinleme başka bir cihaza geçti.</translation>
     </message>
@@ -4710,21 +3701,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Downloading. This can take a few minutes.</source>
         <translation>İndiriliyor. Bu birkaç dakika sürebilir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>What&apos;s new in Polyglotic {version}</source>
-        <translation>Polyglotic {version} sürümündeki yenilikler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Also new since your last update: {versions}.</source>
-        <translation>Son güncellemenizden bu yana bunlar da yeni: {versions}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>The release notes are in English.</source>
-        <translation>Sürüm notları İngilizcedir.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -4826,11 +3802,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui/app.py"/>
-        <source>Next preset</source>
-        <translation>Sonraki hazır ayar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui/app.py"/>
         <source>Caption text bigger</source>
         <translation>Altyazı yazısını büyüt</translation>
     </message>
@@ -4851,8 +3822,63 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type what they said</source>
-        <translation>Söylenenleri yaz</translation>
+        <source>Find</source>
+        <translation type="unfinished">Bul</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Back</source>
+        <translation type="unfinished">Geri</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Side panel</source>
+        <translation type="unfinished">Yan panel</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Polyglotic içinde aç</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Save</source>
+        <translation type="unfinished">Kaydet</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Listen</source>
+        <translation type="unfinished">Dinle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">Kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Edit</source>
+        <translation type="unfinished">Düzenle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Dökümde göster</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Previous saved line</source>
+        <translation type="unfinished">Önceki kaydedilen satır</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Next saved line</source>
+        <translation type="unfinished">Sonraki kaydedilen satır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -4916,6 +3942,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Use it here instead</source>
+        <translation type="unfinished">Bunun yerine burada kullan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Choose any key or combination, and whether it acts only in Polyglotic&apos;s windows or everywhere. Click a key, then press the one you want.</source>
         <translation type="unfinished">Herhangi bir tuş veya kombinasyon seç ve yalnızca Polyglotic pencerelerinde mi yoksa her yerde mi çalışacağını belirle. Bir tuşa tıkla, sonra istediğin tuşa bas.</translation>
     </message>
@@ -4928,6 +3959,21 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Every hotkey back to its own key</source>
         <translation>Her kısayol tuşu kendi tuşuna döner</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Line keys</source>
+        <translation type="unfinished">Satır tuşları</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>In a window</source>
+        <translation>Bir pencerede</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>On a line</source>
+        <translation type="unfinished">Bir satırda</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -4996,66 +4042,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold a key to type it</source>
-        <translation>Yazmak için tuşa basılı tut</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Types what was said, or its translation, from the caption window you&apos;re watching. With no captions, it listens to the speakers chosen in Settings &gt; Speech.</source>
-        <translation>İzlediğin altyazı penceresindeki konuşmayı veya çevirisini yazar. Altyazı yoksa Ayarlar &gt; Konuşma bölümünde seçtiğin hoparlörleri dinler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Type</source>
-        <translation>Yazılacak metin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>What they said</source>
-        <translation>Söylenenler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its translation</source>
-        <translation>Çevirisi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Share dictation&apos;s key</source>
-        <translation>Dikteyle aynı tuşu kullan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Its own key</source>
-        <translation>Kendi tuşu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Release to copy the speech to the clipboard, then paste it where you want.</source>
-        <translation>Konuşmayı panoya kopyalamak için tuşu bırakın, ardından metni istediğiniz yere yapıştırın.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} başka bir programda: başka bir tuş seç.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Hold {key} while they speak.</source>
-        <translation>Karşı taraf konuşurken {key} tuşunu basılı tutun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>the key you choose</source>
-        <translation>seçtiğin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Tap {key}, then hold it while they speak. Held without a tap, it dictates.</source>
-        <translation>{key} tuşuna bir kez basın, ardından karşı taraf konuşurken tuşu basılı tutun. Tuşu doğrudan basılı tutarsanız dikte başlar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Search a transcript</source>
         <translation>Dökümde ara</translation>
     </message>
@@ -5078,11 +4064,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Close the search or the lookup</source>
         <translation>Aramayı ya da sözlüğe bakmayı kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>In a window</source>
-        <translation>Bir pencerede</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -5139,626 +4120,24 @@
     </message>
 </context>
 <context>
-    <name>KnownMap</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>No change in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Son %Ln günde değişiklik yok.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In the last %Ln day(s): {green} green, {red} red.</source>
-        <translation>
-            <numerusform>Son %Ln günde: {green} yeşil, {red} kırmızı.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Within the about {words} words you know.</source>
-        <translation>Bildiğin yaklaşık {words} kelimenin içinde.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Past the about {words} words you know.</source>
-        <translation>Bildiğin yaklaşık {words} kelimenin ötesinde.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Your level isn&apos;t set yet, so that&apos;s a guess.</source>
-        <translation>Seviyen henüz ayarlanmadı, bu yüzden bu bir tahmin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said you know it.</source>
-        <translation>Bildiğini söyledin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Known from what you imported.</source>
-        <translation>İçe aktardığın içerikten biliniyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A number written in numerals you know.</source>
-        <translation>Bildiğin rakamlarla yazılmış bir sayı.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You know the words it&apos;s made of.</source>
-        <translation>Onu oluşturan kelimeleri biliyorsun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Not all the words it&apos;s made of are known.</source>
-        <translation>Onu oluşturan kelimelerin hepsi bilinmiyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In your deck.</source>
-        <translation>Destende.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice, so new to you for now.</source>
-        <translation>İki kez arandı, bu yüzden şimdilik senin için yeni.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>You said it&apos;s new to you.</source>
-        <translation>Senin için yeni olduğunu söyledin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Nothing says how common it is.</source>
-        <translation>Ne kadar yaygın olduğunu gösteren bir şey yok.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Heard on %n day(s).</source>
-        <translation>
-            <numerusform>%n gün duyuldu.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Saved.</source>
-        <translation>Kaydedildi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up, then heard again without a lookup.</source>
-        <translation>Arandı, sonra aranmadan yeniden duyuldu.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Son %Ln günde arandı.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up twice since you said you know it.</source>
-        <translation>Bildiğini söyledikten sonra iki kez arandı.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{word} · No. {place}</source>
-        <translation>{word} · No. {place}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>A name, or a word you ignore: not coloured.</source>
-        <translation>Bir ad ya da yok saydığın bir kelime: renklendirilmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>About {percent} likely you know it.</source>
-        <translation>Bilme olasılığın yaklaşık {percent}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know the language</source>
-        <translation>Dili ne kadar iyi bildiğin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Reading the language&apos;s words…</source>
-        <translation>Dilin kelimeleri okunuyor…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>This language&apos;s dictionary doesn&apos;t say how common its words are.</source>
-        <translation>Bu dilin sözlüğü kelimelerinin ne kadar yaygın olduğunu söylemiyor.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Its {count} most common words, one square each, commonest first. Point at a square to see its word and why it&apos;s that colour.</source>
-        <translation>En yaygın {count} kelimesi, her biri bir kare, en yaygını önce. Kelimesini ve neden o renkte olduğunu görmek için bir kareyi işaret et.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) green</source>
-        <translation>
-            <numerusform>%Ln kelime yeşil</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) between</source>
-        <translation>
-            <numerusform>%Ln kelime arada</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) red</source>
-        <translation>
-            <numerusform>%Ln kelime kırmızı</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>{share} of what you hear is green, by how often each word is said.</source>
-        <translation>Duyduklarının {share} kadarı yeşil; her kelimenin ne sıklıkla söylendiğine göre.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Red: never met, or far past what you know. The colours between: words you&apos;ve heard or partly know. Green: mastered. A native speaker&apos;s map is all green.</source>
-        <translation>Kırmızı: hiç karşılaşılmamış ya da bildiklerinin çok ötesinde. Aradaki renkler: duyduğun ya da kısmen bildiğin kelimeler. Yeşil: öğrenilmiş. Anadili konuşanın haritası tamamen yeşildir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>How well you know {language}</source>
-        <translation>{language} dilini ne kadar iyi bildiğin</translation>
-    </message>
-</context>
-<context>
-    <name>Lab</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{px} px</source>
-        <translation>{px} px</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} sn</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{percent}%</source>
-        <translation>%{percent}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Lab - experimental</source>
-        <translation>Laboratuvar - deneysel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Settings to try by feel. Each changes the caption windows and the preview at once. Tell us what works - they may change or go.</source>
-        <translation>Hissederek denenecek ayarlar. Her biri altyazı pencerelerini ve önizlemeyi anında değiştirir. Neyin işe yaradığını bize söyle - değişebilir ya da kalkabilirler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off</source>
-        <translation>Kapalı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A few per caption</source>
-        <translation type="unfinished">Altyazı başına birkaç tane</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every new word</source>
-        <translation type="unfinished">Her yeni sözcük</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Word introductions (experimental)</source>
-        <translation type="unfinished">Sözcük tanıtımları (deneysel)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Highlight likely new words in finished captions.</source>
-        <translation type="unfinished">Tamamlanmış altyazılarda yeni olması muhtemel sözcükleri vurgula.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New captions stay bright</source>
-        <translation>Yeni altyazılar parlak kalır</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How long a caption stays at full brightness after it arrives, so several arriving together all look new. 0 s: only the newest.</source>
-        <translation>Bir altyazının geldikten sonra ne kadar süre tam parlaklıkta kaldığı; birlikte gelenlerin hepsi yeni görünsün diye. 0 sn: yalnızca en yenisi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once</source>
-        <translation>Hemen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gradually</source>
-        <translation>Yavaşça</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Then it dims</source>
-        <translation>Sonra solar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At once, or fading over a second and a half.</source>
-        <translation>Hemen ya da bir buçuk saniyede solarak.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions</source>
-        <translation>Eski altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How bright the captions before the newest stay. 100%: as bright as the newest. The translation dims a little less.</source>
-        <translation>En yeniden önceki altyazıların ne kadar parlak kaldığı. %100: en yenisi kadar parlak. Çeviri biraz daha az solar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Older captions dim</source>
-        <translation>Eski altyazılar soluklaşır</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once to Older captions&apos; brightness, or step by step, each caption back a little dimmer, over the number of captions you choose.</source>
-        <translation>Parlaklık tek adımda Eski altyazılar ayarındaki düzeye iner ya da seçtiğin altyazı sayısı boyunca her eski altyazı biraz daha soluk görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Default</source>
-        <translation>Varsayılan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Same as finished</source>
-        <translation>Kesinle aynı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Dimmer</source>
-        <translation>Daha soluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Italic</source>
-        <translation>İtalik</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Colour</source>
-        <translation>Renk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Text still being spoken</source>
-        <translation>Hâlâ söylenen metin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>How a line that may still change looks beside finished text. Default: dim italic in Whole captions, a little dim in the other timings. Colour: the theme&apos;s blue.</source>
-        <translation>Henüz değişebilen satırın kesin metnin yanında nasıl görüneceğini seç. Varsayılan olarak Tam altyazılar modunda soluk ve eğik, diğer zamanlamalarda biraz soluk görünür. Renk seçeneği temanın mavisini kullanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Underline thickness</source>
-        <translation>Alt çizgi kalınlığı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A word link&apos;s underline, finer than Word links&apos; Thin, Medium and Thick. Picking one of those there again puts it back.</source>
-        <translation>Bir kelime bağının alt çizgisi; Kelime bağları&apos;ndaki İnce, Orta ve Kalın&apos;dan daha ince. Oradan birini yeniden seçmek eski haline getirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space above the translation</source>
-        <translation>Çevirinin üstündeki boşluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between what was said and its translation.</source>
-        <translation>Söylenenle çevirisi arasında.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space between captions</source>
-        <translation>Altyazılar arası boşluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between one caption and the next.</source>
-        <translation>Bir altyazıyla sonraki arasında.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new captions</source>
-        <translation>Yeni altyazılar arası ara</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions that arrive together come in one at a time, at least this far apart and in order - none is dropped. 0 s: as they come. None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Birlikte gelen altyazılar sırayla ve en az bu kadar arayla görünür. Hepsi gösterilir. 0 sn ile geldikleri anda görünürler. Bekleme, Zamanlama bölümündeki “Metin için en uzun bekleme” sınırını aşmaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Gap between new lines</source>
-        <translation>Yeni satırlar arasındaki aralık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new caption&apos;s lines show one at a time, this far apart, instead of all together. 0 s: together (the default). None waits longer than Longest wait for text, in Timing.</source>
-        <translation>Yeni altyazının satırları bu aralıkla tek tek görünür. 0 sn ile hepsi aynı anda görünür (varsayılan). Bekleme, Zamanlama bölümündeki “Metin için en uzun bekleme” sınırını aşmaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Reset the Lab</source>
-        <translation>Laboratuvarı sıfırla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every Lab setting back to its default.</source>
-        <translation>Tüm Laboratuvar ayarlarını varsayılana döndürür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech on the right</source>
-        <translation>Konuşman sağda</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>What you say lines up on the right, as in a chat.</source>
-        <translation>Söylediklerin, sohbetteki gibi sağa hizalanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A tint behind your speech</source>
-        <translation>Konuşmanın arkasında renk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A soft panel of your label&apos;s colour behind what you say.</source>
-        <translation>Söylediklerinin arkasında etiketinin renginde hafif bir zemin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A bar beside your speech</source>
-        <translation>Konuşmanın yanında çubuk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A line of your label&apos;s colour at the side of what you say.</source>
-        <translation>Söylediklerinin yanında etiketinin renginde bir çizgi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Badge</source>
-        <translation>Rozet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>None</source>
-        <translation>Yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Your speech&apos;s label</source>
-        <translation>Konuşmanın etiketi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>&quot;You&quot; over what you say: as usual, in a badge, or not shown.</source>
-        <translation>Söylediklerinin üstündeki “Sen” etiketini normal biçimde veya rozet içinde göster ya da gizle.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Translation below</source>
-        <translation>Çeviri altta</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line</source>
-        <translation>Satır satır</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line by line: a line of what was said, then the line of its translation, both cut where their words match. A long clause that can&apos;t be cut wraps.</source>
-        <translation>Satır satır düzeninde konuşma satırının altında çevirisi yer alır. İkisi de kelimelerin eşleştiği yerden bölünür. Bölünemeyen uzun bir ifade alt satıra taşar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Fill the width</source>
-        <translation>Genişliği doldur</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Off: each clause on a row of its own (the default). Translation below: a caption&apos;s clauses run on in lines as wide as the window, and its translation fills the lines under them. No Arrows while this is on.</source>
-        <translation>Kapalıyken her ifade ayrı satırda görünür (varsayılan). Çeviri altta seçeneğinde ifadeler pencere genişliğinde art arda görünür, çevirileri alt satırlara yayılır. Bu düzende Oklar kapalıdır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Ellipsis</source>
-        <translation>Üç nokta işareti</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>At line ends too</source>
-        <translation>Satır sonlarında da</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Space</source>
-        <translation>Boşluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Between clauses</source>
-        <translation>Yan cümleler arasında</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>With Fill the width: an ellipsis where one clause ends and the next begins, one at the end of every line that runs on as well, or only a space. Choosing one while Fill the width is Off sets it to Translation below.</source>
-        <translation>Genişliği doldur açıkken ifadelerin arasına üç nokta koyabilir, taşan her satırın sonuna da ekleyebilir veya yalnızca boşluk bırakabilirsin. Ayar Kapalı ise bir seçenek belirlediğinde Çeviri altta açılır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>New layout</source>
-        <translation>Yeni düzen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A new way to lay out captions, with Fill the width on or off: Arrows and word links work in every layout and in Learning load, and Line by line always fills its lines.</source>
-        <translation>Genişliği doldur açıkken de kapalıyken de yeni bir altyazı düzeni kullanılır. Oklar ve kelime bağları tüm düzenlerde ve Öğrenme yükünde çalışır. Satır satır düzeni her zaman genişliği doldurur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Captions run on</source>
-        <translation>Altyazılar art arda devam etsin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>A caption carries on in the line the one before ended in, instead of starting a line of its own. Turning it on also turns on New layout and Line by line.</source>
-        <translation>Bir altyazı kendi satırını başlatmak yerine öncekinin bittiği satırda devam eder. Açmak Yeni düzen ve Satır satır&apos;ı da açar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Line up the parts</source>
-        <translation>Parçaları hizala</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Each part of what was said starts at the same place as its translation, so a word&apos;s translation is under it - however captions fill the width. Turning it on also turns on New layout.</source>
-        <translation>Söylenenin her parçası çevirisiyle aynı yerden başlar, böylece bir kelimenin çevirisi onun altında olur - altyazılar genişliği nasıl doldurursa doldursun. Açmak Yeni düzen&apos;i de açar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Packed</source>
-        <translation>Sıkışık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Nearest their links</source>
-        <translation>Bağlarına yakın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Evenly</source>
-        <translation>Eşit aralıklı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Parts placed</source>
-        <translation>Parçaların yeri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Where the parts of a line go in the room the line has. Packed: each straight after the one before (the default). Nearest their links: each part moves over its translation&apos;s words, so the word links are as short as they can be. Evenly: a full line&apos;s parts are spread over the width. Choosing one also turns on New layout.</source>
-        <translation>Satır parçalarının boş alana nasıl yerleşeceğini seç. Sıkışık, parçaları art arda dizer (varsayılan). Bağlarına yakın, her parçayı çevirisindeki kelimelerin üstüne kaydırarak kelime bağlarını kısaltır. Eşit aralıklı, dolu bir satırın parçalarını genişliğe yayar. Birini seçmek Yeni düzen&apos;i de açar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Learning load</source>
-        <translation>Öğrenme yükü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Every word in a colour by how well you know it: red, never met or far past what you know; the colours between, words you have heard or partly know; green, mastered. In place of the marks under new words.</source>
-        <translation>Her kelime, onu ne kadar iyi bildiğine göre bir renkte: kırmızı, hiç karşılaşılmamış ya da bildiklerinin çok ötesinde; aradaki renkler, duyduğun ya da kısmen bildiğin kelimeler; yeşil, öğrenilmiş. Yeni kelimelerin altındaki işaretlerin yerine.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>{open} - its words, the check of what you know and its settings.</source>
-        <translation>{open} — kelimeler, seviye kontrolü ve ayarlar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Open it on Learning</source>
-        <translation>Öğrenme&apos;de aç</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green</source>
-        <translation>Kırmızıdan yeşile</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Orange to blue</source>
-        <translation>Turuncudan maviye</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Its colours</source>
-        <translation>Renkleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Red to green, or orange to blue if red and green look alike to you. Both go from darker to lighter as you know a word better. Choosing one turns Learning load on.</source>
-        <translation>Kırmızıdan yeşile ya da kırmızı ile yeşil sana aynı görünüyorsa turuncudan maviye. İkisi de bir kelimeyi daha iyi bildikçe koyudan açığa gider. Birini seçmek Öğrenme yükü&apos;nü açar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Only the newest</source>
-        <translation>Yalnızca en yenisi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>All at once</source>
-        <translation>Hepsi birden</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Over %n caption(s)</source>
-        <translation>
-            <numerusform>%n altyazı boyunca</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>No dimming</source>
-        <translation>Soldurma yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>As they come</source>
-        <translation>Geldikleri gibi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Together</source>
-        <translation>Birlikte</translation>
-    </message>
-</context>
-<context>
     <name>LanguagePicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Your language</source>
         <translation>Diliniz</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Polyglotic will restart in this language.</source>
         <translation>Polyglotic bu dilde yeniden başlatılacak.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Continue</source>
         <translation>Devam</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/language_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/language_picker.py"/>
         <source>Translations into {name} - change any time in Settings</source>
         <translation>Çeviri dili: {name} — istediğiniz zaman Ayarlar&apos;dan değiştirin</translation>
     </message>
@@ -5995,16 +4374,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Mandarin (Simplified characters)</source>
-        <translation>Mandarin (basitleştirilmiş karakterler)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>Cantonese (Hong Kong characters)</source>
-        <translation>Kantonca (Hong Kong karakterleri)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>This sounds like {language}. Always hear it as {language}?</source>
         <translation>Bu {language} gibi duyuluyor. Her zaman {language} olarak duyulsun mu?</translation>
     </message>
@@ -6012,7 +4381,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Reset</source>
         <translation>Sıfırla</translation>
     </message>
@@ -6088,21 +4457,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No new words are pointed out. Words you&apos;ve saved or put in your deck still show in their colours.</source>
-        <translation>Yeni kelime işaretlenmez. Kaydettiğin ya da desteye koyduğun kelimeler renkleriyle görünmeye devam eder.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>The commonest new words and the ones you keep hearing - at most about one word in twenty, and two a line.</source>
-        <translation>En yaygın yeni kelimeler ve sık duydukların - en fazla yaklaşık yirmi kelimede bir, satır başına iki.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word that&apos;s new to you. Busy in fast speech; good for slow, careful listening.</source>
-        <translation>Senin için yeni olan her kelime. Hızlı konuşmada kalabalık; yavaş, dikkatli dinleme için iyi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Reset {language}&apos;s known words?</source>
         <translation>{language} için bilinen kelimeler sıfırlansın mı?</translation>
     </message>
@@ -6112,6 +4466,11 @@
         <translation>
             <numerusform>Toplu olarak bilinen işaretlediğin yaklaşık %Ln kelime yeniden yeni sayılacak ve seviyen şuna dönecek: {level}. Kendin işaretlediğin kelimeler olduğu gibi kalır.</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Main</source>
+        <translation type="unfinished">Birincil</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6130,53 +4489,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: a click on any word corrects it.</source>
-        <translation>Seviyendeki ya da altındaki kelimeler bilinen sayılır ve sonrakiler işaretlenir. Hiçbir sınav yok: herhangi bir kelimeye tıklamak onu düzeltir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>You can change it while {language} is in use.</source>
         <translation>{language} kullanılırken değiştirebilirsin.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Every word</source>
-        <translation>Her kelime</translation>
+        <source>Remove</source>
+        <translation>Kaldır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words beyond your level</source>
-        <translation>Seviyenin üstündekiler</translation>
+        <source>Stop learning {language}</source>
+        <translation>{language} öğrenmeyi bırak</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Off</source>
-        <translation>Kapalı</translation>
+        <source>Keeps its words; delete them on Account</source>
+        <translation>Kelimeler saklanır. Hesap sayfasından silebilirsin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Word links</source>
-        <translation>Kelime bağları</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Choose whether every word or only words beyond a frequency rank or your level get links to their translation.</source>
-        <translation>Çevirisine bağlanacak kelimeleri seç. Tüm kelimeleri, belli bir sıklık sırasından sonrakileri veya seviyenin üstündekileri bağlayabilirsin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionary ranks {language} words yet, so only key words are linked.</source>
-        <translation>{language}: henüz hiçbir sözlük kelimelerini sıklığa göre sıralamıyor; bu yüzden yalnızca anahtar kelimeler bağlanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Link words after</source>
-        <translation type="unfinished">Kelime bağları için eşik</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Frequency rank {rank}</source>
-        <translation>Sıklık sırası {rank}</translation>
+        <source>More options for {language}</source>
+        <translation type="unfinished">{language} için diğer seçenekler</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6190,13 +4524,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Stop learning {language}</source>
-        <translation>{language} öğrenmeyi bırak</translation>
+        <source>Mark common words as known</source>
+        <translation>Yaygın kelimeleri bilinen olarak işaretle</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Keeps its words; delete them on Account</source>
-        <translation>Kelimeler saklanır. Hesap sayfasından silebilirsin</translation>
+        <source>About this dictionary</source>
+        <translation type="unfinished">Bu sözlük hakkında</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Remove only its dictionary</source>
+        <translation type="unfinished">Yalnızca sözlüğü kaldır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6217,11 +4556,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Mark known</source>
         <translation>Bilinen işaretle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Mark common words as known</source>
-        <translation>Yaygın kelimeleri bilinen olarak işaretle</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6254,51 +4588,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Marked in bulk. Reset takes your level back to: {level}.</source>
         <translation>Toplu işaretlendi. Sıfırlamak seviyeni şuna döndürür: {level}.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>New words to highlight</source>
-        <translation>Vurgulanacak yeni kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of words</source>
-        <translation>Kelime sayısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Number of new words to highlight</source>
-        <translation>Vurgulanacak yeni kelime sayısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>{least} to {most}</source>
-        <translation>{least} - {most}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights every word beyond your level, however rare. Hover or click any word to look it up.</source>
-        <translation>Ne kadar seyrek kullanılırsa kullanılsın seviyenin üstündeki her kelimeyi vurgular. Bir kelimenin anlamına bakmak için tıkla veya üzerine gel.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Highlights this many words beyond your level. Rarer words are left alone; hover or click one to look it up.</source>
-        <translation>Seviyenin üstündeki kelimelerden bu kadarını vurgular. Daha seyrek kelimeler vurgulanmaz. Anlamlarına bakmak için tıkla veya üzerlerine gel.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Unlimited</source>
-        <translation>Sınırsız</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Custom</source>
-        <translation>Özel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Learning</source>
-        <translation>Öğrenme</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6367,11 +4656,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>No dictionaries downloaded. Add a language to get its dictionary.</source>
-        <translation>İndirilmiş sözlük yok. Sözlük edinmek için dil ekle.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Your learning data</source>
         <translation>Öğrenme verilerin</translation>
     </message>
@@ -6389,11 +4673,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>{language}: version {version}, {size}</source>
         <translation>{language}: sürüm {version}, {size}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Remove</source>
-        <translation>Kaldır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -6627,250 +4906,55 @@
     </message>
 </context>
 <context>
-    <name>LearningLoad</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red</source>
-        <translation>Kırmızı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Orange</source>
-        <translation>Turuncu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Yellow</source>
-        <translation>Sarı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Green</source>
-        <translation>Yeşil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Ready to check</source>
-        <translation>Kontrole hazır</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: waiting for room in the next colour</source>
-        <translation>{colour}: sonraki renkte yer bekliyor</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>{colour}: heard {heard} of {needed}</source>
-        <translation>{colour}: {needed} üzerinden {heard} kez duyuldu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know this</source>
-        <translation>Bunu biliyorum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not yet</source>
-        <translation>Henüz değil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add to my load</source>
-        <translation>Yüküme ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Learning load</source>
-        <translation>Öğrenme yükü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>An experiment, turned on in {lab}, where you can turn it off.</source>
-        <translation>Bir deneme; {lab} bölümünde açıldı, oradan kapatabilirsin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Settings &gt; Lab</source>
-        <translation>Ayarlar &gt; Laboratuvar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In the load</source>
-        <translation>Yükte</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Next to enter</source>
-        <translation>Sırada bekleyenler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Graduated</source>
-        <translation>Mezun olanlar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>I know these</source>
-        <translation>Bunları biliyorum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Not now</source>
-        <translation>Şimdi değil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Show more</source>
-        <translation>Daha fazla göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Add the next words now</source>
-        <translation>Sonraki kelimeleri şimdi ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>They come in ahead of graduations, and the load grows by them.</source>
-        <translation>Mezuniyetleri beklemeden girerler ve yük onlar kadar büyür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Words in the load</source>
-        <translation>Yükteki kelime sayısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Raise it and the next words come in at once. Lower it and the words heard least leave first; they keep their counts and come back when there is room.</source>
-        <translation>Artırırsanız sonraki kelimeler hemen girer. Azaltırsanız en az duyulan kelimeler önce çıkar; sayıları korunur ve yer açılınca geri gelirler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Times heard to change colour</source>
-        <translation>Renk değiştirmek için duyulma sayısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Red, orange, yellow, green: a word moves on each time it has been heard this often, then is ready to check.</source>
-        <translation>Kırmızı, turuncu, sarı, yeşil: bir kelime bu kadar kez duyulduğunda bir adım ilerler, sonra kontrole hazır olur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>What counts as hearing a word</source>
-        <translation>Bir kelimeyi duymak sayılan şey</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Every time it is said</source>
-        <translation>Her söylendiğinde</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a caption</source>
-        <translation>Altyazı başına bir kez</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a session</source>
-        <translation>Oturum başına bir kez</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Once a day</source>
-        <translation>Günde bir kez</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your PC plays counts, in finished captions - not what you say.</source>
-        <translation>Yalnızca bilgisayarınızın çaldığı ses, bitmiş altyazılarda sayılır; sizin söyledikleriniz sayılmaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Only what your Mac plays counts, in finished captions - not what you say.</source>
-        <translation>Yalnızca bilgisayarınızın çaldığı ses, bitmiş altyazılarda sayılır; sizin söyledikleriniz sayılmaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>Most words in one colour</source>
-        <translation>Bir renkteki en fazla kelime</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No limit</source>
-        <translation>Sınır yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>For orange, yellow and green. When a colour is full, a word waits in the one before it, the most heard first.</source>
-        <translation>Turuncu, sarı ve yeşil için. Bir renk dolduğunda kelime bir önceki renkte bekler; en çok duyulanlar önce geçer.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day(s): {week}.</source>
-        <translation>
-            <numerusform>Yükünüzde: {words} / {size}. Kontrole hazır: {ready}. Son %Ln günde mezun olan: {week}.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>This language&apos;s dictionary has no word frequencies yet, so it has no learning load.</source>
-        <translation>Bu dilin sözlüğünde henüz kelime sıklıkları yok, bu yüzden öğrenme yükü de yok.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>None yet. A word is ready to check once it has passed green; then one click here says whether you know it.</source>
-        <translation>Henüz yok. Bir kelime yeşili geçince kontrole hazır olur; o zaman burada tek tıkla bilip bilmediğinizi söylersiniz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>No words here now.</source>
-        <translation>Şu anda burada kelime yok.</translation>
-    </message>
-</context>
-<context>
     <name>LevelPicker</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Words you know</source>
         <translation>Bildiğin kelimeler</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About how many {language} words do you know?</source>
         <translation>{language}: yaklaşık kaç kelime biliyorsun?</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it.</source>
         <translation>Buraya kadarki en yaygın kelimeler bilinen sayılır, sonrakiler işaretlenir, daha nadir olanlara dokunulmaz. Hiçbir sınav yok: istediğin zaman değiştir; herhangi bir kelimeye tıklamak onu düzeltir.</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>Not sure - start at about {count}</source>
         <translation>Emin değilim - yaklaşık {count} ile başla</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>I&apos;m just starting</source>
         <translation>Yeni başlıyorum</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count} - HSK {level}</source>
         <translation>Yaklaşık {count} - HSK {level}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>{count} or more</source>
         <translation>{count} veya daha fazla</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/level_picker.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>About {count}</source>
         <translation>Yaklaşık {count}</translation>
     </message>
 </context>
 <context>
     <name>LineActions</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>{name} ({key})</source>
+        <translation type="unfinished">{name} ({key})</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Unsave caption</source>
@@ -7331,32 +5415,32 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Home</source>
         <translation>Ana sayfa</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Words</source>
         <translation>Kelimeler</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
-        <source>Learning</source>
-        <translation>Öğrenme</translation>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>Languages</source>
+        <translation type="unfinished">Diller</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Account</source>
         <translation>Hesap</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Help</source>
         <translation>Yardım</translation>
     </message>
@@ -7511,7 +5595,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Başka e-postayla yapılan bir satın alımı geri yüklemek için çıkış yapıp o adresi doğrulayın.</translation>
     </message>
@@ -7702,13 +5786,18 @@
 <context>
     <name>Pages</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui/widgets.py"/>
+        <location filename="../src/polyglotic_desktop/dialog_widgets.py"/>
         <source>Opens in your browser</source>
         <translation>Tarayıcında açılır</translation>
     </message>
 </context>
 <context>
     <name>Panels</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Readings</source>
+        <translation>Okunuşlar</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>{seconds}s</source>
@@ -7801,26 +5890,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Names and slang</source>
-        <translation>İsimler ve argo</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>e.g. rizz, no cap, yyds, 鸡你太美, 原神</source>
-        <translation>ör. rizz, no cap, yyds, 鸡你太美, 原神</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slang, memes and names the speech model might mishear, written your way and separated by commas. Used only to recognise speech; the server doesn&apos;t keep them.</source>
-        <translation>Konuşma modelinin yanlış duyabileceği argo, mim ve isimler; senin yazdığın gibi, virgülle ayrılmış. Yalnızca konuşmayı tanımak için kullanılır; sunucu saklamaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>For example slang - rizz, no cap, yyds (永远的神), 绝绝子; memes - 鸡你太美; a streamer&apos;s name or a game&apos;s - Valorant, 原神. Write each the way you want to see it.</source>
-        <translation>Örneğin argo - rizz, no cap, yyds (永远的神), 绝绝子; mimler - 鸡你太美; bir yayıncının ya da oyunun adı - Valorant, 原神. Her birini görmek istediğin gibi yaz.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Translate into</source>
         <translation>Çeviri dili</translation>
     </message>
@@ -7866,78 +5935,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Timing</source>
-        <translation>Zamanlama</translation>
+        <source>Word links</source>
+        <translation>Kelime bağları</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption timing</source>
-        <translation>Altyazı zamanlaması</translation>
+        <source>Which words are linked</source>
+        <translation type="unfinished">Hangi sözcükler bağlanır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the newest word too</source>
-        <translation>En yeni kelimeyi de göster</translation>
+        <source>Every word</source>
+        <translation>Her kelime</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A quarter of a second sooner, but the newest word is the one most often corrected. Off: it waits until the next update confirms it.</source>
-        <translation>Çeyrek saniye daha erken, ama en çok düzeltilen kelime en yenisidir. Kapalı: bir sonraki güncelleme onu doğrulayana kadar bekler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Card stack</source>
-        <translation>Kart yığını</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Each line keeps its place, with its translation under it, and the lines roll up together as new ones come. Off: live lines below, earlier lines above.</source>
-        <translation>Her satır çevirisiyle birlikte yerinde kalır. Yeni satırlar geldikçe hepsi birlikte yukarı kayar. Kapalıyken canlı satırlar altta, öncekiler üstte görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Canlı satırlar altta, öncekiler üstte</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The lines being spoken stay at the foot of the caption window; each caption moves up, with its translation, once it has been read. Off: one list of captions.</source>
-        <translation>Söylenmekte olan satırlar pencerenin altında kalır. Her altyazı okunduktan sonra çevirisiyle birlikte yukarı çıkar. Kapalıyken tüm altyazılar tek listede görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow</source>
-        <translation>Takip</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both</source>
-        <translation>İkisi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Acquisition</source>
-        <translation>Edinim</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What you read first</source>
-        <translation>Önce neyi okursunuz</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Follow: the translation leads, and what was said is smaller. Acquisition: what was said first, its translation a moment after each part. Both: the two together.</source>
-        <translation>Takip: çeviri öndedir, söylenen daha küçüktür. Edinim: önce söylenen, çevirisi her bölümden bir an sonra. İkisi: ikisi birlikte.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Translation after</source>
-        <translation>Çeviri şu kadar sonra</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long after a part is shown its translation appears.</source>
-        <translation>Bir bölüm gösterildikten ne kadar sonra çevirisinin belireceği.</translation>
+        <source>Words beyond your level</source>
+        <translation>Seviyenin üstündekiler</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -7946,183 +5960,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Faint ahead</source>
-        <translation>Önde soluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>With the newest word</source>
-        <translation>En yeni kelimeyle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words ahead</source>
-        <translation>Öndeki kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words already heard wait in faint text, and each lights up at the speaker&apos;s pace.</source>
-        <translation>Duyulmuş kelimeler soluk yazıyla bekler ve her biri konuşanın hızında aydınlanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Live updates every</source>
-        <translation>Canlı güncelleme aralığı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner, and more of it changes.</source>
-        <translation>Süre kısaldıkça metin daha erken görünür ve daha çok kısmı değişir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The first update waits for a second of speech.</source>
-        <translation>İlk güncelleme bir saniyelik konuşmayı bekler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text</source>
-        <translation>Metin için en uzun bekleme</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Shorter: text sooner while someone talks on, more half sentences - the same in every timing.</source>
-        <translation>Kısa: biri konuşmaya devam ederken metin daha erken, daha çok yarım cümle - her zamanlamada aynı.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Text can still change for</source>
-        <translation>Metnin değişebileceği süre</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How long words on screen can still be corrected as more is heard. Shorter: fewer words change while you read, and more mistakes stay - most of all with live updates faster than every second.</source>
-        <translation>Yeni ses geldikçe ekrandaki kelimelerin ne kadar süre düzeltilebileceğini belirler. Süre kısaldıkça okurken daha az kelime değişir ve daha çok hata kalır. Bu fark, canlı güncellemeler saniyede birden sık geldiğinde daha belirgindir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A dim line comes first if the speaker talks on for {seconds} seconds.</source>
-        <translation>Konuşan {seconds} saniye boyunca konuşmayı sürdürürse önce soluk bir satır gelir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Longest wait for text, below, is shorter, so text still comes every {seconds}.</source>
-        <translation>Aşağıdaki “Metin için en uzun bekleme” süresi daha kısa. Bu yüzden metin yine {seconds} arayla gelir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Look</source>
-        <translation>Görünüm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every caption window.</source>
-        <translation>Tüm altyazı pencereleri.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Recommended looks</source>
-        <translation>Önerilen görünümler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, caption text, readings and Chinese fonts together, in one click. Change anything after; your other choices stay.</source>
-        <translation>Renkler, altyazı metni, okunuşlar ve Çince yazı tipleri birlikte, tek tıklamayla. Sonra istediğinizi değiştirin; diğer seçimleriniz kalır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours</source>
-        <translation>Renkler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Matched colours for the text and the panel. Pick a set, then change any colour.</source>
-        <translation>Metin ve panel için uyumlu renkler. Bir takım seçip dilediğin rengi değiştirebilirsin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Caption text</source>
-        <translation>Altyazı metni</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Contrast, vibrance and thickness, in every caption window; contrast and vibrance in transcripts too. The middle of each is the default.</source>
-        <translation>Kontrast, renk canlılığı ve harf kalınlığı tüm altyazı pencerelerinde geçerlidir. Kontrast ve canlılık dökümlerde de geçerlidir. Her ayarın orta noktası varsayılandır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said</source>
-        <translation>Söylenen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of what was said.</source>
-        <translation>Konuşma metninin rengi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The translation</source>
-        <translation>Çeviri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the translation. Keep it different from what was said, so you can tell the two apart at a glance.</source>
-        <translation>Çevirinin rengi. Söylenenden farklı tut, ikisini bir bakışta ayırt edebilesin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The panel</source>
-        <translation>Panel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The colour of the box behind the text. The slider below sets how solid it is.</source>
-        <translation>Metnin arkasındaki panelin rengi. Opaklığını alttaki kaydırıcıyla ayarla.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Panel: how solid</source>
-        <translation>Panel: dolgunluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>0 % is no box at all; 100 % hides the video behind the text. Over a bright film, 70 % or more keeps the text readable.</source>
-        <translation>%0 hiç kutu yok demek; %100 metnin arkasındaki videoyu gizler. Parlak bir filmde %70 ve üstü metni okunur tutar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the original above the translation</source>
-        <translation>Orijinali çevirinin üstünde göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>What was said, in its own language, over its translation. Off: just the translation.</source>
-        <translation>Söylenen, kendi dilinde, çevirisinin üstünde. Kapalı: yalnızca çeviri.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the language</source>
-        <translation>Dili göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which language each caption was spoken in, in small type above it.</source>
-        <translation>Her altyazının hangi dilde söylendiği, üstünde küçük yazıyla.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show the source</source>
-        <translation>Kaynağı göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The app&apos;s name, or “You”, above each caption, in its colour. Names and colours are on Home.</source>
-        <translation>Uygulamanın adı ya da &quot;Sen&quot;, her altyazının üstünde, kendi renginde. Adlar ve renkler Ana sayfada.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Word links</source>
-        <translation>Kelime bağları</translation>
+        <source>When linking words beyond your level, each language uses its own level.</source>
+        <translation type="unfinished">Düzeyinin üzerindeki sözcükler bağlanırken her dilin kendi düzeyi kullanılır.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8146,194 +5985,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words in what was said and its translation that mean the same. On hover: point at a word. Underline: colours show word class. Arrows: curves join them. A caption window&apos;s preset menu turns them on and off, under Helpers.</source>
-        <translation>Konuşmadaki kelimeleri çevirideki karşılıklarına bağlar. Üzerine gelince, kelimeyi işaretlediğinde karşılığını gösterir. Alt çizgi, kelime türünü renkle belirtir. Oklar iki kelimeyi birleştirir. Bağları, altyazı penceresinin ön ayar menüsünde Yardımcılar bölümünden açıp kapatabilirsin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thin</source>
-        <translation>Hafif</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Medium</source>
-        <translation>Orta</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Thick</source>
-        <translation>Kalın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How thick the line under linked words is. Thicker is easier to see under Chinese characters.</source>
-        <translation>Bağlı kelimelerin altındaki çizginin kalınlığı. Kalını Çince karakterlerin altında daha kolay görülür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Close</source>
-        <translation>Yakın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Far</source>
-        <translation>Uzak</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Underline gap</source>
-        <translation>Alt çizgi aralığı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How far below the words the underline is - always below letters like g and y, never through them.</source>
-        <translation>Alt çizginin kelimelerin ne kadar altında olduğu - her zaman g ve y gibi harflerin altında, asla içlerinden geçmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words</source>
-        <translation>Anahtar kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Most words</source>
-        <translation>Çoğu kelime</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words linked</source>
-        <translation>Bağlanacak kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Key words: content words only. Most words: pronouns, 是, 这个 and the like too.</source>
-        <translation>Anahtar kelimeler: yalnızca içerik kelimeleri. Çoğu kelime: zamirler, 是, 这个 ve benzerleri de.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Sözcük bağlantılarını sözcük türüne göre renklendir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Use the class of the word that was said for both words in each link.</source>
-        <translation>Her bağlantıdaki iki sözcük için söylenen sözcüğün türünü kullan.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in what was said</source>
-        <translation>Söylenendeki bağlı kelimeleri renklendir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their link&apos;s colour, like their underline.</source>
-        <translation>Bağlı kelimeler ve alt çizgileri, bağın rengini alır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colour linked words in the translation</source>
-        <translation>Çevirideki bağlı kelimeleri renklendir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Linked words take their word class&apos;s colour, like their underline.</source>
-        <translation>Bağlı kelimeler ve alt çizgileri, kelime türünün rengini alır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which words are marked as new is set on {learning}.</source>
-        <translation>Hangi kelimelerin yeni olarak işaretleneceğini {learning} sayfasından ayarla.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning</source>
-        <translation>Öğrenme</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Quiet view</source>
-        <translation>Sakin görünüm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions in soft grey and gold, a little bigger, with pinyin over every word and only your chosen words in blue - no underlines or arrows. Point at a word to see the word it&apos;s linked to. Turns word links off.</source>
-        <translation>Altyazılar yumuşak gri ve altın tonlarında, biraz daha büyük görünür. Her kelimenin üstünde pinyin vardır. Yalnızca seçtiğin kelimeler mavidir, alt çizgi ve ok görünmez. Karşılığını görmek için bir kelimenin üzerine gel. Bu mod kelime bağlarını kapatır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Our curriculum</source>
-        <translation>Müfredatımız</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>A few words just past what you know: the ones the talk is about, then the ones you hear most. A word from the talk leaves once you know it; the others after three days.</source>
-        <translation>Bildiğin seviyenin hemen üstünden birkaç kelime. Önce konuşmanın konusuyla ilgili olanlar, ardından en sık duydukların gelir. Konuşmayla ilgili bir kelimeyi öğrendiğinde, diğerleri üç gün sonra listeden çıkar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words at your edge</source>
-        <translation>Sınırındaki kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Any word in your learning window, each time it&apos;s said - never names, numbers or everyday talk.</source>
-        <translation>Öğrenme aralığındaki her kelime, her söylendiğinde - asla isimler, sayılar ya da gündelik konuşma değil.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Learning load</source>
-        <translation>Öğrenme yükü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The words you&apos;re learning now, coloured as in the Lab&apos;s Learning load.</source>
-        <translation>Şu anda öğrendiğin kelimeler, Laboratuvar&apos;daki Öğrenme yükü ayarının renkleriyle görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Saved words</source>
-        <translation>Kayıtlı kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Words you saved, whatever their category.</source>
-        <translation>Kaydettiğin kelimeler, kategorisi ne olursa olsun.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Curriculum words</source>
-        <translation>Müfredat kelimeleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>How many words our curriculum holds at a time.</source>
-        <translation>Müfredatımızın aynı anda kaç kelime tuttuğu.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The language I&apos;m learning</source>
-        <translation>Öğrendiğim dil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Both lines</source>
-        <translation>İki satır da</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Mark my words in</source>
-        <translation>Kelimelerimi şurada işaretle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Which line the quiet view marks your words in: the line in the language you&apos;re learning, every line in a language you learn, or only what was said.</source>
-        <translation>Sakin görünümün kelimelerinizi hangi satırda işaretleyeceği: öğrendiğiniz dildeki satır, öğrendiğiniz bir dildeki her satır ya da yalnızca söylenen.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings</source>
-        <extracomment>Settings &gt; Readings: the card of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese, furigana above Japanese, stress marks over Russian, romanization above Korean and Hindi, a respelling above English</extracomment>
-        <translation>Okunuşlar</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Kelime bağları, özgün metindeki kelimeleri çevirideki karşılıklarına bağlar. Bağlar kelimenin üzerine gelince, alt çizgilerle veya oklarla gösterilir.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8387,6 +6040,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Both</source>
+        <translation>İkisi</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Japanese readings</source>
         <translation>Japonca okunuşlar</translation>
     </message>
@@ -8427,26 +6085,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Every word</source>
-        <translation>Her kelime</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know</source>
-        <translation>Bildiklerinin ötesi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Readings over</source>
-        <translation>Okunuş nerede</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the words past your known line on Learning, the ones word introductions mark. Less to read as you learn.</source>
-        <translation>Bildiklerinin ötesi, okunuşları yalnızca Öğrenme sayfasındaki seviyenin üstünde ve kelime tanıtımlarının işaretlediği kelimelerde gösterir. Öğrendikçe daha az okunuş görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Respelling above English</source>
         <translation>İngilizcenin üstünde okunuş</translation>
     </message>
@@ -8456,71 +6094,6 @@
         <translation>
             <numerusform>Her İngilizce kelimenin nasıl okunduğu, düz harflerle, vurgulu kısmı büyük harfle (KAY-oss, ri-SEET) - en yaygın %Ln kelime için, söylenende ve İngilizceye çevirilerde, İngilizce öğrendiğinizde.</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Respelling over</source>
-        <translation>Okunuş nerede</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Past what you know: only over the English words past your known line on Learning, so the words you know read plainly.</source>
-        <translation>Bildiklerinizin ötesi: yalnızca Öğrenme bölümündeki bilinen çizginizin ötesindeki İngilizce kelimelerin üstünde, böylece bildiğiniz kelimeler sade okunur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Small</source>
-        <translation>Küçük</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading size</source>
-        <translation>Okunuş boyutu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Relative to the characters. Medium reads better in a small window.</source>
-        <translation>Boyut karakterlere göre ayarlanır. Küçük pencerelerde Orta daha kolay okunur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey</source>
-        <translation>Gri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Same as its line</source>
-        <translation>Satırıyla aynı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Its word link&apos;s colour</source>
-        <translation>Kelimesinin bağ rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom</source>
-        <translation>Özel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reading colour</source>
-        <translation>Okunuş rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Grey keeps readings behind their text. With Grey or Its word link&apos;s colour, a linked word&apos;s reading takes its link&apos;s colour. Word links can colour the linked words too.</source>
-        <translation>Gri, okunuşları metinden daha soluk gösterir. Gri veya kelime bağının rengi seçildiğinde bağlı kelimelerin okunuşu bağın rengini alır. Kelime bağları, kelimelerin kendisini de renklendirebilir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Custom reading colour</source>
-        <translation>Özel okunuş rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>The one colour readings are drawn in, over any line.</source>
-        <translation>Okunuşların her satırda çizildiği tek renk.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -8536,91 +6109,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Shows once the Japanese dictionary is here.</source>
         <translation>Japonca sözlük hazır olduğunda görünür.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Behaviour</source>
-        <translation>Davranış</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in</source>
-        <translation>Kayarak gelsin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Appear</source>
-        <translation>Belirsin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>New captions</source>
-        <translation>Yeni altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the PC&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Kayarak gelsin: yeni altyazı aşağıdan yerine yükselir - bilgisayarın animasyon efektleri kapalıyken değil. Belirsin: hiçbir şey hareket etmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Slide in: a new caption rises into place from below - not while the Mac&apos;s animation effects are off. Appear: nothing moves.</source>
-        <translation>Kayarak gelsin: yeni altyazı aşağıdan yerine yükselir - bilgisayarın animasyon efektleri kapalıyken değil. Belirsin: hiçbir şey hareket etmez.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Fade after silence</source>
-        <translation>Sessizlikten sonra gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Captions disappear after this long without speech. Never: they stay until the next one.</source>
-        <translation>Bu süre boyunca konuşma olmazsa altyazılar kaybolur. Asla seçeneğinde yeni altyazı gelene kadar ekranda kalırlar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Pause hidden windows after</source>
-        <translation>Gizli pencereleri duraklatma süresi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Nothing more of a hidden caption window&apos;s app is sent after this long. Showing the window carries on.</source>
-        <translation>Bir altyazı penceresi bu süre boyunca gizli kalırsa uygulamasının sesi artık gönderilmez. Pencereyi gösterdiğinde altyazılar sürer.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Show a hidden caption window when speech starts</source>
-        <translation>Konuşma başlayınca gizli altyazı penceresini göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the tray says it&apos;s still captioning.</source>
-        <translation>Kapalı: gizli kalır ve sistem tepsisi hâlâ altyazı eklediğini söyler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and the menu bar&apos;s icon says it&apos;s still captioning.</source>
-        <translation>Kapalı: gizli kalır ve menü çubuğundaki simge hâlâ altyazı eklediğini söyler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Off: it stays hidden, and Home says it&apos;s still captioning.</source>
-        <translation>Kapalı: gizli kalır ve Ana sayfa hâlâ altyazı eklediğini söyler.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset</source>
-        <translation>Sıfırla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Reset the look to Polyglotic&apos;s defaults</source>
-        <translation>Görünümü sıfırla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>Colours, panel, font, word links and fading. To move the windows back, use Reset positions on Home.</source>
-        <translation>Renkleri, paneli, yazı tipini, kelime bağlarını ve solma ayarını sıfırlar. Pencereleri eski yerlerine taşımak için Ana sayfada Konumları sıfırla&apos;yı kullan.</translation>
     </message>
 </context>
 <context>
@@ -8689,587 +6177,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/plan.py"/>
         <source>Get Plus</source>
         <translation>Plus al</translation>
-    </message>
-</context>
-<context>
-    <name>Presets</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Everyday</source>
-        <translation>Günlük</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversation</source>
-        <translation>Sohbet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Video, film &amp; TV</source>
-        <translation>Video, film ve TV</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Learning</source>
-        <translation>Öğrenme</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Custom</source>
-        <translation>Özel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Every helper on: the app&apos;s defaults</source>
-        <translation>Tüm yardımcılar açık (varsayılan)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Conversations: your speech too</source>
-        <translation type="unfinished">Sohbetlar ve sohbetler: senin konuşman da</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Subtitles along the bottom, large</source>
-        <translation>Ekranın altında büyük altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links and fewer word introductions</source>
-        <translation>Sözcük bağlantıları ve öğrenilecek daha az yeni sözcük</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Your settings from before presets</source>
-        <translation>Hazır ayarlardan önceki ayarların</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>One of your own</source>
-        <translation>Senin oluşturduğun</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Both</source>
-        <translation>İkisi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Original only</source>
-        <translation>Yalnızca orijinal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Translation only</source>
-        <translation>Yalnızca çeviri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset: {name}</source>
-        <translation>Hazır ayar: {name}</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>%n change(s) not saved</source>
-        <translation>
-            <numerusform>%n değişiklik kaydedilmedi</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Now {name}. Changes to {before} weren&apos;t saved.</source>
-        <translation>Şimdi {name}. {before} içindeki değişiklikler kaydedilmedi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Changes to {name} discarded.</source>
-        <translation>{name} içindeki değişiklikler atıldı.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} is back to its defaults.</source>
-        <translation>{name} yeniden varsayılanlarında.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>{name} deleted.</source>
-        <translation>{name} silindi.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save changes to {name}</source>
-        <translation>Değişiklikleri {name} içine kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Save as new preset…</source>
-        <translation>Yeni hazır ayar olarak kaydet…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Discard changes</source>
-        <translation>Değişiklikleri at</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Restore {name}&apos;s defaults</source>
-        <translation>{name} varsayılanlarını geri yükle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Undo</source>
-        <translation>Geri al</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Preset</source>
-        <translation>Hazır ayar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Show</source>
-        <translation>Göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Lines shown</source>
-        <extracomment>How many subtitle lines remain on screen in Video mode.</extracomment>
-        <translation>Gösterilen satır sayısı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Helpers</source>
-        <translation>Yardımcılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Word links</source>
-        <translation>Kelime bağları</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Quiet view</source>
-        <translation>Sakin görünüm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Readings</source>
-        <translation>Okunuşlar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Pinyin, Jyutping or a respelling over the words</source>
-        <translation>Kelimelerin üstünde Pinyin, Jyutping ya da okunuş</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Rename…</source>
-        <translation>Yeniden adlandır…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Delete</source>
-        <translation>Sil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Customise presets…</source>
-        <translation>Hazır ayarları özelleştir…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>Edit, rename, reset or add presets in Settings</source>
-        <translation>Hazır ayarları Ayarlar&apos;da düzenle, yeniden adlandır, sıfırla ya da ekle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Preset: {name} · {not_saved}</source>
-        <translation>Hazır ayar: {name} · {not_saved}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Using the preset {name}</source>
-        <translation>Kullanılan hazır ayar: {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The new preset&apos;s name</source>
-        <translation>Yeni hazır ayarın adı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save</source>
-        <translation>Kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save as new preset:</source>
-        <translation>Yeni hazır ayar olarak kaydet:</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Save to {name}</source>
-        <translation>{name} içine kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Five of your own at most: delete one first</source>
-        <translation>En fazla beş kendi hazır ayarın: önce birini sil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On</source>
-        <translation>Açık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Off</source>
-        <translation>Kapalı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{percent}%</source>
-        <translation>%{percent}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Never</source>
-        <translation>Asla</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>{seconds} s</source>
-        <translation>{seconds} sn</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>On hover</source>
-        <translation>Üzerine gelince</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Underline</source>
-        <translation>Alt çizgi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Arrows</source>
-        <translation>Oklar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>None</source>
-        <translation>Yok</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Follow</source>
-        <translation>Takip</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Acquisition</source>
-        <translation>Edinim</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Steady</source>
-        <translation>Sabit</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Whole captions</source>
-        <translation>Tam altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Instant</source>
-        <translation>Anında</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Calm</source>
-        <translation>Sakin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The default</source>
-        <translation>Varsayılan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Soft shadow</source>
-        <translation>Yumuşak gölge</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Outline</source>
-        <translation>Dış çizgi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Faint ahead</source>
-        <translation>Önde soluk</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>With the newest word</source>
-        <translation>En yeni kelimeyle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>A few</source>
-        <translation>Birkaç</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Every new word</source>
-        <translation>Her yeni kelime</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Each window&apos;s own</source>
-        <translation>Her pencerenin kendi ayarı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Custom choices</source>
-        <translation>Özel seçimler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Default choices</source>
-        <translation>Varsayılan seçimler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said</source>
-        <translation>Söylenen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation</source>
-        <translation>Çeviri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the language</source>
-        <translation>Dili göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the source</source>
-        <translation>Kaynağı göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Fade after silence</source>
-        <translation>Sessizlikten sonra gizle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Readings only past what you know</source>
-        <translation>Okunuşlar yalnızca bildiklerinin ötesinde</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Word introductions</source>
-        <translation>Kelime tanıtımları</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>How many word introductions</source>
-        <translation>Kaç kelime tanıtılsın</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Panel: how solid</source>
-        <translation>Panel opaklığı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What was said&apos;s colour</source>
-        <translation>Söylenenin rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The translation&apos;s colour</source>
-        <translation>Çevirinin rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The panel&apos;s colour</source>
-        <translation>Panelin rengi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Around the letters</source>
-        <translation>Harflerin çevresi</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Thickness</source>
-        <translation>Kalınlık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Contrast</source>
-        <translation>Kontrast</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Vibrance</source>
-        <translation>Canlılık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Caption timing</source>
-        <translation>Altyazı zamanlaması</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What you read first</source>
-        <translation>İlk okunan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Translation after</source>
-        <translation>Çeviri şu kadar sonra</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Show the newest word too</source>
-        <translation>En yeni kelimeyi de göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Words ahead</source>
-        <translation>Öndeki kelimeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Live lines below, earlier above</source>
-        <translation>Canlı satırlar altta, öncekiler üstte</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Card stack</source>
-        <translation>Kart yığını</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles along the bottom</source>
-        <translation>Ekranın altında altyazılar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; text size</source>
-        <translation>Altyazı metin boyutu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Subtitles&apos; width</source>
-        <translation>Altyazı genişliği</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>My speech</source>
-        <translation>Konuşmam</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Lyrics</source>
-        <translation>Şarkı sözleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Window languages</source>
-        <translation>Pencere dilleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Second languages</source>
-        <translation>İkinci diller</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Presets</source>
-        <translation>Hazır ayarlar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Pick one for what you&apos;re doing, here or on a caption window&apos;s bar. Changes on the bar are saved to the preset; changes here need Save.</source>
-        <translation>Yaptığın işe uygun bir ön ayarı buradan veya altyazı çubuğundan seç. Çubuktaki değişiklikler ön ayara kaydedilir. Burada yaptıkların için Kaydet&apos;e bas.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>New preset</source>
-        <translation>Yeni hazır ayar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The captions as they are now, as a preset of your own</source>
-        <translation>Altyazıların şu anki hâli, kendi hazır ayarın olarak</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>In use</source>
-        <translation>Kullanımda</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use</source>
-        <translation>Kullan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Use {name}</source>
-        <translation>Kullan: {name}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>The preset in use</source>
-        <translation>Kullanımdaki hazır ayar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Its name</source>
-        <translation>Adı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes</source>
-        <translation>Neleri değiştirir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from the app&apos;s defaults</source>
-        <translation>Uygulamanın varsayılanlarına göre neleri değiştirir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>What it changes from Everyday</source>
-        <translation>Günlük&apos;e göre neleri değiştirir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Nothing yet.</source>
-        <translation>Henüz bir şey yok.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Back to the app&apos;s defaults</source>
-        <translation>Uygulamanın varsayılanlarına dön</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/presets_card.py"/>
-        <source>Your changes to it go; its built-in settings stay</source>
-        <translation>Ön ayarda yaptığın değişiklikler silinir ve yerleşik ayarlar geri yüklenir</translation>
     </message>
 </context>
 <context>
@@ -9431,23 +6338,8 @@
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play</source>
-        <translation type="unfinished">Oynat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Play saved sentence aloud</source>
-        <translation type="unfinished">Kayıtlı cümleyi sesli oku</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Move to…</source>
         <translation>Şuraya taşı…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Remove</source>
-        <translation>Kaldır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
@@ -9495,6 +6387,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Filter by spoken language</source>
+        <translation type="unfinished">Konuşulan dile göre filtrele</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>All spoken languages</source>
+        <translation type="unfinished">Konuşulan tüm diller</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Newest first</source>
         <translation type="unfinished">En yeni önce</translation>
     </message>
@@ -9520,6 +6422,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Examples</source>
+        <translation type="unfinished">Örnekler</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>{author} · Tatoeba #{number} · {licence}</source>
+        <translation type="unfinished">{author} · Tatoeba No. {number} · {licence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All categories</source>
         <translation>Tüm kategoriler</translation>
     </message>
@@ -9527,6 +6439,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All saved words</source>
         <translation>Tüm kayıtlı kelimeler</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Unknown language</source>
+        <translation type="unfinished">Bilinmeyen dil</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9550,18 +6467,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Restore as heard</source>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">Dökümde de düzelt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Back to as heard</source>
         <translation type="unfinished">Duyulduğu gibi geri yükle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop</source>
-        <translation type="unfinished">Durdur</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Stop saved sentence</source>
-        <translation type="unfinished">Kayıtlı cümleyi durdur</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -9639,11 +6551,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Line as heard: {line}</source>
-        <translation type="unfinished">Duyulduğu gibi satır: {line}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Show as heard</source>
         <translation type="unfinished">Duyulduğu gibi göster</translation>
     </message>
@@ -9704,6 +6611,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Line as heard: {line}</source>
+        <translation type="unfinished">Duyulduğu gibi satır: {line}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source> · edited copy</source>
+        <translation type="unfinished"> · düzenlenmiş kopya</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>This session wasn&apos;t kept</source>
         <translation type="unfinished">Bu oturum saklanmadı</translation>
     </message>
@@ -9719,23 +6636,119 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source> · edited copy</source>
-        <translation type="unfinished"> · düzenlenmiş kopya</translation>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">Kayıtlı kopya düzenlendi; döküm duyulduğu gibi kalır.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>The saved copy was edited; the transcript stays as heard.</source>
-        <translation type="unfinished">Kayıtlı kopya düzenlendi; döküm duyulduğu gibi kalır.</translation>
+        <source>{count} lines · in the line as heard</source>
+        <translation type="unfinished">{count} satır · duyulduğu gibi satırda</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>{count} lines</source>
         <translation type="unfinished">{count} satır</translation>
     </message>
+</context>
+<context>
+    <name>SessionPlayback</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{count} lines · in the line as heard</source>
-        <translation type="unfinished">{count} satır · duyulduğu gibi satırda</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Oynatma konumu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Play</source>
+        <translation type="unfinished">Oynat</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Playback speed</source>
+        <translation type="unfinished">Oynatma hızı</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Gaps not recorded</source>
+        <translation type="unfinished">Kaydedilmemiş aralıklar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete audio</source>
+        <translation type="unfinished">Sesi sil</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Delete this session&apos;s audio?</source>
+        <translation type="unfinished">Bu oturumun sesi silinsin mi?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Could not delete the audio. Try again.</source>
+        <translation type="unfinished">Ses silinemedi. Tekrar dene.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Pause</source>
+        <translation type="unfinished">Duraklat</translation>
+    </message>
+</context>
+<context>
+    <name>SessionRecall</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Quick recall</source>
+        <translation type="unfinished">Hızlı tekrar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">Dökümde göster</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Question {at} of {total}</source>
+        <translation type="unfinished">Soru {at} / {total}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Finding lines for recall…</source>
+        <translation type="unfinished">Tekrar için cümleler aranıyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Recall complete</source>
+        <translation type="unfinished">Tekrar tamamlandı</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>There aren’t enough words in this session for recall.</source>
+        <translation type="unfinished">Bu oturumda tekrar için yeterli kelime yok.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Again</source>
+        <translation type="unfinished">Tekrarla</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Next</source>
+        <translation type="unfinished">Sonraki</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Skip</source>
+        <translation type="unfinished">Atla</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>Right.</source>
+        <translation type="unfinished">Doğru.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
+        <source>It was {word}.</source>
+        <translation type="unfinished">Yanıt {word} idi.</translation>
     </message>
 </context>
 <context>
@@ -9772,88 +6785,53 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption text size</source>
-        <translation>Altyazı yazı boyutu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>In every language: each script is sized to match.</source>
-        <translation>Her dilde metin benzer büyüklükte görünsün diye boyut yazı sistemine göre ayarlanır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Caption size</source>
-        <translation>Altyazı boyutu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller caption size</source>
-        <translation>Daha küçük altyazı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger caption size</source>
-        <translation>Daha büyük altyazı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Translation size</source>
-        <translation>Çeviri boyutu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match</source>
-        <translation>Eşitle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Match translation size to caption size</source>
-        <translation>Çeviri boyutunu altyazı boyutuyla eşitle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Çeviri boyutunu altyazı boyutuyla eşitle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Smaller translation size</source>
-        <translation>Daha küçük çeviri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Bigger translation size</source>
-        <translation>Daha büyük çeviri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text sizes are saved by language on this device.</source>
-        <translation>Yazı boyutu bu cihazda her dil için ayrı kaydedilir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Appearance</source>
-        <translation>Görünüm</translation>
+        <source>Back to Settings</source>
+        <translation type="unfinished">Ayarlar’a dön</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window and the transcripts, not the caption windows.</source>
-        <translation>Bu pencere ve dökümler için geçerlidir. Altyazı pencerelerinin boyutu ayrı ayarlanır.</translation>
+        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
+        <translation>Sürüm {version}, onu güncel tutan Microsoft Store&apos;dan.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Theme</source>
-        <translation>Tema</translation>
+        <source>Version {version} ({channel}).</source>
+        <translation>Sürüm {version} ({channel}).</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This window&apos;s colours and headings.</source>
-        <translation>Bu pencerenin renkleri ve başlıkları.</translation>
+        <source>App language</source>
+        <translation>Uygulama dili</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Start Polyglotic when you sign in to your computer</source>
+        <translation>Bilgisayarında oturum açtığında Polyglotic&apos;i başlat</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Captions and translations are made by machine and can be wrong.</source>
+        <translation>Altyazılar ve çeviriler makine tarafından yapılır ve yanlış olabilir.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Want to help build Polyglotic?</source>
+        <translation>Polyglotic&apos;i birlikte yapmak ister misin?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Light or dark</source>
+        <translation>Açık veya koyu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>A few parts change at the next start.</source>
+        <translation>Bazı kısımlar bir sonraki açılışta değişir.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -9877,73 +6855,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Light or dark</source>
-        <translation>Açık veya koyu</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>A few parts change at the next start.</source>
-        <translation>Bazı kısımlar bir sonraki açılışta değişir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates</source>
-        <translation>Güncellemeler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install when you quit Polyglotic.</source>
-        <translation>Güncellemeler arka planda indirilir ve Polyglotic&apos;ten çıktığında kurulur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Updates download in the background and install the next time Polyglotic starts.</source>
-        <translation>Güncellemeler arka planda indirilir ve Polyglotic bir sonraki açıldığında kurulur.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Check now</source>
-        <translation>Şimdi kontrol et</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Restart now</source>
-        <translation>Şimdi yeniden başlat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start at sign-in</source>
-        <translation>Oturum açılınca başlat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Start Polyglotic when you sign in to your computer</source>
-        <translation>Bilgisayarında oturum açtığında Polyglotic&apos;i başlat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ready to caption from the moment you sign in.</source>
-        <translation>Oturum açtığın andan itibaren altyazıya hazır.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>About Polyglotic</source>
-        <translation>Polyglotic hakkında</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Captions and translations are made by machine and can be wrong.</source>
-        <translation>Altyazılar ve çeviriler makine tarafından yapılır ve yanlış olabilir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Want to help build Polyglotic?</source>
-        <translation>Polyglotic&apos;i birlikte yapmak ister misin?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Text size</source>
-        <translation>Yazı boyutu</translation>
+        <source>App text size</source>
+        <translation type="unfinished">Uygulama yazı boyutu</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -9972,56 +6885,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Transcripts</source>
-        <translation>Dökümler</translation>
+        <source>Text size</source>
+        <translation>Yazı boyutu</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back a transcript window scrolls and searches. Copy all and Save always have the whole session.</source>
-        <translation>Döküm penceresinin ne kadar geriye kaydırıp arayacağı. Tümünü kopyala ve Kaydet her zaman oturumun tamamını içerir.</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Newest %Ln line(s)</source>
-        <translation>
-            <numerusform>En yeni %Ln satır</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Last %Ln hour(s)</source>
-        <translation>
-            <numerusform>Son %Ln saat</numerusform>
-        </translation>
+        <source>Caption contrast</source>
+        <translation type="unfinished">Altyazı kontrastı</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Whole session</source>
-        <translation>Tüm oturum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>How far back transcripts go</source>
-        <translation>Dökümlerin ne kadar geriye gittiği</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Ask to save before quitting</source>
-        <translation>Çıkmadan önce kaydetmeyi sor</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>With Last %Ln hour(s) or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</source>
-        <translation>
-            <numerusform>Son %Ln saat veya Tüm oturum seçiliyken, {line_limit} bir dökümü kaydetmediysen Çık düğmesi önce kaydetmek isteyip istemediğini sorar.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>more than %Ln line(s)</source>
-        <translation>
-            <numerusform>%Ln satırdan uzun</numerusform>
-        </translation>
+        <source>Keyboard shortcuts</source>
+        <translation type="unfinished">Klavye kısayolları</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10065,116 +6940,66 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Dictation&apos;s language</source>
-        <translation>Dikte dili</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Language</source>
-        <translation>Dil</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Choose a language or use {detect} for when your speech isn&apos;t captioned.</source>
-        <translation>Konuşman altyazıda gösterilmiyorsa bir dil seç veya {detect} seçeneğini kullan.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The tray&apos;s menu switches it too.</source>
-        <translation>Tepsinin menüsü de bunu değiştirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The menu bar&apos;s menu switches it too.</source>
-        <translation>Menü çubuğunun menüsü de bunu değiştirir.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Australian spelling</source>
-        <translation>Avustralya yazımı</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>English comes out as colour, centre and organise.</source>
-        <translation>İngilizce colour, centre ve organise olarak çıkar.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Polyglotic isn&apos;t allowed to type into other apps, so nothing you say is typed. In System Settings, open Privacy &amp; Security, then Accessibility, and turn on Polyglotic.</source>
         <extracomment>macOS System Settings&apos; own names: keep them as the Mac shows them</extracomment>
         <translation>Polyglotic&apos;in başka uygulamalara yazmasına izin verilmiyor, bu yüzden söylediğin hiçbir şey yazılmıyor. Sistem Ayarları&apos;nda &quot;Gizlilik ve Güvenlik&quot;i, ardından &quot;Erişilebilirlik&quot;i açın ve Polyglotic&apos;i açın.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: choose another.</source>
-        <translation>{key} başka bir programda: başka bir tuş seç.</translation>
+        <source>Keep sessions</source>
+        <translation type="unfinished">Oturumları sakla</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Another program has {key}: kept {kept}.</source>
-        <translation>{key} başka bir programda: {kept} korundu.</translation>
+        <source>Delete all history…</source>
+        <translation type="unfinished">Tüm geçmişi sil…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
-        <translation type="unfinished">Polyglotic pencerelerinde {key} tuşunu basılı tutup konuş. Metni yazmak için tuşu bırak.</translation>
+        <source>Cancel</source>
+        <translation type="unfinished">İptal</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
-        <translation>{key} tuşunu basılı tut ve konuş; bırak, yazılır.</translation>
+        <source>Delete all</source>
+        <translation type="unfinished">Tümünü sil</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>%n kept session(s)</source>
+        <translation type="unfinished">
+            <numerusform>Saklanan %n oturum</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Presets</source>
-        <extracomment>Settings&apos; section of the presets for use cases (conversation, video...)</extracomment>
-        <translation>Hazır ayarlar</translation>
+        <source>{sessions} · {size} in the transcript database</source>
+        <translation type="unfinished">{sessions} · döküm veritabanında {size}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Look</source>
-        <translation>Görünüm</translation>
+        <source>Nothing kept</source>
+        <translation type="unfinished">Saklanan oturum yok</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Word links</source>
-        <translation>Kelime bağları</translation>
+        <source>Delete all History transcripts and their recordings? {sessions}. Saved words, sentences and their audio stay.</source>
+        <translation type="unfinished">Geçmişteki tüm dökümler ve bunların ses kayıtları silinsin mi? {sessions}. Kaydedilen kelimeler ve cümleler ile bunların sesleri kalır.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Readings</source>
-        <extracomment>Settings&apos; section of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese</extracomment>
-        <translation>Okunuşlar</translation>
+        <source>Deleting History…</source>
+        <translation type="unfinished">Geçmiş siliniyor…</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Timing</source>
-        <translation>Zamanlama</translation>
+        <source>Could not finish deleting History. Try again.</source>
+        <translation type="unfinished">Geçmiş silme işlemi tamamlanamadı. Tekrar deneyin.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Speech</source>
-        <translation>Konuşma</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App</source>
-        <translation>Uygulama</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Lab</source>
-        <translation>Laboratuvar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Settings sections</source>
-        <translation>Ayar bölümleri</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>App language</source>
-        <translation>Uygulama dili</translation>
+        <source>Recording mode</source>
+        <translation type="unfinished">Kayıt modu</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10190,6 +7015,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>From the next start</source>
         <translation>Bir sonraki açılıştan itibaren</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Restart now</source>
+        <translation>Şimdi yeniden başlat</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -10213,48 +7043,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
-        <translation>Sürüm {version}, onu güncel tutan Microsoft Store&apos;dan.</translation>
+        <source>Another program has {key}: choose another.</source>
+        <translation>{key} başka bir programda: başka bir tuş seç.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} ({channel}).</source>
-        <translation>Sürüm {version} ({channel}).</translation>
+        <source>Another program has {key}: kept {kept}.</source>
+        <translation>{key} başka bir programda: {kept} korundu.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Checking for updates…</source>
-        <translation>Güncellemeler denetleniyor…</translation>
+        <source>Hold {key} and speak in Polyglotic&apos;s windows. Let go to type.</source>
+        <translation type="unfinished">Polyglotic pencerelerinde {key} tuşunu basılı tutup konuş. Metni yazmak için tuşu bırak.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is ready. Restart to install it.</source>
-        <translation>{version} sürümü hazır. Yüklemek için yeniden başlat.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Polyglotic is up to date.</source>
-        <translation>Polyglotic güncel.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Couldn&apos;t reach the update server. Polyglotic tries again later.</source>
-        <translation>Güncelleme sunucusuna ulaşılamadı. Polyglotic daha sonra yeniden deneyecek.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>The update couldn&apos;t be downloaded. Polyglotic tries again later.</source>
-        <translation>Güncelleme indirilemedi. Polyglotic daha sonra yeniden deneyecek.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Version {version} is available. Your connection is metered, so it waits: Home can download it anyway.</source>
-        <translation>{version} sürümü hazır. Bağlantın tarifeli olduğu için indirme bekletiliyor. İstersen Ana sayfadan indirebilirsin.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>This copy wasn&apos;t installed by the installer, so it can&apos;t update itself.</source>
-        <translation>Bu kopya yükleyiciyle kurulmadığı için kendini güncelleyemez.</translation>
+        <source>Hold {key} and speak; let go, and it&apos;s typed.</source>
+        <translation>{key} tuşunu basılı tut ve konuş; bırak, yazılır.</translation>
     </message>
 </context>
 <context>
@@ -10316,17 +7121,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Captioning starts when {app} plays sound - its first seconds can be missed</source>
         <translation>Altyazı, {app} ses çaldığında başlar - ilk saniyeleri kaçabilir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show speaking pace (WPM)</source>
-        <translation>Konuşma hızını göster (kelime/dk)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Show caption info</source>
-        <extracomment>Toggle for each caption&apos;s header line (source, language, timestamp, WPM).</extracomment>
-        <translation>Altyazı bilgilerini göster</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -10445,46 +7239,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Polyglotic içinde aç</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>This session</source>
-        <translation type="unfinished">Bu oturum</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Close panel</source>
-        <translation type="unfinished">Paneli kapat</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Pop out</source>
-        <translation type="unfinished">Ayır</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Saved</source>
-        <translation type="unfinished">Kaydedilenler</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Find in transcript</source>
-        <translation type="unfinished">Dökümde bul</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Döküm</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>All</source>
-        <translation>Tümü</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel/side_panel.py"/>
-        <source>Save a caption to keep it here</source>
-        <translation>Burada tutmak için bir altyazıyı kaydet</translation>
     </message>
 </context>
 <context>
@@ -10653,6 +7407,11 @@
 <context>
     <name>SoundCard</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>What you say</source>
+        <translation>Söylediklerin</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>This PC&apos;s default</source>
         <translation>Bu bilgisayarın varsayılanı</translation>
@@ -10704,11 +7463,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>What you say</source>
-        <translation>Söylediklerin</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>Show my speech in every window</source>
         <translation>Konuşmamı tüm pencerelerde göster</translation>
     </message>
@@ -10752,24 +7506,26 @@
     </message>
 </context>
 <context>
-    <name>SpokenNudge</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Yes</source>
-        <translation>Evet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/spoken_nudge.py"/>
-        <source>Not now</source>
-        <translation>Şimdi değil</translation>
-    </message>
-</context>
-<context>
     <name>TranscriptWindow</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} - Döküm</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Back</source>
         <translation type="unfinished">Geri</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Save transcript as…</source>
+        <translation>Dökümü farklı kaydet…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Yalnızca orijinal (çevirisiz)</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10783,13 +7539,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>checked by the best model</source>
-        <translation>en iyi modelle kontrol edildi</translation>
+        <source>No matches.</source>
+        <translation>Eşleşme yok.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>No matches.</source>
-        <translation>Eşleşme yok.</translation>
+        <source>Nothing saved yet - press {key} on a caption to save it.</source>
+        <translation type="unfinished">Henüz kaydedilen bir şey yok - kaydetmek için bir altyazıda {key} tuşuna basın.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10813,8 +7569,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} - Döküm</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Döküm</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">Kaydedilenler ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Save transcript</source>
+        <translation>Dökümü kaydet</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10838,13 +7604,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Yalnızca orijinal (çevirisiz)</translation>
+        <source>Pop out</source>
+        <translation type="unfinished">Ayır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Caption timing - for every window</source>
-        <translation>Altyazı zamanlaması - tüm pencereler için</translation>
+        <source>Pop out transcript</source>
+        <translation type="unfinished">Dökümü ayır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10873,11 +7639,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript as…</source>
-        <translation>Dökümü farklı kaydet…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Save the finished captions as text, subtitles (SRT) or CSV</source>
         <translation>Kesin altyazıları metin, altyazı (SRT) ya da CSV olarak kaydet</translation>
     </message>
@@ -10895,6 +7656,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Settings</source>
         <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach</source>
+        <translation type="unfinished">Ekle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Attach transcript</source>
+        <translation type="unfinished">Dökümü ekle</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -10964,54 +7735,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Save transcript</source>
-        <translation>Dökümü kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Text (*.txt);;Subtitles (*.srt);;Spreadsheet (*.csv)</source>
         <translation>Metin (*.txt);;Altyazı (*.srt);;Tablo (*.csv)</translation>
     </message>
 </context>
 <context>
     <name>Transcripts</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript?</source>
-        <translation>Döküm kaydedilsin mi?</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save the transcript of {app} before quitting?</source>
-        <translation>Çıkmadan önce {app} dökümü kaydedilsin mi?</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>It has %Ln line(s), and it&apos;s gone when Polyglotic quits.</source>
-        <translation>
-            <numerusform>%Ln satırı var ve Polyglotic kapanınca kaybolur.</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Save…</source>
-        <translation>Kaydet…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Quit without saving</source>
-        <translation>Kaydetmeden çık</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>Don&apos;t ask again</source>
-        <translation>Bir daha sorma</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
         <source>Transcript</source>
@@ -11034,9 +7763,14 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Yerel fiyatlar kullanılamıyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>{plan} is on.</source>
+        <translation type="unfinished">{plan} etkin.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11327,7 +8061,8 @@
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>A daily free allowance: about 20 minutes of listening.*
 *Available while capacity allows. The amount can vary and may be less at busy times.</source>
-        <translation type="unfinished">Günlük ücretsiz kullanım hakkı: yaklaşık 20 dakika dinleme.* *Kapasite elverdiği sürece kullanılabilir. Miktar değişebilir ve yoğun zamanlarda daha az olabilir.</translation>
+        <translation type="unfinished">Günlük ücretsiz kullanım hakkı: yaklaşık 20 dakika dinleme.*
+*Kapasite elverdiği sürece kullanılabilir. Miktar değişebilir ve yoğun zamanlarda daha az olabilir.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
@@ -11623,16 +8358,6 @@
         <source>Class unavailable</source>
         <translation>Sözcük türü bilinmiyor</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Colour word links by word class</source>
-        <translation>Sözcük bağlantılarını sözcük türüne göre renklendir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_classes.py"/>
-        <source>Word class legend</source>
-        <translation>Sözcük türü renk anahtarı</translation>
-    </message>
 </context>
 <context>
     <name>Words</name>
@@ -11916,6 +8641,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
         <source>Ignored</source>
         <translation>Yok sayılan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
+        <source>Add your note</source>
+        <translation type="unfinished">Notunuzu ekleyin</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -12242,11 +8972,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Show all ({count})</source>
-        <translation>Tümünü göster ({count})</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>{count} more. Filter or search to find them.</source>
         <translation>{count} kelime daha var. Bulmak için filtrele veya ara.</translation>
     </message>
@@ -12259,6 +8984,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>Henüz kelime yok. Kelimeler duydukça burada görünür.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Show all ({count})</source>
+        <translation>Tümünü göster ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -12360,7 +9090,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main.py"/>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Öğrenme verileriniz yükseltilirken daha önce kaydedilmiş bilgiler değişeceği için Polyglotic başlatılamadı. Hiçbir şey yazılmadı. Yeniden denemeden önce lütfen bizimle iletişime geçin.</translation>
     </message>

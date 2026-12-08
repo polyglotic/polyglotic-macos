@@ -47,7 +47,7 @@ import math
 from functools import lru_cache
 
 from polyglotic_desktop.ui_next.views.caption_window import TextEdge
-from polyglotic_desktop.ui_next.views.presets import (
+from polyglotic_desktop.ui_next.views.contrast import (
     AA_TEXT,
     LARGE_TEXT,
     VIDEOS,
@@ -269,12 +269,14 @@ share of the way to what was said, in lightness (polyglotic-hq 532) -
 2.9:1; at 0.8, 7.5:1 and still a step under the text's white."""
 
 
+@lru_cache(maxsize=256)
 def reading_grey(panel: str, said: str) -> str:
     """Readings' muted grey (polyglotic-hq 532): a grey with no colour of
     its own, `GREY_READING` of the way in lightness from the panel to what
     was said's colour - light on a dark panel, dark on Paper's cream, so
     the text leads on any. Made readable where it's drawn (the layout's
-    `link_ink`)."""
+    `link_ink`). Kept by its two colours: a pure function every row of
+    every paint asks for (1720's finding 1)."""
     low, _, _ = _oklab(panel)
     high, _, _ = _oklab(said)
     return _hex(_srgb(low + GREY_READING * (high - low), 0.0, 0.0))

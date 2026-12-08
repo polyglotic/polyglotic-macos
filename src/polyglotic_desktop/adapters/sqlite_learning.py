@@ -73,7 +73,8 @@ Tables:
 - version 6: `load_words`: entry ID -> a word of the learning load - its
   standing, stage, meetings, whether added by hand, its place, and when it
   entered, last counted and graduated (polyglotic-hq 324, decision 0117);
-  never sent.
+  never sent. Unread since 0.2.0, when the load went (1872): the table
+  stays, and is still emptied with the rest of the learning data.
 - version 7: `anki_csv_exports`: entry ID -> when it was last written to a
   CSV file; `anki_exports` is the deck file's from then on - each kind of
   file remembers its own exports (polyglotic-hq 368). It starts as a copy
@@ -146,7 +147,6 @@ from polyglotic_desktop.ports.learning import (
     StoredLevel,
     StoredLineChange,
     StoredListening,
-    StoredLoadWord,
     StoredLookups,
     StoredSavedWord,
     StoredSentence,
@@ -1049,29 +1049,6 @@ class SqliteLearningStore:
                 )
 
     @_then_scrub
-    def save_load_words(self, words: Sequence[StoredLoadWord]) -> None:
-        with _Transaction(self._db):
-            self._db.executemany(
-                "INSERT OR REPLACE INTO load_words "
-                "(entry_id, standing, stage, meetings, by_hand, place, entered_at, "
-                "last_met, graduated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                [
-                    (
-                        w.entry_id,
-                        w.standing,
-                        w.stage,
-                        w.meetings,
-                        int(w.by_hand),
-                        w.place,
-                        w.entered_at.isoformat(),
-                        w.last_met.isoformat() if w.last_met else None,
-                        w.graduated_at.isoformat() if w.graduated_at else None,
-                    )
-                    for w in words
-                ],
-            )
-
-    @_then_scrub
     def save_curriculum_words(self, words: Sequence[StoredCurriculumWord]) -> None:
         with _Transaction(self._db):
             self._db.executemany(
@@ -1189,14 +1166,6 @@ class SqliteLearningStore:
                 lookups.pinned_since_known,
             ),
         )
-
-    @_then_scrub
-    def delete_load_words(self, entry_ids: Sequence[str]) -> None:
-        with _Transaction(self._db):
-            self._db.executemany(
-                "DELETE FROM load_words WHERE entry_id = ?",
-                [(entry_id,) for entry_id in entry_ids],
-            )
 
     @_then_scrub
     def forget_entry(self, entry_id: str) -> None:
@@ -1674,12 +1643,6 @@ def _read(db: sqlite3.Connection) -> tuple[LearningSnapshot, _Tally]:
             rows("daily_listening", "day, category, seconds", _listening),
             key=lambda each: (each.day, each.category),
         ),
-        load_words=rows(
-            "load_words",
-            "entry_id, standing, stage, meetings, by_hand, place, entered_at, "
-            "last_met, graduated_at",
-            _load_word,
-        ),
         lookups=rows(
             "lookups",
             "entry_id, pinned, hovered, last_at, pinned_since_known",
@@ -1912,21 +1875,6 @@ def _read_exposures(db: sqlite3.Connection, tally: _Tally) -> list[StoredExposur
         )
     tally["exposures"] = (unreadable, unreadable + len(kept))
     return kept
-
-
-def _load_word(row: tuple[object, ...]) -> StoredLoadWord:
-    entry_id, standing, stage, meetings, by_hand, place, entered, met, graduated = row
-    return StoredLoadWord(
-        _text(entry_id),
-        _text(standing),
-        _whole(stage),
-        _whole(meetings),
-        bool(_whole(by_hand)),
-        None if place is None else _whole(place),
-        _time(entered),
-        None if met is None else _time(met),
-        None if graduated is None else _time(graduated),
-    )
 
 
 def _curriculum_word(row: tuple[object, ...]) -> StoredCurriculumWord:

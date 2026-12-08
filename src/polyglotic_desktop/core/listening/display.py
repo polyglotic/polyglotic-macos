@@ -60,7 +60,6 @@ from enum import StrEnum
 from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
-    WordClass,
     WordLink,
     line_language,
 )
@@ -71,7 +70,7 @@ from polyglotic_desktop.core.listening.established import (
 )
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ports.word_classes import ClassEvidenceFor
+from polyglotic_desktop.core.shared.language_rules import LANGUAGES, primary
 
 LIVE_TRAIL = " …"
 """How a live caption's last row ends: the speech is still going on."""
@@ -169,8 +168,11 @@ class JapaneseReading(StrEnum):
     OFF = "off"
 
 
-READING_LANGUAGES = ("zh", "yue", "ja", "en", "ru", "ko", "hi")
-"""The languages a reading line can be put over (decision 0155): Chinese,
+READING_LANGUAGES = tuple(
+    dict.fromkeys(primary(code) for code, rules in LANGUAGES.items() if rules.reading)
+)
+"""The languages a reading line can be put over (decision 0155), each by
+the table's row with a reading line (`language_rules.ReadingLine`): Chinese,
 read in pinyin (or zhuyin), Cantonese, read in Jyutping (decision 0160;
 the user, 2026-11-17: "the same level as pinyin and zhuyin"), Japanese,
 in furigana, English, respelled as it sounds (KAY-oss; polyglotic-hq
@@ -198,14 +200,12 @@ class DisplayOptions:
 class LinkedWords:
     """Words of a row - `text[start:end]` - linked to words of the other
     row of its clause. `link` numbers the link within the caption, in
-    reading order. `pos` is the class of this end of the link.
-    `key`: a key link (content words), not a minor one."""
+    reading order. `key`: a key link (content words), not a minor one."""
 
     start: int
     end: int
     link: int
     key: bool = True
-    pos: WordClass | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -246,7 +246,7 @@ class TranslationShown:
 def translation_shown(
     clause: Clause,
     said_in: Language | None,
-    target: Language,
+    target: Language | None,
     second: Language | None,
 ) -> TranslationShown | None:
     """The translation a window into `target` shows for `clause`, of a
@@ -256,7 +256,9 @@ def translation_shown(
     which, clause by clause; polyglotic-hq 427 and 497: read as English, a
     Chinese line had no pinyin over it). A line kept under the second
     language itself (a second target too) is shown where the target has
-    none."""
+    none. With no target, each clause shows its original alone."""
+    if target is None:
+        return None
     text = clause.translations.get(target)
     if text:
         return TranslationShown(
@@ -271,86 +273,9 @@ def translation_shown(
     return None
 
 
-def with_link_classes(
-    caption: Caption,
-    target: Language,
-    second: Language | None,
-    evidence_for: ClassEvidenceFor,
-) -> Caption:
-    """Resolve each finished clause once, before links are grouped or filtered."""
-    clauses = []
-    for n, clause in enumerate(caption.clauses):
-        shown = translation_shown(clause, caption.language, target, second)
-        if shown is None or (caption.live and n == len(caption.clauses) - 1):
-            clauses.append(clause)
-            continue
-        links = clause.links.get(shown.target, ())
-        valid = [
-            link
-            for link in links
-            if _fits(link.original, len(clause.original))
-            and _fits(link.translation, len(shown.text))
-        ]
-        original = (
-            _resolved_classes(
-                clause.original, caption.language, valid, evidence_for, translated=False
-            )
-            if caption.language is not None and len(caption.languages_heard) <= 1
-            else {}
-        )
-        translated = _resolved_classes(
-            shown.text, shown.language, valid, evidence_for, translated=True
-        )
-        if original or translated:
-            classes = tuple(
-                replace(
-                    link,
-                    original_pos=original.get(link.original, link.original_pos),
-                    translation_pos=translated.get(
-                        link.translation, link.translation_pos
-                    ),
-                )
-                for link in links
-            )
-            if classes != links:
-                clause = replace(clause, links={**clause.links, shown.target: classes})
-        clauses.append(clause)
-    return (
-        replace(caption, clauses=tuple(clauses))
-        if tuple(clauses) != caption.clauses
-        else caption
-    )
-
-
-def _resolved_classes(
-    text: str,
-    language: Language,
-    links: Sequence[WordLink],
-    evidence_for: ClassEvidenceFor,
-    *,
-    translated: bool,
-) -> dict[Span, WordClass | None]:
-    choices: dict[Span, set[WordClass | None]] = {}
-    for link in links:
-        span, pos = (
-            (link.translation, link.translation_pos)
-            if translated
-            else (link.original, link.original_pos)
-        )
-        choices.setdefault(span, set()).add(pos)
-    return (
-        {
-            span: evidence.resolve(_agreed_class(choices[span]))
-            for span, evidence in evidence_for(text, language, choices.keys()).items()
-        }
-        if choices
-        else {}
-    )
-
-
 def caption_rows(
     caption: Caption,
-    target: Language,
+    target: Language | None,
     second: Language | None,
     options: DisplayOptions,
 ) -> list[CaptionRow]:
@@ -370,7 +295,6 @@ def caption_rows(
     for n, clause in enumerate(caption.clauses):
         final = established[n] if caption.live else None
         shown = translation_shown(clause, caption.language, target, second)
-        translation = shown.text if shown is not None else None
         settled = not (caption.live and n == last)
         original_links: tuple[LinkedWords, ...] = ()
         translation_links: tuple[LinkedWords, ...] = ()
@@ -387,7 +311,7 @@ def caption_rows(
                 translation_links = _from(translation_links, numbered)
             numbered += len({words.link for words in translation_links})
         starts = True
-        if translation is None or options.show_original:
+        if shown is None or options.show_original:
             rows.append(
                 CaptionRow(
                     clause.original,
@@ -456,15 +380,15 @@ def numbered_links(
     kept.sort(key=lambda group: group.original[0])
     original = sorted(
         (
-            LinkedWords(a, b, number, group.key, pos)
+            LinkedWords(a, b, number, group.key)
             for number, group in enumerate(kept)
-            for (a, b), pos in zip(group.original, group.original_pos, strict=True)
+            for a, b in group.original
         ),
         key=lambda w: (w.start, w.end),
     )
     translation = sorted(
         (
-            LinkedWords(*group.translation, number, group.key, group.translation_pos)
+            LinkedWords(*group.translation, number, group.key)
             for number, group in enumerate(kept)
         ),
         key=lambda w: (w.start, w.end),
@@ -480,12 +404,6 @@ class GroupedLink:
     translation: Span
     key: bool
     confidence: float
-    original_pos: tuple[WordClass | None, ...]
-    translation_pos: WordClass | None
-
-
-def _agreed_class(choices: set[WordClass | None]) -> WordClass | None:
-    return next(iter(choices)) if len(choices) == 1 else None
 
 
 def group_links(
@@ -502,19 +420,12 @@ def group_links(
     found = []
     for translation, matching in groups.items():
         matching.sort(key=lambda link: link.original)
-        original_classes: dict[Span, set[WordClass | None]] = {}
-        for link in matching:
-            original_classes.setdefault(link.original, set()).add(link.original_pos)
         found.append(
             GroupedLink(
                 tuple(link.original for link in matching),
                 translation,
                 any(link.key for link in matching),
                 max(0.0, max(link.confidence for link in matching)),
-                tuple(
-                    _agreed_class(original_classes[link.original]) for link in matching
-                ),
-                _agreed_class({link.translation_pos for link in matching}),
             )
         )
     return found
@@ -537,7 +448,6 @@ class Counterpart:
 
     words: str
     language: Language | None
-    pos: WordClass | None = None
 
 
 def counterpart(
@@ -579,32 +489,25 @@ def counterpart(
         language: Language | None = partner.language
         kept = partner.target or partner.language
         mine, other = clause.original, clause.translations.get(kept, "")
-        pairs = [
-            (k.original, k.translation, k.original_pos)
-            for k in clause.links.get(kept, ())
-        ]
+        pairs = [(k.original, k.translation) for k in clause.links.get(kept, ())]
     else:
         if row.language is None:
             return None
         language = caption.language
         kept = row.target or row.language
         mine, other = clause.translations.get(kept, ""), clause.original
-        pairs = [
-            (k.translation, k.original, k.translation_pos)
-            for k in clause.links.get(kept, ())
-        ]
+        pairs = [(k.translation, k.original) for k in clause.links.get(kept, ())]
     start, end = span
     matches = [
-        (theirs, pos)
-        for ours, theirs, pos in pairs
+        theirs
+        for ours, theirs in pairs
         if _fits(ours, len(mine))
         and _fits(theirs, len(other))
         and ours[0] < end
         and start < ours[1]
     ]
-    words = _pieces(other, sorted({theirs for theirs, _ in matches}))
-    pos = _agreed_class({pos for _, pos in matches})
-    return Counterpart(words, language, pos) if words else None
+    words = _pieces(other, sorted(set(matches)))
+    return Counterpart(words, language) if words else None
 
 
 def _pieces(text: str, spans: Sequence[tuple[int, int]]) -> str:

@@ -108,9 +108,10 @@ def paths_for(roots: list[QObject]) -> dict[QObject, str]:
     return paths
 
 
-PLANTS = ("double", "drop")
-"""Planted faults for the net's own tests: a doubled and a dropped
-`.connect` on the app's Quit action, made after the real wiring."""
+PLANTS = ("double", "drop", "connect")
+"""Planted faults for the net's own tests, made after the real wiring on
+the app's Quit action: a doubled and a dropped `.connect`, and a new one
+on `toggled`, which has no receivers in the record (1995)."""
 
 
 def capture(plant: str | None = None) -> dict:
@@ -136,6 +137,9 @@ def capture(plant: str | None = None) -> dict:
                 desktop.quit.triggered.connect(desktop.quit.trigger)
             elif plant == "drop":
                 desktop.quit.triggered.disconnect()
+            elif plant == "connect":
+                # a C++ slot: a Python callable would also hook `destroyed`
+                desktop.quit.toggled.connect(desktop.quit.hover)
             QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
             roots = [
                 o

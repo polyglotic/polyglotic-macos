@@ -33,7 +33,6 @@ CLOCKED = (
     "polyglotic_desktop.ui_next.caption_windows",
     "polyglotic_desktop.ui_next.joined_window",
     "polyglotic_desktop.ui_next.transcript_window",
-    "polyglotic_desktop.ui_next.video",
     "polyglotic_desktop.ui_next.views.captions",
 )
 """The display modules that may read the `time` module. One that does not

@@ -42,15 +42,15 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
-from polyglotic_desktop.core.learning.curriculum import DEFAULT_CHOSEN, ChosenWords
 from polyglotic_desktop.core.learning.curriculum import DEFAULT_SIZE as CURRICULUM_SIZE
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
+from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
     JapaneseReading,
     LinkDetail,
     LinkGap,
     LinkLine,
+    LongLines,
     ReadingColour,
     ReadingSize,
     ReadingSystem,
@@ -60,7 +60,6 @@ from polyglotic_desktop.core.listening.hidden import PAUSE_AFTER_MIN
 from polyglotic_desktop.core.listening.sources import SAMPLE
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES as SPOKEN
 from polyglotic_desktop.core.listening.spoken import with_recent
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.captions import CAPTION_TEXT_SIZES, TEXT_SIZES
 from polyglotic_desktop.ui_next.views.lab import CaptionLab
@@ -95,6 +94,9 @@ old settings files and writing rollback-safe legacy shares."""
 ORIGINAL_ONLY = ""
 """`translate_into` for a window captioned without translation."""
 
+_ABSENT = object()
+"""A retired setting which was not present, so saving must not create it."""
+
 DETECT = "detect"
 """A window's stored spoken language when it is Detect (the protocol's
 word for it)."""
@@ -123,7 +125,10 @@ class WindowChoices:
     opacity: float = 0.88
     language_sizes: Mapping[Language, float] = field(default_factory=dict)
     show_pace: bool = False
-    show_caption_info: bool = True
+    _retired_show_pace: bool | None = field(default=None, repr=False, compare=False)
+    _retired_show_caption_info: object = field(
+        default=_ABSENT, repr=False, compare=False
+    )
 
     @property
     def target(self) -> Language | None:
@@ -147,12 +152,13 @@ class WindowChoices:
             ),
             2,
         )
-        return {
+        stored: dict[str, object] = {
             "translate_into": self.translate_into,
             "text_size": self.text_size,
             "show_mic": self.show_mic,
-            "show_pace": self.show_pace,
-            "show_caption_info": self.show_caption_info,
+            "show_pace": self.show_pace
+            if self._retired_show_pace is None
+            else self._retired_show_pace,
             "position": self.preset.value,
             "geometry": self.geometry.as_list() if self.geometry else None,
             "spoken_language": self.spoken_language or DETECT,
@@ -163,6 +169,9 @@ class WindowChoices:
                 str(code): size for code, size in self.language_sizes.items()
             },
         }
+        if self._retired_show_caption_info is not _ABSENT:
+            stored["show_caption_info"] = self._retired_show_caption_info
+        return stored
 
     @classmethod
     def from_stored(cls, stored: object, base: "WindowChoices") -> "WindowChoices":
@@ -182,9 +191,16 @@ class WindowChoices:
             found["text_size"] = size
         # a stored "mode" is left: every window is a panel, one saved as a
         # Strip too (the Strip went, polyglotic-hq 272)
-        for switch in ("show_mic", "show_pace", "show_caption_info"):
-            if isinstance(stored.get(switch), bool):
-                found[switch] = stored[switch]
+        # Preserve show_pace for rollback without loading the retired window UI.
+        if isinstance(stored.get("show_pace"), bool):
+            found["_retired_show_pace"] = stored["show_pace"]
+        if isinstance(stored.get("show_mic"), bool):
+            found["show_mic"] = stored["show_mic"]
+        # Preserve the retired switch literally for rollback without loading its UI.
+        if "show_caption_info" in stored:
+            found["_retired_show_caption_info"] = stored["show_caption_info"]
+        else:
+            found["_retired_show_caption_info"] = _ABSENT
         if stored.get("position") in {p.value for p in Preset}:
             found["preset"] = Preset(stored["position"])
         geometry = rect_from(stored.get("geometry"))
@@ -216,6 +232,14 @@ class WindowChoices:
             for code, size in _sizes(stored.get("language_sizes")).items()
         }
         return replace(base, **found)  # type: ignore[arg-type]
+
+
+@dataclass(frozen=True, slots=True)
+class LineChoices:
+    """How every caption window lays its lines out: long lines' choice.
+    What was left of the presets' menu (polyglotic-hq DECISIONS #325)."""
+
+    long_lines: LongLines = LongLines.GROUPED
 
 
 @dataclass(frozen=True, slots=True)
@@ -295,9 +319,9 @@ class StoredWindows:
     "Click any word" is never said again (polyglotic-hq 176).
     `recent_spoken`: the spoken languages the learner named last, newest
     first - put first in every spoken-language list (polyglotic-hq 317).
-    `declined_spoken`: by a window's key, the languages it was asked to
-    always hear as and the learner said "Not now" to - never asked again
-    (317). `reading_hinted`: a window has said once that pinyin can go
+    `declined_spoken`: the retired spoken-language question's "Not now"
+    answers, by a window's key (317): unread since 1663 U4, kept so an old
+    file keeps them. `reading_hinted`: a window has said once that pinyin can go
     above Chinese (369). `set_up`: "Use as my default" was chosen in a
     window's set-up (478), or there were windows before it came (polyglotic-hq
     465; a window's chip turns it off again, "Ask when a window opens"): never asked
@@ -316,7 +340,7 @@ class StoredWindows:
     set_up: bool = False
     start_like_this: bool = False
     kept_languages: dict[str, str] = field(default_factory=dict)
-    """While every window shows the original only (a preset's Show,
+    """While every window shows the original only (`set_original_only`,
     polyglotic-hq 556): each window's translation language from before, by
     its key, given back when translations show again."""
     pending_spoken_sizes: dict[str, float] = field(default_factory=dict)
@@ -336,13 +360,6 @@ class StoredWindows:
             for key, choices in self.by_key.items()
             if choices.spoken is None and choices.text_size != WindowChoices().text_size
         }
-
-    def spoken_declined(self, key: str, code: str) -> None:
-        """The window of `key` was asked to always hear `code` and the
-        learner said "Not now": never asked again."""
-        before = self.declined_spoken.get(key, ())
-        if code not in before:
-            self.declined_spoken[key] = (*before, code)
 
     def spoken_named(self, code: str | None) -> None:
         """A window was set to hear `code` (None: Detect): first among the
@@ -372,7 +389,7 @@ class StoredWindows:
         Where the first window's set-up is offered (`set_up`: `main`'s), a
         new learner's first window shows my speech (`first_window`; not the
         sample's), and the set-up shows its switch (478). When the active
-        preset names `my_speech` (Conversation: True; Video: False), a new
+        preset names `my_speech` (Conversation: True), a new
         window follows it (651; still off on the sample). A music player's
         window (`music_player`) starts on Detect whatever the others name:
         told a language, the speech model turns music into words like
@@ -663,13 +680,12 @@ class CaptionLook:
     fade_after: float | None = None
 
     word_links: WordLinks = WordLinks.OFF
+    word_link_coverage: LinkChoice = LinkChoice.EVERY
     link_detail: LinkDetail = LinkDetail.MOST
     link_line: LinkLine = LinkLine.MEDIUM
     link_gap: LinkGap = LinkGap.MEDIUM
     """A word link's underline: how thick, and how far below the text's
     descenders (F14, 249)."""
-    introductions: WordIntroductions = WordIntroductions.A_FEW
-    """How many new words finished captions point out (Learning's)."""
     preview: bool = False
     """Quick preview: live captions are a provisional line."""
     arrival: Arrival = Arrival.STEP_AND_SLIDE
@@ -678,7 +694,7 @@ class CaptionLook:
     also what D becomes with Windows' animations off (`views.arrivals`;
     DECISIONS.md #104)."""
     lab: CaptionLab = field(default_factory=CaptionLab)
-    """Settings > Captions > Lab's experimental values (`views.lab`; 284)."""
+    """Your own speech's look, and how captions are composed (`views.lab`)."""
     pause_hidden_after: int | None = PAUSE_AFTER_MIN
     """Minutes a hidden window still listens before its listening pauses;
     None: never (`core.listening.hidden`, polyglotic-hq 335)."""
@@ -708,23 +724,9 @@ class CaptionLook:
     reading_custom: str = "#9ad0ff"
     """The colour picked for readings, with `reading_colour` CUSTOM (kept
     while another is chosen, so Custom brings it back)."""
-    colour_links_by_word_class: bool = False
-    """One class colour per link, chosen from its spoken end first (799)."""
     said_in_link_colours: bool = True
     """Linked words in what was said take their link's colour, as their
     underline has (395)."""
-    quiet: bool = False
-    """The quiet view (polyglotic-hq 477; the user, 2026-11-18: "the quiet
-    alternative of all word links and underlines removed"): every caption
-    mode in Quick preview's grey and gold, italic and a size step bigger,
-    a reading over every word, and only the chosen words (`quiet_words`)
-    in blue - no underlines, no link colours, no arrows; a word's partner
-    shows on hover. On with word links off, and the reverse
-    (`views.panels.quiet_view`)."""
-    quiet_words: frozenset[ChosenWords] = DEFAULT_CHOSEN
-    """Which words the quiet view shows in blue: the union of what's
-    ticked - our curriculum (the default), the learning load, saved words
-    (DECISIONS #201)."""
     marks_in: MarksIn = MarksIn.LEARNED
     """Which line of a clause the learner's words are marked in."""
     curriculum_size: int = CURRICULUM_SIZE
@@ -861,13 +863,11 @@ def minutes_used_up(left: float | None) -> bool:
     return left is not None and left <= 0
 
 
-def slowed_now(before: bool, busy: bool, timing: CaptionMode) -> bool:
+def slowed_now(before: bool, busy: bool) -> bool:
     """Whether to say "busy time": the server's pace hint has just begun
-    slowing live updates (`busy`, from not), and the learner's timing
-    shows them - Quick preview or Live updates; Steady has none, so
-    nothing changes for that learner and nothing is said (087 section 5.5:
+    slowing live updates (`busy`, from not) - said once (087 section 5.5:
     the fact, never noise over a game)."""
-    return busy and not before and timing is not CaptionMode.WHOLE
+    return busy and not before
 
 
 NOTICE_SEC = 6.0

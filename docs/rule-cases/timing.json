@@ -9,7 +9,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -55,7 +54,6 @@
    "live_update_interval": 1.5,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -151,7 +149,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -207,7 +204,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -271,7 +267,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -335,7 +330,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -370,7 +364,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -452,7 +445,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -562,7 +554,6 @@
    "live_update_interval": 1.5,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -678,7 +669,6 @@
    "live_update_interval": 0.5,
    "pace_hint": 3.0,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -740,183 +730,10 @@
    ]
   },
   {
-   "name": "growing: at 1.5, 3 and 6s into each section",
-   "live_update_interval": 1.5,
-   "pace_hint": null,
-   "rules": {
-    "schedule": "growing",
-    "silence_hangover": 0.8,
-    "breath_cut": null,
-    "turn_cut": null,
-    "join_gap": 2.0,
-    "join_only_under": null,
-    "lead_in": 0.0
-   },
-   "sources": [
-    {
-     "id": "source-1",
-     "category": "video",
-     "pattern": [
-      [
-       0.5,
-       false
-      ],
-      [
-       14.0,
-       true
-      ],
-      [
-       1.5,
-       false
-      ]
-     ]
-    }
-   ],
-   "decisions": [
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 2.016,
-     "section": 0,
-     "replaces": [],
-     "at": 2.016
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 3.52,
-     "section": 0,
-     "replaces": [],
-     "at": 3.52
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 6.528,
-     "section": 0,
-     "replaces": [],
-     "at": 6.528
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 6.528,
-     "end": 8.032,
-     "section": 1,
-     "replaces": [],
-     "at": 8.032
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 6.528,
-     "end": 9.536,
-     "section": 1,
-     "replaces": [],
-     "at": 9.536
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 6.528,
-     "end": 12.544,
-     "section": 1,
-     "replaces": [],
-     "at": 12.544
-    },
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 12.544,
-     "end": 14.048,
-     "section": 2,
-     "replaces": [],
-     "at": 14.048
-    },
-    {
-     "caption": "c1",
-     "kind": "finished",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 14.496,
-     "section": null,
-     "replaces": [],
-     "at": 15.296
-    }
-   ]
-  },
-  {
-   "name": "glimpse: one live update, then the finished caption",
-   "live_update_interval": 1.5,
-   "pace_hint": null,
-   "rules": {
-    "schedule": "glimpse",
-    "silence_hangover": 0.8,
-    "breath_cut": null,
-    "turn_cut": null,
-    "join_gap": 2.0,
-    "join_only_under": null,
-    "lead_in": 0.0
-   },
-   "sources": [
-    {
-     "id": "source-1",
-     "category": "video",
-     "pattern": [
-      [
-       0.5,
-       false
-      ],
-      [
-       9.0,
-       true
-      ],
-      [
-       1.5,
-       false
-      ]
-     ]
-    }
-   ],
-   "decisions": [
-    {
-     "caption": "c1",
-     "kind": "live",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 2.016,
-     "section": 0,
-     "replaces": [],
-     "at": 2.016
-    },
-    {
-     "caption": "c1",
-     "kind": "finished",
-     "source": "source-1",
-     "start": 0.512,
-     "end": 9.504,
-     "section": null,
-     "replaces": [],
-     "at": 10.304
-    }
-   ]
-  },
-  {
    "name": "a 0.5s hangover ends a caption at a 0.6s pause",
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.5,
     "breath_cut": null,
     "turn_cut": null,
@@ -980,7 +797,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": {
      "after": 4.0,
@@ -1056,7 +872,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": {
      "after": 4.0,
@@ -1126,7 +941,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": 0.3,
@@ -1200,7 +1014,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -1264,7 +1077,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -1328,7 +1140,6 @@
    "live_update_interval": 1.5,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": null,
     "turn_cut": null,
@@ -1394,7 +1205,6 @@
    "live_update_interval": null,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.6,
     "breath_cut": {
      "after": 3.0,
@@ -1498,7 +1308,6 @@
    "live_update_interval": 1.5,
    "pace_hint": null,
    "rules": {
-    "schedule": "growing",
     "silence_hangover": 0.6,
     "breath_cut": {
      "after": 3.0,
@@ -1561,6 +1370,16 @@
     },
     {
      "caption": "c1",
+     "kind": "live",
+     "source": "source-1",
+     "start": 0.212,
+     "end": 5.024,
+     "section": 0,
+     "replaces": [],
+     "at": 5.024
+    },
+    {
+     "caption": "c1",
      "kind": "finished",
      "source": "source-1",
      "start": 0.212,
@@ -1596,7 +1415,6 @@
    "live_update_interval": 1.5,
    "pace_hint": null,
    "rules": {
-    "schedule": "every",
     "silence_hangover": 0.8,
     "breath_cut": {
      "after": 3.0,

@@ -50,7 +50,9 @@ import os
 import re
 import sys
 
-official = re.compile(r"^https?://(?:(?:[a-z]{2}\.)?archive|security)\.ubuntu\.com/ubuntu/?$")
+# The archive, its country mirrors (gb.), Azure's copy (azure., which GitHub's
+# Ubuntu images use: 1850 M10) and the security host.
+official = re.compile(r"^https?://(?:(?:(?:[a-z]{2}|azure)\.)?archive|security)\.ubuntu\.com/ubuntu/?$")
 mirror = os.environ.get("POLYGLOTIC_APT_MIRROR", "")
 
 def uri(value: str) -> str:
@@ -129,11 +131,14 @@ apt_attempt() {
 
   # Treat failed downloads as errors even when apt can reuse older indexes.
   apt-get "${opts[@]}" -o APT::Update::Error-Mode=any -qq update >&2
-  mapfile -t closure < <(
-    apt-cache "${opts[@]}" depends --recurse --no-recommends --no-suggests \
-      --no-conflicts --no-breaks --no-replaces --no-enhances "${wanted[@]}" |
-      grep -E '^[a-z0-9]' | grep -v ':i386$' | sort -u
-  )
+  # Into a file first: a failure inside `< <(...)` would leave a short list
+  # (no CJK font) and an exit 0 (1850 M10).
+  if ! apt-cache "${opts[@]}" depends --recurse --no-recommends --no-suggests \
+    --no-conflicts --no-breaks --no-replaces --no-enhances "${wanted[@]}" >"$apt/depends"; then
+    echo "Qt libraries: apt-cache could not list the packages' dependencies" >&2
+    return 1
+  fi
+  mapfile -t closure < <(grep -E '^[a-z0-9]' "$apt/depends" | grep -v ':i386$' | sort -u)
   missing=()
   for package in "${closure[@]}"; do
     if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -q "install ok installed"; then
@@ -158,6 +163,18 @@ run_attempt() {
 if run_attempt "$mirror"; then
   :
 else
+  primary_name=${mirror:-image sources}
+  # The fallback is worth its wall time only on another host: when every
+  # source the first attempt used is already on archive.ubuntu.com, it would
+  # retry the host that just failed (1850 L6). Sources that also name another
+  # host (security.ubuntu.com on stock images) still fall back, because the
+  # fallback moves them all onto the archive. The first attempt's sources are
+  # still in $sources.
+  hosts=$(grep -rhoE '://[^/[:space:]]+' "$sources" | sort -u || true)
+  if [[ $hosts == '://archive.ubuntu.com' ]]; then
+    echo "Qt libraries: $primary_name failed within $wall_seconds s, and the fallback (archive.ubuntu.com) is the host that failed, so it was not retried" >&2
+    exit 1
+  fi
   rm -rf -- "$apt/lists" "$apt/cache/archives"
   rm -f -- "$apt"/*.deb "$apt/missing"
   mkdir -p "$apt/lists/partial" "$apt/cache/archives/partial"
@@ -165,7 +182,6 @@ else
   if run_attempt "$fallback"; then
     :
   else
-    primary_name=${mirror:-image sources}
     echo "Qt libraries: both mirrors failed within $wall_seconds s each ($primary_name, archive.ubuntu.com)" >&2
     exit 1
   fi

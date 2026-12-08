@@ -9,6 +9,7 @@ changed rung, and a new version fails here until its rung is recorded
 
 import shutil
 import sqlite3
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -72,41 +73,56 @@ def test_each_rung_is_what_its_migrations_make(version: int) -> None:
     assert ladder.rung(version) == _rung(version)
 
 
+def _as_dumped(value: object) -> object:
+    return {"blob": value.hex()} if isinstance(value, bytes) else value
+
+
 @pytest.mark.parametrize("version", VERSIONS)
-def test_each_rung_seeds_every_table_with_rows_it_cant_read(
+def test_every_historical_store_upgrades_and_reopens_without_losing_data(
     version: int, tmp_path: Path
 ) -> None:
     path = materialise(_rung(version), tmp_path / "learning.sqlite")
-    tables = dump(path)["tables"]
+    before = dump(path)
+    tables = before["tables"]
     assert sorted(tables) == sorted(ladder.tables_of(version))
     assert all(tables[name]["rows"] for name in tables)
-    # every table but the level's one row and the days handed over (whose
-    # text the app never parses) has a row the app can't read
     assert set(tables) - set(ladder.UNREADABLE) <= {"level", "handed_over_days"}
+    with closing(sqlite3.connect(path)) as db:
+        columns = _stored_columns(db)
+        digest = _migration_digest(db, columns)
 
-
-@pytest.mark.parametrize("version", VERSIONS)
-def test_each_rung_upgrades_to_what_was_recorded(version: int, tmp_path: Path) -> None:
-    """Every migration it lacks, and today's readers: the rows read, every
-    row the file then holds (by SQL alone) and the level's copy."""
-    found = ladder.upgraded(_rung(version), tmp_path)
-    assert found["file"]["user_version"] == VERSION
+    opened = ladder.opened(path)
+    upgraded = opened["file"]
+    assert upgraded["user_version"] == VERSION
+    found = {"from_version": before["user_version"], "to_version": VERSION, **opened}
     assert ladder._text(found) == _recorded(f"v{version:02d}.json")
+    with closing(sqlite3.connect(path)) as db:
+        assert _migration_digest(db, columns) == digest
 
+    for table, garbled in ladder.UNREADABLE.items():
+        if table not in tables:
+            continue
+        stored = upgraded["tables"][table]
+        rows = [
+            dict(zip(stored["columns"], row, strict=True)) for row in stored["rows"]
+        ]
+        for seed in garbled:
+            wanted = {
+                column: _as_dumped(value)
+                for column, value in seed.items()
+                if column in tables[table]["columns"]
+                # Version 11 fills these in.
+                and column not in {"days_heard", "last_heard"}
+            }
+            assert any(all(row[c] == v for c, v in wanted.items()) for row in rows), (
+                table,
+                seed,
+            )
 
-@pytest.mark.parametrize("version", VERSIONS)
-def test_each_rung_keeps_the_digest_of_every_old_column(
-    version: int, tmp_path: Path
-) -> None:
-    path = materialise(_rung(version), tmp_path / "learning.sqlite")
-    db = sqlite3.connect(path)
-    columns = _stored_columns(db)
-    before = _migration_digest(db, columns)
-    db.close()
+    level = level_file(path).read_bytes()
     SqliteLearningStore(path).close()
-    db = sqlite3.connect(path)
-    assert _migration_digest(db, columns) == before
-    db.close()
+    assert dump(path) == upgraded
+    assert level_file(path).read_bytes() == level
 
 
 def test_version_11_declares_only_the_old_columns_its_sql_uses() -> None:
@@ -202,43 +218,6 @@ def test_a_digest_check_at_30000_words_is_within_one_upgrades_budget(
         )
     finally:
         db.close()
-
-
-def _as_dumped(value: object) -> object:
-    return {"blob": value.hex()} if isinstance(value, bytes) else value
-
-
-@pytest.mark.parametrize("version", VERSIONS)
-def test_the_rows_it_cant_read_stay_in_the_file(version: int, tmp_path: Path) -> None:
-    """Each garbled row is still there after the upgrade, as it was (but
-    for the days a word was heard on, which version 11 fills in)."""
-    rung = dump(materialise(_rung(version), tmp_path / "rung.sqlite"))["tables"]
-    upgraded = dump(_opened_once(version, tmp_path))["tables"]
-    for table, garbled in ladder.UNREADABLE.items():
-        if table not in rung:
-            continue
-        columns = upgraded[table]["columns"]
-        rows = [dict(zip(columns, row, strict=True)) for row in upgraded[table]["rows"]]
-        for seed in garbled:
-            wanted = {
-                column: _as_dumped(value)
-                for column, value in seed.items()
-                if column in rung[table]["columns"]
-                and column not in {"days_heard", "last_heard"}
-            }
-            assert any(all(row[c] == v for c, v in wanted.items()) for row in rows), (
-                table,
-                seed,
-            )
-
-
-@pytest.mark.parametrize("version", VERSIONS)
-def test_a_second_start_changes_nothing(version: int, tmp_path: Path) -> None:
-    path = _opened_once(version, tmp_path)
-    before, copy = dump(path), level_file(path).read_bytes()
-    SqliteLearningStore(path).close()
-    assert dump(path) == before
-    assert level_file(path).read_bytes() == copy
 
 
 def _with_entry_ids(path: Path) -> dict[str, int]:

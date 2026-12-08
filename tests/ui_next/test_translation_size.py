@@ -31,7 +31,6 @@ from tests.ui_next.test_reading_lines import made_up as made_up_readings
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind, WordLinks
-from polyglotic_desktop.core.listening.preset_reading import preset_sizes
 from polyglotic_desktop.core.shared.tunables import declarations
 from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui_next import caption_faces, fonts
@@ -43,7 +42,6 @@ from polyglotic_desktop.ui_next.caption_layout import (
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.settings_page import TranslationSizeCard
 from polyglotic_desktop.ui_next.settings_popover import (
     COLUMN_ROWS,
     ROWS,
@@ -61,7 +59,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 )
 from polyglotic_desktop.ui_next.views.captions import CAPTION_TEXT_SIZES, TEXT_SIZES
 from polyglotic_desktop.ui_next.views.migration import stored_windows
-from polyglotic_desktop.ui_next.views.preset_menu import PresetMenu
 from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 
@@ -218,7 +215,7 @@ def test_arrows_curves_keep_their_thickness_at_any_translation_size(
         window.deleteLater()
 
 
-def test_the_gear_menu_and_look_have_both_independent_sizes_labelled_by_role(
+def test_the_gear_menu_has_both_independent_sizes_labelled_by_role(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
     """655: both the gear menu and Settings > Look show Caption size and
@@ -274,34 +271,6 @@ def test_the_gear_menu_and_look_have_both_independent_sizes_labelled_by_role(
     assert not popover.rows["translation_size"].isVisible()
     window.set_language("en")
     window.close_settings()
-
-    # Settings > Look card has both sizes, A-/slider/A+, role labels, Match
-    card = TranslationSizeCard(1.2, 1.5)
-    try:
-        card.show_sizes(1.5, 1.2)
-        cap_chosen: list[float] = []
-        trans_chosen: list[float] = []
-        card.caption_chosen.connect(cap_chosen.append)
-        card.chosen.connect(trans_chosen.append)
-        assert card.caption_shown.text() == "150%"
-        assert card.shown.text() == "120%"
-        assert card.same.text() == "Match" and card.same.isEnabled()
-        assert (card.caption_slider.minimum(), card.caption_slider.maximum()) == (0, 68)
-        assert (card.slider.minimum(), card.slider.maximum()) == (0, 68)
-        card.caption_bigger.click()
-        assert cap_chosen == [1.6] and trans_chosen == []
-        assert card.caption_shown.text() == "160%"
-        assert card.shown.text() == "120%"
-        card.translation_smaller.click()
-        assert trans_chosen == [1.1] and cap_chosen == [1.6]
-        assert card.shown.text() == "110%"
-        card.same.click()
-        assert trans_chosen == [1.1, 1.6] and cap_chosen == [1.6]
-        assert not card.same.isEnabled()
-        card.show_size(2.0)  # as the windows have it: said, not asked for
-        assert card.slider.chosen() == 2.0 and trans_chosen == [1.1, 1.6]
-    finally:
-        card.deleteLater()
 
 
 def test_keyboard_reaches_both_sliders_and_match_in_gear_menu(
@@ -509,39 +478,6 @@ def test_readings_scale_with_their_own_base_characters(qapp: QApplication) -> No
         win2.deleteLater()
 
 
-def test_preset_switches_never_change_a_windows_sizes(
-    qapp: QApplication,
-) -> None:
-    """812: tuned defaults remain declared, but presets no longer apply them."""
-    registered = declarations()
-    for preset in ("everyday", "conversation", "video", "learning"):
-        for field in ("caption_size", "translation_size"):
-            key = f"presets.{preset}.{field}"
-            assert key in registered and registered[key].source
-    assert preset_sizes("everyday") == (1.0, 1.0)
-    assert preset_sizes("conversation") == (1.0, 1.0)
-    assert preset_sizes("video") == (1.0, 1.0)
-    learn_cap, learn_trans = preset_sizes("learning")
-    assert learn_cap > learn_trans
-
-    windows = CaptionWindows(None, MIC, areas)
-    try:
-        windows.set_captioned([("a", APP)])
-        win = windows.windows["a"]
-        win.set_text_size(1.5)
-        win.set_translation_size(1.5)
-        for preset in ("everyday", "video", "learning", "everyday"):
-            windows.set_presets(PresetMenu((), preset))
-            assert (win.choices.text_size, win.choices.translation_size) == (1.5, 1.5)
-        # Video subtitles set equal sizes and restore both sizes on exit
-        windows.set_subtitles((0.045, 0.8))
-        assert win.choices.text_size == win.choices.translation_size
-        windows.set_subtitles(None)
-        assert (win.choices.text_size, win.choices.translation_size) == (1.5, 1.5)
-    finally:
-        windows.close()
-
-
 def test_the_windows_pair_applies_to_every_source_own_speech_included(
     qapp: QApplication,
 ) -> None:
@@ -720,27 +656,6 @@ def test_the_lookup_card_is_anchored_on_a_word_of_a_larger_translation(
         assert card.above and card.geometry().bottom() < request.row.y
     finally:
         windows.close()
-
-
-def test_video_uses_the_configured_pixels_for_mandarin_and_english(
-    qapp: QApplication,
-) -> None:
-    window = window_of(qapp, captions=1, text_size=1.0, translation_size=0.8)
-    try:
-        window.set_video(True)
-        engine = window.canvas.engine
-        line = window.view.lines[-1]
-        for language in ("zh", "en"):
-            rows = tuple(replace(row, language=Language(language)) for row in line.rows)
-            laid = engine.laid(replace(line, rows=rows), 760, 1.0)
-            for row in laid.rows:
-                size = 1.0 if row.row.kind is RowKind.ORIGINAL else 0.8
-                assert row.layout.font().pixelSize() == round(
-                    engine.style.text_px * size
-                )
-    finally:
-        window.close()
-        window.deleteLater()
 
 
 @pytest.mark.parametrize(

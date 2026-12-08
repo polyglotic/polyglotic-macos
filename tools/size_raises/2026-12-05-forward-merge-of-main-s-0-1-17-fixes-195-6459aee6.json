@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/ui_next/caption_layout.py",
+  "new_ceiling": 3503,
+  "reason": "forward merge of main's 0.1.17 fixes: 1950's caption rows joining top-down at 2x and 1070's flat Steady and Calm cards (main's size, 3503; release/0.2.0 had not changed this file)"
+}

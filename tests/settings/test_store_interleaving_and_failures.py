@@ -7,22 +7,23 @@ corrupt file set-aside, and reopening the recovered file in 0.1.12 (`c51062c4a`)
 """
 
 import json
-import os
 from pathlib import Path
 from typing import Any
 
 import pytest
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
+    PROVISION_COMMAND,
     ReleaseSourceUnavailable,
-    extract_release_src,
+    load_release_src,
+    release_writer_required,
     reopen_batch,
 )
 
 from polyglotic_desktop.adapters import json_settings
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
-from polyglotic_desktop.ui import use_presets
 from polyglotic_desktop.ui.settings import Settings
+from polyglotic_desktop.ui_next.save_folder import SaveFolder
 
 
 def _side_owner_put(store: JsonSettingsStore, key: str, value: object) -> None:
@@ -40,11 +41,22 @@ def _side_owner_remove(store: JsonSettingsStore, key: str) -> None:
 
 def _extract_or_skip(dest: Path) -> Path:
     try:
-        return extract_release_src(LAST_RELEASE_REF, dest)
+        return load_release_src(LAST_RELEASE_REF, dest)
     except ReleaseSourceUnavailable as exc:
-        if os.environ.get("GITHUB_REPOSITORY", "").endswith("/polyglotic-desktop"):
-            pytest.fail(str(exc))
+        if release_writer_required():
+            pytest.fail(f"{exc} (provision with `{PROVISION_COMMAND}`)")
         pytest.skip(str(exc))
+
+
+OWN_PRESET: dict[str, object] = {
+    "preset": "own1",
+    "own_presets": ["own1"],
+    "preset_values": {"own1": {"opacity": 0.5, "word_links": "arrows"}},
+    "preset_names": {"own1": "Temp Preset"},
+    "preset_parents": {"own1": "everyday"},
+    "built_ins": 7,
+}
+"""A 0.1.x learner's own preset as that version filed it."""
 
 
 def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
@@ -54,10 +66,18 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
     clobber each other or resurrect removed keys, and the resulting file reopens
     cleanly in 0.1.12."""
     path = tmp_path / "settings.json"
+    exports = tmp_path / "interleaved-exports"
+    exports.mkdir()
     store = JsonSettingsStore(path)
     try:
-        # Initial seed with an unknown future key already on disk.
-        store.save({"future_owner_v2": {"revision": 1, "flags": ["a", "b"]}})
+        # Initial seed with an unknown future key already on disk, and a
+        # 0.1.x learner's own preset, which 0.2.0 keeps raw (DECISIONS #325).
+        store.save(
+            {
+                "future_owner_v2": {"revision": 1, "flags": ["a", "b"]},
+                **OWN_PRESET,
+            }
+        )
         store.flush()
 
         settings = Settings(store)
@@ -86,13 +106,13 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
                 "Demo Browser": {"text_size": 1.0, "rail_open": False},
             },
         )
-        _side_owner_put(store, "save_folder", "/tmp/polyglotic-interleaved")
+        folder = SaveFolder(store, documents=tmp_path, home=tmp_path, install=None)
+        folder.saved(exports / "session.txt")
         _side_owner_put(store, "words_open", {"zh": True, "ja": False})
         _side_owner_put(store, "ephemeral_side_key", {"temp": True})
 
         # Interleaved puts and removes across owners.
-        settings.change(use_presets.added(settings.value, "Temp Preset"))
-        assert settings.value.preset == "own1"
+        settings.update(opacity=0.8)
         _side_owner_remove(store, "ephemeral_side_key")
 
         # Remove one window and one transcript entry.
@@ -111,9 +131,8 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
         del transcripts_now["Demo Browser"]
         _side_owner_put(store, "transcripts", transcripts_now)
 
-        # Remove a hotkey and delete the temporary preset via Settings.
+        # Remove a hotkey via Settings.
         settings.update(hotkeys={"lock": "ctrl+alt+l"})
-        settings.change(use_presets.removed(settings.value, "own1"))
         _side_owner_put(store, "words_open", {"zh": True})
     finally:
         store.close()
@@ -121,13 +140,14 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
     reloaded = JsonSettingsStore(path).load()
     assert "ephemeral_side_key" not in reloaded
     assert reloaded["theme"] == "glaze"
-    # Deleting `own1` switches back to `everyday` (restoring everyday's default opacity).
-    assert reloaded["opacity"] == 0.88
+    assert reloaded["opacity"] == 0.8
     assert reloaded["apps"] == ["Sample Player", "Demo Browser"]
     assert reloaded["hotkeys"] == {"lock": "ctrl+alt+l"}
-    assert reloaded["preset"] == "everyday"
-    assert reloaded["own_presets"] == []
-    assert reloaded["save_folder"] == "/tmp/polyglotic-interleaved"
+    for key, value in OWN_PRESET.items():  # never dropped
+        if key != "preset":
+            assert reloaded[key] == value, key
+    assert reloaded["preset"] == "everyday"  # the one setup 0.2.0 has (2301)
+    assert reloaded["save_folder"] == str(exports)
     assert reloaded["words_open"] == {"zh": True}
     assert reloaded["future_owner_v2"] == {"revision": 1, "flags": ["a", "b"]}
     reloaded_windows = reloaded["caption_windows"]
@@ -145,7 +165,7 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
     assert not outcome.rejected
     assert outcome.reopened["hotkeys"] == {"lock": "ctrl+alt+l"}
     assert outcome.reopened["theme"] == "glaze"
-    assert outcome.saved["save_folder"] == "/tmp/polyglotic-interleaved"
+    assert outcome.saved["save_folder"] == str(exports)
     assert outcome.saved["words_open"] == {"zh": True}
     assert outcome.saved["future_owner_v2"] == {"revision": 1, "flags": ["a", "b"]}
     assert "ephemeral_side_key" not in outcome.saved
@@ -162,14 +182,17 @@ def test_failed_read_mid_session_preserves_last_known_state(
     try:
         settings = Settings(store)
         settings.update(theme="signal", opacity=0.76)
-        _side_owner_put(store, "save_folder", "/tmp/polyglotic-keep")
+        exports = tmp_path / "exports"
+        exports.mkdir()
+        folder = SaveFolder(store, documents=tmp_path, home=tmp_path, install=None)
+        folder.saved(exports / "session.txt")
         _side_owner_put(store, "future_keep", {"ok": 1})
         store.flush()
 
         # 1. Corrupt JSON on disk.
         path.write_text("{truncated", encoding="utf-8")
         assert store.load()["theme"] == "signal"
-        assert store.load()["save_folder"] == "/tmp/polyglotic-keep"
+        assert store.load()["save_folder"] == str(exports)
 
         # 2. Non-mapping JSON on disk.
         path.write_text("[1, 2, 3]", encoding="utf-8")
@@ -191,6 +214,7 @@ def test_failed_read_mid_session_preserves_last_known_state(
         path.write_text('{"theme": "margin"}', encoding="utf-8")
         monkeypatch.setattr(Path, "open", fail_read)
         settings.update(window_theme="light")
+        folder.saved(tmp_path / "later.txt")
         _side_owner_put(store, "words_open", {"zh": True})
         monkeypatch.undo()
     finally:
@@ -200,7 +224,7 @@ def test_failed_read_mid_session_preserves_last_known_state(
     assert reloaded["theme"] == "signal"
     assert reloaded["window_theme"] == "light"
     assert reloaded["opacity"] == 0.76
-    assert reloaded["save_folder"] == "/tmp/polyglotic-keep"
+    assert reloaded["save_folder"] == str(tmp_path)
     assert reloaded["words_open"] == {"zh": True}
     assert reloaded["future_keep"] == {"ok": 1}
 

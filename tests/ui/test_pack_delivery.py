@@ -13,6 +13,7 @@ import shutil
 import sqlite3
 import threading
 import time
+from collections import Counter
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,6 +34,7 @@ from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem,
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, InstalledPack
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
+from polyglotic_desktop.main import diagnostics
 from polyglotic_desktop.ui import recorded_captions as recorded
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -47,7 +49,9 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
 
     system_dic = Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
     dictionary = system_dic.read_bytes()
-    compressed = gzip.compress(dictionary, mtime=0)
+    # The fastest level: the same download, check and unpack, without the
+    # default level's 6 s of building it (1785).
+    compressed = gzip.compress(dictionary, compresslevel=1, mtime=0)
     built = tmp_path / "built-ja"
     monkeypatch.setattr(
         packs_storage,
@@ -190,14 +194,26 @@ def until_delivery(
         account = f"delivery={state!r}; requests={storage.requests!r}"
         assert progress is None or not progress.stopped, account
         assert time.monotonic() - changed_at < stalled_seconds, account
-        QTest.qWait(20)
+        # The event loop's turn, then the interpreter let go (as `turns`):
+        # QTest.qWait keeps it, and the downloads' thread, checking and
+        # unpacking in Python, ran about 50 times slower (1785: 39 s, not 0.6).
+        QApplication.processEvents()
+        time.sleep(0.02)
 
 
 def until(done: Callable[[], bool], seconds: float = 20.0) -> None:
-    end = time.monotonic() + seconds
-    while not done():
-        assert time.monotonic() < end, "never happened"
-        QTest.qWait(20)
+    """Wait for `done` with the interpreter let go between the event loop's
+    turns (`turns`): the downloads' and the stand-in's threads run Python."""
+    assert turns(done, seconds), "never happened"
+
+
+def settle(milliseconds: int) -> None:
+    """Let `milliseconds` pass in the event loop's turns, the interpreter let
+    go between them, so a thread asked meanwhile can answer (`turns`)."""
+    end = time.monotonic() + milliseconds / 1000
+    while time.monotonic() < end:
+        QApplication.processEvents()
+        time.sleep(0.01)
 
 
 @pytest.fixture
@@ -233,6 +249,84 @@ def delivery(
     )
     packs.start()
     return packs
+
+
+def test_one_delivery_owner_closes_both_worker_lanes_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+) -> None:
+    """Normal startup wiring starts fonts after dictionary visibility and closes
+    both independent worker lanes once, in order."""
+    from tests.ui.fakes import Built
+
+    from polyglotic_desktop.adapters import pack_downloads, signed_feed
+    from polyglotic_desktop.main.pack_delivery import PackDelivery, open_pack
+
+    assert main.PackDelivery is PackDelivery
+    assert main.open_pack is open_pack
+
+    events: list[tuple[str, str]] = []
+    list_getters: dict[str, object] = {}
+    packs_dir = tmp_path / "packs"
+    tiny_pack(packs_dir)
+    fonts_dir = tmp_path / "fonts"
+
+    class FakeWorker:
+        def __init__(
+            self,
+            pack_list: object,
+            folder: PackFolder,
+            *args: object,
+            **kwargs: object,
+        ) -> None:
+            self.lane = "fonts" if folder.folder == fonts_dir else "dictionaries"
+            self.folder = folder
+            self.offers = None
+            list_getters[self.lane] = getattr(pack_list, "_get", None)
+            events.append(("start", self.lane))
+
+        def refresh(self) -> None:
+            pass
+
+        def close(self) -> None:
+            events.append(("close", self.lane))
+
+    monkeypatch.setattr(pack_downloads, "PackDeliveries", FakeWorker)
+    built = Built()
+    packs = main.PackDelivery(
+        packs_dir,
+        {},
+        "en",
+        main.pack_reader(FROM_SOURCE),
+        "http://127.0.0.1:9/",
+        (PUBLIC,),
+        parent=built.desktop,
+        font_folder=fonts_dir,
+        font_reader=main.pack_reader(FROM_SOURCE),
+    )
+    try:
+        built.hub.use_packs(packs)
+
+        def show_learning() -> None:
+            assert [entry.headword for entry in packs.basic["ru"].lookup("дом")] == [
+                "дом"
+            ]
+            events.append(("visible", "learning"))
+            built.hub.show_learning()
+
+        packs.start(show_learning)
+    finally:
+        packs.close()
+        built.close()
+
+    assert events == [
+        ("start", "dictionaries"),
+        ("visible", "learning"),
+        ("start", "fonts"),
+        ("close", "dictionaries"),
+        ("close", "fonts"),
+    ]
+    assert list_getters["dictionaries"] is not signed_feed.fetch
+    assert list_getters["fonts"] is signed_feed.fetch
 
 
 def test_a_download_asked_on_learning_reaches_the_lookups_at_once(
@@ -540,8 +634,15 @@ def test_check_install_opens_the_installers_packs(tmp_path: Path) -> None:
     folder = tmp_path / "packs"
     pack = tiny_pack(folder)
     add_info(pack, {"pack_version": "0.1.5"})
-    assert main.try_the_installers_packs(folder) == {"ru/en": "0.1.5: руку -> ?"}
-    assert main.try_the_installers_packs(tmp_path / "none") == {}
+    assert diagnostics.try_the_installers_packs(
+        folder, main._diagnostic_services()
+    ) == {"ru/en": "0.1.5: руку -> ?"}
+    assert (
+        diagnostics.try_the_installers_packs(
+            tmp_path / "none", main._diagnostic_services()
+        )
+        == {}
+    )
 
 
 def test_learning_asks_for_the_list_once_in_a_while(
@@ -550,11 +651,14 @@ def test_learning_asks_for_the_list_once_in_a_while(
     """Learning is shown again at every setting it follows; the list is
     asked for once, then not again for ten minutes (a download still asks)."""
     packs = delivery(server, tmp_path / "packs", {})
-    packs.wanted_list(["ru"])
+    # A worker result is queued onto Qt. Repeated synchronously while it is
+    # outstanding, reopening Learning must request the same list only once.
+    for _ in range(3):
+        packs.wanted_list(["ru"])
     until(lambda: packs.offers is not None)
     for _ in range(3):
         packs.wanted_list(["ru"])
-    QTest.qWait(300)
+    settle(300)
     listed = [p for p, _, _ in server.requests if p == "packs/v1/list.signed"]
     assert len(listed) == 1
     packs.close()
@@ -751,7 +855,7 @@ def test_an_old_list_is_checked_again_as_learning_opens(
     assert not german.checking and pack_known(german) is PackKnown.OFFERED
     asked = len([p for p, _, _ in server.requests if p == "packs/v1/list.signed"])
     packs.learning_opened()  # read just now: not again
-    QTest.qWait(300)
+    settle(300)
     listed = [p for p, _, _ in server.requests if p == "packs/v1/list.signed"]
     assert len(listed) == asked
     packs.close()
@@ -949,7 +1053,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
 
         packs = chinese_delivery()
         packs.check_updates()  # Chinese isn't learned: nothing comes
-        QTest.qWait(300)
+        settle(300)
         packs.close()
         assert not any(".audio" in p for p, _, _ in stand_in.requests)
         assert recordings.voices() == () and packs.recorded_line("zh") == (0, "")
@@ -959,8 +1063,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
         packs = chinese_delivery()
         packs.check_updates()
         # The downloads' thread and the stand-in's run Python: the event
-        # loop's turns let the interpreter go between them (`turns`), as
-        # `until`'s QTest.qWait doesn't. A built-in's riders are fetched
+        # loop's turns let the interpreter go between them (`turns`). A built-in's riders are fetched
         # quietly, so one failure waits for the next daily check: a miss
         # says what was asked and what the downloads said (polyglotic-hq
         # 1108: gpubox's run on 2026-11-29 said only "never happened").
@@ -1141,6 +1244,52 @@ def test_feed_update_swaps_open_pack_reads_new_entry_and_releases_old_on_close(
     replacement = folder / "wiktru-en-2026.12.1.sqlite.next"
     replacement.write_bytes(new_file.read_bytes())
     replacement.replace(new_file)
+
+
+def test_startup_prunes_old_dictionary_versions_from_one_inventory(
+    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.adapters.sqlite_dictionary import SqliteDictionary, add_info
+
+    folder = tmp_path / "packs"
+    russian = tiny_pack(tmp_path / "russian")
+    folder.mkdir()
+
+    def versioned(version: str) -> Path:
+        target = folder / f"wiktru-en-{version}.sqlite"
+        shutil.copyfile(russian, target)
+        add_info(target, {"pack_version": version})
+        return target
+
+    older = versioned("2026.12.2")
+    old = versioned("2026.12.9")
+    newest = versioned("2026.12.10")
+    german = tiny_pack(folder, language="de", dictionary="wiktde")
+    reads: Counter[str] = Counter()
+    read_info = SqliteDictionary._read_info
+
+    def counted(path_reader: SqliteDictionary, path: Path, traditional: bool) -> None:
+        if path.parent == folder:
+            reads[path.name] += 1
+        read_info(path_reader, path, traditional)
+
+    monkeypatch.setattr(SqliteDictionary, "_read_info", counted)
+    basic: dict[str, BasicDictionary] = {}
+    packs = delivery(server, folder, basic)
+    try:
+        assert packs.here["ru"][1] == newest
+        assert [entry.headword for entry in basic["ru"].lookup("дом")] == ["дом"]
+        assert newest.is_file()
+        assert not older.exists() and not old.exists()
+        assert packs.here["de"][1] == german and german.is_file()
+        # Startup reads each pack to select what to open. The pruning inventory
+        # adds one read, and either opening a winner or evaluating an old copy
+        # adds one more.
+        assert all(
+            1 <= reads[path.name] <= 3 for path in (older, old, newest, german)
+        ), dict(reads)
+    finally:
+        packs.close()
 
 
 def test_start_with_learner_meanings_pack_does_not_leak_english_pack(

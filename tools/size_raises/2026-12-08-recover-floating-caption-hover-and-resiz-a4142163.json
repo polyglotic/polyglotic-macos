@@ -1,0 +1,8 @@
+{
+  "by": 32,
+  "date": "2026-12-08",
+  "dimension": "physical_lines",
+  "new_ceiling": 141682,
+  "prior_ceiling": 141650,
+  "reason": "Recover floating Caption hover and resize feedback when Qt drops a pointer move"
+}

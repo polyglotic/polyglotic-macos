@@ -1,19 +1,10 @@
-"""A word a pack hasn't got, looked up by its parts (polyglotic-hq 390), as
-a Chinese word the dictionary hasn't got shows its words and characters.
+"""Look up a word absent from its pack by its parts (polyglotic-hq 390).
 
-Any spaced language joins words with a hyphen (Blog-Erfahrung, T-Rex,
-franco-alemán); German also writes compounds closed up (Internetmaterialien
-is Internet + Materialien), often with a linking letter or two between the
-parts (Arbeitsplatz: Arbeit + s + Platz) or a word cut short in front
-(Schulbus: Schule + Bus). On real German captions such words were links
-with no word found under them (polyglotic-hq 380).
-
-The parts are asked for only when the whole isn't found
-(`core.lexicon.basic`): a word the pack has is never cut. A closed
-compound is cut only where every part is a word the pack has (not a
-name), into as few parts as will do, then the commonest; a hyphenated
-word is cut at its hyphens, each piece looked up - and cut again where
-the language closes compounds up.
+Spaced languages join words with a hyphen; German also closes compounds
+up, sometimes with linking letters or a shortened first part. A word the
+pack has is never cut. A closed compound is cut only where every part is
+a non-name word, into the fewest then commonest parts. Hyphenated pieces
+are each looked up and, where applicable, cut again as closed compounds.
 """
 
 from __future__ import annotations
@@ -24,17 +15,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 from polyglotic_desktop.core.lexicon import korean_forms
+from polyglotic_desktop.core.shared.language_rules import LANGUAGES, Split, rules
 
-LINKS: dict[str, tuple[str, ...]] = {"de": ("", "s", "es", "n", "en", "e", "er", "ens")}
-"""The languages that write compounds closed up, and what may stand
-between two parts (German's linking letters: Arbeit-s-platz,
-Sonne-n-schein, Kind-er-garten); the part before is the word without them."""
-CUT_SHORT: dict[str, tuple[str, ...]] = {"de": ("e", "en", "n")}
-"""What a part may have lost at its end (Schul-bus: Schule; Wohn-zimmer:
-wohnen; Wander-weg: wandern)."""
-NOUNS_CAPITALISED = frozenset({"de"})
-"""Languages whose nouns are written with a capital: a part inside a
-compound, in lower case there, is a noun first ("zeit" is Zeit)."""
+_PARTICIPLES = {
+    code: re.compile(row.compounds.participle)
+    for code, row in LANGUAGES.items()
+    if row.compounds is not None
+}
 MIN_PART = 3
 """The fewest letters a closed compound's part has: Eis, Tag, Ort."""
 MIN_CUT_SHORT = 4
@@ -42,10 +29,6 @@ MIN_CUT_SHORT = 4
 FLEURS' German, "Bod" was cut as Boden and "nen" as nenn (polyglotic-hq
 390)."""
 MAX_PARTS = 4
-PARTICIPLES: dict[str, re.Pattern[str]] = {"de": re.compile(r"(?<=en)d(?:e[mnrs]?)?$")}
-"""A present participle's ending, after the infinitive (schreien-d-en):
-such a word whose infinitive the pack has is no compound - "schreienden"
-isn't Schrei + enden (polyglotic-hq 390)."""
 UNRANKED = 1_000_000
 """The rank a part's entry without one is weighed at."""
 
@@ -76,10 +59,9 @@ _Cut = tuple[int, float, tuple[Part, ...]]
 
 
 def parts(word: str, language: str, find: Find) -> list[Part]:
-    """`word`'s parts, in order - [] if it has none the pack has."""
     if "-" in word.strip("-"):
         return _hyphenated(word, language, find)
-    if language == "ko":
+    if rules(language).split is Split.KOREAN:
         return _korean(word, find)
     return _closed(word, language, find)
 
@@ -150,9 +132,17 @@ def _korean_noun(noun: str, find: Find) -> list[Part]:
 def spellings(text: str, language: str) -> tuple[str, ...]:
     """How a part written `text` may be in the pack, likeliest first: as
     written, in lower case, capitalised - a noun first where nouns are
-    capitalised - and in each case with what it lost (`CUT_SHORT`)."""
-    whole = (text, *(text + ending for ending in CUT_SHORT.get(language, ())))
-    nouns = [w.capitalize() for w in whole] if language in NOUNS_CAPITALISED else []
+    capitalised (`LanguageRules.capitalised_nouns`: a part inside a
+    compound, in lower case there, is a noun first - "zeit" is Zeit) - and
+    in each case with what it lost (`CUT_SHORT`)."""
+    compound_rules = LANGUAGES.get(language)
+    cut_short = (
+        compound_rules.compounds.cut_short
+        if compound_rules and compound_rules.compounds
+        else ()
+    )
+    whole = (text, *(text + ending for ending in cut_short))
+    nouns = [w.capitalize() for w in whole] if rules(language).capitalised_nouns else []
     rest = [x for w in whole for x in (w, w.lower(), w.capitalize())]
     return tuple(dict.fromkeys([*nouns, *rest]))
 
@@ -187,7 +177,6 @@ def _hyphenated(word: str, language: str, find: Find) -> list[Part]:
 
 
 def _moved(part: Part, offset: int) -> Part:
-    """`part`, `offset` letters on (a piece's part, in the whole word)."""
     return Part(part.start + offset, part.end + offset, part.form, part.found)
 
 
@@ -196,10 +185,12 @@ def _closed(word: str, language: str, find: Find) -> list[Part]:
     - the least mean log rank, which for Zipf's ranks is the greatest
     geometric mean of the parts' frequencies (Koehn and Knight's rule for
     German, 2003); [] if it can't be cut so."""
-    links = LINKS.get(language)
-    if links is None or len(word) < 2 * MIN_PART:
+    language_rules = LANGUAGES.get(language)
+    compound_rules = language_rules.compounds if language_rules else None
+    if compound_rules is None or len(word) < 2 * MIN_PART:
         return []
-    participle = PARTICIPLES.get(language)
+    links = compound_rules.links
+    participle = _PARTICIPLES.get(language)
     ending = participle.search(word) if participle else None
     if ending and _first(word[: ending.start()], language, find, False):
         return []  # zurückkehrenden: zurückkehren's participle
@@ -246,7 +237,6 @@ def _closed(word: str, language: str, find: Find) -> list[Part]:
 
 
 def _better(current: _Cut | None, candidate: _Cut) -> _Cut:
-    """Fewer parts, then the commoner; on a tie the one found first."""
     if current is None or candidate[:2] < current[:2]:
         return candidate
     return current

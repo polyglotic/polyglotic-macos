@@ -1,13 +1,11 @@
 AddRow	polyglotic_desktop.ui_next.home	AddRow
 COLUMN	polyglotic_desktop.ui_next.home	COLUMN
 HomePage	polyglotic_desktop.ui_next.home	HomePage
-MARGIN	polyglotic_desktop.ui_next.home	MARGIN
 OneClick	polyglotic_desktop.ui_next.home	OneClick
 Page	polyglotic_desktop.ui_next.home	Page
 PickerCard	polyglotic_desktop.ui_next.home	PickerCard
 PlayingWave	polyglotic_desktop.ui_next.home	PlayingWave
 StateCard	polyglotic_desktop.ui_next.home	StateCard
-WHATS_NEW_ON_HOME	polyglotic_desktop.ui_next.home	WHATS_NEW_ON_HOME
 _TITLES	polyglotic_desktop.ui_next.home	_TITLES
 _UNREACHABLE_DETAILS	polyglotic_desktop.ui_next.home	_UNREACHABLE_DETAILS
 _UPDATE_DETAILS	polyglotic_desktop.ui_next.home	_UPDATE_DETAILS
@@ -15,11 +13,7 @@ _detail	polyglotic_desktop.ui_next.home	_detail
 clock_looks_wrong_notice	polyglotic_desktop.ui_next.home	clock_looks_wrong_notice
 learning_set_aside_notice	polyglotic_desktop.ui_next.home	learning_set_aside_notice
 learning_unsaved_notice	polyglotic_desktop.ui_next.home	learning_unsaved_notice
-not_writable_notice	polyglotic_desktop.ui_next.home	not_writable_notice
-open_folder_label	polyglotic_desktop.ui_next.home	open_folder_label
 own_hotkey	polyglotic_desktop.ui_next.home	own_hotkey
-quit_now_label	polyglotic_desktop.ui_next.home	quit_now_label
 server_status_text	polyglotic_desktop.ui_next.home	server_status_text
 sign_in_needed	polyglotic_desktop.ui_next.home	sign_in_needed
 unreachable_words	polyglotic_desktop.ui_next.home	unreachable_words
-update_ready_linux	polyglotic_desktop.ui_next.home	update_ready_linux

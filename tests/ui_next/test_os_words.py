@@ -16,8 +16,8 @@ from pathlib import Path
 
 import pytest
 
+from polyglotic_desktop import os_words as ui_os_words
 from polyglotic_desktop.core.listening.hotkeys import Platform
-from polyglotic_desktop.ui import os_words as ui_os_words
 from polyglotic_desktop.ui_next import os_words
 from polyglotic_desktop.ui_next.sound_card import default_name
 
@@ -209,7 +209,7 @@ def test_linux_names_its_own_hotkeys(
 def test_each_os_tells_core_its_own(
     monkeypatch: pytest.MonkeyPatch, system: str, platform: Platform
 ) -> None:
-    from polyglotic_desktop.ui import os_words as ui_os_words
+    from polyglotic_desktop import os_words as ui_os_words
 
     monkeypatch.setattr(sys, "platform", system)
     assert os_words.platform() is platform
@@ -227,11 +227,10 @@ def test_no_text_names_windows_hotkeys_on_a_mac(
     from polyglotic_desktop.ui_next.views.home import Detail
 
     monkeypatch.setattr(sys, "platform", "darwin")
-    texts = [text for _, text in help_page.set_up()]
-    texts += [help_page.problem(p, "Discord")[1] for p in Problem]
+    texts = [help_page.problem(p, "Discord")[1] for p in Problem]
     texts += [home._detail(Detail.RESUME, None), lock_tip("⌃⌘L")]
     assert not [t for t in texts if re.search(r"(Ctrl|Strg)\+Alt\+[LPH]", t)]
-    assert sum("⌃⌘" in t for t in texts) >= 5
+    assert sum("⌃⌘" in t for t in texts) >= 4
 
 
 def test_every_ctrl_shortcut_is_said_the_macs_way() -> None:
@@ -312,7 +311,6 @@ def test_linux_names_no_windows_place(monkeypatch: pytest.MonkeyPatch) -> None:
     def said() -> list[str]:
         texts = []
         for hotkeys in ((), help_page.HOTKEYS):
-            texts += [t for pair in help_page.set_up(hotkeys) for t in pair]
             texts += [help_page.problem(p, "Discord", hotkeys)[1] for p in Problem]
         for key in (True, False):
             texts += [home._detail(Detail.RESUME, None, key)]

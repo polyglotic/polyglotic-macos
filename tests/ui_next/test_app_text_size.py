@@ -131,13 +131,7 @@ def test_it_is_saved() -> None:
 def test_settings_app_offers_it_and_shows_it(at_normal: QApplication) -> None:
     windows = CaptionWindows(None, MIC)
     panels = Panels(Settings(None), windows)
-    page = SettingsPage(
-        [("margin", "Margin")],
-        QAction("Tell us"),
-        look=panels.look,
-        timing=panels.timing,
-        speech=panels.languages,
-    )
+    page = SettingsPage(look=panels.look)
     chosen: list[str] = []
     page.text_size_chosen.connect(chosen.append)
     page.show_section("app")

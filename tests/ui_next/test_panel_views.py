@@ -1,4 +1,4 @@
-"""The three shared panels' views, without Qt (polyglotic-hq project 109's
+"""The shared panels' views, without Qt (polyglotic-hq project 109's
 structure, section 4): one value each, the learner's changes handed on,
 changes made elsewhere only shown."""
 
@@ -11,8 +11,8 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     FRAME_SEC,
+    INSTANT_RULES,
     LIVE_MIN_AUDIO_SEC,
-    CaptionMode,
     CaptionTiming,
     SpeechKind,
     TranscriptionRequest,
@@ -20,18 +20,11 @@ from polyglotic_desktop.core.listening.timing import (
 from polyglotic_desktop.ports.capture import SourceCategory
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY, CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
-    LIVE_CHOICES,
-    MAX_HINTS,
-    WAIT_CHOICES,
     LanguagesView,
     LookView,
     SessionLanguages,
-    Timing,
-    TimingView,
     WindowLanguage,
     WindowLanguageView,
-    hints_from,
-    interval_choices,
 )
 
 
@@ -49,23 +42,23 @@ def test_a_change_is_shown_to_every_panel_then_handed_on() -> None:
 
 
 def test_a_change_made_elsewhere_is_shown_but_not_handed_on() -> None:
-    handed: list[Timing] = []
-    view = TimingView(Timing(), handed.append)
+    handed: list[SessionLanguages] = []
+    view = LanguagesView(SessionLanguages(), handed.append)
     told: list[bool] = []
     view.subscribe(lambda: told.append(True))
-    view.follow(Timing(CaptionMode.INSTANT, 2.0))
+    view.follow(SessionLanguages(spoken="ja"))
     assert told == [True] and handed == []
-    view.follow(Timing(CaptionMode.INSTANT, 2.0))
+    view.follow(SessionLanguages(spoken="ja"))
     assert told == [True]
 
 
 def test_a_panel_that_goes_stops_being_told() -> None:
-    view = TimingView(Timing())
+    view = LanguagesView(SessionLanguages())
     told: list[bool] = []
     stop = view.subscribe(lambda: told.append(True))
     stop()
     stop()  # twice is harmless
-    view.set_mode(CaptionMode.CALM)
+    view.set_spoken("ko")
     assert told == []
 
 
@@ -78,12 +71,11 @@ def test_a_second_language_per_language_in_use() -> None:
     assert view.value.second_languages == {}
 
 
-def test_names_and_slang_as_typed() -> None:
-    assert hints_from(" Caleb, HSK,,Caleb , Valorant ") == ("Caleb", "HSK", "Valorant")
-    assert len(hints_from(",".join(f"w{n}" for n in range(150)))) == MAX_HINTS
+def test_names_and_slang_are_retired() -> None:
+    # 1663 U4: spelling hints went; the settings field stays on disk, unread
     view = LanguagesView(SessionLanguages())
-    view.set_hints("a, b")
-    assert view.value.spelling_hints == ("a", "b")
+    assert not hasattr(view, "set_hints")
+    assert not hasattr(view.value, "spelling_hints")
 
 
 def test_this_windows_language_and_my_speech() -> None:
@@ -95,54 +87,36 @@ def test_this_windows_language_and_my_speech() -> None:
     assert handed[-1] == WindowLanguage("Discord", ORIGINAL_ONLY, True)
 
 
-def test_an_interval_set_by_hand_is_offered_in_order() -> None:
-    assert interval_choices(1.5) == list(LIVE_CHOICES)
-    found = interval_choices(10.0)
-    assert found[-1] == 10.0 and found == sorted(found)
-
-
-def test_reset_puts_back_the_look() -> None:
-    view = LookView(CaptionLook(opacity=0.3, font="Arial", preview=True))
-    view.reset()
-    assert view.value == CaptionLook(preview=True)  # Quick preview is the timing's
-
-
 def test_look_changes() -> None:
+    """What the rows and the window's own choices still change (decision
+    0306): word links, contrast and the lab; colours, faces, opacity and
+    fade stay the frozen look's."""
     view = LookView(CaptionLook())
-    view.set_opacity(1.7)
-    assert view.value.opacity == 1.0
-    view.set_colour("translation", "#7fe3ff")
-    view.set_face("zh", "")
     view.set_word_links(WordLinks.HOVER)
-    view.set_fade_after(None)
+    view.set_contrast(25)
     value = view.value
-    assert value.translation == "#7fe3ff" and value.faces == (("zh", ""),)
-    assert value.word_links is WordLinks.HOVER and value.fade_after is None
-    try:
-        view.set_colour("opacity", "#000000")
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("only a colour's name")
+    assert value.word_links is WordLinks.HOVER and value.contrast == 25
+    assert (value.opacity, value.faces) == (CaptionLook().opacity, ())
+    for gone in ("set_opacity", "set_colour", "set_face", "set_fade_after", "reset"):
+        assert not hasattr(view, gone), gone
 
 
-# -- what the Timing panel says, against what core's timing does (295) ----------------
+# -- Instant's text comes as often as its interval or longest wait (295) -------------
 
 APP = Source(SourceId("app"), SourceCategory.VIDEO)
+INTERVALS = (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)
+"""Live-update intervals 0.1.x's Timing panel offered, in seconds."""
+WAITS = (2.0, 2.5, 3.0, 4.0, 5.0, 6.0)
+"""Its longest waits for text, in seconds."""
 
 
 def _live_updates(
-    timing: Timing, seconds: float, finished: bool = False
+    interval: float, max_wait: float, seconds: float, finished: bool = False
 ) -> list[float]:
     """When core's timing asks for live updates in `seconds` of unbroken
-    speech, at `timing`'s mode, interval and longest wait - with
-    `finished`, for finished captions too: any text."""
-    mode = timing.mode
-    followed = CaptionTiming(
-        mode.live_update_interval(timing.live_interval),
-        rules=mode.rules,
-        max_wait=timing.max_wait,
-    )
+    speech in Instant, at `interval` and the longest wait `max_wait` -
+    with `finished`, for finished captions too: any text."""
+    followed = CaptionTiming(interval, rules=INSTANT_RULES, max_wait=max_wait)
     followed.add_source(APP)
     asked = []
     for frame in range(1, int(seconds / FRAME_SEC) + 1):
@@ -155,29 +129,21 @@ def _live_updates(
     return asked
 
 
-def test_live_updates_come_as_often_as_the_panel_says() -> None:
+def test_live_updates_come_at_the_interval_or_the_longest_wait() -> None:
     """Live updates' text updates at its interval, or at the longest wait
-    for text when that's shorter (core.listening.timing): `live_every`,
-    which the panel says when it isn't the interval chosen. Before 295
-    "every 6s" with the default 3s wait updated every 3s, unsaid. Since
-    296 unbroken speech is finished in pieces of 6s, each starting its
-    live updates afresh: text comes at least that often - a live update or
-    a finished piece - and the first update of a piece waits for a second
-    of speech, as the panel says of a caption's."""
-    for interval in LIVE_CHOICES:
-        for wait in WAIT_CHOICES:
-            timing = Timing(CaptionMode.INSTANT, interval, wait)
-            asked = _live_updates(timing, 18.0, finished=True)
+    for text when that's shorter (core.listening.timing). Since 296
+    unbroken speech is finished in pieces of 6s, each starting its live
+    updates afresh: text comes at least that often - a live update or a
+    finished piece - and the first update of a piece waits for a second
+    of speech."""
+    for interval in INTERVALS:
+        for wait in WAITS:
+            every = min(interval, wait)
+            asked = _live_updates(interval, wait, 18.0, finished=True)
             gaps = [b - a for a, b in itertools.pairwise(asked)]
             assert gaps, (interval, wait)
-            longest = max(timing.live_every, LIVE_MIN_AUDIO_SEC) + FRAME_SEC
+            longest = max(every, LIVE_MIN_AUDIO_SEC) + FRAME_SEC
             assert all(gap <= longest for gap in gaps), (interval, wait, gaps)
             assert statistics.median_high(gaps) == pytest.approx(
-                timing.live_every, abs=FRAME_SEC
+                every, abs=FRAME_SEC
             ), (interval, wait, gaps)
-    assert Timing(CaptionMode.INSTANT, 6.0, 3.0).live_every == 3.0
-    assert Timing(CaptionMode.INSTANT, 1.5, 3.0).live_every == 1.5
-
-
-def test_an_interval_offered_can_be_followed() -> None:
-    assert max(LIVE_CHOICES) <= max(WAIT_CHOICES)

@@ -15,7 +15,6 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
@@ -24,12 +23,16 @@ from tests.ui.first_run_script import (
     agree,
     back,
     closed,
+    first_run_invite,
     nothing_asked,
     scripted,
 )
 
 from polyglotic_desktop.adapters import relaunch
 from polyglotic_desktop.core.shared import papers
+from polyglotic_desktop.main import (
+    LanguagePicker as ProductionLanguagePicker,
+)
 from polyglotic_desktop.main import (
     NotAgreed,
     RestartForLanguage,
@@ -39,10 +42,13 @@ from polyglotic_desktop.main import (
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.one_copy import CopyLock
 from polyglotic_desktop.ui import interface_language, one_copy
-from polyglotic_desktop.ui.consent import ConsentDialog
-from polyglotic_desktop.ui.language_picker import LanguagePicker
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui.sign_in import SignInDialog
+from polyglotic_desktop.ui_next.consent import ConsentDialog
+from polyglotic_desktop.ui_next.language_picker import LanguagePicker
+from polyglotic_desktop.ui_next.language_picker import (
+    LanguagePicker as LegacyLanguagePicker,
+)
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
@@ -50,11 +56,7 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 )
 from polyglotic_desktop.ui_next.views.migration import stored_windows
 from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
     LookView,
-    SessionLanguages,
-    Timing,
-    TimingView,
 )
 
 AT = datetime(2026, 11, 22, 12, tzinfo=UTC)
@@ -81,6 +83,14 @@ def never_code(typed: str) -> None:
 # -- Step 1 widget: languages, keyboard, screen reader, translation note ----------
 
 
+def test_legacy_language_picker_import_uses_current_dialog() -> None:
+    """The old public import stays valid while production uses ``ui_next``."""
+    assert LegacyLanguagePicker is LanguagePicker
+    assert ProductionLanguagePicker is LanguagePicker
+    assert LanguagePicker.__module__ == "polyglotic_desktop.ui_next.language_picker"
+
+
+@pytest.mark.row(81)
 def test_each_first_run_screen_names_its_step(qapp: QApplication) -> None:
     language = LanguagePicker(interface_language.picker(), "en")
     data = ConsentDialog()
@@ -182,7 +192,7 @@ def test_step_order_and_no_restart_when_keeping_running_language(
         store,
         built,
         None,
-        never_code,
+        first_run_invite(never_code),
         windows_languages=["de-DE", "en-US"],
         running_language="de",
     )
@@ -210,7 +220,7 @@ def test_closing_step_1_quits_without_saving(
             store,
             built,
             None,
-            never_code,
+            first_run_invite(never_code),
             windows_languages=["en-AU"],
             running_language="en",
         )
@@ -218,6 +228,7 @@ def test_closing_step_1_quits_without_saving(
     assert built.closed == [False]
 
 
+@pytest.mark.row(81)
 def test_choosing_another_language_saves_progress_and_resumes_at_step_2(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -232,7 +243,7 @@ def test_choosing_another_language_saves_progress_and_resumes_at_step_2(
             store,
             first_built,
             None,
-            never_code,
+            first_run_invite(never_code),
             windows_languages=["en-AU"],
             running_language="en",
         )
@@ -258,7 +269,7 @@ def test_choosing_another_language_saves_progress_and_resumes_at_step_2(
         store,
         second_built,
         None,
-        never_code,
+        first_run_invite(never_code),
         windows_languages=["en-AU"],
         running_language="de",
     )
@@ -274,7 +285,7 @@ def test_choosing_another_language_saves_progress_and_resumes_at_step_2(
         store,
         Built(),
         AGREED,
-        never_code,
+        first_run_invite(never_code),
         windows_languages=["en-AU"],
         running_language="de",
     )
@@ -307,7 +318,7 @@ def test_back_from_step_2_after_relaunch_can_change_language_again(
             store,
             Built(),
             None,
-            never_code,
+            first_run_invite(never_code),
             windows_languages=["en-AU"],
             running_language="de",
         )
@@ -359,7 +370,7 @@ def test_back_keeps_the_language_and_data_choices(
         store,
         Built(),
         None,
-        never_code,
+        first_run_invite(never_code),
         windows_languages=["de-DE"],
         running_language="de",
     )
@@ -531,14 +542,9 @@ def test_relaunch_invokes_popen_and_handles_oserror() -> None:
 def test_settings_language_picker_offers_restart_now_and_later(
     qapp: QApplication,
 ) -> None:
-    tell_us = QAction("Tell us")
     page = SettingsPage(
-        [("margin", "Margin")],
-        tell_us,
         [("de", "Deutsch"), ("en", "English"), ("ja", "日本語")],
         look=LookView(CaptionLook()),
-        timing=TimingView(Timing()),
-        speech=LanguagesView(SessionLanguages()),
     )
     try:
         page.show_running_language("en", "en")

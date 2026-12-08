@@ -16,17 +16,12 @@ COLUMNS = (
     "A clause rows (Qt may wrap)",
     "A clause rows (one line)",
     "B the composer",
-    "C Video tracks",
     "the pour",
 )
 
 MODES = {
     "panel": "Caption window: Everyday, Conversation, Learning (Instant)",
-    "cards": "Caption window: Steady, card stack",
-    "zones": "Caption window: Steady, settled transcript and live zone",
     "joined": "Joined window (each column a caption window, Instant)",
-    "video-instant": "Video, Instant",
-    "video-scrolling": "Video, Scrolling",
     "transcript": "Transcript window",
 }
 

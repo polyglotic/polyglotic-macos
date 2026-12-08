@@ -1,4 +1,4 @@
-"""History search's large, synthetic archive budgets (project 1057).
+"""History's large synthetic archive budgets (projects 1027 and 1057).
 
 The 10,000-session case is opt-in for the slow-budget CI run; the 1,000 case
 keeps the same 700-line shape in ordinary checks. Both timings are judged by
@@ -11,7 +11,9 @@ import os
 import sqlite3
 import statistics
 import time
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import pytest
@@ -23,7 +25,11 @@ from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 
+HEADERS = Budget("history_headers", 20.0, "History first 1,000 session headers")
+OPEN = Budget("history_open_at_line", 100.0, "History opens a session at a line")
 SEARCH = Budget("history_search_10000", 300.0, "History search at 10,000 sessions")
+HEADER_PAGE = 1_000
+"""A full page of session headers, as requested by the History UI."""
 LINES_PER_SESSION = 700
 RUNS = 10
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
@@ -136,43 +142,67 @@ def _write_overhead(archive: SqliteHistory, *, extra: str = "") -> float:
     return statistics.median(with_index) / statistics.median(baseline) - 1
 
 
+def _fixture_lines(
+    session: int, session_id: str
+) -> Iterator[tuple[str, int, str, str, str]]:
+    for number in range(LINES_PER_SESSION):
+        yield (
+            session_id,
+            number,
+            f"2026-11-28T00:{session % 60:02d}:{number % 60:02d}+00:00",
+            f"Made-up lesson {session} line {number} ordinary words",
+            "An invented translation",
+        )
+
+
 def _fill(path: Path, sessions: int) -> None:
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     db = archive._db
     db.execute("BEGIN")
-    for session in range(sessions):
+    for session in range(sessions - 1):
         session_id = f"synthetic-{session}"
         db.execute(
-            "INSERT INTO sessions VALUES (?, ?, NULL, 'video', 'made-up', 'en',"
-            " 'Invented', '', 0, 'benchmark')",
+            "INSERT INTO sessions (id, started_at, ended_at, app_category, source_id,"
+            " languages, title, notes, keep, digest) VALUES (?, ?, NULL, 'video',"
+            " 'made-up', 'en', 'Invented', '', 0, 'benchmark')",
             (session_id, f"2026-11-28T00:{session % 60:02d}:00+00:00"),
         )
         db.executemany(
             "INSERT INTO lines(session_id, number, at, original, translation, edited)"
             " VALUES (?, ?, ?, ?, ?, NULL)",
-            (
-                (
-                    session_id,
-                    number,
-                    f"2026-11-28T00:{session % 60:02d}:{number % 60:02d}+00:00",
-                    f"Made-up lesson {session} line {number} ordinary words",
-                    "An invented translation",
-                )
-                for number in range(LINES_PER_SESSION)
-            ),
+            _fixture_lines(session, session_id),
         )
     db.commit()
+
+    # The opened session needs the same digest as a real saved transcript.
+    last = sessions - 1
+    session_id = f"synthetic-{last}"
+    header = SessionHeader(
+        session_id,
+        f"2026-11-28T00:{last % 60:02d}:00+00:00",
+        None,
+        "video",
+        "made-up",
+        "en",
+        "Invented",
+        "",
+        False,
+    )
+    archive.add_lines(
+        header, (SessionLine(*row) for row in _fixture_lines(last, session_id))
+    )
     while archive.index_search_chunk(10_000):
         pass
     archive.close()
 
 
-def _sample(archive: SqliteHistory, query: str) -> Sampled:
+def _sample(read: Callable[[], Sequence[object]]) -> Sampled:
     runs = []
     for _ in range(RUNS):
         started = time.perf_counter()
-        assert archive.search_lines(query)
+        result = read()
         runs.append((time.perf_counter() - started) * 1_000)
+        assert result
     return Sampled(tuple(runs))
 
 
@@ -184,10 +214,20 @@ def test_history_search_write_and_size_budgets(tmp_path: Path, sessions: int) ->
     path = tmp_path / f"history-{sessions}.db"
     _fill(path, sessions)
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    headers = partial(archive.list_sessions, limit=HEADER_PAGE)
+    open_at_line = partial(
+        archive.open_at, f"synthetic-{sessions - 1}", LINES_PER_SESSION // 2
+    )
+    assert len(headers()) == HEADER_PAGE
+    assert any(row.number == LINES_PER_SESSION // 2 for row in open_at_line())
+    within(HEADERS, partial(_sample, headers))
+    within(OPEN, partial(_sample, open_at_line))
     sample: list[Sampled] = []
 
     def take() -> Sampled:
-        found = _sample(archive, f"lesson {sessions - 1} line 699")
+        found = _sample(
+            partial(archive.search_lines, f"lesson {sessions - 1} line 699")
+        )
         sample.append(found)
         return found
 

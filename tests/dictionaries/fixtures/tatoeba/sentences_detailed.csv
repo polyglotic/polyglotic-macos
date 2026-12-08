@@ -1,0 +1,50 @@
+1	cmn	我喜欢学习中文语言	author-cmn	2026-01-01	2026-01-01
+1001	eng	I like learning the Chinese language	translator	2026-01-01	2026-01-01
+2	cmn	今天我们一起吃好饭	author-cmn	2026-01-01	2026-01-01
+1002	eng	Today we eat a good meal together	translator	2026-01-01	2026-01-01
+3	cmn	这个游戏真的很好玩	author-cmn	2026-01-01	2026-01-01
+1003	eng	This game is really very fun	translator	2026-01-01	2026-01-01
+4	cmn	朋友每天来看我家	author-cmn	2026-01-01	2026-01-01
+1004	eng	A friend comes to my home every day	translator	2026-01-01	2026-01-01
+5	cmn	学生正在学校读书	author-cmn	2026-01-01	2026-01-01
+1005	eng	The student is reading at school	translator	2026-01-01	2026-01-01
+6	jpn	私は日本語を毎日勉強します	author-jpn	2026-01-01	2026-01-01
+1006	eng	I study Japanese every day	translator	2026-01-01	2026-01-01
+7	jpn	今日は友達と学校へ行きます	author-jpn	2026-01-01	2026-01-01
+1007	eng	Today I go to school with a friend	translator	2026-01-01	2026-01-01
+8	jpn	この本はとても面白いです	author-jpn	2026-01-01	2026-01-01
+1008	eng	This book is very interesting	translator	2026-01-01	2026-01-01
+9	jpn	猫が家で水を飲んでいます	author-jpn	2026-01-01	2026-01-01
+1009	eng	The cat is drinking water at home	translator	2026-01-01	2026-01-01
+10	jpn	学生は先生の話を聞きます	author-jpn	2026-01-01	2026-01-01
+1010	eng	The student listens to the teacher	translator	2026-01-01	2026-01-01
+11	spa	yo estudio español todos los días	author-spa	2026-01-01	2026-01-01
+1011	eng	I study Spanish every day	translator	2026-01-01	2026-01-01
+12	spa	mi amigo vive en una casa grande	author-spa	2026-01-01	2026-01-01
+1012	eng	My friend lives in a large house	translator	2026-01-01	2026-01-01
+13	spa	este libro es muy fácil de leer	author-spa	2026-01-01	2026-01-01
+1013	eng	This book is very easy to read	translator	2026-01-01	2026-01-01
+14	spa	nosotros comemos buena comida hoy	author-spa	2026-01-01	2026-01-01
+1014	eng	We eat good food today	translator	2026-01-01	2026-01-01
+15	spa	la estudiante va a la escuela	author-spa	2026-01-01	2026-01-01
+1015	eng	The student goes to school	translator	2026-01-01	2026-01-01
+16	eng	I study English every single day	author-eng	2026-01-01	2026-01-01
+1016	spa	Yo estudio inglés todos los días	translator	2026-01-01	2026-01-01
+17	eng	My good friend lives near school	author-eng	2026-01-01	2026-01-01
+1017	spa	Mi buen amigo vive cerca de la escuela	translator	2026-01-01	2026-01-01
+18	eng	This little book is easy to read	author-eng	2026-01-01	2026-01-01
+1018	spa	Este libro pequeño es fácil de leer	translator	2026-01-01	2026-01-01
+19	eng	We eat fresh food at home	author-eng	2026-01-01	2026-01-01
+1019	spa	Comemos comida fresca en casa	translator	2026-01-01	2026-01-01
+20	eng	The student listens to the teacher	author-eng	2026-01-01	2026-01-01
+1020	spa	El estudiante escucha al profesor	translator	2026-01-01	2026-01-01
+21	ara	أنا أدرس العربية كل يوم	author-ara	2026-01-01	2026-01-01
+1021	eng	I study Arabic every day	translator	2026-01-01	2026-01-01
+22	ara	صديقي يعيش في بيت كبير	author-ara	2026-01-01	2026-01-01
+1022	eng	My friend lives in a large house	translator	2026-01-01	2026-01-01
+23	ara	هذا الكتاب سهل جدا للقراءة	author-ara	2026-01-01	2026-01-01
+1023	eng	This book is very easy to read	translator	2026-01-01	2026-01-01
+24	ara	نحن نأكل طعاما جيدا اليوم	author-ara	2026-01-01	2026-01-01
+1024	eng	We eat good food today	translator	2026-01-01	2026-01-01
+25	ara	الطالب يذهب إلى المدرسة صباحا	author-ara	2026-01-01	2026-01-01
+1025	eng	The student goes to school in the morning	translator	2026-01-01	2026-01-01

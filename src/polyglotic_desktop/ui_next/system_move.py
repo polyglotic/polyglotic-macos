@@ -1,4 +1,4 @@
-"""The Windows-owned move loop for caption surfaces.
+"""Moving and resizing caption surfaces, including the Windows-owned move loop.
 
 Qt's frameless window flag omits both ``WS_THICKFRAME`` and
 ``WS_MAXIMIZEBOX``.  Those styles are what make an ordinary Windows window
@@ -18,15 +18,19 @@ import logging
 import sys
 import weakref
 from collections.abc import Callable
-from dataclasses import KW_ONLY, dataclass, field, replace
-from typing import Any
+from dataclasses import KW_ONLY, dataclass, field
+from typing import TYPE_CHECKING, Any
 
 import shiboken6
-from PySide6.QtCore import QByteArray
+from PySide6.QtCore import QByteArray, QPointF
 from PySide6.QtGui import QGuiApplication
 
+from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.placement import Preset, Rect
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.caption_window import _Drag
 
 log = logging.getLogger(__name__)
 
@@ -198,16 +202,58 @@ class SystemMove:
             self.window._stop_glide()
         return True
 
-    def step(self, edges: Any) -> bool:
-        """Start a move when eligible, or report one already in progress."""
-        return (not edges and self.begin()) or self.moving
+    def drag_to(self, at: QPointF) -> None:
+        """Take a Qt drag step once the pointer travels far enough."""
+        window = self.window
+        drag = window._drag
+        if drag is None:
+            return
+        delta = at - drag.origin
+        dx, dy = round(delta.x()), round(delta.y())
+        if not drag.moved and abs(dx) + abs(dy) < 3:
+            return
+        drag.moved = True
+        if not self.joined:
+            window._clicked_line = None
+        if (not drag.edges and self.begin()) or self.moving:
+            return
+        label = "joined_window.drag_step" if self.joined else "caption_window.drag_step"
+        with spans.span(label):
+            if drag.edges:
+                window.resize_by(drag, dx, dy)
+            else:
+                window.move_by(drag, dx, dy)
 
-    @staticmethod
-    def adjusted(drag: Any, dx: int, dy: int, areas: list[Rect]) -> tuple[Rect, Preset]:
+    def resize_by(self, drag: "_Drag", dx: int, dy: int) -> None:
+        """Move the dragged edges and re-lay out in the same frame.
+
+        The joined resize shares its width across columns and paints its
+        window once. Painting one column also painted a moved neighbour,
+        which made five paints for three columns (polyglotic-hq 355).
+        """
+        window = self.window
+        area = window._area(drag.start)
+        window._set_place(
+            placement.resized(
+                drag.start,
+                drag.edges,
+                dx,
+                dy,
+                window.choices.preset,
+                window._minimum(),
+                area,
+            )
+        )
+        (window if self.joined else window.canvas).repaint()
+
+    def move_by(self, drag: "_Drag", dx: int, dy: int) -> None:
+        """Keep the moved window on screen and snap it near a preset."""
         raw = Rect(
             drag.start.x + dx, drag.start.y + dy, drag.start.width, drag.start.height
         )
-        return placement.adjusted_move(raw, areas)
+        rect, preset = placement.adjusted_move(raw, self.window._areas())
+        self._snap(drag, preset)
+        self.window._set_place(rect)
 
     def native(self, message: NativeAddress) -> bool:
         if not self.moving:
@@ -226,12 +272,17 @@ class SystemMove:
     def _snapped(self, preset: Preset) -> None:
         drag = self.window._drag
         if drag is not None:
-            if preset is not Preset.CUSTOM and preset is not drag.snapped:
-                from polyglotic_desktop.ui_next.caption_window import preset_name
+            self._snap(drag, preset)
 
-                target = self.window.columns[0] if self.joined else self.window
+    def _snap(self, drag: "_Drag", preset: Preset) -> None:
+        if preset is not Preset.CUSTOM and preset is not drag.snapped:
+            from polyglotic_desktop.ui_next.caption_window import preset_name
+
+            window = self.window
+            target = next(iter(window.columns), None) if self.joined else window
+            if target is not None:
                 target.show_notice(preset_name(preset), seconds=1.0)
-            drag.snapped = preset
+        drag.snapped = preset
 
     def _finished(self) -> None:
         if self.moving:
@@ -241,13 +292,7 @@ class SystemMove:
                 return
             drag, self.window._drag = self.window._drag, None
             if drag is not None:
-                self.window.choices = replace(
-                    self.window.choices,
-                    preset=drag.snapped,
-                    geometry=self.window._caption_place(),
-                )
-                self.window._refresh()
-                self.window.changed.emit()
+                self.window._save_drag(drag)
 
 
 class SystemMoveMixin:
@@ -262,6 +307,12 @@ class SystemMoveMixin:
             move = SystemMove(weakref.ref(self), joined=hasattr(self, "columns"))
             self.__dict__["_native_system_move"] = move
         return move
+
+    def resize_by(self, drag: "_Drag", dx: int, dy: int) -> None:
+        self._system_move.resize_by(drag, dx, dy)
+
+    def move_by(self, drag: "_Drag", dx: int, dy: int) -> None:
+        self._system_move.move_by(drag, dx, dy)
 
     def nativeEvent(
         self,

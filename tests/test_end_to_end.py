@@ -86,14 +86,14 @@ def test_replayed_speech_comes_back_as_captions() -> None:
 
 def test_the_samples_first_caption_comes_within_seconds() -> None:
     """polyglotic-hq 176: Home's sample, through the whole path - the real
-    speech detection (Silero), Quick preview's rules (the default until
-    260; Steady's first caption is its first finished one, held to the same
-    10 s), a stand-in server - shows its first caption a few seconds after
+    speech detection (Silero), Instant's rules (the only timing since 0.2.0,
+    polyglotic-hq DECISIONS #325), a stand-in server - shows its first
+    caption a few seconds after
     it's turned on, not whenever the learner finds something to play. The
     stand-in answers at once; the real models add about 0.2 s (145)."""
     import time
 
-    from polyglotic_desktop.core.listening.timing import CaptionMode
+    from polyglotic_desktop.core.listening.timing import INSTANT_RULES
     from polyglotic_desktop.platform.sample import SampleCapture, sample_file
     from polyglotic_desktop.platform.speech_detection import SpeechDetector, load_model
 
@@ -103,10 +103,9 @@ def test_the_samples_first_caption_comes_within_seconds() -> None:
     server = FakeServer()
     listener = Listener()
     sessions: list[ListeningSession] = []
-    mode = CaptionMode.PREVIEW
     pipeline = SpeechPipeline(
         lambda: SpeechDetector(model),
-        CaptionTiming(mode.live_update_interval(1.5), rules=mode.rules),
+        CaptionTiming(1.5, rules=INSTANT_RULES),
         on_ready=lambda: sessions[0].speech_ready(),
     )
     session = ListeningSession(
@@ -140,5 +139,5 @@ def test_the_samples_first_caption_comes_within_seconds() -> None:
     print(
         f"the sample's first caption: {first:.2f} s; first finished: {finished:.2f} s"
     )
-    assert first < 4.0  # the preview line: 1.5 s into the first sentence
+    assert first < 4.0  # the first live update: 1.5 s into the first sentence
     assert finished < 10.0

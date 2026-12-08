@@ -142,8 +142,9 @@ def test_a_face_comes_down_as_one_download_each_step_said(
 ) -> None:
     with StandIn(bucket) as server:
         seen = Seen()
+        offers = PackList(server.base, public_keys([PUBLIC]), tmp_path / "list")
         got = PackDeliveries(
-            PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
+            offers,
             PackFolder(tmp_path / "fonts"),
             READER,
             seen.on_progress,
@@ -167,7 +168,7 @@ def test_a_face_comes_down_as_one_download_each_step_said(
         "font:notoserifsc",
         Step.DONE,
         done.total,
-        sum(r.gz_size for r in got.fonts[0].riders),
+        sum(r.gz_size for r in offers.fonts[0].riders),
     )
     downloading = [p for p in seen.steps if p.step is Step.DOWNLOADING]
     assert downloading and all(p.total == done.total for p in downloading)

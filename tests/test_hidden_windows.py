@@ -48,7 +48,6 @@ def test_never_is_never_paused() -> None:
     hidden = HiddenWindows(limit=None)
     hidden.hide("game", 0.0)
     assert hidden.tick(10 * 60 * MIN) == frozenset()
-    assert hidden.next_due(0.0) is None
     assert hidden.sight("game", 10 * 60 * MIN) is Sight.HIDDEN
 
 
@@ -56,10 +55,10 @@ def test_two_windows_each_have_their_own_timer() -> None:
     hidden = HiddenWindows(limit=5)
     hidden.hide("game", 0.0)
     hidden.hide("call", 3 * MIN)
-    assert hidden.next_due(0.0) == 5 * MIN
+    assert hidden.tick(5 * MIN - 1) == frozenset()
     assert hidden.tick(6 * MIN) == {"game"}
     assert hidden.sight("call", 6 * MIN) is Sight.HIDDEN
-    assert hidden.next_due(6 * MIN) == 2 * MIN
+    assert hidden.tick(8 * MIN - 1) == frozenset()
     assert hidden.tick(8 * MIN) == {"call"}
     assert hidden.show("game")
     assert hidden.paused() == {"call": 5}
@@ -128,7 +127,7 @@ def test_a_window_whose_transcript_is_open_is_not_paused() -> None:
         assert hidden.tick(minute * MIN) == frozenset()
     # the transcript closed at 39 minutes: the limit counts from then
     assert hidden.tick(53 * MIN) == frozenset()
-    assert hidden.next_due(53 * MIN) == 1 * MIN
+    assert hidden.tick(54 * MIN - 1) == frozenset()
     assert hidden.tick(54 * MIN) == {"lecture"}
 
 

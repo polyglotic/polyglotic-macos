@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 import pytest
-from tests.test_trace_summary import update
+from tests.test_trace_summary import paced, update
 from tools.trace.__main__ import main
 from tools.trace.read import load
 
@@ -21,6 +21,7 @@ CAPTION_LOG = """\
 
 def _trace_file(folder: Path) -> Path:
     records = [update(n, 10.0 + n * 0.5, 10.2 + n * 0.5) for n in range(4)]
+    records[0] = paced(0, 10.0, 10.19, 10.2)
     records += [
         update(n, 10.0 + n * 0.5, 15.2, held="mouse", windowed=15.19)
         for n in range(4, 10)
@@ -39,7 +40,10 @@ def _trace_file(folder: Path) -> Path:
 def test_the_page_from_a_trace_file_shows_the_hang_and_its_cause(
     tmp_path: Path,
 ) -> None:
-    _trace_file(tmp_path)
+    path = _trace_file(tmp_path)
+    records, kind = load(path)
+    assert kind == "trace"
+    assert records[0]["t"]["released"] == 10.19 and records[0]["pace"] == 1.75
     out = tmp_path / "page.html"
     assert main([str(tmp_path), "--out", str(out)]) == 0
     page = out.read_text("utf-8")

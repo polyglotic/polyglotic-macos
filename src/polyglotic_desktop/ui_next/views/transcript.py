@@ -4,11 +4,9 @@
 One transcript per app captioned (the user, 2026-11-06: "a different
 transcript per app"): that app's finished captions this session - and the
 user's own ("You") while its caption window shows my speech - in its
-caption window's language (or Original only: no translation lines), up
-to `TRANSCRIPT_LINES` listed - or as far back as the learner chooses
-(`TranscriptLength`: three hours, the whole session; polyglotic-hq 334) -
-and the whole session (`SESSION_LINES`) kept for Copy all and Save, the
-list's foot saying so once they differ (polyglotic-hq 137). It collects from the moment the app is captioned,
+caption window's language (or Original only: no translation lines), up to
+`TRANSCRIPT_LINES` listed. The whole session (`SESSION_LINES`) is kept for Copy
+all and Save, and the list's foot says so once they differ (polyglotic-hq 137). It collects from the moment the app is captioned,
 whether its window is open or not, so closing the window loses nothing.
 
 - **Search** filters the lines to those that match (in any row, any case)
@@ -20,9 +18,6 @@ whether its window is open or not, so closing the window loses nothing.
 - **What it remembers, per app** (`TranscriptChoices`): its own text size
   (A- / A+; 100 % at first) and whether its settings rail is open - one
   setting, `transcripts`, beside today's.
-- **Saved or not** (`needs_saving`): more than `ASK_FROM_LINES` lines
-  kept and some arrived since the learner last saved the whole session -
-  what Quit asks about (polyglotic-hq 334).
 - **Where it opens** (`beside`): beside its caption window - right, left,
   above or below - if there's room on that screen, else centred on it;
   720 x 520 at first, 520 x 320 at least. Never exactly over another open
@@ -38,21 +33,19 @@ Holds caption text: never log it. Not thread-safe - the interface thread.
 
 import bisect
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from enum import StrEnum
 
-from polyglotic_desktop.core.listening.captions import CaptionUpdate, Clause, Language
+from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
 from polyglotic_desktop.core.listening.delays import CaptionDelay
 from polyglotic_desktop.core.listening.history import Caption
+from polyglotic_desktop.core.listening.selection import row_span
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ui_next.views.captions import (
     SESSION_LINES,
     TEXT_SIZES,
     TRANSCRIPT_LINES,
-    TRANSCRIPT_MOST_LINES,
     CaptionLines,
     Labels,
     Line,
@@ -83,47 +76,6 @@ GAP = 12
 CASCADE = 32
 """How far down and right a transcript opens from another one already at
 its place (`clear_of`)."""
-
-
-TRANSCRIPT_HOURS: int = 3
-ASK_FROM_LINES = 300
-"""A transcript with more lines than this - the 300 captions the app's
-history kept before transcripts kept more (polyglotic-hq 334's brief) -
-is asked about at Quit while it isn't saved."""
-
-
-class TranscriptLength(StrEnum):
-    """How far back every transcript's list goes - what its window scrolls
-    through and searches: the learner's choice in Settings > App
-    (polyglotic-hq 334; the user's feedback 16, 2026-11-13: "a 3-hour
-    lecture"). Copy all and Save have the whole session whichever it is
-    (`SESSION_LINES`), as before. The caption windows keep their own
-    150 lines: none of this reaches them."""
-
-    NEWEST = "newest"
-    """The newest 1,000 lines (`TRANSCRIPT_LINES`): as before 334, the default."""
-    THREE_HOURS = "three_hours"
-    """The lines of the last three hours, up to `TRANSCRIPT_MOST_LINES`."""
-    SESSION = "session"
-    """Every line this session, up to `TRANSCRIPT_MOST_LINES`."""
-
-    @property
-    def limits(self) -> tuple[int, float | None]:
-        """At most how many lines it lists, and from how many seconds back
-        (None: however long ago)."""
-        if self is TranscriptLength.THREE_HOURS:
-            return TRANSCRIPT_MOST_LINES, TRANSCRIPT_HOURS * 3600.0
-        if self is TranscriptLength.SESSION:
-            return TRANSCRIPT_MOST_LINES, None
-        return TRANSCRIPT_LINES, None
-
-    @classmethod
-    def from_stored(cls, stored: object) -> "TranscriptLength":
-        """The stored choice; anything else is the default."""
-        try:
-            return cls(str(stored))
-        except ValueError:
-            return cls.NEWEST
 
 
 @dataclass(frozen=True)
@@ -284,20 +236,20 @@ said, its translation), and a place in that row's text - in reading order
 as tuples are ordered (polyglotic-hq 343)."""
 
 
+def _spans(line: Line, start: Spot, end: Spot) -> Iterator[tuple[int, int, int]]:
+    first, last = (start[:2], start[-1]), (end[:2], end[-1])
+    for index, row in enumerate(line.rows):
+        if (
+            span := row_span((line.key, index), len(row.text), first, last)
+        ) is not None:
+            yield index, *span
+
+
 def selected_spans(line: Line, one: Spot, other: Spot) -> list[tuple[int, int, int]]:
     """What of `line` is selected between `one` and `other`: (row, from,
     to) for each row with something selected."""
     start, end = sorted((one, other))
-    found = []
-    for index, row in enumerate(line.rows):
-        here = (line.key, index)
-        if here < start[:2] or here > end[:2]:
-            continue
-        begin = start[2] if here == start[:2] else 0
-        stop = end[2] if here == end[:2] else len(row.text)
-        if begin < stop:
-            found.append((index, begin, stop))
-    return found
+    return list(_spans(line, start, end))
 
 
 def selected_text(lines: Sequence[Line], one: Spot, other: Spot) -> str:
@@ -305,30 +257,27 @@ def selected_text(lines: Sequence[Line], one: Spot, other: Spot) -> str:
     listed: a search's matches while searching), as they show: what was
     said and its translation, each row on a line of its own, in order.
     Lines scrolled out of view count too."""
-    start, end = sorted((one, other))
-    said = []
-    first = bisect.bisect_left(lines, start[0], key=lambda ln: ln.key)
-    for line in lines[first:]:
-        if line.key > end[0]:
-            break
-        said += [line.rows[i].text[a:b] for i, a, b in selected_spans(line, one, other)]
-    return "\n".join(said)
+    return "\n".join(
+        row.text[start:end] for _, row, start, end in _pieces(lines, one, other)
+    )
 
 
 def selected_pieces(lines: Sequence[Line], one: Spot, other: Spot) -> list[Piece]:
     """What's selected between `one` and `other`, as rows with their
     selected characters, in reading order: what `views.sentences` saves
     (polyglotic-hq 459)."""
+    return list(_pieces(lines, one, other))
+
+
+def _pieces(lines: Sequence[Line], one: Spot, other: Spot) -> Iterator[Piece]:
     start, end = sorted((one, other))
-    found: list[Piece] = []
     first = bisect.bisect_left(lines, start[0], key=lambda ln: ln.key)
-    for line in lines[first:]:
+    for index in range(first, len(lines)):
+        line = lines[index]
         if line.key > end[0]:
             break
-        found += [
-            (line, line.rows[i], a, b) for i, a, b in selected_spans(line, one, other)
-        ]
-    return found
+        for row, begin, stop in _spans(line, start, end):
+            yield line, line.rows[row], begin, stop
 
 
 @dataclass(frozen=True, slots=True)
@@ -359,22 +308,19 @@ class Transcript:
         show_mic: bool = False,
         text_size: float = 1.0,
         clock: Callable[[], datetime] | None = None,
-        length: TranscriptLength = TranscriptLength.NEWEST,
     ) -> None:
         """`source`: the app; `mic`: the user's own mic, shown with
         `show_mic`. `target`: its caption window's language (None:
         Original only); `second`: the language shown for a clause already
-        in `target`. `clock`: when captions arrive (default: now).
-        `length`: how far back its list goes."""
+        in `target`. `clock`: when captions arrive (default: now)."""
         self.source = source
         self.mic = mic
         self.show_mic = show_mic
         self.second = second
-        self.length = length
         self.captions = CaptionLines(
             self._sources(),
             target,
-            keep=length.limits[0],
+            keep=TRANSCRIPT_LINES,
             keep_earlier=SESSION_LINES,
             second=second,
             yours=(mic,) if mic else (),
@@ -383,13 +329,12 @@ class Transcript:
             finished_only=True,
             clock=clock,
         )
-        if length.limits[1] is not None:
-            self.captions.set_limits(*length.limits)
+        # Transcript rows use the same retained composer as live captions,
+        # including captions restored from History.
+        self.captions.set_models(True)
         self.query = ""
         self.search_pattern: re.Pattern[str] | None = None
         self._searches = 0  # searches made: what shows changed
-        self._changes = 0  # lines added or changed: what a save must catch up on
-        self._saved_at: int | None = None  # `_changes` at the last whole save
         self._matching: tuple[int, tuple[Line, ...]] | None = None
         self._seen = -1  # the newest line's key when last following
 
@@ -448,18 +393,6 @@ class Transcript:
         """How many lines Copy all and Save have: the whole session's."""
         return len(self.captions.earlier) + len(self.captions.lines)
 
-    def mark_saved(self) -> None:
-        """The whole session was just written to a file the learner chose -
-        not while searching: that writes only the matches."""
-        if self.search_pattern is None:
-            self._saved_at = self._changes
-
-    def needs_saving(self) -> bool:
-        """More than `ASK_FROM_LINES` lines kept, and a line added or
-        changed since the learner last saved the whole session: what Quit
-        asks about (polyglotic-hq 334)."""
-        return self.kept > ASK_FROM_LINES and self._changes != self._saved_at
-
     def languages(self) -> list[Language]:
         """The translations copied and saved: the window's language, and the
         second language for lines already in it; none for Original only."""
@@ -497,22 +430,7 @@ class Transcript:
 
     def apply(self, update: CaptionUpdate) -> bool:
         """A caption update; True if a line that shows changed."""
-        changed = self.captions.apply(update)
-        self._changes += changed
-        return changed
-
-    def use_checked(
-        self,
-        caption_id: CaptionId,
-        clauses: tuple[Clause, ...],
-        language: Language | None,
-        languages_heard: tuple[Language, ...],
-    ) -> bool:
-        changed = self.captions.use_checked(
-            caption_id, clauses, language, languages_heard
-        )
-        self._changes += changed
-        return changed
+        return self.captions.apply(update)
 
     # -- what its caption window chose -------------------------------------------------
 
@@ -554,16 +472,6 @@ class Transcript:
     def set_settle_after(self, seconds: float) -> None:
         """How long listed text may still change (polyglotic-hq 309)."""
         self.captions.set_settle_after(seconds)
-
-    def set_length(self, length: TranscriptLength) -> None:
-        """How far back the list goes, from now: shorter, its oldest lines
-        go into Copy all and Save only; longer, the lines kept there come
-        back to it (as text: no word links)."""
-        if length is self.length:
-            return
-        self.length = length
-        self.captions.set_limits(*length.limits)
-        self._matching = None
 
     def go_live(self) -> None:
         self.scroll.follow()

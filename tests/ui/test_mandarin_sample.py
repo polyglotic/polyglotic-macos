@@ -1,8 +1,8 @@
 """Home's sample in the script Mandarin is shown in (polyglotic-hq 400,
 after 375): the sample (176) is a recording captioned like any app, so its
 captions come through the session and are converted as every other
-source's are. Settings' preview, which writes its own captions, follows
-the choice in `ui_next.caption_preview`."""
+source's are. (Settings' preview, which wrote its own, went with the Look
+editors: decision 0306.)"""
 
 import shiboken6
 from PySide6.QtWidgets import QApplication

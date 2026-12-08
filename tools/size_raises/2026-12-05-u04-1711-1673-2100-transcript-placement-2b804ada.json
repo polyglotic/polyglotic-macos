@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/ui_next/transcripts.py",
+  "new_ceiling": 908,
+  "reason": "U04 (#1711, 1673/2100): transcript placement, attached and clear of subtitles; its branch raised this to 886 in the old baseline, re-recorded at the merged size on Claude's merge-up of release/0.2.0"
+}

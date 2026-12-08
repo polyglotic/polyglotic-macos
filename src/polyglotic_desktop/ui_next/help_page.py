@@ -13,10 +13,8 @@ Languages or Captions; Words, not Vocabulary.
   data was set aside at the start, that, where the old file is, and that
   their words come back (polyglotic-hq 206). Beside Check again, Server
   status opens the site's status page (polyglotic-hq 540, 563).
-- **Set up** and **Questions** - 040's HELP.md, shortened; each opens
-  with a click. "What we keep" says what the privacy notice v2 says, and
-  under the questions the notice and the tester agreement open in the
-  browser (polyglotic-hq 185).
+- **Full Help** opens the website's complete Help index. The privacy notice
+  and tester agreement also open in the browser.
 - **What's new** - each version's release notes, newest first: the
   newest open, the others a click away (polyglotic-hq 345). Home's card
   after an update opens it.
@@ -27,7 +25,7 @@ Languages or Captions; Words, not Vocabulary.
 
 from collections.abc import Callable, Collection, Sequence
 
-from PySide6.QtCore import QLocale, QPoint, Qt, QTimer, Signal
+from PySide6.QtCore import QLocale, Qt, QTimer, Signal
 from PySide6.QtGui import QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -49,9 +47,6 @@ from polyglotic_desktop.core.listening.check import (
     run_check,
     summary,
 )
-from polyglotic_desktop.core.listening.dictation_keys import DEFAULT_KEY
-from polyglotic_desktop.core.listening.respeaking import DEFAULT_RESPEAK_KEY
-from polyglotic_desktop.core.listening.timing import MAX_WAIT_FOR_TEXT_SEC
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.shared.papers import (
     PRIVACY_NOTICE,
@@ -61,7 +56,6 @@ from polyglotic_desktop.core.shared.papers import (
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ports.learning import SetAsideLearningData
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_window import live_tip
 from polyglotic_desktop.ui_next.controls import (
     Card,
     Flow,
@@ -69,7 +63,6 @@ from polyglotic_desktop.ui_next.controls import (
     label,
     page_button,
 )
-from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.home import (
     Page,
     server_status_text,
@@ -78,16 +71,12 @@ from polyglotic_desktop.ui_next.home import (
 from polyglotic_desktop.ui_next.lookup_card import dictionary_out
 from polyglotic_desktop.ui_next.os_words import (
     hotkeys_here,
-    on_linux,
     pc_mac_or_linux,
     pc_or_mac,
 )
 from polyglotic_desktop.ui_next.views.caption_window import LIMIT
 
 CHECK_EVERY_MS = 2000
-KEEP_WHATS_NEW_MS = 500
-"""How long All the changes keeps What's new at the top of Help while
-the page settles (361)."""
 MARKS = {Status.OK: "✓", Status.BROKEN: "✗", Status.WAITING: "–"}
 MARK_INDENT = 18
 """The column a line's mark sits in (at 100 % text size: it grows with the
@@ -138,7 +127,7 @@ class Topic(QWidget):
 
 
 class HelpPage(Page):
-    """No captions?, set up, questions, still stuck."""
+    """Local troubleshooting, full website Help, release notes and feedback."""
 
     report_wanted = Signal(str)
     """"Report a problem": the check's result, as `check.summary` words it."""
@@ -166,7 +155,6 @@ class HelpPage(Page):
         self._learning_set_aside = learning_set_aside
         self._learning_unsaved = learning_unsaved
         self._transcripts_kept = transcripts_kept
-        self._whats_new_kept = False
         self.links: tuple[Link, ...] = ()
         self.problem: DictionaryProblem | None = None
         self.set_aside: SetAsideLearningData | None = None
@@ -216,34 +204,24 @@ class HelpPage(Page):
         check.add(buttons)
         self.content.addWidget(check)
 
-        self._live_key = ""
         self._hotkeys: frozenset[str] = HOTKEYS
         """Those that work here (`show_hotkeys`)."""
-        self._command = "polyglotic"
-        """How the desktop's own shortcuts start this app (`show_command`)."""
-        self._set_up: list[Topic] = []
-        self._speaker_only = False
-        self._speaker_clipboard = False
-        setting_up = self._topics(_tr("Set up"), set_up(), self._set_up)
-        self.dictation = Topic(*dictation_topic(key_words(DEFAULT_KEY)))
-        setting_up.add(self.dictation)
-        self.respeaking = Topic(
-            *respeak_topic(key_words(DEFAULT_KEY), own=key_words(DEFAULT_RESPEAK_KEY))
+        help_and_papers = Card(_tr("Help and support"))
+        help_links = Flow()
+        self.full_help = page_button(
+            _tr("Full Help"), "https://polyglotic.io/help/", "help.full_help"
         )
-        setting_up.add(self.respeaking)
-        self.content.addWidget(setting_up)
-        asked = self._topics(_tr("Questions"), questions())
-        papers = Flow()
-        papers.addWidget(
+        help_links.addWidget(self.full_help)
+        help_links.addWidget(
             page_button(_tr("Privacy notice"), PRIVACY_NOTICE, "help.privacy_notice")
         )
-        papers.addWidget(
+        help_links.addWidget(
             page_button(
                 _tr("Tester agreement"), TESTER_AGREEMENT, "help.tester_agreement"
             )
         )
-        asked.add(papers)
-        self.content.addWidget(asked)
+        help_and_papers.add(help_links)
+        self.content.addWidget(help_and_papers)
 
         # each version's release notes, newest first and open: what Home's
         # What's new card shows after an update, kept (polyglotic-hq 345)
@@ -372,84 +350,11 @@ class HelpPage(Page):
         if self._versions:
             self._versions[0].title.setChecked(True)
 
-    def open_whats_new(self) -> None:
-        """Home's All the changes: What's new in view from its heading, the
-        newest open. Not `ensureWidgetVisible`: once a version is open the
-        section is taller than the view, and Qt then centres it - the
-        learner landed in the middle of the newest version's notes (361).
-        Kept at the heading while the page settles (its text wraps again
-        once the scroll bar shows), not after."""
-        if self.versions:
-            self.versions[0].title.setChecked(True)
-        if not self._whats_new_kept:
-            self.verticalScrollBar().rangeChanged.connect(self._keep_whats_new)
-        self._whats_new_kept = True
-        self._whats_new_to_top()
-        QTimer.singleShot(KEEP_WHATS_NEW_MS, self, self._let_whats_new_go)
-
-    def _keep_whats_new(self) -> None:
-        if self._whats_new_kept:
-            self._whats_new_to_top()
-
-    def _let_whats_new_go(self) -> None:
-        if self._whats_new_kept:  # a second All the changes' timer: gone already
-            self._whats_new_kept = False
-            self.verticalScrollBar().rangeChanged.disconnect(self._keep_whats_new)
-
-    def _whats_new_to_top(self) -> None:
-        inner = self.widget()
-        if inner is None:
-            return
-        if (layout := inner.layout()) is not None:
-            layout.activate()  # the scroll bar's range takes the open version
-        self.verticalScrollBar().setValue(self.whats_new.mapTo(inner, QPoint(0, 0)).y())
-
-    def show_hotkeys(self, working: Collection[str], live_key: str = "") -> None:
-        """Only `working` hotkeys are named - the others another app has, or
-        weren't registered (`DesktopApp.hotkeys_not_working`; polyglotic-hq
-        398's preview build has none, and Help said "Ctrl+Alt+L": 400)."""
+    def show_hotkeys(self, working: Collection[str]) -> None:
+        """Use only hotkeys that are actually available in diagnostic remedies."""
         self._hotkeys = frozenset(working)
-        self._live_key = live_key
-        self._show_set_up()
-
-    def show_command(self, command: str) -> None:
-        """How a shortcut of the desktop's own starts this app - the
-        AppImage's path - for Linux's topic on them (polyglotic-hq 570)."""
-        self._command = command
-        self._show_set_up()
-
-    def _show_set_up(self) -> None:
-        topics = set_up(self._hotkeys, self._command)
-        for topic, (title, text) in zip(self._set_up, topics, strict=True):
-            if self._live_key and title == _tr("Move, lock and resize caption windows"):
-                text += "\n\n" + live_tip(self._live_key)
-            topic.text.setText(text)
         if self.isVisible():
             self.refresh()
-
-    def offer_dictation(
-        self, offered: bool, *, speakers: bool = False, clipboard: bool = False
-    ) -> None:
-        """Dictation's topic, or none on an OS that has no dictation yet
-        (Linux, until polyglotic-hq 546's slice 8; 574)."""
-        self.dictation.setVisible(offered)
-        self.respeaking.setVisible(offered or speakers)
-        self._speaker_only = speakers and not offered
-        self._speaker_clipboard = clipboard
-
-    def show_dictation_key(self, key: str, on: bool = True) -> None:
-        """Dictation's key, in words ("Right Ctrl"), as its topic names it,
-        and whether dictation is on (576)."""
-        self.dictation.text.setText(dictation_topic(key, on)[1])
-
-    def show_respeaking(self, key: str, on: bool, dictating: bool, own: str) -> None:
-        """Re-speaking's topic as the settings have it: `key`, dictation's
-        key in words, `own` its own key's ("" for one key for both)."""
-        if self._speaker_only:
-            own = own or key_words(DEFAULT_RESPEAK_KEY)
-        self.respeaking.text.setText(
-            respeak_topic(key, on, dictating, own, clipboard=self._speaker_clipboard)[1]
-        )
 
     def showEvent(self, event: QShowEvent) -> None:
         self._build_versions()
@@ -861,398 +766,3 @@ def problem(
         ),
     }[found]
     return line, hotkeys_here(fix)  # "⌃⌘P" on a Mac (428)
-
-
-def set_up(
-    hotkeys: Collection[str] = HOTKEYS, command: str = "polyglotic"
-) -> list[tuple[str, str]]:
-    """`hotkeys`: those that work here. A topic names its hotkeys only
-    while they all work; else it says where else the commands are
-    (polyglotic-hq 400). On Linux, a topic on the desktop's own shortcuts,
-    which start the app (`command`) with --lock and the like (570)."""
-    topics = [
-        (
-            pc_mac_or_linux(
-                _tr("Caption apps you add (Windows 11)"),
-                _tr("Caption apps you add (macOS 14.2 or later)"),
-                _tr("Caption apps you add"),  # Linux: PipeWire or PulseAudio (561)
-            ),
-            pc_mac_or_linux(
-                _trn(
-                    "On Home, add up to %Ln app(s) with sound open; each gets a caption "
-                    "window of its own, labelled with its name. An app you added that "
-                    "isn't open is captioned when it opens. Windows 10 can't tell apps "
-                    "apart, so there everything the PC plays is captioned.",
-                    LIMIT,
-                ),
-                _trn(
-                    "On Home, add up to %Ln app(s) with sound open; each gets a caption "
-                    "window of its own, labelled with its name. An app you added that "
-                    "isn't open is captioned when it opens. Before macOS 14.2 a Mac "
-                    "can't tell apps apart, so there everything the Mac plays is "
-                    "captioned.",
-                    LIMIT,
-                ),
-                _trn(
-                    "On Home, add up to %Ln app(s) with sound open; each gets a caption "
-                    "window of its own, labelled with its name. An app you added that "
-                    "isn't open is captioned when it opens.",
-                    LIMIT,
-                ),
-            ),
-        ),
-        (
-            _tr("Caption one app separately"),
-            pc_mac_or_linux(
-                _tr(
-                    "With one app added on Home, turn on Also caption everything else "
-                    "the PC plays: everything except that app gets a caption window of "
-                    "its own, labelled Everything else - a conversation in one window, the "
-                    "game "
-                    "or video in the other, nothing in both. Windows can leave out "
-                    "only "
-                    "one app, so it's there with one app at a time (Windows 11)."
-                ),
-                _tr(
-                    "With one app added on Home, turn on Also caption everything else "
-                    "the Mac plays: everything except that app gets a caption window "
-                    "of its own, labelled Everything else - a conversation in one window, the "
-                    "game or video in the other, nothing in both. It's there with one "
-                    "app at a time."
-                ),
-                _tr(
-                    "With one app added on Home, turn on Also caption everything else "
-                    "the PC plays: everything except that app gets a caption window of "
-                    "its own, labelled Everything else - a conversation in one window, the "
-                    "game or video in the other, nothing in both. It's there with one "
-                    "app at a time."
-                ),
-            ),
-        ),
-        (
-            pc_or_mac(
-                _tr("Caption everything the PC plays"),
-                _tr("Caption everything the Mac plays"),
-            ),
-            pc_or_mac(
-                _tr(
-                    "On Home, choose Everything the PC plays: all it plays through "
-                    "its default speakers or headset, labelled This PC. If "
-                    "your headset isn't the default device, make it the default."
-                ),
-                _tr(
-                    "On Home, choose Everything the Mac plays: all it plays through "
-                    "its default speakers or headset, labelled This Mac. If your "
-                    "headset isn't the default device, make it the default."
-                ),
-            ),
-        ),
-        (_tr("Caption your own microphone"), microphone_help()),
-        (
-            _tr("Move, lock and resize caption windows"),
-            (
-                _tr(
-                    "Drag a caption window to move it, or drag its edges to resize "
-                    "it. Lock all (Ctrl+Alt+L) lets clicks pass through; Hide all is "
-                    "Ctrl+Alt+H; Pause captions is Ctrl+Alt+P. Lost one? Reset "
-                    "positions on Home puts every window back."
-                )
-                if {"L", "H", "P"} <= set(hotkeys)
-                else pc_mac_or_linux(
-                    _tr(
-                        "Drag a caption window to move it, or drag its edges to resize "
-                        "it. Lock all, on Home or in the tray menu, lets clicks pass "
-                        "through. Lost one? Reset positions on Home puts every window "
-                        "back."
-                    ),
-                    _tr(
-                        "Drag a caption window to move it, or drag its edges to resize it. "
-                        "Lock all, on Home or in the menu bar's menu, lets clicks pass "
-                        "through. Lost one? Reset positions on Home puts every window back."
-                    ),
-                    _tr(
-                        "Drag a caption window to move it, or drag its edges to resize it. "
-                        "Lock all, on Home, lets clicks pass through. Lost one? Reset "
-                        "positions on Home puts every window back."
-                    ),
-                )
-            )
-            + "\n\n"
-            + hotkeys_here(  # Command's on a Mac (451)
-                _tr(
-                    "In a caption window, press Home or Ctrl+Home to jump to the "
-                    "first caption, and End or Ctrl+End to return to live."
-                )
-            ),
-        ),
-        (
-            _tr("Over a game"),
-            _tr(
-                "A caption window never takes the game's keyboard or mouse: "
-                "it is never the active window. Put it where it doesn't cover "
-                "what you need to see, then Lock all (Ctrl+Alt+L) so clicks go "
-                "through to the game; Hide all (Ctrl+Alt+H) in a fight. The "
-                "hotkeys work while the game has focus; Settings > Hotkeys "
-                "changes them. A game in exclusive full screen covers every "
-                "other window: choose its borderless or windowed full screen "
-                "instead."
-            )
-            if {"L", "H"} <= set(hotkeys)
-            else pc_mac_or_linux(
-                _tr(
-                    "A caption window never takes the game's keyboard or mouse: "
-                    "it is never the active window. Put it where it doesn't cover "
-                    "what you need to see, then Lock all on Home or in the tray "
-                    "menu so clicks go through to the game. A game in exclusive "
-                    "full screen covers every other window: choose its borderless "
-                    "or windowed full screen instead."
-                ),
-                _tr(
-                    "A caption window never takes the game's keyboard or mouse: it is "
-                    "never the active window. Put it where it doesn't cover what you "
-                    "need to see, then Lock all on Home or in the menu bar's menu so "
-                    "clicks go through to the game. A game in exclusive full screen "
-                    "covers every other window: choose its borderless or windowed full "
-                    "screen instead."
-                ),
-                _tr(
-                    "A caption window never takes the game's keyboard or mouse: it is "
-                    "never the active window. Put it where it doesn't cover what you "
-                    "need to see, then Lock all on Home so clicks go through to the "
-                    "game. A game in exclusive full screen covers every other window: "
-                    "choose its borderless or windowed full screen instead."
-                ),
-            ),
-        ),
-    ]
-    if on_linux():  # GNOME's Wayland session gives the app no hotkey (570)
-        topics.append(desktop_shortcuts(command))
-    return [(title, hotkeys_here(text)) for title, text in topics]  # "⌃⌘L" (428)
-
-
-def desktop_shortcuts(command: str) -> tuple[str, str]:
-    """Linux's topic on shortcuts the desktop keeps (polyglotic-hq 546, 570):
-    where the app gets no hotkeys of its own (GNOME's Wayland session), a
-    custom shortcut in the desktop's keyboard settings runs the app again
-    with `--lock`, `--pause` or `--hide`, and the copy that runs does it."""
-    return (
-        _tr("Desktop shortcuts"),
-        _tr(
-            "Where Polyglotic's hotkeys don't work (GNOME on Wayland), add a custom "
-            "shortcut in your desktop's keyboard settings (GNOME: Settings > "
-            "Keyboard > Custom Shortcuts) with the command {command} --lock, or "
-            "--pause, or --hide. It does what the hotkey would."
-        ).format(command=command),
-    )
-
-
-def dictation_topic(key: str, on: bool = True) -> tuple[str, str]:
-    """Dictation's topic, naming its key in words ("Right Ctrl";
-    polyglotic-hq 283, 289): `on`, dictation is - on from the start
-    (decision 0220), so it says where to turn it off; else where to turn
-    it on (polyglotic-hq 576)."""
-    if on:
-        text = pc_or_mac(
-            _tr(
-                "Hold {key} and speak; let go, and your words are typed where your "
-                "cursor is. Esc cancels before they're typed. Dictation is on from "
-                "the start: turn it off in Settings > Dictation, or in the tray "
-                "menu. To use another key or combination, click the key in "
-                "Settings > Dictation and press the one you want."
-            ),
-            _tr(
-                "Hold {key} and speak; let go, and your words are typed where your "
-                "cursor is. Esc cancels before they're typed. Dictation is on from "
-                "the start: turn it off in Settings > Dictation, or in the menu "
-                "bar's menu. To use another key or combination, click the key in "
-                "Settings > Dictation and press the one you want."
-            ),
-        )
-    else:
-        text = pc_or_mac(
-            _tr(
-                "Turn on Dictation in Settings > Dictation, or in the tray menu. Hold"
-                " {key} and speak; let go, and your words are typed where your cursor"
-                " is. Esc cancels before they're typed. To use another key or"
-                " combination, click the key in Settings > Dictation and press the"
-                " one you want."
-            ),
-            _tr(
-                "Turn on Dictation in Settings > Dictation, or in the menu bar's menu. "
-                "Hold {key} and speak; let go, and your words are typed where your "
-                "cursor is. Esc cancels before they're typed. To use another key or "
-                "combination, click the key in Settings > Dictation and press the one "
-                "you want."
-            ),
-        )
-    return _tr("Dictate into any app (preview)"), text.format(key=key)
-
-
-def respeak_topic(
-    key: str,
-    on: bool = True,
-    dictating: bool = True,
-    own: str = "",
-    *,
-    clipboard: bool = False,
-) -> tuple[str, str]:
-    """Speaker typing and its current key, including the shared gesture."""
-    if not on:
-        text = _tr("Turn on Type what they said in Settings > Dictation.")
-    else:
-        gesture = (
-            _tr("Tap {key}, then hold it while they speak.")
-            if dictating and not own
-            else _tr("Hold {key} while they speak.")
-        ).format(key=own or key)
-        text = " ".join(
-            (
-                gesture,
-                _tr(
-                    "Use the words or translation from the caption window you’re watching."
-                    " Without captions, listen to the speakers selected in Settings > Speech."
-                ),
-                (
-                    _tr(
-                        "Release to copy the speech to the clipboard, then paste it where you want."
-                    )
-                    if clipboard
-                    else _tr("Focus a text field in another app before you let go.")
-                ),
-                _tr(
-                    "Choose the key and whether to type the original or its translation in Settings > Dictation."
-                ),
-            )
-        )
-    return _tr("Type what they said"), text
-
-
-def microphone_help() -> str:
-    text = _tr(
-        "Your first caption window and Conversation windows show your speech as You "
-        "by default. Use the microphone button on a window's bar to turn it on or off there."
-    )
-    return text + pc_mac_or_linux(
-        " " + _tr("Dictation also uses the microphone while you hold its key."),
-        " "
-        + _tr("Dictation also uses the microphone while you hold its key.")
-        + " "
-        + _tr("macOS asks for microphone access."),
-        "",
-    )
-
-
-def _default_wait() -> str:
-    wait = MAX_WAIT_FOR_TEXT_SEC
-    if wait == int(wait):
-        return _trn("%Ln second(s)", int(wait))
-    return _tr("{seconds} s").format(seconds=QLocale().toString(wait))
-
-
-def questions() -> list[tuple[str, str]]:
-    return [
-        (
-            _tr("What we keep"),
-            pc_or_mac(
-                _tr(
-                    "Only speech leaves this PC. Our server turns it into captions and "
-                    "translations and doesn't store them or the audio. Your transcript "
-                    "stays on this PC until you quit, unless you save it. We keep your "
-                    "account, your minutes, a record of each session (never what was "
-                    "said) and the words you look up, save or mark. You choose what's "
-                    "shared in Account > Choose shared data. The privacy notice has the "
-                    "rest."
-                ),
-                _tr(
-                    "Only speech leaves this Mac. Our server turns it into captions and "
-                    "translations and doesn't store them or the audio. Your transcript "
-                    "stays on this Mac until you quit, unless you save it. We keep your "
-                    "account, your minutes, a record of each session (never what was "
-                    "said) and the words you look up, save or mark. You choose what's "
-                    "shared in Account > Choose shared data. The privacy notice has the "
-                    "rest."
-                ),
-            ),
-        ),
-        (
-            _tr("Why is a line wrong?"),
-            _tr(
-                "Captions and translations are made by machine and can be wrong, "
-                "most of all with names, slang, music behind a voice and several "
-                "people talking at once. Add slang, memes and names you hear often "
-                "- rizz, yyds, a streamer's name - in Names and slang, under "
-                "Settings > Speech, so they're spelled your way."
-            ),
-        ),
-        (
-            # songs are heard in part (polyglotic-hq 536, measured after #943:
-            # on Detect 12-52 % of each song heard, most lines shown right; a
-            # Mandarin song under fixed English came back as English)
-            _tr("Are songs captioned?"),
-            _tr(
-                "In part. Polyglotic is made for speech: in a song it catches "
-                "some of the lines sung, and a few come out wrong. Songs work best "
-                "with Spoken language on Detect: with a language chosen there, a song "
-                "in another language comes out as a translation into it. Music "
-                "without words isn't captioned."
-            ),
-        ),
-        (
-            # The default first (626), in the order of Settings > Timing.
-            _tr("When do captions appear?"),
-            _tr(
-                "Instant, the default: words appear as they're said and may change "
-                "until the sentence ends. Whole captions shows each finished sentence "
-                "at once. Steady follows the speaker's pace with a short delay. "
-                "Calm waits for words the speech model is sure of. Choose a mode in "
-                "Settings > Timing or from the caption bar. The longest wait for text "
-                "is {wait} by default.",
-            ).format(wait=_default_wait()),
-        ),
-        (
-            _tr("Look up a word, and keep it"),
-            _tr(
-                "Point at a word in a caption window or a transcript (the window "
-                "unlocked): its reading and first meaning appear. Click it for "
-                "the whole entry, or drag across a phrase. Add to deck keeps it "
-                "with the line it was in; Known stops it being marked; Save to "
-                "puts it in a category of yours. Esc closes the card."
-            ),
-        ),
-        (
-            _tr("Where are my words?"),
-            pc_or_mac(
-                _tr(
-                    "Words you look up and save are on Words. They are kept on this "
-                    "PC and, with your account, on our server, so they follow you to "
-                    "another PC."
-                ),
-                _tr(
-                    "Words you look up and save are on Words. They are kept on this "
-                    "Mac and, with your account, on our server, so they follow you to "
-                    "another computer."
-                ),
-            ),
-        ),
-        (
-            _tr("Put your words into Anki"),
-            _tr(
-                "Words > Export for Anki. The deck file (.apkg) is the easy way: "
-                "double-click it and Anki adds a Polyglotic deck with its own "
-                "note type - word, reading, meaning, the sentence with the word "
-                "in bold, its translation - and Anki's own text-to-speech for "
-                "sound. The CSV imports as it is into Anki's Basic (front and "
-                "back), whatever Anki's language. For a note type of your own, "
-                "pick it in Anki's import dialog and match its fields to the "
-                "columns by number: 1 word, 4 reading, 5 meaning, 6 sentence, "
-                "7 translation. Keep to one of the two: a word stays the kind of note "
-                "it "
-                "first came as. Exporting again updates the same cards rather "
-                "than doubling them, and leaves your own notes and tags on words "
-                "that haven't changed here; tick Only words not exported yet to "
-                "keep the file short. Anki may call 行 (háng) and 行 (xíng) "
-                "duplicates - it compares the first field only. They are two "
-                "words: keep both."
-            ),
-        ),
-    ]

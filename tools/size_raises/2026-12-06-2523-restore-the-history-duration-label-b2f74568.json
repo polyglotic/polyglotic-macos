@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-06",
+  "dimension": "physical_lines",
+  "new_ceiling": 146293,
+  "prior_ceiling": 146292,
+  "reason": "2523: restore the History duration label on failed Keep and retain the existing setup rationale"
+}

@@ -494,7 +494,6 @@ class DataExchange:
         return self._outbox.note(_INSTALL) is not None
 
     def has_waiting(self) -> bool:
-        """Something waits to be sent."""
         return bool(self._outbox.waiting())
 
     def drop_waiting(self) -> None:
@@ -557,7 +556,6 @@ class DataExchange:
             return self._next()
 
     def more(self) -> list[str]:
-        """Messages for whatever has come in since."""
         with self._lock:
             return self._next()
 

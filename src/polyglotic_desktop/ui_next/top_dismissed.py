@@ -14,22 +14,22 @@ from polyglotic_desktop.ui_next.views.captions import Line
 def sync_top_dismissed(
     shown: list[tuple[Line, LaidLine, float]],
     top: float,
-    foot: float,
     dismissed: set[tuple[int, int, RowKind, int]],
     *,
     gliding: bool,
     record: bool,
+    continuing: frozenset[tuple[int, int]] = frozenset(),
 ) -> None:
     """Keep top-clipped rows and orphan translations dismissed across glides.
 
-    At rest (`not gliding`), drop any translation whose original is clipped
-    above `top` (except when the newest caption exceeds the viewport), and when
+    At rest (`not gliding`), drop a translation whose original is clipped above
+    `top`, including in a newest caption taller than the viewport, and when
     `record` is true remember every clipped or dropped row so a subsequent
-    glide cannot flash it back when the top clip relaxes to `PAD`.
+    glide cannot flash it back when the top clip relaxes to `PAD`. An
+    explicitly scrolled pair taller than the viewport can continue below
+    its original.
     """
     if gliding:
-        if not dismissed:
-            return
         for i, (line, laid, y) in enumerate(shown):
             rows = tuple(
                 r
@@ -38,26 +38,21 @@ def sync_top_dismissed(
             )
             if len(rows) < len(laid.rows):
                 shown[i] = line, replace(laid, rows=rows, link_paint=None), y
-        return
     dropped: list[tuple[int, int, RowKind, int]] = []
     for i, (line, laid, y) in enumerate(shown):
-        if y >= top:
-            continue
         sources = [r for r in laid.rows if r.row.kind is RowKind.ORIGINAL]
-        clipped = {r.row.clause for r in sources} - {
+        clipped = {r.clause for r in line.rows if r.kind is RowKind.ORIGINAL} - {
             r.row.clause
             for r in sources
             if y + r.top + r.layout.boundingRect().bottom() > top + 0.01
         }
-        if i == len(shown) - 1 and laid.height > foot - top:
-            clipped.clear()
         rows = tuple(
             r
             for r in laid.rows
             if not (
                 r.row.kind is RowKind.TRANSLATION
                 and r.row.clause in clipped
-                and y + r.top >= top
+                and (line.key, r.row.clause) not in continuing
             )
         )
         if len(rows) < len(laid.rows):

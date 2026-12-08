@@ -61,14 +61,13 @@ class Clock:
         self.now += timedelta(seconds=seconds)
 
 
-Operation = tuple[int, int, int, int, bool]
+Operation = tuple[int, int, int, int]
 operations = st.lists(
     st.tuples(
         st.integers(0, 6),
         st.integers(0, 20),
         st.integers(0, 20),
         st.integers(0, 3),
-        st.booleans(),
     ),
     min_size=1,
     max_size=35,
@@ -98,7 +97,7 @@ def _views(
 
 
 def _update(op: Operation, step: int, known: list[CaptionId]) -> CaptionUpdate | None:
-    action, a, b, variant, _hold = op
+    action, a, b, variant = op
     if action == 6:
         return None
     template = finished_updates(4)[variant]
@@ -153,7 +152,7 @@ def _run(stream: list[Operation], labels: Labels, finished_only: bool) -> None:
     incremental, reference = _views(labels, finished_only, clock)
     known: list[CaptionId] = []
     for step, op in enumerate(stream):
-        action, a, b, _variant, hold = op
+        action, a, b, _variant = op
         clock.move((a % 4) + 1)
         if action == 6:
             keep = (2, 4, 8)[a % 3]
@@ -164,7 +163,7 @@ def _run(stream: list[Operation], labels: Labels, finished_only: bool) -> None:
             update = _update(op, step, known)
             assert update is not None
             for view in (incremental, reference):
-                view.apply(update, hold_live_translation=hold)
+                view.apply(update)
         assert incremental.lines == reference.lines
 
 
@@ -173,10 +172,10 @@ def test_a_join_relabels_the_lines_after_both_joined_positions() -> None:
     later line; both newly adjacent lines must follow the old projection."""
     _run(
         [
-            (0, 1, 0, 1, False),  # Other, live
-            (1, 1, 0, 0, False),  # Other, finished
-            (0, 0, 0, 3, True),  # App, live
-            (5, 2, 0, 0, False),  # App joins the first and third captions
+            (0, 1, 0, 1),  # Other, live
+            (1, 1, 0, 0),  # Other, finished
+            (0, 0, 0, 3),  # App, live
+            (5, 2, 0, 0),  # App joins the first and third captions
         ],
         LABELS[3],
         finished_only=False,
@@ -189,9 +188,9 @@ def test_a_finished_update_from_a_new_source_relabels_the_line_below() -> None:
     stop or start naming its own."""
     _run(
         [
-            (0, 1, 0, 0, False),  # Other, live
-            (0, 0, 0, 0, False),  # App, live
-            (5, 0, 8, 0, False),  # the first finishes, now from App
+            (0, 1, 0, 0),  # Other, live
+            (0, 0, 0, 0),  # App, live
+            (5, 0, 8, 0),  # the first finishes, now from App
         ],
         LABELS[3],
         finished_only=False,
@@ -216,9 +215,9 @@ def test_the_oracle_catches_a_skipped_relabel_of_the_next_line(
     with pytest.raises(AssertionError):
         _run(
             [
-                (0, 1, 0, 0, False),  # Other, live
-                (0, 0, 0, 0, False),  # App, live
-                (5, 0, 8, 0, False),  # the first finishes, now from App
+                (0, 1, 0, 0),  # Other, live
+                (0, 0, 0, 0),  # App, live
+                (5, 0, 8, 0),  # the first finishes, now from App
             ],
             LABELS[3],
             finished_only=False,

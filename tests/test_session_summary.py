@@ -7,7 +7,8 @@ failed, or never answered; reconnects; and the tracking plan's
 `listening_session_ended` properties, exactly the server's example's.
 """
 
-from dataclasses import replace
+from collections.abc import Callable
+from dataclasses import fields, replace
 from pathlib import Path
 
 import pytest
@@ -26,17 +27,25 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
     WordTime,
 )
-from polyglotic_desktop.core.listening.sources import Source, SourceId
+from polyglotic_desktop.core.listening.recheck import (
+    FlagOutcome,
+    LineFlagged,
+    RecheckRequest,
+)
+from polyglotic_desktop.core.listening.sources import (
+    Capture,
+    CaptureMode,
+    Source,
+    SourceId,
+)
 from polyglotic_desktop.core.listening.summary import (
     ListeningSessionEnded,
-    PresetStep,
     SessionAction,
     SessionSummary,
     words,
 )
 from polyglotic_desktop.core.listening.timing import (
     CaptionId,
-    CaptionMode,
     SpeechKind,
     TranscriptionRequest,
 )
@@ -162,8 +171,9 @@ def test_english_caption_counts_twenty_words_over_eight_second_span_as_150_wpm()
         update("en20", CaptionKind.FINISHED, text, token_spans=bogus_spans),
         language=EN,
     )
-    assert summary.caption_updated(caption, at=18.2) == 150
+    summary.caption_updated(caption, at=18.2)
     assert summary.pace(18.2)[:2] == (150, 150)
+    assert summary.ended(18.2).pace_them_mean == 150
 
 
 def test_japanese_caption_counts_sudachi_words_not_per_character_timings() -> None:
@@ -180,8 +190,9 @@ def test_japanese_caption_counts_sudachi_words_not_per_character_timings() -> No
         update("ja", CaptionKind.FINISHED, text, token_spans=char_spans),
         language=JA,
     )
-    assert summary.caption_updated(caption, at=4.1) == 120
+    summary.caption_updated(caption, at=4.1)
     assert summary.pace(4.1)[:2] == (120, 120)
+    assert summary.ended(4.1).pace_them_seconds_61_120 == 4
 
 
 def test_chinese_caption_counts_dictionary_words_not_per_character_timings() -> None:
@@ -198,8 +209,9 @@ def test_chinese_caption_counts_dictionary_words_not_per_character_timings() -> 
         update("zh", CaptionKind.FINISHED, text, token_spans=char_spans),
         language=ZH,
     )
-    assert summary.caption_updated(caption, at=2.1) == 120
+    summary.caption_updated(caption, at=2.1)
     assert summary.pace(2.1)[:2] == (120, 120)
+    assert summary.ended(2.1).pace_them_seconds_61_120 == 2
 
 
 def test_pace_counts_every_clause_with_word_counter_even_when_timings_exist() -> None:
@@ -219,50 +231,41 @@ def test_pace_counts_every_clause_with_word_counter_even_when_timings_exist() ->
         language=EN,
         clauses=(*timed.clauses, Clause("hold on", {Language("es"): "espera"})),
     )
-    assert summary.caption_updated(mixed, at=1.1) == 180
+    summary.caption_updated(mixed, at=1.1)
     assert seen == [("wait", EN), ("hold on", EN)]
     assert summary.pace(1.1)[:2] == (180, 180)
+    assert summary.ended(1.1).pace_them_mean == 180
 
 
 def test_pace_falls_back_to_voiced_seconds_only_when_speech_span_is_missing() -> None:
     summary = SessionSummary(live_interval=1.5)
     summary.speech_sent(finished("missing-span", 5.0, 5.0, voiced_seconds=2.0), at=5.0)
-    assert (
-        summary.caption_updated(
-            update("missing-span", CaptionKind.FINISHED, "one two three four"), 5.1
-        )
-        == 120
+    summary.caption_updated(
+        update("missing-span", CaptionKind.FINISHED, "one two three four"), 5.1
     )
     assert summary.pace(5.1)[:2] == (120, 120)
+    assert summary.ended(5.1).pace_them_seconds_61_120 == 2
 
 
 def test_caption_pace_needs_one_second_of_spoken_span() -> None:
     summary = SessionSummary(live_interval=1.5)
     summary.speech_sent(finished("short", 0.0, 0.9, voiced_seconds=0.9), at=0.9)
-    assert (
-        summary.caption_updated(update("short", CaptionKind.LIVE, "one"), 1.0) is None
-    )
-    assert (
-        summary.caption_updated(update("short", CaptionKind.FINISHED, "one"), 1.1)
-        is None
-    )
+    summary.caption_updated(update("short", CaptionKind.LIVE, "one"), 1.0)
+    summary.caption_updated(update("short", CaptionKind.FINISHED, "one"), 1.1)
     summary.speech_sent(finished("long", 5.0, 6.0, voiced_seconds=0.7), at=6.0)
-    assert (
-        summary.caption_updated(update("long", CaptionKind.FINISHED, "one two"), 6.3)
-        == 120
-    )
+    summary.caption_updated(update("long", CaptionKind.FINISHED, "one two"), 6.3)
+    assert summary.pace(6.3)[:2] == (95, 95)
+    ended = summary.ended(6.3)
+    assert (ended.pace_them_mean, ended.pace_them_seconds_61_120) == (95, 2)
 
 
 def test_joined_caption_refreshes_live_pace_using_its_additional_speech() -> None:
     summary = SessionSummary(live_interval=1.5)
     summary.speech_sent(finished("joined", 0.0, 2.0, voiced_seconds=1.0), at=2.0)
-    assert (
-        summary.caption_updated(update("joined", CaptionKind.FINISHED, "one"), 2.1)
-        == 30
-    )
+    summary.caption_updated(update("joined", CaptionKind.FINISHED, "one"), 2.1)
     summary.speech_sent(finished("joined", 0.0, 5.0, voiced_seconds=2.0), at=5.0)
     joined = update("joined", CaptionKind.FINISHED, "one two three")
-    assert summary.caption_updated(joined, 5.3) == 36
+    summary.caption_updated(joined, 5.3)
     assert summary.pace(10.0)[:2] == (36, 30)
     assert summary.pace(12.5)[:2] == (18, 30)
     assert summary.pace(15.0)[:2] == (0, 30)
@@ -277,8 +280,9 @@ def test_continuation_caption_pace_uses_the_spoken_span_of_both_pieces() -> None
         update("second", CaptionKind.FINISHED, "one two three"),
         continues=CaptionId("first"),
     )
-    assert summary.caption_updated(combined, 4.1) == 45
+    summary.caption_updated(combined, 4.1)
     assert summary.pace(4.1)[:2] == (45, 60)
+    assert summary.ended(4.1).pace_them_mean == 60
 
 
 def test_a_content_free_pace_line_is_logged_each_minute(
@@ -297,36 +301,31 @@ def test_a_content_free_pace_line_is_logged_each_minute(
     assert "one" not in caplog.text and "two" not in caplog.text
 
 
-def test_the_caption_mode_is_steady_when_live_updates_are_off() -> None:
-    """Without a mode given: with live updates off, only finished
-    captions are shown - steady (059, Low 8). Whether anything was
-    captioned or not."""
-    assert SessionSummary(live_interval=None).ended(5.0).caption_mode == "steady"
+def test_the_caption_mode_is_instant_whatever_the_interval() -> None:
+    """Without a mode given: Instant (`live`), the only one since 0.2.0
+    (polyglotic-hq DECISIONS #325) - with live updates off too, where
+    0.1.x said `steady` (059, Low 8). Whether anything was captioned or
+    not."""
+    assert SessionSummary(live_interval=None).ended(5.0).caption_mode == "live"
     assert SessionSummary(live_interval=1.5).ended(5.0).caption_mode == "live"
     summary = SessionSummary(live_interval=None, target=EN)
     summary.speech_sent(finished("c1", 0.0, 3.0), at=3.8)
     summary.caption_updated(update("c1", CaptionKind.FINISHED, "好"), at=4.5)
     ended = summary.ended(at=10.0)
-    assert (ended.captions, ended.caption_mode) == (1, "steady")
-    assert listening.session_ended(ended)["caption_mode"] == "steady"
+    assert (ended.captions, ended.caption_mode) == (1, "live")
+    assert listening.session_ended(ended)["caption_mode"] == "live"
 
 
-@pytest.mark.parametrize("mode", list(CaptionMode))
-def test_the_caption_mode_is_the_learners(mode: CaptionMode) -> None:
-    """The tracking plan's `caption_mode` is the mode the session started
-    in - `steady`, `preview` or `live` (project 064) - with or without
-    anything captioned."""
-    interval = mode.live_update_interval(2.0)
-    # The v1 telemetry contract groups both instant-original modes under live.
-    expected = "live" if mode is CaptionMode.SCROLLING else mode.value
-    assert SessionSummary(interval, mode=mode).ended(5.0).caption_mode == expected
-    summary = SessionSummary(interval, target=EN, mode=mode)
+def test_the_caption_mode_is_the_learners() -> None:
+    """The shipped Instant session keeps the version-1 tracking value `live`."""
+    assert SessionSummary(2.0).ended(5.0).caption_mode == "live"
+    summary = SessionSummary(2.0, target=EN)
     summary.speech_sent(finished("c1", 0.0, 3.0), at=3.6)
     summary.caption_updated(update("c1", CaptionKind.FINISHED, "好"), at=4.5)
     ended = summary.ended(at=10.0)
-    assert (ended.captions, ended.caption_mode) == (1, expected)
-    assert ended.live_interval_seconds == interval
-    assert listening.session_ended(ended)["caption_mode"] == expected
+    assert (ended.captions, ended.caption_mode) == (1, "live")
+    assert ended.live_interval_seconds == 2.0
+    assert listening.session_ended(ended)["caption_mode"] == "live"
 
 
 def test_rewrites_count_words_shown_live_that_didnt_survive() -> None:
@@ -525,64 +524,118 @@ def test_the_summary_names_the_platform_and_nothing_more_about_the_pc() -> None:
     assert props["platform"] == "windows"
 
 
-def test_the_known_app_heard_most_is_named_and_no_other_app() -> None:
-    """Known app names (polyglotic-hq DECISIONS.md #30, the user,
-    2026-11-05): the summary names the well-known app most of the speech
-    came from, by its public name - an app not on the list never, even when
-    it was heard most; nothing known, no name."""
-    discord = Source(SourceId("app-1"), SourceCategory.CALL, "discord")
-    chrome = Source(SourceId("app-2"), SourceCategory.BROWSER, "google-chrome")
-    private = Source(SourceId("app-3"), SourceCategory.GAME)  # not on the list
+def test_no_app_is_named_in_a_session_summary() -> None:
+    """Usage statistics carry the category only (polyglotic-hq DECISIONS.md
+    #304, 2026-12-05, replacing #30): a summary of a call app on the
+    known-apps list (Discord), a browser on it (Chrome) and a game not on
+    it, through the session and out as `listening_session_ended`, names
+    none of them - not even the well-known ones."""
+    discord = Source(SourceId("app-1"), SourceCategory.CALL)
+    chrome = Source(SourceId("app-2"), SourceCategory.BROWSER)
+    game = Source(SourceId("app-3"), SourceCategory.GAME)  # not on the list
     summary = SessionSummary(live_interval=None)
     for n, (source, seconds) in enumerate(
-        [(discord, 4.0), (chrome, 6.0), (private, 20.0), (discord, 3.0)]
+        [(discord, 4.0), (chrome, 6.0), (game, 20.0), (discord, 3.0)]
     ):
         caption = f"c{n}"
         summary.speech_sent(finished(caption, 0.0, seconds, source), at=seconds)
         summary.caption_updated(update(caption, CaptionKind.FINISHED, "好"), at=seconds)
     ended = summary.ended(at=60.0)
-    assert ended.source_category is SourceCategory.GAME  # the most speech
-    assert ended.known_app == "discord"  # the known app heard most: 7s
+    # nothing to carry a name: a source is its id and category, and the
+    # summary has no field for an app
+    assert [f.name for f in fields(Source)] == ["id", "category"]
+    assert "known_app" not in {f.name for f in fields(ended)}
     props = listening.session_ended(ended)
-    assert props["known_app"] == "discord"
-    assert "Game" not in str(props) and "app-3" not in str(props)
-
-    only_private = SessionSummary(live_interval=None)
-    only_private.speech_sent(finished("p", 0.0, 5.0, private), at=5.0)
-    only_private.caption_updated(update("p", CaptionKind.FINISHED, "好"), at=5.5)
-    unnamed = only_private.ended(at=60.0)
-    assert unnamed.known_app is None
-    assert "known_app" not in listening.session_ended(unnamed)  # left out
+    assert props["source_category"] == "game"  # the most speech: the category
+    assert "known_app" not in props
+    sent = str(props).lower()
+    for name in ("discord", "chrome", "app-1", "app-2", "app-3"):
+        assert name not in sent, name
 
 
 def test_a_known_apps_name_never_goes_with_its_speech() -> None:
     """The speech frame carries the source's id and category only (and its
     own languages, when it has them)."""
-    discord = Source(SourceId("app-1"), SourceCategory.CALL, "discord")
+    discord = Source(SourceId("app-1"), SourceCategory.CALL)
     header = listening.speech_header(finished("c1", 0.0, 2.0, discord))
     assert "discord" not in header.model_dump_json()
-    assert protocol.dump(header)["source"] == {"id": "app-1", "category": "call"}
+    assert protocol.dump(header)["source"] == {"id": "app-1", "category": "other"}
 
 
-def test_preset_steps_are_counted_with_the_changes_they_carried() -> None:
-    """polyglotic-hq 587: saves, saves as new and discards, each with how
-    many settings it carried - numbers only, and nothing at all from a
-    session without one (a server from before drops a summary with them)."""
-    quiet = listening.session_ended(SessionSummary(live_interval=None).ended(5.0))
-    assert not any(name.startswith("preset_") for name in quiet)
+CALL = Source(SourceId("app-1"), SourceCategory.CALL)
+
+
+def _ended_with_a_call() -> object:
     summary = SessionSummary(live_interval=None)
-    summary.preset_step(PresetStep.SAVED, 3)
-    summary.preset_step(PresetStep.SAVED, 1)
-    summary.preset_step(PresetStep.DISCARDED, 2)
-    sent = listening.session_ended(summary.ended(5.0))
-    assert {k: v for k, v in sent.items() if k.startswith("preset_")} == {
-        "preset_saves": 2,
-        "preset_saves_as": 0,
-        "preset_discards": 1,
-        "preset_changes_saved": 4,
-        "preset_changes_saved_as": 0,
-        "preset_changes_discarded": 2,
-    }
+    summary.speech_sent(finished("c1", 0.0, 4.0, CALL), at=4.0)
+    summary.caption_updated(update("c1", CaptionKind.FINISHED, "好"), at=4.5)
+    return listening.session_ended(summary.ended(at=60.0))
+
+
+SENT_WITH_A_CALL: dict[str, Callable[[], object]] = {
+    "speech": lambda: protocol.dump(
+        listening.speech_header(finished("c1", 0.0, 2.0, CALL))
+    ),
+    "recheck": lambda: protocol.dump(
+        listening.recheck_header(
+            RecheckRequest(CaptionId("c1"), CALL, 0.0, 2.0, b"held", None, (EN,))
+        )
+    ),
+    "source_selected": lambda: listening.source_selected(
+        Capture(CaptureMode.APPS, 1, False), SourceCategory.CALL
+    ),
+    "session_ended": _ended_with_a_call,
+    "line_flagged": lambda: listening.line_flagged(
+        LineFlagged(ZH, SourceCategory.CALL, FlagOutcome.SAME, None)
+    ),
+    "problem_report": lambda: _reported_with_a_call(),
+    "report_log": lambda: _reported_log_with_a_call(),
+}
+
+
+def _reported_with_a_call() -> object:
+    # main (and Qt) only for this case: the rest of the file stays core-only
+    from tests.test_report_facts_any_os import held, sent_report_body
+
+    return sent_report_body([held("app-1", SourceCategory.CALL)])["speech"]
+
+
+def _reported_log_with_a_call() -> object:
+    # main only for this case, as above
+    import tempfile
+    from pathlib import Path
+
+    from tests.test_report_facts_any_os import reported_timelines_with_a_call
+
+    with tempfile.TemporaryDirectory() as folder:
+        return reported_timelines_with_a_call(Path(folder))
+
+
+def _texts(sent: object) -> list[str]:
+    if isinstance(sent, dict):
+        return [t for value in sent.values() for t in _texts(value)]
+    if isinstance(sent, list | tuple):
+        return [t for value in sent for t in _texts(value)]
+    return [sent] if isinstance(sent, str) else []
+
+
+@pytest.mark.parametrize("message", list(SENT_WITH_A_CALL))
+def test_no_message_or_event_says_call(message: str) -> None:
+    """The app doesn't know about calls (polyglotic-hq DECISIONS.md #279,
+    2026-12-05): a call app's speech, recheck, selection, session summary
+    and flagged line each leave the app as `other`, never `call`."""
+    texts = _texts(SENT_WITH_A_CALL[message]())
+    assert "call" not in texts
+    assert "other" in texts
+
+
+def test_a_summary_never_carries_preset_steps() -> None:
+    """The presets went in 0.2.0 (polyglotic-hq DECISIONS #325): their
+    steps (587) are never counted, so never sent - optional in the plan,
+    as they were in a session without one."""
+    sent = listening.session_ended(SessionSummary(live_interval=None).ended(5.0))
+    assert not any(name.startswith("preset_") for name in sent)
+    assert not hasattr(SessionSummary, "preset_step")
 
 
 def test_songs_mode_is_counted_only_where_it_was_used() -> None:

@@ -58,15 +58,11 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
-from polyglotic_desktop.ui_next.settings_page import SECTIONS, SettingsPage
+from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, JoinedChoices
 from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
     LookView,
-    SessionLanguages,
-    Timing,
-    TimingView,
 )
 from polyglotic_desktop.ui_next.views.scroll import Anchor
 from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
@@ -314,69 +310,31 @@ def test_unavailable_hotkeys_never_say_another_program_and_explain_cli(
 
 
 def settings_page() -> SettingsPage:
-    return SettingsPage(
-        [("margin", "Margin")],
-        QAction("Tell us"),
-        look=LookView(CaptionLook()),
-        timing=TimingView(Timing()),
-        speech=LanguagesView(SessionLanguages()),
-    )
+    return SettingsPage(look=LookView(CaptionLook()))
 
 
-def test_an_unavailable_key_only_starts_capture_after_a_learner_choice(
-    qapp: QApplication,
-) -> None:
+def test_keyboard_shortcuts_holds_dictation_and_every_key(qapp: QApplication) -> None:
+    """Keyboard shortcuts contains dictation, hotkeys, held keys and window keys."""
     page = settings_page()
     try:
-        page.show_section("hotkeys")
-        page.show()
-        listening: list[bool] = []
-        page.dictation_key_listening.connect(listening.append)
-
-        page.show_respeaking(True, "")
-        page.show_dictation(True, "f9", None, False, taken=True)
-        assert all("F9" in card.respeak_note.text() for card in page.respeak_cards)
-        page.show_respeaking(True, "f8", taken=True)
-        assert all("F8" in card.respeak_note.text() for card in page.respeak_cards)
-        assert listening == []
-
-        page.respeak_key_not_taken("f7")
-        assert listening == [True]
-        assert page.hotkeys_for_others.respeak_box.listening
-        assert not page.dictation_for_others.respeak_box.listening
-    finally:
-        shiboken6.delete(page)
-
-
-def test_settings_has_a_hotkeys_section_after_dictation(qapp: QApplication) -> None:
-    page = settings_page()
-    try:
-        assert SECTIONS.index("hotkeys") == SECTIONS.index("dictation") + 1
-        page.show_section("dictation")
-        card = page.dictation_for_others
-        assert card.isVisibleTo(page) and card.respeak.switch.isChecked()
-        page.show_section("hotkeys")
-        assert not card.isVisibleTo(page)
         page.show_section("hotkeys")
         page.show()
         QApplication.processEvents()
-        names = [card.objectName() for card in page.cards("hotkeys")]
-        assert names == [
+        row = page.rows["keyboard_shortcuts"]
+        layout = row.column
+        shown = [
+            item.widget() for i in range(layout.count()) if (item := layout.itemAt(i))
+        ]
+        cards = [
+            w for w in shown if w is not None and w not in (row.title, row.subtitle)
+        ]
+        assert cards[0] is page.dictation_card
+        assert [c.objectName() for c in cards[1:]] == [
             "settings.hotkeys_card",
             "settings.hold_keys",
-            "settings.hotkeys_for_others",
             "settings.window_keys",
         ]
-        wanted_hold: list[str] = []
-        page.respeak_key_wanted.connect(wanted_hold.append)
-        page.show_respeaking(True, "f8")
-        assert page.hotkeys_for_others.respeak_box.text() == "F8"
-        page.hotkeys_for_others.respeak_box.pressed_key.emit("f7")
-        assert wanted_hold == ["f7"]
-        # App's read-only list went: every key is here now
-        assert "settings.hotkeys_card" not in [
-            c.objectName() for c in page.cards("app")
-        ]
+        assert not page.rows["app_language"].findChildren(HotkeysCard)
         wanted: list[tuple[str, str]] = []
         page.hotkey_wanted.connect(lambda name, key: wanted.append((name, key)))
         page.show_hotkeys({"live": "f9"}, set())
@@ -384,8 +342,14 @@ def test_settings_has_a_hotkeys_section_after_dictation(qapp: QApplication) -> N
         page.hotkeys_card.lines["live"].clear.click()
         assert wanted == [("live", "")]
         # dictation's key named there, while it's on
-        page.show_dictation(True, "insert", None, False)
+        page.show_dictation(True, "insert")
         assert page.hold_keys.dictation.text() == "Dictate: hold Insert and speak."
+        assert page.hotkeys_card.keys[DICTATE] == DictationKey.parse("insert")
+        page.offer_dictation(False)
+        assert page.hotkeys_card.keys[DICTATE] is None
+        assert page.hotkeys_card.lines["live"].box.text() == "F9"
+        page.offer_dictation(True)
+        assert page.hotkeys_card.keys[DICTATE] == DictationKey.parse("insert")
         # and dictation can't take a hotkey's key - the one it has now
         page.show_hotkeys({"live": "f9"}, set())
         page._dictation_key_pressed("f9")
@@ -394,8 +358,8 @@ def test_settings_has_a_hotkeys_section_after_dictation(qapp: QApplication) -> N
         )
         change = page.hold_keys.findChild(QPushButton, "hotkeys.dictate.change")
         assert change is not None
-        change.click()
-        assert page._current == "dictation"
+        change.click()  # dictation's card, in view (the same row)
+        assert page._current == "" and page.dictation_card.isVisible()
     finally:
         shiboken6.delete(page)
 

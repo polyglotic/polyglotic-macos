@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level
-from polyglotic_desktop.ports.dictionary import MeaningsFile
+from polyglotic_desktop.ports.dictionary import EntryRecord, MeaningsFile
 from polyglotic_desktop.ports.word_classes import SenseClasses
 
 MACHINE_MARKER = "\x1emachine-made\x1f"
@@ -120,6 +120,36 @@ class DictionaryEntry:
     sense_classes: tuple[SenseClasses, ...] = ()
     sense_prefixes: tuple[int, ...] = ()
     sense_dialects: tuple[str, ...] = ()
+
+    @classmethod
+    def from_record(
+        cls,
+        record: EntryRecord,
+        *,
+        is_name: bool,
+        reading: str | None = None,
+        spoken_rank: int | None = None,
+        is_filler: bool = False,
+        spells_a_number: bool = False,
+        names_capitalised: bool = False,
+    ) -> "DictionaryEntry":
+        return cls(
+            entry_id=EntryId(record.entry_id),
+            headword=record.headword,
+            traditional=record.traditional,
+            reading=record.reading if reading is None else reading,
+            meanings=record.meanings,
+            frequency_rank=record.frequency_rank,
+            levels=record.levels,
+            is_name=is_name,
+            spoken_rank=spoken_rank,
+            is_filler=is_filler,
+            spells_a_number=spells_a_number,
+            names_capitalised=names_capitalised,
+            sense_classes=record.sense_classes,
+            sense_prefixes=record.sense_prefixes,
+            sense_dialects=record.sense_dialects,
+        )
 
     @property
     def senses(self) -> tuple[DictionarySense, ...]:

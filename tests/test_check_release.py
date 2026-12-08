@@ -12,6 +12,7 @@ import io
 import json
 import urllib.error
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Self
 
@@ -23,6 +24,7 @@ from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.connection import tls
 from polyglotic_desktop.connection.app import AppInfo
 from polyglotic_desktop.core.shared.client import USER_AGENT
+from polyglotic_desktop.main import diagnostics
 
 KEY = SigningKey(b"\x07" * 32)
 CHANNEL = "win-x64-alpha"
@@ -88,11 +90,11 @@ def edge(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
         raise AssertionError(f"not asked for: {url}")
 
     monkeypatch.setattr(tls, "urlopen", answer)
-    monkeypatch.setattr(main, "_open_url", answer)
+    monkeypatch.setattr(diagnostics, "_diagnostic_open_url", answer)
     public = base64.b64encode(bytes(KEY.verify_key)).decode()
-    monkeypatch.setattr(main, "FEED_KEYS", (public,))
+    state["services"] = replace(main._diagnostic_services(), feed_keys=(public,))
     monkeypatch.setattr(
-        main, "tls_found", lambda _server, _app: {"health": 200, "ok": True}
+        diagnostics, "tls_found", lambda _server, _app: {"health": 200, "ok": True}
     )
     yield state
 
@@ -101,7 +103,9 @@ def test_it_passes_on_our_servers_own_answers(
     edge: dict[str, Any], tmp_path: Path
 ) -> None:
     report = tmp_path / "release.json"
-    code = main.check_release(report, "https://api.example", UPDATES, CHANNEL, APP)
+    code = diagnostics.check_release(
+        report, "https://api.example", UPDATES, CHANNEL, APP, services=edge["services"]
+    )
     assert code == 0, report.read_text(encoding="utf-8")
     found = json.loads(report.read_text(encoding="utf-8"))
     assert found["feed"] == {"signature": "verified", "newest": "0.1.9", "package": 206}
@@ -111,7 +115,7 @@ def test_it_passes_on_our_servers_own_answers(
     # token that's no one's, and the package's first byte only
     assert all(r.get_header("User-agent") == USER_AGENT for r in edge["seen"])
     sent = next(r for r in edge["seen"] if r.full_url.endswith("/v1/feedback"))
-    assert sent.get_header("Authorization") == f"Bearer {main.NOT_ANYONES_TOKEN}"
+    assert sent.get_header("Authorization") == f"Bearer {diagnostics.NOT_ANYONES_TOKEN}"
     package = next(r for r in edge["seen"] if r.full_url.endswith(".nupkg"))
     assert package.get_header("Range") == "bytes=0-0"
 
@@ -123,7 +127,17 @@ def test_the_edges_refusal_of_any_part_fails_it(
     """2026-11-11's 403: the release stops instead of reaching testers."""
     edge["refuse"] = (refused_path,)
     report = tmp_path / "release.json"
-    assert main.check_release(report, "https://api.example", UPDATES, CHANNEL, APP) == 1
+    assert (
+        diagnostics.check_release(
+            report,
+            "https://api.example",
+            UPDATES,
+            CHANNEL,
+            APP,
+            services=edge["services"],
+        )
+        == 1
+    )
     found = json.loads(report.read_text(encoding="utf-8"))
     assert found["ok"] is False
     said = json.dumps(found)
@@ -134,9 +148,19 @@ def test_a_feed_signed_by_another_key_fails_it(
     edge: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     stranger = base64.b64encode(bytes(SigningKey(b"\x08" * 32).verify_key)).decode()
-    monkeypatch.setattr(main, "FEED_KEYS", (stranger,))
+    edge["services"] = replace(edge["services"], feed_keys=(stranger,))
     report = tmp_path / "release.json"
-    assert main.check_release(report, "https://api.example", UPDATES, CHANNEL, APP) == 1
+    assert (
+        diagnostics.check_release(
+            report,
+            "https://api.example",
+            UPDATES,
+            CHANNEL,
+            APP,
+            services=edge["services"],
+        )
+        == 1
+    )
     found = json.loads(report.read_text(encoding="utf-8"))
     assert found["feed"]["error"].startswith("FeedNotTrusted")
 
@@ -145,10 +169,20 @@ def test_the_secure_connections_part_still_counts(
     edge: dict[str, Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        main, "tls_found", lambda _server, _app: {"health": 403, "ok": False}
+        diagnostics, "tls_found", lambda _server, _app: {"health": 403, "ok": False}
     )
     report = tmp_path / "release.json"
-    assert main.check_release(report, "https://api.example", UPDATES, CHANNEL, APP) == 1
+    assert (
+        diagnostics.check_release(
+            report,
+            "https://api.example",
+            UPDATES,
+            CHANNEL,
+            APP,
+            services=edge["services"],
+        )
+        == 1
+    )
 
 
 def test_a_report_answered_by_anyone_but_our_server_isnt_its_answer(
@@ -158,5 +192,7 @@ def test_a_report_answered_by_anyone_but_our_server_isnt_its_answer(
         raise refused(request.full_url, 403, CLOUDFLARE)
 
     monkeypatch.setattr(tls, "urlopen", cloudflare)
-    said = main.report_answered("https://api.example", APP)
+    said = diagnostics.report_answered(
+        "https://api.example", APP, main._diagnostic_services()
+    )
     assert said == "HTTP 403, not our server's answer"

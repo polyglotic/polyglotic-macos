@@ -9,20 +9,8 @@ server's `welcome.features` sets none of them yet. When one needs a
 rollout, its value comes from there through `set_value` at the start,
 and nothing that reads it changes.
 
-Off today:
-- `SPOKEN_NUDGE`: a caption window's "This sounds like Russian. Always
-  hear it as Russian?" (polyglotic-hq 317). Detect is the default
-  everywhere and nothing pushes the learner to name a language (the user,
-  2026-11-20: "Detect should be the default mode and we shouldn't push
-  users to force a language choice to caption"; polyglotic-hq 555).
-- `FILL_THE_WIDTH`: captions poured into lines as wide as the window
-  (polyglotic-hq 309: the Lab's Captions fill the width, Between clauses
-  and Captions run on, and the caption window's Fill the width button).
-  The user, 2026-11-20: "Fill the width settings ... don't work well at
-  all in these versions. Probably remove this from the app ... once we've
-  implemented a working wide caption mode" - its code (`views.pour`,
-  `caption_layout`'s poured rows) goes once the Smooth mode fills lines
-  itself (polyglotic-hq 552).
+Off today: none. `FILL_THE_WIDTH` went with its code, the poured fill
+(project 2405), and `SPOKEN_NUDGE` with the spoken nudge (2404).
 """
 
 from dataclasses import dataclass
@@ -38,24 +26,8 @@ class Flag:
     default: bool
 
 
-SPOKEN_NUDGE = Flag(
-    "spoken_nudge",
-    "A caption window asks to name the language Detect has heard steadily",
-    "polyglotic-hq 555",
-    date(2027, 1, 31),
-    False,
-)
+DECLARED: tuple[Flag, ...] = ()
 
-FILL_THE_WIDTH = Flag(
-    "fill_the_width",
-    "Captions can be poured into lines as wide as the window (the Lab's and a"
-    " caption window's Fill the width)",
-    "polyglotic-hq 555",
-    date(2027, 1, 31),
-    False,
-)
-
-DECLARED: tuple[Flag, ...] = (SPOKEN_NUDGE, FILL_THE_WIDTH)
 
 _values: dict[str, bool] = {}
 """The flags set for this run (`set_value`): none but in tests and the UI

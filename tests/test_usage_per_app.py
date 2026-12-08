@@ -118,7 +118,7 @@ def test_source_selected_names_a_category_never_an_app() -> None:
         "capture_mode": "apps",
         "apps": 3,
         "my_speech": True,
-        "source_category": "call",
+        "source_category": "other",  # a call app goes as other (DECISIONS.md #279)
     }
     assert "source_category" not in listening.source_selected(
         EVERYTHING, SourceCategory.SYSTEM

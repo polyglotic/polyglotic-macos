@@ -11,7 +11,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     MarksIn,
     rows_marked,
 )
-from polyglotic_desktop.ui_next.views.panels import LookView
 
 # a caption's rows: (clause, is what was said, its language is learned)
 BOTH_LEARNED = [(0, True, True), (0, False, True), (1, True, True), (1, False, True)]
@@ -47,9 +46,3 @@ def test_the_choice_is_kept_and_read_leniently() -> None:
     kept = AppSettings.from_stored(replace(AppSettings(), marks_in="both").to_stored())
     assert kept.marks_in == "both"
     assert AppSettings.from_stored({"marks_in": "everywhere"}).marks_in == "learned"
-
-
-def test_look_changes_it() -> None:
-    view = LookView(CaptionLook())
-    view.set_marks_in(MarksIn.SAID)
-    assert view.value.marks_in is MarksIn.SAID

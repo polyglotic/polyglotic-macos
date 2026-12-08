@@ -22,17 +22,6 @@ class CaptionGroups:
         self._released: dict[CaptionId, CaptionId] = {}
         """A combined reply already in flight cannot undo an independent correction."""
 
-    def separate_for_check(self, cid: CaptionId) -> CaptionUpdate | None:
-        """The saved first line, when a learner accepts one audio ID's recheck."""
-        for child, first in self._first.items():
-            if cid in (child, first.caption_id):
-                del self._first[child]
-                if cid == first.caption_id:
-                    self._released[child] = cid
-                    self._refresh(child)
-                return first
-        return None
-
     def project(self, update: CaptionUpdate) -> tuple[CaptionUpdate, ...]:
         """Updates for the history, word playout, cards and transcript."""
         cid = update.caption_id
@@ -104,7 +93,6 @@ class CaptionGroups:
                 earlier.language,
                 earlier.languages_heard,
                 respoken=earlier.respoken,
-                pace_wpm=earlier.pace_wpm,
                 display_member=child,
             )
         return replace(

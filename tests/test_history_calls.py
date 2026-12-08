@@ -63,7 +63,7 @@ def lines(path: Path) -> list[tuple[str, str]]:
     archive = SqliteHistory(path, rules=Retention(), now=START)
     try:
         return archive._db.execute(
-            "SELECT source_id, original FROM sessions JOIN lines ON id=session_id ORDER BY at, source_id"
+            "SELECT sessions.source_id, original FROM sessions JOIN lines ON id=session_id ORDER BY at, sessions.source_id"
         ).fetchall()
     finally:
         archive.close()

@@ -398,6 +398,7 @@ def _child(
     from tests.fakes import MemoryCredentialStore
 
     from polyglotic_desktop import main as m
+    from polyglotic_desktop.main import diagnostics
     from tools import busy_pc
 
     class NoHotkeys:
@@ -432,7 +433,7 @@ def _child(
     def os_adapters(system: str = sys.platform) -> m.OsAdapters:
         return dataclasses.replace(
             real(system),
-            app_list=m.NoApps,
+            app_list=diagnostics.NoApps,
             credentials=lambda target: MemoryCredentialStore(),
             hotkeys=NoHotkeys,
             sound_out=Silent,

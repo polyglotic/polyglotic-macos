@@ -25,6 +25,7 @@ from PySide6.QtGui import (
     QPainterPath,
     QPen,
     QPixmap,
+    QPixmapCache,
 )
 
 GRID = 16.0
@@ -76,11 +77,8 @@ class Glyph(StrEnum):
     NO_VOICE = "no_voice"
     """...with no voice for the word's language: a speaker and a cross."""
     FILL = "fill"
-    """A caption window's filled lines (polyglotic-hq 372): lines as wide
-    as the window, a pair of them over another - text justified."""
-    ALIGNED = "aligned"
-    """Parts lined up (372): two lines whose parts start at the same
-    places, a tick at each start."""
+    """Lines as wide as the window, a pair of them over another - text
+    justified (Settings > Presets)."""
     QUIET = "quiet"
     """The quiet view (polyglotic-hq 477): two lines of text, one word in
     the first filled in - the one word that stands out."""
@@ -95,14 +93,10 @@ class Glyph(StrEnum):
     """Settings > Timing: a clock."""
     LANGUAGES = "languages"
     """The caption bar's language choices: a globe."""
-    PRESET = "preset"
-    """The caption bar's preset choices: a stack of cards."""
     SPEECH = "speech"
     """Settings > Speech: a speech bubble."""
     APP = "app"
     """Settings > App: a window."""
-    LAB = "lab"
-    """Settings > Lab: a flask."""
     BEHAVIOUR = "behaviour"
     """Timing's Behaviour: lines arriving, an arrow down beside them."""
     RESET = "reset"
@@ -195,15 +189,6 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.addEllipse(QRectF(5, 1.5, 6, 13))
         lines.moveTo(1.5, 8)
         lines.lineTo(14.5, 8)
-    elif glyph is Glyph.PRESET:
-        lines.addRoundedRect(QRectF(1.5, 4.5, 10, 9.5), 1.5, 1.5)
-        lines.moveTo(4.5, 2)
-        lines.lineTo(13, 2)
-        lines.quadTo(14.5, 2, 14.5, 3.5)
-        lines.lineTo(14.5, 11)
-        for y in (8, 10.5):
-            lines.moveTo(4, y)
-            lines.lineTo(9, y)
     elif glyph is Glyph.LOCK:
         lines.addRoundedRect(QRectF(2.25, 6.5, 11.5, 8.75), 2, 2)
         lines.moveTo(4.5, 6.5)
@@ -269,14 +254,6 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         for y in (2.5, 6.0, 10.0, 13.5):
             lines.moveTo(1.75, y)
             lines.lineTo(14.25, y)
-    elif glyph is Glyph.ALIGNED:  # two lines, their parts starting together
-        for y, ends in ((5.0, (6.5, 14.25)), (11.0, (5.0, 12.0))):
-            lines.moveTo(1.75, y)
-            lines.lineTo(ends[0], y)
-            lines.moveTo(8.75, y)
-            lines.lineTo(ends[1], y)
-        for x in (1.75, 8.75):
-            dots.addEllipse(QPointF(x, 8), 0.7, 0.7)
     elif glyph is Glyph.QUIET:  # text, one word of it filled: the chosen word
         lines.moveTo(1.75, 5.5)
         lines.lineTo(4.25, 5.5)
@@ -357,19 +334,6 @@ def _settings_outline(glyph: Glyph, lines: QPainterPath, dots: QPainterPath) -> 
         lines.addRoundedRect(QRectF(1.75, 2.75, 12.5, 10.5), 1.75, 1.75)
         lines.moveTo(1.75, 5.75)
         lines.lineTo(14.25, 5.75)
-    elif glyph is Glyph.LAB:  # a flask
-        lines.moveTo(5.75, 1.75)
-        lines.lineTo(10.25, 1.75)
-        lines.moveTo(6.5, 1.75)
-        lines.lineTo(6.5, 6.25)
-        lines.lineTo(2.75, 12.5)
-        lines.cubicTo(2.4, 13.4, 2.9, 14.25, 3.9, 14.25)
-        lines.lineTo(12.1, 14.25)
-        lines.cubicTo(13.1, 14.25, 13.6, 13.4, 13.25, 12.5)
-        lines.lineTo(9.5, 6.25)
-        lines.lineTo(9.5, 1.75)
-        lines.moveTo(4.5, 10)
-        lines.lineTo(11.5, 10)
     elif glyph is Glyph.BEHAVIOUR:  # lines arriving, an arrow down beside them
         for y, end in ((3.5, 14.25), (8.0, 9.5), (12.5, 7.0)):
             lines.moveTo(1.75, y)
@@ -497,12 +461,21 @@ def icon(
         modes.append((QIcon.Mode.Normal, QIcon.State.On, on))
     for mode, state, ink in modes:
         for scale in SCALES:
-            side = round(size * scale)
-            pixmap = QPixmap(QSize(side, side))
-            pixmap.setDevicePixelRatio(scale)
-            pixmap.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pixmap)
-            paint(painter, glyph, QRectF(0, 0, side / scale, side / scale), QColor(ink))
-            painter.end()
+            key = f"polyglotic.glyph:{glyph.value}:{ink}:{size}:{scale}"
+            pixmap = QPixmap()
+            if not QPixmapCache.find(key, pixmap):
+                side = round(size * scale)
+                pixmap = QPixmap(QSize(side, side))
+                pixmap.setDevicePixelRatio(scale)
+                pixmap.fill(Qt.GlobalColor.transparent)
+                painter = QPainter(pixmap)
+                paint(
+                    painter,
+                    glyph,
+                    QRectF(0, 0, side / scale, side / scale),
+                    QColor(ink),
+                )
+                painter.end()
+                QPixmapCache.insert(key, pixmap)
             found.addPixmap(pixmap, mode, state)
     return found

@@ -90,9 +90,9 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.ui_next import fonts, style
 from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
-from polyglotic_desktop.ui_next.caption_surface import CaptionSurface
+from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.dictation_key import KeyBox
-from polyglotic_desktop.ui_next.transcript_window import TranscriptList
+from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from tools.ui_lab import checks
 from tools.ui_lab.checks import Finding, TextPiece
 
@@ -422,7 +422,7 @@ def _judged(piece: TextPiece) -> bool:
         return False
     shown: QWidget | None = piece.widget
     while shown is not None:
-        if isinstance(shown, CaptionSurface):
+        if isinstance(shown, Canvas):
             return False
         shown = shown.parentWidget()
     return True
@@ -434,7 +434,7 @@ def _transcripts_own(piece: TextPiece) -> bool:
     headings were off the scale at the app's Normal since 0244 (1.3)."""
     shown: QWidget | None = piece.widget
     while shown is not None:
-        if isinstance(shown, TranscriptList):
+        if isinstance(shown, CaptionLineCanvas):
             return True
         shown = shown.parentWidget()
     return False
@@ -862,7 +862,7 @@ def _accents(window: QWidget, pixels: np.ndarray) -> list[Finding]:
     """The saturated hues a window shows, captions and the scene aside."""
     rgb = pixels[::2, ::2, :3].astype(np.float32) / 255
     mask = np.ones(rgb.shape[:2], dtype=bool)
-    for surface in window.findChildren(CaptionSurface):
+    for surface in window.findChildren(Canvas):
         if surface.isVisibleTo(window):
             top_left = surface.mapTo(window, QPoint(0, 0))
             x, y = top_left.x() // 2, top_left.y() // 2

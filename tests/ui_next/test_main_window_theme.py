@@ -30,11 +30,7 @@ from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
     LookView,
-    SessionLanguages,
-    Timing,
-    TimingView,
 )
 
 LIGHT = style.Theme(
@@ -324,13 +320,7 @@ def _with_settings(theme: style.Theme) -> MainWindow:
     style.use(theme)
     window = MainWindow(QAction("Quit"))
     window.add_page("home", "Home", _page("home"))
-    settings = SettingsPage(
-        [("margin", "Margin"), ("glaze", "Glaze")],
-        QAction("Tell us"),
-        look=LookView(CaptionLook()),
-        timing=TimingView(Timing()),
-        speech=LanguagesView(SessionLanguages()),
-    )
+    settings = SettingsPage(look=LookView(CaptionLook()))
     window.add_page("settings", "Settings", settings, "foot")
     window.resize(1100, 740)
     window.show()
@@ -339,40 +329,27 @@ def _with_settings(theme: style.Theme) -> MainWindow:
     return window
 
 
-def test_a_theme_change_on_settings_restyles_only_the_section_on_show(
+def test_a_theme_change_on_settings_looks_as_built_in_the_theme(
     qapp: QApplication,
 ) -> None:
-    """A stylesheet on Settings restyled its six sections, 481 widgets,
-    with one on show: a theme change there took 50 ms against Home's 15
-    (polyglotic-hq 355, 360; decision 0152). The section on show and the
-    page's head now; each other section when shown - and it all looks as
-    in a window built in the theme."""
+    """Settings' eight rows are one short page now (decision 0306), styled
+    as any page: a theme change on it restyles it, and it looks as in a
+    window built in the theme - the rows and a caption window's readings
+    and links alike."""
     window = _with_settings(LIGHT)
     built_dark = _with_settings(DARK)
-    changes = StyleChanges()
     try:
         settings = window.pages["settings"]
-        assert isinstance(settings, SettingsPage)
-        qapp.installEventFilter(changes)
-        try:
-            window.set_theme(DARK)
-            qapp.processEvents()
-            look, timing = settings.section["look"], settings.section["timing"]
-            assert _widgets(look) <= changes.restyled
-            assert _widgets(settings.sections) <= changes.restyled
-            assert not _widgets(timing) & changes.restyled
-            hidden = [b for k, b in settings.section.items() if k != "look"]
-            assert not any(_widgets(box) & changes.restyled for box in hidden)
-            settings.show_section("timing")
-            qapp.processEvents()
-            assert _widgets(timing) <= changes.restyled
-        finally:
-            qapp.removeEventFilter(changes)
-        for key in ("timing", "app", "look"):
-            dark = built_dark.pages["settings"]
-            assert isinstance(dark, SettingsPage)
-            settings.show_section(key)
-            dark.show_section(key)
+        dark = built_dark.pages["settings"]
+        assert isinstance(settings, SettingsPage) and isinstance(dark, SettingsPage)
+        window.set_theme(DARK)
+        qapp.processEvents()
+        for key in ("", "captions"):
+            for each in (settings, dark):
+                if key:
+                    each.show_section(key)
+                else:
+                    each.show_rows()
             # Restyling queues button measurements, which resize the scroll thumb.
             # Drain the events they post too, as the UI lab does before a grab.
             for _ in range(2):
@@ -393,7 +370,7 @@ def test_settings_dialog_and_column_follow_the_window(qapp: QApplication) -> Non
         settings = window.pages["settings"]
         assert isinstance(settings, SettingsPage)
         settings.set_notices("Some notices.")
-        settings.show_section("app")
+        settings.show_rows()
         seen: list[QColor] = []
 
         def look() -> None:

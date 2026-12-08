@@ -37,7 +37,7 @@ from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication
 from PySide6.QtWidgets import QApplication, QMenu, QToolTip
 
 from polyglotic_desktop.ui_next import caption_faces, fonts
-from polyglotic_desktop.ui_next.views.presets import readable_on
+from polyglotic_desktop.ui_next.views.contrast import readable_on
 
 
 def button_text(text: str) -> str:
@@ -505,8 +505,12 @@ QMainWindow, QDialog, QTabWidget {{ background: {BG}; }}
 #Page, #Content {{ background: {content}; }}
 QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; padding: 4px 6px; }}
 #Card {{ background: transparent; border: none; }}
+#Card[homePanel="true"] {{
+    background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px;
+}}
+#Card[homePanel="true"][listening="true"] {{ border-color: {t["NAV_HOME"]}; }}
 #CaptionIdle {{
-    color: {readable_on(BG, WARNING)}; background: {WARNING};
+    color: {TEXT_DIM}; background: {SURFACE_2};
     border-radius: {CAPTION_BADGE_RADIUS}px; font-weight: 600;
     padding: {CAPTION_BADGE_INSET[0]}px {CAPTION_BADGE_INSET[1]}px;
 }}
@@ -526,6 +530,7 @@ QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; 
 #Brand {{ font-size: {px(15)}px; font-weight: 600; }}
 #RowTitle {{ font-weight: 600; }}
 #StateTitle {{ font-size: {px(20)}px; font-weight: 600; }}
+#Card[homePanel="true"] #StateTitle {{ font-size: {px(15)}px; }}
 #Stat {{ font-size: {px(28)}px; font-weight: 600; }}
 #SectionLabel {{ color: {TEXT_FAINT}; font-size: {px(12)}px; font-weight: 600; letter-spacing: 0.6px; }}
 QPushButton, QToolButton {{
@@ -538,6 +543,13 @@ QPushButton[kind="primary"], QToolButton[kind="primary"] {{
     background: {ACCENT}; color: {ACCENT_TEXT}; border: none; font-weight: 600;
 }}
 QPushButton[kind="primary"]:hover, QToolButton[kind="primary"]:hover {{ background: {ACCENT_HOVER}; }}
+QPushButton[kind="startCaptioning"] {{
+    background: {t["SUCCESS"]}; color: {readable_on(TEXT, t["SUCCESS"])};
+    border: 1px solid {t["SUCCESS"]}; font-weight: 600;
+}}
+QPushButton[kind="startCaptioning"]:hover, QPushButton[kind="startCaptioning"]:focus {{
+    border-color: {readable_on(TEXT, t["SUCCESS"])};
+}}
 QToolButton:checked {{
     background: {rgba(ACCENT, 0.22)}; color: {ACCENT}; font-weight: 600;
 }}
@@ -548,6 +560,11 @@ QPushButton[kind="ghost"], QToolButton[kind="ghost"] {{
 }}
 QPushButton[kind="ghost"]:hover, QToolButton[kind="ghost"]:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
 QPushButton[kind="ghost"]:disabled, QToolButton[kind="ghost"]:disabled {{ color: {TEXT_FAINT}; }}
+QToolButton[settingsSection="true"] {{
+    border: 1px solid transparent; color: {TEXT};
+    font-size: {px(14)}px; font-weight: 600;
+}}
+QToolButton[settingsSection="true"]:focus {{ border-color: {FOCUS}; }}
 QPushButton[kind="small"] {{ padding: 3px 9px; border-radius: 6px; }}
 QPushButton[kind="name"] {{
     background: transparent; border: none; text-align: left; padding: 2px 4px; font-weight: 600;

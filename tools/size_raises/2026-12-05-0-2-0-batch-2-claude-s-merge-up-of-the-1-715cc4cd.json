@@ -1,0 +1,8 @@
+{
+  "by": 353,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 170592,
+  "prior_ceiling": 170239,
+  "reason": "0.2.0 batch 2 (Claude's merge-up of the 1800-1803 stacks): about +381 added by #1634 (1801-6, 0.2.0 keys kept over a restart) +230, #1626 (1801-5, the key registry) +87, #1550 (1803, History's rows) +28, #1563 (1803-4, the start tolerance) +19 and #1612 (1803-12, E edits a line) +17; lines both sides add count once. Each raised it on its branch in the old ledger, which the merge-up replaced with the base's"
+}

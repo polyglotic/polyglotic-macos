@@ -1,0 +1,8 @@
+{
+  "by": 26,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 146571,
+  "prior_ceiling": 146545,
+  "reason": "2523 R2 production close and failed-Keep data-path proofs"
+}

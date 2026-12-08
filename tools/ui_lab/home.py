@@ -20,6 +20,8 @@ from functools import partial
 from pathlib import Path
 
 from PySide6.QtWidgets import QScrollArea, QWidget
+from tests.ui.test_main_wiring import FakePipeline
+from tests.ui.test_sample import sources_with_sample
 
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.core.listening.unreachable import Unreachable
@@ -179,9 +181,10 @@ def sample(lab: Lab) -> QWidget:
     """Nothing playing on a first run: Home offers the sample (176), and
     says "Stop the sample" while it's on."""
     built = hub(lab, {"learning": "zh", "whole_system": False}, apps=QuietApps())
+    built.sources = sources = sources_with_sample(FakePipeline(), built.apps)
 
     def turn(on: bool) -> None:
-        built.sample_on = on
+        sources.play_sample(on)
         built.follow()
 
     built.sample = turn
@@ -198,8 +201,10 @@ def sample_ended(lab: Lab) -> QWidget:
     208): offered again, with the next step - an app of the learner's own.
     Its window stays for lookups (not drawn here)."""
     built = hub(lab, {"learning": "zh", "whole_system": False}, apps=QuietApps())
+    built.sources = sources = sources_with_sample(FakePipeline(), built.apps)
     built.sample = lambda on: None
-    built.sample_ended = True
+    sources.play_sample(True)
+    sources.end_sample()
     built.follow()
     no_horizontal_scrollbar(built)
     return built.window
@@ -257,33 +262,6 @@ def update_metered(lab: Lab) -> QWidget:
     )
     lab.pump()
     assert built.home.download_anyway.isVisible(), "Download anyway isn't shown"
-    no_horizontal_scrollbar(built)
-    return built.window
-
-
-def whats_new(lab: Lab) -> QWidget:
-    """After an update (polyglotic-hq 345): what's new in this version on
-    Home, in three lines, the version skipped named, All the changes and
-    Close - once, until it's closed."""
-    built = hub(lab, {"apps": ["Discord"], "level_line_dismissed": True})
-    built.desktop.set_connection(ConnectionState.LISTENING)
-    built.home.show_whats_new(
-        "0.1.7",
-        (
-            (
-                "What's new after an update: the first time Polyglotic starts after "
-                "it updates, Home says what changed in the new version in a few lines,…"
-            ),
-            (
-                "Russian's dictionary: learn Russian on the Learning page and its card "
-                "offers the dictionary to download (about 13 MB; 62 MB once unpacked)."
-            ),
-            "A metered connection doesn't download an update by itself.",
-        ),
-        ("0.1.6",),
-    )
-    lab.pump()
-    assert built.home.whats_new_card.isVisible(), "What's new isn't shown"
     no_horizontal_scrollbar(built)
     return built.window
 
@@ -424,8 +402,6 @@ def theme_change(lab: Lab) -> QWidget:
     built = hub(lab, {"apps": ["Discord", "Video Player"]})
     looks = [
         ("light", "margin"),
-        ("dark", "glaze"),
-        ("light", "signal"),
         ("dark", "margin"),
     ]
     window = built.window
@@ -538,9 +514,7 @@ def maintenance(when: datetime, lab: Lab) -> QWidget:
 
 def notice(lab: Lab) -> QWidget:
     """Listening at a busy time: the banner in the caption windows' words."""
-    built = hub(
-        lab, {"apps": ["Discord"], "targets": ["en"], "caption_mode_chosen": "live"}
-    )
+    built = hub(lab, {"apps": ["Discord"], "targets": ["en"]})
     built.desktop.set_connection(ConnectionState.LISTENING)
     built.desktop.set_minutes(41, None)
 
@@ -555,7 +529,6 @@ def notice(lab: Lab) -> QWidget:
 LEVEL_SET_ASIDE: dict[str, object] = {
     "apps": ["Discord"],
     "targets": ["en"],
-    "caption_mode_chosen": "live",
     "level_line_dismissed": True,  # the banner is the subject, not the level
 }
 """Listening to Discord, the level line put off: the banners' states."""
@@ -639,7 +612,6 @@ STATES = [
         ("start_with_windows", start_with_windows),
         ("update_ready", update_ready),
         ("update_metered", update_metered),
-        ("whats_new", whats_new),
         ("picker_one", picker_one),
         ("picker_full", picker_full),
         ("everything_else", everything_else),

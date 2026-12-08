@@ -21,7 +21,7 @@ and so do the rows a window shows. Plain values, no Qt. Holds caption
 text: never log it.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -36,11 +36,15 @@ class ClauseText(Protocol):
     def text(self, side: RowKind) -> str: ...
 
 
-class CaptionText(Protocol):
-    """A caption's key (the caption history's) and its clauses."""
+class KeyedCaption(Protocol):
+    """A caption identified by its stable history key."""
 
     @property
     def key(self) -> int: ...
+
+
+class CaptionText(KeyedCaption, Protocol):
+    """A caption's key (the caption history's) and its clauses."""
 
     @property
     def clauses(self) -> Sequence[ClauseText]: ...
@@ -71,16 +75,59 @@ class Selection:
     anchor: Place
     focus: Place
 
-    @property
-    def one_clause(self) -> bool:
-        """Within one clause's text on one side: a phrase - what a lookup
-        can be made of."""
-        a, b = self.anchor, self.focus
-        return (a.caption, a.clause, a.side) == (b.caption, b.clause, b.side)
 
-    @property
-    def both_sides(self) -> bool:
-        return self.anchor.side is not self.focus.side
+RowPlace = tuple[tuple[int, ...], int]
+
+
+def row_span(
+    row: tuple[int, ...],
+    length: int,
+    first: RowPlace,
+    last: RowPlace,
+    *,
+    clip: bool = False,
+) -> tuple[int, int] | None:
+    """The selected offsets in a row. Carets end in a character offset.
+
+    Caption selections clip to revised text. Transcript keeps its offsets
+    for the caller that reads or draws the selection.
+    """
+    first_row, first_char = first
+    last_row, last_char = last
+    if not first_row <= row <= last_row:
+        return None
+    start = first_char if row == first_row else 0
+    end = last_char if row == last_row else length
+    if clip:
+        start, end = min(start, length), min(end, length)
+    return (start, end) if start < end else None
+
+
+def caption_ranges[C: KeyedCaption](
+    captions: Iterable[C],
+    selection: Selection,
+    rows: Callable[[C], Iterable[tuple[int, RowKind, str]]],
+) -> Iterator[tuple[int, Words, str]]:
+    """Selected spans over the original and translated text of each caption."""
+    first, last = sorted(
+        (selection.anchor.reading_order, selection.focus.reading_order)
+    )
+    start, end = (first[:3], first[-1]), (last[:3], last[-1])
+    for caption in captions:
+        key = caption.key
+        if first[0] <= key <= last[0]:
+            for clause, side, text in rows(caption):
+                row = key, clause, int(side is RowKind.TRANSLATION)
+                if (
+                    span := row_span(row, len(text), start, end, clip=True)
+                ) is not None:
+                    yield key, Words(side, clause, *span), text
+
+
+def _clause_texts(caption: CaptionText) -> Iterator[tuple[int, RowKind, str]]:
+    for n, clause in enumerate(caption.clauses):
+        for side in (RowKind.ORIGINAL, RowKind.TRANSLATION):
+            yield n, side, clause.text(side)
 
 
 def selected(
@@ -90,40 +137,23 @@ def selected(
     its caption and a place in it. Clipped to what the captions hold - a
     caption withdrawn or gone has none, a clause rewritten shorter ends
     where its text does. `captions` oldest first."""
-    first, last = sorted(
-        (selection.anchor, selection.focus), key=lambda place: place.reading_order
-    )
-    first_row = first.reading_order[:-1]
-    last_row = last.reading_order[:-1]
-    found: list[tuple[int, Words]] = []
-    for caption in captions:
-        if not first.caption <= caption.key <= last.caption:
-            continue
-        for n, clause in enumerate(caption.clauses):
-            for side in (RowKind.ORIGINAL, RowKind.TRANSLATION):
-                text = clause.text(side)
-                row = Place(caption.key, n, 0, side)
-                row_order = row.reading_order[:-1]
-                if not first_row <= row_order <= last_row:
-                    continue
-                start, end = 0, len(text)
-                if row_order == first_row:
-                    start = min(first.char, end)
-                if row_order == last_row:
-                    end = min(last.char, end)
-                if start < end:
-                    found.append((caption.key, Words(side, n, start, end)))
-    return found
+    return [
+        (key, words)
+        for key, words, _ in caption_ranges(captions, selection, _clause_texts)
+    ]
 
 
 def selected_text(captions: Sequence[CaptionText], selection: Selection) -> str:
     """`selection` as text to copy: each caption on a line of its own - or
     two, what was said and then its translation, when it holds both
     sides - its clauses joined as the transcript joins them."""
-    by_key = {caption.key: caption for caption in captions}
+    return caption_copy(caption_ranges(captions, selection, _clause_texts))
+
+
+def caption_copy(ranges: Iterable[tuple[int, Words, str]]) -> str:
+    """Join the selected clauses on each side of a caption for Copy."""
     lines: dict[tuple[int, RowKind], list[str]] = {}
-    for key, words in selected(captions, selection):
-        text = by_key[key].clauses[words.clause].text(words.side)
+    for key, words, text in ranges:
         lines.setdefault((key, words.side), []).append(text[words.start : words.end])
     return "\n".join(
         joined for pieces in lines.values() if (joined := join_text(pieces))

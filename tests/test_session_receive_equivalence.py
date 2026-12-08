@@ -36,11 +36,6 @@ class TraceListener(Listener):
         super().__init__()
         self.trace: list[tuple[Any, ...]] = []
 
-    def __getattribute__(self, name: str) -> Any:
-        if name == "speaking_pace":
-            object.__getattribute__(self, "trace").append(("speaking_pace_lookup",))
-        return super().__getattribute__(name)
-
     def caption_updated(self, update: CaptionUpdate) -> None:
         clauses = tuple(
             (
@@ -53,9 +48,6 @@ class TraceListener(Listener):
         self.trace.append(
             ("caption_updated", update.caption_id, update.kind.value, clauses)
         )
-
-    def speaking_pace(self, pace: object) -> None:
-        self.trace.append(("speaking_pace",))
 
     def pace_changed(self, interval: float | None) -> None:
         self.trace.append(("pace_changed", interval))
@@ -209,8 +201,6 @@ def test_mixed_stream_has_exact_callbacks_and_linear_work(
                 ),
             ),
         ),
-        ("speaking_pace_lookup",),
-        ("speaking_pace",),
         ("pace_changed", 1.5),
         ("minutes_changed", 42.5, None),
         ("allowance_changed", 72),

@@ -15,11 +15,11 @@ from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import interface_language, theme
-from polyglotic_desktop.ui.consent import ConsentDialog
-from polyglotic_desktop.ui.language_picker import LanguagePicker
-from polyglotic_desktop.ui.level_picker import LevelPicker
 from polyglotic_desktop.ui.sign_in import SignInDialog
 from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.consent import ConsentDialog
+from polyglotic_desktop.ui_next.language_picker import LanguagePicker
+from polyglotic_desktop.ui_next.level_picker import LevelPicker
 from polyglotic_desktop.ui_next.views import known_words
 from tools.ui_lab.lab import Lab, State
 
@@ -162,7 +162,7 @@ STATES = [
         State(
             f"ui_next.first_run_consent_{name}_{mode}", consent(name, mode), gated=True
         )
-        for name in theme.THEMES
+        for name in (theme.DEFAULT_THEME,)  # Margin only (decision 0306)
         for mode in ("light", "dark")
     ),
     State("ui_next.first_run_consent_tester", tester, gated=True),

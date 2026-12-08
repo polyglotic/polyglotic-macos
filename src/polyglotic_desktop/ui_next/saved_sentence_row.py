@@ -35,6 +35,8 @@ from polyglotic_desktop.ui_next.selection_reading import SAID_NOW
 from polyglotic_desktop.ui_next.views.sentences import SideAloud
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
+ROW_ICONS = (LineActionKey.SAVE, LineActionKey.LISTEN, LineActionKey.COPY, LineActionKey.EDIT)  # fmt: skip
+
 
 def _tr(text: str) -> str:
     return QApplication.translate("SavedSentences", text)
@@ -45,9 +47,21 @@ def saved_when(at: datetime) -> str:
     return at.astimezone().strftime("%Y-%m-%d %H:%M")
 
 
+type SentenceRowSource = tuple[SavedSentence, str, str, bool, str]
+
+
+def open_transcript(
+    row: "SentenceRow", opener: Callable[[str, int], bool] | None
+) -> None:
+    """Ask main to show the current saved occurrence in Transcript, if linked."""
+    session, number = row.sentence.session_id, row.sentence.line_number
+    if opener is not None and session is not None and number is not None:
+        opener(session, number)
+
+
 class SentenceRow(QWidget):
     """One sentence: what was said, its translation, and its category, who
-    said it and when - with Move to… and Remove."""
+    said it and when - with the declared line actions and Move to…."""
 
     def __init__(
         self,
@@ -58,6 +72,8 @@ class SentenceRow(QWidget):
         parent: QWidget,
         speech: WordSpeech | None = None,
         language: str = "",
+        can_show_in_transcript: bool = False,  # History keeps transcripts
+        spoken: str = "",
     ) -> None:
         super().__init__(parent)
         self.setObjectName("words.sentence")
@@ -68,6 +84,7 @@ class SentenceRow(QWidget):
         self.on_click: Callable[[SentenceRow, bool, bool], None] | None = None
         self.sentence = sentence
         self.sentence_id = sentence.id
+        self.source: SentenceRowSource | None = None
         self.speech = speech
         self.language = language
         self.side = SideAloud(
@@ -90,48 +107,31 @@ class SentenceRow(QWidget):
         self.edited.setObjectName("words.sentence_edited")
         self.edited.setVisible(sentence.edited)
         line.addWidget(self.edited, 0, Qt.AlignmentFlag.AlignTop)
-        self.play = QPushButton(_tr("Play"))
-        self.play.setObjectName("words.sentence_play")
-        self.play.setProperty("kind", "ghost")
-        self.play.setAccessibleName(_tr("Play saved sentence aloud"))
-        self.move_to = QPushButton(_tr("Move to…"))
-        self.move_to.setObjectName("words.sentence_move")
-        self.move_to.setProperty("kind", "ghost")
-        self.remove = QPushButton(_tr("Remove"))
-        self.remove.setObjectName("words.sentence_remove")
-        self.remove.setProperty("kind", "ghost")
-        self.edit = QPushButton()
-        self.edit.setObjectName("words.sentence_edit")
-        self.edit.setProperty("kind", "ghost")
-        for button in (self.play, self.edit, self.move_to, self.remove):
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            line.addWidget(button, 0, Qt.AlignmentFlag.AlignTop)
+        has_line = sentence.session_id is not None and sentence.line_number is not None
         declared = declared_line_actions(
             saved=True,
-            has_line=sentence.session_id is not None
-            and sentence.line_number is not None,
+            has_line=has_line and can_show_in_transcript,
+            session_was_kept=can_show_in_transcript or not has_line,
             from_current_session=False,
         )
-        self.play.setText(by_key(declared, LineActionKey.LISTEN).name)
-        self.play.setToolTip(by_key(declared, LineActionKey.LISTEN).tooltip)
-        self.edit.setText(by_key(declared, LineActionKey.EDIT).name)
-        self.edit.setToolTip(by_key(declared, LineActionKey.EDIT).tooltip)
-        self.remove.setText(by_key(declared, LineActionKey.SAVE).name)
-        self.remove.setToolTip(by_key(declared, LineActionKey.SAVE).tooltip)
-        self.copy = tool_button(
-            by_key(declared, LineActionKey.COPY),
-            self,
-            self._copy_sentence,
-            object_prefix="words.sentence",
-        )
-        self.show_in_transcript = tool_button(
-            by_key(declared, LineActionKey.SHOW_IN_TRANSCRIPT),
-            self,
-            lambda: None,
-            object_prefix="words.sentence",
-        )
-        for tool in (self.copy, self.show_in_transcript):
-            line.addWidget(tool, 0, Qt.AlignmentFlag.AlignTop)
+        prefix = self.objectName()  # Show in transcript labelled, the rest icons
+        self.remove, self.play, self.copy, self.edit = icons = [
+            tool_button(by_key(declared, k), self, lambda: None, object_prefix=prefix)
+            for k in ROW_ICONS
+        ]
+        self.copy.clicked.connect(self._copy_sentence)
+        show = by_key(declared, LineActionKey.SHOW_IN_TRANSCRIPT)
+        self.show_in_transcript = QPushButton(show.name)
+        self.show_in_transcript.setObjectName(f"{prefix}.show_in_transcript")
+        self.show_in_transcript.setToolTip(show.tooltip)
+        self.show_in_transcript.setEnabled(show.enabled)
+        self.move_to = QPushButton(_tr("Move to…"))
+        self.move_to.setObjectName("words.sentence_move")
+        for button in (self.show_in_transcript, self.move_to):
+            button.setProperty("kind", "ghost")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+        for control in (*icons, self.show_in_transcript, self.move_to):
+            line.addWidget(control, 0, Qt.AlignmentFlag.AlignTop)
         column.addLayout(line)
         self.translation: QLabel | None = None
         if sentence.translation:
@@ -152,10 +152,21 @@ class SentenceRow(QWidget):
         self.about.setObjectName("words.sentence_about")
         self.about.setStyleSheet(f"QLabel {{ border-left: 3px solid {colour}; padding-left: 6px; }}")  # fmt: skip
         about_line.addWidget(self.about, 1)
+        language_tag = label(spoken, "Dim") if spoken else None
+        if language_tag is not None:
+            language_tag.setObjectName("words.sentence_language")
+            about_line.addWidget(language_tag)
         column.addLayout(about_line)
         self._click_filter = attach_row_clicks(
             self,
-            (self.original, self.edited, self.translation, self.heard, self.about),
+            (
+                self.original,
+                self.edited,
+                self.translation,
+                self.heard,
+                self.about,
+                language_tag,
+            ),
             lambda shift, ctrl: (
                 self.on_click(self, shift, ctrl) if self.on_click is not None else None
             ),

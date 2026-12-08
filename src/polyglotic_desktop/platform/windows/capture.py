@@ -46,7 +46,8 @@ from collections.abc import Callable
 from ctypes import POINTER, byref, c_uint32, c_uint64, c_void_p, wintypes
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.capture_restarts import Backoff, why
+from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
+from polyglotic_desktop.platform.capture_restarts import Trial as CaptureTrial
 from polyglotic_desktop.platform.timeline import BYTES_PER_SAMPLE as _BYTES_PER_SAMPLE
 from polyglotic_desktop.platform.timeline import (
     MAX_FILL_SEC,  # noqa: F401 - its tests read it here
@@ -356,7 +357,10 @@ class _Stream:
             self.event = None
 
 
-class _Capture:
+Trial = CaptureTrial
+
+
+class _Capture(CaptureThread):
     """The thread that runs one capture: opens its stream, delivers audio
     through a `Timeline`, and reopens it when it should move device - or,
     after a failure, when `Backoff` says (decision 0266)."""
@@ -364,40 +368,6 @@ class _Capture:
     KIND = "a"
     """What kind of capture it is, for the log: never an app's or a
     device's name."""
-
-    def __init__(self) -> None:
-        self._thread: threading.Thread | None = None
-        self._stop = threading.Event()
-        self._capturing: str | None = None
-        self._error: str | None = None
-        self._restarts = 0  # failures it tried again after (566)
-
-    @property
-    def capturing(self) -> str | None:
-        return self._capturing
-
-    @property
-    def error(self) -> str | None:
-        return self._error
-
-    @property
-    def restarts(self) -> int:
-        return self._restarts
-
-    def start(self, on_audio: AudioCallback) -> None:
-        if self._thread is not None:
-            return
-        self._stop.clear()
-        self._thread = threading.Thread(
-            target=self._run, args=(on_audio,), name=type(self).__name__, daemon=True
-        )
-        self._thread.start()
-
-    def stop(self) -> None:
-        self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout=3)
-            self._thread = None
 
     # What each kind of capture decides:
     def _target(self) -> str | None:
@@ -564,24 +534,6 @@ def refusal(error: OSError) -> TrialOutcome:
     if isinstance(code, int):
         return TrialOutcome(False, f"refused {code & 0xFFFFFFFF:#010x}")
     return TrialOutcome(False, "no answer")
-
-
-class Trial:
-    """The `AppCaptureTrial` port on Windows: the first outcome any capture
-    tells it stands; thread-safe."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._outcome: TrialOutcome | None = None
-
-    @property
-    def outcome(self) -> TrialOutcome | None:
-        return self._outcome
-
-    def tell(self, outcome: TrialOutcome) -> None:
-        with self._lock:
-            if self._outcome is None:
-                self._outcome = outcome
 
 
 class AppCapture(_Capture):

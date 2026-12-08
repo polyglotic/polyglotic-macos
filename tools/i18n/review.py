@@ -31,7 +31,6 @@ SEEN = extract.REPO / "build" / "ui-lab" / "seen.tsv"
 WHERE = {
     "Account": "Account",
     "CaptionDelay": "Settings > Captions > Timing",
-    "CaptionPreview": "Settings > Captions > Look",
     "CaptionWindow": "a caption window",
     "ColourControls": "Settings > Captions > Look > colours",
     "ConsentDialog": "the question about what to share",

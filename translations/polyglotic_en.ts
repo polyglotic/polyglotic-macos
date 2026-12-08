@@ -24,14 +24,6 @@
     <name>CaptionWindow</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>%n saved sentence(s)</source>
-        <translation>
-            <numerusform>%n saved sentence</numerusform>
-            <numerusform>%n saved sentences</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Copied %Ln caption(s)</source>
         <translation>
             <numerusform>Copied %Ln caption</numerusform>
@@ -130,47 +122,15 @@
             <numerusform>Your microphone is quiet: no sound from it in %Ln seconds</numerusform>
         </translation>
     </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</source>
-        <translation>
-            <numerusform>On Home, add up to %Ln app with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</numerusform>
-            <numerusform>On Home, add up to %Ln apps with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Windows 10 can&apos;t tell apps apart, so there everything the PC plays is captioned.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</source>
-        <translation>
-            <numerusform>On Home, add up to %Ln app with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</numerusform>
-            <numerusform>On Home, add up to %Ln apps with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens. Before macOS 14.2 a Mac can&apos;t tell apps apart, so there everything the Mac plays is captioned.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>On Home, add up to %Ln app(s) with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</source>
-        <translation>
-            <numerusform>On Home, add up to %Ln app with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</numerusform>
-            <numerusform>On Home, add up to %Ln apps with sound open; each gets a caption window of its own, labelled with its name. An app you added that isn&apos;t open is captioned when it opens.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/help_page.py"/>
-        <source>%Ln second(s)</source>
-        <translation>
-            <numerusform>%Ln second</numerusform>
-            <numerusform>%Ln seconds</numerusform>
-        </translation>
-    </message>
 </context>
 <context>
     <name>HistoryPage</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n days</source>
+        <source>Kept for %n days</source>
         <translation>
-            <numerusform>%n day</numerusform>
-            <numerusform>%n days</numerusform>
+            <numerusform>Kept for %n days</numerusform>
+            <numerusform>Kept for %n days</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -206,76 +166,6 @@
         <translation>
             <numerusform>paused after %n minute hidden - show it to carry on</numerusform>
             <numerusform>paused after %n minutes hidden - show it to carry on</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>KnownMap</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>No change in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>No change in the last %Ln day.</numerusform>
-            <numerusform>No change in the last %Ln days.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>In the last %Ln day(s): {green} green, {red} red.</source>
-        <translation>
-            <numerusform>In the last %Ln day: {green} green, {red} red.</numerusform>
-            <numerusform>In the last %Ln days: {green} green, {red} red.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Heard on %n day(s).</source>
-        <translation>
-            <numerusform>Heard on %n day.</numerusform>
-            <numerusform>Heard on %n days.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>Looked up in the last %Ln day(s).</source>
-        <translation>
-            <numerusform>Looked up in the last %Ln day.</numerusform>
-            <numerusform>Looked up in the last %Ln days.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) green</source>
-        <translation>
-            <numerusform>%Ln word green</numerusform>
-            <numerusform>%Ln words green</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) between</source>
-        <translation>
-            <numerusform>%Ln word between</numerusform>
-            <numerusform>%Ln words between</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/known_map_card.py"/>
-        <source>%Ln word(s) red</source>
-        <translation>
-            <numerusform>%Ln word red</numerusform>
-            <numerusform>%Ln words red</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>Lab</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/lab_panel.py"/>
-        <source>Over %n caption(s)</source>
-        <translation>
-            <numerusform>Over %n caption</numerusform>
-            <numerusform>Over %n captions</numerusform>
         </translation>
     </message>
 </context>
@@ -323,17 +213,6 @@
         <translation>
             <numerusform>about %n minute left</numerusform>
             <numerusform>about %n minutes left</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>LearningLoad</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/load_card.py"/>
-        <source>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day(s): {week}.</source>
-        <translation>
-            <numerusform>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln day: {week}.</numerusform>
-            <numerusform>In your load: {words} of {size}. Ready to check: {ready}. Graduated in the last %Ln days: {week}.</numerusform>
         </translation>
     </message>
 </context>
@@ -403,17 +282,6 @@
     </message>
 </context>
 <context>
-    <name>Presets</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/preset_popover.py"/>
-        <source>%n change(s) not saved</source>
-        <translation>
-            <numerusform>%n change not saved</numerusform>
-            <numerusform>%n changes not saved</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
     <name>ProblemReport</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui/problem_report.py"/>
@@ -455,34 +323,10 @@
     <name>Settings</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Newest %Ln line(s)</source>
+        <source>%n kept session(s)</source>
         <translation>
-            <numerusform>Newest %Ln line</numerusform>
-            <numerusform>Newest %Ln lines</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Last %Ln hour(s)</source>
-        <translation>
-            <numerusform>Last %Ln hour</numerusform>
-            <numerusform>Last %Ln hours</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>With Last %Ln hour(s) or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</source>
-        <translation>
-            <numerusform>With Last %Ln hour or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</numerusform>
-            <numerusform>With Last %Ln hours or Whole session, Quit asks first if a transcript of {line_limit} isn&apos;t saved.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>more than %Ln line(s)</source>
-        <translation>
-            <numerusform>more than %Ln line</numerusform>
-            <numerusform>more than %Ln lines</numerusform>
+            <numerusform>%n kept session</numerusform>
+            <numerusform>%n kept sessions</numerusform>
         </translation>
     </message>
 </context>
@@ -521,17 +365,6 @@
         <translation>
             <numerusform>%Ln line</numerusform>
             <numerusform>%Ln lines</numerusform>
-        </translation>
-    </message>
-</context>
-<context>
-    <name>Transcripts</name>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/transcripts.py"/>
-        <source>It has %Ln line(s), and it&apos;s gone when Polyglotic quits.</source>
-        <translation>
-            <numerusform>It has %Ln line, and it&apos;s gone when Polyglotic quits.</numerusform>
-            <numerusform>It has %Ln lines, and it&apos;s gone when Polyglotic quits.</numerusform>
         </translation>
     </message>
 </context>

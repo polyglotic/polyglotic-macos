@@ -50,13 +50,16 @@ SETTINGS_SECTION_KEYS = {"word links": "links"}
 
 
 def _assert_known_settings_sections(text: str) -> None:
-    from polyglotic_desktop.ui_next.settings_page import SECTIONS
+    from polyglotic_desktop.ui_next.settings_page import DETAILS, IN_ROWS, ROW_ORDER
 
+    # a row by its title's first word ("Keyboard shortcuts": keyboard), or
+    # a way in the page still takes (`show_section`)
+    known = {key.split("_")[0] for key in ROW_ORDER} | DETAILS | set(IN_ROWS)
     named = SETTINGS_SECTION_PATTERN.findall(text)
     unknown = [
         name
         for name in named
-        if SETTINGS_SECTION_KEYS.get(name.lower(), name.lower()) not in SECTIONS
+        if SETTINGS_SECTION_KEYS.get(name.lower(), name.lower()) not in known
     ]
     assert unknown == []
 
@@ -64,8 +67,8 @@ def _assert_known_settings_sections(text: str) -> None:
 def _assert_settings_section_pattern(
     pattern: re.Pattern[str] = SETTINGS_SECTION_PATTERN,
 ) -> None:
-    sample = "Turn it on in Settings > Lab. See Settings > Word links."
-    assert pattern.findall(sample) == ["Lab", "Word links"]
+    sample = "Turn it on in Settings > Readings. See Settings > Word links."
+    assert pattern.findall(sample) == ["Readings", "Word links"]
     _assert_known_settings_sections(sample)
 
 
@@ -163,9 +166,9 @@ def test_every_unreleased_lines_first_sentence_reads_whole_on_home() -> None:
 def test_unreleased_names_only_settings_sections_the_app_has() -> None:
     """A line under Unreleased that sends a tester to "Settings - X" (or
     "Settings > X") names one of Settings' sections as the app has them
-    now: Look, Word links, Readings, Timing, Speech, Dictation, App, Lab
-    (304, 470). "Settings - Captions" went with 304, and still sent testers there (polyglotic-hq
-    329's #606, and 336: the hidden windows' Behaviour is in Timing)."""
+    now: its eight rows by their titles' first words, and the ways in it
+    still takes - Look, Word links, Readings, Captions, Learning, Hotkeys,
+    Dictation, App (decision 0306)."""
     # Unreleased, and the newest version under it: right after a release's
     # cut Unreleased is empty, and the lines to hold are that version's
     newest = parse(release_notes.NOTES.read_text(encoding="utf-8"))[:2]
@@ -186,7 +189,7 @@ def test_settings_section_pattern_matches_fixed_sample() -> None:
     "text",
     [
         "Nothing here names a settings section.",
-        "Turn it on in Settings > Lab.",
+        "Turn it on in Settings > Keyboard shortcuts.",
         "Find it under Settings - Word links.",
     ],
 )
@@ -197,6 +200,12 @@ def test_notes_may_name_no_section_or_a_real_section(text: str) -> None:
 def test_notes_cannot_name_an_unknown_settings_section() -> None:
     with pytest.raises(AssertionError):
         _assert_known_settings_sections("Choose Settings > Colours.")
+
+
+def test_notes_cannot_send_a_tester_to_the_lab_that_went() -> None:
+    """The Lab section went in 0.2.0 (2405)."""
+    with pytest.raises(AssertionError):
+        _assert_known_settings_sections("Turn it on in Settings > Lab.")
 
 
 def test_fixed_sample_catches_a_pattern_that_matches_nothing() -> None:

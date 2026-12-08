@@ -13,7 +13,7 @@ from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, stopped_at
 
 from polyglotic_desktop.adapters import json_settings
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
-from polyglotic_desktop.ui.settings import AppSettings, Settings
+from polyglotic_desktop.ui.settings import Settings
 
 
 def test_settings_are_kept_and_read_back(tmp_path: Path) -> None:
@@ -78,13 +78,21 @@ def test_a_file_unreadable_for_a_moment_gives_what_was_last_read_or_saved(
     copy of another's keys (project 128, 2026-11-07)."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
-    store.save({"targets": ["zh"], "caption_windows": {"last": {"text_size": 1.2}}})
+    old_lab = {"own_right": False, "nested": {"future": ["kept"]}}
+    store.save(
+        {
+            "targets": ["zh"],
+            "caption_windows": {"last": {"text_size": 1.2}},
+            "caption_lab": old_lab,
+        }
+    )
     store.flush()
     path.write_text("{not json", encoding="utf-8")  # half-written by something else
-    assert store.load() == {
-        "targets": ["zh"],
-        "caption_windows": {"last": {"text_size": 1.2}},
-    }
+    settings = Settings(store)
+    assert not hasattr(settings.value, "caption_lab")
+    settings.update(text_scale=1.2)  # the ordinary save path keeps last-known raw data
+    store.flush()
+    assert store.load()["caption_lab"] == old_lab
     path.unlink()  # gone for a moment
     assert store.load()["targets"] == ["zh"]
     path.write_text('{"targets": ["en"]}', encoding="utf-8")
@@ -183,7 +191,7 @@ def test_load_reads_the_file_only_when_another_program_changed_it(
     reads: list[str] = []
     real_read = store._read
 
-    def read(known: dict[str, object] | None) -> dict[str, object]:
+    def read(known: dict[str, object] | None) -> dict[str, object] | None:
         reads.append("read")
         return real_read(known)
 
@@ -202,6 +210,7 @@ def test_a_preview_settings_file_with_caption_frosted_loads_and_keeps_the_rest(
     path = tmp_path / "settings.json"
     original = {
         "caption_frosted": True,
+        "transcript_ask_at_quit": False,
         "targets": ["en", "zh"],
         "opacity": 0.73,
         "theme": "glaze",
@@ -213,13 +222,36 @@ def test_a_preview_settings_file_with_caption_frosted_loads_and_keeps_the_rest(
 
     settings = Settings(store)
     assert not hasattr(settings.value, "caption_frosted")
-    settings.update(transcript_ask_at_quit=False)
+    settings.update(locked=True)
     store.close()
 
     saved = JsonSettingsStore(path).load()
-    assert saved["caption_frosted"] is True
+    assert saved["locked"] is True
     assert saved["targets"] == original["targets"]
     assert saved["opacity"] == original["opacity"]
     assert saved["theme"] == original["theme"]
     assert saved["future_experiment"] == original["future_experiment"]
-    assert AppSettings.from_stored(saved).transcript_ask_at_quit is False
+    assert saved["caption_frosted"] is True
+    assert saved["transcript_ask_at_quit"] is False
+
+
+def test_a_settings_save_respects_an_intentionally_empty_file(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    old_lab = {"own_tint": True, "nested": {"future": ["discarded"]}}
+    path.write_text(
+        json.dumps({"caption_windows": {"old": True}, "caption_lab": old_lab}),
+        encoding="utf-8",
+    )
+    store = JsonSettingsStore(path)
+    try:
+        settings = Settings(store)
+        path.write_text("{}", encoding="utf-8")
+        settings.update(text_scale=1.5)
+    finally:
+        store.close()
+
+    saved = json.loads(path.read_text(encoding="utf-8"))
+    assert saved["text_scale"] == 1.5
+    assert "caption_windows" not in saved
+    assert "caption_lab" not in saved
+    assert not hasattr(settings.value, "caption_lab")

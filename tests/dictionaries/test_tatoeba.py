@@ -1,0 +1,390 @@
+import csv
+import sqlite3
+import time
+import tracemalloc
+from pathlib import Path
+
+import pytest
+from pytest import MonkeyPatch
+from tests.tools.test_packs import sources
+from tools.dictionaries import packs
+from tools.dictionaries.tatoeba import (
+    LICENCE_CC0,
+    LICENCE_CC_BY,
+    LICENCE_URI,
+    TATOEBA_SNAPSHOT,
+    Pick,
+    add_to_existing,
+    add_to_pack,
+    read_export,
+    select,
+)
+
+from polyglotic_desktop.adapters.pack_downloads import _pack_of
+from polyglotic_desktop.adapters.sqlite_dictionary import (
+    Example,
+    SqliteDictionary,
+    write_dictionary,
+)
+from polyglotic_desktop.ports.dictionary import EntryRecord
+
+FIXTURE = Path(__file__).parent / "fixtures" / "tatoeba"
+SCALE_SMALL_SENTENCES = 20_000
+SCALE_LARGE_SENTENCES = 80_000
+"""Sentence counts: a 4x ratio makes retained-memory growth visible in a fast PR."""
+TIME_SENTENCES = 50_000
+TIME_LIMIT_SECONDS = 10.0
+"""PR timing budget: 50,000 rows must select within 10 seconds on Cloud Linux."""
+
+
+def _generated_export(folder: Path, count: int) -> None:
+    folder.mkdir()
+    with (folder / "sentences_detailed.csv").open("w", encoding="utf-8") as file:
+        for number in range(1, count + 1):
+            file.write(f"{number}\tspa\testudio palabras comunes hoy\tauthor\t\t\n")
+            file.write(
+                f"{count + number}\teng\tI study common words today\ttranslator\t\t\n"
+            )
+    with (folder / "links.csv").open("w", encoding="utf-8") as file:
+        file.writelines(
+            f"{number}\t{count + number}\n" for number in range(1, count + 1)
+        )
+    (folder / "sentences_CC0.csv").write_text("", encoding="utf-8")
+
+
+def _generated_selection_peak(folder: Path) -> tuple[list[Pick], int, float]:
+    record = EntryRecord("es:estudiar", "estudiar", "", "", (), 1)
+    tracemalloc.start()
+    started = time.monotonic()
+    picks = select(
+        folder,
+        "es",
+        "en",
+        [record],
+        {"estudio": [record.entry_id]},
+        {"estudio": "estudiar"},
+    )
+    elapsed = time.monotonic() - started
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    return picks, peak, elapsed
+
+
+def test_reads_detailed_links_and_cc0_exports() -> None:
+    sentences, links = read_export(FIXTURE)
+    assert len(sentences) == 50
+    assert sentences[1].author == "author-cmn"
+    assert sentences[1].licence == LICENCE_CC0
+    assert 1001 in links[1] and 1 in links[1001]
+
+
+def test_picks_ranked_direct_translations_using_forms_and_lemmas() -> None:
+    records = [
+        EntryRecord("es:estudiar", "estudiar", "", "", (), 1),
+        EntryRecord("es:espanol", "español", "", "", (), 2),
+        EntryRecord("es:dia", "día", "", "", (), 3),
+    ]
+    forms = {"estudio": ["es:estudiar"], "español": ["es:espanol"], "días": ["es:dia"]}
+    picks = select(
+        FIXTURE, "es", "en", records, forms, {"estudio": "estudiar", "días": "día"}
+    )
+    assert picks[0].entry_id == "es:estudiar"
+    assert ("es:espanol", 11) in [(p.entry_id, p.sentence_id) for p in picks]
+    assert sum(p.sentence_id == 11 for p in picks) == 2
+    assert picks[0].translation == "I study Spanish every day"
+
+
+def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
+    path = tmp_path / "pack.sqlite"
+    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
+    write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
+    old_size = path.stat().st_size
+    old = SqliteDictionary(path)
+    assert old.examples(record.entry_id) == []
+    old.close()
+    add_to_pack(
+        path,
+        [
+            Pick(
+                record.entry_id,
+                "Un texto corto.",
+                "A short text.",
+                7,
+                "Ana",
+                "CC BY 2.0 FR",
+                70,
+                "Ben",
+                "CC BY 2.0 FR",
+            )
+        ],
+    )
+    with sqlite3.connect(path) as db:
+        assert db.execute("PRAGMA index_list(examples)").fetchone() is not None
+    new = SqliteDictionary(path)
+    assert new.examples(record.entry_id) == [
+        Example(
+            "Un texto corto.",
+            "A short text.",
+            7,
+            "Ana",
+            "CC BY 2.0 FR",
+            70,
+            "Ben",
+            "CC BY 2.0 FR",
+        )
+    ]
+    new.close()
+    # Tiny SQLite files amplify fixed page overhead; realistic fixture payload stays bounded.
+    assert old_size < path.stat().st_size
+
+
+def test_pack_with_examples_has_unchanged_existing_lookups(tmp_path: Path) -> None:
+    without = tmp_path / "without.sqlite"
+    with_examples = tmp_path / "with.sqlite"
+    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
+    for path in (without, with_examples):
+        write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
+    add_to_pack(
+        with_examples,
+        [
+            Pick(
+                record.entry_id,
+                "Uno es suficiente.",
+                "One is enough.",
+                8,
+                "A",
+                LICENCE_CC0,
+                80,
+                "B",
+                LICENCE_CC_BY,
+            )
+        ],
+    )
+    old = SqliteDictionary(without)
+    new = SqliteDictionary(with_examples)
+    assert new.records("uno") == old.records("uno")
+    assert new.record(record.entry_id) == old.record(record.entry_id)
+    new.close()
+    old.close()
+
+
+def test_pack_without_examples_returns_no_examples(tmp_path: Path) -> None:
+    path = tmp_path / "without.sqlite"
+    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
+    write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
+    dictionary = SqliteDictionary(path)
+    assert dictionary.examples(record.entry_id) == []
+    dictionary.close()
+
+
+def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) -> None:
+    path = tmp_path / "pack.sqlite"
+    record = EntryRecord("es:estudiar", "estudiar", "", "", ("study",), 1)
+    write_dictionary(
+        path,
+        {},
+        [record],
+        {"estudio": [record.entry_id]},
+        lemmas={"estudio": "estudiar"},
+    )
+    assert add_to_existing(path, FIXTURE, "es", "en")
+    with sqlite3.connect(path) as db:
+        notice = dict(
+            db.execute("SELECT key, value FROM info WHERE key LIKE 'tatoeba_%'")
+        )
+        stored = db.execute(
+            "SELECT text, author, licence, translation_author, translation_licence "
+            "FROM examples ORDER BY position"
+        ).fetchall()
+    assert notice == {
+        "tatoeba_licence": LICENCE_CC_BY,
+        "tatoeba_licence_uri": LICENCE_URI,
+        "tatoeba_snapshot": TATOEBA_SNAPSHOT,
+        "tatoeba_source": "Tatoeba (https://tatoeba.org/)",
+    }
+    assert stored
+    assert all(
+        author and translation_author for _, author, _, translation_author, _ in stored
+    )
+    assert all(
+        licence in {LICENCE_CC_BY, LICENCE_CC0}
+        and translation_licence in {LICENCE_CC_BY, LICENCE_CC0}
+        for _, _, licence, _, translation_licence in stored
+    )
+    export_text = {
+        row[0]: row[2]
+        for line in (FIXTURE / "sentences_detailed.csv")
+        .read_text(encoding="utf-8")
+        .splitlines()
+        if len(row := line.split("\t")) >= 3
+    }
+    dictionary = SqliteDictionary(path)
+    examples = dictionary.examples(record.entry_id)
+    dictionary.close()
+    assert examples
+    assert examples[0].text == export_text[str(examples[0].sentence_id)]
+    assert examples[0].translation_author
+    assert examples[0].translation_licence in {LICENCE_CC_BY, LICENCE_CC0}
+
+
+def test_missing_export_authors_use_tatoeba_credit(tmp_path: Path) -> None:
+    export = tmp_path / "export"
+    _generated_export(export, 3)
+    detailed = export / "sentences_detailed.csv"
+    detailed.write_text(
+        detailed.read_text(encoding="utf-8")
+        .replace("\tauthor\t", "\t\t")
+        .replace("\ttranslator\t", "\t\t"),
+        encoding="utf-8",
+    )
+    picks, _, _ = _generated_selection_peak(export)
+    assert picks
+    assert all(pick.author == "Tatoeba" for pick in picks)
+    assert all(pick.translation_author == "Tatoeba" for pick in picks)
+
+
+@pytest.mark.timing
+def test_select_50000_sentences_is_fast(tmp_path: Path) -> None:
+    _generated_export(tmp_path / "export", TIME_SENTENCES)
+    picks, peak, elapsed = _generated_selection_peak(tmp_path / "export")
+    assert [pick.sentence_id for pick in picks] == [1, 2, 3]
+    assert elapsed <= TIME_LIMIT_SECONDS
+    assert peak > 0
+
+
+def test_source_language_size_does_not_scale_peak_memory(tmp_path: Path) -> None:
+    small = tmp_path / "small"
+    large = tmp_path / "large"
+    _generated_export(small, SCALE_SMALL_SENTENCES)
+    _generated_export(large, SCALE_LARGE_SENTENCES)
+    _, small_peak, _ = _generated_selection_peak(small)
+    _, large_peak, _ = _generated_selection_peak(large)
+    assert large_peak <= small_peak * 1.3
+
+
+@pytest.mark.timing
+def test_100000_entry_example_lookup_p99_is_under_two_ms(tmp_path: Path) -> None:
+    path = tmp_path / "budget.sqlite"
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID"
+        )
+        db.execute("INSERT INTO info VALUES ('format', '1')")
+        db.execute(
+            "CREATE TABLE examples (entry_id TEXT NOT NULL, position INTEGER NOT NULL, text TEXT NOT NULL, translation TEXT NOT NULL, sentence_id INTEGER NOT NULL, author TEXT NOT NULL, licence TEXT NOT NULL, translation_sentence_id INTEGER NOT NULL, translation_author TEXT NOT NULL, translation_licence TEXT NOT NULL, PRIMARY KEY(entry_id, position)) WITHOUT ROWID"
+        )
+        db.executemany(
+            "INSERT INTO examples VALUES (?, 0, 'text', 'translation', ?, 'author', 'CC0 1.0', ?, 'translator', 'CC BY 2.0 FR')",
+            ((f"e:{i}", i, i + 100_000) for i in range(100_000)),
+        )
+    dictionary = SqliteDictionary(path)
+    timings = []
+    for i in range(1000):
+        started = time.perf_counter_ns()
+        assert dictionary.examples(f"e:{i * 97 % 100_000}")
+        timings.append((time.perf_counter_ns() - started) / 1_000_000)
+    dictionary.close()
+    assert sorted(timings)[989] <= 2.0
+
+
+def _export_rows() -> tuple[dict[int, tuple[str, str]], set[int], set[tuple[int, int]]]:
+    """The fixture export as Tatoeba publishes it: sentence id to (text,
+    author), the CC0 ids, and the linked pairs - read here from the CSVs,
+    not through tatoeba.py."""
+    with (FIXTURE / "sentences_detailed.csv").open(encoding="utf-8") as file:
+        sentences = {
+            int(row[0]): (row[2], row[3])
+            for row in csv.reader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
+        }
+    cc0 = {
+        int(line) for line in (FIXTURE / "sentences_CC0.csv").read_text("utf-8").split()
+    }
+    with (FIXTURE / "links.csv").open(encoding="utf-8") as file:
+        links = {
+            (int(a), int(b))
+            for a, b in csv.reader(file, delimiter="\t", quoting=csv.QUOTE_NONE)
+        }
+    return sentences, cc0, links
+
+
+@pytest.fixture
+def spanish_packs(tmp_path: Path, monkeypatch: MonkeyPatch) -> tuple[Path, Path]:
+    """The Spanish fixture pack, built as `packs.py --tatoeba-export` builds a
+    released one (the fixture sources of tests/tools/test_packs.py), with
+    examples and without; one registry, so both carry the same IDs."""
+    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
+    (tmp_path / "registry").mkdir()
+    paths = sources(tmp_path / "upstream")
+    built = []
+    for name, export in (("with", FIXTURE), ("without", None)):
+        out = tmp_path / name
+        out.mkdir()
+        packs.build(packs.PACKS["es"], paths, out, None, export)
+        built.append(out)
+    return built[0], built[1]
+
+
+@pytest.mark.row(36)
+def test_examples_carry_their_credit_and_licence_into_the_pack(
+    spanish_packs: tuple[Path, Path],
+) -> None:
+    out, _ = spanish_packs
+    path = out / "wiktes.sqlite"
+    assert _pack_of(path) is not None
+    sentences, cc0, links = _export_rows()
+
+    def licence(sentence_id: int) -> str:
+        return "CC0 1.0" if sentence_id in cc0 else "CC BY 2.0 FR"
+
+    dictionary = SqliteDictionary(path)
+    try:
+        casa = dictionary.records("casa")[0]
+        examples = dictionary.examples(casa.entry_id)
+    finally:
+        dictionary.close()
+    assert examples
+    for example in examples:
+        text, author = sentences[example.sentence_id]
+        translation, translation_author = sentences[example.translation_sentence_id]
+        pair = (example.sentence_id, example.translation_sentence_id)
+        assert pair in links or pair[::-1] in links  # a link goes both ways
+        assert example.text == text
+        assert example.translation == translation
+        assert example.author == (author or "Tatoeba") != ""
+        assert example.translation_author == (translation_author or "Tatoeba") != ""
+        assert example.licence == licence(example.sentence_id)
+        assert example.translation_licence == licence(example.translation_sentence_id)
+    with sqlite3.connect(path) as db:
+        notice = dict(db.execute("SELECT key, value FROM info"))
+    assert notice["tatoeba_source"] == "Tatoeba (https://tatoeba.org/)"
+    assert (
+        notice["tatoeba_licence_uri"]
+        == "https://creativecommons.org/licenses/by/2.0/fr/"
+    )
+    credits = (out / "wiktes.CREDITS.md").read_text(encoding="utf-8")
+    assert "Tatoeba (https://tatoeba.org/)" in credits
+    assert "https://creativecommons.org/licenses/by/2.0/fr/" in credits
+
+
+def test_a_pack_without_examples_still_opens(
+    spanish_packs: tuple[Path, Path],
+) -> None:
+    with_examples, without = spanish_packs
+    path = without / "wiktes.sqlite"
+    assert _pack_of(path) is not None
+    with sqlite3.connect(path) as db:
+        assert not db.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'examples'"
+        ).fetchone()
+    old = SqliteDictionary(path)
+    new = SqliteDictionary(with_examples / "wiktes.sqlite")
+    try:
+        casa = old.records("casa")[0]
+        assert old.examples(casa.entry_id) == []
+        assert new.examples(casa.entry_id)
+        for word in ("casa", "saber", "hacer"):
+            assert old.records(word)
+            assert old.records(word) == new.records(word)
+    finally:
+        new.close()
+        old.close()

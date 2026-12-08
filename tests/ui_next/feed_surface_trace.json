@@ -48,8 +48,7 @@
             "Video Player": []
         },
         "source": "made-up-speaker",
-        "transcript": [],
-        "video": []
+        "transcript": []
     },
     {
         "caption": "player-1",
@@ -72,7 +71,7 @@
                     {
                         "kind": "translation",
                         "language": "en",
-                        "text": "play games"
+                        "text": "play games \u2026"
                     }
                 ]
             }
@@ -110,32 +109,14 @@
                         {
                             "kind": "translation",
                             "language": "en",
-                            "text": "play games"
+                            "text": "play games \u2026"
                         }
                     ]
                 }
             ]
         },
         "source": "made-up-player",
-        "transcript": [],
-        "video": [
-            {
-                "id": "player-1",
-                "kind": "live",
-                "rows": [
-                    {
-                        "kind": "original",
-                        "language": "zh",
-                        "text": "\u6253\u6e38\u620f"
-                    },
-                    {
-                        "kind": "translation",
-                        "language": "en",
-                        "text": "play games"
-                    }
-                ]
-            }
-        ]
+        "transcript": []
     },
     {
         "caption": "speaker-1",
@@ -216,7 +197,7 @@
                         {
                             "kind": "translation",
                             "language": "en",
-                            "text": "play games"
+                            "text": "play games \u2026"
                         }
                     ]
                 }
@@ -237,24 +218,6 @@
                         "kind": "translation",
                         "language": "en",
                         "text": "My computer froze again."
-                    }
-                ]
-            }
-        ],
-        "video": [
-            {
-                "id": "player-1",
-                "kind": "live",
-                "rows": [
-                    {
-                        "kind": "original",
-                        "language": "zh",
-                        "text": "\u6253\u6e38\u620f"
-                    },
-                    {
-                        "kind": "translation",
-                        "language": "en",
-                        "text": "play games"
                     }
                 ]
             }
@@ -342,24 +305,6 @@
         },
         "source": "made-up-player",
         "transcript": [
-            {
-                "id": "player-1",
-                "kind": "finished",
-                "rows": [
-                    {
-                        "kind": "original",
-                        "language": "zh",
-                        "text": "\u6253\u6e38\u620f\u3002"
-                    },
-                    {
-                        "kind": "translation",
-                        "language": "en",
-                        "text": "Play games."
-                    }
-                ]
-            }
-        ],
-        "video": [
             {
                 "id": "player-1",
                 "kind": "finished",

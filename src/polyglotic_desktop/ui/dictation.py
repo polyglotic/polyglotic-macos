@@ -43,7 +43,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QObject, QTimer, Signal, Slot
 
 from polyglotic_desktop.core.listening.caption_hold import CaptionResults
-from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
+from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.dictation import (
     MAX_HOLD_SEC,
     SESSION_IDLE_SEC,
@@ -124,10 +124,7 @@ class Dictating(QObject):
         typing_allowed: Callable[[], bool] = lambda: True,
         *,
         holds: Dictation | None = None,
-        from_speakers: bool = False,
         type_text_for: Callable[[str, int], bool] | None = None,
-        window_is_ours: Callable[[int], bool] = lambda _window: False,
-        copy_text: Callable[[str], None] | None = None,
         share_captions: Callable[[float], HeldCaptions | None] = lambda _start: None,
     ) -> None:
         """`send`: a piece's request and its speech, to the listening
@@ -145,9 +142,6 @@ class Dictating(QObject):
         super().__init__(parent)
         self.settings = settings
         self.dictation = holds if holds is not None else Dictation()
-        self._from_speakers = from_speakers
-        self._window_is_ours = window_is_ours
-        self._copy_text = copy_text
         self._mic, self._send = mic, send
         self._type = type_text_for or (lambda text, _window: type_text(text))
         self._window, self._keys = keyboard_window, keys
@@ -183,9 +177,7 @@ class Dictating(QObject):
         self._overdue = QTimer(self, interval=OVERDUE_MS)
         self._overdue.timeout.connect(self._check_overdue)
         self._longest = QTimer(self, singleShot=True, interval=int(MAX_HOLD_SEC * 1000))
-        self._longest.timeout.connect(
-            self._key_other if from_speakers else self._key_up
-        )
+        self._longest.timeout.connect(self._key_up)
         # a second over: a timer may fire a little early
         self._idle = QTimer(
             self, singleShot=True, interval=int(SESSION_IDLE_SEC * 1000) + 1000
@@ -262,8 +254,7 @@ class Dictating(QObject):
     @Slot()
     def _key_down(self) -> None:
         value = self.settings.value
-        enabled = value.type_theirs if self._from_speakers else value.dictation
-        if self._key_held or not enabled:
+        if self._key_held or not value.dictation:
             return
         self._key_held = True
         now = self._clock()
@@ -308,17 +299,7 @@ class Dictating(QObject):
         held = now - self._pressed_at
         if self.dictation.release(now):
             window = self._window()
-            if (
-                self._copy_text is None
-                and self._from_speakers
-                and self._window_is_ours(window)
-            ):
-                self._drop_capture(hold)
-                self.dictation.nothing_cut(hold)
-                self.dictation.not_typed(Said.OWN_WINDOW)
-                self._done()
-                return
-            tail = 0.0 if self._from_speakers else TAIL_SEC
+            tail = TAIL_SEC
             shared = self._shared.get(hold)
             if shared is None:
                 self._targets[hold] = window
@@ -377,11 +358,9 @@ class Dictating(QObject):
 
     @Slot(object)
     def _answered(self, update: CaptionUpdate) -> None:
-        value = self.settings.value
-        chosen = (
-            Language(value.dictation_language) if value.dictation_language else None
-        )
-        ready = self.dictation.answer(update, value.dictation_australian, chosen)
+        # Detect, plain spelling: a forced language or Australian spelling
+        # in an older file is kept there, never read (1871, DECISIONS #301).
+        ready = self.dictation.answer(update)
         self._waiting_to_type.extend(ready)
         if not self._key_held:
             self._type_waiting()
@@ -420,14 +399,8 @@ class Dictating(QObject):
         was meant for."""
         ready, self._waiting_to_type = self._waiting_to_type, []
         for text in ready:
-            if self._copy_text is not None:
-                self._copy_text(text.text)
-                self.dictation.not_typed(Said.COPIED)
-                continue
             window = self._window()
-            if self._from_speakers and self._window_is_ours(window):
-                self.dictation.not_typed(Said.OWN_WINDOW)
-            elif window != text.target or (self._from_speakers and not text.target):
+            if window != text.target:
                 self.dictation.not_typed(Said.WINDOW_CHANGED)
             elif not self._type(text.text, text.target):
                 self.dictation.not_typed(

@@ -9,6 +9,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui.first_run_script import Built as FirstRunBuilt
@@ -19,10 +21,10 @@ from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, PackOffer
 from polyglotic_desktop.core.shared import papers
+from polyglotic_desktop.dialog_widgets import TextDialog
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.learning import StoredLevel
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui.widgets import TextDialog
 from polyglotic_desktop.ui_next.languages import caption_language_of, own_targets
 
 AT = datetime(2026, 11, 16, 9, tzinfo=UTC)
@@ -206,17 +208,26 @@ def test_learning_switches_it_for_next_time(qapp: QApplication) -> None:
     learned and keeping its words."""
     store = MemorySettingsStore({"learning": "zh"})
     built = Built(store)
-    page = built.hub.learning
-    assert [c.code for c in page.cards] == ["zh"]
-    page.choices.setCurrentIndex(page.choices.findData("en"))
-    page.add.click()
-    assert store.values["also_learning"] == ["en"]
-    english = page.card("en")
-    assert english is not None and english.switch is not None
-    english.switch.click()
-    assert store.values["learning"] == "en"
-    assert store.values["also_learning"] == ["zh"]
-    built.close()
+    try:
+        built.hub.window.go_to("learning")
+        built.hub.window.show()
+        page = built.hub.learning
+        assert [c.code for c in page.cards] == ["zh"]
+        page.choices.setCurrentIndex(page.choices.findData("en"))
+        page.add.click()
+        assert store.values["also_learning"] == ["en"]
+        english = page.card("en")
+        assert english is not None and english.switch is not None
+        qapp.processEvents()
+        QTest.mouseClick(english.more, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert english.menu.isVisible()
+        at = english.menu.actionGeometry(english.switch).center()
+        QTest.mouseClick(english.menu, Qt.MouseButton.LeftButton, pos=at)
+        assert store.values["learning"] == "en"
+        assert store.values["also_learning"] == ["zh"]
+    finally:
+        built.close()
 
 
 def test_with_none_chosen_learning_says_so_and_offers_every_language(
@@ -281,7 +292,7 @@ def test_no_line_says_a_spoken_language_is_captioned_less_accurately(
     Spoken language said it, and so did a caption window's settings, and
     Help's "Which languages work best?" in other words."""
     built = Built()
-    assert not says_less_accurate(built.hub.settings.speech)  # Settings > Captions
+    assert not says_less_accurate(built.hub.settings)  # Settings, every row
     built.close()
     said = [m.source for m in extract.read().messages if "accurate" in m.source]
     assert said == []  # nor anywhere else the interface could show it

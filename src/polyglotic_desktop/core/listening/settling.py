@@ -113,12 +113,7 @@ def settled_length(clauses: Sequence[Clause], stood: int, live: bool) -> int:
     """How much of the shown text is settled: what has `stood` long enough
     and every clause above the last `OPEN_CLAUSES` - but never half a
     word, nor the last word of a `live` caption."""
-    words = _Words(clauses)
-    above = words.clause_starts[max(0, len(clauses) - OPEN_CLAUSES)]
-    settled = max(words.start_of(min(stood, len(words.text))), above)
-    if live and words.starts:
-        settled = min(settled, words.starts[-1])
-    return settled
+    return _Words(clauses).settled(stood, live)
 
 
 def settle(
@@ -126,15 +121,24 @@ def settle(
     update: Sequence[Clause],
     settled: int,
     grew: float | None = None,
+    *,
+    shown_live: bool | None = None,
 ) -> tuple[Clause, ...]:
     """`update`'s clauses with the first `settled` characters of `shown`'s
     text kept as they are (the module's rule). The same clauses back when
     nothing is settled. `grew`: how many times longer the speech the
-    update heard is than the speech `shown` heard, if known."""
-    old, new = _Words(shown), _Words(update)
+    update heard is than the speech `shown` heard, if known.
+
+    For a live display transition, `shown_live` lets this same word map
+    calculate the cutoff from the number of characters that stood.
+    """
+    old = _Words(shown)
+    if shown_live is not None:
+        settled = old.settled(settled, shown_live)
     settled = old.start_of(min(settled, len(old.text)))
     if settled <= 0 or not update:
         return tuple(update)
+    new = _Words(update)
     lined_up = _LinedUp(old, new, grew)
     carries_on = lined_up.forward(settled)
     wanted = {language for clause in update for language in clause.translations}
@@ -296,6 +300,11 @@ class _Words:
             _key(self.text[start:end])
             for start, end in zip(self.starts, ends, strict=True)
         ]
+
+    def settled(self, stood: int, live: bool) -> int:
+        above = self.clause_starts[max(0, len(self.clause_starts) - 1 - OPEN_CLAUSES)]
+        settled = max(self.start_of(min(stood, len(self.text))), above)
+        return min(settled, self.starts[-1]) if live and self.starts else settled
 
     def start_of(self, at: int) -> int:
         """`at`, or the start of the word it falls inside - the next

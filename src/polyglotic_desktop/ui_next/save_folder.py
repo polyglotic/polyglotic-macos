@@ -20,6 +20,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QStandardPaths
 
+from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.ports.settings import SettingsStore
 
 STORED_KEY = "save_folder"
@@ -70,13 +71,12 @@ class SaveFolder:
         runs (none: this run only). `documents`, `home` and `install` are
         Windows' own (`documents_folder`, the user's home and
         `install_folder`) unless given - the tests give their own."""
-        self._store = store
-        self._read: dict[str, object] = store.load() if store else {}
+        self._settings = SettingsSection(store)
         """The settings file as last read: kept if a read finds nothing."""
         self.documents = documents if documents is not None else documents_folder()
         self.home = home if home is not None else Path.home()
         self.install = install if install is not None else install_folder()
-        self.last = _folder(self._read.get(STORED_KEY))
+        self.last = _folder(self._settings.values.get(STORED_KEY))
         """The folder saved to last, if any."""
 
     def folder(self) -> Path:
@@ -103,15 +103,9 @@ class SaveFolder:
         if folder == self.last:
             return
         self.last = folder
-        if self._store is None:
-            return
-        read = self._store.load()
-        if read:
-            self._read = read
         # nothing read - the file gone or unreadable for a moment - keeps the
         # settings as last read rather than losing them (`Settings.update`)
-        self._read = {**self._read, STORED_KEY: str(folder)}
-        self._store.save(self._read)
+        self._settings.save(lambda: {STORED_KEY: str(folder)})
 
     def _usable(self, folder: Path) -> bool:
         return folder.is_absolute() and folder.is_dir() and not self._in_install(folder)

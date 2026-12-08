@@ -26,9 +26,13 @@ needs them (polyglotic-hq 546, 547, 550).
 """
 
 import sys
+from collections.abc import Callable
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRect, Qt
 from PySide6.QtWidgets import QWidget
+
+from polyglotic_desktop.ui_next.views import placement
+from polyglotic_desktop.ui_next.views.placement import Rect
 
 ABOVE_ALL = (
     Qt.WindowType.X11BypassWindowManagerHint
@@ -58,8 +62,37 @@ POPOVERS_TAKE_THE_KEYBOARD = sys.platform.startswith("linux")
 class CaptionTopLevel(QWidget):
     """A caption window shown without activation, but activated by a click."""
 
+    _areas: Callable[[], list[Rect]]
+
     def __init__(self) -> None:
         super().__init__(None, CAPTION_WINDOW_FLAGS)
+
+    def _primary(self) -> Rect:
+        areas = self._areas()
+        return areas[0] if areas else Rect(0, 0, 1920, 1040)
+
+    def _area(self, rect: Rect | None = None) -> Rect:
+        found = placement.area_for(rect or self._place(), self._areas())
+        return found or self._primary()
+
+    def _place(self) -> Rect:
+        return to_rect(self.geometry())
+
+    def area_at(self, rect: QRect) -> Rect:
+        """The work area holding `rect` (global), or this window's."""
+        return placement.area_for(to_rect(rect), self._areas()) or self._area()
+
+    def _set_place(self, rect: Rect) -> None:
+        if rect != self._place():
+            self.setGeometry(to_qrect(rect))
+
+
+def to_qrect(rect: Rect) -> QRect:
+    return QRect(rect.x, rect.y, rect.width, rect.height)
+
+
+def to_rect(rect: QRect) -> Rect:
+    return Rect(rect.x(), rect.y(), rect.width(), rect.height())
 
 
 def set_click_through(widget: QWidget, through: bool, show: bool = True) -> None:

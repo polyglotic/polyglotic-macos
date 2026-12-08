@@ -28,6 +28,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from polyglotic_desktop.core.listening.history import is_cjk
+from polyglotic_desktop.core.shared.language_rules import Years, primary, rules
+from polyglotic_desktop.core.shared.speech_language_data import FILLERS
 
 
 @dataclass(frozen=True)
@@ -76,21 +78,6 @@ class ReadAloud:
             )
         return tuple((s, a, b) for s, (a, b) in sorted(spans.items()))
 
-
-CJK_LANGUAGES = ("zh", "yue", "ja")
-"""Languages written without spaces between words: a cut's repeat is a
-syllable, not a word."""
-
-FILLERS: dict[str, tuple[str, ...]] = {
-    "en": ("uh-huh", "mm-hmm", "um", "uh", "erm", "hmm", "mhm"),
-    "zh": ("嗯哼", "嗯", "呃"),
-    "yue": ("嗯", "呃"),
-}
-"""Sounds that fill a pause, by language - from the server's own list
-(polyglotic-server `core/listening/filters.py`, `FILLER_WORDS`, 2026-11-18),
-less those that are words too: "mm" (millimetres), 额 (金额, 额外),
-Vietnamese ừ/ờ ("yes"). The Chinese ones only where they stand alone, between
-marks or at an end."""
 
 LOWERED = frozenset(
     (
@@ -176,21 +163,23 @@ def read_aloud(stretches: Sequence[Stretch], language: str) -> ReadAloud:
                 cuts.append(len(made.chars))
         caption = stretch.caption
         made.add(text, [(index, lead + i, lead + i + 1) for i in range(len(text))])
-    primary = language.split("-")[0].lower()
+    code = primary(language)
     for cut in reversed(cuts):
-        _mend_cut(made, cut, primary)
-    _drop_fillers(made, primary)
-    _years(made, primary)
+        _mend_cut(made, cut, code)
+    _drop_fillers(made, code)
+    _years(made, code)
     text = made.text
     return ReadAloud(text, _sentences(text), tuple(made.origins))
 
 
 def _mend_cut(made: _Text, cut: int, language: str) -> None:
     """A caption cut at `cut`: a syllable or word said on both sides said
-    once; a full stop or capital the cut put mid-sentence taken out."""
+    once; a full stop or capital the cut put mid-sentence taken out. In
+    Chinese characters, written without spaces between words, a cut's
+    repeat is a syllable, not a word."""
     text = made.text
     left, right = text[:cut], text[cut:]
-    if language in CJK_LANGUAGES:
+    if rules(language).han is not None:
         for size in (3, 2, 1):
             tail = left[-size:]
             if len(left) >= size and right.startswith(tail) and _letters(tail):
@@ -242,7 +231,7 @@ def _drop_fillers(made: _Text, language: str) -> None:
     if not fillers:
         return
     words = "|".join(re.escape(f) for f in fillers)
-    if language in CJK_LANGUAGES:
+    if rules(language).han is not None:
         # alone: at the start or after a mark, and at the end or before one
         mark = "，。、,.！？!?；;：:"
         pattern = re.compile(
@@ -275,11 +264,12 @@ def _tidy(made: _Text) -> None:
 
 
 def _years(made: _Text, language: str) -> None:
-    if language in ("zh", "yue"):
+    years = rules(language).years
+    if years is Years.HAN:
         for found in reversed(list(re.finditer(r"(?<!\d)(\d{4})(?=年)", made.text))):
             said = "".join(_HAN_DIGITS[int(d)] for d in found.group(1))
             made.replace(*found.span(1), said)
-    elif language == "en":
+    elif years is Years.ENGLISH:
         text = made.text
         number = re.compile(r"(?<![\d$£€¥.,])\b(1[0-9]{3})\b(?![\d%]|[.,]\d)")
         for found in reversed(list(number.finditer(text))):

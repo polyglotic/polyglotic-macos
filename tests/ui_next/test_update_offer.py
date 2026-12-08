@@ -1,8 +1,9 @@
 """A downloaded update offered where the learner looks (polyglotic-hq 299),
 offscreen: "Version X is ready. Restart to install it." with what's new in
-two lines, Restart now and Later on Home; the tray's line; what Settings
-says each look found. Later asks again only at the next start; nothing
-restarts the app but the learner's Restart now."""
+two lines, Restart now and Later on Home; the tray's line. Settings' Updates
+card went with the flattened Settings (1680's sign-off). Later asks again
+only at the next start; nothing restarts the app but the learner's Restart
+now."""
 
 import sys
 from pathlib import Path
@@ -14,10 +15,6 @@ from PySide6.QtWidgets import QApplication, QPushButton
 from tests.releases.test_updates import FakeUpdater
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui.test_main_updates import settle, wait_for
-from tests.ui_next.test_account_settings_help import (  # noqa: F401 - its fixture
-    settings_deleted,
-    settings_page,
-)
 from tests.ui_next.test_home import home
 
 from polyglotic_desktop.core.releases.updates import (
@@ -26,12 +23,12 @@ from polyglotic_desktop.core.releases.updates import (
     UpdateCheck,
     Updates,
 )
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main import UpdateShown
+from polyglotic_desktop.ports.updates import Update
+from polyglotic_desktop.startup_updates import (
     BackgroundUpdates,
-    UpdateShown,
     _periodic_update_checks,
 )
-from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next.views.home import Picker
 
@@ -74,12 +71,9 @@ class Rig:
     def __init__(self) -> None:
         self.home, _ = home(Picker())
         self.desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
-        self.settings = settings_page()
         self.restarts = 0
         self.anyway = 0
-        self.shown = UpdateShown(
-            self.home, self.desktop, self.settings, self._restart, self._anyway
-        )
+        self.shown = UpdateShown(self.home, self.desktop, self._restart, self._anyway)
 
     def _restart(self) -> None:
         self.restarts += 1
@@ -116,8 +110,6 @@ def test_update_found_mid_session_offers_restart_without_a_restart(
         QApplication.processEvents()
         assert rig.home.update_card.isHidden()
         assert not rig.desktop.install_update.isVisible()
-        assert rig.settings.update_found.text() == "Polyglotic is up to date."
-        assert rig.settings.restart_now.isHidden()
 
         updater.feed[UpdateCheck()] = READY
         checking.timeout.emit()
@@ -131,15 +123,13 @@ def test_update_found_mid_session_offers_restart_without_a_restart(
         ]
         assert rig.desktop.install_update.isVisible()
         assert rig.desktop.install_update.text() == tray_ready_line("0.2.0")
-        assert rig.settings.update_found.text() == ready_line("0.2.0")
-        assert not rig.settings.restart_now.isHidden()
         assert rig.restarts == 0
     finally:
         updates.at_exit()
         rig.close()
 
 
-def test_a_downloaded_update_is_offered_on_home_in_the_tray_and_in_settings(
+def test_a_downloaded_update_is_offered_on_home_and_in_the_tray(
     qapp: QApplication,
 ) -> None:
     rig = Rig()
@@ -147,8 +137,6 @@ def test_a_downloaded_update_is_offered_on_home_in_the_tray_and_in_settings(
         rig.found(Found.UP_TO_DATE, None)
         assert rig.home.update_card.isHidden()
         assert not rig.desktop.install_update.isVisible()
-        assert rig.settings.update_found.text() == "Polyglotic is up to date."
-        assert rig.settings.restart_now.isHidden()
 
         rig.found(Found.READY, READY)
         assert not rig.home.update_card.isHidden()
@@ -159,13 +147,11 @@ def test_a_downloaded_update_is_offered_on_home_in_the_tray_and_in_settings(
         ]
         assert rig.desktop.install_update.isVisible()
         assert rig.desktop.install_update.text() == tray_ready_line("0.2.0")
-        assert rig.settings.update_found.text() == ready_line("0.2.0")
-        assert not rig.settings.restart_now.isHidden()
     finally:
         rig.close()
 
 
-def test_restart_now_from_home_the_tray_or_settings_restarts(
+def test_restart_now_from_home_or_the_tray_restarts(
     qapp: QApplication,
 ) -> None:
     rig = Rig()
@@ -173,8 +159,7 @@ def test_restart_now_from_home_the_tray_or_settings_restarts(
         rig.found(Found.READY, READY)
         button(rig, "home.update.restart").click()
         rig.desktop.install_update.trigger()
-        rig.settings.restart_now.click()
-        assert rig.restarts == 3
+        assert rig.restarts == 2
     finally:
         rig.close()
 
@@ -239,26 +224,18 @@ def test_later_asks_again_only_at_the_next_start(qapp: QApplication) -> None:
         rig.close()
 
 
-def test_settings_say_why_there_is_nothing_to_install(qapp: QApplication) -> None:
-    """A feed out of reach and a failed download: said in Settings, and
-    nothing offered on Home - the next look tries again."""
+def test_nothing_to_install_offers_nothing(qapp: QApplication) -> None:
+    """A feed out of reach and a failed download: nothing offered on Home
+    or in the tray - the next look tries again."""
     rig = Rig()
     try:
-        rig.settings.update_now.click()
-        assert rig.settings.update_found.text() == "Checking for updates…"
         rig.found(Found.NO_FEED, None)
-        assert rig.settings.update_found.text().startswith(
-            "Couldn't reach the update server."
-        )
         rig.found(Found.NOT_DOWNLOADED, None)
-        assert rig.settings.update_found.text().startswith(
-            "The update couldn't be downloaded."
-        )
         assert rig.home.update_card.isHidden()
         assert not rig.desktop.install_update.isVisible()
         # one downloaded earlier stays ready, whatever a later look found
         rig.found(Found.NO_FEED, READY)
-        assert rig.settings.update_found.text().startswith("Version 0.2.0 is ready")
+        assert not rig.home.update_card.isHidden()
     finally:
         rig.close()
 
@@ -274,6 +251,7 @@ def test_the_first_look_reaches_the_interface_built_after_it(
     settle(updates)
     told: list[tuple[Found, Update | None, Update | None]] = []
     updates.tell(lambda found, update, held: told.append((found, update, held)))
+    settle(updates)
     assert told == [(Found.READY, READY, None)]
     updates.check()
     settle(updates)
@@ -317,9 +295,6 @@ def test_on_a_metered_connection_home_offers_download_anyway_with_its_size(
         assert button(rig, "home.update.restart").isHidden()
         assert rig.home.whats_new[0].text().startswith("• Hear a word")
         assert not rig.desktop.install_update.isVisible()  # nothing to install yet
-        assert rig.settings.update_found.text().startswith(
-            "Version 0.2.0 is available. Your connection is metered"
-        )
 
         anyway.click()
         assert rig.anyway == 1
@@ -376,18 +351,15 @@ def test_download_anyway_runs_on_the_updates_thread_and_tells(
     assert updater.calls == ["find None False", "download 0.2.0"]
 
 
-def test_the_update_card_is_framed_as_a_card_like_whats_new_beside_it(
-    qapp: QApplication,
-) -> None:
+def test_the_update_card_is_framed_as_a_card(qapp: QApplication) -> None:
     """The stylesheet draws a card's frame by its object name, `Card`: the
-    update card had another name, so on Home it was drawn bare beside
-    What's new's framed card (345's pictures, 361's rehearsal)."""
+    update card had another name, so on Home it was drawn bare (345's
+    pictures, 361's rehearsal). What's new left Home for Help (0306)."""
     rig = Rig()
     try:
         rig.found(Found.READY, READY)
-        rig.home.show_whats_new("0.2.0", ("A line",))
         assert rig.home.update_card.objectName() == "Card"
-        assert rig.home.update_card.objectName() == rig.home.whats_new_card.objectName()
+        assert not hasattr(rig.home, "whats_new_card")
     finally:
         rig.close()
 
@@ -401,7 +373,7 @@ NOT_WRITABLE_TEXT = (
 )
 
 
-def test_not_writable_is_shown_on_home_and_in_settings_with_open_folder(
+def test_not_writable_is_shown_on_home_with_open_folder(
     qapp: QApplication,
 ) -> None:
     """640: an AppImage in a folder the learner can't change shows the notice
@@ -416,7 +388,6 @@ def test_not_writable_is_shown_on_home_and_in_settings_with_open_folder(
     rig.shown = UpdateShown(
         rig.home,
         rig.desktop,
-        rig.settings,
         rig._restart,
         rig._anyway,
         open_folder,
@@ -426,17 +397,12 @@ def test_not_writable_is_shown_on_home_and_in_settings_with_open_folder(
         assert not rig.home.not_writable_card.isHidden()
         assert rig.home.not_writable_notice.text() == NOT_WRITABLE_TEXT
         assert rig.home.update_card.isHidden()
-        assert rig.settings.update_found.text() == NOT_WRITABLE_TEXT
-        assert not rig.settings.open_app_folder.isHidden()
-        assert rig.settings.restart_now.isHidden()
 
         button(rig, "home.update.open_folder").click()
-        rig.settings.open_app_folder.click()
-        assert opened == 2
+        assert opened == 1
 
         rig.found(Found.UP_TO_DATE, None)
         assert rig.home.not_writable_card.isHidden()
-        assert rig.settings.open_app_folder.isHidden()
     finally:
         rig.close()
 
@@ -458,14 +424,9 @@ def test_on_linux_update_ready_says_quit_and_start_again(
             "Or later: it applies when you quit Polyglotic."
         )
         assert button(rig, "home.update.restart").text() == "Quit now"
-        assert rig.settings.update_found.text() == (
-            "Version 0.2.0 is ready. Quit and start Polyglotic again to finish updating."
-        )
-        assert rig.settings.restart_now.text() == "Quit now"
         assert rig.desktop.install_update.isVisible()
         assert rig.desktop.install_update.text() == "Quit to finish updating to 0.2.0"
         assert "Restart" not in rig.home.update_title.text()
-        assert "Restart" not in rig.settings.update_found.text()
         assert "Restart" not in rig.desktop.install_update.text()
     finally:
         rig.close()

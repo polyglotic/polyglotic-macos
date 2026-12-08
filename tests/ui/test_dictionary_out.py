@@ -89,9 +89,9 @@ def test_captions_run_their_words_neither_marked_nor_counted(
     assert feed.history.captions  # the caption is there
     assert tools.words_in("我的电脑又卡了，") == []
     assert tools.vocabulary.vocabulary_list() == []  # nothing heard
-    lines = [("我的电脑又卡了，", tools.words_in("我的电脑又卡了，"))]
-    marks = tools.vocabulary.highlights(lines)
-    assert all(not (m.saved or m.unfamiliar or m.in_deck) for m in marks)
+    words = tools.words_in("我的电脑又卡了，")
+    assert tools.vocabulary.saved_spans("我的电脑又卡了，", words) == []
+    assert tools.vocabulary.knowledge.each([word.entry for word in words]) == []
     store.close()
 
 

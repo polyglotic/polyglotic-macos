@@ -38,22 +38,17 @@ FAMILIES = {
     "movement": "Movement: what moves, falls, slides, glides or fades, and what waits",
     "ink": "Ink: colours, word links, known words, highlights",
     "readings": "Readings and underlines",
-    "cards": "The card stack and zones",
     "pacing": "What triggers a repaint, and pacing",
     "pointing": "Pointing: hover, what a point hits, selection",
     "transcript": "The transcript and the joined window",
-    "video": "Video",
 }
-"""The nine families (ADR-009, item 1). A family's tests are in
-`tests/ui_next/rules/test_<family>.py`."""
+"""The families (ADR-009, item 1: nine, less the card stack and zones,
+which went with Steady in 0.2.0, polyglotic-hq DECISIONS #325). A
+family's tests are in `tests/ui_next/rules/test_<family>.py`."""
 
 SURFACES = {
     "panel": "caption windows (Everyday, Conversation, Learning)",
-    "zones": "Steady's transcript and live zone",
-    "cards": "Steady's card stack",
     "joined": "the joined window",
-    "video-instant": "Video, Instant",
-    "video-scrolling": "Video, Scrolling",
     "transcript": "the transcript window",
 }
 MARKS = ("keep", "change", "drop")
@@ -286,7 +281,8 @@ def render(rules: list[Rule]) -> str:
         "",
         (
             f"**So far:** {len(rules)} rules, {sum(bool(r.mark) for r in rules)}"
-            " of them marked by you. The nine families follow, one at a time:"
+            f" of them marked by you. The {len(FAMILIES)} families follow, one at a"
+            " time:"
         ),
         "",
         "| Family | Rules written |",
@@ -380,7 +376,7 @@ def render_deciding() -> str:
             " function gets on the list, and what is set aside, is in"
             ' `tools/scene_replay/deciding.py`. "In the paint" means reachable from'
             " a `paintEvent` in the same file by calls the syntax tree can follow;"
-            " the layout, the marks and Video's flow are called from the paint"
+            " the layout and the marks are called from the paint"
             " through objects and are not counted there."
         ),
         "",

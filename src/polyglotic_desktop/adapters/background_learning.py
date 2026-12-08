@@ -48,7 +48,6 @@ from polyglotic_desktop.ports.learning import (
     StoredLevel,
     StoredLineChange,
     StoredListening,
-    StoredLoadWord,
     StoredLookups,
     StoredSavedWord,
     StoredSentence,
@@ -197,12 +196,6 @@ class BackgroundLearningStore:
 
     def save_anki_exports(self, exports: Iterable[StoredAnkiExport]) -> None:
         self._write(self._store.save_anki_exports, tuple(exports))
-
-    def save_load_words(self, words: Sequence[StoredLoadWord]) -> None:
-        self._write(self._store.save_load_words, tuple(words))
-
-    def delete_load_words(self, entry_ids: Sequence[str]) -> None:
-        self._write(self._store.delete_load_words, tuple(entry_ids))
 
     def save_curriculum_words(self, words: Sequence[StoredCurriculumWord]) -> None:
         self._write(self._store.save_curriculum_words, tuple(words))

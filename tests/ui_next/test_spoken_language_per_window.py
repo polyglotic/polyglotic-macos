@@ -58,8 +58,13 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 
 
 @pytest.fixture
-def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+def caption_store() -> Store:
+    return Store({"targets": ["en"]})
+
+
+@pytest.fixture
+def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+    found = CaptionWindows(caption_store, MIC, areas)
     yield found
     found.close()
 
@@ -228,18 +233,16 @@ def test_homes_spoken_language_sets_every_windows(windows: CaptionWindows) -> No
 
 
 def test_a_windows_spoken_language_is_saved_and_read_back(
-    windows: CaptionWindows, qapp: QApplication
+    windows: CaptionWindows, caption_store: Store, qapp: QApplication
 ) -> None:
     windows.set_captioned([("a", APP), ("b", SECOND_APP)])
     windows.windows["a"].set_spoken_language("zh")
     windows.save_now()
-    store = windows._store
-    assert isinstance(store, Store)
-    saved = store.values[STORED_KEY]
+    saved = caption_store.values[STORED_KEY]
     assert isinstance(saved, dict)
     assert saved["windows"]["a"]["spoken_language"] == "zh"
     assert saved["windows"]["b"]["spoken_language"] == "detect"
-    again = CaptionWindows(store, MIC, areas)
+    again = CaptionWindows(caption_store, MIC, areas)
     again.set_captioned([("a", APP), ("b", SECOND_APP)])
     assert again.spoken_languages() == {APP: ZH, SECOND_APP: None}
     again.close()

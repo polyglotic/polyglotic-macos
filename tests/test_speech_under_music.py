@@ -20,11 +20,11 @@ import soundfile as sf
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     FRAME_SAMPLES,
+    INSTANT_RULES,
     MAX_WAIT_FOR_TEXT_SEC,
     CaptionTiming,
     SpeechKind,
     TranscriptionRequest,
-    default_caption_mode,
 )
 from polyglotic_desktop.platform.speech_detection import (
     BED_HOLD_SEC,
@@ -197,10 +197,7 @@ def _sent(
 ) -> list[tuple[float, float]]:
     """What the app sends of `mix` as finished captions (its detection and
     the default caption timing): each caption's audio, start and end (s)."""
-    mode = default_caption_mode()
-    timing = CaptionTiming(
-        mode.live_update_interval(1.0), rules=mode.rules, max_wait=MAX_WAIT_FOR_TEXT_SEC
-    )
+    timing = CaptionTiming(1.0, rules=INSTANT_RULES, max_wait=MAX_WAIT_FOR_TEXT_SEC)
     source = Source(SourceId("app"), SourceCategory.VIDEO)
     timing.add_source(source)
     detector = SpeechDetector(model, beds=beds)

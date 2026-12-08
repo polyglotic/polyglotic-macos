@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 import shiboken6
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.fakes import tools_beside
 from tests.ui.test_cantonese_cards import CANTONESE
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
@@ -64,7 +65,7 @@ def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ja": ja, "yue": yue})
     languages = LearningLanguages.of("en", ("zh",))
-    beside = main.tools_beside(found, folder, data, languages)
+    beside = tools_beside(found, folder, data, languages)
     found.set_choices(LanguageChoices(), {c: LanguageChoices() for c in languages.all})
     yield found
     for each in (store, *(s for _, s in beside)):

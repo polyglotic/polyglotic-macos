@@ -144,7 +144,7 @@ def test_a_change_of_sources_doesnt_drop_the_captions_in_flight(
 ) -> None:
     """polyglotic-hq 277 (271's finding): a source removed and another
     added mid-speech leaves nothing chosen for a moment, so the app stops
-    its listening session and opens another at once (`main.follow_choice`).
+    its listening session and opens another at once (`Connection.follow_listening`).
     The server closes the old one (1000) as the new one's `hello` arrives,
     and the old one's wait for its last answers ended then (64 ms in the
     user's log): its unanswered finished speech was lost. Now the new
@@ -339,13 +339,13 @@ def test_a_listening_session_leaves_a_summary_only_with_consent(
     app.connection.close()
 
 
-def test_the_summary_carries_the_preset_in_use(server: FakeServer) -> None:
-    """polyglotic-hq 556: the preset in use and what differs in it, as the
-    summary's optional properties - sent with it, so only with consent."""
+def test_the_summary_carries_no_preset(server: FakeServer) -> None:
+    """The presets went in 0.2.0 (polyglotic-hq DECISIONS #325): a summary
+    carries none of their optional properties (556) - the server's
+    tracking plan still knows them, from older apps."""
     app = App(server.url)
     app.exchange.choose_consent(usage=True, crashes=False, exposures=False)
-    preset = {"preset": "video", "preset_word_links": "arrows"}
-    session = app.connection.start_listening(SETTINGS, app.speech.take, preset=preset)
+    session = app.connection.start_listening(SETTINGS, app.speech.take)
     wait_until(app.listener.listening)
     app.speech.put(finished("c1"), b"OggS")
     session.speech_ready()
@@ -354,8 +354,7 @@ def test_the_summary_carries_the_preset_in_use(server: FakeServer) -> None:
     wait_until(lambda: len(server.app_closes) == 2)  # a sync session after it
     (event,) = [e for m in server.of_type("usage") for e in m["events"]]
     assert event["name"] == "listening_session_ended" and event["v"] == 1
-    assert event["props"]["preset"] == "video"
-    assert event["props"]["preset_word_links"] == "arrows"
+    assert not any(name.startswith("preset") for name in event["props"])
     app.connection.close()
 
 

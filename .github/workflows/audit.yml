@@ -8,6 +8,9 @@ on:
     - cron: "17 6 * * 1" # Mondays 06:17 UTC
   workflow_dispatch:
   pull_request:
+    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
+    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
+    branches-ignore: ["sandbox/**"]
     paths:
       - uv.lock
       - .github/workflows/audit.yml

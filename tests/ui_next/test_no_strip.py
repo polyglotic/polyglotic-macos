@@ -36,8 +36,13 @@ SAVED_AS_STRIP: dict[str, object] = {
 
 
 @pytest.fixture
-def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store(SAVED_AS_STRIP), MIC, areas)
+def caption_store() -> Store:
+    return Store(SAVED_AS_STRIP)
+
+
+@pytest.fixture
+def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+    found = CaptionWindows(caption_store, MIC, areas)
     found.stored.joined = SEPARATE  # on their own: windows start joined (554)
     found.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
     found.set_captioned(THREE)
@@ -66,11 +71,11 @@ def test_a_window_saved_as_a_strip_opens_as_a_panel_at_its_place(
     assert all(c.height() == window.height() for c in window.columns)
 
 
-def test_the_choices_saved_again_have_no_mode(windows: CaptionWindows) -> None:
+def test_the_choices_saved_again_have_no_mode(
+    windows: CaptionWindows, caption_store: Store
+) -> None:
     windows.save_now()
-    store = windows._store
-    assert isinstance(store, Store)
-    saved = store.values[STORED_KEY]
+    saved = caption_store.values[STORED_KEY]
     assert isinstance(saved, dict)
     assert all("mode" not in each for each in saved["windows"].values())
     assert "mode" not in saved["joined"]

@@ -137,13 +137,6 @@ def guid(entry_id: str) -> str:
     return f"polyglotic:{entry_id}"
 
 
-def display_headword(note: AnkiNote) -> str:
-    """Both scripts when they differ ("电脑 (電腦)")."""
-    if note.traditional and note.traditional != note.headword:
-        return f"{note.headword} ({note.traditional})"
-    return note.headword
-
-
 def marked_sentence(note: AnkiNote) -> str:
     """The sentence as HTML with the word in `<b>`: its simplified or
     traditional form where it occurs (a Chinese form anywhere; an English
@@ -273,22 +266,27 @@ def anki_csv(
     out = io.StringIO()
     out.write("\n".join(HEADERS) + "\n")
     writer = csv.writer(out, lineterminator="\n")
-    escape = html.escape
-    for note in sorted(notes, key=lambda n: (n.added, n.entry_id)):
-        reading = escape(note.reading, quote=False)
-        meaning = _meaning(note)
-        sentence = marked_sentence(note)
-        translation = escape(note.translation, quote=False)
+    for note in deck_notes(notes):
+        display_word = note.word
+        if note.traditional:
+            display_word += f" ({note.traditional})"
         writer.writerow(
             (
-                _cell(escape(display_headword(note), quote=False)),
-                _cell(_back(reading, meaning, sentence, translation)),
-                _tags(note),
-                _cell(reading),
-                _cell(meaning),
-                _cell(sentence),
-                _cell(translation),
-                guid(note.entry_id),
+                _cell(display_word),
+                _cell(
+                    _back(
+                        note.reading,
+                        note.meaning,
+                        note.sentence,
+                        note.translation,
+                    )
+                ),
+                " ".join(note.tags),
+                _cell(note.reading),
+                _cell(note.meaning),
+                _cell(note.sentence),
+                _cell(note.translation),
+                note.guid,
             )
         )
     writer.writerows(sentence_csv_rows(sentences))

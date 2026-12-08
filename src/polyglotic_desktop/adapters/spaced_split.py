@@ -41,6 +41,7 @@ from collections.abc import Callable, Sequence
 
 from polyglotic_desktop.core.lexicon import arabic, korean_forms, turkish
 from polyglotic_desktop.core.lexicon.english import words as letter_runs
+from polyglotic_desktop.core.shared.language_rules import Split, rules
 from polyglotic_desktop.ports.word_split import SplitWord
 
 ELIDED = {
@@ -485,12 +486,6 @@ def cut_elided(text: str, start: int, end: int, elided: frozenset[str]) -> int |
     return None
 
 
-NO_SIMPLEMMA = frozenset({"ko"})
-"""Languages simplemma has no data for: it raises on them, so they are
-split without it wherever it's installed (Korean's guesses are its own:
-`CLITICS`; polyglotic-hq 510)."""
-
-
 class SpacedSplit:
     """Words by letters, lemmas by simplemma, for `language` ("es").
     `simplemma`: False to split as the installed app does, without it
@@ -501,7 +496,10 @@ class SpacedSplit:
 
     def __init__(self, language: str, simplemma: bool = True) -> None:
         self.language = language
-        self.simplemma = simplemma and language not in NO_SIMPLEMMA
+        # simplemma has no data for Korean and raises on it, so Korean is
+        # split without it wherever it's installed (its guesses are its own:
+        # `CLITICS`; polyglotic-hq 510)
+        self.simplemma = simplemma and rules(language).split is not Split.KOREAN
 
     def words(self, text: str) -> Sequence[SplitWord]:
         lemmatize = _lemmatizer() if self.simplemma else None

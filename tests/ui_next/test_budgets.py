@@ -24,22 +24,28 @@ from tests import budget_judge
 from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, arriving, finished_updates
+from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
-from polyglotic_desktop.ui_next.caption_surface import PAD, CaptionSurface
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked, _Drag
+from polyglotic_desktop.ui_next.caption_surface import PAD
+from polyglotic_desktop.ui_next.caption_window import (
+    Canvas,
+    CaptionWindow,
+    Marked,
+    _Drag,
+)
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
-from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
-from polyglotic_desktop.ui_next.views.captions import (
-    CAPTION_WINDOW_LINES,
-    TRANSCRIPT_LINES,
-    CaptionLines,
+from polyglotic_desktop.ui_next.transcript_window import (
+    CaptionLineCanvas,
+    TranscriptWindow,
 )
+from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.placement import Edge, Rect
+from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 from tools import busy_pc
 
 CAPTIONS = 1_000
@@ -47,33 +53,29 @@ CAPTION_WINDOW = (800, 260)
 TRANSCRIPT = (900, 600)
 
 
-def surface_of(keep: int, size: tuple[int, int], qapp: QApplication) -> CaptionSurface:
-    view = CaptionLines((APP,), EN, keep=keep)
+@pytest.fixture
+def caption_window(qapp: QApplication) -> Iterator[Canvas]:
+    with a_caption_window(qapp) as window:
+        yield window.canvas
+
+
+@pytest.fixture
+def transcript(qapp: QApplication) -> Iterator[CaptionLineCanvas]:
+    lines = Transcript(APP, EN)
     for update in finished_updates(CAPTIONS):
-        view.apply(update)
-    surface = CaptionSurface(view)
-    surface.resize(*size)
-    surface.show()
+        lines.apply(update)
+    window = TranscriptWindow(
+        "Discord.exe", lines, SourceLabel("Discord", "#4dd0e1"), TranscriptChoices()
+    )
+    window.resize(*TRANSCRIPT)
+    window.show()
     qapp.processEvents()
-    surface.repaint()
-    return surface
+    window.list.repaint()
+    yield window.list
+    window.close()
 
 
-@pytest.fixture
-def caption_window(qapp: QApplication) -> Iterator[CaptionSurface]:
-    surface = surface_of(CAPTION_WINDOW_LINES, CAPTION_WINDOW, qapp)
-    yield surface
-    surface.close()
-
-
-@pytest.fixture
-def transcript(qapp: QApplication) -> Iterator[CaptionSurface]:
-    surface = surface_of(TRANSCRIPT_LINES, TRANSCRIPT, qapp)
-    yield surface
-    surface.close()
-
-
-def resize_steps(surface: CaptionSurface, qapp: QApplication) -> Sampled:
+def resize_steps(surface: Canvas | CaptionLineCanvas, qapp: QApplication) -> Sampled:
     """A drag: 30 resize steps, each painted, every one a new width."""
     width, height = surface.width(), surface.height()
 
@@ -86,22 +88,22 @@ def resize_steps(surface: CaptionSurface, qapp: QApplication) -> Sampled:
 
 @pytest.mark.timing
 def test_a_resize_step_of_a_caption_window(
-    caption_window: CaptionSurface, qapp: QApplication
+    caption_window: Canvas, qapp: QApplication
 ) -> None:
     within(budgets.FRAME, lambda: resize_steps(caption_window, qapp))
 
 
 @pytest.mark.timing
 def test_a_resize_step_of_a_transcript(
-    transcript: CaptionSurface, qapp: QApplication
+    transcript: CaptionLineCanvas, qapp: QApplication
 ) -> None:
     within(budgets.FRAME, lambda: resize_steps(transcript, qapp))
 
 
 @pytest.mark.timing
-def test_a_text_size_change(transcript: CaptionSurface, qapp: QApplication) -> None:
+def test_a_text_size_change(transcript: CaptionLineCanvas, qapp: QApplication) -> None:
     def change(size: float) -> None:
-        transcript.view.set_text_size(size)
+        transcript.transcript.set_text_size(size)
         transcript.repaint()
 
     changes = [partial(change, s) for s in (1.3, 1.0, 1.6, 0.8, 1.1)]
@@ -110,7 +112,7 @@ def test_a_text_size_change(transcript: CaptionSurface, qapp: QApplication) -> N
 
 @pytest.mark.timing
 def test_a_new_caption_in_a_caption_window(
-    caption_window: CaptionSurface, qapp: QApplication
+    caption_window: Canvas, qapp: QApplication
 ) -> None:
     updates = arriving(10, start=CAPTIONS)
 
@@ -123,15 +125,16 @@ def test_a_new_caption_in_a_caption_window(
 
 @pytest.mark.timing
 def test_a_new_caption_with_its_transcript_showing(
-    caption_window: CaptionSurface, transcript: CaptionSurface, qapp: QApplication
+    caption_window: Canvas, transcript: CaptionLineCanvas, qapp: QApplication
 ) -> None:
     updates = arriving(10, start=CAPTIONS)
 
     def arrive() -> None:
         update = next(updates)
-        for surface in (caption_window, transcript):
-            surface.view.apply(update)
-            surface.repaint()
+        caption_window.view.apply(update)
+        transcript.transcript.apply(update)
+        caption_window.repaint()
+        transcript.repaint()
 
     within(budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: sampled(qapp, [arrive] * 10))
 
@@ -176,42 +179,6 @@ def test_w1_a_resize_step(w1: CaptionWindow, qapp: QApplication) -> None:
     steps = [partial(w1.resize_by, top, 0, -4 * n) for n in range(20)]
     steps += [partial(w1.resize_by, side, -9 * n, 0) for n in range(20)]
     within(budgets.FRAME, lambda: sampled(qapp, steps))
-
-
-def pace_readout_paints(w1: CaptionWindow, qapp: QApplication) -> Sampled:
-    """One run: the average milliseconds for 100 pace-readout repaints."""
-    started = time.perf_counter()
-    for _ in range(100):
-        w1.pace.repaint()
-        qapp.processEvents()
-    average_ms = (time.perf_counter() - started) * 1_000 / 100
-    return Sampled((average_ms,))
-
-
-@pytest.mark.timing
-def test_w1_the_pace_readout_paints_within_one_ms(
-    w1: CaptionWindow, qapp: QApplication
-) -> None:
-    within(budgets.PACE_READOUT, lambda: pace_readout_paints(w1, qapp))
-
-
-@pytest.mark.timing
-def test_a_three_ms_pace_readout_paint_still_fails(
-    w1: CaptionWindow,
-    qapp: QApplication,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    real = w1.pace.repaint
-
-    def slower() -> None:
-        real()
-        time.sleep(0.003)
-
-    monkeypatch.setattr(w1.pace, "repaint", slower)
-    monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.0: 0.1)
-    monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
-    with pytest.raises(AssertionError, match="pace_readout over .* both tries"):
-        within(budgets.PACE_READOUT, lambda: pace_readout_paints(w1, qapp))
 
 
 @pytest.mark.timing
@@ -414,6 +381,7 @@ def test_a_slower_pin_still_fails_its_budget(
     here, the readings in turn: a busy CI runner gave this test a third try
     it didn't expect, and failed it, twice on 2026-11-09 (polyglotic-hq
     260, 267)."""
+    monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     readings = iter(load)
     monkeypatch.setattr(
         busy_pc, "busy_share", lambda seconds=0.0: next(readings, load[-1])

@@ -635,7 +635,12 @@ def test_a_sources_own_spoken_language_goes_on_its_speech() -> None:
     frame = listening.outgoing(request, b"OggS", chosen, 2)
     assert isinstance(frame, bytes)
     header, _ = protocol.read_speech_frame(frame)
-    assert protocol.dump(header) == example("speech.finished.own_spoken_language")
+    # the server's example is an older app's call; this app sends `other`
+    # (polyglotic-hq DECISIONS.md #279)
+    expected = example("speech.finished.own_spoken_language")
+    assert expected["source"]["category"] == "call"
+    expected["source"]["category"] = "other"
+    assert protocol.dump(header) == expected
 
 
 def test_a_sources_spoken_language_is_left_out_when_it_is_the_sessions() -> None:
@@ -1060,7 +1065,7 @@ def test_line_flagged_is_the_tracking_plans_properties() -> None:
     )
     assert listening.line_flagged(flagged) == {
         "language": "vi",
-        "source_category": "call",
+        "source_category": "other",  # a call app goes as other (DECISIONS.md #279)
         "outcome": "differs",
         "answer": "best_right",
     }
@@ -1088,7 +1093,20 @@ def test_the_plan_in_welcome_and_as_its_own_message() -> None:
     for name in ("plan.plus", "plan.pass", "plan.ending", "plan.free", "plan.grace"):
         plan = protocol.decode(json.dumps(example(name)))
         assert isinstance(plan, protocol.Plan), name
-        assert plan.model_dump(mode="json") == example(name), name
+        # the optional `alpha` (2064) is in none of the server's examples
+        dumped = plan.model_dump(mode="json")
+        assert dumped.pop("alpha") is None, name
+        assert dumped == example(name), name
+
+    alpha = {
+        "ends_at": "2026-12-24T00:00:00Z",
+        "notice_from": "2026-12-10T00:00:00Z",
+        "signed_in": True,
+    }
+    current = protocol.decode(json.dumps(example("plan.free") | {"alpha": alpha}))
+    assert isinstance(current, protocol.Plan)
+    assert current.alpha is not None
+    assert current.alpha.model_dump(mode="json") == alpha
 
 
 def test_a_plan_with_codes_this_app_doesnt_know_is_still_read() -> None:
@@ -1108,7 +1126,9 @@ def test_limit_reached_with_the_plan_as_it_is_now() -> None:
         "get_plus",
     )
     assert message.plan is not None and message.plan.status == "ended"
-    assert message.model_dump(mode="json") == example("limit_reached")
+    dumped = message.model_dump(mode="json")
+    assert dumped["plan"].pop("alpha") is None  # the optional `alpha` (2064)
+    assert dumped == example("limit_reached")
 
 
 def test_a_planned_maintenance_window_in_welcome_and_as_its_own_message() -> None:

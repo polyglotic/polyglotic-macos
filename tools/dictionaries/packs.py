@@ -48,7 +48,7 @@ from polyglotic_desktop.adapters.sqlite_dictionary import (
     write_dictionary,
 )
 from polyglotic_desktop.adapters.traditional_table import read_table
-from polyglotic_desktop.core.lexicon import arabic, english
+from polyglotic_desktop.core.lexicon import arabic, english, japanese_grammar
 from polyglotic_desktop.core.lexicon.traditional import TraditionalChinese
 from polyglotic_desktop.core.lexicon.vietnamese import key as word_key
 from polyglotic_desktop.ports.dictionary import EntryRecord
@@ -65,6 +65,7 @@ from tools.dictionaries import (
     russian,
     sense_classes,
     spanish,
+    tatoeba,
     thai,
     treebanks,
     vietnamese,
@@ -3046,7 +3047,7 @@ def records_for(built: Built, gloss_language: str) -> list[EntryRecord]:
 
 def info(pack: Pack, meanings: str, ranked: int) -> dict[str, str]:
     """The pack's `info`; `ranked`: how many entries have a rank."""
-    return {
+    result = {
         "dictionary": pack.name,
         "language": pack.language,
         "tier": "basic",
@@ -3061,6 +3062,9 @@ def info(pack: Pack, meanings: str, ranked: int) -> dict[str, str]:
         "level_schemes": pack.level_schemes,
         "credits": f"{pack.name}.CREDITS.md, next to this file",
     }
+    if pack.name == "jmdict":
+        result[japanese_grammar.INFO_KEY] = japanese_grammar.PACK_VALUE
+    return result
 
 
 def write_pack(
@@ -3111,7 +3115,7 @@ def write_pack(
     return paths, counts
 
 
-def credits(pack: Pack) -> str:
+def credits(pack: Pack, *, with_tatoeba: bool = False) -> str:
     lines = [
         f"# {pack.title} dictionary pack - credits",
         "",
@@ -3133,6 +3137,18 @@ def credits(pack: Pack) -> str:
         ),
         "",
     ]
+    if with_tatoeba:
+        lines += [
+            "## Tatoeba example sentences",
+            "",
+            "- Snapshot: 2026-11-28",
+            "- Source: Tatoeba (https://tatoeba.org/)",
+            "- Licence: CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/);",
+            "  sentences listed in sentences_CC0.csv are CC0 1.0",
+            "- Changes: selected and tokenised; sentence text unchanged",
+            "- Each sentence's author is kept in the pack and shown with it",
+            "",
+        ]
     if pack.language == "ja" and "zh" in pack.meanings:
         lines += [
             "The optional Chinese meanings riders contain machine-drafted glosses",
@@ -3196,7 +3212,11 @@ def credits(pack: Pack) -> str:
 
 
 def build(
-    pack: Pack, paths: Mapping[str, Path], out: Path, reviews: Path | None = None
+    pack: Pack,
+    paths: Mapping[str, Path],
+    out: Path,
+    reviews: Path | None = None,
+    tatoeba_export: Path | None = None,
 ) -> dict[str, object]:
     registry_path = REGISTRY / f"{pack.name}.tsv"
     registry = Registry.load(registry_path, pack.name)
@@ -3204,8 +3224,16 @@ def build(
     draft = pack.read(paths)
     built = assemble(pack, draft, registry, paths)
     files, counts = write_pack(pack, built, out, reviews)
+    if tatoeba_export is not None:
+        for meanings, path in files.items():
+            stats_key = f"{path.name} examples"
+            built.stats[stats_key] = tatoeba.add_to_existing(
+                path, tatoeba_export, pack.language, meanings
+            )
     (out / f"{pack.name}.CREDITS.md").write_text(
-        credits(pack), encoding="utf-8", newline="\n"
+        credits(pack, with_tatoeba=tatoeba_export is not None),
+        encoding="utf-8",
+        newline="\n",
     )
     if (registry.ids, registry.merged) != before:
         registry.save(registry_path)
@@ -3261,6 +3289,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--sources", type=Path, default=REPO / "build" / "dictionary-sources"
     )
     parser.add_argument(
+        "--tatoeba-export",
+        type=Path,
+        help="folder containing the pinned sentences_detailed, links and CC0 exports",
+    )
+    parser.add_argument(
         "--out", type=Path, default=REPO / "build" / "dictionaries" / "packs"
     )
     parser.add_argument(
@@ -3276,7 +3309,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         pack = PACKS[language]
         paths = {s.name: fetch(s, args.sources) for s in pack.sources}
         started = time.perf_counter()
-        stats = build(pack, paths, args.out, args.class_reviews)
+        stats = build(pack, paths, args.out, args.class_reviews, args.tatoeba_export)
         print(
             f"{pack.name} ({language}), format {FORMAT}: "
             f"{time.perf_counter() - started:.0f}s"

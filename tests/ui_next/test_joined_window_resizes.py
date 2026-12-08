@@ -3,7 +3,7 @@
 resized"). On a private desktop a bottom centre joined window sat at the
 screen's left - placed again from its first column's centre, half its width
 left - so it couldn't widen. The joined minimum now fits each column's
-three chip icons (polyglotic-hq 635)."""
+chip icon (polyglotic-hq 635)."""
 
 from collections.abc import Iterator
 
@@ -18,16 +18,10 @@ from polyglotic_desktop.ui_next.caption_window import to_rect
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.views.placement import Preset, Rect
-from polyglotic_desktop.ui_next.views.preset_menu import PresetItem, PresetMenu
 
 QHD = Rect(0, 0, 2560, 1392)  # 2560 x 1440 without its taskbar
 SECOND_APP = SourceId("app-2")
 THIRD_APP = SourceId("app-3")
-ITEMS = (
-    PresetItem("everyday", "Everyday"),
-    PresetItem("conversation", "Conversation"),
-    PresetItem("video", "Video, film & TV"),
-)
 
 
 @pytest.fixture
@@ -67,18 +61,16 @@ def test_a_second_app_joining_keeps_a_bottom_centre_window_centred(
     assert to_rect(joined(windows).geometry()).centre[0] == QHD.centre[0]
 
 
-def test_the_joined_minimum_fits_all_icons_for_any_preset(
+def test_the_joined_minimum_fits_all_icons(
     windows: CaptionWindows,
     qapp: QApplication,
 ) -> None:
     style.use_app_text_size("normal")
     windows.set_captioned([("a", APP), ("b", SECOND_APP), ("c", THIRD_APP)])
-    windows.set_presets(PresetMenu(ITEMS, "everyday"))
     qapp.processEvents()
     window = joined(windows)
     everyday = window.minimumWidth()
     assert everyday == window._minimum().width
-    windows.set_presets(PresetMenu(ITEMS, "conversation"))
     window.resize(everyday, window.height())
     window.show_bands(True)
     qapp.processEvents()
@@ -91,7 +83,4 @@ def test_the_joined_minimum_fits_all_icons_for_any_preset(
     qapp.processEvents()
     assert window.width() == window.minimumWidth() == window._minimum().width
     for column in window.columns:
-        assert all(
-            chip.isVisible()
-            for chip in (column.chip, column.preset_chip, column.timing_chip)
-        )
+        assert column.chip.isVisible()

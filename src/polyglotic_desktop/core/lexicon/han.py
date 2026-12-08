@@ -29,7 +29,11 @@ import math
 import threading
 from collections.abc import Container, Mapping, Sequence
 
-from polyglotic_desktop.core.lexicon.chinese import COMMON_PARTS, is_han
+from polyglotic_desktop.core.lexicon.chinese import (
+    COMMON_PARTS,
+    _select_han_path,
+    is_han,
+)
 from polyglotic_desktop.core.lexicon.english import words as letter_runs
 from polyglotic_desktop.ports.dictionary import DictionaryFile
 from polyglotic_desktop.ports.word_split import SplitWord
@@ -87,33 +91,16 @@ def cut(
     lengths: 研究/生命, not 研究生/命), then commonest (`common`: a form ->
     its commonness), then the longer first. A single character is a word
     whether the pack has it or not."""
-    n = len(run)
-    # best[i]: (words, sum of squared lengths, -commonness, previous cut)
-    best: list[tuple[int, int, float, int] | None] = [(0, 0, 0.0, -1)] + [None] * n
-    for end in range(1, n + 1):
+
+    def candidates(end: int) -> list[tuple[int, float]]:
+        found = []
         for start in range(max(0, end - MAX_WORD), end):
-            before = best[start]
             word = run[start:end]
-            if before is None or (end - start > 1 and word not in words):
-                continue
-            candidate = (
-                before[0] + 1,
-                before[1] + (end - start) ** 2,
-                before[2] - common.get(word, 0.0),
-                start,
-            )
-            current = best[end]
-            # <=: on a tie the later start wins - the longer earlier word
-            if current is None or candidate[:3] <= current[:3]:
-                best[end] = candidate
-    cuts = []
-    end = n
-    while end > 0:
-        step = best[end]
-        assert step is not None  # every single character is a step
-        cuts.append((step[3], end))
-        end = step[3]
-    return cuts[::-1]
+            if end - start == 1 or word in words:
+                found.append((start, common.get(word, 0.0)))
+        return found
+
+    return _select_han_path(len(run), candidates)
 
 
 def split(

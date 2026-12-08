@@ -14,7 +14,7 @@ from tools.scene_replay import drive, plants, properties, streams
 from tools.scene_replay.frames import Frame
 from tools.scene_replay.rulebook import breaks, pins
 
-from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST
 
 
@@ -26,15 +26,11 @@ def replay(stream: str, setup: str, plant: str | None = None) -> list[Frame]:
 FALLS = [
     ("rules/revised-shorter", "panel+narrow"),
     ("rules/revised-shorter", "panel+narrow+paired"),
-    ("rules/revised-shorter", "zones+narrow"),
-    ("rules/revised-shorter", "cards+narrow"),
     ("rules/revised-shorter", "joined+narrow"),
     ("rules/revised-shorter", "transcript+narrow"),
     ("rules/grows-a-second-line", "panel+readings+narrow"),
     ("lines/a", "panel"),
-    ("lines/a", "video-instant"),
     ("rebuild/finished_replaces_live", "panel"),
-    ("rebuild/live_supersedes_words", "zones"),
 ]
 
 
@@ -44,13 +40,6 @@ def test_words_never_fall(qapp: QApplication, stream: str, setup: str) -> None:
     frames = replay(stream, setup)
     assert any(frame.rows for frame in frames)
     assert properties.never_fall(frames) == []
-
-
-@pins("movement.words-never-fall")
-def test_words_never_fall_in_video_when_a_subtitle_is_revised(
-    qapp: QApplication,
-) -> None:
-    assert properties.never_fall(replay("lines/motion", "video-instant+narrow")) == []
 
 
 @breaks("movement.words-never-fall")
@@ -66,9 +55,6 @@ SIDEWAYS = [
     ("rules/grows-a-second-line", "panel+narrow+paired"),
     ("rules/revised-shorter", "panel+narrow"),
     ("lines/a", "panel"),
-    ("lines/a", "zones"),
-    ("lines/a", "cards"),
-    ("lines/d", "video-instant"),
     ("lines/a", "transcript"),
 ]
 
@@ -77,13 +63,6 @@ SIDEWAYS = [
 @pytest.mark.parametrize(("stream", "setup"), SIDEWAYS)
 def test_no_row_slides_sideways(qapp: QApplication, stream: str, setup: str) -> None:
     assert properties.no_sideways_slide(replay(stream, setup)) == []
-
-
-@pins("movement.no-sideways-slide")
-def test_video_scrolling_is_where_a_row_does_pan(qapp: QApplication) -> None:
-    """The rule's one exception, pinned so it stays the only one: a long
-    row pans in Video Scrolling (686's agreed simulation)."""
-    assert properties.no_sideways_slide(replay("lines/d", "video-scrolling"))
 
 
 @breaks("movement.no-sideways-slide")
@@ -144,10 +123,10 @@ def test_a_burst_too_tall_to_follow_settles_at_once(qapp: QApplication) -> None:
 
 @breaks("movement.a-burst-settles-at-once")
 def test_a_burst_left_unsettled_is_seen(qapp: QApplication) -> None:
-    def leave_moving(_window: CaptionWindow) -> None:
+    def leave_moving(_canvas: Canvas) -> None:
         pass
 
-    with patch.object(CaptionWindow, "_settle_burst", leave_moving):
+    with patch.object(Canvas, "_settle_burst", leave_moving):
         frames = replay("lines/m", "panel")
     assert not any(frame.bursts for frame in frames), (
         "the planted break did not stop the burst being settled"

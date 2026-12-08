@@ -8,16 +8,29 @@ Through the real path: `main.open_pack`, `main.learner_tools` and
 `main.tools_beside` on files written from samples, and the real `Lookup`.
 Made-up text; offscreen."""
 
+import sqlite3
 from collections.abc import Iterator
+from contextlib import closing, contextmanager
+from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
+from tests.ui.test_pack_delivery import until
+from tests.ui_next.made_up import at_one_moment, finished_updates
+from tests.ui_next.test_lookup_card import AREA, mouse, window
+from tests.ui_next.test_transcript_lookup import listed
 
 from polyglotic_desktop import main
+from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
+from polyglotic_desktop.adapters.sqlite_learning import VERSION, open_learning_store
 from polyglotic_desktop.core.learning.languages import (
     LearningLanguages,
     Tier,
@@ -26,8 +39,15 @@ from polyglotic_desktop.core.learning.languages import (
 from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
+from polyglotic_desktop.core.listening.captions import Clause, Language
+from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ports.dictionary import EntryRecord
+from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui.recorded_captions import APP, MIC
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_text
+from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
 CANTONESE = FakeDictionaryFile(
@@ -61,12 +81,14 @@ def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningToo
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"yue": yue})
     languages = LearningLanguages.of("en", learned)
-    beside = main.tools_beside(found, folder, data, languages)
+    beside = tools_beside(found, folder, data, languages)
     found.set_choices(LanguageChoices(), {c: LanguageChoices() for c in languages.all})
-    yield found
-    for each in (store, *(s for _, s in beside)):
-        each.close()
-    yue_file.close()
+    try:
+        yield found
+    finally:
+        for each in (store, *(s for _, s in beside)):
+            each.close()
+        yue_file.close()
 
 
 @pytest.fixture
@@ -143,5 +165,240 @@ def test_links_are_judged_by_cantonese_words_and_their_ranks(
     knows = tools.knowledge_of("yue")
     assert knows is not None
     # links from the 100th word: 佢哋 (120th) is past it, 而家 and 係 aren't
-    known = [row[w.start : w.end] for w in words if knows.of(w.entry, 100).known]
+    known = [row[w.start : w.end] for w in words if knows.needs_no_link(w.entry, 100)]
     assert known == ["而家", "係"]
+
+
+def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_shows(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """The real caption Save action follows the spoken caption even when it is hidden."""
+    translations = {
+        "yue": "It is fine in Cantonese.",
+        "zh-hant": "It is fine in Mandarin.",
+    }
+    with contextmanager(tools_with)(tmp_path, ("zh", "yue")) as learner:
+        windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
+        try:
+            windows.set_look(replace(windows.look, show_original=False))
+            windows.set_captioned([("app", APP)])
+            shown = window(windows)
+            at_one_moment(shown)
+            shown.set_language("en")
+            shown.set_spoken_language(None)
+            shown.setGeometry(480, 600, 960, 360)
+            shown.show()
+            updates = finished_updates(8)
+            relevant = {}
+            for code, update in zip(translations, updates[5:7], strict=True):
+                language = Language(code)
+                relevant[update.caption_id] = replace(
+                    update,
+                    language=language,
+                    languages_heard=(language,),
+                    clauses=(Clause("今天很好", {Language("en"): translations[code]}),),
+                )
+            for update in updates:
+                windows.apply(relevant.get(update.caption_id, update))
+            qapp.processEvents()
+            shown.canvas.repaint()
+
+            for key in relevant:
+                line, _, bounds = next(
+                    item for item in shown.canvas.placed if item[0].caption_id == key
+                )
+                assert [row.kind for row in line.rows] == [RowKind.TRANSLATION]
+                at = QPointF(shown.width() - 45, bounds.center().y() + shown.canvas.y())
+                mouse(shown, "move", at, held=False)
+                qapp.processEvents()
+                assert (
+                    shown.hovered_line == line.key
+                    and shown.line_save_button.isVisible()
+                )
+                shown.line_save_button.click()
+                qapp.processEvents()
+        finally:
+            hide_toast()
+            windows.close()
+
+    for code, translation in (
+        ("yue", translations["yue"]),
+        ("zh", translations["zh-hant"]),
+    ):
+        with closing(
+            open_learning_store(main.learning_file(tmp_path / "data", code))
+        ) as store:
+            (saved,) = store.saved_sentences()
+            assert saved.original == "今天很好"
+            assert saved.translation == translation
+            assert saved.translation_language == "en"
+    with closing(
+        open_learning_store(main.learning_file(tmp_path / "data", "en"))
+    ) as store:
+        assert not store.saved_sentences()
+
+
+def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    with contextmanager(tools_with)(tmp_path, ("zh", "yue")) as learner:
+        lookup = Lookup(learner)
+        for code, word in (("yue", "而家"), ("zh-hant", "電腦")):
+            lookup.show(word, LookupContext(word), True, language=code)
+            assert lookup.card().shows is Shows.ENTRY
+            assert lookup.save_to("saved") is not None
+
+    for code, word in (("yue", "而家"), ("zh", "电脑")):
+        with closing(
+            open_learning_store(main.learning_file(tmp_path / "data", code))
+        ) as store:
+            (saved,) = store.load().saved_words
+            assert saved.headword == word
+    with closing(
+        open_learning_store(main.learning_file(tmp_path / "data", "en"))
+    ) as store:
+        assert not store.load().saved_words
+
+
+@contextmanager
+def without_a_pack(
+    folder: Path, data: Path, profiles: MemorySettingsStore
+) -> Iterator[tuple[CaptionWindows, LearningTools, main.Hub]]:
+    tools, primary = main.learner_tools(folder, True, data)
+    desktop = DesktopApp(profiles, tools, FakeAppList())
+    windows = CaptionWindows(profiles, MIC, lambda: [AREA], learner=tools)
+    panels = main.Panels(desktop.settings, windows)
+    assert desktop.apps is not None
+    hub = main.Hub(desktop, windows, panels, desktop.apps, True)
+    exchange = main.QtExchange(tools, desktop, data)
+    opened: list[BackgroundLearningStore] = []
+
+    def visible_in_words(other: LearningTools, store: BackgroundLearningStore) -> None:
+        opened.append(store)
+        hub.language_opened(other)
+
+    exchange.start_pack_opening(visible_in_words)
+    offer = main.LearningOffer(desktop.settings)
+    windows.sentence_vocabulary = partial(exchange.sentence_vocabulary, offer)
+    exchange.open_learned_packs(desktop.settings.value.learning_languages, (), set())
+    try:
+        yield windows, tools, hub
+    finally:
+        exchange.finish_pending_sentence_saves()
+        hide_toast()
+        windows.close()
+        hub.close()
+        exchange.close_learning(primary, opened)
+        desktop.close()
+        QApplication.processEvents()
+        hub.window.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@pytest.mark.parametrize("surface", ["caption", "transcript"])
+@pytest.mark.parametrize("retry", [False, True])
+def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
+    qapp: QApplication, tmp_path: Path, surface: str, retry: bool
+) -> None:
+    data = tmp_path / "data"
+    path = main.learning_file(data, "yue")
+    if retry:
+        data.mkdir()
+        with closing(sqlite3.connect(path)) as newer:
+            newer.execute(f"PRAGMA user_version = {VERSION + 1}")
+        refused = path.read_bytes()
+
+    folder = dictionaries(tmp_path / "dictionaries")
+    profiles = MemorySettingsStore({"learning": "en"})
+    with without_a_pack(folder, data, profiles) as (windows, tools, _):
+        assert "yue" not in tools.also and "yue" not in tools.basic
+        windows.set_captioned([("app", APP)])
+        shown = window(windows)
+        at_one_moment(shown)
+        shown.set_language("en")
+        shown.set_spoken_language(None)
+        shown.setGeometry(480, 600, 960, 360)
+        shown.show()
+        updates = finished_updates(7)
+        selected = replace(
+            updates[-2],
+            language=Language("yue"),
+            languages_heard=(Language("yue"),),
+            clauses=(Clause("隻船泊咗喺碼頭", {Language("en"): "The boat docked."}),),
+        )
+        updates[-2] = selected
+        for update in updates:
+            windows.apply(update)
+        transcripts = (
+            Transcripts(windows, profiles, learner=tools, areas=lambda: [AREA])
+            if surface == "transcript"
+            else None
+        )
+        try:
+            if transcripts is not None:
+                for update in updates:
+                    transcripts.apply(update)
+                transcripts.show("app")
+                transcripts.shown["app"].resize(900, 600)
+                canvas = listed(transcripts)
+                qapp.processEvents()
+                canvas.repaint()
+                line = next(
+                    item
+                    for item in canvas.transcript.lines
+                    if item.caption_id == selected.caption_id
+                )
+                save = canvas._save_rect(line.key).center().toPoint()
+                QTest.mouseMove(canvas, save)
+                QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=save)
+            else:
+                qapp.processEvents()
+                shown.canvas.repaint()
+                line, _, bounds = next(
+                    item
+                    for item in shown.canvas.placed
+                    if item[0].caption_id == selected.caption_id
+                )
+                mouse(
+                    shown,
+                    "move",
+                    QPointF(shown.width() - 45, bounds.center().y() + shown.canvas.y()),
+                    held=False,
+                )
+                assert (
+                    shown.hovered_line == line.key
+                    and shown.line_save_button.isVisible()
+                )
+                shown.line_save_button.click()
+                shown.line_save_button.click()  # one in-flight click, one stored sentence
+
+            if retry:
+                until(lambda: toast_text() == "Couldn't save it — Retry", seconds=5)
+                assert path.read_bytes() == refused
+                assert not tools.vocabulary.sentences and "yue" not in tools.also
+                path.unlink()
+                toast = current_toast()
+                assert toast is not None
+                QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+                until(lambda: "yue" in tools.also, seconds=5)
+        finally:
+            if transcripts is not None:
+                transcripts.close()
+        assert not tools.vocabulary.sentences
+
+    with closing(open_learning_store(path)) as yue:
+        (kept,) = yue.saved_sentences()
+        assert (
+            kept.original == "隻船泊咗喺碼頭" and kept.translation == "The boat docked."
+        )
+    assert profiles.values["also_learning"] == ["yue"]
+
+    with without_a_pack(folder, data, profiles) as (_, tools, hub):
+        until(lambda: "yue" in tools.also, seconds=5)
+        hub.window.show()
+        hub.window.nav_buttons["words"].click()
+        assert hub.words is not None
+        assert [section.language for section in hub.words.sections] == ["en", "yue"]
+        assert hub.words.open_sentence("yue", kept.id) == 1
+        assert "Cantonese" in hub.words.sections[1].heading.text()
+        assert "yue" not in tools.basic and not tools.vocabulary.sentences

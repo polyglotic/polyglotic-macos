@@ -2,14 +2,15 @@
 appears (locally or in CI)."""
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
+from tests.window_sweep import sweep_test_windows
 
 from polyglotic_desktop.ui.interface_language import install
 
@@ -22,6 +23,25 @@ def qapp() -> Iterator[QApplication]:
         app.setProperty("interface_language", "en")  # English's counts, numbers
         install(app, "en")
     yield app
+
+
+@pytest.fixture(autouse=True)
+def close_the_tests_windows(
+    retained_module_windows: list[Callable[[], Iterable[QWidget]]],
+) -> Iterator[None]:
+    """Destroy windows made by one test without touching broader fixtures."""
+    yield from sweep_test_windows(
+        retained_module_windows,
+        lambda _app: QCoreApplication.sendPostedEvents(
+            None, QEvent.Type.DeferredDelete
+        ),
+    )
+
+
+@pytest.fixture(scope="module")
+def retained_module_windows() -> list[Callable[[], Iterable[QWidget]]]:
+    """Providers for windows created lazily but owned by module fixtures."""
+    return []
 
 
 @pytest.fixture(scope="module", autouse=True)

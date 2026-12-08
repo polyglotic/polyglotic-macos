@@ -109,10 +109,11 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.lexicon.chinese import has_han, is_han
-from polyglotic_desktop.ui_next.caption_surface import CaptionSurface
+from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
+from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 
-CONTENT = (CaptionSurface, LookupCard)
+CONTENT = (Canvas, CaptionLineCanvas, LookupCard)
 """What shows the learner's captions, or words from them: never written down."""
 
 CHECKS = (
@@ -247,7 +248,7 @@ WAIVERS: tuple[Waiver, ...] = (
     Waiver(
         "contrast",
         "ui_next.*",
-        "CaptionSurface",
+        "Canvas",
         "the bare caption surface, photographed over the stand-in video without"
         " the panel its window gives it; W1's states check the same text on one",
     ),
@@ -806,7 +807,7 @@ def _scrolls(widget: QWidget) -> bool:
     cut at its top or bottom are expected."""
     shown: QWidget | None = widget
     while shown is not None:
-        if isinstance(shown, (CaptionSurface, QAbstractScrollArea)) or any(
+        if isinstance(shown, (Canvas, CaptionLineCanvas, QAbstractScrollArea)) or any(
             bar.orientation() == Qt.Orientation.Vertical
             for bar in shown.findChildren(
                 QScrollBar, options=Qt.FindChildOption.FindDirectChildrenOnly

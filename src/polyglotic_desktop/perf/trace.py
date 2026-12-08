@@ -24,13 +24,9 @@ own):
   thread;
 - `handed` - the interface thread began applying the answer;
 - `applied` - the caption feed applied it;
-- `released` - in a paced caption mode (Steady), the playout let it out:
-  each word is shown a set delay after it was said, and the record's
-  `pace` is that delay (polyglotic-hq 551: Steady's own pace had counted
-  as a caption window's hold); not passed in a mode without one;
-- `windowed` - a caption window put it into its view: at once, or after
-  the mouse over the window let it in (`held` `mouse`) or the Lab's gap
-  between new captions did (`held` `gap`);
+- `windowed` - a caption window put it into its view (`held` says why it
+  waited, when something held it: the Lab's gap between new captions did,
+  `gap`, until 0.2.0 removed it, 2405);
 - `painted` - a caption window painted after that.
 
 From the server (its decision 0104), echoed in the answer by the frame's
@@ -95,7 +91,12 @@ APP_STAGES = (
     "windowed",
     "painted",
 )
-"""The app's stages, in the order an update passes them."""
+"""The app's stages, in the order an update passes them.
+
+``released`` remains in this format description so reports and the trace
+viewer can read records written by the retired paced caption mode. Instant
+records pass directly from ``applied`` to ``windowed``.
+"""
 
 KEEP_SEC = 300.0
 """Done records kept in memory: the last 5 minutes ("Report a problem")."""
@@ -367,29 +368,6 @@ class Tracer:
                 self._finish_locked(record, why)
 
     # -- the interface thread ----------------------------------------------------
-
-    def held(self, seq: int | None, why: str) -> None:
-        """A caption window kept it waiting: `mouse` or `gap`."""
-        if seq is None:
-            return
-        with self._lock:
-            record = self._open.get(seq)
-            if record is not None and record.held is None:
-                record.held = why
-
-    def released(self, seq: int | None, pace: float, at: float | None = None) -> None:
-        """The playout let it out (a paced mode), `pace` seconds after its
-        words were said: what it waited for was the mode's own pace."""
-        if seq is None:
-            return
-        now = self.clock() if at is None else at
-        with self._lock:
-            record = self._open.get(seq)
-            if record is None or "released" in record.t:
-                return
-            record.t["released"] = now
-            record.pace = pace
-            record.last = now
 
     def windowed(self, seq: int | None, at: float | None = None) -> None:
         """A caption window put it into its view; it shows at the next paint."""

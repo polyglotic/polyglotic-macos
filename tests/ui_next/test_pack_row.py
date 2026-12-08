@@ -8,6 +8,7 @@ from dataclasses import replace
 from typing import Any
 
 import pytest
+from PySide6.QtGui import QAccessible
 from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem, Step
@@ -215,6 +216,13 @@ def test_each_state_is_said_with_its_way_on(
 def test_the_bar_shows_how_far_along_and_only_while_it_matters(row: PackRow) -> None:
     row.show_line(downloading())
     assert not row.bar.isHidden() and row.bar.share == 0.25
+    accessible = QAccessible.queryAccessibleInterface(row.bar)
+    assert accessible is not None and accessible.role() is QAccessible.Role.ProgressBar
+    value = accessible.valueInterface()
+    assert value is not None
+    assert value.currentValue() == 25 and value.maximumValue() == 100
+    row.show_line(downloading(done=30 * MB))
+    assert value.currentValue() == 62
     row.show_line(PackLine(installed_version="1", installed_size=1))
     assert row.bar.isHidden()
     row.show_line(downloading(problem=Problem.NO_ROOM))  # where it stood, kept

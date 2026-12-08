@@ -1,0 +1,44 @@
+# Staged light gate for the 0.2.0 integration branch.
+#
+# Active only while the repository variable RELEASE_LIGHT_ACTIVE is 'true';
+# unset or anything else skips the job, as before. A skipped job counts as
+# passing, so this must not be a required check until it is active.
+# Switching it on (the variable and required checks) is Claude's, not this
+# file's (RULES #22, #38).
+#
+# Pending gates, not wired here: the combined Secrets evidence and the
+# app-import evidence (unit 1951), and lint, types, imports and the size and
+# literal ratchets.
+name: Release light (staged)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, edited]
+    branches: [release/0.2.0]
+  push:
+    branches: [release/0.2.0]
+permissions:
+  contents: read
+jobs:
+  control:
+    name: Verify source, select affected tests and run them
+    if: >-
+      ${{ vars.RELEASE_LIGHT_ACTIVE == 'true' && (github.event_name == 'push' || (
+      !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'stacked')
+      && github.event.pull_request.head.repo.full_name == github.repository)) }}
+    runs-on: [light]
+    timeout-minutes: 5
+    steps:
+      # github.sha is the combined (merge) head on a pull request and the
+      # pushed head on a push: the head release_light_source.py proves.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Verify checked head and emit exact selection
+        run: python -I tools/release_light_control.py "$GITHUB_EVENT_NAME" "$GITHUB_EVENT_PATH" > "$RUNNER_TEMP/selection.json"
+      - name: Run the selected tests
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: python -I tools/release_light_selected_tests.py --selection "$RUNNER_TEMP/selection.json" --receipt "$RUNNER_TEMP/receipt.json" --expected-head "$EXPECTED_HEAD"

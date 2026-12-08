@@ -46,8 +46,6 @@ BUILT_IN_FIRST_RETRIES_MIN = (
 
 
 class Step(StrEnum):
-    """Where a download is."""
-
     WAITING = "waiting"
     """Behind another pack's download (one at a time)."""
     LIST = "list"
@@ -63,8 +61,6 @@ class Step(StrEnum):
 
 
 class Problem(StrEnum):
-    """Why a download stands still."""
-
     OFFLINE = "offline"
     """No connection, or it dropped: tried again by itself."""
     SERVER = "server"
@@ -108,8 +104,6 @@ def retry_after(tries: int, problem: Problem) -> float | None:
 
 @dataclass(frozen=True)
 class PackProgress:
-    """One language's pack download, now."""
-
     language: str
     step: Step
     done: int = 0
@@ -137,7 +131,6 @@ class PackProgress:
 
     @property
     def share(self) -> float:
-        """How far along, 0-1: the step's own share of the whole."""
         if self.step is Step.DONE:
             return 1.0
         if self.total <= 0:

@@ -2,8 +2,9 @@
 
 import os
 import sys
+import weakref
 from collections.abc import Generator, Iterator
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import Any
 
 import pytest
@@ -13,8 +14,8 @@ import pytest
 # requires naming the singleton and documenting its application-lifetime role.
 KNOWN_LONG_LIVED: dict[str, str] = {}
 
-_made_by: dict[int, str] = {}
-_made_sequence: dict[int, int] = {}
+_made_by: weakref.WeakKeyDictionary[Any, str] = weakref.WeakKeyDictionary()
+_made_sequence: weakref.WeakKeyDictionary[Any, int] = weakref.WeakKeyDictionary()
 _next_sequence = 0
 _windows_at_finish: int | None = None
 _ui_leaks: dict[str, tuple[int, list[str]]] = {}
@@ -56,6 +57,11 @@ def _is_swept_ui_file(path: Path) -> bool:
         "test_ui_lab_open_beta.py",
         "test_ui_lab_sidebar.py",
     }
+
+
+def _report_key(path: PurePath, root: PurePath) -> str:
+    """Return the same report key on Windows and POSIX workers."""
+    return path.relative_to(root).as_posix()
 
 
 def _write_ui_report() -> None:
@@ -112,9 +118,9 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
     global _next_sequence
     result = yield
     for widget in _windows():
-        if id(widget) not in _made_by:
-            _made_by[id(widget)] = item.nodeid
-            _made_sequence[id(widget)] = _next_sequence
+        if widget not in _made_by:
+            _made_by[widget] = item.nodeid
+            _made_sequence[widget] = _next_sequence
             _next_sequence += 1
     return result
 
@@ -139,10 +145,10 @@ def _no_windows_left_by_a_test_file(request: pytest.FixtureRequest) -> Iterator[
     first_by_class: dict[str, tuple[int, str]] = {}
     for widget in leaked:
         class_name = f"{type(widget).__module__}.{type(widget).__qualname__}"
-        owner = _made_by.get(id(widget), "an import or fixture before its first test")
+        owner = _made_by.get(widget, "an import or fixture before its first test")
         detail = f"{class_name} (first seen after {owner})"
         details.append(detail)
-        sequence = _made_sequence.get(id(widget), -1)
+        sequence = _made_sequence.get(widget, -1)
         if class_name not in first_by_class or sequence < first_by_class[class_name][0]:
             first_by_class[class_name] = (sequence, detail)
     details.sort()
@@ -150,7 +156,7 @@ def _no_windows_left_by_a_test_file(request: pytest.FixtureRequest) -> Iterator[
         details
     )
     if is_swept_ui:
-        path = str(request.path.relative_to(request.config.rootpath))
+        path = _report_key(request.path, request.config.rootpath)
         first_details = [detail for _, detail in first_by_class.values()]
         _ui_leaks[path] = (len(leaked), first_details)
         _write_ui_report()

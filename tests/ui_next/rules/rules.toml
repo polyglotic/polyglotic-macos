@@ -36,13 +36,11 @@ shorter finished one; a caption is withdrawn; a translation is revised
 shorter or arrives late; readings appear or go; two captions are joined or
 one is split.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
-fails_today = ["lines/motion@video-instant*", "lines/motion@video-scrolling*"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/views/row_positions.py::row_tops", in_paint = false, note = "fits new rows into the gap; a kept row never gets a lower top" },
-    { function = "ui_next/caption_window.py::Canvas._place_rows", in_paint = true, note = "applies it to the page on every paint; remembers the last tops on the canvas" },
-    { function = "ui_next/caption_window.py::Canvas._follow_words", in_paint = true, note = "carries a surviving word's bound across a new line break" },
-    { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Video's own placing, which does not go through row_tops" },
+    { function = "ui_next/caption/canvas.py::Canvas._place_rows", in_paint = true, note = "applies it to the page on every paint; remembers the last tops on the canvas" },
+    { function = "ui_next/caption/canvas.py::Canvas._follow_words", in_paint = true, note = "carries a surviving word's bound across a new line break" },
 ]
 shaped_by = [
     "desktop #1237 (969, commit 5c853b3d9): the rule, in six new fields on the canvas",
@@ -55,13 +53,12 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-It is your hard rule and it holds on every caption window, the card stack,
-the zones, the joined window and the transcript in all 972 replays of those.
-Two things need your eye. The fix that made it hold (969) pulls a row up
-over the row above when a word moves to the next line, in a narrow window,
-mostly with Long lines set to Display new lines (first conflict). And it does not
-yet hold in Video (second conflict). I would keep the rule, and settle the
-first conflict by not moving a word that is already shown to another line.
+It is your hard rule and it holds on every Instant caption window, the joined
+window and the transcript. One thing needs your eye. The fix that made it hold
+(969) pulls a row up over the row above when a word moves to the next line in
+a narrow window, mostly with Long lines set to Display new lines. I would keep
+the rule, and settle that conflict by not moving a word that is already shown
+to another line.
 """
 
 [rule.picture]
@@ -94,7 +91,7 @@ Breaks that were already shown are not frozen.
 trigger = """
 The words or translation of a live caption are revised while it is on screen.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_layout.py::CaptionLayout._composed", in_paint = false, note = "asks the composer to fit the whole newest caption again, explicitly without frozen breaks" },
     { function = "ui_next/views/flow.py::Flow.compose", in_paint = false, note = "fits the newest units into rows; it can preserve supplied breaks, but the windows do not supply them" },
@@ -142,11 +139,11 @@ inside itself.
 trigger = """
 A caption, or its translation, is wider than the window's room for text.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_layout.py::_single_line_rows", in_paint = false, note = "cuts a composed row into one item per line" },
     { function = "ui_next/caption_layout.py::CaptionLayout._flowed", in_paint = false, note = "the composer's rows, for every caption window" },
-    { function = "ui_next/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes; Video asks for one line a row" },
+    { function = "ui_next/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes" },
     { function = "ui_next/caption_layout.py::_laid_text", in_paint = false, note = "the transcript's rows: Qt wraps them inside the row" },
 ]
 shaped_by = [
@@ -159,9 +156,8 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-It holds in every caption window and in Video (1,296 replays). The transcript
-is the one place that still wraps a long row inside itself; moving it to the
-live style is already planned, and that would make this one rule everywhere.
+It holds in every Instant caption window. The transcript is the one place that
+still wraps a long row inside itself; moving it to the live style is already planned, and that would make this one rule everywhere.
 """
 
 [rule.not_here]
@@ -200,9 +196,9 @@ rows already on screen do not travel left or right.
 trigger = """
 A caption gains a row, or a new caption arrives.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
-    { function = "ui_next/caption_window.py::Canvas._paint_panel", in_paint = true, note = "every row is drawn from the same left edge; nothing moves a row sideways" },
+    { function = "ui_next/caption/canvas.py::Canvas._paint_panel", in_paint = true, note = "every row is drawn from the same left edge; nothing moves a row sideways" },
 ]
 shaped_by = [
     "959 (commit 14007500b): a new row slid in from the right, like a wedge",
@@ -213,12 +209,9 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-You tried the alternative and rejected it. The rule holds in all 1,188
-replays outside Video Scrolling.
+You tried the alternative and rejected it. The rule holds across the Instant
+replays.
 """
-
-[rule.not_here]
-video-scrolling = "a row longer than the window pans sideways there, by design (686's agreed Video simulation)."
 
 [rule.picture]
 file = "movement.no-sideways-slide.png"
@@ -226,11 +219,6 @@ stream = "rules/grows-a-second-line"
 setup = "panel+narrow"
 frames = [60, 121, 140]
 caption = "A caption carries on to a second line: the new row comes in at the left edge, in its own place, with no travel across the window."
-
-[[rule.conflicts]]
-with = "unwritten: Video Scrolling pans a long row (the Video family)"
-what = "In Video Scrolling a row too long for the window moves sideways so its end can be read."
-wins = "Video Scrolling's pan, in that mode only; it was agreed in 686's simulation."
 
 [[rule]]
 id = "movement.the-approved-glide"
@@ -257,15 +245,14 @@ fails_today = [
 ]
 decided = [
     { function = "ui_next/views/cards.py::Glide.push", in_paint = false, note = "the spring, and its top speed" },
-    { function = "ui_next/caption_window.py::CaptionWindow._note_arrivals", in_paint = false, note = "turns a change in the rows into a glide" },
-    { function = "ui_next/caption_window.py::Canvas._list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
-    { function = "ui_next/caption_window.py::CaptionWindow._settle_burst", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
+    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "turns a change in the rows into a glide" },
+    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
+    { function = "ui_next/caption/canvas.py::Canvas._settle_burst", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
 ]
 shaped_by = [
-    "552 and 583: the card stack's glide and its top speed",
-    "830: the glide for every growth of the stack, and the motion replay",
+    "552 and 583: the glide and its top speed",
+    "830: the glide for every growth, and the motion replay",
     "desktop #1237 (969)",
-    "1070: the founder, 2026-11-29, \"remove this weird 3d flip thing on older captions in calm and steady\": the cards' drum is gone (desktop decision 0307)",
 ]
 said_before = [
     "827's SPEC, rule 6: \"One motion rule. The stack only grows, by whole pairs. Every growth, whatever its cause, is one glide ... never faster than 300 px/s, keeping its speed when another change comes mid-glide.\"",
@@ -273,18 +260,13 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-It holds in 427 of 432 replays of a caption window and the joined window;
-the five that jump are narrow windows where a word moves to another row (the
-conflict with Words never fall). Steady's zones and cards, Video and the
-transcript each move in their own way today (see Where); whether they should
-share this glide is yours to rule on when those families are written.
+It holds in 427 of 432 Instant replays of a caption window and the joined
+window. The five that jump are narrow windows where a word moves to another
+row (the conflict with Words never fall). The transcript moves in its own way
+today (see Where).
 """
 
 [rule.not_here]
-zones = "a caption moving from the live zone to the transcript above steps into place."
-cards = "the card stack moves a card at a time on its own glide; its older cards scroll flat (the founder, 2026-11-29: the turn away is gone)."
-video-instant = "subtitles lift in their own steps."
-video-scrolling = "subtitles lift in their own steps."
 transcript = "the transcript does not glide: a new line moves the page in one step."
 
 [rule.picture]
@@ -304,6 +286,11 @@ with = "movement.a-burst-settles-at-once"
 what = "When more arrives together than the window is tall, the captions are put in their places in one frame instead of gliding."
 wins = "The burst wins: no glide. Seen only on the made-up stream that sends a burst."
 
+[[rule.conflicts]]
+with = "movement.a-new-row-waits-then-fades-in"
+what = "At large text sizes, fast live arrivals can leave already available rows waiting several seconds for their places to clear at the ordinary glide speed."
+wins = "The glide accelerates if its current pace would hold a row beyond the 1.5-second paint deadline. Rows retain their reading order."
+
 [[rule]]
 id = "movement.a-burst-settles-at-once"
 title = "A burst too tall to follow settles at once"
@@ -318,8 +305,8 @@ taller than the caption window.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow._note_arrivals", in_paint = false, note = "recognises an arrival that displaced the whole page or left more than a window's height to travel" },
-    { function = "ui_next/caption_window.py::CaptionWindow._settle_burst", in_paint = false, note = "stops the glide and puts every row at rest" },
+    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "recognises an arrival that displaced the whole page or left more than a window's height to travel" },
+    { function = "ui_next/caption/canvas.py::Canvas._settle_burst", in_paint = false, note = "stops the glide and puts every row at rest" },
 ]
 shaped_by = [
     "Decision 0068: catch up at once when a burst is too much to follow",
@@ -336,10 +323,6 @@ glide, and the made-up burst replay proves that the exception is reached.
 """
 
 [rule.not_here]
-zones = "the live zone and transcript place their rows in their own steps."
-cards = "the card dealer admits a burst one card at a time."
-video-instant = "subtitles lift in their own steps."
-video-scrolling = "subtitles lift in their own steps."
 transcript = "a new line moves the page in one step."
 
 [[rule.conflicts]]
@@ -369,8 +352,8 @@ a new line.
 applies = ["panel", "joined"]
 fails_today = ["lines/motion@*"]
 decided = [
-    { function = "ui_next/caption_window.py::Canvas._reveal_wraps", in_paint = true, note = "holds the new row back while anything is in its place or still to pass through it, and a translation while its text is held; then fades it in" },
-    { function = "ui_next/caption_window.py::CaptionWindow._note_arrivals", in_paint = false, note = "marks which new rows wait: a carried-on line in Grouped, and any new row that would not rise into place (a new part, words carried to a new line)" },
+    { function = "ui_next/caption/canvas.py::Canvas._reveal_wraps", in_paint = true, note = "holds the new row back while anything is in its place or still to pass through it, and a translation while its text is held; then fades it in" },
+    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "marks which new rows wait: a carried-on line in Grouped, and any new row that would not rise into place (a new part, words carried to a new line)" },
 ]
 shaped_by = [
     "desktop #1237 (969, commit 5c853b3d9)",
@@ -424,12 +407,11 @@ keeps its kind's colour, whatever the window.
 trigger = """
 Always: every caption, still being spoken or finished.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::look_ink", in_paint = false, note = "the window's ink from the look: its two colours, at the look's contrast and vibrance" },
     { function = "ui_next/caption_window.py::toned", in_paint = false, note = "the colours moved to the contrast and vibrance sliders" },
     { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "picks each row's colour by its kind as it draws it" },
-    { function = "ui_next/transcript_window.py::TranscriptList._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
 ]
 shaped_by = [
     "the proof of concept's overlay: \"white is what was said, yellow is always a translation\" (`caption_layout.Ink`)",
@@ -440,9 +422,8 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-It holds on every caption window, the card stack, the zones, the joined
-window and Video (all 324 of their runs in the ink replay). The transcript is
-the one place it does not: its translation is the interface's grey. You asked
+It holds on every Instant caption window and the joined window. The transcript
+is the one place it does not: its translation is the interface's grey. You asked
 for the transcript to take the live captions' colours, and that is already
 planned (the transcript family); I would keep this rule and let the
 transcript join it then.
@@ -496,33 +477,21 @@ moment it is finished it is drawn in full ink.
 trigger = """
 A caption is still being spoken (a live caption), and then finishes.
 """
-applies = ["panel", "zones", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::unfinished_ink", in_paint = false, note = "how faint, by the Lab's choice for text still being spoken (85 % by default)" },
-    { function = "ui_next/caption_layout.py::_line_alpha", in_paint = false, note = "a live line at the live share, Quick preview's at its own" },
+    { function = "ui_next/caption_layout.py::_line_alpha", in_paint = false, note = "a live line at the live share" },
     { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "the words already settled keep their final ink" },
-    { function = "ui_next/caption_window.py::Canvas._paint_panel", in_paint = true, note = "Steady's words ahead drawn at half ink" },
 ]
 shaped_by = [
     "284: the Lab's choice of how text still being spoken looks",
     "494 (decision 0228): words already settled keep their final ink",
-    "554 (desktop #969): Steady's words ahead faint by default",
-]
-said_before = [
-    "The founder, 2026-11-20 ~19:45 (554's brief), on Steady's words ahead: \"Default faint ahead, acquisition is preferable for me but probably default to both\".",
 ]
 recommendation = "keep"
 why = """
-It holds on every caption window, the zones, the joined window and Video:
-text still being spoken is drawn at 85 % of the way to its colour, and full
-once finished. Steady's card stack is the exception: there a caption still
-being spoken is drawn in full ink in 36 of its 54 runs. Why the stack
-differs is for its own family to find; I would keep this rule for the other windows, and
-rule on the stack when that family is written.
+It holds on every Instant caption window and the joined window: text still
+being spoken is drawn at 85 % of the way to its colour, and full once
+finished.
 """
-
-[rule.not_here]
-cards = "a caption still being spoken is drawn in full ink in the card stack."
 
 [rule.picture]
 file = "ink.fainter-while-spoken.png"
@@ -530,18 +499,6 @@ stream = "rules/linked-words"
 setup = "panel+links"
 frames = [300, 420]
 caption = "The third caption is still being spoken (top): it is fainter than the two above it, and has no word links yet. Finished (bottom), it is in full ink and linked."
-
-[[rule.conflicts]]
-with = "unwritten: Steady's card stack draws a caption still being spoken in full ink (the card stack family)"
-what = "In the card stack, a caption still being spoken is in full ink, as a finished one is."
-wins = "The card stack's way wins there, in 36 of its 54 runs in the ink replay."
-
-[rule.conflicts.picture]
-file = "ink.fainter-while-spoken.cards.png"
-stream = "lines/a"
-setup = "cards+links"
-frames = [31]
-caption = "Steady's card stack: the caption at the foot is still being spoken, and is drawn in full ink."
 
 [[rule]]
 id = "ink.older-captions-step-back"
@@ -558,11 +515,11 @@ captions back. A caption stays in full ink for its first 3 seconds.
 trigger = """
 A new caption arrives, and the ones before it move back a place.
 """
-applies = ["panel", "cards", "joined"]
+applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::Canvas._paint_panel", in_paint = true, note = "works out each caption's step back as it draws it" },
+    { function = "ui_next/caption/canvas.py::Canvas._paint_panel", in_paint = true, note = "works out each caption's step back as it draws it" },
     { function = "ui_next/views/arrivals.py::older_alphas", in_paint = false, note = "how much contrast older captions keep: 85 %; none taken with Windows' high contrast or while you have scrolled back" },
-    { function = "ui_next/views/lab.py::by_place", in_paint = false, note = "a step for each place back, over five captions (three in Steady)" },
+    { function = "ui_next/views/lab.py::by_place", in_paint = false, note = "a step for each place back, over five captions" },
     { function = "ui_next/views/lab.py::newness", in_paint = false, note = "new for 3 seconds" },
 ]
 shaped_by = [
@@ -576,14 +533,14 @@ said_before = [
 ]
 recommendation = "change"
 why = """
-It holds in every run of a caption window, the card stack and the joined
-window, but the step is too small to see on the Classic look: the caption
+It holds in every run of an Instant caption window and the joined window, but
+the step is too small to see on the Classic look: the caption
 before the newest is #fcfcfc against the newest's #ffffff, and the one
 before that #f8f8f9 (the picture). You asked for a difference that is
 subtle but visibly obvious. I would make the first step the visible one:
 the caption before the newest at once at the contrast it reaches five
-captions back today, the older ones staying there. Steady's live zone and
-Video keep every caption in full ink, and the transcript has no newest.
+captions back today, the older ones staying there. The transcript has no
+newest caption.
 
 Marked change on 2026-11-28 by Claude under the founder's hand-off
 (2026-11-28 15:48): the step must be visible on every theme (your
@@ -593,9 +550,6 @@ later display unit, and you see it in a preview before it ships.
 """
 
 [rule.not_here]
-zones = "every caption in Steady's live zone keeps full ink."
-video-instant = "every subtitle keeps full ink."
-video-scrolling = "every subtitle keeps full ink."
 transcript = "every line is in the interface's colours; none is the newest."
 
 [rule.picture]
@@ -604,11 +558,6 @@ stream = "rules/linked-words"
 setup = "panel+links"
 frames = [600]
 caption = "Three finished captions: the newest (bottom) in white; the one above it #fcfcfc, the first #f8f8f9."
-
-[[rule.conflicts]]
-with = "unwritten: Steady's live zone and Video keep every caption in full ink (the card stack and Video families)"
-what = "In Steady's live zone and in Video no caption steps back."
-wins = "Each keeps its own way; the step back is only in the caption windows, the card stack and the joined window."
 
 [[rule]]
 id = "ink.a-link-is-one-colour"
@@ -624,12 +573,7 @@ drawn in the same colour, each underlined in it.
 trigger = """
 Word links are on (Colours or Arrows), and a finished clause has links.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
-fails_today = [
-    "lines/motion@cards+*",
-    "lines/motion@video-instant+narrow+*",
-    "lines/motion@video-scrolling+*",
-]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_marks.py::CaptionMarks._marks", in_paint = false, note = "a link's colour by its number, both rows alike" },
     { function = "core/listening/display.py::numbered_links", in_paint = false, note = "links numbered in reading order across the whole caption" },
@@ -649,9 +593,7 @@ said_before = [
 recommendation = "keep"
 why = """
 Seven of the replay's 27 streams carry word links. It holds in every run of
-them in the caption windows, the zones and the joined window, at both
-widths, and in all but five runs in the card stack and Video (the conflict
-below: a caption still being spoken, on the long made-up stream). A caption's links
+them in the Instant caption windows and the joined window, at both widths. A caption's links
 take the colours in turn, numbered across the whole caption, so links side
 by side differ; past eight links (the Classic look keeps eight of the ten
 colours) they come round again. The transcript draws
@@ -662,18 +604,6 @@ it does not read.
 
 [rule.not_here]
 transcript = "no word links are drawn there: the transcript has no word-link setting."
-
-[[rule.conflicts]]
-with = "ink.fainter-while-spoken"
-what = "On a caption still being spoken, the underlines of its finished clauses are drawn as faint as text still being spoken. In Steady's card stack the words themselves are in full ink, so a linked word and its underline differ. In Video, a link under what was said can have no underline of its colour under the translation until the caption is finished."
-wins = "Neither rule holds there. Seen in 2 of 54 card-stack runs and 3 of 108 Video runs, all on the long made-up stream; why Video's counterpart is missing is not yet found."
-
-[rule.conflicts.picture]
-file = "ink.a-link-is-one-colour.cards.png"
-stream = "lines/motion"
-setup = "cards+links"
-frames = [595]
-caption = "The card stack; the card at the foot is still being spoken. Under it the check finds an underline in the purple at the faintness of text still being spoken (#9b77dd) under a word that is not drawn that faint."
 
 [rule.picture]
 file = "ink.a-link-is-one-colour.png"
@@ -708,7 +638,7 @@ the gold translation.
 trigger = """
 Word links are on; the look's colours decide which link colours are kept.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_marks.py::_link_colours", in_paint = false, note = "drops each colour less than 22 apart (CIEDE2000) from either row's colour" },
 ]
@@ -749,7 +679,7 @@ are already finished keep theirs.
 trigger = """
 Word links are on and a caption is still being spoken.
 """
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "core/listening/display.py::caption_rows", in_paint = false, note = "links only on settled clauses: never the last clause of a live caption" },
 ]
@@ -766,13 +696,6 @@ that came and went as the words changed would flicker; the finished clauses of a
 spoken keep theirs, so a long caption is not bare while it lasts.
 """
 
-[rule.picture]
-file = "ink.no-links-while-spoken.png"
-stream = "lines/motion"
-setup = "cards+links"
-frames = [937]
-caption = "The card at the foot is still being spoken: its finished clause is linked, the clause still being spoken (the last row pair) is not."
-
 [[rule]]
 id = "pointing.only-ink-is-a-word"
 title = "Only a character is a word"
@@ -783,10 +706,10 @@ the panel and the bar hit no word. A point on a reading hits the character
 directly under that reading.
 """
 trigger = "The pointer is moved, clicked or dragged over captions."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_layout.py::char_under", in_paint = false, note = "maps painted character and reading bounds to the character index, and rejects every gap" },
-    { function = "ui_next/caption_window.py::Canvas.hit", in_paint = false, note = "searches only rows actually placed in the visible canvas" },
+    { function = "ui_next/caption/canvas.py::Canvas.hit", in_paint = false, note = "searches only rows actually placed in the visible canvas" },
 ]
 shaped_by = ["369: a point on a reading belongs to its base character", "340: one composed layout supplies painting and hit-testing"]
 said_before = ["The existing reading-line specification: a point over a reading is over its character."]
@@ -810,7 +733,7 @@ the other side of the caption. Moving into a gap clears that word immediately;
 moving off the window clears it too. Hover never pins a lookup.
 """
 trigger = "The pointer moves over a finished caption while word lookup is available."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow._hover", in_paint = false, note = "changes the one marked word under the pointer" },
 ]
@@ -834,7 +757,7 @@ Readings still belong to their base characters and are not copied as extra
 text.
 """
 trigger = "The primary button is pressed on a word, moved beyond a click, and released."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow._select_to", in_paint = false, note = "extends the marked range through laid rows in reading order" },
 ]
@@ -855,7 +778,7 @@ far enough before release changes the gesture into phrase selection and does
 not perform the click's lookup. A double-click is still one lookup, not two.
 """
 trigger = "The primary button is clicked, dragged or double-clicked on caption text."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mouseReleaseEvent", in_paint = false, note = "separates a click from the selection accumulated during a drag" },
     { function = "ui_next/caption_window.py::CaptionWindow.mouseDoubleClickEvent", in_paint = false, note = "does not repeat the lookup already made by the click" },
@@ -875,7 +798,7 @@ the bar and a joined window's divider keep their own actions and never begin
 the window move.
 """
 trigger = "The primary button is dragged somewhere that is not caption ink."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mousePressEvent", in_paint = false, note = "gives words, dividers and edges priority before creating a window drag" },
 ]
@@ -906,11 +829,7 @@ recommendation = "keep"
 why = "A completed gesture must not leave stale hit testing or prevent the next window gesture."
 
 [rule.not_here]
-zones = "Steady owns its own pointer gestures."
-cards = "Cards own their own pointer gestures."
 joined = "The joined host owns movement and resizing around its caption columns."
-video-instant = "Video owns its own pointer gestures."
-video-scrolling = "Video owns its own pointer gestures."
 transcript = "The transcript uses ordinary application-window pointer handling."
 
 [[rule]]
@@ -922,7 +841,7 @@ remembers a move, resize or selection press, that gesture ends at once. The
 pointer's own background moves can never move or resize the caption window.
 """
 trigger = "A release is lost and a later pointer move reaches the window with no button held."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mouseMoveEvent", in_paint = false, note = "synthesises the missing release before considering movement" },
 ]
@@ -946,7 +865,7 @@ has kana or romaji. Korean, Russian and Arabic have no automatic romanisation
 today, so switching Chinese or Japanese readings on does not mark them.
 """
 trigger = "A caption or translation is in Chinese, Japanese, Korean, Russian or Arabic."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
  { function = "ui_next/caption_window.py::caption_style", in_paint = false, note = "copies the saved language switches into every live layout" },
  { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "asks for a reading only for a switched-on row language" },
@@ -965,7 +884,7 @@ the caption wraps. It is never cut off at an edge and neighbouring readings do
 not touch. Lined-up and run-on layouts may move the word, not detach its reading.
 """
 trigger = "A row with readings is laid out, revised, resized or wrapped."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
  { function = "ui_next/reading_lines.py::placed", in_paint = false, note = "centres each reading over its indexed characters" },
  { function = "ui_next/caption_layout.py::_laid_text", in_paint = false, note = "reserves reading room while wrapping" },
@@ -980,7 +899,7 @@ id = "readings.two-sizes"
 title = "Readings have two smaller sizes"
 statement = "Readings are Small or Medium. Both are smaller than their word, and Medium is larger than Small."
 trigger = "The learner changes Reading size, or the caption text size changes."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [{ function = "ui_next/reading_lines.py::reading_font", in_paint = false, note = "derives the reading font from the row font and chosen size" }]
 shaped_by = ["369: one saved reading-size choice"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py pins Medium above Small."]
@@ -996,7 +915,7 @@ colour, its linked word's colour, or a custom colour. It keeps the same
 faintness as the row; an unlinked reading in Link mode keeps the row colour.
 """
 trigger = "A reading is painted, including one over a linked word."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [{ function = "ui_next/caption_layout.py::_reading_colours", in_paint = false, note = "chooses and tones the colour for every placed reading" }]
 shaped_by = ["395, 431 and 532: custom, link and muted-grey reading colours"]
 said_before = ["Preview feedback asked for pinyin to match a word link and for its default to be greyish."]
@@ -1012,7 +931,7 @@ past what I know, a word loses its reading when marked Known and regains it if
 marked New; other words keep theirs.
 """
 trigger = "The learner changes the reading-over choice or a word's known status."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling", "transcript"]
+applies = ["panel", "joined", "transcript"]
 decided = [
  { function = "ui_next/reading_lines.py::past_only", in_paint = false, note = "filters reading units by vocabulary knowledge" },
  { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "lays out the filtered reading row" },
@@ -1031,7 +950,7 @@ colour, below its descenders. Every-word and past-what-I-know links use the same
 mark; On hover keeps the hovered word and counterpart's own link mark.
 """
 trigger = "Word links are shown for a finished caption, or a linked word is hovered."
-applies = ["panel", "zones", "cards", "joined", "video-instant", "video-scrolling"]
+applies = ["panel", "joined"]
 decided = [
  { function = "ui_next/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes a solid link mark and stores its link number" },
  { function = "ui_next/caption_layout.py::_underlines", in_paint = false, note = "draws the rounded bar below descenders" },
@@ -1062,10 +981,6 @@ said_before = ["caption_marks.py documents dots only for unfamiliar words and da
 recommendation = "keep"
 why = "Shape plus colour distinguishes the learning states; suppressing unstable live marks prevents flicker."
 [rule.not_here]
-zones = "Steady zones do not carry Learning marks."
-cards = "Steady cards do not carry Learning marks."
-video-instant = "Video does not carry Learning marks."
-video-scrolling = "Video does not carry Learning marks."
 transcript = "the transcript does not carry Learning marks."
 
 [[rule]]
@@ -1079,7 +994,7 @@ unchanged; hover adds no fourth underline.
 trigger = "The pointer enters a word with a link or Learning underline."
 applies = ["panel", "joined"]
 decided = [
- { function = "ui_next/caption_window.py::Canvas._fill", in_paint = true, note = "paints hover as a separate background tint" },
+ { function = "ui_next/caption/canvas.py::Canvas._fill", in_paint = true, note = "paints hover as a separate background tint" },
  { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = false, note = "then paints the word's existing marks" },
 ]
 shaped_by = ["323: On hover links", "369: the hover band also covers a reading"]
@@ -1087,206 +1002,10 @@ said_before = ["tests/ui_next/test_reading_lines_shown.py pins a hovered word's 
 recommendation = "keep"
 why = "Replacing the underline on hover would make the word's learning or link state blink out exactly when inspected."
 [rule.not_here]
-zones = "zones are not pointed for lookup."
-cards = "cards are not pointed for lookup."
-video-instant = "Video is not pointed for lookup."
-video-scrolling = "Video is not pointed for lookup."
 transcript = "the transcript uses its own selection and lookup interaction."
-
-# Family 5 of 9: the card stack and its live/settled zones (project 1177).
-# Kept together because other display-family branches append to this file.
-
-[[rule]]
-id = "cards.a-card-closes-before-the-next"
-title = "A dealt card does not take later words"
-statement = """
-When the dealer starts another card, the card before it closes. Later words
-can only be dealt onto the new front card; an older card never grows again.
-"""
-trigger = "A word needs a new card because it does not fit, the speaker or language changes, or speech resumes after a pause."
-applies = ["cards"]
-decided = [
-    { function = "ui_next/views/cards.py::Deck._new_card", in_paint = false, note = "closes the old front card before appending the new one" },
-    { function = "ui_next/views/cards.py::Deck._place", in_paint = false, note = "places each new word on the first card with room, making a card when needed" },
-]
-shaped_by = ["552 (decision 0260): the Steady card stack", "583: a sentence is not dealt one word per card"]
-said_before = ["Decision 0260: words are dealt forward and nothing goes back."]
-recommendation = "keep"
-why = "Closing cards is the stack's stability guarantee: without it, words arriving later could reshape a card the learner is already reading."
-
-[[rule]]
-id = "cards.older-cards-recede"
-title = "Older cards step back, shrink and fade"
-statement = """
-The newest card is full size, full colour and solid. Each older card is smaller
-and fainter. A card beyond the number of visible depth steps fades out rather
-than remaining as an unreadable smear.
-"""
-trigger = "A new card is dealt in a depth stack."
-applies = ["cards", "video-instant", "video-scrolling"]
-decided = [
-    { function = "ui_next/views/cards.py::depth_scale", in_paint = false, note = "chooses the size at each depth" },
-    { function = "ui_next/views/cards.py::depth_ink", in_paint = false, note = "chooses how much colour remains" },
-    { function = "ui_next/views/cards.py::depth_alpha", in_paint = false, note = "fades a card at the front and beyond the back" },
-]
-shaped_by = ["552: the card stack", "583: cards go deeper into the screen instead of merely rolling up"]
-said_before = ["The founder, 2026-11-21: older cards should go deeper into the screen and remain readable."]
-recommendation = "keep"
-why = "It clearly preserves order and focus. The same depth helpers deliberately give Steady cards and Video the same visual hierarchy."
-
-[[rule]]
-id = "cards.zones-hand-off-whole-captions"
-title = "A whole caption hands off between zones"
-statement = """
-The live zone is below the settled transcript. A finished caption moves to the
-transcript only after its last line has rolled above the live zone; a caption
-still being spoken never hands off. The two zones never draw the same caption.
-"""
-trigger = "New lines push older live text above the live zone."
-applies = ["zones"]
-decided = [
-    { function = "ui_next/views/zones.py::handed_off", in_paint = false, note = "states the line-based handoff without pixels" },
-    { function = "ui_next/caption_window.py::ZoneCanvas.rolled_out", in_paint = false, note = "applies the handoff to the laid-out lines" },
-    { function = "ui_next/caption_window.py::CaptionWindow._place_zone", in_paint = false, note = "settles rolled-out keys and puts the live zone below the transcript" },
-]
-shaped_by = ["526 decision 0251: settled transcript above, live reading lines below", "548: never cut the start off a long caption"]
-said_before = ["526 DESIGN 8.1: handoff is by line, after the caption's last line rolls out."]
-recommendation = "keep"
-why = "A whole-caption handoff prevents duplicate text and prevents the learner losing the beginning of a caption while its end is still being read."
-
-[[rule]]
-id = "cards.conversation-zone-is-shorter"
-title = "A conversation has a two-line live zone"
-statement = """
-The live zone keeps the newest three reading lines for one recent speaker and
-the newest two for two recent speakers. After a speaker has been absent for
-60 seconds, that speaker no longer makes the zone shorter.
-"""
-trigger = "A second speaker contributes text, or a previous speaker becomes more than 60 seconds old."
-applies = ["zones"]
-decided = [
-    { function = "ui_next/views/zones.py::Zones.live_lines", in_paint = false, note = "counts speakers heard within the 60-second window and returns two or three lines" },
-    { function = "ui_next/caption_window.py::CaptionWindow._place_zone", in_paint = false, note = "sizes the live-zone widget from that line count" },
-]
-shaped_by = ["526 decision 0251: the two zones", "the zones implementation: three monologue lines, two conversation lines"]
-said_before = ["The existing two-zones specification says a conversation hands text to the transcript sooner."]
-recommendation = "change"
-why = "The distinction is useful, but the 60-second speaker memory and the unexplained 3/2 line counts are product choices without a founder decision; expose them in a scene before freezing them."
-
-[[rule]]
-id = "cards.a-pause-empties-the-live-zone"
-title = "A pause gives the window back to the transcript"
-statement = """
-After five seconds with no new text, every caption in the live zone settles,
-the live zone takes no height, and the next caption begins a new paragraph.
-"""
-trigger = "No new caption text arrives for five seconds."
-applies = ["zones"]
-decided = [
-    { function = "ui_next/views/zones.py::Zones.pause", in_paint = false, note = "settles every current key and records the paragraph end" },
-    { function = "ui_next/caption_window.py::CaptionWindow._zone_paused", in_paint = false, note = "fires the pause handoff and lays the two zones out again" },
-    { function = "ui_next/caption_window.py::CaptionWindow.zone_room", in_paint = false, note = "returns no reserved room once the live widget is empty" },
-]
-shaped_by = ["548: at the end of speech the transcript gets the whole window", "zones.PAUSE_SEC: five seconds"]
-said_before = ["The two-zones tests state that after a pause the transcript has the window."]
-recommendation = "keep"
-why = "An empty live zone should not hide settled context. Five seconds matches the existing reading transition, though the scene should make that duration visible for review."
-
-[[rule.conflicts]]
-with = "cards.zones-hand-off-whole-captions"
-what = "The normal handoff waits for a finished caption to roll wholly out; the pause hands every current caption off even when it has not rolled out."
-wins = "The pause wins after five seconds without new text, empties the live zone, and starts a new paragraph for the next caption."
 
 # Project 1178: repaint and pacing. Keep this family in one block so concurrent
 # rulebook families can be merged without interleaving their entries.
-
-[[rule]]
-id = "pacing.new-captions-keep-the-gap"
-title = "New captions keep the chosen gap"
-statement = """
-New captions arriving together are admitted in order, one chosen gap apart.
-Updates to a caption already on screen do not acquire another gap.
-"""
-trigger = "Two or more new captions reach a caption window together while Gap between new captions is on."
-applies = ["panel", "joined"]
-decided = [
-    { function = "ui_next/views/pacing.py::Pacing.next", in_paint = false, note = "admits the queue head only after the chosen gap, while an update to a caption already shown passes" },
-    { function = "ui_next/caption_window.py::CaptionWindow._let_paced", in_paint = false, note = "applies admitted updates in order and arms the single-shot timer for the next" },
-]
-shaped_by = ["284: the Lab's Gap between new captions", "Decision 0068: pacing never outruns the longest wait for text"]
-said_before = ["The founder, 2026-11-12 (270 feedback): bursts should be separated by at least 0.5 seconds rather than appearing as one large chunk."]
-recommendation = "keep"
-why = "The separation makes a burst followable, preserves order, and does not delay corrections to text already visible. It is off by default and remains a learner choice."
-
-[rule.not_here]
-zones = "Steady's playout and zones own their timing."
-cards = "the card dealer owns admission and reading dwell."
-video-instant = "Video's subtitle flow owns its entry timing."
-video-scrolling = "Video's subtitle flow owns its entry timing."
-transcript = "finished captions are appended as transcript rows without this Lab gap."
-
-[[rule]]
-id = "pacing.new-lines-keep-the-gap"
-title = "A new caption's lines keep the chosen gap"
-statement = """
-When a new caption occupies several display lines, its first line appears at
-once and each following line appears after the chosen line gap, in order.
-"""
-trigger = "A new caption wraps to more than one display line while Gap between new lines is on."
-applies = ["panel", "joined"]
-decided = [
-    { function = "ui_next/views/reveal.py::Reveal.step", in_paint = false, note = "reveals one due line, oldest caption first" },
-    { function = "ui_next/views/reveal.py::Reveal.wait_for", in_paint = false, note = "returns the delay used to wake for the next line" },
-    { function = "ui_next/caption_window.py::CaptionWindow._pace_lines", in_paint = false, note = "paces only a following, unheld caption window outside Video" },
-]
-shaped_by = ["309: the Lab's Gap between new lines"]
-said_before = ["The founder, 2026-11-14: a finished caption's lines should be shown one after another a short moment apart, never all together."]
-recommendation = "keep"
-why = "It prevents a long wrapped caption arriving as a wall of text. The first line remains immediate, the setting is optional, and holding or leaving the newest view settles all lines."
-
-[rule.not_here]
-zones = "Steady's zones arrange live and settled text rather than revealing wrapped lines this way."
-cards = "cards are dealt as units."
-video-instant = "Video explicitly bypasses line pacing."
-video-scrolling = "Video explicitly bypasses line pacing."
-transcript = "the transcript appends complete finished rows."
-
-[[rule]]
-id = "pacing.the-longest-wait-wins"
-title = "The longest wait for text wins over display pacing"
-statement = """
-No caption or hidden line waits in display pacing longer than the longest wait
-for text. At that deadline the remaining due text catches up, even when that
-makes it closer than the learner's chosen gap.
-"""
-trigger = "A burst is large enough that its chosen caption or line gaps would keep text waiting past the shared bound."
-applies = ["panel", "joined"]
-decided = [
-    { function = "ui_next/views/pacing.py::Pacing.next", in_paint = false, note = "lets the queue head through when either its gap or longest wait has elapsed" },
-    { function = "ui_next/views/pacing.py::Pacing.wait_for", in_paint = false, note = "wakes at the earlier of the gap and longest-wait deadline" },
-    { function = "ui_next/views/reveal.py::Reveal.step", in_paint = false, note = "settles all remaining lines of a caption at its longest-wait deadline" },
-]
-shaped_by = ["Decision 0068: the longest wait for text is a hard upper bound"]
-said_before = ["Decision 0068 says the display catches up at once when pacing would leave returned text waiting beyond the request bound."]
-recommendation = "keep"
-why = "A readability preference must not make captions fall indefinitely behind speech; the shared bound gives caption and line pacing the same predictable ceiling."
-
-[rule.not_here]
-zones = "Steady uses its own playout deadlines."
-cards = "card admission has separate wait and dwell bounds."
-video-instant = "Video bypasses these two Lab gaps."
-video-scrolling = "Video bypasses these two Lab gaps."
-transcript = "the transcript does not use these display pacing queues."
-
-[[rule.conflicts]]
-with = "pacing.new-captions-keep-the-gap"
-what = "A sufficiently large burst cannot both preserve every chosen gap and remain under the longest wait."
-wins = "The longest wait wins; once the deadline arrives captions catch up closer than the chosen gap."
-
-[[rule.conflicts]]
-with = "pacing.new-lines-keep-the-gap"
-what = "A sufficiently long wrapped caption cannot both preserve every chosen line gap and remain under the longest wait."
-wins = "The longest wait wins; the caption's remaining lines settle together at the deadline."
 
 [[rule]]
 id = "pacing.newness-repaints-only-its-row"
@@ -1296,7 +1015,7 @@ When a caption's newness ink changes, only that caption's painted rectangle is
 invalidated. Newness must never repaint the whole canvas on every animation tick.
 """
 trigger = "A caption enters, leaves, or advances through the New for fade."
-applies = ["panel", "cards", "joined"]
+applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow._newness", in_paint = false, note = "compares the last drawn newness per line and invalidates each changed line area; a missing old area falls back to one whole-canvas repaint" },
 ]
@@ -1306,9 +1025,6 @@ recommendation = "keep"
 why = "A local ink fade has a local damage region. The whole-canvas fallback remains necessary only when the former line rectangle can no longer be found, so stale ink is never left behind."
 
 [rule.not_here]
-zones = "the live zone keeps full ink rather than applying New for."
-video-instant = "Video keeps subtitle ink full rather than applying New for."
-video-scrolling = "Video keeps subtitle ink full rather than applying New for."
 transcript = "the transcript has no newest-caption fade."
 
 # --- 1179: transcript and joined window ---------------------------------------
@@ -1326,8 +1042,8 @@ A finished caption is added to the transcript, or the transcript is resized.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::TranscriptList.__init__", in_paint = false, note = "creates the transcript's private layout engine with its page style" },
-    { function = "ui_next/transcript_window.py::TranscriptList._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the transcript's private layout engine with its page style" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
 ]
 shaped_by = [
     "project 116: the transcript has its own type, width and layout cache",
@@ -1338,7 +1054,7 @@ said_before = [
 ]
 recommendation = "change"
 why = """
-The separate page style is calm and readable, but its wrapping directly differs
+The separate page style is readable, but its wrapping directly differs
 from the already-kept rule that every caption row is a single line. Change the
 line layout to the live caption style while retaining headings and transcript
 spacing; the scene must decide that policy before paint.
@@ -1346,11 +1062,7 @@ spacing; the scene must decide that policy before paint.
 
 [rule.not_here]
 panel = "caption rows use the selected live look and carry overflow into another single-line row."
-zones = "caption rows use the live caption layout."
-cards = "cards use the live caption layout."
 joined = "each column is its original caption window and uses the live caption layout."
-video-instant = "Video uses its subtitle layout."
-video-scrolling = "Video uses its subtitle layout."
 
 [[rule.conflicts]]
 with = "wrapping.every-row-is-a-single-line"
@@ -1369,7 +1081,7 @@ Any finished caption is drawn in the transcript.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::TranscriptList._paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
 ]
 shaped_by = ["the transcript's original page design and TranscriptColors theme"]
 said_before = [
@@ -1384,11 +1096,7 @@ headings may remain interface-faint because live captions have no headings.
 
 [rule.not_here]
 panel = "what was said and its translation use the look's original and translation colours."
-zones = "rows use the look's original and translation colours."
-cards = "rows use the look's original and translation colours."
 joined = "each caption column uses its own look's original and translation colours."
-video-instant = "subtitles use the look's original and translation colours."
-video-scrolling = "subtitles use the look's original and translation colours."
 
 [[rule.conflicts]]
 with = "ink.own-colours"
@@ -1408,8 +1116,8 @@ links are enabled for its caption window.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::TranscriptList.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
-    { function = "ui_next/transcript_window.py::TranscriptList._paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
 ]
 shaped_by = ["the transcript's older independent drawing path"]
 said_before = [
@@ -1424,11 +1132,7 @@ lookup and selection can remain per-window interaction state.
 
 [rule.not_here]
 panel = "word links are drawn when enabled and settled."
-zones = "word links are drawn when enabled and settled."
-cards = "word links are drawn when enabled and settled."
 joined = "each column draws its own word links."
-video-instant = "word links are drawn when enabled and settled."
-video-scrolling = "word links are drawn when enabled and settled."
 
 [[rule.conflicts]]
 with = "ink.a-link-is-one-colour"
@@ -1467,10 +1171,6 @@ predictable and testable; keep it.
 
 [rule.not_here]
 panel = "one source owns the whole caption window."
-zones = "one source is arranged into Steady's zones, not source columns."
-cards = "one source owns the stack."
-video-instant = "one source owns the subtitle surface."
-video-scrolling = "one source owns the subtitle surface."
 transcript = "each source has a separate transcript window."
 
 [[rule]]
@@ -1500,10 +1200,6 @@ departed source's width to a neighbour.
 
 [rule.not_here]
 panel = "there are no source dividers."
-zones = "there are no source dividers."
-cards = "there are no source dividers."
-video-instant = "there are no source dividers."
-video-scrolling = "there are no source dividers."
 transcript = "each source has a separate transcript window."
 
 [[rule]]
@@ -1533,210 +1229,4 @@ selection remain owned by the individual source window; only chrome is shared.
 
 [rule.not_here]
 panel = "its one strip follows that window's pointer."
-zones = "Steady owns its own chrome and hover state."
-cards = "Steady owns its own chrome and hover state."
-video-instant = "Video owns its own chrome and hover state."
-video-scrolling = "Video owns its own chrome and hover state."
 transcript = "each transcript owns its strip, hover, lookup and selection."
-
-# Video: the agreed subtitle motion (project 1180, family 9 of 9).
-[[rule]]
-id = "video.one-size-no-wrap"
-title = "Video uses one size and never wraps a moving line"
-statement = """
-A moving Video subtitle keeps its chosen text size. In Scrolling, the line stays
-one row even when it is wider than the window: it is not shrunk or wrapped.
-"""
-trigger = "A live Video subtitle becomes wider than the subtitle window."
-applies = ["video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._wrap_ranges", in_paint = false, note = "Scrolling returns the whole remaining text as one piece." },
-  { function = "ui_next/video.py::VideoFlow.shape", in_paint = false, note = "Every shaped piece receives the fixed original or translation row height." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: one size, no shrink, no wrap."]
-said_before = ["686's Video simulation established a horizontally moving reading track."]
-recommendation = "keep"
-why = "A fixed size preserves legibility and the scrolling track exposes the whole line without changing its shape."
-[rule.not_here]
-video-instant = "Instant breaks an overlong caption into fixed-size rows rather than panning one row."
-
-[[rule.conflicts]]
-with = "wrapping.every-row-is-a-single-line"
-what = "Instant may make several rows, while Scrolling deliberately keeps the subtitle as one horizontally moving row."
-wins = "The selected Video mode wins; neither shrinks text or wraps inside a row."
-
-[[rule]]
-id = "video.words-appear-as-they-arrive"
-title = "Video reveals arriving words"
-statement = "Words appear in Video as they arrive, in source order; a buffered packet does not make an older word disappear."
-trigger = "A recognition or translation update adds words to the live subtitle."
-applies = ["video-instant", "video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::WordTrack.reveal", in_paint = false, note = "Keeps the unchanged prefix and advances the received words at the Video cadence." },
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Commits the two arrival tracks after placing their visible prefix." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: words appear as they arrive.", "743: one word per 60 Hz paint with a bounded burst catch-up."]
-said_before = []
-recommendation = "keep"
-why = "Immediate ordered feedback makes the live caption useful and the existing arrival track preserves revisions without replaying old words."
-
-[[rule]]
-id = "video.overflow-glides-left"
-title = "Overflow glides left"
-statement = "When a Scrolling subtitle is wider than its window, older words glide off the left and the newest words remain in view, like an LED sign."
-trigger = "The visible live line grows beyond the available width."
-applies = ["video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._pan_target", in_paint = false, note = "Chooses the leftward distance that exposes the line's tail." },
-  { function = "ui_next/video.py::Pan.follow", in_paint = false, note = "Moves toward that distance with the catch-up, speed and per-paint bounds." },
-  { function = "ui_next/video.py::VideoFlow._pan_rows", in_paint = false, note = "Applies the pan only to a track admitted as Scrolling." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: LED-sign motion.", "686 and 743: glide and catch-up tunables."]
-said_before = []
-recommendation = "keep"
-why = "It retains a readable size while guaranteeing that the newest content reaches the viewport."
-[rule.not_here]
-video-instant = "Instant holds x fixed and makes fixed-size rows instead."
-[[rule.conflicts]]
-with = "movement.no-sideways-slide"
-what = "The general display rule forbids sideways row motion, but Scrolling exists to pan an overlong subtitle."
-wins = "Video Scrolling wins only in that named mode, as already recorded by the movement family."
-
-[[rule]]
-id = "video.finished-line-lifts-whole"
-title = "A finished line lifts as one sentence"
-statement = "When a Video line finishes, it lifts at once into the line above as a whole sentence; its pieces do not take separate vertical turns."
-trigger = "The live line becomes a finished caption and another line needs its place."
-applies = ["video-instant", "video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Creates one shared lift interval while replacing placed rows." },
-  { function = "ui_next/video.py::Slot.position", in_paint = false, note = "Evaluates the row's one vertical lift curve." },
-  { function = "ui_next/video.py::VideoFlow.rows", in_paint = false, note = "Withholds incoming rows until the surviving lift clears their cells." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: finished line lifts at once as a whole sentence."]
-said_before = []
-recommendation = "keep"
-why = "One upward handover preserves sentence identity and prevents incoming ink crossing the line that is leaving."
-
-[[rule]]
-id = "video.reading-time-starts-at-first-appearance"
-title = "Reading time starts at first appearance"
-statement = "A finished Video line remains readable before it leaves, and its reading time is counted from the line's first appearance rather than restarted at finish."
-trigger = "A visible line settles or must give its cells to later text."
-applies = ["video-instant", "video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._settle", in_paint = false, note = "Subtracts elapsed time since the slot first appeared from the calculated reading need." },
-  { function = "ui_next/video.py::VideoFlow.reading_need", in_paint = false, note = "Chooses the language-role reading duration." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: readable before leaving, counted from first appearance.", "686: dwell pace; 707: release gate."]
-said_before = []
-recommendation = "keep"
-why = "Counting already-visible time avoids an unnecessary pause while still protecting text that arrived too recently to read."
-
-[[rule]]
-id = "video.small-windows-take-turns"
-title = "Small Video windows take turns"
-statement = "When a Video window has only one subtitle cell, the finished original holds for its reading time, then its translation uses the cell; they never overlap or shrink."
-trigger = "Both original and translation exist but the Video window can fit only one row."
-applies = ["video-instant", "video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._fit_caption", in_paint = false, note = "In a one-row window, keeps the original until ready and then admits the translation." },
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Defers the translation arrival track while the original owns the single cell." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: small windows take turns with no overlap or squash."]
-said_before = []
-recommendation = "keep"
-why = "Serial use of the one readable cell is the only choice that preserves size, order and reading time together."
-[[rule.conflicts]]
-with = "video.live-translation-follows"
-what = "A live translation normally follows its original update, but a one-cell window cannot show both without overlap."
-wins = "The single-cell turn wins: translation is deferred until the original's protected turn ends."
-
-[[rule]]
-id = "video.wait-is-capped"
-title = "Video caps a blocked wait"
-statement = "A Video line may wait for residual reading time, but that extra wait is capped at 1.0 second; when the cap cuts reading short, Video records the cut."
-trigger = "A later subtitle needs cells still protected by an earlier line's reading time."
-applies = ["video-instant", "video-scrolling"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._settle", in_paint = false, note = "Clamps residual reading time with video_motion.wait_cap, default 1.0 second." },
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Emits wait boundaries and releases the blocked placement at readiness." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: default 1.0 second cap and count cuts.", "707: wait-cap release gate."]
-said_before = []
-recommendation = "change"
-why = "Keep the one-second cap, but the desktop flow records wait start/end rather than an explicit cut count; add the cut event before treating the agreed rule as fully applied."
-fails_today = ["*@video-instant*", "*@video-scrolling*"]
-[[rule.conflicts]]
-with = "video.reading-time-starts-at-first-appearance"
-what = "A line can still need more reading time when a later line has already waited the maximum."
-wins = "The 1.0 second cap wins; the remaining reading time is cut short. The comparer can detect premature cuts, but VideoFlow does not explicitly count the valid cut today."
-
-[[rule]]
-id = "video.nothing-moves-down"
-title = "Nothing in Video moves down"
-statement = "Text already visible in Video never moves down. Revisions, translations, finishing and line replacement may hold or lift text, never lower it."
-trigger = "A Video caption is revised, rebroken, translated, settled, resized or replaced."
-applies = ["video-instant", "video-scrolling"]
-fails_today = ["lines/motion@video-instant*", "lines/motion@video-scrolling*"]
-decided = [
-  { function = "ui_next/video.py::VideoFlow._layout", in_paint = false, note = "Current source now passes Video's natural tops and remembered tops through row_tops." },
-  { function = "ui_next/views/row_positions.py::row_tops", in_paint = false, note = "Prevents a surviving row from receiving a lower top where its identity survives." },
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Revisions choose row identities and can rebreak a translation into a new lower row." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: nothing moves down.", "969: general words-never-fall placement."]
-said_before = ["The movement-family replay found a translation's second line 18 px lower one frame later in 10 of 432 Video replays."]
-recommendation = "keep"
-why = "This is the Video form of the founder's hard movement rule. It is written but not fully applied: a revision can change row identity and bypass the remembered top."
-[[rule.conflicts]]
-with = "wrapping.live-breaks-follow-the-newest-text"
-what = "Video rebreaks revised text; a surviving word can move from the first row to a new, lower second row."
-wins = "Newest Video breaks win today and the word falls. Keep nothing-moves-down and preserve already-shown Video breaks instead."
-[rule.conflicts.picture]
-file = "movement.words-never-fall.video.png"
-stream = "lines/motion"
-setup = "video-instant+narrow"
-frames = [593, 594]
-caption = "One frame apart, the revised translation's second row is 18 px lower. The agreed Video rule is broken today."
-
-[[rule]]
-id = "video.live-translation-follows"
-title = "Live translation follows the live line"
-statement = "A live translation begins under its live original about 0.35 seconds after each update. Its newest characters are dimmer, overflow glides left like the original, and the finished translation replaces it in place."
-trigger = "A live original update has a partial or finished translation."
-applies = ["video-instant", "video-scrolling"]
-fails_today = ["*@video-instant*", "*@video-scrolling*"]
-decided = [
-  { function = "ui_next/video.py::WordArrival.reveal", in_paint = false, note = "Owns the separate original and translation arrival tracks, but applies no 0.35 second delay." },
-  { function = "ui_next/video.py::VideoFlow.shape", in_paint = false, note = "Places translation rows below originals and marks live versus settled, but gives both alpha 1." },
-  { function = "ui_next/video.py::VideoFlow._pan_rows", in_paint = false, note = "Pans translation overflow with its own Pan in Scrolling." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: delayed typed translation, dim newest characters, same glide, in-place finish."]
-said_before = []
-recommendation = "change"
-why = "Keep the interaction, but write the delay as a measured tunable and apply it. Today packet timing alone determines the start, newest translation ink is not dimmed, and Instant wraps rather than glides; those parts are written, not applied."
-[[rule.conflicts]]
-with = "video.small-windows-take-turns"
-what = "The translation cannot appear under the original when only one cell exists."
-wins = "Small-window turns win there; the translation follows in time, in the same cell, after the original's hold."
-
-[[rule]]
-id = "video.subtitle-blocks-wait-for-finished"
-title = "Subtitle blocks may wait for finish"
-statement = "In Video's Subtitle blocks (Whole) mode, display may wait for a finished caption before showing the block; live-word arrival is not required in that mode."
-trigger = "Video is set to Subtitle blocks (Whole) and recognition sends live updates before the finished caption."
-applies = ["video-instant"]
-decided = [
-  { function = "ui_next/video.py::Video.copies", in_paint = false, note = "Builds the copies made available to VideoFlow from the selected caption view." },
-  { function = "ui_next/video.py::VideoFlow.advance", in_paint = false, note = "Shows whichever finished block the selected mode admits; word splitting is optional." },
-]
-shaped_by = ["Founder-agreed Video simulation version 3, 2026-11-22: Subtitle blocks may wait for a finished caption because that is the mode's meaning."]
-said_before = []
-recommendation = "keep"
-why = "Whole blocks trade live feedback for stable subtitle-shaped sentences deliberately; that exception should remain named rather than weakening the arrival rule."
-[rule.not_here]
-video-scrolling = "Scrolling is the live moving-line setup, not Whole subtitle blocks."
-[[rule.conflicts]]
-with = "video.words-appear-as-they-arrive"
-what = "The general Video live modes reveal received words, while Whole deliberately waits for completion."
-wins = "Subtitle blocks (Whole) wins only when explicitly selected; live Instant and Scrolling keep word arrival."

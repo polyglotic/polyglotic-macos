@@ -3,7 +3,7 @@ session's state, the commands and the tray, kept in step.
 
 `DesktopApp` is what `main` builds and talks to; the new interface's
 windows (`ui_next`, wired by `main`'s `Hub`) follow it:
-- `feed.receive(update)` - caption updates, from any thread;
+- `feed.worker_ingress(update)` - caption updates, from any thread;
 - `caption_failed()` - a finished caption failed on the server: several
   in a row, and `captions_failing` tells Home and the caption windows,
   until a caption arrives again or the session's state changes;
@@ -23,9 +23,8 @@ windows (`ui_next`, wired by `main`'s `Hub`) follow it:
 - the named commands the tray, Home, the caption windows and the hotkeys
   share: `open_window` (`window_wanted`), `pause` (checkable - `main`
   pauses the timing rules), `caption_mic` (checkable, saved),
-  `dictation` (checkable, saved: dictation on or off - polyglotic-hq 283)
-  and its language's menu (Detect, English, Mandarin, Cantonese, the one
-  chosen, "More languages…" - `set_dictation_languages`),
+  `dictation` (checkable, saved: dictation on or off - polyglotic-hq 283;
+  it hears whatever language is spoken - 1871 retired its language menu),
   `lock_windows` (checkable, saved) and `hide_windows` (checkable) for
   every caption window, `quit`; `report_problem` and `suggest` (in the
   tray, on Home and on Account), which ask for the feedback form:
@@ -39,7 +38,7 @@ windows (`ui_next`, wired by `main`'s `Hub`) follow it:
 - `hotkeys` - the commands with a system-wide hotkey, by its name
   (`core.listening.hotkeys.Hotkey`): lock, pause and hide (Ctrl+Alt+ the
   letter, as in the proof of concept; ⌃⌘ the letter on a Mac), back to
-  live, and copy the newest caption, the next preset and the captions'
+  live, and copy the newest caption and the captions'
   text size (polyglotic-hq 567) - each key the learner's own
   (`set_hotkeys`), shown in the tray menu;
   `hotkey_pressed.emit(name)` from any thread runs one on the Qt thread
@@ -110,6 +109,13 @@ from polyglotic_desktop.core.listening.warm_up import (
     TRANSLATOR_WARMING_UP,
     warm_up_over,
 )
+from polyglotic_desktop.os_words import (
+    on_a_mac,
+    on_linux,
+    pc_mac_or_linux,
+    pc_or_mac,
+    platform,
+)
 from polyglotic_desktop.ports.capture import AppList
 from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ui import theme
@@ -122,20 +128,12 @@ from polyglotic_desktop.ui.icons import (
     with_idle_dot,
 )
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.os_words import (
-    on_a_mac,
-    on_linux,
-    pc_mac_or_linux,
-    pc_or_mac,
-    platform,
-)
 from polyglotic_desktop.ui.settings import (
     SOURCE_KEY_EVERYTHING_ELSE,
     SOURCE_KEY_MIC,
     SOURCE_KEY_SAMPLE,
     SOURCE_KEY_SYSTEM,
     Settings,
-    load_rules_changes,
 )
 
 log = logging.getLogger(__name__)
@@ -321,10 +319,10 @@ class DesktopApp(QObject):
     labels_changed = Signal()
     """Which app a source is changed (`set_app_sources`): its captions'
     label (`source_labels`) may be another."""
-    dictation_settings_wanted = Signal()
-    """The tray's "More languages…" for dictation: Settings > App."""
     hotkeys_settings_wanted = Signal()
     """The tray's hotkey conflict item: opens Settings > Hotkeys (966)."""
+    start_at_sign_in_chosen = Signal(bool)
+    """The tray's Start at sign-in, ticked or not: `main` asks the OS (1871)."""
 
     def __init__(
         self,
@@ -346,14 +344,10 @@ class DesktopApp(QObject):
         if tools is not None:  # the learner's choices for its language (323)
             self._follow_language_choices()
             self.settings.changed.connect(self._follow_language_choices)
-            # and its learning load's rules, while the Lab's mode is on (324)
-            self._follow_load_rules()
-            self.settings.changed.connect(self._follow_load_rules)
             # and the quiet view's chosen words, our curriculum's set (477) -
             # the set filled once the window is up (`fill_curriculum`, 509)
             self._follow_chosen_words(fill=False)
             self.settings.changed.connect(self._follow_chosen_words)
-            tools.load_rules_raised.connect(self._keep_load_rules)
         self.history = history or CaptionHistory(your_sources=your_sources)
         self.feed = CaptionFeed(self.history, tools, self)
         self.feed.captioned.connect(self._captioned)
@@ -384,21 +378,6 @@ class DesktopApp(QObject):
             "app.dictation", self.tr("Dictation (preview)"), checkable=True
         )
         self.dictation.setChecked(value.dictation)
-        # dictation's language at the tray, as modes: Detect, English,
-        # Mandarin... (`set_dictation_languages`; polyglotic-hq 283)
-        self.dictation_language_menu = QMenu(self.tr("Dictation language"))
-        self.dictation_language_menu.setObjectName("app.dictation_language")
-        self.dictation_language_menu.menuAction().setObjectName(
-            "app.dictation_language"
-        )
-        self._dictation_languages: list[tuple[str, str]] = []
-        self._dictation_shown = 0
-        self._dictation_shown_as = value.dictation_language
-        self.more_dictation_languages = self._action(
-            "app.dictation_more", self.tr("More languages…")
-        )
-        self.more_dictation_languages.triggered.connect(self.dictation_settings_wanted)
-        self._show_dictation_languages()  # Detect only, until `main` names them
         self.lock_windows = self._action(
             "windows.lock", self.tr("Lock all caption windows"), checkable=True
         )
@@ -409,17 +388,15 @@ class DesktopApp(QObject):
         self.hide_windows = self._action(
             "windows.hide", self.tr("Hide all caption windows"), checkable=True
         )
-        self.show_delay = self._action(
-            "captions.delay", self.tr("Show each caption's delay"), checkable=True
+        # Start at sign-in, where the OS can for this copy
+        # (`offer_start_at_sign_in`, polyglotic-hq 571; the tray's since 1871,
+        # which took its Show delay: `show_delay` stays in the file).
+        self.start_at_sign_in = self._action(
+            "app.start_at_sign_in", self.tr("Start at sign-in"), checkable=True
         )
-        self.show_delay.setToolTip(
-            self.tr(
-                "Above each caption: how long after the speech started and"
-                " ended it showed, and the server's share"
-            )
-        )
-        self.show_delay.setChecked(value.show_delay)
+        self.start_at_sign_in.setVisible(False)
         self.quit = self._action("app.quit", self.tr("Quit"))
+        self.before_quit: Callable[[], None] | None = None
         self.install_update = self._action("app.install_update", "")
         """The tray's "Restart to install version X", while an update is
         downloaded (polyglotic-hq 299): `main` quits and installs it."""
@@ -434,9 +411,6 @@ class DesktopApp(QObject):
         opens Settings > Hotkeys to switch to a free key."""
         self.hotkey_conflict.setVisible(False)
         self.hotkey_conflict.triggered.connect(self.hotkeys_settings_wanted)
-        self.quit_check: Callable[[], bool] | None = None
-        """Asked before Quit goes on (`may_quit`): `main` hands it the
-        transcripts' question (polyglotic-hq 334)."""
         self.report_problem = self._action(
             "feedback.problem", self.tr("Report a problem…")
         )
@@ -478,9 +452,6 @@ class DesktopApp(QObject):
             "captions.copy",
             QApplication.translate("Hotkeys", "Copy the newest caption"),
         )
-        self.next_preset = self._action(
-            "captions.preset", QApplication.translate("Hotkeys", "Next preset")
-        )
         self.text_bigger = self._action(
             "captions.bigger", QApplication.translate("Hotkeys", "Caption text bigger")
         )
@@ -498,7 +469,6 @@ class DesktopApp(QObject):
             Hotkey.HIDE.value: self.hide_windows,
             Hotkey.LIVE.value: self.go_live,
             Hotkey.COPY.value: self.copy_caption,
-            Hotkey.PRESET.value: self.next_preset,
             Hotkey.BIGGER.value: self.text_bigger,
             Hotkey.SMALLER.value: self.text_smaller,
             Hotkey.BAR.value: self.caption_controls,
@@ -526,7 +496,7 @@ class DesktopApp(QObject):
         )
         self.dictation.toggled.connect(lambda on: self.settings.update(dictation=on))
         self.lock_windows.toggled.connect(lambda on: self.settings.update(locked=on))
-        self.show_delay.toggled.connect(lambda on: self.settings.update(show_delay=on))
+        self.start_at_sign_in.triggered.connect(self.start_at_sign_in_chosen)
         self.settings.changed.connect(self._settings_changed)
         for action in self.hotkeys.values():
             # shown in menus; the OS's hotkey does the work, from anywhere
@@ -658,51 +628,6 @@ class DesktopApp(QObject):
         action.setCheckable(checkable)
         return action
 
-    def set_dictation_languages(
-        self, choices: list[tuple[str, str]], shown: int = 3
-    ) -> None:
-        """The languages dictation can be set to, as (code, name), the
-        first `shown` of them in the tray's "Dictation language" menu with
-        "Detect automatically" - and the one chosen, if it's another; the
-        rest are in Settings ("More languages…")."""
-        self._dictation_languages, self._dictation_shown = list(choices), shown
-        self._show_dictation_languages()
-
-    def _show_dictation_languages(self, now: bool = True) -> None:
-        """The menu as the setting is: the tick moved at once; the
-        languages listed again (`now`, or else once the event loop runs
-        again - never under the action just triggered, which a rebuild
-        deletes)."""
-        menu = self.dictation_language_menu
-        chosen = self.settings.value.dictation_language or ""
-        shown = self._dictation_languages[: self._dictation_shown]
-        named = dict(self._dictation_languages)
-        if chosen and chosen not in dict(shown) and chosen in named:
-            shown.append((chosen, named[chosen]))
-        wanted = [("", self.tr("Detect automatically")), *shown]
-        there = [a for a in menu.actions() if a.isCheckable()]
-        for action in there:
-            action.setChecked(action.data() == chosen)
-        if [a.data() for a in there] == [code for code, _ in wanted]:
-            return
-        if not now:
-            QTimer.singleShot(0, self._show_dictation_languages)
-            return
-        menu.clear()
-        for code, name in wanted:
-            action = menu.addAction(name)
-            action.setObjectName(f"app.dictation_language.{code or 'detect'}")
-            action.setData(code)
-            action.setCheckable(True)
-            action.setChecked(code == chosen)
-            action.triggered.connect(
-                lambda _on, code=code: self.settings.update(
-                    dictation_language=code or None
-                )
-            )
-        menu.addSeparator()
-        menu.addAction(self.more_dictation_languages)
-
     def _tray_menu(self) -> QMenu:
         menu = QMenu()
         menu.addAction(self.open_window)
@@ -719,9 +644,7 @@ class DesktopApp(QObject):
             self.dictation,
         ):
             menu.addAction(action)
-        menu.addMenu(self.dictation_language_menu)
-        for action in (self.show_delay,):
-            menu.addAction(action)
+        menu.addAction(self.start_at_sign_in)  # hidden unless the OS can
         menu.addSeparator()
         menu.addAction(self.report_problem)
         menu.addAction(self.suggest)
@@ -754,12 +677,16 @@ class DesktopApp(QObject):
         if self.tray is not None:
             self.tray.setToolTip(self._tooltip())
 
+    def offer_start_at_sign_in(self, on: bool) -> None:
+        """Start at sign-in offered in the tray - the OS can, for this copy -
+        ticked as it is now (`on`), without saying it was chosen."""
+        self.start_at_sign_in.setVisible(True)
+        self.start_at_sign_in.setChecked(on)
+
     def offer_dictation(self, offered: bool) -> None:
-        """Dictation in the tray's menu, with its languages - or neither, on
-        an OS that has no dictation yet (Linux, until polyglotic-hq 546's
+        """Dictation in the tray's menu - or not, on an OS that has no dictation yet (Linux, until polyglotic-hq 546's
         slice 8: its key would be said to be another program's; 574)."""
         self.dictation.setVisible(offered)
-        self.dictation_language_menu.menuAction().setVisible(offered)
 
     def show_dictation_key(self, key: str) -> None:
         """Dictation's key, in words ("Right Ctrl"), at the right of its
@@ -983,7 +910,9 @@ class DesktopApp(QObject):
             light = self._light_taskbar()
             icon = self.tray_icons(self.tray_state, light)
             self.tray.setIcon(
-                with_idle_dot(icon, theme.WARNING) if self._needs_source else icon
+                with_idle_dot(icon, theme.current_palette().WARNING)
+                if self._needs_source
+                else icon
             )
             self.tray.setToolTip(self._tooltip())
             self._style_tray_menu(light)
@@ -1145,6 +1074,13 @@ class DesktopApp(QObject):
         self.connection_changed.emit(state, retry_in)
         self._show_tray_state()
 
+    def source_listening_opened(self) -> None:
+        """A session just opened says Connecting at once: Home said
+        "Stopped" - the last session's end - until the new one's first
+        word (polyglotic-hq 145)."""
+        if self.connection in (ConnectionState.STOPPED, ConnectionState.NOT_CONNECTED):
+            self.set_connection(ConnectionState.CONNECTING)
+
     def _note_drop(self, state: ConnectionState) -> None:
         """Listening, then reconnecting, is a drop; listening over (any state
         but those) forgets them (core.listening.unstable)."""
@@ -1206,22 +1142,13 @@ class DesktopApp(QObject):
 
     def _follow_language_choices(self) -> None:
         """The learning tools have what the settings keep for their language
-        (the learning window's size, which words are linked) and for each
-        other language learned; captions follow a change at once."""
+        (which words are linked) and for each other language learned;
+        captions follow a change at once."""
         if self.tools is not None:
             value = self.settings.value
             self.tools.set_choices(
                 value.choices_for(self.tools.language),
                 {c: value.choices_for(c) for c in value.learning_languages.all},
-            )
-
-    def _follow_load_rules(self) -> None:
-        """The learner's vocabulary has the learning load's rules the
-        settings keep for its language - or none, while the Lab's mode is
-        off (polyglotic-hq 324)."""
-        if self.tools is not None:
-            self.tools.set_load_rules(
-                self.settings.value.load_rules_for(self.tools.language)
             )
 
     def _follow_chosen_words(self, fill: bool = True) -> None:
@@ -1241,16 +1168,6 @@ class DesktopApp(QObject):
         PC, which the start's budget had no room for (polyglotic-hq 509)."""
         if self.tools is not None:
             self.tools.vocabulary.fill_curriculum()
-
-    def _keep_load_rules(self) -> None:
-        """Words added to the load by hand raised its size: the settings
-        keep the size it has now."""
-        tools = self.tools
-        rules = tools.vocabulary.load.rules if tools is not None else None
-        if tools is not None and rules is not None:
-            value = self.settings.value
-            if rules != value.load_rules_for(tools.language):
-                self.settings.update(**load_rules_changes(value, tools.language, rules))
 
     def _captioned(self, _source_id: str) -> None:
         self._last_caption = time.monotonic()
@@ -1274,13 +1191,8 @@ class DesktopApp(QObject):
             self.caption_mic.setChecked(value.caption_mic)
         if self.lock_windows.isChecked() != value.locked:
             self.lock_windows.setChecked(value.locked)
-        if self.show_delay.isChecked() != value.show_delay:
-            self.show_delay.setChecked(value.show_delay)
         if self.dictation.isChecked() != value.dictation:
             self.dictation.setChecked(value.dictation)
-        if value.dictation_language != self._dictation_shown_as:
-            self._dictation_shown_as = value.dictation_language
-            self._show_dictation_languages(now=False)
 
         self._show_tray_state()
 
@@ -1303,14 +1215,10 @@ class DesktopApp(QObject):
         theme.apply(self._look[1], self._look[0])
         self.themed.emit()
 
-    def may_quit(self) -> bool:
-        """Whether Quit may go on: `quit_check`'s answer (the transcripts'
-        question, polyglotic-hq 334), or yes."""
-        return self.quit_check() if self.quit_check is not None else True
-
     def _quit(self) -> None:
-        """The learner's Quit: the app ends, whatever its windows say - once
-        `may_quit` says yes (a transcript not saved, 334).
+        """The learner's Quit ends the app, whatever its windows say.
+        History asks here only when the learner has chosen Ask before
+        quitting. Forced shutdown still uses the recoverable on-disk session.
 
         `exit()`, not `quit()`: Qt 6's `quit()` first asks every window to
         close and gives up if one refuses while another still shows - the
@@ -1319,8 +1227,8 @@ class DesktopApp(QObject):
         screen the app then ran on, its tray icon already gone and nothing
         left to quit it with (polyglotic-hq 141). `main`'s `aboutToQuit`
         closes and saves every window as before."""
-        if not self.may_quit():
-            return
+        if self.before_quit is not None:
+            self.before_quit()
         self.close()
         app = QApplication.instance()
         if app is not None:

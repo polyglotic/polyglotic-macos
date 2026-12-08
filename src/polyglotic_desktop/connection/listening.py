@@ -31,7 +31,7 @@ frame, `recheck_result` core's `RecheckResult`, and a closed comparison's
 """
 
 from dataclasses import asdict, replace
-from typing import Literal
+from typing import Literal, cast
 
 from polyglotic_desktop.connection import protocol
 from polyglotic_desktop.core.listening.captions import (
@@ -106,7 +106,7 @@ def speech_header(
         section=request.section,
         source=protocol.Source(
             id=request.source.id,
-            category=request.source.category.value,
+            category=sent_category(request.source.category),
             targets=targets,
             spoken_language=spoken_language,
         ),
@@ -182,11 +182,23 @@ def source_selected(
         "my_speech": chosen.my_speech,
     }
     if added is not None and added not in NOT_AN_APP:
-        props["source_category"] = added.value
+        props["source_category"] = sent_category(added)
     return props
 
 
 NOT_AN_APP = frozenset({SourceCategory.SYSTEM, SourceCategory.MIC})
+
+
+def sent_category(category: SourceCategory) -> protocol.Category:
+    """A source's category as it leaves the app: its own value, except a
+    call app's, which goes as `other` - the app doesn't know about calls
+    (polyglotic-hq DECISIONS.md #279, 2026-12-05). `call` stays inside the
+    app (the problem report's note on other people's voices, History); the
+    server still accepts it from older apps. Every message and usage event
+    that carries a category sends it through here."""
+    if category is SourceCategory.CALL:
+        return "other"
+    return cast("protocol.Category", category.value)
 
 
 SESSION_ENDED = "listening_session_ended"
@@ -211,7 +223,7 @@ def session_ended(
         if name == "source_category" and value is None:
             props[name] = NO_SOURCE
         elif isinstance(value, SourceCategory):
-            props[name] = value.value
+            props[name] = sent_category(value)
         elif value is not None:
             props[name] = value
     return props
@@ -233,7 +245,7 @@ def timeline_summarised(
     properties: whole milliseconds and counts (perf.trace_summary), the
     caption mode, the live-update interval and the session's length."""
     props: dict[str, protocol.UsageValue] = {
-        "caption_mode": caption_mode or "steady",
+        "caption_mode": caption_mode or "instant",
         "listening_seconds": round(timelines.seconds(), 1),
     }
     if live_interval is not None:
@@ -351,7 +363,7 @@ def recheck_header(request: RecheckRequest) -> protocol.RecheckHeader:
     return protocol.RecheckHeader(
         caption_id=request.caption_id,
         source=protocol.Source(
-            id=request.source.id, category=request.source.category.value
+            id=request.source.id, category=sent_category(request.source.category)
         ),
         speech_start=round(request.speech_start, 3),
         speech_end=round(request.speech_end, 3),
@@ -409,5 +421,5 @@ def line_flagged(flagged: LineFlagged) -> dict[str, protocol.UsageValue]:
         "answer": flagged.answer.value if flagged.answer else "none",
     }
     if flagged.source_category is not None:
-        props["source_category"] = flagged.source_category.value
+        props["source_category"] = sent_category(flagged.source_category)
     return props

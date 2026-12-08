@@ -20,7 +20,6 @@ Plain Python, no Qt.
 """
 
 from dataclasses import dataclass
-from unicodedata import combining, east_asian_width
 
 from polyglotic_desktop.core.shared.tunables import tunable
 
@@ -95,17 +94,6 @@ TRANSLATION_AWAITED_SEC = tunable(
 """Seconds: a card with no translation yet waits for one this long
 after its last word, then may go (585: translations came 2.2 s after the
 last word at p50)."""
-HOLD_VIDEO_SEC = tunable(
-    "dwell.hold_video", 2.0, "seconds", (0.0, 4.0), source="585 reading need; 583 cards"
-)
-"""Seconds, 0-4 (0: off). Video: a new card is held, and the window runs behind the speech, at
-most this long while the card it would take out of reading isn't read
-(`CaptionWindow.set_reading_hold`) - it catches up in the next pause.
-Elsewhere the hold is off: there a new card pushes the stack by a card,
-and the card it takes out of reading scrolls up, still there
-(585 proposes 4 s if it is turned on)."""
-
-
 # Other windows place a new card immediately unless the override enables a hold.
 HOLD_EVERYDAY = tunable(
     "dwell.hold_everyday", 0.0, "seconds", (0, 8), source="585 rule 5"
@@ -134,18 +122,6 @@ def need(text: str, pace: float, pace_spaced: float) -> float:
     spaced = sum(1 for c in text if c.isalnum() and not _unspaced(c))
     seconds = READ_START_SEC.value + unspaced / pace + spaced / pace_spaced
     return min(READ_MOST_SEC.value, max(READ_LEAST_SEC.value, seconds))
-
-
-def subtitle_need(
-    text: str, pace: float, pace_spaced: float, *, continuing: bool = False
-) -> float:
-    """Seconds to read a fixed-size subtitle page, including punctuation
-    and spaces. A long page stays until the reader can finish it."""
-    characters = [char for char in text if not combining(char)]
-    wide = sum(east_asian_width(char) in ("W", "F") for char in characters)
-    seconds = wide / pace + (len(characters) - wide) / pace_spaced
-    notice = 0.0 if continuing else READ_START_SEC.value
-    return max(READ_LEAST_SEC.value, notice + seconds)
 
 
 @dataclass(slots=True)

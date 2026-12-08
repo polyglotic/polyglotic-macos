@@ -49,10 +49,15 @@ class Store:
 
 
 @pytest.fixture
-def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
+def caption_store() -> Store:
+    return Store({"targets": ["en"]})
+
+
+@pytest.fixture
+def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
     """The learner names English for new windows ("Start new windows like
     this"); Spotify is the music player."""
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    found = CaptionWindows(caption_store, MIC, areas)
     found.stored.start_like_this = True
     found.stored.last = WindowChoices("en", spoken_language="en")
     found.music_player = lambda key: key == SPOTIFY
@@ -78,6 +83,7 @@ def test_homes_spoken_language_leaves_a_music_player_be(
 
 def test_a_language_named_in_the_music_players_own_window_is_kept(
     windows: CaptionWindows,
+    caption_store: Store,
 ) -> None:
     windows.set_captioned([(DISCORD, APP), (SPOTIFY, MUSIC)])
     windows.windows[SPOTIFY].set_spoken_language("ja")  # Japanese songs
@@ -85,7 +91,7 @@ def test_a_language_named_in_the_music_players_own_window_is_kept(
     windows.set_spoken_everywhere("zh")
     assert windows.spoken_languages() == {APP: ZH, MUSIC: JA}
     windows.save_now()  # and kept between launches
-    again = CaptionWindows(windows._store, MIC, areas)
+    again = CaptionWindows(caption_store, MIC, areas)
     again.music_player = windows.music_player
     again.set_captioned([(DISCORD, APP), (SPOTIFY, MUSIC)])
     assert again.spoken_languages()[MUSIC] == JA

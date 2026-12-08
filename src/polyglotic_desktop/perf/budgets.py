@@ -70,9 +70,6 @@ WORDS_TAB_WARM = Budget("words_tab_warm", 16.0, "a built Words tab opened again"
 DISPLAY_CHANGE = Budget(
     "display_change", 16.0, "a text size, language or display change"
 )
-PACE_READOUT = Budget(
-    "pace_readout", 1.0, "the average paint of one speaking-pace readout"
-)
 THEME = Budget("theme", 100.0, "a theme or light / dark change")
 START_FROM_SOURCE = Budget(
     "start_from_source", 400.0, "start to the window shown, from source"
@@ -104,14 +101,12 @@ ALL = (
     HISTORY_SAVED_STEP,
     WORDS_TAB_WARM,
     DISPLAY_CHANGE,
-    PACE_READOUT,
     THEME,
     START_FROM_SOURCE,
     START_PACKED,
     SLOT,
     IDLE_TIMER,
 )
-BY_NAME = {budget.name: budget for budget in ALL}
 
 MEMORY_HOUR = MemoryBudget(
     "memory_hour",

@@ -19,7 +19,7 @@ from polyglotic_desktop.core.learning import words_index
 from polyglotic_desktop.core.learning.bands import Tally, by_frequency, by_level
 from polyglotic_desktop.core.learning.exposures import ExposureCount
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.statuses import StatusSource, estimated_status
+from polyglotic_desktop.core.learning.statuses import StatusSource
 from polyglotic_desktop.core.learning.vocabulary import (
     KEEP_HEARING_MIN,
     EntryText,
@@ -112,7 +112,7 @@ def old_status(v: Vocabulary, entry_id: EntryId) -> WordStatus:
     own = v._statuses.get(facts.entry_id if facts else entry_id)
     if own is not None:
         return own.status
-    return estimated_status(facts, v._estimating) if facts else WordStatus.NEW
+    return v.knowledge.status(facts) if facts else WordStatus.NEW
 
 
 def old_met_entries(v: Vocabulary, status: WordStatus | None = None) -> list[EntryId]:
@@ -135,9 +135,7 @@ def old_met_words(v: Vocabulary) -> list[tuple[EntryFacts, WordStatus]]:
         if facts is None or facts.is_name:
             continue
         own = v._statuses.get(facts.entry_id)
-        found.append(
-            (facts, own.status if own else estimated_status(facts, v._estimating))
-        )
+        found.append((facts, own.status if own else v.knowledge.status(facts)))
     return found
 
 
@@ -154,9 +152,7 @@ def old_keep_hearing(v: Vocabulary, limit: int) -> list[tuple[EntryId, ExposureC
         if facts is None or facts.is_name:
             continue
         own = v._statuses.get(facts.entry_id)
-        if (
-            own.status if own else estimated_status(facts, v._estimating)
-        ) is WordStatus.NEW:
+        if (own.status if own else v.knowledge.status(facts)) is WordStatus.NEW:
             found.append((entry_id, count))
     return found
 
@@ -169,7 +165,7 @@ def fresh_build(v: Vocabulary) -> WordsIndex:
         v._exposures,
         Touched(),
         v._facts_of,
-        lambda: v._estimating,
+        v.knowledge.status,
         KEEP_HEARING_MIN,
     )
 
@@ -318,15 +314,21 @@ def test_generated_changes_equal_a_fresh_build_and_the_old_scans(
 
 @pytest.fixture
 def estimates(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[EntryFacts]]:
-    """Each status the index estimates, counted."""
+    """Each status the index estimates, counted: its own estimator (the
+    learner's `WordKnowledge.status`), wrapped as each index is made."""
     seen: list[EntryFacts] = []
-    real = estimated_status
+    real = WordsIndex.__init__
 
-    def counted(facts: EntryFacts, line: object) -> WordStatus:
-        seen.append(facts)
-        return real(facts, line)  # type: ignore[arg-type]
+    def made(self: WordsIndex, *args: object) -> None:
+        *before, estimated, keep = args
 
-    monkeypatch.setattr(words_index, "estimated_status", counted)
+        def counted(facts: EntryFacts) -> WordStatus:
+            seen.append(facts)
+            return estimated(facts)  # type: ignore[operator]
+
+        real(self, *before, counted, keep)  # type: ignore[arg-type, call-arg]
+
+    monkeypatch.setattr(WordsIndex, "__init__", made)
     yield seen
 
 

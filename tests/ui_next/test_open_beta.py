@@ -6,20 +6,21 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Iterator
-from dataclasses import replace
+from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from decimal import Decimal
 from pathlib import Path
 from threading import Event, get_ident
 
 import pytest
-from PySide6.QtCore import QDate, QEvent, QLocale, QTimer, QTranslator, QUrl
+from PySide6.QtCore import QDate, QEvent, QLocale, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.fake_server import wait_until
 from tests.fakes import MemoryCredentialStore
 from tests.shell.test_shell_net import record_in_subprocess
+from tests.ui.test_first_run_fit import WORK_AREA, LaptopScreen
 from tools.i18n import __main__ as i18n
 from tools.i18n import ts
 
@@ -38,6 +39,7 @@ from polyglotic_desktop.core.shared.open_beta import (
 from polyglotic_desktop.core.shared.papers import CONTACT_EMAIL
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 from polyglotic_desktop.ports.open_beta import AccountError, Region
+from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED, install
 from polyglotic_desktop.ui.open_beta import (
     PIPL_CONSENT,
@@ -48,6 +50,7 @@ from polyglotic_desktop.ui.open_beta import (
     request_sign_in_region,
     sign_in_region,
 )
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import Card
 from polyglotic_desktop.ui_next.upgrade import (
     Billing,
@@ -312,22 +315,56 @@ def test_email_sign_in_step_is_only_part_of_first_run(qapp: QApplication) -> Non
         ("US", 13, False),
     ],
 )
+@pytest.mark.parametrize("size", ["normal", "largest"])
 def test_sign_in_requires_the_markets_minimum_age(
-    qapp: QApplication, country: str, age: int, shown: bool
+    qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    country: str,
+    age: int,
+    shown: bool,
+    size: str,
 ) -> None:
+    started: list[tuple[str, bool, bool]] = []
+
+    def start(email: str, marketing: bool, cross_border: bool, _zone: str) -> str:
+        started.append((email, marketing, cross_border))
+        return "challenge"
+
+    def verify(challenge: str, code: str) -> Account:
+        assert (challenge, code) == ("challenge", "012345")
+        return ACCOUNT
+
+    style.use_app_text_size(size)
     dialog = EmailSignIn(
         lambda: Region(country),
-        lambda *_: "challenge",
-        lambda *_: ACCOUNT,
+        start,
+        verify,
         None,
+        first_run=True,
     )
+    dialog.setStyleSheet(
+        style.stylesheet(style.Theme(asdict(theme.palette("light")), dark=False))
+    )
+    monkeypatch.setattr(dialog, "screen", lambda: LaptopScreen())
     dialog.show()
     wait_until(lambda: _pumping(dialog._region_ready))
     assert dialog.age.isVisible() is shown
+    assert WORK_AREA.contains(dialog.frameGeometry())
+    dialog.email.setText("learner@example.test")
     if shown:
         assert str(age) in dialog.age.text() and not dialog.ok.isEnabled()
-        dialog.age.setChecked(True)
+        QTest.keyClick(dialog.email, Qt.Key.Key_Return)
+        assert dialog.email.isEnabled()
+        assert not started
+        dialog.age.click()
     assert dialog.ok.isEnabled()
+    QTest.keyClick(dialog.email, Qt.Key.Key_Return)
+    wait_until(lambda: _pumping(dialog.code.isVisible()))
+    assert WORK_AREA.contains(dialog.frameGeometry())
+    assert started == [("learner@example.test", False, False)]
+    dialog.code.setText("012345")
+    QTest.keyClick(dialog.code, Qt.Key.Key_Return)
+    wait_until(lambda: _pumping(dialog.account is ACCOUNT))
 
 
 @pytest.mark.parametrize("reached", [True, False])

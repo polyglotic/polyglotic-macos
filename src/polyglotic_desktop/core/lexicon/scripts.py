@@ -28,20 +28,22 @@ shared, and the row's language wins whenever it shares the script.
 import unicodedata
 
 from polyglotic_desktop.core.lexicon.chinese import is_han
+from polyglotic_desktop.core.shared.language_rules import rules
 
-SCRIPTS: dict[str, tuple[str, frozenset[str]]] = {
-    "han": ("zh", frozenset({"zh", "ja", "yue"})),
-    "kana": ("ja", frozenset({"ja"})),
-    "hangul": ("ko", frozenset({"ko"})),
-    "cyrillic": ("ru", frozenset({"ru", "uk", "bg", "mk", "sr", "be", "kk"})),
-    "thai": ("th", frozenset({"th"})),
-    "arabic": ("ar", frozenset({"ar", "fa", "ur"})),
-    "hebrew": ("he", frozenset({"he", "yi"})),
-    "greek": ("el", frozenset({"el"})),
-    "devanagari": ("hi", frozenset({"hi", "mr", "ne"})),
+TAKEN_FOR = {
+    "han": "zh",
+    "kana": "ja",
+    "hangul": "ko",
+    "cyrillic": "ru",
+    "thai": "th",
+    "arabic": "ar",
+    "hebrew": "he",
+    "greek": "el",
+    "devanagari": "hi",
 }
-"""Each script told apart: the language a word in it is taken for, and the
-languages written in it - a row in one of those keeps its own."""
+"""Each script told apart, and the language a word in it is taken for; the
+languages written in it are the language table's (`LanguageRules.scripts`)
+- a row in one of those keeps its own."""
 
 _NAMED = {
     "HIRAGANA": "kana",
@@ -56,15 +58,6 @@ _NAMED = {
     "LATIN": "latin",
 }
 """Unicode's names for the scripts' letters begin with these."""
-
-_NON_LATIN_ROWS = frozenset().union(*(written for _, written in SCRIPTS.values()))
-"""Every row language written in a script other than Latin letters."""
-
-
-def _code(row_language: str) -> str:
-    """`zh-hant` -> `zh` (protocol.md's codes; as `learning.languages`
-    has it, which this context doesn't import)."""
-    return row_language.lower().split("-")[0]
 
 
 def script_of(char: str) -> str | None:
@@ -100,18 +93,13 @@ def written_in(word: str, row_language: str | None) -> str | None:
     """The language `word`'s script says it's in, when its row's language
     (`row_language`; None: not known) isn't written in that script - else
     None, and the row's language holds."""
-    code = _code(row_language) if row_language else None
+    written = rules(row_language).scripts if row_language else ()
     script = word_script(word)
     if script == "latin":
-        return (
-            "en"
-            if (code is None or code in _NON_LATIN_ROWS) and is_latin(word)
-            else None
-        )
+        return "en" if "latin" not in written and is_latin(word) else None
     if script is None:
         return None
-    taken_for, written = SCRIPTS[script]
-    return taken_for if code not in written else None
+    return TAKEN_FOR[script] if script not in written else None
 
 
 def fits(word: str, language: str) -> bool:
@@ -120,9 +108,4 @@ def fits(word: str, language: str) -> bool:
     Latin one every language not written in another script; a word with
     no letters told apart (digits) none."""
     script = word_script(word)
-    code = _code(language)
-    if script is None:
-        return False
-    if script == "latin":
-        return code not in _NON_LATIN_ROWS
-    return code in SCRIPTS[script][1]
+    return script is not None and script in rules(language).scripts

@@ -26,6 +26,8 @@ def built(qapp: QApplication) -> Iterator[Built]:
 def card(built: Built) -> LanguageCardView:
     found = built.hub.learning.card("zh")
     assert found is not None
+    if found.bulk is not None and not found.bulk.isChecked():
+        found.bulk.trigger()
     return found
 
 

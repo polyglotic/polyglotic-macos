@@ -1,3 +1,4 @@
-SECTIONS	polyglotic_desktop.ui_next.settings_page	SECTIONS
+DETAILS	polyglotic_desktop.ui_next.settings_page	DETAILS
+IN_ROWS	polyglotic_desktop.ui_next.settings_page	IN_ROWS
+ROW_ORDER	polyglotic_desktop.ui_next.settings_page	ROW_ORDER
 SettingsPage	polyglotic_desktop.ui_next.settings_page	SettingsPage
-TranslationSizeCard	polyglotic_desktop.ui_next.settings_page	TranslationSizeCard

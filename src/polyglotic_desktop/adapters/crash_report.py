@@ -15,6 +15,7 @@ from polyglotic_desktop.adapters.app_log import hide_home, run_log
 from polyglotic_desktop.adapters.crash_trace import trace_of
 
 _FRAME = re.compile(r'^\s*File "([^"]+)", line (\d+) in (.+)$')
+_FATAL_HEADERS = ("Fatal Python error: ", "Windows fatal exception: ")
 
 
 def crash_report_text(
@@ -25,24 +26,29 @@ def crash_report_text(
     os_version: str,
     home: Path | None = None,
 ) -> str | None:
-    """Return run `run`'s version, its log records and its sanitized stack
-    frames, no source line and no value; None if it left neither."""
-    home = Path.home() if home is None else home
-    records = run_log(logs, run, home=home)
-    trace = _frames(trace_of(logs, run), home)
-    if not records and not trace:
+    """Return one run's evidence when it left a fatal trace with frames.
+
+    An abandoned running note, routine log lines or a watchdog stack dump
+    can also be left by an intentional exit.
+    """
+    raw_trace = trace_of(logs, run)
+    if raw_trace is None or not any(
+        line.startswith(_FATAL_HEADERS) for line in raw_trace.splitlines()
+    ):
         return None
+    home = Path.home() if home is None else home
+    trace = _frames(raw_trace, home)
+    if not trace:
+        return None
+    records = run_log(logs, run, home=home)
     parts = [f"Polyglotic: {app_version}", f"OS: {os_version}"]
     if records:
         parts.extend(("", "Log:", records.rstrip()))
-    if trace:
-        parts.extend(("", "Stack frames:", trace))
+    parts.extend(("", "Stack frames:", trace))
     return "\n".join(parts) + "\n"
 
 
-def _frames(text: str | None, home: Path) -> str:
-    if text is None:
-        return ""
+def _frames(text: str, home: Path) -> str:
     frames: list[str] = []
     for line in text.splitlines():
         match = _FRAME.match(line)

@@ -7,6 +7,7 @@ import logging
 import os
 from datetime import UTC, datetime
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from PySide6.QtCore import QLocale, QRect, Qt
@@ -27,22 +28,44 @@ from polyglotic_desktop.core.shared.papers import (
     TESTER_AGREEMENT_VERSION,
 )
 from polyglotic_desktop.main import (
+    ConsentDialog as ProductionConsentDialog,
+)
+from polyglotic_desktop.main import (
     first_run_from_os_region,
     usage_statistics_country,
     window_theme,
 )
 from polyglotic_desktop.perf import budgets
+from polyglotic_desktop.platform.linux import categories as linux_apps
+from polyglotic_desktop.platform.macos import categories as macos_apps
+from polyglotic_desktop.platform.windows import categories as windows_apps
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
-from polyglotic_desktop.ui.consent import (
+from polyglotic_desktop.ui.delete_learning import DeleteLearningDialog
+from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED, formats, install
+from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.consent import (
     ConsentDialog,
     agreement_needed,
     usage_on_by_default,
 )
-from polyglotic_desktop.ui.delete_learning import DeleteLearningDialog
-from polyglotic_desktop.ui.os_words import pc_or_mac
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.consent import (
+    ConsentDialog as LegacyConsentDialog,
+)
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 
 SCREENSHOTS = Path(__file__).resolve().parents[2] / "build" / "screenshots"
+
+
+def test_legacy_consent_import_uses_current_dialog(qapp: QApplication) -> None:
+    """Startup and the compatibility import both reach the current dialog."""
+    assert LegacyConsentDialog is ConsentDialog
+    assert ProductionConsentDialog is ConsentDialog
+    assert ConsentDialog.__module__ == "polyglotic_desktop.ui_next.consent"
+    dialog = ProductionConsentDialog()
+    try:
+        assert dialog.objectName() == "ConsentDialog"
+    finally:
+        dialog.close()
 
 
 def test_every_choice_is_off_until_the_user_says_yes(qapp: QApplication) -> None:
@@ -328,7 +351,7 @@ def test_first_run_data_has_three_blocks_while_history_is_off(
 def test_first_run_data_has_the_kept_block_while_history_is_on(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, is_mac: bool
 ) -> None:
-    monkeypatch.setattr("polyglotic_desktop.ui.os_words.on_a_mac", lambda: is_mac)
+    monkeypatch.setattr("polyglotic_desktop.os_words.on_a_mac", lambda: is_mac)
     dialog = ConsentDialog(country="US", history_enabled=True)
     headings = [
         label.text()
@@ -346,11 +369,61 @@ def test_first_run_data_has_the_kept_block_while_history_is_on(
         for label in dialog.body.findChildren(QLabel)
         if label.accessibleName() == "kept_here"
     )
-    assert kept.text() == (
-        "Your sessions' captions and translations, until you delete them. "
-        "Audio only from clips you record. You can change this in Settings."
-    )
+    assert kept.text() == KEPT_HERE
     dialog.close()
+
+
+KEPT_HERE = (
+    "Your words and transcripts, until you delete them. Recordings only of "
+    "sessions and lines you keep. Change in Settings."
+)
+"""2103: the first run's "Kept on this PC" words, Claude's (RULES #28, #60)."""
+OLD_KEPT_HERE = (
+    "Your sessions' captions and translations, until you delete them. "
+    "Audio only from clips you record. You can change this in Settings."
+)
+TRANSLATIONS = Path(__file__).resolve().parents[2] / "translations"
+
+
+@pytest.mark.parametrize("is_mac", [False, True], ids=["pc", "mac"])
+def test_kept_here_says_words_and_transcripts_until_deleted_and_recordings_only_kept(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, is_mac: bool
+) -> None:
+    monkeypatch.setattr("polyglotic_desktop.os_words.on_a_mac", lambda: is_mac)
+    dialog = ConsentDialog(country="US", history_enabled=True)
+    try:
+        titles = [
+            label.text()
+            for label in dialog.findChildren(QLabel)
+            if label.objectName() == "BlockTitle"
+        ]
+        assert ("Kept on this Mac" if is_mac else "Kept on this PC") in titles
+        kept = next(
+            label
+            for label in dialog.body.findChildren(QLabel)
+            if label.accessibleName() == "kept_here"
+        )
+        assert kept.text() == KEPT_HERE
+    finally:
+        dialog.close()
+
+
+def test_kept_here_text_is_translated_in_every_catalogue() -> None:
+    # English's catalogue holds only the plural forms (`tools.i18n`): the
+    # English words are the source itself
+    catalogues = sorted(
+        path
+        for path in TRANSLATIONS.glob("polyglotic_*.ts")
+        if path.name != "polyglotic_en.ts"
+    )
+    assert len(catalogues) == 21
+    for catalogue in catalogues:
+        sources = {
+            "".join(source.itertext())
+            for source in ElementTree.parse(catalogue).iter("source")
+        }
+        assert KEPT_HERE in sources, catalogue.name
+        assert OLD_KEPT_HERE not in sources, catalogue.name
 
 
 def test_first_run_data_next_answers_within_one_interface_slot(
@@ -467,12 +540,51 @@ def test_deleting_says_every_language_goes_from_the_server_and_this_pc(
 
 
 def test_usage_statistics_say_which_app_names_are_shared(qapp: QApplication) -> None:
-    """Known app names (polyglotic-hq DECISIONS.md #30): the choice says
-    the well-known app listened to most is included, and no other name."""
+    """None: usage statistics carry the kind of app, never its name
+    (polyglotic-hq DECISIONS.md #304, 2026-12-05, replacing #30's known app
+    names; decision 0309), and the dialog says so."""
     dialog = ConsentDialog(None)
     text = " ".join(label.text() for label in dialog.findChildren(QLabel))
-    assert "which well-known app you listen to most" in text
-    assert "never the name of any other app" in text
+    assert "the kind of app you listen to (a browser, a video, a game or music)" in text
+    assert "never an app's name" in text
+    for named in ("well-known", "Chrome", "Spotify", "Steam"):
+        assert named not in text
+
+
+def _usage_text(dialog: ConsentDialog) -> str:
+    (usage,) = [
+        label
+        for label in dialog.findChildren(QLabel)
+        if label.accessibleName() == "usage.detail"
+    ]
+    return usage.text()
+
+
+def test_the_usage_choice_names_no_app_in_any_language(qapp: QApplication) -> None:
+    """In every interface language the usage choice names none of the
+    known-apps lists' public names (DECISIONS #304): each catalogue's own
+    translation, through the dialog the learner sees."""
+    names = (
+        windows_apps.known_names() | linux_apps.known_names() | macos_apps.known_names()
+    )
+    assert {"Google Chrome", "Spotify", "Steam", "Discord"} <= names
+    english = _usage_text(ConsentDialog(None))
+    named: dict[str, list[str]] = {}
+    for language in sorted(set(OFFERED) - {ENGLISH}):
+        installed = install(qapp, language)
+        try:
+            assert f"polyglotic_{language}.qm" in [
+                Path(t.filePath()).name for t in installed
+            ]
+            text = _usage_text(ConsentDialog(None))
+        finally:
+            for translator in installed:
+                qapp.removeTranslator(translator)
+            QLocale.setDefault(formats(ENGLISH, QLocale.system()))
+        assert text != english, f"{language}: not translated"
+        if found := sorted(name for name in names if name in text):
+            named[language] = found
+    assert named == {}
 
 
 def test_what_the_service_needs_is_shown_in_full(qapp: QApplication) -> None:

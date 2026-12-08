@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtGui import QTextCharFormat
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample, english_sample
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import tools_beside, tools_for
 from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
@@ -175,8 +175,7 @@ def test_what_is_heard_counts_toward_the_language_it_was_heard_in(
 def test_both_lines_are_marked_in_their_own_languages_colours(
     qapp: QApplication,
 ) -> None:
-    """A Chinese caption translated into English: its saved Chinese word in
-    Chinese's category colour, its saved English word in English's."""
+    """Saved words in both learned languages keep data but ordinary row ink."""
     tools, zh, en = both()
     zh_category, en_category = zh.vocabulary.categories[0], en.vocabulary.categories[1]
     assert zh_category.color != en_category.color
@@ -198,8 +197,9 @@ def test_both_lines_are_marked_in_their_own_languages_colours(
             and format_.hasProperty(QTextCharFormat.Property.ForegroundBrush)
         ]
 
-    assert coloured(0) == [(2, 4, zh_category.color)]
-    assert coloured(1) == [(5, 8, en_category.color)]
+    assert coloured(0) == [] and coloured(1) == []
+    assert zh.vocabulary.saved_word(computer()).category_id == zh_category.id  # type: ignore[union-attr]
+    assert en.vocabulary.saved_word(RUN).category_id == en_category.id  # type: ignore[union-attr]
 
 
 def test_another_languages_changes_and_readiness_come_out_of_the_main(
@@ -248,7 +248,7 @@ def test_main_opens_every_full_language_learned_each_in_its_own_file(
     folder = sample_dictionaries(tmp_path / "dictionaries")
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
-    beside = main.tools_beside(
+    beside = tools_beside(
         tools, folder, data, LearningLanguages("zh", ("ja", "en", "th"))
     )
     try:
@@ -272,7 +272,7 @@ def test_nothing_learned_a_chinese_captions_words_are_looked_up_in_chinese(
     folder = sample_dictionaries(tmp_path / "dictionaries")
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, True, data)
-    beside = main.tools_beside(tools, folder, data, LearningLanguages(), own="de")
+    beside = tools_beside(tools, folder, data, LearningLanguages(), own="de")
     try:
         assert list(tools.also) == ["zh"]
         assert tools.has_dictionary("zh")
@@ -291,7 +291,7 @@ def test_main_with_one_dictionary_missing_opens_the_other_and_says_which(
     (folder / "ecdict.sqlite").unlink()
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
-    beside = main.tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
+    beside = tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
     try:
         assert tools.dictionary_problem is None and tools.lookup("电脑", "zh")
         english_tools = tools.of("en")
@@ -334,16 +334,12 @@ def test_one_added_during_the_run_opens_and_the_open_ones_dont_again(
     tools, store = main.learner_tools(folder, False, data)
     stores = [store]
     try:
-        assert main.tools_beside(tools, folder, data, LearningLanguages("zh")) == []
-        added = main.tools_beside(
-            tools, folder, data, LearningLanguages("zh", ("ja", "en"))
-        )
+        assert tools_beside(tools, folder, data, LearningLanguages("zh")) == []
+        added = tools_beside(tools, folder, data, LearningLanguages("zh", ("ja", "en")))
         stores += [s for _, s in added]
         assert [other.language for other, _ in added] == ["en"]
         assert tools.of("en") is added[0][0]
-        again = main.tools_beside(
-            tools, folder, data, LearningLanguages("zh", ("ja", "en"))
-        )
+        again = tools_beside(tools, folder, data, LearningLanguages("zh", ("ja", "en")))
         assert again == [] and list(tools.also) == ["en"]
     finally:
         for each in stores:
@@ -372,9 +368,7 @@ def test_a_newer_apps_learning_data_leaves_that_language_closed(
     before = english_file.read_bytes()
     tools, store = main.learner_tools(folder, False, data)
     try:
-        opened = main.tools_beside(
-            tools, folder, data, LearningLanguages("zh", ("en",))
-        )
+        opened = tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
         assert opened == [] and tools.of("en") is tools
         assert english_file.read_bytes() == before
     finally:
@@ -410,16 +404,17 @@ def test_the_hub_shows_a_language_opened_during_the_run(qapp: QApplication) -> N
 # -- each language's own choices (polyglotic-hq 323) --------------------------------------
 
 
-def test_each_open_language_has_its_own_window_and_links(qapp: QApplication) -> None:
-    """323 keeps a learning window and word links per language: with both
+def test_each_open_language_has_its_own_links(qapp: QApplication) -> None:
+    """323 keeps word links per language (the window's size went in 1663
+    U5): with both
     open, each language's own tools hold its own - set on the main tools,
     handed on, and to a language opened after they were set."""
     from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
 
     zh, en = chinese(), english()
     zh.learn_beside(en)
-    mine = LanguageChoices(window_size=500)
-    theirs = LanguageChoices(window_size=2000, links=LinkChoice.OFF)
+    mine = LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=500)
+    theirs = LanguageChoices(links=LinkChoice.OFF)
     zh.set_choices(mine, {"zh": mine, "en": theirs})
     assert (zh.choices, en.choices) == (mine, theirs)
     assert zh.choices_of("en") == en.choices_of("en") == theirs
@@ -456,7 +451,7 @@ def test_an_english_row_beside_chinese_is_linked_by_englishs_own_rules(
         )
         view.apply(finished("a", said, language=EN))
         marks = CaptionMarks(learner)
-        marks.set_look(WordLinks.COLOURS, marks.introductions)
+        marks.set_look(WordLinks.COLOURS, coverage=LinkChoice.PAST_KNOWN)
         return [
             (start, end)
             for start, end, format_ in marks(view.lines[0], 0)
@@ -494,7 +489,7 @@ def test_every_language_has_the_main_tools_basic_packs(
     data = tmp_path / "data"
     basic: dict[str, BasicDictionary] = {}
     tools, store = main.learner_tools(folder, False, data, basic)
-    beside = main.tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
+    beside = tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
     try:
         english_tools = tools.of("en")
         assert english_tools is not tools
@@ -513,11 +508,7 @@ def test_every_language_has_the_main_tools_basic_packs(
 def test_with_the_load_mode_on_another_languages_row_is_drawn_as_without_it(
     qapp: QApplication,
 ) -> None:
-    """324's learning load follows the language in use (the main tools'
-    rules, `DesktopApp._follow_load_rules`): with the Lab's mode on, an
-    English row beside Chinese is drawn exactly as with the mode off - its
-    own new words, deck and saved colours - not in load colours."""
-    from polyglotic_desktop.core.learning.highlights import WordIntroductions
+    """A second learned language keeps its supported deck dash."""
     from polyglotic_desktop.core.listening.display import WordLinks
     from polyglotic_desktop.ui_next.caption_marks import Panel
 
@@ -532,18 +523,14 @@ def test_with_the_load_mode_on_another_languages_row_is_drawn_as_without_it(
     view.apply(finished("a", clause("我的电脑", "they keep running"), language=ZH))
     line = view.lines[0]
 
-    def english_row(load: bool) -> list[tuple[int, int, object, object]]:
-        marks = CaptionMarks(zh)
-        marks.set_look(WordLinks.OFF, WordIntroductions.EVERY, Panel(load=load))
-        return [
-            (s, e, f.underlineStyle(), f.foreground().color().name())
-            for s, e, f in marks(line, 1)
-            if isinstance(f, QTextCharFormat)
-        ]
-
-    off = english_row(False)
-    assert off  # something to compare: a saved colour, deck dashes
-    assert english_row(True) == off
+    marks = CaptionMarks(zh)
+    marks.set_look(WordLinks.OFF, Panel())
+    english_row = [
+        (s, e, f.underlineStyle())
+        for s, e, f in marks(line, 1)
+        if isinstance(f, QTextCharFormat)
+    ]
+    assert english_row  # the supported deck dash remains
 
 
 def test_a_full_language_added_is_asked_its_level_once_it_opens(
@@ -576,13 +563,9 @@ def test_a_full_language_added_is_asked_its_level_once_it_opens(
 def test_the_quiet_view_marks_the_line_being_learned_unless_asked(
     qapp: QApplication,
 ) -> None:
-    """Decision 0252 (the user, 2026-11-19): with English learned too, the
-    quiet view marked the English translation of Mandarin speech as well.
-    Its words go in what was said; "both lines" brings the other back."""
-    from polyglotic_desktop.core.learning.highlights import WordIntroductions
+    """Saved words in either learned language retain ordinary row ink."""
     from polyglotic_desktop.core.listening.display import WordLinks
-    from polyglotic_desktop.ui_next.caption_marks import ChosenWords, Panel
-    from polyglotic_desktop.ui_next.views.caption_window import MarksIn
+    from polyglotic_desktop.ui_next.caption_marks import Panel
 
     tools, zh, en = both()
     zh.vocabulary.save(
@@ -597,12 +580,5 @@ def test_the_quiet_view_marks_the_line_being_learned_unless_asked(
     line = view.lines[0]
     marks = CaptionMarks(tools)
 
-    def marked(where: MarksIn) -> tuple[bool, bool]:
-        chosen = frozenset({ChosenWords.SAVED})
-        panel = Panel(quiet=True, quiet_words=chosen, marks_in=where)
-        marks.set_look(WordLinks.OFF, WordIntroductions.OFF, panel)
-        return bool(marks(line, 0)), bool(marks(line, 1))
-
-    assert marked(MarksIn.LEARNED) == (True, False)
-    assert marked(MarksIn.BOTH) == (True, True)
-    assert marked(MarksIn.SAID) == (True, False)
+    marks.set_look(WordLinks.OFF, Panel())
+    assert not marks(line, 0) and not marks(line, 1)

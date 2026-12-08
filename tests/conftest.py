@@ -16,7 +16,9 @@ free (`tools/qt_lock.py`, polyglotic-hq 563)."""
 
 import os
 import re
+import shutil
 import sys
+import tempfile
 import threading
 from collections.abc import Generator, Iterator
 from pathlib import Path
@@ -24,6 +26,121 @@ from pathlib import Path
 import pytest
 
 from tools import qt_lock
+
+# The learner's own Polyglotic folders are out of every test's reach
+# (polyglotic-hq 1784, from 1722's unit 3; RULES #30). Before any product
+# module or test file is imported, every variable the app's folders come
+# from points into one folder of this run's own, each variable at its own
+# subfolder so a test can tell which one a path came from. This runs at the
+# top of the file, not in `pytest_configure`: `pytest_plugins` below, and
+# every test file's module-level constants, are imported before
+# `pytest_configure` runs, so a path they fix at import would still be the
+# real one. It runs after `qt_lock`'s import on purpose: the shared Qt lock
+# is under the real home, for every worktree on the PC to share. Tests that
+# redirect these themselves (`monkeypatch.setenv`) still do. At the end the
+# real folders are looked at again, and a run that changed one fails,
+# naming it (`pytest_sessionfinish`). What this can't reach: a write through
+# Windows' known-folder API or Qt's `QStandardPaths` on Windows, which don't
+# read the variables - the end check still sees one.
+PROFILE_VARIABLES = (
+    "APPDATA",
+    "LOCALAPPDATA",
+    "HOME",
+    "USERPROFILE",
+    "XDG_DATA_HOME",
+    "XDG_CONFIG_HOME",
+    "XDG_CACHE_HOME",
+    "XDG_STATE_HOME",
+)
+REAL_PROFILE = {name: os.environ.get(name) for name in PROFILE_VARIABLES}
+"""The variables as this run found them: the learner's real folders."""
+
+
+def _real_polyglotic_folders(
+    real: dict[str, str | None],
+) -> dict[Path, tuple[int, int]]:
+    """Every Polyglotic folder or file under the real profile's bases - the
+    app's, a preview's, a cache's - with its newest modification time (ns)
+    and how many entries it holds, so a change anywhere inside shows."""
+    home_text = real.get("USERPROFILE") or real.get("HOME")
+    home = Path(home_text) if home_text else None
+    bases = {Path(v) for k, v in real.items() if v and k not in ("HOME", "USERPROFILE")}
+    if home is not None:
+        for under in (
+            "AppData/Roaming",
+            "AppData/Local",
+            ".local/share",
+            ".local/state",
+            ".config",
+            ".cache",
+            "Library/Application Support",
+            "Library/Caches",
+            "Library/Preferences",
+        ):
+            bases.add(home / under)
+    found: dict[Path, tuple[int, int]] = {}
+    for base in bases:
+        try:
+            entries = list(base.iterdir())
+        except OSError:
+            continue
+        for entry in entries:
+            if not entry.name.casefold().startswith("polyglotic"):
+                continue
+            newest, count = entry.lstat().st_mtime_ns, 1
+            for folder, folders, files in os.walk(entry):
+                for name in (*folders, *files):
+                    try:
+                        newest = max(newest, (Path(folder) / name).lstat().st_mtime_ns)
+                    except OSError:
+                        continue
+                    count += 1
+            found[entry] = (newest, count)
+    return found
+
+
+REAL_FOLDERS_AT_START = _real_polyglotic_folders(REAL_PROFILE)
+TEST_PROFILE = Path(tempfile.mkdtemp(prefix="polyglotic-test-profile-"))
+"""This run's stand-in for the learner's profile, removed at its end."""
+for _name in PROFILE_VARIABLES:
+    (TEST_PROFILE / _name).mkdir()
+    os.environ[_name] = str(TEST_PROFILE / _name)
+if sys.platform != "win32" and REAL_PROFILE["HOME"]:
+    # CI's Linux runner keeps main's timings in its real home from job to
+    # job (`tools/timing_record.py`, decision 0136): still there.
+    os.environ.setdefault(
+        "POLYGLOTIC_TIMING_RECORD", str(Path(REAL_PROFILE["HOME"]) / ".polyglotic-ci")
+    )
+
+
+@pytest.fixture(scope="session")
+def test_profile() -> Path:
+    """The folder this run's profile variables point into: each variable
+    at `test_profile / NAME`."""
+    return TEST_PROFILE
+
+
+def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
+    """A run that changed a real Polyglotic folder fails, naming it."""
+    after = _real_polyglotic_folders(REAL_PROFILE)
+    changed = sorted(
+        str(path)
+        for path in REAL_FOLDERS_AT_START.keys() | after.keys()
+        if REAL_FOLDERS_AT_START.get(path) != after.get(path)
+    )
+    if not changed:
+        return
+    session.exitstatus = pytest.ExitCode.TESTS_FAILED
+    sys.stderr.write(
+        "\nThis run changed the learner's real Polyglotic folders (RULES #30;"
+        " if Polyglotic itself was running, close it and run again):\n"
+        + "".join(f"  {path}\n" for path in changed)
+    )
+
+
+def pytest_unconfigure(config: pytest.Config) -> None:
+    shutil.rmtree(TEST_PROFILE, ignore_errors=True)
+
 
 pytest_plugins = (
     "tests.known_flaky_plugin",
@@ -160,17 +277,6 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
     return None
 
 
-@pytest.fixture
-def fill_the_width_on() -> Iterator[None]:
-    """Fill the width's flag on for one test (polyglotic-hq 555: off in the
-    app, its code kept): the tests of the pour itself."""
-    from polyglotic_desktop.core.releases import flags
-
-    flags.set_value(flags.FILL_THE_WIDTH, True)
-    yield
-    flags.set_value(flags.FILL_THE_WIDTH, None)
-
-
 @pytest.fixture(autouse=True)
 def _an_english_pc(monkeypatch: pytest.MonkeyPatch) -> None:
     """The learner's own languages as an English Windows has them, whatever
@@ -295,22 +401,15 @@ def pytest_collection_modifyitems(
 ) -> None:
     """Environment-specific tests run only on a machine that can judge them.
 
-    `internet` and wall-clock `timing` tests are skipped in offline, shared
-    Codex Cloud; Claude's Internet-enabled and performance trains still run
-    them. `windows_only` tests are skipped off Windows (decision 0038): the Linux
+    `internet` and wall-clock `timing` tests are skipped on a shared runner
+    (`tests/shared_runner.py`: Codex Cloud, or `POLYGLOTIC_SHARED_RUNNER=1`);
+    Claude's Internet-enabled and performance trains still run them. `windows_only` tests are skipped off Windows (decision 0038): the Linux
     checks run everything else; `macos_only` tests off macOS (409); and
     `linux_desktop` tests (a sound server, a session bus: 550) everywhere
     but a Linux desktop session that says it is one (`LINUX_DESKTOP`)."""
-    if os.environ.get("CODEX_CI"):
-        offline = pytest.mark.skip(reason="needs the Internet; Codex Cloud is offline")
-        shared = pytest.mark.skip(
-            reason="wall-clock timing runs on the performance lanes"
-        )
-        for item in items:
-            if item.get_closest_marker("internet"):
-                item.add_marker(offline)
-            if item.get_closest_marker("timing"):
-                item.add_marker(shared)
+    from tests.shared_runner import skip_where_shared
+
+    skip_where_shared(items)  # CODEX_CI or POLYGLOTIC_SHARED_RUNNER=1 (1784)
     if not (sys.platform.startswith("linux") and os.environ.get(LINUX_DESKTOP)):
         for item in items:
             if item.get_closest_marker("linux_desktop"):
@@ -359,15 +458,21 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
                 out.write(f"\n```\n{note}\n```\n")
 
 
-@pytest.fixture
-def side_panel_offered(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Exercise the retained side-panel implementation behind its release switch."""
-    from polyglotic_desktop.ui_next import (
-        caption_window,
-        caption_windows,
-        joined_window,
-    )
+@pytest.fixture(scope="session", autouse=True)
+def _nothing_typed_for_real() -> Iterator[None]:
+    """No test types or pastes into whatever has the PC's keyboard (polyglotic-hq
+    DECISIONS #116). The platform modules send through the OS unless a test
+    passes a stand-in, and behave in a test run as in the app; for the run,
+    their OS call is one that sends nothing (polyglotic-hq 1784: this
+    replaces their own `PYTEST_CURRENT_TEST` checks)."""
+    from polyglotic_desktop.platform.linux import text_input as linux
+    from polyglotic_desktop.platform.macos import text_input as macos
 
-    monkeypatch.setattr(caption_window, "SIDE_PANEL_OFFERED", True)
-    monkeypatch.setattr(caption_windows, "SIDE_PANEL_OFFERED", True)
-    monkeypatch.setattr(joined_window, "SIDE_PANEL_OFFERED", True)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(linux, "_xtest_paste", lambda window: False)
+        patch.setattr(macos, "_post_if_allowed", lambda typed: 0)
+        if sys.platform == "win32":
+            from polyglotic_desktop.platform.windows import text_input as windows
+
+            patch.setattr(windows, "_send_input", lambda count, events, size: 0)
+        yield

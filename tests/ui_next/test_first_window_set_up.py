@@ -310,6 +310,7 @@ def inside(column: CaptionWindow, qapp: QApplication) -> bool:
     )
 
 
+@pytest.mark.row(96)
 def test_a_second_app_joining_doesnt_take_the_first_windows_question_away(
     joining: CaptionWindows, qapp: QApplication
 ) -> None:
@@ -349,6 +350,7 @@ def test_windows_joining_stay_where_the_first_window_was(
     assert joined.y() == at.y() and joined.height() == at.height()
 
 
+@pytest.mark.row(96)
 def test_a_window_that_opens_as_a_column_asks_its_question(
     joining: CaptionWindows, qapp: QApplication
 ) -> None:

@@ -127,7 +127,7 @@ def test_the_ring_stays_at_every_compression_step_and_covers_nothing(
             place = on_window(window, ring)
             assert window.band.geometry().contains(place), width
             assert ring.width() >= ring.sizeHint().width(), width
-            others: list[QWidget] = [window.tag, *window._chips, window.mic_button]
+            others: list[QWidget] = [window.tag, window.chip, window.mic_button]
             others += list(window.buttons.values())
             for other in others:
                 if not other.isHidden():

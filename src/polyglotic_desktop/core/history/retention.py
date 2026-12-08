@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
 from enum import Enum
 
 
@@ -23,6 +22,7 @@ class KeepFor(Enum):
     DAYS_7 = 7
     DAYS_30 = 30
     FOREVER = -1
+    ASK = -2
 
 
 DEFAULT_KEEP_FOR = KeepFor.FOREVER
@@ -35,10 +35,9 @@ class Retention:
     keep_for: KeepFor = DEFAULT_KEEP_FOR
     never_keep_from: frozenset[str] = frozenset()
 
-    def expires_before(self, now: datetime) -> datetime | None:
-        if self.keep_for is KeepFor.FOREVER:
-            return None
-        return now - timedelta(days=max(0, self.keep_for.value))
+    def writes_new_sessions(self) -> bool:
+        """Ask sessions stay recoverable until the learner answers at Quit."""
+        return self.keep_for in (KeepFor.FOREVER, KeepFor.ASK)
 
     def never_from(self, names: tuple[str, ...]) -> bool:
         """Whether any of an app's names is on the never-keep list."""
@@ -54,4 +53,6 @@ def may_write_lines(
     """The archive's last check before a session's lines reach the disk."""
     if source in rules.never_keep_from:
         return False
-    return kept or rules.keep_for is not KeepFor.NEVER
+    # Finite compatibility values pause automatic capture until the learner
+    # explicitly chooses full History or opts out.
+    return kept or rules.writes_new_sessions()

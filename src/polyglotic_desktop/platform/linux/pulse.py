@@ -33,6 +33,7 @@ from __future__ import annotations
 import ctypes
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
 
@@ -178,9 +179,7 @@ _SINK_INPUT_CB = ctypes.CFUNCTYPE(
     None, _vp, ctypes.POINTER(_SinkInputInfo), ctypes.c_int, _vp
 )
 _CLIENT_CB = ctypes.CFUNCTYPE(None, _vp, ctypes.POINTER(_ClientInfo), ctypes.c_int, _vp)
-_STREAM_CB = ctypes.CFUNCTYPE(None, _vp, _vp)
-_READ_CB = ctypes.CFUNCTYPE(None, _vp, ctypes.c_size_t, _vp)
-_WRITE_CB = _READ_CB
+_DATA_CB = ctypes.CFUNCTYPE(None, _vp, ctypes.c_size_t, _vp)
 """`pa_stream_request_cb_t`: the same shape for writing as for reading."""
 _STREAM_SUCCESS_CB = ctypes.CFUNCTYPE(None, _vp, ctypes.c_int, _vp)
 
@@ -214,8 +213,7 @@ _SIGNATURES: dict[str, tuple[Any, list[Any]]] = {
     "pa_operation_unref": (None, [_vp]),
     "pa_stream_new": (_vp, [_vp, ctypes.c_char_p, ctypes.POINTER(_SampleSpec), _vp]),
     "pa_stream_set_monitor_stream": (ctypes.c_int, [_vp, ctypes.c_uint32]),
-    "pa_stream_set_state_callback": (None, [_vp, _STREAM_CB, _vp]),
-    "pa_stream_set_read_callback": (None, [_vp, _READ_CB, _vp]),
+    "pa_stream_set_read_callback": (None, [_vp, _DATA_CB, _vp]),
     "pa_stream_connect_record": (
         ctypes.c_int,
         [_vp, ctypes.c_char_p, ctypes.POINTER(_BufferAttr), ctypes.c_int],
@@ -225,7 +223,7 @@ _SIGNATURES: dict[str, tuple[Any, list[Any]]] = {
         [_vp, ctypes.POINTER(_vp), ctypes.POINTER(ctypes.c_size_t)],
     ),
     "pa_stream_drop": (ctypes.c_int, [_vp]),
-    "pa_stream_set_write_callback": (None, [_vp, _WRITE_CB, _vp]),
+    "pa_stream_set_write_callback": (None, [_vp, _DATA_CB, _vp]),
     "pa_stream_connect_playback": (
         ctypes.c_int,
         [_vp, ctypes.c_char_p, ctypes.POINTER(_BufferAttr), ctypes.c_int, _vp, _vp],
@@ -374,7 +372,54 @@ def server_failure(lib: Any, context: Any, message: str) -> OSError:
     return OSError(message)
 
 
-class Recording:
+class _Stream:
+    """Production audio streams use the same libpulse state and lifetime."""
+
+    def __init__(self, lib: Any, context: Any, spec: _SampleSpec, missing: str) -> None:
+        self._lib = lib
+        self._stream = lib.pa_stream_new(
+            context, b"Polyglotic", ctypes.byref(spec), None
+        )
+        if not self._stream:
+            raise OSError(missing)
+
+    def _listen(self, register: Any, callback: Callable[[Any, int, Any], None]) -> None:
+        self._set_data_callback = register
+        self._data_callback = _DATA_CB(callback)  # keep the pointer alive for libpulse
+        register(self._stream, self._data_callback, None)
+
+    @property
+    def state(self) -> int:
+        """Read on the thread that drives the connection's event loop."""
+        return (
+            int(self._lib.pa_stream_get_state(self._stream))
+            if self._stream
+            else STREAM_TERMINATED
+        )
+
+    @property
+    def ready(self) -> bool:
+        return self.state == STREAM_READY
+
+    @property
+    def failed(self) -> bool:
+        """The server ended it: its device went, or the server did."""
+        return self.state in (STREAM_FAILED, STREAM_TERMINATED)
+
+    def close(self) -> None:
+        """Disconnect an active stream, remove its data callback and unref it.
+        ctypes needs a null function pointer for this argument. None raised
+        before unref on device changes and ended the capture thread (561).
+        """
+        if self._stream:
+            if self.state in (STREAM_CREATING, STREAM_READY):
+                self._lib.pa_stream_disconnect(self._stream)
+            self._set_data_callback(self._stream, _DATA_CB(), None)
+            self._lib.pa_stream_unref(self._stream)
+            self._stream = None
+
+
+class Recording(_Stream):
     """A record stream on one source, made by `PulseServer.record`: what
     it delivered, as (arrival on `time.perf_counter`, float32 bytes), taken
     by `take` on the connection's thread. `monitor_of`: one app's stream
@@ -383,14 +428,13 @@ class Recording:
     def __init__(
         self, lib: Any, context: Any, source: str, monitor_of: int | None = None
     ) -> None:
-        self._lib = lib
         self._pieces: list[tuple[float, bytes]] = []
-        spec = _SampleSpec(SAMPLE_FLOAT32LE, RATE, 1)
-        self._stream = lib.pa_stream_new(
-            context, b"Polyglotic", ctypes.byref(spec), None
+        super().__init__(
+            lib,
+            context,
+            _SampleSpec(SAMPLE_FLOAT32LE, RATE, 1),
+            "The sound server wouldn't make a record stream",
         )
-        if not self._stream:
-            raise OSError("The sound server wouldn't make a record stream")
         # one app's stream: set before connecting; with DONT_MOVE below, the
         # record stream ends with the app's stream rather than being moved
         # to the mic by WirePlumber (547)
@@ -401,9 +445,7 @@ class Recording:
             lib.pa_stream_unref(self._stream)
             self._stream = None
             raise OSError("The sound server wouldn't record that app's stream")
-        self._callbacks = (_STREAM_CB(self._state_changed), _READ_CB(self._readable))
-        lib.pa_stream_set_state_callback(self._stream, self._callbacks[0], None)
-        lib.pa_stream_set_read_callback(self._stream, self._callbacks[1], None)
+        self._listen(lib.pa_stream_set_read_callback, self._readable)
         attributes = _BufferAttr(NO_VALUE, NO_VALUE, NO_VALUE, NO_VALUE, PIECE_BYTES)
         flags = STREAM_ADJUST_LATENCY | STREAM_DONT_MOVE
         if (
@@ -417,9 +459,6 @@ class Recording:
             )
             self.close()
             raise error
-
-    def _state_changed(self, _stream: Any, _data: Any) -> None:
-        pass  # read by `state` when asked
 
     def _readable(self, _stream: Any, _size: int, _data: Any) -> None:
         arrival = time.perf_counter()
@@ -436,39 +475,12 @@ class Recording:
                 self._pieces.append((arrival, ctypes.string_at(data.value, size.value)))
             self._lib.pa_stream_drop(self._stream)
 
-    @property
-    def state(self) -> int:
-        return int(self._lib.pa_stream_get_state(self._stream)) if self._stream else 4
-
-    @property
-    def ready(self) -> bool:
-        return self.state == STREAM_READY
-
-    @property
-    def failed(self) -> bool:
-        """The server ended it: its device went, or the server did."""
-        return self.state in (STREAM_FAILED, STREAM_TERMINATED)
-
     def take(self) -> list[tuple[float, bytes]]:
         pieces, self._pieces = self._pieces, []
         return pieces
 
-    def close(self) -> None:
-        """Disconnected (while it's being made or recording), its callbacks
-        taken away - nothing calls into Python after this - and let go. A
-        callback taken away is a null function pointer (`_READ_CB()`): ctypes
-        refuses None for a callback's type, which made closing raise, the
-        stream never let go and the capture's thread end (561)."""
-        if self._stream:
-            if self.state in (STREAM_CREATING, STREAM_READY):
-                self._lib.pa_stream_disconnect(self._stream)
-            self._lib.pa_stream_set_read_callback(self._stream, _READ_CB(), None)
-            self._lib.pa_stream_set_state_callback(self._stream, _STREAM_CB(), None)
-            self._lib.pa_stream_unref(self._stream)
-            self._stream = None
 
-
-class Playback:
+class Playback(_Stream):
     """A playback stream on the default output, made by `PulseServer.play`:
     `pcm` (16-bit little-endian, `rate` per second, `channels` interleaved)
     written as the server asks for it, then drained - `done` once the
@@ -478,31 +490,22 @@ class Playback:
     def __init__(
         self, lib: Any, context: Any, pcm: bytes, rate: int, channels: int
     ) -> None:
-        self._lib = lib
         self._pcm = pcm
         self._at = 0
         self._drain: Any = None
         self.done = False
         """The server said all of it has played."""
-        spec = _SampleSpec(SAMPLE_S16LE, rate, channels)
-        self._stream = lib.pa_stream_new(
-            context, b"Polyglotic", ctypes.byref(spec), None
+        super().__init__(
+            lib,
+            context,
+            _SampleSpec(SAMPLE_S16LE, rate, channels),
+            "The sound server wouldn't make a playback stream",
         )
-        if not self._stream:
-            raise OSError("The sound server wouldn't make a playback stream")
-        self._callbacks = (
-            _STREAM_CB(self._state_changed),
-            _WRITE_CB(self._writable),
-            _STREAM_SUCCESS_CB(self._drained),
-        )
-        lib.pa_stream_set_state_callback(self._stream, self._callbacks[0], None)
-        lib.pa_stream_set_write_callback(self._stream, self._callbacks[1], None)
+        self._drain_callback = _STREAM_SUCCESS_CB(self._drained)
+        self._listen(lib.pa_stream_set_write_callback, self._writable)
         if lib.pa_stream_connect_playback(self._stream, None, None, 0, None, None) < 0:
             self.close()
             raise OSError("The sound server wouldn't play to the default output")
-
-    def _state_changed(self, _stream: Any, _data: Any) -> None:
-        pass  # read by `state` when asked
 
     def _writable(self, _stream: Any, size: int, _data: Any) -> None:
         """The server has room for `size` bytes: the next of the sound, and
@@ -515,38 +518,18 @@ class Playback:
             self._at += len(piece)
         if self._at >= len(self._pcm) and self._drain is None:
             self._drain = self._lib.pa_stream_drain(
-                self._stream, self._callbacks[2], None
+                self._stream, self._drain_callback, None
             )
 
     def _drained(self, _stream: Any, _success: int, _data: Any) -> None:
         self.done = True  # played, or the stream ended: either way, over
 
-    @property
-    def state(self) -> int:
-        return int(self._lib.pa_stream_get_state(self._stream)) if self._stream else 4
-
-    @property
-    def ready(self) -> bool:
-        return self.state == STREAM_READY
-
-    @property
-    def failed(self) -> bool:
-        """The server ended it: its output went, or the server did."""
-        return self.state in (STREAM_FAILED, STREAM_TERMINATED)
-
     def close(self) -> None:
-        """Stopped where it is, its callbacks taken away (null functions, as
-        `Recording.close` does) and let go."""
+        """Release the drain operation and stop playback where it is."""
         if self._drain is not None:
             self._lib.pa_operation_unref(self._drain)
             self._drain = None
-        if self._stream:
-            if self.state in (STREAM_CREATING, STREAM_READY):
-                self._lib.pa_stream_disconnect(self._stream)
-            self._lib.pa_stream_set_write_callback(self._stream, _WRITE_CB(), None)
-            self._lib.pa_stream_set_state_callback(self._stream, _STREAM_CB(), None)
-            self._lib.pa_stream_unref(self._stream)
-            self._stream = None
+        super().close()
 
 
 class PulseServer:

@@ -25,7 +25,7 @@ text the caption history's, and the server keeps nothing either.
 
 import difflib
 import re
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -117,39 +117,6 @@ class LineFlagged:
     answer: Answer | None
 
 
-def same_line(seen: Sequence[Clause], checked: Sequence[Clause]) -> bool:
-    """Whether the best model's version says exactly what was shown: the
-    same words, and the same translations into the languages both have."""
-    if _joined(c.original for c in seen) != _joined(c.original for c in checked):
-        return False
-    shared = {t for c in seen for t in c.translations} & {
-        t for c in checked for t in c.translations
-    }
-    return all(
-        _joined(c.translations.get(t, "") for c in seen)
-        == _joined(c.translations.get(t, "") for c in checked)
-        for t in shared
-    )
-
-
-def flag_outcome(seen: Sequence[Clause], result: RecheckResult) -> FlagOutcome:
-    """How a check came out, for the count: differs, the same, no words, or why it wasn't checked."""
-    match result.outcome:
-        case RecheckOutcome.CHECKED if not result.clauses:
-            return FlagOutcome.NO_WORDS
-        case RecheckOutcome.CHECKED:
-            same = same_line(seen, result.clauses)
-            return FlagOutcome.SAME if same else FlagOutcome.DIFFERS
-        case RecheckOutcome.BEST_UNAVAILABLE:
-            return FlagOutcome.BEST_UNAVAILABLE
-        case RecheckOutcome.TRY_LATER:
-            return FlagOutcome.TRY_LATER
-        case RecheckOutcome.NOT_HELD:
-            return FlagOutcome.NOT_HELD
-        case _:
-            return FlagOutcome.FAILED
-
-
 # A unit of comparison: one Chinese or Japanese character (they aren't
 # space-separated), or a run of letters and digits
 _UNIT = re.compile(r"[⺀-鿿豈-﫿＀-￯]|[^\W_]+")
@@ -174,7 +141,3 @@ def differences(before: str, after: str) -> tuple[list[Span], list[Span]]:
         if j2 > j1:
             boxed_b.append((b[j1][1][0], b[j2 - 1][1][1]))
     return boxed_a, boxed_b
-
-
-def _joined(pieces: Iterable[str]) -> str:
-    return " ".join(p.strip() for p in pieces if p.strip())

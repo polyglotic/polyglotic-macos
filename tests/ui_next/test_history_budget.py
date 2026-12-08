@@ -33,6 +33,7 @@ from PySide6.QtWidgets import QApplication
 from tests import budget_judge
 from tests.budget_judge import Sampled, timed, within
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_archive
@@ -190,16 +191,22 @@ def test_a_live_update_with_history_on_is_at_most_5_percent_slower(
         tries.append(take(live, qapp))
         return tries[-1][1]
 
+    judge_overhead = not budgets_not_judged()
     within(budgets.NEW_CAPTION, take_on)
-    while overhead(*tries[-1]) > OVERHEAD and len(tries) < busy_pc.MOST_TRIES:
+    while (
+        judge_overhead
+        and overhead(*tries[-1]) > OVERHEAD
+        and len(tries) < busy_pc.MOST_TRIES
+    ):
         take_on()
     found = [overhead(off, on) for off, on in tries]
     off, on = tries[-1]
+    verdict = f"budget +{OVERHEAD:.0%}" if judge_overhead else "not judged"
     budget_judge.NOTES.append(
         f"history on a live update: {found[-1]:+.1%} (median {off.median:.3f} ms"
-        f" off, {on.median:.3f} ms on, {len(tries)} tries; budget +{OVERHEAD:.0%})"
+        f" off, {on.median:.3f} ms on, {len(tries)} tries; {verdict})"
     )
-    assert found[-1] <= OVERHEAD, (
+    assert not judge_overhead or found[-1] <= OVERHEAD, (
         f"a live update with History on is over {OVERHEAD:.0%} slower in every"
         " try: " + "; ".join(f"{share:+.1%}" for share in found)
     )

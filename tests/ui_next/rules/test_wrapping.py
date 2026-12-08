@@ -22,11 +22,7 @@ SINGLE = [
     "panel+narrow",
     "panel+narrow+paired",
     "panel+readings+narrow",
-    "zones+narrow",
-    "cards+narrow",
     "joined+narrow",
-    "video-instant+narrow",
-    "video-scrolling+narrow",
 ]
 
 

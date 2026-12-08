@@ -102,7 +102,6 @@ def _split(word: str) -> list[Syllable]:
 
 
 def _pronounced(word: str) -> list[Syllable]:
-    """`word`'s syllables as said: each join's sound change (370's rules)."""
     s = _split(word)
     for i in range(len(s) - 1):
         f, c, v = s[i][2], s[i + 1][0], s[i + 1][1]
@@ -179,12 +178,9 @@ def romanized(word: str) -> str:
 
 
 class KoreanReader:
-    """Revised Romanization over Korean text: no dictionary needed."""
-
     ready = True
 
     def readings(self, text: str) -> list[Reading]:
-        """Each run of Hangul in `text`, romanized over it."""
         return [
             Reading(m.start(), m.end(), romanized(m.group()))
             for m in HANGUL.finditer(text)

@@ -36,7 +36,6 @@ from polyglotic_desktop.ports.learning import (
     StoredExposures,
     StoredLevel,
     StoredListening,
-    StoredLoadWord,
     StoredLookups,
     StoredSavedWord,
     StoredStatus,
@@ -681,28 +680,44 @@ def test_the_exposure_counts_are_read_with_one_call_a_word_met(tmp_path: Path) -
     assert calls < 1.5 * words  # one a row (its record), and the read's own
 
 
-def test_the_learning_loads_words_survive_reopening_and_go_with_the_data(
+def test_the_learning_loads_words_stay_in_the_file_and_go_with_the_data(
     tmp_path: Path,
 ) -> None:
-    """polyglotic-hq 324: the load's words are learning data - kept, and
-    deleted with the rest."""
+    """polyglotic-hq 324's load went in 0.2.0 (1663 U5): nothing reads its
+    words, but a learner's stay in the file as they were (an add-only
+    store) and are still deleted with a word or with all the data."""
     path = tmp_path / "learning.sqlite"
+    SqliteLearningStore(path).close()
+    db = sqlite3.connect(path)
+    for entry_id in ("cedict:a", "cedict:b"):
+        db.execute(
+            "INSERT INTO load_words (entry_id, standing, stage, meetings, by_hand,"
+            " place, entered_at) VALUES (?, 'in', 2, 1, 0, 1200, ?)",
+            (entry_id, AT.isoformat()),
+        )
+    db.commit()
+    db.close()
+
+    def kept() -> list[str]:
+        db = sqlite3.connect(path)
+        try:
+            rows = db.execute("SELECT entry_id FROM load_words ORDER BY entry_id")
+            return [row[0] for row in rows]
+        finally:
+            db.close()
+
     store = SqliteLearningStore(path)
-    met = StoredLoadWord("cedict:a", "in", 2, 1, False, 1200, AT, AT, None)
-    by_hand = StoredLoadWord("cedict:b", "graduated", 4, 0, True, None, AT, None, AT)
-    store.save_load_words(
-        [met, by_hand, StoredLoadWord("cedict:c", "in", 0, 0, False, 7, AT)]
-    )
-    store.save_load_words([met._replace(meetings=2)])  # replaces
-    store.delete_load_words(["cedict:c"])
+    store.save_level(StoredLevel("words", 1000.0))  # a save of something else
     store.close()
+    assert kept() == ["cedict:a", "cedict:b"]
     store = SqliteLearningStore(path)
-    assert sorted(store.load().load_words) == [met._replace(meetings=2), by_hand]
     store.forget_entry("cedict:a")
-    assert store.load().load_words == [by_hand]
-    store.delete_learning_data()
-    assert store.load().load_words == []
     store.close()
+    assert kept() == ["cedict:b"]
+    store = SqliteLearningStore(path)
+    store.delete_learning_data()
+    store.close()
+    assert kept() == []
 
 
 def test_a_version_5_file_gains_the_load_table_and_keeps_its_data(
@@ -732,7 +747,6 @@ def test_a_version_5_file_gains_the_load_table_and_keeps_its_data(
     store = SqliteLearningStore(path)
     data = store.load()
     assert data.exposures == [StoredExposures("a", 3, 0, 1, None, 1, None)]
-    assert data.load_words == []
     store.close()
 
 

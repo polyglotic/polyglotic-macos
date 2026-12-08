@@ -32,39 +32,36 @@ from PySide6.QtGui import (
     QFontDatabase,
     QFontMetricsF,
     QMouseEvent,
-    QResizeEvent,
-    QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,
     QDialogButtonBox,
-    QFrame,
     QHBoxLayout,
     QLabel,
     QPlainTextEdit,
     QPushButton,
-    QScrollArea,
     QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.report_text import (
-    COUNTER_THRESHOLD,
-    REPLY_TO_LIMIT,
     TEXT_LIMITS,
-    clean_report_text,
     limited_clean_text,
 )
+from polyglotic_desktop.dialog_widgets import (
+    Segmented,
+    scrolling_body,
+)
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ui.feedback import (
     FeedbackLog,
     ReplyField,
+    ReportForm,
     can_send,
     optional_reply_label,
 )
-from polyglotic_desktop.ui.os_words import pc_or_mac
-from polyglotic_desktop.ui.widgets import Segmented
 
 ReportMode = Literal["problem", "suggestion"]
 """The two-way choice at the top of the modal: Report a problem or Make a suggestion."""
@@ -132,11 +129,6 @@ class LookDialog(QDialog):
         layout.addWidget(buttons)
 
 
-WINDOW_FRAME = 40
-"""Room left for the window's frame and title bar on the work area (as Your
-data's, `ui.consent`)."""
-MIN_SCROLL = 120
-"""The least the parts' area shrinks to on a screen too short for them."""
 MEASURE_CH = 72
 """The most characters a line of the dialog's wrapped notes holds, in its
 own font's average character (45-75 reads best; the UI lab's design check
@@ -165,7 +157,7 @@ class _TickWords(QLabel):
         super().mouseReleaseEvent(event)
 
 
-class ProblemReportDialog(QDialog):
+class ProblemReportDialog(ReportForm):
     """`sent` when the tester sends it; read `chosen()` then.
 
     The title stays at the top and Send at the bottom; what's between them
@@ -187,7 +179,7 @@ class ProblemReportDialog(QDialog):
         *,
         read_suggestion_log: Callable[[], str | None] = lambda: None,
     ) -> None:
-        super().__init__(parent)
+        super().__init__(parent, measure_parts=self._keep_measure)
         self.setObjectName("ProblemReportDialog")
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.setModal(False)
@@ -199,7 +191,6 @@ class ProblemReportDialog(QDialog):
         self._read_suggestion_log = read_suggestion_log
         self._suggestion_log: FeedbackLog | None = None
         self._look: LookDialog | None = None
-        self._fitting = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(24, 20, 24, 20)
         outer.setSpacing(8)
@@ -213,6 +204,11 @@ class ProblemReportDialog(QDialog):
         for key in ("problem", "suggestion"):
             if (button := self.mode.button_for(key)) is not None:
                 button.setObjectName(f"problem_report.mode.{key}")
+        # This legacy dialog alone keeps its old stylesheet hook and prevents
+        # its mode buttons from taking Enter away from Send.
+        self.mode.setObjectName("Segmented")
+        for button in self.mode.buttons:
+            button.setAutoDefault(False)
         outer.addWidget(self.mode, 0, Qt.AlignmentFlag.AlignLeft)
         self.title = QLabel()
         self.title.setObjectName("PageTitle")
@@ -279,18 +275,7 @@ class ProblemReportDialog(QDialog):
         self.about.setWordWrap(True)
         layout.addWidget(self.about)
 
-        self.scroll_area = QScrollArea()
-        self.scroll_area.setObjectName("problem_report.scroll")
-        self.scroll_area.setWidget(self.body)
-        self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll_area.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        self.scroll_area.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        self.scroll_area.viewport().setAutoFillBackground(False)
+        self.scroll_area = scrolling_body(self.body, "problem_report.scroll")
         # never the focus itself: the window opens ready to type in the line
         self.scroll_area.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.body.setAutoFillBackground(False)
@@ -387,77 +372,11 @@ class ProblemReportDialog(QDialog):
             body_layout.invalidate()
         self._fit()
 
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        QTimer.singleShot(
-            0, self, self._fit
-        )  # again once styled: its fonts set its height
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._fit()
-
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """The parts' area changed size (styled, the text size): fitted again."""
         if watched is self.body and event.type() == QEvent.Type.LayoutRequest:
             QTimer.singleShot(0, self, self._fit)
         return False
-
-    def _fit(self) -> None:
-        """As tall as the line, the parts and what else goes need at this
-        width - or, on a screen too short for that, as tall as its work area
-        leaves room for, with them scrolling between the title and Send. Also
-        never narrower than the widest part row (capped to the work area)."""
-        screen = self.screen()
-        outer = self.layout()
-        if screen is None or outer is None or self._fitting:
-            return
-        margins = outer.contentsMargins()
-        pad_x = margins.left() + margins.right()
-        bar = self.scroll_area.verticalScrollBar().sizeHint().width()
-        max_w = screen.availableGeometry().width() - WINDOW_FRAME
-        min_body = self.body.minimumSizeHint().width()
-        view_w = max(self.scroll_area.width(), min(min_body, max(0, max_w - pad_x)))
-        self._keep_measure(view_w)
-        natural = self.body.heightForWidth(view_w - bar)
-        if natural < 0:
-            natural = self.body.sizeHint().height()
-        self._fitting = True
-        try:
-            self.scroll_area.setFixedHeight(0)
-            outer.invalidate()
-            rest = outer.totalSizeHint().height()
-            room = screen.availableGeometry().height() - WINDOW_FRAME
-            # a scroll bar only on a screen too short for it all (as Your
-            # data), with room for it: the text never runs under it
-            scrolls = natural > room - rest
-            self.scroll_area.setVerticalScrollBarPolicy(
-                Qt.ScrollBarPolicy.ScrollBarAsNeeded
-                if scrolls
-                else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            )
-            # wider by the widest part (plus the bar when scrolling) so Look
-            # and long part labels never clip past the viewport's right edge
-            extra = bar + 4 if scrolls else 0
-            needed_scroll_w = min(min_body + extra, max(0, max_w - pad_x))
-            self.scroll_area.setMinimumWidth(needed_scroll_w)
-            final_view_w = max(self.scroll_area.width(), needed_scroll_w) - (
-                bar if scrolls else 0
-            )
-            natural = self.body.heightForWidth(final_view_w)
-            if natural < 0:
-                natural = self.body.sizeHint().height()
-            self.scroll_area.setFixedHeight(max(MIN_SCROLL, min(natural, room - rest)))
-            outer.invalidate()
-            hint = outer.totalSizeHint()
-            target_w = min(max_w, max(self.width(), hint.width()))
-            target_h = hint.height()
-            self.setMinimumHeight(target_h)
-            if (self.width(), self.height()) != (target_w, target_h):
-                self.resize(target_w, target_h)
-        finally:
-            self._fitting = False
-        self._keep_on_screen()
 
     def _keep_measure(self, width: int) -> None:
         """Each wrapped note's lines at most `MEASURE_CH` characters long in
@@ -467,18 +386,6 @@ class ProblemReportDialog(QDialog):
             extra = max(0, width - math.ceil(MEASURE_CH * average))
             if note.contentsMargins().right() != extra:
                 note.setContentsMargins(0, 0, extra, 0)
-
-    def _keep_on_screen(self) -> None:
-        """Moved as little as keeps its frame on the work area."""
-        screen = self.screen()
-        if screen is None or not self.isVisible():
-            return
-        area = screen.availableGeometry()
-        frame = self.frameGeometry()
-        left = max(area.left(), min(frame.left(), area.right() + 1 - frame.width()))
-        top = max(area.top(), min(frame.top(), area.bottom() + 1 - frame.height()))
-        if (left, top) != (frame.left(), frame.top()):
-            self.move(left, top)
 
     def _part_row(self, part: Part) -> QWidget:
         row = QWidget(self)
@@ -513,36 +420,10 @@ class ProblemReportDialog(QDialog):
         self._look = None
 
     def _check(self) -> None:
-        limit = self.limit()
-        raw_text = self.text.toPlainText()
-        text = limited_clean_text(raw_text, limit)
-        # Keep whitespace in the editable draft: trimming belongs at the
-        # preview/send boundary.  Replacing the document on every keystroke
-        # would also discard the learner's caret and selection.
-        if len(clean_report_text(raw_text)) > limit:
-            cursor = self.text.textCursor()
-            position, anchor = cursor.position(), cursor.anchor()
-            self.text.setPlainText(text)
-            cursor = self.text.textCursor()
-            cursor.movePosition(cursor.MoveOperation.End)
-            end = cursor.position()  # Qt positions are UTF-16 units, not Python len().
-            cursor.setPosition(min(anchor, end))
-            cursor.setPosition(min(position, end), cursor.MoveMode.KeepAnchor)
-            self.text.setTextCursor(cursor)
-            self.cut_note.setText(
-                _tr("Cut to {limit} characters").format(limit=f"{limit:,}")
-            )
-        self.count.setText(
-            _tr("{count} / {limit}").format(count=f"{len(text):,}", limit=f"{limit:,}")
-        )
-        self.count.setVisible(len(text) >= limit * COUNTER_THRESHOLD)
+        cut_words = _tr("Cut to {limit} characters")
+        text = self._check_draft(self.limit(), cut_words, _tr("{count} / {limit}"))
         if self.chosen_mode() == "suggestion":
-            reply, cut = self.reply.cap()
-            if cut:
-                self.cut_note.setText(
-                    _tr("Cut to {limit} characters").format(limit=f"{REPLY_TO_LIMIT:,}")
-                )
-            something = can_send("suggestion", text, reply)
+            something = can_send("suggestion", text, self._check_reply(cut_words))
         elif self._problem_requires_text:
             something = bool(text.strip())
         else:

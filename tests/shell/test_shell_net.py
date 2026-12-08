@@ -203,9 +203,7 @@ def test_language_relaunch_releases_lock_and_relaunches_after_windows_deleted(
         < stop.index("copy_lock.release")
         < stop.index("relaunch_app")
     )
-    # restart_for_language() checks may_quit(), then desktop.quit.trigger()
-    # invokes DesktopApp._quit() which checks may_quit() a second time.
-    assert stop.count("desktop.may_quit") == 2
+    assert stop.count("copy_lock.release") == stop.count("relaunch_app") == 1
 
 
 @pytest.mark.parametrize(
@@ -419,6 +417,81 @@ def test_a_crash_while_the_window_is_built_is_offered_at_the_next_start(
     assert notes["offer_shown"]
     assert "in crash_with_fatal_error" in notes["preview"]
     assert "shell net: run early" in notes["preview"]
+
+
+@pytest.mark.parametrize("old_trace", [False, True])
+def test_a_required_update_exit_does_not_offer_a_crash_report(
+    tmp_path: Path, old_trace: bool
+) -> None:
+    # Unlike ordinary Restart now, the updater's forced-restart API exits
+    # the process before Qt gets to run the close path.
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            (
+                "import sys\n"
+                "from pathlib import Path\n"
+                "from tests.shell import recorder\n"
+                "from polyglotic_desktop.adapters.run_health import hard_exit\n"
+                "recorder._FakeUpdater.restart_into = lambda *_: hard_exit(0)\n"
+                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]))"
+            ),
+            str(tmp_path / "run"),
+        ],
+        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr[-2000:]
+    data = tmp_path / "run" / "data"
+    running = data / "running.json"
+    assert running.exists()
+    assert not (tmp_path / "run" / QUIT_STARTED).exists()
+    if old_trace:
+        # Model a recovered Windows exception earlier in the old version.
+        note = json.loads(running.read_text(encoding="utf-8"))
+        note["version"] = "0.1.17"
+        running.write_text(json.dumps(note), encoding="utf-8")
+        (data / "logs" / "crash.log").write_text(
+            f"Polyglotic run {note['run_id']}\n"
+            "Windows fatal exception: access violation\n"
+            '  File "synthetic.py", line 1 in recovered_callback\n',
+            encoding="utf-8",
+        )
+    notes = record_in_subprocess("crash_offer_dont_send", tmp_path)["notes"]
+    assert not notes["offer_shown"]
+    assert not notes["home_crash_offer_shown"]
+
+
+def test_clean_quit_after_a_qt_callback_error_does_not_offer_a_crash_report(
+    tmp_path: Path,
+) -> None:
+    recovered = record_in_subprocess("crash_recoverable", tmp_path)
+    assert recovered["exit_code"] == 0
+    assert not recovered["running_note_left"]
+    assert (tmp_path / "run" / "data" / "crashed.json").exists()
+    notes = record_in_subprocess("crash_offer_dont_send", tmp_path)["notes"]
+    assert not notes["offer_shown"]
+    assert not notes["home_crash_offer_shown"]
+
+
+@pytest.mark.parametrize(("at_start", "offered"), [(True, True), ("false", False)])
+def test_only_an_explicit_start_failure_offers_the_home_report(
+    tmp_path: Path, at_start: bool | str, offered: bool
+) -> None:
+    data = tmp_path / "run" / "data"
+    data.mkdir(parents=True)
+    (data / "crashed.json").write_text(
+        json.dumps({"at_start": at_start, "session_id": None}),
+        encoding="utf-8",
+    )
+
+    notes = record_in_subprocess("crash_offer_dont_send", tmp_path)["notes"]
+    assert notes["home_crash_offer_shown"] is offered
+    assert not (data / "crashed.json").exists()
 
 
 def test_dont_send_sends_nothing(tmp_path: Path) -> None:

@@ -6,8 +6,8 @@ texts across all caption interface"; DECISIONS.md #159; decision 0150).
 - **Where:** a selection is two places in the window's captions
   (`core.listening.selection`), never lines on the screen - so it is the
   same words after a resize, in today's layout or the New layout, and as
-  captions arrive. `shown` gives the captions as the window shows them
-  (its rows, a live caption's trailing "…" left off); `place_at` the place
+  captions arrive. Copy uses the displayed rows, leaving off a live
+  caption's trailing ellipsis. `place_at` gives the place
   nearest the mouse; `held_rects` where the held words are drawn.
 - **Kept** (`HeldSelection`) from the drag's release until a click
   elsewhere or Esc - in this app, through an event filter; over another
@@ -21,9 +21,8 @@ texts across all caption interface"; DECISIONS.md #159; decision 0150).
 Only the clipboard: nothing selected or copied is logged, sent or kept.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import suppress
-from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt, QTimer
@@ -35,13 +34,13 @@ from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind
 from polyglotic_desktop.core.listening.selection import (
     Place,
     Selection,
-    selected,
-    selected_text,
+    caption_copy,
+    caption_ranges,
 )
 from polyglotic_desktop.ui_next.caption_layout import LaidLine
 from polyglotic_desktop.ui_next.copying import copy_key_is_ours, copy_quietly
 from polyglotic_desktop.ui_next.views.captions import Line
-from polyglotic_desktop.ui_next.views.sentences import Piece
+from polyglotic_desktop.ui_next.views.placement import Rect
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ports.system import KeyState
@@ -56,44 +55,14 @@ Placed = Sequence[tuple[Line, LaidLine, QRectF]]
 """What a canvas last drew: each line, laid out, and where."""
 
 
-@dataclass(frozen=True, slots=True)
-class ShownClause:
-    """A clause's text on each side, as its rows show it."""
-
-    original: str = ""
-    translation: str = ""
-
-    def text(self, side: RowKind) -> str:
-        return self.original if side is RowKind.ORIGINAL else self.translation
-
-
-@dataclass(frozen=True, slots=True)
-class ShownCaption:
-    key: int
-    clauses: tuple[ShownClause, ...]
-
-
-def shown(lines: Sequence[Line]) -> list[ShownCaption]:
-    """`lines`' captions as the window shows them: each clause's rows -
-    the translation shown (its second language's, where the target has
-    none), no original with Original hidden - without a live caption's
-    trailing "…"."""
-    found = []
-    for line in lines:
-        texts: dict[int, dict[RowKind, str]] = {}
-        for row in line.rows:
-            text = row.text.removesuffix(LIVE_TRAIL) if line.live else row.text
-            texts.setdefault(row.clause, {})[row.kind] = text
-        count = max(texts, default=-1) + 1
-        clauses = tuple(
-            ShownClause(
-                texts.get(n, {}).get(RowKind.ORIGINAL, ""),
-                texts.get(n, {}).get(RowKind.TRANSLATION, ""),
-            )
-            for n in range(count)
-        )
-        found.append(ShownCaption(line.key, clauses))
-    return found
+def _display_rows(line: Line) -> Iterator[tuple[int, RowKind, str]]:
+    """Use the visible sides, including a fallback translation if one is shown.
+    Hidden sides are absent. Leave off a live caption's trailing ellipsis.
+    """
+    by_side = {(row.clause, row.kind): row.text for row in line.rows}
+    for clause, side in sorted(by_side):
+        text = by_side[clause, side]
+        yield clause, side, text.removesuffix(LIVE_TRAIL) if line.live else text
 
 
 def place_at(placed: Placed, pos: QPointF, top: float) -> Place | None:
@@ -138,28 +107,38 @@ def place_at(placed: Placed, pos: QPointF, top: float) -> Place | None:
     return best[1] if best is not None else None
 
 
-def held_words(lines: Sequence[Line], selection: Selection) -> dict[int, list[Words]]:
+def lookup_span(
+    widget: QWidget, pieces: Sequence[QRectF], origin: QPointF | None = None
+) -> tuple[Rect, Rect] | None:
+    """The word's box and the full-width band of text lines it is on."""
+    if not pieces:
+        return None
+    word = pieces[0]
+    for piece in pieces[1:]:
+        word = word.united(piece)
+    top, height = word.top(), word.height()
+    if origin is not None:
+        # Live Caption's fragments are local to the composed row. Reserve the
+        # whole reading band, including its zero-width text fragments.
+        first = min(piece.top() for piece in pieces)
+        top = origin.y() + first
+        height = max(piece.bottom() for piece in pieces) - first
+        word = word.translated(origin)
+    return _screen_rect(widget, word), _screen_rect(
+        widget, QRectF(0, top, widget.width(), height)
+    )
+
+
+def _screen_rect(widget: QWidget, rect: QRectF) -> Rect:
+    at = widget.mapToGlobal(rect.topLeft().toPoint())
+    return Rect(at.x(), at.y(), round(rect.width()), round(rect.height()))
+
+
+def held_words(lines: Iterable[Line], selection: Selection) -> dict[int, list[Words]]:
     """The words `selection` holds in `lines`, by line key."""
     found: dict[int, list[Words]] = {}
-    for key, words in selected(shown(lines), selection):
+    for key, words, _ in caption_ranges(lines, selection, _display_rows):
         found.setdefault(key, []).append(words)
-    return found
-
-
-def held_pieces(lines: Sequence[Line], selection: Selection) -> list[Piece]:
-    """The rows `selection` holds in `lines`, each with its selected
-    characters, in reading order: what `views.sentences` saves
-    (polyglotic-hq 459)."""
-    by_key = {line.key: line for line in lines}
-    found: list[Piece] = []
-    for key, words in selected(shown(lines), selection):
-        line = by_key[key]
-        row = next(
-            (r for r in line.rows if (r.clause, r.kind) == (words.clause, words.side)),
-            None,
-        )
-        if row is not None:
-            found.append((line, row, words.start, words.end))
     return found
 
 
@@ -177,7 +156,7 @@ def word_rects(laid: LaidLine, words: Sequence[Words]) -> list[QRectF]:
 
 def held_rects(placed: Placed, selection: Selection) -> list[QRectF]:
     """Where the held words are drawn now, in the canvas."""
-    held = held_words([line for line, _, _ in placed], selection)
+    held = held_words((line for line, _, _ in placed), selection)
     return [
         rect.translated(where.x(), where.y())
         for line, laid, where in placed
@@ -196,7 +175,7 @@ class HeldSelection(QObject):
     def __init__(
         self,
         window: QWidget,
-        captions: Callable[[], list[ShownCaption]],
+        captions: Callable[[], Sequence[Line]],
         keys: "KeyState | None",
         copy_is_cards: Callable[[], bool],
         changed: Callable[[], None],
@@ -253,7 +232,9 @@ class HeldSelection(QObject):
     def text(self) -> str:
         if self.selection is None:
             return ""
-        return selected_text(self.captions(), self.selection)
+        return caption_copy(
+            caption_ranges(self.captions(), self.selection, _display_rows)
+        )
 
     def copy(self, at: QPoint | None = None) -> bool:
         """The held words to the clipboard, with the themed toast near `at`

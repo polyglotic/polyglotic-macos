@@ -3,20 +3,18 @@ F19, F29, F30): a card per language - its tier, its level, what it can do
 now - and Learn another language. Offscreen."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QEvent, QObject
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QLabel, QMessageBox, QPushButton, QWidget
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.learning.languages import LearningLanguages, Tier
-from polyglotic_desktop.core.learning.levels import (
-    KnownLine,
-    LanguageChoices,
-    LinkChoice,
-)
+from polyglotic_desktop.core.learning.levels import KnownLine
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.learning_page import (
     LearningPage,
     learnable,
@@ -25,8 +23,10 @@ from polyglotic_desktop.ui_next.learning_page import (
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.pack_row import shown
 from polyglotic_desktop.ui_next.views.learning import (
+    InstalledPackLine,
     LanguageCard,
     PackLine,
+    QuickMarksLine,
     cards,
     offered,
 )
@@ -73,9 +73,7 @@ def test_learning_controls_say_what_they_change(qapp: QApplication) -> None:
     """The page uses learner-facing outcomes, not its internal window model."""
     page = made()
     languages = LearningLanguages("zh")
-    page.show_learning(
-        languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-    )
+    page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
 
     text = {item.text() for item in page.findChildren(QLabel)}
     buttons = {item.text() for item in page.findChildren(QPushButton)}
@@ -89,34 +87,28 @@ def test_learning_controls_say_what_they_change(qapp: QApplication) -> None:
 def test_word_link_threshold_names_frequency_ranks_and_the_learners_level(
     qapp: QApplication,
 ) -> None:
-    """A number is a frequency rank; the other choice follows the known line."""
-    from polyglotic_desktop.core.learning.first_known import QuickMarks
+    """Language cards keep levels while word links move to global Settings."""
 
     def word_level(code: str) -> KnownLine | None:
         return KnownLine.words(2000) if code == "ja" else levels(code)
 
     page = made()
     languages = LearningLanguages("zh", ("ja", "ru"))
-    shown = cards(
-        languages,
-        ("zh", "ja"),
-        word_level,
-        ("ja", "ru"),
-        choices_of=lambda _: LanguageChoices(links=LinkChoice.PAST_KNOWN),
-        quick_of=lambda _: (QuickMarks(), 0),
-    )
-    page.show_learning(languages, shown, WordIntroductions.A_FEW, "zh")
+    shown = cards(languages, ("zh", "ja"), word_level, ("ja", "ru"))
+    page.show_learning(languages, shown, "zh")
 
     japanese = page.card("ja")
     russian = page.card("ru")
-    assert japanese is not None and japanese.links_from is not None
-    assert russian is not None and russian.links_from is not None
-    assert japanese.links_from.itemText(0) == "Your level"
-    assert japanese.links_from.itemText(1) == "Frequency rank 500"
-    assert russian.links_from.itemText(0) == "Frequency rank 500"
-    assert japanese.links_from.accessibleName() == "Link words after"
-    labels = {item.text() for item in japanese.findChildren(QLabel)}
-    assert any("beyond a frequency rank or your level" in item for item in labels)
+    assert japanese is not None and japanese.change_level is not None
+    level = japanese.findChild(QLabel, "learning.ja.level")
+    assert level is not None and "2,000" in level.text()
+    assert russian is not None and russian.change_level is None
+    for card in (japanese, russian):
+        assert card.readings is not None
+        assert card.findChild(QWidget, f"learning.{card.code}.links") is None
+        assert card.findChild(QWidget, f"learning.{card.code}.links_from") is None
+    labels = {item.text() for item in page.findChildren(QLabel)}
+    assert {"Word links", "Link words after"}.isdisjoint(labels)
 
 
 def test_learning_routes_to_the_words_section_by_its_name(
@@ -194,7 +186,6 @@ def test_a_basic_language_with_no_pack_in_the_list_says_there_is_none_yet(
     page.show_learning(
         languages,
         cards(languages, ("zh",), levels, pack_line=lines.__getitem__),
-        WordIntroductions.A_FEW,
         "zh",
     )
     shown = {card.code: card for card in page.cards}
@@ -213,7 +204,6 @@ def test_a_basic_language_with_no_pack_in_the_list_says_there_is_none_yet(
     page.show_learning(
         languages,
         cards(languages, ("zh",), levels, pack_line=lines.__getitem__),
-        WordIntroductions.A_FEW,
         "zh",
     )
     vietnamese_now = page.card("vi")
@@ -239,7 +229,7 @@ def test_with_no_list_held_a_basic_card_promises_no_download(
         PackKnown.UNKNOWN,
     ]
     page = made()
-    page.show_learning(languages, made_cards, WordIntroductions.A_FEW, "zh")
+    page.show_learning(languages, made_cards, "zh")
     russian, japanese = page.card("ru"), page.card("ja")
     assert russian is not None and japanese is not None
     for card, name in ((russian, "Russian"), (japanese, "Japanese")):
@@ -255,6 +245,7 @@ def test_with_no_list_held_a_basic_card_promises_no_download(
     assert not japanese.pack.buttons["retry"].isHidden()
 
 
+@pytest.mark.row(70)
 def test_learn_another_says_only_what_the_app_knows_of_a_pack(
     qapp: QApplication,
 ) -> None:
@@ -264,13 +255,16 @@ def test_learn_another_says_only_what_the_app_knows_of_a_pack(
     words, and with nothing known it promises nothing either way."""
     from polyglotic_desktop.ui_next.views.learning import PackLine
 
-    lines = {"vi": PackLine(not_offered=True), "ru": PackLine(size=13_000_000)}
+    lines = {
+        "vi": PackLine(not_offered=True),
+        "ru": PackLine(size=13_000_000),
+        "es": PackLine(installed_version="2026.12.05", installed_size=800_000),
+        "ko": PackLine(size=7_000_000, newer_app=True),
+    }
     page = made()
     page.pack_line = lambda code: lines.get(code)
     languages = LearningLanguages("zh")
-    page.show_learning(
-        languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-    )
+    page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
 
     def chosen(code: str) -> tuple[str, str]:
         at = page.choices.findData(code)
@@ -286,7 +280,10 @@ def test_learn_another_says_only_what_the_app_knows_of_a_pack(
         ),
     )
     label, gives = chosen("ru")
-    assert label == "Russian - Basic dictionary" and "once it's downloaded" in gives
+    assert label == "Russian - Basic dictionary · 13.0 MB"
+    assert "once it's downloaded" in gives
+    assert chosen("es")[0] == "Spanish - Basic dictionary · 0.8 MB"
+    assert chosen("ko")[0] == "Korean - Basic dictionary"
     label, gives = chosen("ja")  # nothing known of Japanese's
     assert label == "Japanese - Basic dictionary"
     assert gives == (
@@ -296,9 +293,7 @@ def test_learn_another_says_only_what_the_app_knows_of_a_pack(
     )
     # a list (or a 404) comes with none for Japanese: said, the choice kept
     lines["ja"] = PackLine(not_offered=True)
-    page.show_learning(
-        languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-    )
+    page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
     assert page.choices.currentData() == "ja"
     assert page.choices.currentText() == "Japanese - No dictionary yet"
     assert page.chosen_gives.text().startswith("There's no Japanese dictionary")
@@ -334,18 +329,18 @@ def test_heard_and_pack_languages_have_names_and_their_real_tiers(
     from polyglotic_desktop.ui_next.views.learning import PackLine
 
     page = made()
-    offered_packs = {"ar", "sv"}
+    offered_packs = {"ar": 1_100_000, "sv": 2_000_000}
     page.pack_line = lambda code: PackLine(
-        size=1 if code in offered_packs else 0,
+        size=offered_packs.get(code, 0),
         not_offered=code not in offered_packs,
     )
-    page.show_learning(LearningLanguages(), (), WordIntroductions.A_FEW)
+    page.show_learning(LearningLanguages(), ())
     choices = {
         page.choices.itemData(i): page.choices.itemText(i)
         for i in range(page.choices.count())
     }
-    assert choices["ar"] == "Arabic - Basic dictionary"
-    assert choices["sv"] == "Swedish - Basic dictionary"
+    assert choices["ar"] == "Arabic - Basic dictionary · 1.1 MB"
+    assert choices["sv"] == "Swedish - Basic dictionary · 2.0 MB"
     assert choices["yue"] == "Cantonese - No dictionary yet"
     assert choices["da"] == "Danish - No dictionary yet"
 
@@ -357,7 +352,6 @@ def page(qapp: QApplication) -> LearningPage:
     page.show_learning(
         languages,
         cards(languages, ("zh",), levels),
-        WordIntroductions.A_FEW,
         "zh",
     )
     return page
@@ -397,9 +391,7 @@ def test_a_double_click_on_learn_it_adds_one_language(page: LearningPage) -> Non
     from PySide6.QtTest import QTest
 
     def apply(languages: LearningLanguages) -> None:
-        page.show_learning(
-            languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-        )
+        page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
 
     wanted: list[LearningLanguages] = []
     page.languages_wanted.connect(wanted.append)
@@ -426,7 +418,7 @@ def test_learning_leaves_word_introductions_to_the_lab(qapp: QApplication) -> No
         "th, none yet": what_it_gives("th", Tier.NONE),
     }
     page = made()
-    page.show_learning(LearningLanguages(), (), WordIntroductions.A_FEW)
+    page.show_learning(LearningLanguages(), ())
     lines["none learned"] = " ".join(
         label.text() for label in page.none_yet.findChildren(QLabel)
     )
@@ -437,7 +429,7 @@ def test_learning_leaves_word_introductions_to_the_lab(qapp: QApplication) -> No
 
 def test_with_nothing_learned_it_says_so(qapp: QApplication) -> None:
     page = made()
-    page.show_learning(LearningLanguages(), (), WordIntroductions.A_FEW)
+    page.show_learning(LearningLanguages(), ())
     assert page.cards == [] and not page.none_yet.isHidden()
     assert page.choices.itemData(0) == "ar"  # by name: Arabic (293)
     assert page.choices.currentIndex() == -1  # none suggested: "Choose a language"
@@ -447,7 +439,7 @@ def test_with_nothing_learned_it_says_so(qapp: QApplication) -> None:
 def test_a_card_has_its_parent_before_it_shows(qapp: QApplication) -> None:
     page = made()
     card = LanguageCard("zh", Tier.FULL, main=True, running=True)
-    page.show_learning(LearningLanguages("zh"), (card,), WordIntroductions.EVERY)
+    page.show_learning(LearningLanguages("zh"), (card,))
     assert all(c.parent() is not None for c in page.cards)
 
 
@@ -493,9 +485,9 @@ def test_the_same_again_rebuilds_nothing(page: LearningPage) -> None:
     before = list(page.cards)
     languages = LearningLanguages("zh", ("ja",))
     shown = cards(languages, ("zh",), levels)
-    page.show_learning(languages, shown, WordIntroductions.A_FEW, "zh")
+    page.show_learning(languages, shown, "zh")
     assert page.cards == before
-    page.show_learning(languages, shown, WordIntroductions.EVERY, "zh")
+    page.show_learning(languages, shown, "zh")
     assert page.cards == before
 
 
@@ -508,7 +500,6 @@ def test_each_open_language_asks_for_its_own_level(qapp: QApplication) -> None:
     page.show_learning(
         languages,
         cards(languages, ("zh", "en"), levels),
-        WordIntroductions.A_FEW,
         "zh",
     )
     asked: list[str] = []
@@ -523,8 +514,138 @@ def test_each_open_language_asks_for_its_own_level(qapp: QApplication) -> None:
     assert english.switch.text() == "Make English your main language"
     wanted: list[LearningLanguages] = []
     page.languages_wanted.connect(wanted.append)
-    english.switch.click()
+    english.switch.trigger()
     assert wanted == [LearningLanguages("en", ("zh",))]
+
+
+@pytest.mark.row(65)
+@pytest.mark.parametrize(("text_size", "width"), [("normal", 820), ("largest", 575)])
+def test_row65_the_card_keeps_readings_and_remove_visible_and_folds_common_words(
+    qapp: QApplication, text_size: str, width: int
+) -> None:
+    style.use_app_text_size(text_size)
+    try:
+        page = made()
+        languages = LearningLanguages("zh", ("ja", "yue"))
+        current = cards(
+            languages, ("zh", "ja"), lambda _: KnownLine.words(1000), ("ja",)
+        )
+        current = tuple(replace(card, quick=QuickMarksLine(1000)) for card in current)
+        page.show_learning(languages, current, "zh")
+        page.resize(width, 860)
+        page.show()
+        qapp.processEvents()
+
+        japanese = page.card("ja")
+        assert japanese is not None and japanese.bulk_panel is not None
+        assert japanese.bulk_panel.isHidden()
+        for control in (
+            japanese.change_level,
+            japanese.readings,
+            japanese.stop,
+            japanese.more,
+        ):
+            assert control is not None and control.isVisible()
+            assert japanese.rect().contains(
+                QRect(control.mapTo(japanese, QPoint()), control.size())
+            )
+        assert japanese.stop is not None and japanese.stop.text() == "Remove"
+        assert japanese.stop.accessibleName() == "Stop learning Japanese"
+        assert japanese.more.accessibleName() == "More options for Japanese"
+        chinese = page.card("zh")
+        assert chinese is not None and "Main" in {
+            label.text() for label in chinese.findChildren(QLabel)
+        }
+
+        japanese.more.setFocus()
+        QTest.keyClick(japanese.more, Qt.Key.Key_Space)
+        qapp.processEvents()
+        assert japanese.menu.isVisible() and japanese.bulk is not None
+        QTest.keyClick(japanese.menu, Qt.Key.Key_Down)
+        assert japanese.menu.activeAction() is japanese.bulk
+        QTest.keyClick(japanese.menu, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert japanese.bulk_panel.isVisible()
+        assert japanese.mark_known is not None and japanese.mark_known.isVisible()
+
+        changed = [
+            replace(card, quick=QuickMarksLine(3000)) if card.code == "ja" else card
+            for card in current
+        ]
+        page.show_learning(languages, changed, "zh")
+        qapp.processEvents()
+        reopened = page.card("ja")
+        assert reopened is not None and reopened.bulk_panel is not None
+        assert reopened.bulk_panel.isVisible()
+    finally:
+        style.use_app_text_size("normal")
+
+
+@pytest.mark.row(69)
+def test_row69_dictionary_credits_and_removal_are_reached_on_the_language_card(
+    qapp: QApplication,
+) -> None:
+    page = made()
+    languages = LearningLanguages("zh", ("ja",))
+    pack = PackLine(
+        installed_version="2026.12.05", installed_size=300_000, credits="Source: JMdict"
+    )
+    shown = cards(languages, ("zh",), levels, ("ja",), lambda _: pack)
+    page.show_learning(languages, shown, "zh")
+    installed = (InstalledPackLine("ja", "2026.12.05", 300_000),)
+    page.show_installed(installed)
+    page.resize(780, 620)
+    page.show()
+    qapp.processEvents()
+    japanese = page.card("ja")
+    assert japanese is not None and japanese.remove_dictionary is not None
+    assert japanese.stop is not None and japanese.stop.isVisible()
+    assert page.installed.isHidden()
+
+    def select(action: QAction) -> None:
+        QTest.mouseClick(japanese.more, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert japanese.menu.isVisible()
+        rect = japanese.menu.actionGeometry(action)
+        assert rect.isValid()
+        QTest.mouseClick(japanese.menu, Qt.MouseButton.LeftButton, pos=rect.center())
+        qapp.processEvents()
+
+    credits: list[str] = []
+    closing = QTimer(page, interval=10)
+
+    def close_credits() -> None:
+        box = qapp.activeModalWidget()
+        if isinstance(box, QMessageBox):
+            credits.append(box.text())
+            box.accept()
+
+    closing.timeout.connect(close_credits)
+    closing.start()
+    try:
+        select(japanese.about)
+    finally:
+        closing.stop()
+    assert credits == ["Source: JMdict"]
+
+    requested: list[tuple[str, str]] = []
+    page.pack_wanted.connect(lambda code, action: requested.append((code, action)))
+    select(japanese.remove_dictionary)
+    assert requested == [("ja", "remove")]
+    assert page.languages == languages
+
+    page.show_pack("ja", PackLine(size=300_000))
+    assert not japanese.remove_dictionary.isVisible()
+    assert not japanese.about.isVisible()
+    remaining = LearningLanguages("zh")
+    page.show_learning(remaining, cards(remaining, ("zh",), levels), "zh")
+    page.show_installed(installed)
+    qapp.processEvents()
+    assert page.installed.isVisible()  # a kept dictionary without a language card
+    old_remove = page.installed.findChild(QPushButton, "learning.ja.pack_remove")
+    assert old_remove is not None and old_remove.isVisible()
+    QTest.mouseClick(old_remove, Qt.MouseButton.LeftButton)
+    assert requested == [("ja", "remove"), ("ja", "remove")]
 
 
 # -- a pack language that keeps learning data (decision 0175; 391) -----------
@@ -533,7 +654,7 @@ def test_each_open_language_asks_for_its_own_level(qapp: QApplication) -> None:
 def test_an_open_pack_language_has_a_level_to_change_like_a_full_one() -> None:
     """Japanese learned with its pack here: its learning data is open, so
     its card has the level (a number of words), "Change your level" and
-    quick marks, and links can start at what the learner knows."""
+    and quick marks."""
     from polyglotic_desktop.core.learning.first_known import QuickMarks
 
     def lines(code: str) -> KnownLine | None:
@@ -550,8 +671,8 @@ def test_an_open_pack_language_has_a_level_to_change_like_a_full_one() -> None:
     assert japanese.tier is Tier.BASIC and japanese.pack_here
     assert japanese.running and japanese.can_change_level
     assert japanese.level is not None and japanese.level.words == 2000
-    assert japanese.in_words and japanese.window is not None
-    assert japanese.links_from_line and japanese.quick is not None
+    assert not hasattr(japanese, "window")  # no editor (U5)
+    assert japanese.quick is not None
     assert not japanese.can_switch  # the main language is a full one's
     # Russian's pack isn't here: nothing kept yet, as before
     assert (russian.level, russian.quick, russian.can_change_level) == (
@@ -559,7 +680,6 @@ def test_an_open_pack_language_has_a_level_to_change_like_a_full_one() -> None:
         None,
         False,
     )
-    assert not russian.links_from_line
 
 
 def test_an_open_pack_language_with_no_line_yet_says_not_set(
@@ -568,7 +688,7 @@ def test_an_open_pack_language_with_no_line_yet_says_not_set(
     page = made()
     languages = LearningLanguages("zh", ("ja",))
     shown = cards(languages, ("zh", "ja"), levels, ("ja",))
-    page.show_learning(languages, shown, WordIntroductions.OFF, "zh")
+    page.show_learning(languages, shown, "zh")
     card = next(c for c in page.cards if c.code == "ja")
     assert card.change_level is not None  # "about how many words do you know?"
     level = card.findChild(QLabel, "learning.ja.level")
@@ -590,18 +710,14 @@ def test_learn_another_says_checking_while_an_old_list_is_checked(
     page = made()
     page.pack_line = lambda code: lines.get(code)
     languages = LearningLanguages("zh")
-    page.show_learning(
-        languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-    )
+    page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
     at = page.choices.findData("de")
     page.choices.setCurrentIndex(at)
     assert page.choices.itemText(at) == "German - Basic dictionary"
     assert page.chosen_gives.text() == "Checking the list of dictionaries."
     lines["de"] = PackLine(size=13_000_000)  # the list came: offered
-    page.show_learning(
-        languages, cards(languages, ("zh",), levels), WordIntroductions.A_FEW, "zh"
-    )
-    assert page.choices.currentText() == "German - Basic dictionary"
+    page.show_learning(languages, cards(languages, ("zh",), levels), "zh")
+    assert page.choices.currentText() == "German - Basic dictionary · 13.0 MB"
     assert "once it's downloaded" in page.chosen_gives.text()
 
 
@@ -625,7 +741,6 @@ def test_a_full_dictionarys_recorded_words_are_said_on_its_card(
     page.show_learning(
         languages,
         cards(languages, ("zh",), levels, recorded_of=recorded),
-        WordIntroductions.A_FEW,
         "zh",
     )
     shown = {card.code: card for card in page.cards}

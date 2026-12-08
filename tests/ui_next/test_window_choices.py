@@ -2,7 +2,6 @@
 2): what it remembers by source, and the notice line - plain Python, no
 Qt. Today's values moved over on first use: `test_migration`."""
 
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
     JoinedChoices,
@@ -59,6 +58,13 @@ def test_choices_read_leniently() -> None:
     assert WindowChoices.from_stored(bad, base) == base
     assert WindowChoices.from_stored("nonsense", base) == base
     assert WindowChoices.from_stored({"geometry": None}, base).geometry is None
+
+
+def test_retired_caption_pace_preference_is_ignored_but_key_is_kept() -> None:
+    choices = WindowChoices.from_stored({"show_pace": True}, WindowChoices())
+
+    assert not choices.show_pace
+    assert choices.to_stored()["show_pace"] is True
 
 
 def test_todays_interface_keeps_its_own_values() -> None:
@@ -168,13 +174,10 @@ def test_minutes_are_used_up_when_the_server_says_none_are_left() -> None:
 
 def test_a_busy_time_is_said_when_it_begins_and_only_over_live_updates() -> None:
     """The server's pace hint slows live updates; finished captions are
-    never held back - so Steady's learner sees no change, and isn't told."""
-    assert slowed_now(False, True, CaptionMode.INSTANT)
-    assert slowed_now(False, True, CaptionMode.STEADY)
-    assert slowed_now(False, True, CaptionMode.CALM)
-    assert not slowed_now(False, True, CaptionMode.WHOLE)
-    assert not slowed_now(True, True, CaptionMode.INSTANT)  # said once
-    assert not slowed_now(True, False, CaptionMode.INSTANT)  # over: nothing said
+    never held back."""
+    assert slowed_now(False, True)
+    assert not slowed_now(True, True)  # said once
+    assert not slowed_now(True, False)  # over: nothing said
 
 
 def test_the_notice_line_says_when_it_changes_by_itself() -> None:

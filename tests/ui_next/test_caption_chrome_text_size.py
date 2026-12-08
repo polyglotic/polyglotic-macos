@@ -122,8 +122,7 @@ def test_a_place_kept_from_a_smaller_text_size_widens_to_its_least_width(
     over each other (its layout needed 394 px of 300). Open, it widens as
     the text size changes; placed again at 320, it takes its least width."""
     window = window_of(at_100)
-    preset, size = window.choices.preset, window.choices.text_size
-    window.take_place(preset, placement.Rect(100, 100, 320, 200), size)
+    window._set_place(placement.Rect(100, 100, 320, 200))
     assert window.width() == max(320, window._minimum().width)
     style.use_text_scale(2.0)
     window.restyle()
@@ -132,7 +131,7 @@ def test_a_place_kept_from_a_smaller_text_size_widens_to_its_least_width(
     assert least >= 2 * MIN_PANEL.width
     assert window.width() == least
     assert window.band.width() >= window.band.minimumSizeHint().width()
-    window.take_place(preset, placement.Rect(100, 100, 320, 200), size)
+    window._set_place(placement.Rect(100, 100, 320, 200))
     assert window.width() == least
     window.close()
 
@@ -141,8 +140,7 @@ def test_a_place_kept_from_a_smaller_text_size_widens_to_its_least_width(
 def test_the_bars_new_buttons_fit_its_least_width(
     at_100: QApplication, scale: float
 ) -> None:
-    """polyglotic-hq 1010, with #1282's check (999): with Saved sentences
-    in the bar too, a window at its least width still
+    """With Transcript in the bar, a window at its least width still
     lays every part of the bar out whole, side by side and inside it - at
     100 % and at 200 % text, where each button is twice the size."""
     style.use_text_scale(scale)
@@ -160,7 +158,7 @@ def test_the_bars_new_buttons_fit_its_least_width(
         )
         if not part.isHidden()
     ]
-    for name in ("saved_sentences",):
+    for name in ("transcript",):
         button = window.buttons[name]
         assert button in parts, name
         side = style.px(BAND_HEIGHT) - placement.EDGE_ZONE

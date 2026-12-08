@@ -48,7 +48,6 @@ def three() -> list[CaptionModel]:
 def test_within_a_clause_it_is_a_phrase_of_its_words() -> None:
     a, _, _ = three()
     chosen = Selection(Place(a.key, 0, 2, SAID), Place(a.key, 0, 4, SAID))
-    assert chosen.one_clause and not chosen.both_sides
     assert selected(three(), chosen) == [(a.key, Words(SAID, 0, 2, 4))]
     assert selected_text(three(), chosen) == "周末"
 
@@ -59,7 +58,6 @@ def test_across_clauses_and_captions_on_one_side() -> None:
     captions = three()
     a, b, c = captions
     chosen = Selection(Place(a.key, 1, 0, SAID), Place(c.key, 0, 4, SAID))
-    assert not chosen.one_clause
     assert selected_text(captions, chosen) == (
         "好不好？\nokay?\n我的电脑又卡了，我得重新启动。\n"
         "My computer froze again, I have to restart it.\n这个游戏"
@@ -92,7 +90,6 @@ def test_from_one_side_to_the_other_keeps_both_partial_endpoints() -> None:
     captions = three()
     a, b, _ = captions
     chosen = Selection(Place(a.key, 1, 2, SAID), Place(b.key, 0, 3, MEANT))
-    assert chosen.both_sides
     assert selected_text(captions, chosen).splitlines() == [
         "好？",
         "okay?",

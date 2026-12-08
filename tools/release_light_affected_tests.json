@@ -1,0 +1,8 @@
+{
+  "tools/release_light_affected_tests.json": [
+    "tests/tools/test_release_light_affected_tests.py"
+  ],
+  "tools/release_light_affected_tests.py": [
+    "tests/tools/test_release_light_affected_tests.py"
+  ]
+}

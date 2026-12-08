@@ -122,16 +122,24 @@ def test_the_file_is_about_the_size_of_its_sound(tmp_path: Path) -> None:
 
 
 def test_another_kind_of_file_isnt_read_and_the_newest_is(tmp_path: Path) -> None:
-    (tmp_path / "wiktfr-junk.audio").write_bytes(b"junk" * 500)
+    packs, installer = tmp_path / "packs", tmp_path / "installer"
+    packs.mkdir()
+    (packs / "wiktfr-junk.audio").write_bytes(b"junk" * 500)
     with pytest.raises(NotAnAudioFile):
-        SqliteAudio(tmp_path / "wiktfr-junk.audio")
-    built(tmp_path, "wiktfr-2026.11.15.audio", version="2026.11.15")
-    built(tmp_path, "wiktfr-2026.11.20.audio", version="2026.11.20")
-    built(tmp_path, "wiktfr-other.audio", version="2027.1.1", dictionary="wiktes")
-    found = audio_beside([tmp_path / "none", tmp_path], "wiktfr")
-    assert found is not None and found.info["version"] == "2026.11.20"
+        SqliteAudio(packs / "wiktfr-junk.audio")
+    built(packs, "wiktfr-2026.11.15.audio", version="2026.11.15")
+    winning = built(packs, "wiktfr-2026.11.20.audio", version="2026.11.20")
+    built(installer, "wiktfr-2026.11.20.audio", version="2026.11.20")
+    built(packs, "wiktfr-other.audio", version="2027.1.1", dictionary="wiktes")
+    found = audio_beside([packs, installer], "wiktfr")
+    assert isinstance(found, SqliteAudio) and found.info["version"] == "2026.11.20"
     found.close()
-    assert audio_beside([tmp_path], "wiktru") is None
+    winning.unlink()
+    built(packs, "wiktfr-2026.11.20.audio", version="2026.11.20")
+    reopened = audio_beside([packs, installer], "wiktfr")
+    assert isinstance(reopened, SqliteAudio) and reopened.clip("homme") is not None
+    reopened.close()
+    assert audio_beside([packs], "wiktru") is None
 
 
 def rate(made: Made) -> int:

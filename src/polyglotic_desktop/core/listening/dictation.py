@@ -20,8 +20,7 @@ never kept.
   jumps a slow one; a new hold can start while the last one's text is on
   its way.
 - **What's typed** (`dictated_text`): the clauses joined, English fillers
-  on their own taken out, Australian spelling if asked for, and a space
-  after - none after Chinese or Japanese - so the next dictation doesn't
+  on their own taken out, and a space after - none after Chinese or Japanese - so the next dictation doesn't
   run on.
 - **Nothing typed** when the press was too short (`MIN_HOLD_SEC`), the
   server heard nothing worth typing (a withdrawn answer), Esc cancelled
@@ -40,7 +39,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
-from polyglotic_desktop.core.listening.australian import australian_spelling
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -249,7 +247,6 @@ class Dictation:
     def answer(
         self,
         update: CaptionUpdate,
-        australian: bool = False,
         chosen: Language | None = None,
     ) -> list[ToType]:
         """The server's answer to a piece: the text now ready to type, in
@@ -257,7 +254,7 @@ class Dictation:
         doesn't know (cancelled, given up) and live updates are ignored.
         `chosen`: the language dictation is set to (None: Detect) - its
         text rules apply whatever the server labels the line, so English
-        set is English typed (Australian spelling too)."""
+        set is English typed."""
         if update.kind is CaptionKind.LIVE:
             return []
         piece = next(
@@ -266,16 +263,13 @@ class Dictation:
         if piece is None:
             return []
         language = chosen or update.language
-        # Type what they said sends one independent clip per hold.
         piece.continues = update.continues if self._text_of is None else None
         if update.kind is not CaptionKind.FINISHED:
             piece.text = ""
         elif self._text_of is not None:
             piece.text = self._text_of(update)
         else:
-            piece.text = dictated_text(
-                [c.original for c in update.clauses], language, australian
-            )
+            piece.text = dictated_text([c.original for c in update.clauses], language)
         return self._take_answers()
 
     def answer_text(self, caption_id: CaptionId, text: str) -> list[ToType]:
@@ -371,19 +365,14 @@ class Dictation:
             self.said = Said.TYPED if typed else Said.NOTHING_HEARD
 
 
-def dictated_text(
-    originals: Sequence[str], language: Language | None, australian: bool = False
-) -> str:
+def dictated_text(originals: Sequence[str], language: Language | None) -> str:
     """A finished caption's clauses as the text typed: joined (no space
     beside Chinese or Japanese); in English, fillers on their own ("um",
-    "uh", "erm", "er", "hmm") taken out and, if `australian`, Australian
-    spelling; and a space after - none after Chinese or Japanese. "" if
+    "uh", "erm", "er", "hmm") taken out; and a space after - none after Chinese or Japanese. "" if
     nothing is left."""
     text = join_text(originals)
     if language == ENGLISH:
         text = without_fillers(text)
-        if australian:
-            text = australian_spelling(text)
     if not text:
         return ""
     return text if is_cjk(text[-1]) else text + " "

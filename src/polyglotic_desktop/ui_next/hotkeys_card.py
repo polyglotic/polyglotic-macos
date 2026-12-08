@@ -19,10 +19,14 @@ section". Three cards:
   they have the keyboard: Windows' own (Ctrl+F, Ctrl+C, End, Esc), named
   here so every key is in one place, not changed (decision 0273).
 
+1801 (rows 51-54, 59): under the hotkeys, the window keys ("In a window")
+and the seven line keys under one switch ("On a line"), each a `LocalKeyLine`.
+
 No key is ever logged.
 """
 
 from collections.abc import Collection, Mapping, Sequence
+from typing import cast
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QKeySequence, QShowEvent
@@ -33,19 +37,20 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop import os_words
+from polyglotic_desktop.core.listening import line_keys as registry
 from polyglotic_desktop.core.listening.dictation_keys import (
     DEFAULT_KEY,
     DictationKey,
     Refusal,
 )
-from polyglotic_desktop.core.listening.dictation_keys import refusal as key_refusal
 from polyglotic_desktop.core.listening.hotkeys import (
     ALTERNATIVE_COUNT,
     DICTATE,
     ORDER,
-    RESPEAK,
     Hotkey,
     HotkeyScope,
+    candidate_alternatives,
     clashes,
     default_scope,
     holder,
@@ -57,9 +62,7 @@ from polyglotic_desktop.core.listening.hotkeys import (
 from polyglotic_desktop.core.listening.hotkeys import (
     refusal as hotkey_refusal,
 )
-from polyglotic_desktop.core.listening.respeaking import DEFAULT_RESPEAK_KEY
-from polyglotic_desktop.core.listening.type_theirs import TypeWhat
-from polyglotic_desktop.ui_next import os_words, style
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import (
     Card,
     Flow,
@@ -91,12 +94,28 @@ def hotkey_names() -> dict[str, str]:
         #: jump every caption window and transcript to its newest line
         Hotkey.LIVE.value: _tr("Back to live"),
         Hotkey.COPY.value: _tr("Copy the newest caption"),
-        Hotkey.PRESET.value: _tr("Next preset"),
         Hotkey.BIGGER.value: _tr("Caption text bigger"),
         Hotkey.SMALLER.value: _tr("Caption text smaller"),
         Hotkey.BAR.value: _tr("Open a caption window's controls"),
         DICTATE: _tr("Dictate"),
-        RESPEAK: _tr("Type what they said"),
+    }
+
+
+def local_key_names() -> dict[str, str]:
+    """The window keys' and line keys' names, as `HotkeysCard.local` has them."""
+    return {
+        "window.find": _tr("Find"),
+        "window.back": _tr("Back"),
+        "window.rename": _tr("Rename"),
+        "window.side_panel": _tr("Side panel"),
+        "window.open": _tr("Open in Polyglotic"),
+        "line.save": _tr("Save"),
+        "line.listen": _tr("Listen"),
+        "line.copy": _tr("Copy"),
+        "line.edit": _tr("Edit"),
+        "line.show_in_transcript": _tr("Show in transcript"),
+        "line.previous_saved": _tr("Previous saved line"),
+        "line.next_saved": _tr("Next saved line"),
     }
 
 
@@ -169,14 +188,7 @@ class HotkeyLine(QWidget):
         alt_flow.setContentsMargins(0, 2, 0, 0)
         self.alt_buttons: list[QPushButton] = []
         self._alt_keys: list[str] = []
-        for idx in range(ALTERNATIVE_COUNT.default):
-            btn = QPushButton("")
-            btn.setObjectName(f"hotkeys.{name}.alt_{idx}")
-            btn.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn.clicked.connect(lambda _checked=False, i=idx: self._pick_alternative(i))
-            btn.hide()
-            alt_flow.addWidget(btn)
-            self.alt_buttons.append(btn)
+        self._ensure_alternative_buttons(ALTERNATIVE_COUNT.default)
         grid.addWidget(self.alternatives_box, 3, 0, 1, 3)
         self.alternatives_box.hide()
         grid.setColumnStretch(0, 1)
@@ -225,18 +237,22 @@ class HotkeyLine(QWidget):
         self.note.setText(text)
         self.note.setHidden(not text)
 
-    def show_alternatives(self, alternatives: Sequence[str]) -> None:
-        self._alt_keys = list(alternatives)
+    def _ensure_alternative_buttons(self, count: int) -> None:
         flow = self.alternatives_box.layout()
         assert isinstance(flow, Flow)
-        while len(self.alt_buttons) < len(self._alt_keys):
+        while len(self.alt_buttons) < count:
             idx = len(self.alt_buttons)
             btn = QPushButton("")
             btn.setObjectName(f"{self.objectName()}.alt_{idx}")
             btn.setCursor(Qt.CursorShape.PointingHandCursor)
             btn.clicked.connect(lambda _checked=False, i=idx: self._pick_alternative(i))
+            btn.hide()
             flow.addWidget(btn)
             self.alt_buttons.append(btn)
+
+    def show_alternatives(self, alternatives: Sequence[str]) -> None:
+        self._alt_keys = list(alternatives)
+        self._ensure_alternative_buttons(len(self._alt_keys))
         for idx, btn in enumerate(self.alt_buttons):
             if idx < len(self._alt_keys):
                 text = key_words(self._alt_keys[idx])
@@ -246,6 +262,32 @@ class HotkeyLine(QWidget):
                 btn.setText("")
                 btn.hide()
         self.alternatives_box.setVisible(bool(self._alt_keys))
+
+
+class LocalKeyLine(HotkeyLine):
+    """A window or line key: its scope reads "In Polyglotic's windows", no
+    choice (rows 53, 54); a clash offers a free key and Use it here instead."""
+
+    def __init__(self, name: str, title: str) -> None:
+        super().__init__(name, title)
+        self.box.setMinimumWidth(0)  # never narrower than its key's words (row 59)
+        self._grid.setColumnMinimumWidth(1, 140)
+        self.fixed = label(_tr("In Polyglotic's windows"), "Dim", wrap=True)
+        self.fixed.setObjectName(f"hotkeys.{name}.scope")
+        self._grid.addWidget(self.fixed, 1, 0, 1, 3)
+        self.instead = QPushButton(_tr("Use it here instead"))
+        self.instead.setObjectName(f"hotkeys.{name}.instead")
+        cast(Flow, self.alternatives_box.layout()).addWidget(self.instead)
+
+    def showEvent(self, event: QShowEvent) -> None:
+        QWidget.showEvent(self, event)  # no scope choice to make
+
+    def show_alternatives(
+        self, alternatives: Sequence[str], instead: bool = False
+    ) -> None:
+        super().show_alternatives(alternatives)
+        self.instead.setVisible(instead)
+        self.alternatives_box.setVisible(bool(alternatives) or instead)
 
 
 class HotkeysCard(Card):
@@ -260,6 +302,12 @@ class HotkeysCard(Card):
     """Reset all: every hotkey's key and scope back to its default."""
     listening = Signal(bool)
     """A key box listens: the app's own keys must let keys through."""
+    window_key_wanted = Signal(str, str)
+    """A window action's name and its key as kept ("" none): `window_keys`."""
+    line_key_wanted = Signal(str, str)
+    """A line key's name and its key as kept ("" none): `line_keys`."""
+    line_keys_on_wanted = Signal(bool)
+    """The Line keys switch: `line_keys_on`."""
 
     def __init__(self) -> None:
         self._normal_subtitle = _tr(
@@ -294,6 +342,28 @@ class HotkeysCard(Card):
         self.reset.setToolTip(_tr("Every hotkey back to its own key"))
         self.reset.clicked.connect(self._reset)
         self.add(right_row(self.reset))
+        self.local_names = local_key_names()
+        self.local: dict[str, LocalKeyLine] = {}
+        """The window keys' and line keys' rows, out of `lines` (hotkeys')."""
+        self.line_switch = SwitchRow(_tr("Line keys"), "", "hotkeys.line_keys")
+        self.line_switch.switch.toggled.connect(self._line_keys_on)
+        for name, title in self.local_names.items():
+            if name == "window.find":
+                self.add(label(_tr("In a window"), "Dim"))
+            elif name == "line.save":
+                self.add(label(_tr("On a line"), "Dim"))
+                self.add(self.line_switch)
+            row = self.local[name] = LocalKeyLine(name, title)
+            row.box.pressed_key.connect(lambda k, n=name: self._local_pressed(n, k))
+            row.box.listening_changed.connect(self.listening)
+            row.clear.clicked.connect(lambda _c=False, n=name: self._wanted(n, ""))
+            row.alternative_chosen.connect(lambda k, n=name: self._wanted(n, k))
+            row.instead.clicked.connect(lambda _c=False, n=name: self._instead(n))
+            self.add(row)
+        self._local: dict[str, DictationKey | None] = {}
+        self._held: dict[str, tuple[str, str]] = {}
+        """A clash's holder and the key pressed, until Use it here instead."""
+        self.show_local_keys({}, {}, True)
         self._keys: dict[str, DictationKey | None] = {}
         """Each hotkey's key now, and dictation's (`DICTATE`), by name."""
         self._scopes: dict[str, HotkeyScope] = {}
@@ -344,7 +414,6 @@ class HotkeysCard(Card):
         keys: Mapping[str, str],
         taken: Collection[str],
         dictation: str | None = None,
-        respeak: str | None = None,
         *,
         scopes: Mapping[str, str] | None = None,
         shared: Collection[str] = (),
@@ -356,13 +425,11 @@ class HotkeysCard(Card):
         working; `shared`: those refused by the OS but working via Windows
         low-level hook fallback; `alternatives`: tested free alternative keys
         per conflicting hotkey; `scopes`: each hotkey's scope ("app" or
-        "everywhere"); `dictation`: dictation's key while it's on; `respeak`:
-        re-speaking's own key, while it has one; `unavailable`: this desktop
+        "everywhere"); `dictation`: dictation's key while it's on; `unavailable`: this desktop
         doesn't allow global hotkeys (GNOME Wayland, `NoHotkeys`)."""
         defaults = hotkey_defaults(os_words.platform())
         found: dict[str, DictationKey | None] = {
             DICTATE: DictationKey.parse(dictation) if dictation else None,
-            RESPEAK: DictationKey.parse(respeak) if respeak else None,
         }
         resolved_scopes: dict[str, HotkeyScope] = {}
         raw_scopes = scopes or {}
@@ -398,6 +465,26 @@ class HotkeysCard(Card):
         )
         self._unavailable = unavailable
         self._update_subtitle()
+        self._show_rows()
+        self.reset.setEnabled(
+            any(
+                found[h.value] != defaults[h]
+                or (
+                    defaults[h] is not None
+                    and resolved_scopes[h.value] != default_scope(defaults[h])  # type: ignore[arg-type]
+                )
+                for h in ORDER
+            )
+        )
+
+    def show_dictation(self, key: str | None) -> None:
+        """Refresh conflicts when only the active dictation key changes."""
+        self._keys = {**self._keys, DICTATE: DictationKey.parse(key) if key else None}
+        self._show_rows()
+
+    def _show_rows(self) -> None:
+        found, resolved_scopes = self._keys, self._scopes
+        unavailable = self._unavailable
         shared_clashes = clashes(found)
         for name, line in self.lines.items():
             key = found[name]
@@ -461,16 +548,81 @@ class HotkeysCard(Card):
                 note = ""
             line.show_note(note)
             line.show_alternatives(alts)
-        self.reset.setEnabled(
-            any(
-                found[h.value] != defaults[h]
-                or (
-                    defaults[h] is not None
-                    and resolved_scopes[h.value] != default_scope(defaults[h])  # type: ignore[arg-type]
-                )
-                for h in ORDER
+
+    def show_local_keys(
+        self, window: Mapping[str, str], line: Mapping[str, str], on: bool
+    ) -> None:
+        """The window keys and line keys as kept (`window_keys`, `line_keys`:
+        a name missing has its default, "" none) and the Line keys switch."""
+        assigned = registry.window_keys(window, os_words.platform()).items()
+        found = {f"window.{a.value}": k for a, k in assigned}
+        found |= {f"line.{n.value}": k for n, k in registry.line_keys(line).items()}
+        self._local, self._held = found, {}
+        self.line_switch.switch.set_quietly(on)
+        for name, row in self.local.items():
+            row.box.show_key(str(found[name]) if found[name] else "")
+            row.clear.setEnabled(found[name] is not None)
+            row.show_note("")
+            row.show_alternatives(())
+        self._grey(on)
+
+    def _grey(self, on: bool) -> None:
+        for name, row in self.local.items():
+            row.setEnabled(on or name.startswith("window."))
+
+    def _line_keys_on(self, on: bool) -> None:
+        self._grey(on)
+        self.line_keys_on_wanted.emit(on)
+
+    def _local_pressed(self, name: str, pressed: str) -> None:
+        """As a hotkey's (`_pressed`); a clash also offers a free key and,
+        for another of the card's own, Use it here instead (row 52)."""
+        row, key = self.local[name], DictationKey.parse(pressed) if pressed else None
+        if key is None:
+            row.show_note(refusal_words(None))
+            return
+        mine = {n: k for n, k in self._local.items() if self.local[n].isEnabled()}
+        taken = {**self._keys, **mine}
+        who = holder(key, taken, but=name)
+        if who is None:
+            row.show_note("")
+            row.show_alternatives(())
+            if key != self._local[name]:
+                self._wanted(name, pressed)
+            return
+        self._held[name] = (who, pressed)
+        other = {**self.names, **self.local_names}[who]
+        row.show_note(
+            _tr("{other} has that key: clear it there, or choose another.").format(
+                other=other
             )
         )
+        # Not a hotkey: no mnemonic letter, so a letter's own or J.
+        free = candidate_alternatives(
+            cast(Hotkey, name), key, filter(None, taken.values()), os_words.platform()
+        )
+        row.show_alternatives(
+            [str(k) for k in free[:1]], who in mine or who in self.lines
+        )
+
+    def _instead(self, name: str) -> None:
+        if (held := self._held.pop(name, None)) is None:
+            return
+        who, pressed = held
+        self.local[name].show_note("")
+        self.local[name].show_alternatives(())
+        self._wanted(who, "")
+        self._wanted(name, pressed)
+
+    def _wanted(self, name: str, key: str) -> None:
+        """Asks for `key` ("" none) for a hotkey, or a window or line key."""
+        group, _, short = name.partition(".")
+        if not short:
+            self.hotkey_wanted.emit(name, key)
+        elif group == "window":
+            self.window_key_wanted.emit(short, key)
+        else:
+            self.line_key_wanted.emit(short, key)
 
     def _pressed(self, name: str, pressed: str) -> None:
         """A key pressed in a hotkey's box: refused with why, or asked for
@@ -547,201 +699,6 @@ class HoldKeysCard(Card):
             if on
             else _tr("Dictate: off. Turn it on in Dictation.")
         )
-
-
-class DictationForOthersCard(Card):
-    """The speaker-to-text preferences in Settings > Dictation and Hotkeys."""
-
-    respeak_changes = Signal(dict)
-    respeak_key_wanted = Signal(str)
-    listening = Signal(bool)
-
-    def __init__(self, control_name: str = "hotkeys.respeak") -> None:
-        super().__init__(_tr("Type what they said"))
-        self.setObjectName("settings.dictation_for_others")
-        self.respeak = SwitchRow(
-            _tr("Hold a key to type it"),
-            _tr(
-                "Types what was said, or its translation, from the caption window "
-                "you're watching. With no captions, it listens to the speakers "
-                "chosen in Settings > Speech."
-            ),
-            control_name,
-        )
-        self.respeak.switch.toggled.connect(
-            lambda on: self.respeak_changes.emit({"type_theirs": on})
-        )
-        self.add(self.respeak)
-        self.type_label = label(_tr("Type"))
-        self.add(self.type_label)
-        self.type_what = Segmented(
-            [
-                (TypeWhat.ORIGINAL, _tr("What they said")),
-                (TypeWhat.TRANSLATION, _tr("Its translation")),
-            ]
-        )
-        self.type_what.setObjectName(f"{control_name}_what")
-        self.type_what.setAccessibleName(_tr("Type"))
-        self.type_what.changed.connect(
-            lambda value: self.respeak_changes.emit({"type_what": value})
-        )
-        self.add(self.type_what)
-        self.respeak_way = Segmented(
-            [("shared", _tr("Share dictation's key")), ("own", _tr("Its own key"))]
-        )
-        self.respeak_way.setObjectName(f"{control_name}_way")
-        self.respeak_way.changed.connect(self._way)
-        self.add(self.respeak_way)
-        self.respeak_how = label("", "Faint", wrap=True)
-        self.respeak_how.setObjectName(f"{control_name}_how")
-        self.add(self.respeak_how)
-        self.respeak_box = KeyBox("", f"{control_name}.key", _tr("Type what they said"))
-        self.respeak_box.pressed_key.connect(self._pressed)
-        self.respeak_box.listening_changed.connect(self._box_listening)
-        self.add(self.respeak_box)
-        self.respeak_note = label("", "Faint", wrap=True)
-        self.respeak_note.setObjectName(f"{control_name}.note")
-        self.add(self.respeak_note)
-        self.respeak_note.hide()  # after its parent: never a window of its own
-        self._dictation_on = False
-        self._dictation_key = ""
-        self._respeaking = True
-        self._own = DEFAULT_RESPEAK_KEY
-        self._last_own: str | None = None
-        """The learner's last own key, kept while one key for both is in use."""
-        self.hotkeys: dict[str, DictationKey | None] = {}
-        """The hotkeys' keys now, by name: an own key can't be one."""
-        self.show_dictation(True, str(DEFAULT_KEY))
-
-    def use_speaker_clipboard(self) -> None:
-        self.respeak.detail.setText(
-            _tr(
-                "Release to copy the speech to the clipboard, then paste it where you want."
-            )
-        )
-
-    def show_dictation(self, on: bool, key: str, taken: bool = False) -> None:
-        self._dictation_on, self._dictation_key, self._shared_taken = on, key, taken
-        self._show_respeak()
-
-    def show_respeaking(
-        self,
-        on: bool,
-        key: str,
-        taken: bool = False,
-        what: str = TypeWhat.ORIGINAL,
-        last_own: str | None = None,
-    ) -> None:
-        """Speaker typing settings now; `taken`: another program has its own
-        key."""
-        if (on, key) != (self._respeaking, self._own):
-            self._say("")
-        self._respeaking, self._own = on, key
-        if last_own:
-            self._last_own = last_own
-        if key:
-            self._last_own = key
-        self.type_what.set_value(what)
-        self._show_respeak()
-        if on and key and taken:
-            self.show_key_conflict(key)
-
-    def show_key_conflict(self, wanted: str) -> None:
-        """Report an unavailable binding without taking keyboard focus."""
-        self._say(
-            _tr("Another program has {key}: choose another.").format(
-                key=key_words(wanted)
-            )
-        )
-
-    def not_taken(self, wanted: str) -> None:
-        """The learner tried this key: invite them to press another."""
-        self.show_key_conflict(wanted)
-        self.respeak_box.setVisible(True)
-        self.respeak_box.setChecked(True)
-
-    def _show_respeak(self) -> None:
-        self.respeak.switch.set_quietly(self._respeaking)
-        self.type_label.setVisible(self._respeaking)
-        self.type_what.setVisible(self._respeaking)
-        own = bool(self._own) or self.respeak_box.listening
-        self.respeak_way.set_value("own" if own else "shared")
-        self.respeak_way.setEnabled(self._respeaking)
-        self.respeak_box.setVisible(self._respeaking and own)
-        self.respeak_box.show_key(self._own)
-        dictation = key_words(self._dictation_key)
-        if own:
-            how = _tr("Hold {key} while they speak.").format(
-                key=key_words(self._own) if self._own else _tr("the key you choose")
-            )
-        elif self._dictation_on:
-            how = _tr(
-                "Tap {key}, then hold it while they speak. Held without a tap, it dictates."
-            ).format(key=dictation)
-        else:
-            how = _tr("Hold {key} while they speak.").format(key=dictation)
-        self.respeak_how.setText(how)
-        self.respeak_how.setHidden(not self._respeaking)
-        if self.uses_dictation_key and self._shared_taken:
-            self.show_key_conflict(self._dictation_key)
-
-    def _way(self, value: object) -> None:
-        if value == "shared":
-            self.respeak_box.stop()
-            self._say("")
-            if self._own:
-                self.respeak_changes.emit({"respeak_key": ""})
-            self._show_respeak()
-        elif not self._own:
-            # Sharing is a reversible choice, not deletion of the learner's
-            # accepted own key. `main` still checks that it can take it now.
-            if self._last_own is not None:
-                self.respeak_key_wanted.emit(self._last_own)
-            else:  # no own key has been accepted yet: listen for the first one
-                self.respeak_box.setVisible(True)
-                self.respeak_box.setChecked(True)
-
-    def _box_listening(self, on: bool) -> None:
-        self.listening.emit(on)
-        if not on:
-            self._show_respeak()  # Esc with no key pressed: one key for both
-
-    def _pressed(self, pressed: str) -> None:
-        key = DictationKey.parse(pressed) if pressed else None
-        if key is None:
-            self._say(key_refusal_words(None))
-            return
-        taken = dict(self.hotkeys)
-        if self._dictation_on:
-            taken[DICTATE] = DictationKey.parse(self._dictation_key)
-        who = holder(key, taken)
-        if who is not None:
-            self._say(
-                _tr("{other} has that key: clear it there, or choose another.").format(
-                    other=hotkey_names()[who]
-                )
-            )
-            return
-        refused = key_refusal(key)
-        if refused is not None:
-            self._say(key_refusal_words(refused))
-            return
-        self._say("")
-        if pressed != self._own:
-            self.respeak_key_wanted.emit(pressed)
-
-    @property
-    def uses_dictation_key(self) -> bool:
-        return self._respeaking and not self._own
-
-    @property
-    def own_key(self) -> str | None:
-        """Re-speaking's own key while it's on and has one, as kept."""
-        return self._own if self._respeaking and self._own else None
-
-    def _say(self, text: str) -> None:
-        self.respeak_note.setText(text)
-        self.respeak_note.setHidden(not text)
 
 
 def window_keys() -> list[tuple[str, str]]:

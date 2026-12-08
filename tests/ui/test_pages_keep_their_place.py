@@ -20,18 +20,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.learning.languages import LearningLanguages
-from polyglotic_desktop.core.learning.levels import LinkChoice
-from polyglotic_desktop.ui_next.controls import Segmented
+from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.learning_page import LanguageCardView, LearningPage
-from polyglotic_desktop.ui_next.views.learning import (
-    WINDOW_CHOICES,
-    Custom,
-    InstalledPackLine,
-    cards,
-)
+from polyglotic_desktop.ui_next.views.learning import InstalledPackLine, cards
 
 
 def settle(qapp: QApplication) -> None:
@@ -39,9 +32,9 @@ def settle(qapp: QApplication) -> None:
         qapp.processEvents()
 
 
-def shown(qapp: QApplication, built: Built, page: str) -> None:
+def shown(qapp: QApplication, built: Built, page: str, *, height: int = 700) -> None:
     window = built.hub.window
-    window.resize(1000, 700)
+    window.resize(1000, height)
     window.go_to(page)
     window.show()
     window.activateWindow()
@@ -62,28 +55,26 @@ def scrolled_to(qapp: QApplication, page: Page, control: QWidget) -> int:
     return bar.value()
 
 
-def choice_named(control: Segmented, value: object) -> QWidget:
-    """`control`'s button for `value`."""
-    return control.buttons[control._values.index(value)]
-
-
 # -- Learning ---------------------------------------------------------------------------
 
 
 @pytest.fixture
 def learning(qapp: QApplication) -> Iterator[Built]:
-    """A long Learning page: five languages, the one in use with its level
-    in words (its learning window, Mark known, where links start)."""
+    """A long Languages page with an active level and a number of other cards."""
     built = Built(
         MemorySettingsStore(
-            {"learning": "zh", "also_learning": ["vi", "ja", "en", "ru"]}
+            {
+                "learning": "zh",
+                "also_learning": ["vi", "ja", "en", "fr", "ko", "es", "de", "ru"],
+            }
         ),
         tools=True,
     )
     tools = built.desktop.tools
     assert tools is not None
     tools.vocabulary.set_known_words(1000)
-    shown(qapp, built, "learning")
+    # Keep several screenfuls of controls after the cards are compacted.
+    shown(qapp, built, "learning", height=520)
     yield built
     built.close()
 
@@ -92,12 +83,6 @@ def card(built: Built, code: str) -> LanguageCardView:
     found = built.hub.learning.card(code)
     assert found is not None
     return found
-
-
-def window_choice(built: Built, size: object) -> QWidget:
-    segmented = card(built, "zh").window_size
-    assert segmented is not None
-    return choice_named(segmented, size)
 
 
 def clicked(qapp: QApplication, control: Callable[[], QWidget]) -> None:
@@ -113,6 +98,10 @@ def test_the_page_was_long_enough_to_scroll(learning: Built) -> None:
         "vi",
         "ja",
         "en",
+        "fr",
+        "ko",
+        "es",
+        "de",
         "ru",
     ]
 
@@ -123,76 +112,49 @@ def mark_known(built: Built) -> QWidget:
     return button
 
 
-CLICKED: list[tuple[str, Callable[[Built], QWidget]]] = [
-    ("window size", lambda built: window_choice(built, WINDOW_CHOICES[1])),
-    (
-        "links on the first card",
-        lambda built: choice_named(card(built, "zh").links, LinkChoice.PAST_KNOWN),
-    ),
-    (
-        "links on the last card",
-        lambda built: choice_named(card(built, "ru").links, LinkChoice.OFF),
-    ),
-    ("Mark known", mark_known),
-]
-"""Each control clicked: found again after, on its card made again."""
+def choose_mark_count(built: Built, count: int) -> None:
+    current = card(built, "zh")
+    assert current.first is not None and current.first_number is not None
+    index = current.first.findData(count)
+    if index < 0:
+        index = current.first.findData(0)  # Another number
+        current.first_number.setValue(count)
+    assert index >= 0
+    current.first.setCurrentIndex(index)
+    current.first.activated.emit(index)
 
 
-@pytest.mark.parametrize(
-    "control", [c for _, c in CLICKED], ids=[w for w, _ in CLICKED]
-)
+@pytest.mark.parametrize("count", [2000, 3000, 2500])
 def test_a_click_on_learning_leaves_the_page_and_the_keyboard_where_they_were(
-    qapp: QApplication, learning: Built, control: Callable[[Built], QWidget]
+    qapp: QApplication, learning: Built, count: int
 ) -> None:
     page = learning.hub.learning
+    choose_mark_count(learning, count)
     before = list(page.cards)
-    at = scrolled_to(qapp, page, control(learning))
-    clicked(qapp, lambda: control(learning))
+    at = scrolled_to(qapp, page, mark_known(learning))
+    clicked(qapp, lambda: mark_known(learning))
     assert page.verticalScrollBar().value() == at
-    assert QApplication.focusWidget() is control(learning)
+    assert QApplication.focusWidget() is mark_known(learning)
     assert page.cards != before  # made again: what the bug needed
+    tools = learning.desktop.tools
+    assert tools is not None and tools.vocabulary.line == KnownLine.words(count)
 
 
 def test_where_links_start_chosen_from_its_list_leaves_the_page_where_it_was(
     qapp: QApplication, learning: Built
 ) -> None:
+    """Choosing from the remaining word-count menu keeps scroll and focus."""
     page = learning.hub.learning
-    clicked(
-        qapp, lambda: choice_named(card(learning, "zh").links, LinkChoice.PAST_KNOWN)
-    )
-    combo = card(learning, "zh").links_from
+    combo = card(learning, "zh").first
     assert combo is not None
     at = scrolled_to(qapp, page, combo)
     combo.setFocus()
     settle(qapp)
-    index = combo.findData(3000)
-    combo.setCurrentIndex(index)
-    combo.activated.emit(index)
+    QTest.keyClick(combo, Qt.Key.Key_Down)
     settle(qapp)
     assert page.verticalScrollBar().value() == at
-    again = card(learning, "zh").links_from
-    assert again is not combo and again is not None  # made again
-    assert QApplication.focusWidget() is again
-    assert again.currentData() == 3000
-
-
-def test_a_window_size_typed_leaves_the_page_where_it_was(
-    qapp: QApplication, learning: Built
-) -> None:
-    page = learning.hub.learning
-    clicked(qapp, lambda: window_choice(learning, Custom.CUSTOM))
-    typed = card(learning, "zh").window_custom
-    assert typed is not None and typed.hasFocus()
-    at = scrolled_to(qapp, page, typed)
-    typed.selectAll()
-    QTest.keyClicks(typed, "3000")
-    QTest.keyClick(typed, Qt.Key.Key_Return)
-    settle(qapp)
-    assert page.verticalScrollBar().value() == at
-    again = card(learning, "zh").window_custom
-    assert again is not typed and again is not None  # made again
-    assert QApplication.focusWidget() is again
-    assert again.text() == "3,000"
+    assert QApplication.focusWidget() is combo
+    assert combo.currentData() == 3000
 
 
 # -- Words ---------------------------------------------------------------------------------
@@ -255,18 +217,17 @@ def test_learning_made_again_from_outside_leaves_the_keyboard_where_it_was(
     """Not only a click: anything that makes the cards again (a level set
     on Words, a dictionary arriving) while the keyboard is on one."""
     page: LearningPage = learning.hub.learning
-    links = choice_named(card(learning, "ru").links, LinkChoice.EVERY)
-    at = scrolled_to(qapp, page, links)
-    links.setFocus()
+    readings = card(learning, "ru").readings
+    assert readings is not None
+    at = scrolled_to(qapp, page, readings)
+    readings.setFocus()
     settle(qapp)
     tools = learning.desktop.tools
     assert tools is not None
     tools.vocabulary.set_known_words(2000)  # the first card made again
     settle(qapp)
     assert page.verticalScrollBar().value() == at
-    assert QApplication.focusWidget() is choice_named(
-        card(learning, "ru").links, LinkChoice.EVERY
-    )
+    assert QApplication.focusWidget() is card(learning, "ru").readings
 
 
 def test_cards_made_again_behind_another_window_keep_its_keyboard_for_its_return(
@@ -276,9 +237,10 @@ def test_cards_made_again_behind_another_window_keep_its_keyboard_for_its_return
     learner in a game while a dictionary arrives: back in it, the keyboard
     is on the same control, not the window's first."""
     page = learning.hub.learning
-    links = choice_named(card(learning, "ru").links, LinkChoice.EVERY)
-    at = scrolled_to(qapp, page, links)
-    links.setFocus()
+    readings = card(learning, "ru").readings
+    assert readings is not None
+    at = scrolled_to(qapp, page, readings)
+    readings.setFocus()
     settle(qapp)
     elsewhere = QWidget()
     try:
@@ -292,9 +254,7 @@ def test_cards_made_again_behind_another_window_keep_its_keyboard_for_its_return
         settle(qapp)
         learning.hub.window.activateWindow()
         settle(qapp)
-        assert QApplication.focusWidget() is choice_named(
-            card(learning, "ru").links, LinkChoice.EVERY
-        )
+        assert QApplication.focusWidget() is card(learning, "ru").readings
         assert page.verticalScrollBar().value() == at
     finally:
         elsewhere.close()
@@ -314,7 +274,6 @@ def test_a_dictionary_removed_leaves_learning_where_it_was(qapp: QApplication) -
         page.show_learning(
             languages,
             cards(languages, ("zh",), lambda _: None),
-            WordIntroductions.A_FEW,
         )
         here = [
             InstalledPackLine(c, "1", 20_000_000)

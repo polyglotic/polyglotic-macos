@@ -32,7 +32,7 @@ Holds caption text's sound in what it lays out: never log it.
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
-from typing import Protocol, cast
+from typing import Protocol, TypeGuard, cast
 
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import (
@@ -60,6 +60,7 @@ from polyglotic_desktop.core.listening.display import (
     ReadingSize,
 )
 from polyglotic_desktop.core.shared import EntryFacts
+from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
 from polyglotic_desktop.ui_next import caption_faces, fonts
 from polyglotic_desktop.ui_next.views.lookup import Learner
 
@@ -87,20 +88,26 @@ a share of that kana's width - as Japanese typesetting lets furigana
 overhang (必ずしも, not 必 ずしも; polyglotic-hq 511)."""
 
 
-ONE_CLICK = ("zh", "yue")
+ONE_CLICK = (ReadingLine.PINYIN, ReadingLine.JYUTPING)
 """The reading lines word links' one click turns on with the links, for a
 window in their language (446): pinyin and Jyutping. The others come on
 only by their own switch in Settings > Readings (polyglotic-hq 511)."""
 
 
-MARKED = ("ru",)
-"""The languages whose reading line is marks on their letters (Russian's
-stress: `Reading.mark`): their rows keep no band above them."""
+MARKED = (ReadingLine.STRESS,)
+"""The reading lines that are marks on their letters (Russian's stress:
+`Reading.mark`): their rows keep no band above them."""
+
+
+def one_click(language: str | None) -> TypeGuard[str]:
+    """Whether `language`'s reading line comes on with word links' one
+    click (`ONE_CLICK`)."""
+    return language is not None and rules(language).reading in ONE_CLICK
 
 
 def marked(language: str | None) -> bool:
     """Whether `language`'s readings are marks on its letters (`MARKED`)."""
-    return language is not None and language.split("-")[0] in MARKED
+    return language is not None and rules(language).reading in MARKED
 
 
 def language_of(language: str | None) -> str | None:
@@ -157,7 +164,8 @@ def source_of(
             found = dictionary.romaji_readings(text)
         else:
             found = dictionary.readings(text)
-        only = respelling_past if language_of(language) == "en" else past
+        respelled = rules(language).reading is ReadingLine.RESPELLING
+        only = respelling_past if respelled else past
         return past_only(learner, text, language, found) if only and found else found
 
     return read
@@ -201,20 +209,13 @@ def knows(
     learner: Learner, language: str | None
 ) -> Callable[[EntryFacts], bool] | None:
     """Whether the learner knows a word of `language`: one they set known
-    or ignored, or one up to their known line (where links start, if they
-    moved it) - as word links judge it (`Vocabulary.needs_no_link`). None
-    where no dictionary on this PC knows the language's words.
-
-    Stands in for polyglotic-hq 373's one known-words model: once
-    `Learner.knowledge_of(language)` is on main, this is
-    `knowledge.of(facts).known` (DECISIONS #177's train; the orchestrator,
-    2026-11-16)."""
+    or ignored, or one up to their known line - as word links judge it (`Vocabulary.needs_no_link`). None
+    where no dictionary on this PC knows the language's words. It asks
+    the one model (`WordKnowledge.needs_no_link`, 1721 §2.6)."""
     ours = learner.of(language)  # its own language's tools, as links (306)
     if not ours.learns(language):
         return None
-    choices = learner.choices_of(language)
-    links_from = choices.links_from if choices is not None else None
-    return lambda facts: ours.vocabulary.needs_no_link(facts, links_from)
+    return ours.vocabulary.needs_no_link
 
 
 class Reader(Protocol):
@@ -245,22 +246,28 @@ def reader(learner: Learner, language: str | None) -> Reader | None:
     once English is learned. Korean's and Hindi's need no dictionary: their
     rules, for anyone who turns them on."""
     code = language_of(language)
-    if code == "zh":
+    line = rules(code).reading if code is not None else None
+    if line is ReadingLine.PINYIN:
         dictionary = learner.of(language).dictionary
         return dictionary if isinstance(dictionary, ChineseDictionary) else None
-    if code == "yue" and (pack := pack_here(learner, language, code)) is not None:
-        return _jyutping(pack)
-    if code == "ja" and (pack := pack_here(learner, language, code)) is not None:
-        return FuriganaReader(pack)  # keeps nothing: rubies are kept
-    if code == "ru" and (pack := pack_here(learner, language, code)) is not None:
-        return _stress(pack)
-    if code == "ko":
-        return KOREAN
-    if code == "hi":
-        return HINDI
-    if code == "en":
+    if line is ReadingLine.RESPELLING:
         english = learner.of(language).dictionary
         return english if isinstance(english, EnglishDictionary) else None
+    if line is ReadingLine.ROMANIZATION:
+        return KOREAN
+    if line is ReadingLine.LATIN:
+        return HINDI
+    if line is None or code is None:
+        return None
+    pack = pack_here(learner, language, code)
+    if pack is None:
+        return None
+    if line is ReadingLine.JYUTPING:
+        return _jyutping(pack)
+    if line is ReadingLine.FURIGANA:
+        return FuriganaReader(pack)  # keeps nothing: rubies are kept
+    if line is ReadingLine.STRESS:
+        return _stress(pack)
     return None
 
 
@@ -665,7 +672,7 @@ def _drawn(readings: Sequence[Placed], font: QFont) -> QTextLayout:
     kept = _DRAWN.get(id(readings))
     if kept is not None and kept[0] is readings and kept[1] == key:
         return kept[2]
-    if len(_DRAWN) > DRAWN_KEPT:
+    if len(_DRAWN) >= DRAWN_KEPT:
         _DRAWN.clear()
     layout = QTextLayout(_BREAK.join(reading.text for reading in readings), font)
     layout.setCacheEnabled(True)
@@ -691,16 +698,19 @@ def draw(
 ) -> None:
     """Draws `readings` over a row drawn at `at`, in `colour` a little
     fainter - or each in its own of `colours` (one per reading; None: in
-    `colour`), as fainter (395: pinyin in its word link's colour)."""
+    `colour`), as fainter (395: pinyin in its word link's colour). A row
+    whose readings all come to one colour - Grey with no word link joining
+    one (532), or Custom - is drawn in one call (1720's finding 1)."""
     painter.save()
     faint = _faint(colour)
     if any(reading.font is not None for reading in readings):
         _marks(painter, readings, at, faint, colours)
         painter.restore()
         return
-    painter.setPen(faint)
     layout = _drawn(readings, font)
-    if not any(own is not None for own in colours):
+    shared = _shared(colour, colours, layout.lineCount())
+    if shared is not None:
+        painter.setPen(faint if shared is colour else _faint(shared))
         layout.draw(painter, at)
     else:  # a line a reading, each drawn once in its own colour (437): not
         # Qt's format range a reading, which draws each one's line again
@@ -709,6 +719,23 @@ def draw(
             painter.setPen(faint if own is None else _faint(own))
             layout.lineAt(i).draw(painter, at)
     painter.restore()
+
+
+def _shared(
+    colour: QColor, colours: Sequence[QColor | None], lines: int
+) -> QColor | None:
+    """The one colour each of a row's first `lines` readings is drawn in
+    (None in `colours`, or none given: `colour`) - or None where they
+    differ, to be drawn a line a reading."""
+    found: QColor | None = None
+    for i in range(lines):
+        own = colours[i] if i < len(colours) else None
+        each = colour if own is None else own
+        if found is None:
+            found = each
+        elif each is not found and each != found:
+            return None
+    return found if found is not None else colour
 
 
 def _marks(

@@ -18,9 +18,9 @@ System Settings (`AXIsProcessTrustedWithOptions`); until it's given,
 nothing is typed and dictation says "Couldn't type it here".
 
 **The Mac's one file that may send input**, as the Windows file is
-Windows' (polyglotic-hq DECISIONS #116). No test types for real: the tests
-pass a stand-in for macOS's call, and inside a test run `type_text`
-without one sends nothing.
+Windows' (polyglotic-hq DECISIONS #116). No test types for real: tests pass
+`post`, and the test run's `_post_if_allowed` sends nothing (polyglotic-hq
+1784, `tests/conftest.py`).
 
 `Permission` is the `TypingPermission` port: whether the app has it,
 asking nothing, and System Settings opened at Privacy & Security >
@@ -169,23 +169,19 @@ def _post(typed: Sequence[Piece]) -> int:
     return sent
 
 
+def _post_if_allowed(typed: Sequence[Piece]) -> int:
+    """macOS's call, if the app has the Accessibility permission."""
+    return _post(typed) if allowed() else 0
+
+
 def type_text(text: str, post: Post | None = None) -> bool:
     """Types `text` into the app that has the keyboard; False if none or
     only some of it was sent (the permission not given). `post` stands in
-    for macOS's call in the tests; without one, inside a test run, nothing
-    is sent at all - a test must never type into whatever has the
-    keyboard."""
+    for macOS's call in the tests."""
     typed = pieces(text)
     if not typed:
         return True
-    if post is None:
-        if "PYTEST_CURRENT_TEST" in os.environ:
-            log.warning("dictation: nothing is typed inside a test run")
-            return False
-        if not allowed():
-            return False
-        post = _post
-    return post(typed) == len(typed)
+    return (post or _post_if_allowed)(typed) == len(typed)
 
 
 def keyboard_window() -> int:

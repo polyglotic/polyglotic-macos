@@ -10,9 +10,8 @@ can be made the main one (`switched_to`: Words' first section, Home's),
 from the next start.
 """
 
-import unicodedata
 from collections.abc import Callable, Collection
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import StrEnum
 
 from polyglotic_desktop.core.learning.first_known import (
@@ -25,16 +24,7 @@ from polyglotic_desktop.core.learning.languages import (
     Tier,
     tier_of,
 )
-from polyglotic_desktop.core.learning.levels import (
-    DEFAULT_WINDOW,
-    UNLIMITED,
-    WINDOW_SIZES,
-    KnownLine,
-    LanguageChoices,
-    LinkChoice,
-    WindowSize,
-    window_size,
-)
+from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem
 from polyglotic_desktop.ui_next.views import known_words
 from polyglotic_desktop.ui_next.views.words import LevelLine, level_line
@@ -216,12 +206,6 @@ class LanguageCard:
     K11; 330). None: not a basic language, or its pack is here. On the card
     itself, not only its pack's line, so the card is worded again when it
     changes."""
-    choices: LanguageChoices = field(default_factory=LanguageChoices)
-    """What the learner chose for it: the learning window's size, and
-    which words are linked (polyglotic-hq 323)."""
-    in_words: bool = False
-    """Its level is a number of words (not one kept from before 323, and
-    not unset): the learning window is the next words past it."""
     quick: QuickMarksLine | None = None
     """"Mark the first N words known", with Undo and Reset (342): where the
     level can be changed now. None: not offered."""
@@ -238,42 +222,6 @@ class LanguageCard:
         return self.pack_known is PackKnown.NONE_YET
 
     @property
-    def window(self) -> WindowSize | None:
-        """The learning window's size, where the card offers it: the
-        language in use, its level in words. None: not offered."""
-        if not (self.can_change_level and self.in_words):
-            return None
-        size = self.choices.window_size
-        return DEFAULT_WINDOW if size is None else size
-
-    @property
-    def ranked(self) -> bool:
-        """A dictionary ranks its words: "past what you know" has a place
-        to start from - a full one's, or a basic one's pack on this PC
-        (its frequency ranks, decision 0120; polyglotic-hq 338). Without
-        one, only key words are linked."""
-        return self.tier is Tier.FULL or self.pack_here
-
-    @property
-    def links_from_line(self) -> bool:
-        """Links can start at what the learner knows: their level is kept
-        (a full dictionary's, or an open pack language's). A pack
-        language's that isn't open start at a number of words
-        (`UNKNOWN_LEVEL_LINKS_FROM` until chosen)."""
-        return self.level is not None
-
-    @property
-    def offers_links_from(self) -> bool:
-        """Where links start can be chosen: only while they follow what's
-        known, in a language whose words are ranked."""
-        return self.ranked and self.choices.links is LinkChoice.PAST_KNOWN
-
-    @property
-    def key_words_only(self) -> bool:
-        """Links follow what's known, and nothing ranks its words."""
-        return not self.ranked and self.choices.links is LinkChoice.PAST_KNOWN
-
-    @property
     def can_change_level(self) -> bool:
         """Its level is open learning data's: changed at once."""
         return self.running and self.level is not None
@@ -284,45 +232,11 @@ class LanguageCard:
         return self.tier is Tier.FULL and not self.main
 
 
-class Custom(StrEnum):
-    """The learning window's "Custom" choice on a card: a number the
-    learner types (decision 0144)."""
-
-    CUSTOM = "custom"
-
-
-WINDOW_CHOICES: tuple[WindowSize | Custom, ...] = (
-    *WINDOW_SIZES,
-    UNLIMITED,
-    Custom.CUSTOM,
-)
-"""The learning window's choices on a language's card, in order."""
-
-
-def window_choice(size: WindowSize) -> WindowSize | Custom:
-    """Which of `WINDOW_CHOICES` a window's size shows as: its own, or
-    "Custom" for a number of the learner's own."""
-    return size if size is UNLIMITED or size in WINDOW_SIZES else Custom.CUSTOM
-
-
-def typed_window(text: str) -> int | None:
-    """The number of words typed for a custom window, within its bounds:
-    digits, with any separators between them ("3,000", "3 000", "3.000"),
-    full-width ones too ("２，０００": a Chinese or Japanese keyboard in
-    full-width mode - 361). None: no number in it."""
-    text = unicodedata.normalize("NFKC", text)  # full-width digits and commas
-    digits = "".join(c for c in text if not c.isspace() and c not in ",.'’")
-    if not digits.isdigit() or not digits.isascii():
-        return None
-    return window_size(int(digits))
-
-
 def cards(
     languages: LearningLanguages,
     running: Collection[str],
     level_of: Callable[[str], KnownLine | None],
     packs: Collection[str] = (),
-    choices_of: Callable[[str], LanguageChoices] | None = None,
     pack_line: Callable[[str], PackLine | None] = lambda _: None,
     quick_of: Callable[[str], tuple[QuickMarks, int]] | None = None,
     recorded_of: Callable[[str], tuple[int, str]] = lambda _: (0, ""),
@@ -332,8 +246,7 @@ def cards(
     each pack language learned whose pack is here: decision 0175);
     `level_of`, a language's level (an open one's, live; another full
     one's as it was kept);
-    `packs`, the basic dictionaries on this PC; `choices_of`, what the
-    learner chose for a language (None: nothing, anywhere); `pack_line`, a
+    `packs`, the basic dictionaries on this PC; `pack_line`, a
     basic language's pack as its card says it; `quick_of`, a language's
     Undo and Reset after quick marks, and how many words the last marked
     (None: no quick marks offered); `recorded_of`, a full dictionary's
@@ -365,8 +278,6 @@ def cards(
                 pack_known=(
                     pack_known(pack) if tier is Tier.BASIC and not pack_here else None
                 ),
-                choices=choices_of(code) if choices_of else LanguageChoices(),
-                in_words=line is not None and not line.by_level,
                 quick=quick,
                 recorded_size=recorded_size,
                 recorded_credits=recorded_credits,

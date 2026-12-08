@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
+  "new_ceiling": 823,
+  "reason": "2475 adds cursor pagination and exact History lookup"
+}

@@ -6,6 +6,7 @@ stand-in taps and mics. What only a Mac proves - catap's taps and PortAudio
 on real Core Audio - is in 411's report, for 410's macOS job."""
 
 import logging
+import re
 import sys
 import threading
 import time
@@ -15,7 +16,6 @@ from typing import Any
 import numpy as np
 import pytest
 
-from polyglotic_desktop.core.listening.sources import known_app_id
 from polyglotic_desktop.platform import capture_restarts
 from polyglotic_desktop.platform.macos import apps, capture, categories, devices
 from polyglotic_desktop.platform.macos.apps import AudioProcess
@@ -321,12 +321,19 @@ def test_a_process_that_ended_is_not_alive() -> None:
 # -- known apps -----------------------------------------------------------------
 
 
+def _plan_id(public_name: str) -> str:
+    """A public name as the tracking plan's known-apps list spells it
+    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
+    one (polyglotic-hq DECISIONS.md #304)."""
+    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
+
+
 def test_every_public_name_is_one_windows_list_and_the_tracking_plan_have() -> None:
     """A Mac app's public name may leave the Mac only if the tracking plan
     lists it (DECISIONS.md #30): Windows' list is tied to the plan by its
     own test, so the Mac's must be a part of Windows'."""
-    windows = {known_app_id(n) for n in windows_categories.known_names()}
-    assert {known_app_id(n) for n in categories.known_names()} <= windows
+    windows = {_plan_id(n) for n in windows_categories.known_names()}
+    assert {_plan_id(n) for n in categories.known_names()} <= windows
 
 
 def test_mac_only_apps_have_a_category_but_no_public_name() -> None:

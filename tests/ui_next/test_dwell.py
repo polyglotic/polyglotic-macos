@@ -11,7 +11,6 @@ from polyglotic_desktop.ui_next.views.dwell import (
     TRANSLATION_AWAITED_SEC,
     Reading,
     need,
-    subtitle_need,
 )
 
 
@@ -21,19 +20,6 @@ def test_a_line_needs_its_characters_at_the_readers_pace() -> None:
     )
     assert need("one two", 9.0, 17.0) == READ_LEAST_SEC.value  # 0.35 + 6/17: the least
     assert need("x" * 400, 9.0, 17.0) == READ_MOST_SEC.value
-
-
-def test_subtitle_reading_time_includes_word_spaces_and_complete_long_pages() -> None:
-    text = "Read every word. " * 15
-    assert subtitle_need(text, 3.25, 10.0, continuing=True) == pytest.approx(
-        len(text) / 10.0
-    )
-    assert subtitle_need(text, 3.25, 10.0) == pytest.approx(
-        READ_START_SEC.value + len(text) / 10.0
-    )
-    assert subtitle_need("\u4e00\u4e8c\u4e09\u3002", 3.25, 10.0) == pytest.approx(
-        READ_START_SEC.value + 4 / 3.25
-    )
 
 
 def test_a_card_is_read_once_both_its_sides_are() -> None:

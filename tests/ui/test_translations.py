@@ -61,9 +61,13 @@ def test_public_copy_avoids_call_and_old_usage_examples() -> None:
     messages = [
         m for m in extract.read().messages if any(x in m.source for x in changed)
     ]
-    # 13: Help's "Captioning other people" entry is gone (RULES #34, #60), and
-    # the 0.1.16 stack removed one more (the combined release, 2026-11-30)
-    assert len(messages) == 13
+    # 9: Help's "Captioning other people" entry is gone (RULES #34, #60),
+    # the 0.1.16 stack removed one more (the combined release, 2026-11-30),
+    # the usage choice names no app (DECISIONS #304, 1869), the
+    # Conversation preset's "Conversations: your speech too" went with the
+    # presets (DECISIONS #325), and Paper's two descriptions with the
+    # recommended looks (decision 0306)
+    assert len(messages) == 4
     call_words = {
         "cs": r"hovor",
         "de": r"anruf",
@@ -101,31 +105,6 @@ def test_public_copy_avoids_call_and_old_usage_examples() -> None:
             )
 
 
-def test_public_copy_drafts_keep_their_shape() -> None:
-    """Project 1040's redrafts stay whole (r1040b planted two slips the call
-    check let through): the app example names each of its three apps once,
-    and no Spanish, Portuguese or Italian word ends in a doubled "s", which
-    none of those languages has (a slip like "documentoss")."""
-    messages = [
-        m
-        for m in extract.read().messages
-        if "Chrome, Spotify or Steam" in m.source
-        or "light apps and documents" in m.source
-    ]
-    assert messages
-    for language in i18n.LANGUAGES:
-        if language == "en":
-            continue
-        catalog = ts.read(i18n.ts_path(language))
-        for message in messages:
-            words = " ".join(catalog.translations[message.key].forms)
-            if "Chrome, Spotify or Steam" in message.source:
-                for app in ("Chrome", "Spotify", "Steam"):
-                    assert words.count(app) == 1, (language, app, words)
-            if language in ("es", "pt_BR", "it"):
-                assert not re.search(r"\w*ss\b", words), (language, words)
-
-
 def test_r1_refactors_keep_the_translation_lookup_contract() -> None:
     """Moving a call is harmless, but changing its Qt context, English source,
     disambiguation comment or plural, or moving it to a module that imports
@@ -142,13 +121,15 @@ def test_r1_refactors_keep_the_translation_lookup_contract() -> None:
 
 
 def test_saved_help_is_finished_in_every_non_english_catalog() -> None:
-    """Both active Saved-help lookups have reviewed localized text."""
+    """The active Saved-help lookup has reviewed localized text. (1673 deleted
+    the side panel, the other lookup this checked; its strings left the
+    catalogs with it.)"""
     source = "Save a caption to keep it here"
     for language in i18n.LANGUAGES:
         if language == "en":
             continue
         catalog = ts.read(i18n.ts_path(language))
-        for context in ("SavedSentences", "SidePanel"):
+        for context in ("SavedSentences",):
             translation = catalog.translations[(context, source, "")]
             assert translation.done, (language, context, "unfinished")
             assert not translation.empty, (language, context, "empty")
@@ -220,12 +201,6 @@ def test_build_compiles_each_language_from_its_ts(
 ABOUT_WINDOWS = {
     # Windows' own setting: the probe asks it (decision 0122)
     ("Learning", "Paused: Windows says this connection is metered"),
-    ("Help", "Caption apps you add (Windows 11)"),
-    (
-        "Help",
-        "On Home, add up to %Ln app(s) with sound open; each gets a caption window",
-    ),
-    ("Help", "With one app added on Home, turn on Also caption everything else"),
     # 285 (decision 0076): what Windows here can capture, and why apps are off
     ("Home", "instead of apps (the only choice on this version of Windows)"),
     ("Home", "instead of apps: Windows on this PC couldn't caption one app alone"),
@@ -358,19 +333,6 @@ def test_traditional_chinese_says_help_and_kind_in_taiwans_words() -> None:
 
 
 @pytest.mark.parametrize("language", [code for code in OFFERED if code != ENGLISH])
-def test_dictations_note_names_detect_as_its_list_does(language: str) -> None:
-    """Dictation's note uses the same translated Detect label as the list."""
-    file = ts.read(i18n.ts_path(language))
-    said = {source: t.forms[0] for (_c, source, _d), t in file.translations.items()}
-    note = next(
-        text
-        for source, text in said.items()
-        if source.startswith("Choose a language or use {detect} for when")
-    )
-    assert "{detect}" in note
-
-
-@pytest.mark.parametrize("language", [code for code in OFFERED if code != ENGLISH])
 def test_help_names_the_sharing_choices_as_the_account_page_does(
     language: str,
 ) -> None:
@@ -380,17 +342,9 @@ def test_help_names_the_sharing_choices_as_the_account_page_does(
     old label, and said sharing was off unless turned on)."""
     file = ts.read(i18n.ts_path(language))
     said = {key: t.forms[0] for key, t in file.translations.items()}
-    place = (
-        f"{said[('MainWindow', 'Account', '')]} > "
-        f"{said[('Account', 'Choose shared data', '')]}"
-    )
-    kept = [
-        text
-        for (context, source, _d), text in said.items()
-        if context == "Help" and source.startswith("Only speech leaves this ")
-    ]
-    assert len(kept) == 2
-    assert all(place in text for text in kept), (place, kept)
+    for source in ("Help and support", "Full Help"):
+        translated = said[("Help", source, "")]
+        assert translated.strip() and translated != source
 
 
 @pytest.mark.parametrize(

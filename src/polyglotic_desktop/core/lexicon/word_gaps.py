@@ -3,6 +3,7 @@
 import re
 
 from polyglotic_desktop.core.lexicon.scripts import fits
+from polyglotic_desktop.core.shared.language_rules import primary, rules
 
 _EMAIL_OR_LINK = re.compile(r"(?:@|://|www\.)", re.IGNORECASE)
 MAX_LOOKUP_GAP_CHARACTERS = 40
@@ -20,13 +21,13 @@ def allowed_lookup_gap(word: str, language: str) -> bool:
     in German, where nouns are routinely capitalised. Digits, email/link
     shapes, and letters outside the language's script are excluded too.
     """
-    code = language.lower().split("-")[0]
+    code = primary(language)
     return bool(
         word
         and len(word) <= MAX_LOOKUP_GAP_CHARACTERS
         and not any(c.isspace() for c in word)
         and not any(c.isdigit() for c in word)
         and not _EMAIL_OR_LINK.search(word)
-        and (code == "de" or not any(c.isupper() for c in word))
+        and (rules(code).capitalised_nouns or not any(c.isupper() for c in word))
         and fits(word, code)
     )

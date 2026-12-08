@@ -82,6 +82,7 @@ def long_session(tmp_path: Path) -> Iterator[tuple[SqliteHistory, SessionHeader]
     archive.close()
 
 
+@pytest.mark.row(22)
 def test_1000_sessions_first_show_is_within_50_ms(
     qapp: QApplication, many_sessions: SqliteHistory
 ) -> None:
@@ -107,6 +108,7 @@ def test_1000_sessions_first_show_is_within_50_ms(
             page.close()
 
 
+@pytest.mark.row(22)
 def test_1000_sessions_scroll_frame_is_within_8_ms(
     qapp: QApplication, many_sessions: SqliteHistory
 ) -> None:
@@ -127,6 +129,7 @@ def test_1000_sessions_scroll_frame_is_within_8_ms(
         page.close()
 
 
+@pytest.mark.row(17)
 @pytest.mark.timing
 def test_1000_sessions_filter_keystroke_is_within_30_ms(
     qapp: QApplication, many_sessions: SqliteHistory

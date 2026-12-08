@@ -22,19 +22,14 @@ in protocol version 2 is a move, not a rewrite (polyglotic-server decision
 
 `TimingRules` (polyglotic-hq project 033) adds the options the proof of
 concept didn't have, all off by default so the defaults are the proof of
-concept's: the live-update schedule (every N seconds, growing, one
-glimpse), a shorter silence hangover, breath cuts (finishing a long
+concept's: the ordinary live-update interval, a shorter silence hangover, breath cuts (finishing a long
 stretch at the next short pause), and turn cuts (finishing a caption
 sooner when another source starts speaking).
 
-The app doesn't use those defaults: it follows the learner's
-`CaptionMode` - Instant (the default, project 626), Whole captions,
-Steady or Calm - each a
-set of these rules that projects 021, 037 and 046 measured, and each
-joining only onto fragments - and the learner's longest wait for text
-(`max_wait`, 3s unless they choose 2-6s; polyglotic-hq 277): in every
-mode, speech never runs longer than that without a live update asked
-for.
+The app doesn't use those defaults: it follows `INSTANT_RULES` (joining only
+onto fragments) and the learner's
+longest wait for text (`max_wait`; polyglotic-hq 277): speech never runs
+longer than that without a live update asked for.
 
 A caption finished while the speech goes on - a breath cut's limit, a
 long-speech split - is cut at the quietest moment of the last
@@ -50,8 +45,8 @@ Not thread-safe: one caller at a time (capture threads take a lock).
 """
 
 import uuid
-from collections.abc import Callable, Mapping
-from dataclasses import dataclass, replace
+from collections.abc import Callable
+from dataclasses import dataclass
 from enum import StrEnum
 from typing import NewType
 
@@ -96,9 +91,6 @@ LIVE_UPDATE_INTERVAL_SEC = 1.0
 # from there, so each live update is at most ~1s of the model's work. (The
 # finished caption still redoes the whole stretch.)
 LIVE_SECTION_SEC = 6.0
-# The `growing` schedule: live updates this far into each live section
-# (the user's idea, 2026-11-04: 1.5s, 3s, 6s rather than every 1.5s).
-GROWING_OFFSETS_SEC = (1.5, 3.0, 6.0)
 # Speech running longer than this without a pause is finished as its own
 # caption and continues in a new one (a long-speech split).
 FINAL_MAX_SEC = 20.0
@@ -111,13 +103,6 @@ JOIN_GAP_SEC = 2.0
 # not a whole sentence (project 033; project 021 measured whole-run joins
 # as the biggest waste: each re-heard the whole run, up to 20s).
 FRAGMENT_SEC = 2.0
-# Steady and Quick preview: a caption finishes after this much silence
-# (project 033's Y; the proof of concept's 0.8s stays for Live updates).
-STEADY_HANGOVER_SEC = 0.6
-# Quick preview: its first provisional live update is taken this far into a
-# caption (project 033's Z); then the growing schedule's, at GROWING_OFFSETS_SEC
-# into each live section (polyglotic-hq 260).
-PREVIEW_AFTER_SEC = 1.5
 # The longest wait for text: in every caption mode, speech never runs longer
 # than this without text asked for - a live update when nothing else is due
 # (polyglotic-hq 277; the user, 2026-11-11: "max 3s or something before
@@ -164,20 +149,6 @@ class SpeechKind(StrEnum):
     FINISHED = "finished"
 
 
-class LiveSchedule(StrEnum):
-    """When live updates are sent while someone talks (finished captions
-    only: a `live_update_interval` of None, whatever the schedule)."""
-
-    EVERY = "every"
-    """Every `live_update_interval` seconds (the proof of concept's rule)."""
-    GROWING = "growing"
-    """At GROWING_OFFSETS_SEC into each live section: fewer updates, the
-    text rewritten less often, the first words as soon as with `every`."""
-    GLIMPSE = "glimpse"
-    """One live update per caption, `live_update_interval` seconds in (at
-    least LIVE_MIN_AUDIO_SEC), then nothing until the finished caption."""
-
-
 @dataclass(frozen=True, slots=True)
 class BreathCut:
     """Finish a long stretch early, at a breath: once a speech segment has
@@ -188,7 +159,7 @@ class BreathCut:
     deliberate, so what follows it is never joined onto it. Gives finished
     captions in pieces of a few seconds instead of nothing until a long
     stretch ends (project 021's item 2). The defaults are 021's; the
-    caption modes' own are `BREATH_CUTS`."""
+    caption modes' own are `INSTANT_BREATH`."""
 
     after: float = 4.0
     pause: float = 0.3
@@ -200,7 +171,6 @@ class TimingRules:
     """The timing rules' options. The defaults are the proof of concept's,
     except the lead-in (the proof of concept had none: project 038)."""
 
-    schedule: LiveSchedule = LiveSchedule.EVERY
     silence_hangover: float = SILENCE_HANGOVER_SEC
     """Seconds of silence that end a speech segment."""
     breath_cut: BreathCut | None = None
@@ -225,158 +195,17 @@ class TimingRules:
     0: the first speech frame, as the proof of concept."""
 
 
-class CaptionMode(StrEnum):
-    """How captions are timed and shown: the learner's choice on the
-    Captions page (polyglotic-hq DECISIONS.md #4, #107 and #230; until they
-    choose, `default_caption_mode`). Each mode is a set of `TimingRules`
-    and a live-update interval (`rules`, `live_update_interval`); in all of
-    them, joins only repair fragments (FRAGMENT_SEC). Steady and Calm show
-    their live updates through the playout (`paced`; `playout`, decision
-    0245).
+INSTANT_BREATH = BreathCut(after=3.0, pause=0.3, limit=6.0)
+"""Instant's breath cut - 3s, a 0.3s pause, cut at 6s (polyglotic-hq 268,
+from 243's phase 2 on the real models, 2026-11-09): in continuous speech
+021's 4/0.3/8 almost never found its pause, so the 8s limit fired and
+showed nothing for 8.2s at a time (the user's F34); at 3/6 it's 6.2s.
+Since polyglotic-hq 296 (decision 0088; the user, 2026-11-13: "We don't
+need to rewrite words spoken 3 seconds ago right?"): without one the
+finished caption redid the whole stretch, up to the long-speech split's
+20s. In pieces, text more than a line or two up never changes."""
 
-    The values are what the settings keep, so two are older than their
-    names (decision 0246): Whole captions was called Steady until
-    2026-11-20 and keeps "steady"; Instant was Live updates and keeps
-    "live"."""
-
-    STEADY = "words"
-    """Word by word, in the speaker's rhythm, a constant delay behind: live
-    updates every `LIVE_UPDATE_INTERVAL_SEC`, their words shown through
-    the playout - each at the moment it was said plus the delay, the
-    newest held back until it is confirmed (polyglotic-hq 526)."""
-    WHOLE = "steady"
-    """Whole captions: each caption once, finished - at a 0.6s pause, or
-    at a breath once it has run a while (`BREATH_CUTS`: 3s, cut at 6s).
-    Project 033's Y: the least GPU work, the first words a median ~3.6s
-    after the speaker starts. No live updates of its own - only the
-    longest wait for text's (polyglotic-hq 277): a provisional line once a
-    caption has run that long, and again each time it runs that long more,
-    replaced by the finished caption. Nothing sooner."""
-    PREVIEW = "preview"
-    """Quick preview, retired 2026-11-20 (decision 0246): not offered, and
-    a learner who chose it is on Steady (`ui.settings`). Its rules stay
-    until polyglotic-hq DECISIONS #230 is answered: Whole captions, plus
-    provisional live updates on the growing schedule - 1.5 and 3s into
-    each piece of a caption - all replaced by the finished caption."""
-    INSTANT = "live"
-    """Every live update shown as it comes, every few seconds (the
-    learner's interval) while someone talks, finished at a 0.8s pause: the
-    proof of concept's timing, kept as an option - except that joins only
-    repair fragments, and that long speech is finished in pieces
-    (`BREATH_CUTS`: at a breath once it has run 3s, cut at 6s), so a
-    finished caption never rewrites more than its own line or two
-    (decision 0088; the proof of concept redid up to 20s at once)."""
-    SCROLLING = "scrolling"
-    """Video uses live originals and translations in scrolling rows."""
-    CALM = "calm"
-    """Steady, showing only the words the server calls established: later
-    (about as late as Whole captions), and the fewest shown words ever
-    changed."""
-
-    @property
-    def rules(self) -> TimingRules:
-        return _MODE_RULES[self]
-
-    @property
-    def usage_value(self) -> str:
-        """The original speech timing in the existing version-1 tracking plan."""
-        return (
-            CaptionMode.INSTANT.value if self is CaptionMode.SCROLLING else self.value
-        )
-
-    @property
-    def paced(self) -> bool:
-        """Whether the mode's live updates are shown through the playout."""
-        return self in (CaptionMode.STEADY, CaptionMode.CALM)
-
-    @property
-    def provisional_lines(self) -> bool:
-        """Whether the mode's live updates are provisional lines - dim,
-        translated, replaced by the finished caption: Whole captions' (the
-        longest wait for text's only) and Quick preview's. The other
-        modes' are the caption itself."""
-        return self in (CaptionMode.WHOLE, CaptionMode.PREVIEW)
-
-    @property
-    def live_translated(self) -> bool:
-        """Whether the mode's live updates are translated (all modes)."""
-        return True
-
-    def live_update_interval(self, chosen: float) -> float | None:
-        """The live-update interval the mode follows, given the learner's
-        `chosen` one (which only Instant uses): None for Whole captions,
-        PREVIEW_AFTER_SEC for Quick preview, `LIVE_UPDATE_INTERVAL_SEC`
-        for the paced modes (what the playout's delay was measured at)."""
-        if self is CaptionMode.WHOLE:
-            return None
-        if self is CaptionMode.PREVIEW:
-            return PREVIEW_AFTER_SEC
-        if self.paced:
-            return LIVE_UPDATE_INTERVAL_SEC
-        return chosen
-
-
-OFFERED_MODES = (
-    CaptionMode.INSTANT,
-    CaptionMode.WHOLE,
-    CaptionMode.STEADY,
-    CaptionMode.CALM,
-)
-"""The modes a learner can choose, in the order shown: Quick preview is
-retired (decision 0246)."""
-
-
-def default_caption_mode() -> CaptionMode:
-    """Instant for a learner who follows the app's default (project 626)."""
-    return CaptionMode.INSTANT
-
-
-_INSTANT_BREATH = BreathCut(after=3.0, pause=0.3, limit=6.0)
-BREATH_CUTS: Mapping[CaptionMode, BreathCut] = {
-    CaptionMode.WHOLE: BreathCut(after=3.0, pause=0.3, limit=6.0),
-    CaptionMode.PREVIEW: BreathCut(after=3.0, pause=0.3, limit=6.0),
-    CaptionMode.INSTANT: _INSTANT_BREATH,
-    CaptionMode.SCROLLING: _INSTANT_BREATH,
-    CaptionMode.STEADY: BreathCut(after=3.0, pause=0.3, limit=6.0),
-    CaptionMode.CALM: BreathCut(after=3.0, pause=0.3, limit=6.0),
-}
-"""Each mode's breath cut - where it's tuned, `after` and `limit` above all
-(polyglotic-hq 260): the mode's rules take it from here. 3s, a 0.3s pause,
-cut at 6s (polyglotic-hq 268, from 243's phase 2 on the real models,
-2026-11-09): in continuous speech 021's 4/0.3/8 almost never found its
-pause, so the 8s limit fired and Steady showed nothing for 8.2s at a time
-(the user's F34); at 3/6 it's 6.2s, and the card's p95 drops a third
-(shorter requests batch better). 021's accuracy check at the shorter cut
-is still to run. Live updates has the same since polyglotic-hq 296
-(decision 0088; the user, 2026-11-13: "We don't need to rewrite words
-spoken 3 seconds ago right?"): without one its finished caption redid the
-whole stretch, up to the long-speech split's 20s - 14 to 22 clauses
-rewritten at once. In pieces, text more than a line or two up never
-changes."""
-
-_WHOLE_RULES = TimingRules(
-    silence_hangover=STEADY_HANGOVER_SEC,
-    breath_cut=BREATH_CUTS[CaptionMode.WHOLE],
-    join_only_under=FRAGMENT_SEC,
-)
-_INSTANT_RULES = TimingRules(
-    breath_cut=BREATH_CUTS[CaptionMode.INSTANT], join_only_under=FRAGMENT_SEC
-)
-_MODE_RULES = {
-    CaptionMode.WHOLE: _WHOLE_RULES,
-    CaptionMode.PREVIEW: replace(
-        _WHOLE_RULES,
-        schedule=LiveSchedule.GROWING,
-        breath_cut=BREATH_CUTS[CaptionMode.PREVIEW],
-    ),
-    CaptionMode.INSTANT: _INSTANT_RULES,
-    CaptionMode.SCROLLING: _INSTANT_RULES,
-    # the paced modes are fed as Instant is: the playout was measured on its updates
-    CaptionMode.STEADY: replace(
-        _INSTANT_RULES, breath_cut=BREATH_CUTS[CaptionMode.STEADY]
-    ),
-    CaptionMode.CALM: replace(_INSTANT_RULES, breath_cut=BREATH_CUTS[CaptionMode.CALM]),
-}
+INSTANT_RULES = TimingRules(breath_cut=INSTANT_BREATH, join_only_under=FRAGMENT_SEC)
 
 
 class WithdrawalReason(StrEnum):
@@ -461,8 +290,6 @@ class _SpeechSegment:
     caption_id: CaptionId | None = None  # set by the first live update
     lead_in: float = 0.0  # the caption starts this long before `start`
     section: int = 0
-    section_updates: int = 0  # live updates sent in the current section
-    live_updates: int = 0  # live updates sent for this segment in all
     speech_frames: int = 0
     cut_before: bool = False  # it began where the caption before was cut
     levels: tuple[float, ...] = ()  # the last frames' loudness, newest last
@@ -502,7 +329,6 @@ def _next_section_if_long(segment: _SpeechSegment, end: float) -> None:
     if end - segment.section_start > LIVE_SECTION_SEC:
         segment.section += 1
         segment.section_start = segment.last_update
-        segment.section_updates = 0
 
 
 class CaptionTiming:
@@ -528,8 +354,7 @@ class CaptionTiming:
         self.max_wait = max_wait
         """The longest wait for text (seconds): speech never runs longer
         than this since its caption's start or its last live update
-        without a live update, whatever the schedule - in Steady, the only
-        live updates (polyglotic-hq 277). The learner's choice, in
+        without a live update, whatever the schedule (polyglotic-hq 277). The learner's choice, in
         MAX_WAIT_RANGE; None: no such rule (the proof of concept's)."""
         self.rules = rules = rules or TimingRules()
         self.pace_hint: float | None = None
@@ -901,7 +726,7 @@ class CaptionTiming:
         self, state: _SourceState, segment: _SpeechSegment, end: float
     ) -> list[Decision]:
         """Still talking: update the growing live caption on the schedule -
-        or, whatever the schedule (none, in Steady), once the longest wait
+        or, whatever the schedule, once the longest wait
         for text has passed since the caption's start or its last live
         update."""
         interval = self.paced_interval
@@ -916,29 +741,10 @@ class CaptionTiming:
             self._waiting.discard(source_id)
             return []
         overdue = wait is not None and end - segment.last_update >= wait
-        schedule = self.rules.schedule
-        if interval is None:  # no schedule: the longest wait's live updates only
+        if interval is None:  # the longest wait's live updates only
             if not overdue:
                 return []
             _next_section_if_long(segment, end)
-        elif schedule is LiveSchedule.GLIMPSE:
-            glimpse = not segment.live_updates and end - segment.start >= interval
-            if not (glimpse or overdue):
-                return []
-            if not glimpse:
-                _next_section_if_long(segment, end)
-        elif schedule is LiveSchedule.GROWING:
-            # Paced (or a longer interval chosen): the earlier offsets go.
-            offsets = tuple(o for o in GROWING_OFFSETS_SEC if o >= interval) or (
-                GROWING_OFFSETS_SEC[-1],
-            )
-            if segment.section_updates >= len(offsets):
-                segment.section += 1
-                segment.section_start = segment.last_update
-                segment.section_updates = 0
-            due = end - segment.section_start >= offsets[segment.section_updates]
-            if not (due or overdue):
-                return []
         else:
             if end - segment.last_update < interval and not overdue:
                 return []
@@ -947,8 +753,6 @@ class CaptionTiming:
         if not self._live_budget(source_id, end):
             return []
         segment.last_update = end
-        segment.section_updates += 1
-        segment.live_updates += 1
         if state.bleed is not None and state.bleed(segment.section_start, end):
             return []  # the PC's audio in the mic: no live update for it
         if segment.caption_id is None:

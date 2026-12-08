@@ -50,20 +50,12 @@ def test_layers_are_ordered_and_a_second_load_starts_from_shipped(
     ("rule", "breaking"),
     [
         ("R1", {"dwell.read_most": 1.2, "dwell.read_least": 1.5}),
-        ("R2", {"cards.depth_scales": [1, 0.9]}),
-        ("R2", {"dwell.reference_interval": 1.5}),
         ("R3", {"cards.depth_ink": [1, 0.74, 0.86]}),
         ("R3", {"cards.depth_ink": [1, 0.86]}),
-        ("R4", {"presets.video.fade_after": 1.5}),
-        ("R5", {"dwell.hold_video": 2.5}),
         ("R5", {"dwell.hold_conversation": 1.1}),
         ("R5", {"dwell.hold_everyday": 4.1}),
         ("R5", {"dwell.hold_learning": 8.1}),
         ("R6", {"dwell.read_least": 2}),
-        ("R7", {"presets.video.caption_mode": "steady"}),
-        ("R7", {"presets.video.caption_path": "acquisition"}),
-        ("R7", {"presets.conversation.caption_mode": "whole"}),
-        ("R7", {"presets.learning.caption_mode": "whole"}),
         ("R8", {"dwell.translation_awaited": 2.1}),
     ],
 )
@@ -72,21 +64,23 @@ def test_a_broken_rule_refuses_the_whole_layer_and_keeps_resolving(
 ) -> None:
     key = "dwell.read_start"
     result = tunable_config.configuration(
-        {key: 0.4}, {key: 0.5, **breaking}, {"cards.depth": 0.5}
+        {key: 0.4}, {key: 0.5, **breaking}, {"cards.glide_fastest": 400.0}
     )
     assert len(result.warnings) == 1
     assert f"local: whole layer refused: {rule}:" in result.warnings[0]
     assert result.values[key] == 0.4
-    assert result.values["cards.depth"] == 0.5
+    assert result.values["cards.glide_fastest"] == 400.0
 
 
 @pytest.mark.parametrize("bad", [False, "0.4", -1, float("inf"), float("nan")])
 def test_a_bad_field_is_refused_and_a_future_field_is_ignored(bad: object) -> None:
     result = tunable_config.configuration(
-        {}, {"dwell.read_start": bad, "future.thing": 2, "cards.depth": 0.5}, {}
+        {},
+        {"dwell.read_start": bad, "future.thing": 2, "cards.glide_fastest": 400.0},
+        {},
     )
     assert result.values["dwell.read_start"] == 0.35
-    assert result.values["cards.depth"] == 0.5
+    assert result.values["cards.glide_fastest"] == 400.0
     assert "dwell.read_start refused" in result.warnings[0]
     assert "unknown tunable future.thing" in result.warnings[1]
 
@@ -105,19 +99,18 @@ def test_file_selection_parse_failure_and_rule_are_logged(
     assert dwell.READ_START_SEC.value == 0.35
 
 
-def test_existing_reading_and_depth_use_the_new_snapshot(tmp_path: Path) -> None:
+def test_existing_reading_and_depth_scales_use_the_new_snapshot(
+    tmp_path: Path,
+) -> None:
     reading = dwell.Reading(0, 0, said="word", awaited=False)
-    movement = cards.Depth()
     assert reading.read_by() == 1
     path = tmp_path / "longer.toml"
     path.write_text(
-        "[dwell]\nread_least = 1.5\n[cards]\ndepth = 0.6\ndepth_scales = [1, 0.95, 0.83]"
+        "[dwell]\nread_least = 1.5\n[cards]\ndepth_scales = [1, 0.95, 0.83]"
     )
     assert not tunable_config.load(tmp_path, path, {}).warnings
     assert reading.read_by() == 1.5
-    assert cards.depth_scale(1) == 0.95
-    movement.came(0)
-    assert movement.behind(0.3) == pytest.approx(0.5)
+    assert cards.DEPTH_SCALES.value[1] == 0.95
 
 
 def test_cli_validates_before_promoting_and_preserves_other_bytes(

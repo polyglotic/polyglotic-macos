@@ -8,9 +8,10 @@ output adapter.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from itertools import pairwise
+from math import ceil
+from threading import Event
 
 import numpy as np
 from numpy.typing import NDArray
@@ -38,7 +39,7 @@ class Stretch:
     """
 
     source: object
-    start_ms: int
+    start_ms: float
     sample_rate: int
     frame_count: int
     read: Callable[[int, int], FloatPcm]
@@ -46,6 +47,47 @@ class Stretch:
     @property
     def end_ms(self) -> float:
         return self.start_ms + self.frame_count * 1000 / self.sample_rate
+
+
+@dataclass(frozen=True)
+class RecordedSession:
+    stretches: tuple[Stretch, ...]
+    output_rate: int
+    # Legacy FLAC can replay without a durable reference to the transcript.
+    has_history_timing: bool = False
+
+    @property
+    def duration_ms(self) -> int:
+        return ceil(max(stretch.end_ms for stretch in self.stretches))
+
+    def recorded_ranges(self) -> Iterator[tuple[float, float]]:
+        start = end = 0.0
+        for stretch in sorted(self.stretches, key=lambda item: item.start_ms):
+            if stretch.start_ms > end:
+                if end > start:
+                    yield start, end
+                start = stretch.start_ms
+            end = max(end, stretch.end_ms)
+        if end > start:
+            yield start, end
+
+    def playback(
+        self,
+        at_ms: int,
+        stopped: Event,
+        progress: Callable[[int], None],
+        *,
+        speed: float = 1.0,
+    ) -> Iterator[tuple[bytes, int]]:
+        player = TranscriptPlayer(self.stretches, self.output_rate, speed=speed)
+        progress(round(player.seek(at_ms)))
+        while not stopped.is_set():
+            pcm = player.read(round(self.output_rate * RENDER_BLOCK_SECONDS))
+            if not pcm.size:
+                break
+            samples = np.rint(np.clip(pcm, -1, 32767 / 32768) * 32768)
+            yield samples.astype("<i2").tobytes(), self.output_rate
+            progress(round(player.position_ms))
 
 
 @dataclass(frozen=True)
@@ -190,21 +232,23 @@ class TranscriptPlayer:
     ) -> list[tuple[float, float, tuple[Stretch, ...]]]:
         if not self._stretches:
             return []
-        boundaries = sorted(
-            {float(x) for s in self._stretches for x in (s.start_ms, s.end_ms)}
-        )
+        entering: dict[float, list[int]] = {}
+        leaving: dict[float, list[int]] = {}
+        for index, stretch in enumerate(self._stretches):
+            if stretch.end_ms > stretch.start_ms:
+                entering.setdefault(stretch.start_ms, []).append(index)
+                leaving.setdefault(stretch.end_ms, []).append(index)
         pieces: list[tuple[float, float, tuple[Stretch, ...]]] = []
-        cursor = boundaries[0]
-        for start, end in pairwise(boundaries):
-            active = tuple(
-                s for s in self._stretches if s.start_ms < end and s.end_ms > start
-            )
-            gap = start - cursor
-            if gap and gap <= skip_ms:
-                pieces.append((cursor, start, ()))
-            if active:
-                pieces.append((start, end, active))
-                cursor = end
+        active: dict[int, Stretch] = {}
+        cursor = None
+        for boundary in sorted(entering.keys() | leaving.keys()):
+            if cursor is not None and (active or boundary - cursor <= skip_ms):
+                pieces.append((cursor, boundary, tuple(active.values())))
+            for index in leaving.get(boundary, ()):
+                del active[index]
+            for index in entering.get(boundary, ()):
+                active[index] = self._stretches[index]
+            cursor = boundary
         return pieces
 
     @property

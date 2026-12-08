@@ -20,6 +20,7 @@ from polyglotic_desktop.core.learning.words_index import SEARCH_LINES, search_li
 from polyglotic_desktop.core.lexicon.entries import SCHEMES
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ports.anki_deck import AnkiDeckWriter
+from polyglotic_desktop.ports.dictionary import Example
 
 MAX_ROWS = 300
 """Words listed at once (today's): filter or search for the rest."""
@@ -63,6 +64,8 @@ class WordsLearner(Protocol):
         """What Words reads for every word met is being read at the start:
         Words says so until it's back (polyglotic-hq 220)."""
         ...
+
+    def examples(self, entry_id: EntryId) -> Sequence[Example]: ...
 
     def describe(self, entry_id: EntryId) -> EntryText | None:
         """A word's text from the dictionary - read ahead for every word met

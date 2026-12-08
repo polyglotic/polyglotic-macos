@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QPushButton
 from tests.ui.fakes import Built, MemorySettingsStore
 
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.ui.level_picker import LevelPicker
+from polyglotic_desktop.ui_next.level_picker import LevelPicker
 
 
 def line_shown(built: Built) -> bool:

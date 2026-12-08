@@ -5,42 +5,53 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6.QtGui import QColor, QTextCharFormat
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN, finished_updates
 
+from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.caption_layout import Mark
-from polyglotic_desktop.ui_next.caption_surface import CaptionSurface
+from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
+from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import (
     TRANSCRIPT_LINES,
     CaptionLines,
     Line,
 )
+from polyglotic_desktop.ui_next.views.placement import Rect
 
 ROWS_PER_LINE = 4  # the made-up lines: two clauses, each with its translation
 
 
 @pytest.fixture
-def surface(qapp: QApplication) -> Iterator[CaptionSurface]:
-    view = CaptionLines((APP,), EN, keep=TRANSCRIPT_LINES)
+def surface(qapp: QApplication) -> Iterator[Canvas]:
+    window = CaptionWindow(
+        "Discord.exe",
+        APP,
+        WindowChoices(),
+        SourceLabel("Discord", "#4dd0e1"),
+        areas=lambda: [Rect(0, 0, 1920, 1040)],
+    )
+    view = window.view
     for update in finished_updates(TRANSCRIPT_LINES):
         view.apply(update)
-    shown = CaptionSurface(view)
-    shown.resize(800, 260)
-    shown.show()
+    shown = window.canvas
+    window.resize(800, 260)
+    window.apply_changed(new_caption=True)
+    window.show()
     qapp.processEvents()
     shown.repaint()
     yield shown
-    shown.close()
+    window.close()
 
 
-def test_a_thousand_lines_lay_out_only_what_shows(surface: CaptionSurface) -> None:
+def test_a_thousand_lines_lay_out_only_what_shows(surface: Canvas) -> None:
     assert 1 <= surface.shown < 10
     assert surface.engine.laid_out <= surface.shown * ROWS_PER_LINE
 
 
 def test_a_resize_lays_out_what_shows_once_per_width(
-    surface: CaptionSurface, qapp: QApplication
+    surface: Canvas, qapp: QApplication
 ) -> None:
     before = surface.engine.laid_out
     surface.resize(600, 260)
@@ -58,24 +69,24 @@ def test_a_resize_lays_out_what_shows_once_per_width(
 
 
 def test_a_new_caption_lays_out_only_itself(
-    surface: CaptionSurface, qapp: QApplication
+    surface: Canvas, qapp: QApplication
 ) -> None:
     before = surface.engine.laid_out
     surface.view.apply(finished_updates(1, start=TRANSCRIPT_LINES)[0])
-    surface.changed()
+    surface.update()
     surface.repaint()
     assert surface.engine.laid_out - before == ROWS_PER_LINE
 
 
-def test_the_text_size_lays_out_only_what_shows(surface: CaptionSurface) -> None:
+def test_the_text_size_lays_out_only_what_shows(surface: Canvas) -> None:
     before = surface.engine.laid_out
     surface.view.set_text_size(1.5)
-    surface.changed()
+    surface.update()
     surface.repaint()
     assert 0 < surface.engine.laid_out - before <= surface.shown * ROWS_PER_LINE
 
 
-def test_marks_repaint_without_laying_out(surface: CaptionSurface) -> None:
+def test_marks_repaint_without_laying_out(surface: Canvas) -> None:
     marked = QTextCharFormat()
     marked.setForeground(QColor("#ff6e9c"))
     seen: list[int] = []
@@ -92,14 +103,14 @@ def test_marks_repaint_without_laying_out(surface: CaptionSurface) -> None:
 
 
 def test_scrolled_back_it_stays_put_as_captions_arrive(
-    surface: CaptionSurface,
+    surface: Canvas,
 ) -> None:
     surface.scroll_by(300)
     surface.repaint()
     top = surface.view.scroll.anchor
     assert top is not None
     surface.view.apply(finished_updates(1, start=TRANSCRIPT_LINES)[0])
-    surface.changed()
+    surface.update()
     surface.repaint()
     assert surface.view.scroll.anchor == top
 
@@ -107,24 +118,32 @@ def test_scrolled_back_it_stays_put_as_captions_arrive(
 def test_surfaces_side_by_side_in_one_window(qapp: QApplication) -> None:
     """A joined window: up to three caption windows' lines in one, each
     surface laid out at its own column's width."""
-    joined = QWidget()
-    row = QHBoxLayout(joined)
+    windows = []
     surfaces = []
     for n in range(3):
-        view = CaptionLines((APP,), EN, keep=TRANSCRIPT_LINES)
+        window = CaptionWindow(
+            f"Discord{n}.exe",
+            APP,
+            WindowChoices(),
+            SourceLabel("Discord", "#4dd0e1"),
+            areas=lambda: [Rect(0, 0, 1920, 1040)],
+        )
+        view = window.view
         for update in finished_updates(20, start=n):
             view.apply(update)
-        surface = CaptionSurface(view)
-        row.addWidget(surface, stretch=n + 1)
+        surface = window.canvas
+        window.resize(250 + n * 100, 260)
+        window.show()
+        windows.append(window)
         surfaces.append(surface)
-    joined.resize(1200, 260)
-    joined.show()
     qapp.processEvents()
-    joined.repaint()
+    for surface in surfaces:
+        surface.repaint()
     widths = {surface.width() for surface in surfaces}
     assert len(widths) == 3 and max(widths) < 1200
     assert all(surface.shown > 0 for surface in surfaces)
-    joined.close()
+    for window in windows:
+        window.close()
 
 
 def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> None:
@@ -147,15 +166,15 @@ def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> N
     underline = QTextCharFormat()
     underline.setUnderlineStyle(QTextCharFormat.UnderlineStyle.SingleUnderline)
     underline.setUnderlineColor(QColor(link))
-    dotted = QTextCharFormat()
-    dotted.setUnderlineStyle(QTextCharFormat.UnderlineStyle.DotLine)
-    dotted.setUnderlineColor(QColor(deck))
-    both: list[Mark] = [(0, 4, underline), (0, 4, dotted)]
+    dashed = QTextCharFormat()
+    dashed.setUnderlineStyle(QTextCharFormat.UnderlineStyle.DashUnderline)
+    dashed.setUnderlineColor(QColor(deck))
+    both: list[Mark] = [(0, 4, underline), (0, 4, dashed)]
 
     selections, dots, _ = split_marks(both)
     assert [s.format.underlineColor().name() for s in selections] == [link]
     assert [(a, b, c.name(), dashed) for a, b, c, dashed in dots] == [
-        (0, 4, deck, False)
+        (0, 4, deck, True)
     ]
 
     engine = CaptionLayout()
@@ -172,7 +191,7 @@ def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> N
         for x in range(10, 300)
         for y in range(image.height())
     }
-    assert deck in drawn  # the dots
+    assert deck in drawn  # the deck dashes
 
 
 def test_a_row_out_of_view_leaves_no_marks_behind(qapp: QApplication) -> None:

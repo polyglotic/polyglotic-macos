@@ -4,9 +4,9 @@ else the PC plays (beside one app), or the mic.
 A source's speech leaves the PC with its id and its category only, never
 an app's name or window title (DOMAIN.md, "Data and privacy"). The
 category, `SourceCategory`, is in `ports.capture`: the app list reports
-it. The one exception, with the user's consent to usage statistics: the
-public name of a well-known app (`Source.known_app`), in the session's
-summary (polyglotic-hq DECISIONS.md #30, the user, 2026-11-05).
+it. There is no exception: not even a well-known app's public name goes
+into the usage statistics (polyglotic-hq DECISIONS.md #304, 2026-12-05,
+replacing #30).
 
 A **source label** is how a source's captions are shown on this PC: a
 name (the app's, the learner's own for it, or "You" for the mic) and a
@@ -15,7 +15,6 @@ gives each source its colour: the learner's choice, or the first one of a
 palette no other source has.
 """
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
@@ -47,23 +46,11 @@ for the same audio (polyglotic-hq 703)."""
 
 @dataclass(frozen=True, slots=True)
 class Source:
-    """A source being captioned: its id and category. `known_app` names
-    the app if it's on the known-apps list, as the tracking plan does
-    (`known_app_id`: `discord`): it goes only into the session's usage
-    statistics, sent only with the user's consent (polyglotic-hq
-    DECISIONS.md #30) - never with its speech."""
+    """A source being captioned: its id and category - never the app's
+    name (polyglotic-hq DECISIONS.md #304)."""
 
     id: SourceId
     category: SourceCategory
-    known_app: str | None = None
-
-
-def known_app_id(public_name: str) -> str:
-    """A known app as polyglotic-server's tracking plan names it: its public
-    name in lower case, words joined by `-` (`Google Chrome` ->
-    `google-chrome`). The plan lists every one; a name changed is a new id
-    there first."""
-    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
 
 
 class CaptureMode(StrEnum):

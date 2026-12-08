@@ -6,15 +6,8 @@ import threading
 from functools import partial
 
 import numpy as np
-import pytest
 
-from polyglotic_desktop.platform.dictation_mic import (
-    RESPEAK_GAIN,
-    RESPEAK_PEAK,
-    DictationMic,
-    encode_respeaking,
-    speaker_hold,
-)
+from polyglotic_desktop.platform.dictation_mic import DictationMic
 from polyglotic_desktop.ports.capture import AudioCallback, MicPiece
 
 RATE = 16000
@@ -64,52 +57,6 @@ class Pieces:
 def seconds_encoded(audio: np.ndarray) -> bytes:
     """A stand-in for Ogg Opus: the audio's length, readable back."""
     return str(len(audio) / RATE).encode()
-
-
-def test_speaker_holds_use_the_configured_output_then_the_default() -> None:
-    selected: list[str | None] = ["headphones"]
-    devices: list[str | None] = []
-    capture = StandInCapture()
-
-    def loopback(device: str | None) -> StandInCapture:
-        devices.append(device)
-        return capture
-
-    recorder = speaker_hold(loopback, lambda: selected[0])
-    try:
-        for hold in (1, 2):
-            pieces = Pieces()
-            recorder.open(hold, pieces)
-            capture.feed(100, 1, loudness=0.0)
-            recorder.close(0)
-            assert pieces.last.wait(5)
-            [piece] = pieces.got
-            assert piece.speech is None and not piece.mic_failed
-            selected[0] = None
-        assert devices == ["headphones", None]
-    finally:
-        recorder.stop()
-
-
-def test_speakers_send_one_bounded_piece_only_after_release() -> None:
-    capture = StandInCapture()
-    pieces = Pieces()
-    recorder = DictationMic(
-        lambda: capture, piece_max_sec=2, encode=seconds_encoded, single_piece=True
-    )
-    try:
-        recorder.open(1, pieces)
-        capture.feed(100, 1)
-        capture.feed(101, 2)
-        assert recorder.level() > 0
-        assert not pieces.last.is_set() and not pieces.got
-        recorder.close(0)
-        capture.feed(103, 1)  # a packet whose callback arrives after release
-        assert pieces.last.wait(5)
-        [piece] = pieces.got
-        assert piece == MicPiece(1, 100, 102, b"2.0", True)
-    finally:
-        recorder.stop()
 
 
 def test_a_hold_is_handed_on_as_one_piece_after_its_tail() -> None:
@@ -193,27 +140,3 @@ def test_a_new_hold_drops_the_last_one() -> None:
     mic.stop()
     [piece] = pieces.got
     assert (piece.hold, piece.start, piece.speech) == (2, 5.0, b"1.0")
-
-
-@pytest.mark.parametrize(
-    ("peak", "expected"),
-    [
-        (0.0, 0.0),
-        (0.001, 0.001 * RESPEAK_GAIN.default),
-        (0.08, RESPEAK_PEAK.default),
-        (0.7, 0.7),
-    ],
-)
-def test_re_speaking_boosts_quiet_audio_without_overdriving_loud_audio(
-    monkeypatch: pytest.MonkeyPatch, peak: float, expected: float
-) -> None:
-    from polyglotic_desktop.platform import dictation_mic
-
-    def encode(audio: np.ndarray) -> bytes:
-        assert max(abs(audio)) == pytest.approx(expected)
-        return b"encoded"
-
-    monkeypatch.setattr(dictation_mic, "encode_ogg_opus", encode)
-    audio = np.array([-peak, peak, 0.0], dtype=np.float32)
-    assert encode_respeaking(audio) == b"encoded"
-    assert max(abs(audio)) == pytest.approx(peak)

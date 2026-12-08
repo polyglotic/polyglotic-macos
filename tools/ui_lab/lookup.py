@@ -25,10 +25,10 @@ from PySide6.QtGui import QColor, QPainter, QPaintEvent, QRegion
 from PySide6.QtWidgets import QWidget
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.lexicon.sample import FakeDictionaryFile, chinese_sample, english_sample
+from tests.ui_next.colour_palettes import BY_KEY
 
 from polyglotic_desktop.adapters.japanese_split import JapaneseSplit
 from polyglotic_desktop.adapters.spaced_split import SpacedSplit
-from polyglotic_desktop.core.learning.curriculum import ChosenWords
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
@@ -44,8 +44,6 @@ from polyglotic_desktop.core.listening.display import (
     RowKind,
     WordLinks,
 )
-from polyglotic_desktop.core.listening.playout import PlayoutRules, ReadingPath
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 from polyglotic_desktop.main import LearningOffer
 from polyglotic_desktop.perf import budgets
@@ -63,7 +61,7 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     TextEdge,
     WindowChoices,
 )
-from polyglotic_desktop.ui_next.views.presets import BY_KEY, LARGE_TEXT
+from polyglotic_desktop.ui_next.views.contrast import LARGE_TEXT
 from polyglotic_desktop.ui_next.views.speech import BetterVoice
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 from tools.ui_lab.caption_window import LABELS, _areas
@@ -359,10 +357,8 @@ def pinyin_in_link_colours_paper(lab: Lab) -> QWidget:
 
 
 QUIET = CaptionLook(
-    quiet=True,
     reading_lines=("zh",),
     reading_size=ReadingSize.MEDIUM,  # Small's under the lab's 12 px, as above
-    quiet_words=frozenset({ChosenWords.SAVED}),
 )
 """The quiet view (polyglotic-hq 477), saved words chosen: grey and gold,
 italic, a size step bigger, pinyin over every word, the saved words in
@@ -1175,70 +1171,6 @@ def _tools(
     return LearningTools(vocabulary, dictionary)
 
 
-class _LabClock:
-    """The playout's clock in the lab: it moves when the lab says."""
-
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-def _steady(
-    lab: Lab, rules: PlayoutRules, more: int = 4, cards: bool = False
-) -> CaptionWindows:
-    """Steady's two zones (polyglotic-hq 526, decision 0251): the captions
-    already there are the transcript; `more` come word by word into the
-    live lines below, every word's moment come. With `cards`, its card
-    stack instead (552, decision 0260)."""
-    found = windows(lab)
-    found.set_cards(cards)
-    clock = _LabClock()
-    found.word_clock = clock
-    found.set_playout(rules)
-    found.set_timing(CaptionMode.STEADY)
-    for update in finished(more, start=CAPTIONS):
-        found.apply(update)
-        for _ in range(200):  # every word shown; a held translation waits
-            due = found.playout.due()
-            if due is None or due - clock.now > 0.5:
-                break
-            clock.now = max(clock.now, due) + 0.1
-            found.release_words()
-    lab.pump()
-    window_of(found).repaint()
-    return found
-
-
-def steady_two_zones(lab: Lab) -> QWidget:
-    """526: the live reading lines below, the settled transcript above."""
-    return window_of(_steady(lab, PlayoutRules(delay=0.0, hold_back=0)))
-
-
-def steady_cards(lab: Lab) -> QWidget:
-    """552, decision 0260: Steady's card stack - each line a card with its
-    translation's room, the older ones turning away above."""
-    return window_of(_steady(lab, PlayoutRules(delay=0.0, hold_back=0), cards=True))
-
-
-def steady_follow(lab: Lab) -> QWidget:
-    """526, decision 0253: Follow - the translation leads, what was said
-    smaller and fainter, in both zones."""
-    found = _steady(lab, PlayoutRules(delay=0.0, hold_back=0))
-    found.set_path(ReadingPath.FOLLOW)
-    lab.pump()
-    window_of(found).repaint()
-    return window_of(found)
-
-
-def steady_acquisition(lab: Lab) -> QWidget:
-    """526, decision 0253: Acquisition - the newest caption said in full,
-    its translation still held back."""
-    rules = PlayoutRules(delay=0.0, hold_back=0, translation_after=2.0)
-    return window_of(_steady(lab, rules))
-
-
 JAPANESE_ROW_STATES: list[tuple[str, Callable[[Lab], QWidget], bool]] = [
     (
         f"w1_japanese_rows_{mode.value}_{round(size * 100)}",
@@ -1274,10 +1206,6 @@ STATES = [
         ("w1_quiet_hover", quiet_hover, False),
         ("w1_quiet_paper", quiet_paper, True),
         ("w1_zhuyin", zhuyin, True),
-        ("w1_steady_two_zones", steady_two_zones, True),
-        ("w1_steady_cards", steady_cards, True),
-        ("w1_steady_follow", steady_follow, True),
-        ("w1_steady_acquisition", steady_acquisition, True),
         ("w3_english_card", english_card, False),
         ("w3_english_card_in_english", english_card_in_english, False),
         ("w3_japanese_card", japanese_card, False),

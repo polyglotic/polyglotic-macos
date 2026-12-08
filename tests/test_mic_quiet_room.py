@@ -18,7 +18,7 @@ from tests.test_quiet_speech import AS_RECORDED_DBFS, CHUNK, SR, _clip, _noise
 
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
-    CaptionMode,
+    INSTANT_RULES,
     CaptionTiming,
     SpeechKind,
     TranscriptionRequest,
@@ -47,9 +47,9 @@ def model() -> "InferenceSession":
 
 
 def _sent(detector: SpeechDetector, audio: np.ndarray) -> list[TranscriptionRequest]:
-    """The finished captions Steady's rules send from the mic for `audio`,
+    """The finished captions Instant's rules send (no live updates) from the mic for `audio`,
     fed as capture feeds it, with a second of hiss after."""
-    timing = CaptionTiming(None, rules=CaptionMode.WHOLE.rules)
+    timing = CaptionTiming(None, rules=INSTANT_RULES)
     timing.add_source(MIC)
     tail = _noise(1.0, HISS_DBFS, alpha=0.5, seed=4)
     audio = np.concatenate([audio, tail])

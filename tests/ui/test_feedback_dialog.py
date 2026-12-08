@@ -302,6 +302,24 @@ def test_cleaned_nfc_text_is_the_one_counted_previewed_and_sent(
     assert form.report()[1] == form.text.toPlainText()
 
 
+def test_a_capped_draft_preserves_its_utf16_selection(qapp: QApplication) -> None:
+    form = dialog("question")
+    form.text.blockSignals(True)
+    form.text.setPlainText("🙂" * 1_501)
+    cursor = form.text.textCursor()
+    cursor.setPosition(2_998)
+    cursor.setPosition(3_002, cursor.MoveMode.KeepAnchor)
+    form.text.setTextCursor(cursor)
+    form.text.blockSignals(False)
+
+    form.text.textChanged.emit()
+
+    cursor = form.text.textCursor()
+    assert form.report()[1] == "🙂" * 1_500
+    assert form.count.text() == "1,500 / 1,500"
+    assert (cursor.anchor(), cursor.position()) == (2_998, 3_000)
+
+
 def test_typing_keeps_spaces_newlines_and_a_middle_caret_until_send(
     qapp: QApplication,
 ) -> None:

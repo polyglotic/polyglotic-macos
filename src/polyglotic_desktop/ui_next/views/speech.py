@@ -26,6 +26,8 @@ from collections.abc import Callable, Collection
 from enum import StrEnum
 
 from polyglotic_desktop.core.lexicon.chinese import has_han
+from polyglotic_desktop.core.shared.language_rules import primary, rules
+from polyglotic_desktop.core.shared.speech_language_data import REGIONS
 from polyglotic_desktop.ports.speaker import RECORDED, Quality, Voice
 from polyglotic_desktop.ui_next.views.lookup import Card
 
@@ -40,26 +42,6 @@ MAC_SPEECH_SETTINGS = (
 )
 """A Mac's System Settings > Accessibility > Spoken Content, where System
 voice > Manage Voices adds a language's voices (polyglotic-hq 428)."""
-
-REGIONS: dict[str, tuple[str, ...]] = {
-    "zh": ("zh-CN", "zh-SG", "zh-TW"),
-    "zh-hant": ("zh-TW", "zh-CN", "zh-SG"),
-    "yue": ("zh-HK", "yue-HK"),
-    "en": ("en-US", "en-GB", "en-AU", "en-CA", "en-IE", "en-IN"),
-    "es": ("es-ES", "es-MX"),
-    "pt": ("pt-BR", "pt-PT"),
-    "fr": ("fr-FR", "fr-CA", "fr-CH"),
-    "de": ("de-DE", "de-AT", "de-CH"),
-    "nl": ("nl-NL", "nl-BE"),
-    "ja": ("ja-JP",),
-    "ko": ("ko-KR",),
-    "vi": ("vi-VN",),
-    "ru": ("ru-RU",),
-    "it": ("it-IT",),
-}
-"""Each language's voices in the order a learner of it would want them;
-"zh-hant" is Mandarin written in traditional characters. A language not
-here takes any voice of its own."""
 
 
 class Say(StrEnum):
@@ -94,10 +76,10 @@ def voice_for(voices: tuple[Voice, ...], language: str) -> Voice | None:
         found = next((v for t, v in by_tag if t == tag.lower()), None)
         if found is not None:
             return found
-    if language in ("zh", "zh-hant", "yue"):
+    if rules(language).chinese:
         return None  # Mandarin isn't said in Cantonese, nor Cantonese in Mandarin
-    primary = language.split("-")[0].lower()
-    return next((v for t, v in by_tag if t.split("-")[0] == primary), None)
+    code = primary(language)
+    return next((v for t, v in by_tag if t.split("-")[0] == code), None)
 
 
 def system_voice(voices: tuple[Voice, ...]) -> bool:
@@ -110,7 +92,7 @@ def system_voice(voices: tuple[Voice, ...]) -> bool:
 def notice_language(language: str) -> str:
     """The language a better-voice notice is about, as the settings keep it
     ("zh" for "zh-hant" and "zh-CN")."""
-    return language.split("-")[0].lower()
+    return primary(language)
 
 
 class BetterVoice:

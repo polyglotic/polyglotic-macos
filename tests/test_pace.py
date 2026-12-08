@@ -52,11 +52,9 @@ def test_combined_own_pace_fades_and_leaves_the_other_stream_at_its_own_rate() -
     respoken = PaceMeter()
     mic.add(4, 2.0, 5.0)
     respoken.add(2, 2.0, 0.0)
-    combined = mic.reading(12.5).combined(respoken.reading(12.5))
-    assert (combined.now, combined.mean) == (60, 90)
-    almost = mic.reading(9.99).combined(respoken.reading(9.99))
-    expired = mic.reading(10.0).combined(respoken.reading(10.0))
-    assert (almost.now, expired.now) == (120, 120)
+    assert (mic.now(12.5), mic.mean) == (60, 120)
+    assert (respoken.now(12.5), respoken.mean) == (0, 60)
+    assert (mic.now(9.99), respoken.now(9.99)) == (120, 0)
 
 
 def test_voiced_seconds_are_banded_without_content() -> None:

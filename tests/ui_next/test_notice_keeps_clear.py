@@ -46,8 +46,6 @@ def test_the_strip_showing_doesnt_move_the_notice(window: CaptionWindow) -> None
     for widget in (
         window.tag,
         window.chip,
-        window.preset_chip,
-        window.timing_chip,
         window.mic_button,
         window.usage_ring,
         *window.buttons.values(),
@@ -98,7 +96,7 @@ def test_the_rows_come_back_when_the_notice_goes(window: CaptionWindow) -> None:
     assert _captions_start(window) == without
 
 
-def test_the_first_run_hint_never_overlaps_the_language_or_preset_chip(
+def test_the_first_run_hint_never_overlaps_the_language_chip(
     window: CaptionWindow, qapp: QApplication
 ) -> None:
     """644 bug 4: with 'Everything the PC plays', 'Click any word to look it
@@ -120,7 +118,6 @@ def test_the_first_run_hint_never_overlaps_the_language_or_preset_chip(
             for part in (
                 window.tag,
                 window.chip,
-                window.preset_chip,
                 *(b for b in window.buttons.values() if not b.isHidden()),
             ):
                 rect = QRect(part.mapTo(window, QPoint(0, 0)), part.size())

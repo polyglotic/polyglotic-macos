@@ -18,13 +18,12 @@ from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPainterPath
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.budget_judge import sampled, within
-from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_flow import PAIRED, ROWS
 from tests.ui_next.test_reading_lines import made_up
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.learning.vocabulary import Changed
 from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import (
@@ -38,7 +37,7 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
-from polyglotic_desktop.main import caption_look, look_changes, look_settings
+from polyglotic_desktop.main import caption_look, settings_after_look
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import (
     APP,
@@ -48,8 +47,8 @@ from polyglotic_desktop.ui.recorded_captions import (
     clause,
     finished,
 )
-from polyglotic_desktop.ui.settings import AppSettings, Settings
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui_next import reading_lines, style
 from polyglotic_desktop.ui_next.caption_layout import (
     CaptionLayout,
     CaptionStyle,
@@ -72,7 +71,7 @@ from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions
-from polyglotic_desktop.ui_next.views.lab import CaptionLab, Fill
+from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.panels import LookView
 from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
@@ -93,30 +92,43 @@ def deleted() -> Iterator[None]:
 # -- drawn -----------------------------------------------------------------------------
 
 
+def test_pinyin_draw_identity_cache_stays_at_its_limit(
+    qapp: QApplication,
+) -> None:
+    previous = reading_lines._DRAWN.copy()
+    reading_lines._DRAWN.clear()
+    try:
+        rows = tuple(
+            (reading_lines.Placed(8.0, 12.0, "pinyin"),)
+            for _ in range(reading_lines.DRAWN_KEPT + 1)
+        )
+        assert all(row == rows[0] and row is not rows[0] for row in rows[1:])
+
+        current = None
+        for n, row in enumerate(rows, start=1):
+            current = reading_lines._drawn(row, qapp.font())
+            assert len(reading_lines._DRAWN) <= reading_lines.DRAWN_KEPT
+            if n == reading_lines.DRAWN_KEPT:
+                assert len(reading_lines._DRAWN) == reading_lines.DRAWN_KEPT
+
+        assert current is not None
+        assert reading_lines._drawn(rows[-1], qapp.font()) is current
+        assert len(reading_lines._DRAWN) <= reading_lines.DRAWN_KEPT
+    finally:
+        reading_lines._DRAWN.clear()
+        reading_lines._DRAWN.update(previous)
+
+
 @pytest.mark.parametrize(
-    ("flow", "fill"),
-    [
-        (None, Fill.CLAUSES),
-        (ROWS, Fill.CLAUSES),
-        (PAIRED, Fill.CLAUSES),
-        (one_layout(PINYIN, LongLines.DISPLAY_NEW_LINES), Fill.CLAUSES),
-        (None, Fill.STACKED),
-        (None, Fill.PAIRED),
-    ],
-    ids=[
-        "today",
-        "rows",
-        "paired",
-        "display new lines",
-        "poured stacked",
-        "poured paired",
-    ],
+    "flow",
+    [None, ROWS, PAIRED, one_layout(PINYIN, LongLines.DISPLAY_NEW_LINES)],
+    ids=["today", "rows", "paired", "display new lines"],  # the pour went (2405)
 )
 @pytest.mark.parametrize(
     "face", [None, "Ma Shan Zheng Captions"], ids=["plain", "brush"]
 )
 def test_readings_are_centred_over_their_characters_and_never_touch(
-    qapp: QApplication, flow: FlowOptions | None, fill: Fill, face: str | None
+    qapp: QApplication, flow: FlowOptions | None, face: str | None
 ) -> None:
     view = CaptionLines((APP,), EN, keep=20)
     view.set_models(flow is not None)
@@ -124,7 +136,6 @@ def test_readings_are_centred_over_their_characters_and_never_touch(
     (line,) = view.lines
     style = CaptionStyle(
         flow=flow,
-        fill=fill,
         reading_lines=frozenset({"zh"}),
         faces=(("zh", face),) if face is not None else (),
     )
@@ -184,13 +195,10 @@ def test_medium_readings_are_bigger_than_small(qapp: QApplication) -> None:
 
 LABS = {
     "today": CaptionLab(),
-    "translation below": CaptionLab(fill=Fill.STACKED),
-    "line by line": CaptionLab(fill=Fill.PAIRED),
-    "new, translation below": CaptionLab(flow=True, fill=Fill.STACKED),
-    "new, line by line": CaptionLab(flow=True, fill=Fill.PAIRED),
-    "run-on": CaptionLab(flow=True, fill=Fill.PAIRED, run_on=True),
-    "lined-up": CaptionLab(flow=True, fill=Fill.PAIRED, run_on=True, aligned=True),
 }
+"""Each way a caption window composes (`views.flow`): runs on and lined-up
+parts went with the Lab in 0.2.0 (2405), translation below and line by
+line with Steady (2301)."""
 
 
 def read_window(
@@ -389,16 +397,16 @@ def test_a_resize_step_lays_no_made_up_card_out_with_every_translation_in(
     """A translation row's room is measured by laying two made-up cards out
     at the window's width, for a translation awaited; with every one in, a
     resize step needs none of that (polyglotic-hq 1108: about a tenth of
-    the run-on step's frame, at each new width)."""
-    window = read_window(qapp, LABS["run-on"], 150)
+    a step's frame, at each new width)."""
+    window = read_window(qapp, LABS["today"], 150)
     probed: list[int] = []
-    measure = window._probe_room
+    measure = window.canvas._probe_room
 
     def probe_room() -> float:
         probed.append(window.width())
         return measure()
 
-    monkeypatch.setattr(window, "_probe_room", probe_room)
+    monkeypatch.setattr(window.canvas, "_probe_room", probe_room)
     width, height = window.width(), window.height()
     for n in range(5):
         window.resize(width - 150 + n * 9, height + n)
@@ -451,20 +459,16 @@ def test_pinyin_is_off_until_switched_on_and_saved() -> None:
     view = LookView(chinese_only)
     panel = ReadingLinesPanel(view, notes=True)
     try:
-        assert not panel.chinese.isChecked() and not panel.reading_size.isEnabled()
+        assert not panel.chinese.isChecked()
         panel.chinese.setChecked(True)
         assert view.value.reading_lines == ("zh",)
-        assert panel.reading_size.isEnabled()
-        view.set_reading_size(ReadingSize.MEDIUM)
         assert caption_style(view.value).reading_lines == frozenset({"zh"})
         # saved as the app saves it - a choice now, not the default (511) -
         # and read back as it was
-        stored = {
-            **AppSettings().to_stored(),
-            **look_changes(AppSettings(), view.value),
-        }
+        stored = settings_after_look(AppSettings(), view.value).to_stored()
         back = caption_look(AppSettings.from_stored(stored))
-        assert (back.reading_lines, back.reading_size) == (("zh",), ReadingSize.MEDIUM)
+        assert back.reading_lines == ("zh",)
+        assert back.reading_size == CaptionLook().reading_size  # fixed (decision 0306)
         view.set_reading_line("zh", False)
         assert view.value.reading_lines == ()
     finally:
@@ -571,22 +575,6 @@ def test_every_word_keeps_a_known_words_pinyin(qapp: QApplication) -> None:
     assert over(window, "游戏") == 2
 
 
-def test_past_what_i_know_is_a_choice_saved_with_the_switch() -> None:
-    view = LookView(PINYIN)
-    panel = ReadingLinesPanel(view, notes=True)
-    try:
-        assert panel.reading_over.isEnabled()
-        view.set_reading_past(True)
-        assert caption_style(view.value).reading_past
-        store = MemorySettingsStore({})
-        Settings(store).update(**look_settings(view.value))  # as main saves it
-        assert caption_look(AppSettings.from_stored(store.values)).reading_past
-        view.set_reading_line("zh", False)
-        assert not panel.reading_over.isEnabled()
-    finally:
-        shiboken6.delete(panel)
-
-
 # -- the hover band, arrows and the transcript -----------------------------------------
 
 
@@ -627,7 +615,7 @@ def test_an_arrow_ends_over_its_counterparts_pinyin_not_through_it(
     image = QImage(640, int(laid.height) + 40, QImage.Format.Format_ARGB32)
     painter = QPainter(image)
     marks = CaptionMarks(None)
-    marks.set_look(WordLinks.ARROWS, WordIntroductions.OFF)
+    marks.set_look(WordLinks.ARROWS)
     engine.paint(painter, line, laid, QPointF(10, 10), Ink(), marks)
     painter.end()
     meant = next(r for r in laid.rows if r.row.kind is RowKind.TRANSLATION)
@@ -636,95 +624,6 @@ def test_an_arrow_ends_over_its_counterparts_pinyin_not_through_it(
     assert tips, "no arrow drawn"
     for tip in tips:
         assert tip.y() <= pinyin_top + 2.0
-
-
-@pytest.mark.parametrize("scrolling", [False, True])
-def test_video_paints_readings_and_word_links_in_the_same_rows(
-    qapp: QApplication, scrolling: bool, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    from polyglotic_desktop.ui_next.video import Video
-
-    engine, line = en_zh(None)
-    ready = False
-    engine.readings = lambda text, lang: made_up(text, lang) if ready else None
-    tips = []
-    draw = QPainter.drawPath
-
-    def note(painter: QPainter, path: QPainterPath) -> None:
-        tips.append(path.pointAtPercent(1.0) + painter.worldTransform().map(QPointF()))
-        draw(painter, path)
-
-    monkeypatch.setattr(QPainter, "drawPath", note)
-    marks = CaptionMarks(None)
-    marks.set_look(WordLinks.ARROWS, WordIntroductions.OFF)
-    video = Video()
-
-    def grab(now: float):
-        image = QImage(240, 160, QImage.Format.Format_ARGB32)
-        painter = QPainter(image)
-        try:
-            return video.paint(
-                painter,
-                engine,
-                Ink(),
-                marks,
-                lambda *_: None,
-                [line],
-                1.0,
-                image.width(),
-                image.height(),
-                now,
-                scrolling=scrolling,
-                languages=(EN, ZH),
-            )
-        finally:
-            painter.end()
-
-    before = grab(0)
-    before_y = before[0][1].rows[-1].top + before[0][2].y()
-    ready = True
-    # A dictionary becoming ready replaces the caption window's engine.
-    engine = CaptionLayout(engine.style, readings=made_up)
-    after = grab(0.1)
-    _, laid, rect = after[0]
-    meant = laid.rows[-1]
-    assert meant.top + rect.y() + meant.layout.lineAt(0).y() == pytest.approx(before_y)
-    assert meant.above and tips
-    origin = rect.topLeft() + QPointF(0, meant.top)
-    assert meant.above_font is not None
-    metrics = QFontMetricsF(meant.above_font)
-    for mark in meant.above:
-        assert mark.y < meant.layout.lineAt(0).y()
-        at = origin + QPointF(mark.x + metrics.horizontalAdvance(mark.text) / 2, mark.y)
-        found = char_under([(meant, origin)], at)
-        assert found is not None and found[2] == meant.start + mark.start
-
-
-def test_video_lookup_can_find_the_later_wrap_of_the_same_clause(
-    qapp: QApplication,
-) -> None:
-    from polyglotic_desktop.ui_next.video import Video
-
-    engine, line = en_zh(None)
-    window = read_window(qapp, CaptionLab(), 0, translate_into=ZH)
-    video = Video()
-    image = QImage(132, 275, QImage.Format.Format_ARGB32)
-    painter = QPainter(image)
-    try:
-        window.canvas.placed = video.paint(
-            painter, engine, Ink(), None, lambda *_: None, [line],
-            1.0, image.width(), image.height(), 0.0, languages=(EN, ZH),
-            lines_shown=3,
-        )  # fmt: skip
-    finally:
-        painter.end()
-
-    _, laid, _ = window.canvas.placed[0]
-    wraps = [row for row in laid.rows if row.row.kind is RowKind.ORIGINAL]
-    assert len(wraps) > 1 and wraps[-1].start > 0
-    last = wraps[-1]
-    found = window.word_at(Marked(line.key, last.index, last.start, last.start + 3))
-    assert found is not None and found.word == last.row.text[:3]
 
 
 @pytest.mark.parametrize("flow", [None, PAIRED], ids=["today", "paired"])

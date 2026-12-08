@@ -831,30 +831,6 @@
           "seconds": 300.0
         }
       ],
-      "load_words": [
-        [
-          "fixture:zh:cha",
-          "graduated",
-          4,
-          12,
-          true,
-          null,
-          "2026-10-01T09:00:00Z",
-          null,
-          "2026-10-20T18:45:30.250000Z"
-        ],
-        [
-          "fixture:zh:ni",
-          "in",
-          2,
-          5,
-          false,
-          1,
-          "2026-10-01T09:00:00Z",
-          "2026-10-20T18:45:30.250000Z",
-          null
-        ]
-      ],
       "lookups": [
         {
           "entry_id": "fixture:zh:cha",

@@ -110,13 +110,16 @@ def test_a_caption_window_names_it_only_on_a_change_with_the_time_shown(
         shown.close()
 
 
-def test_a_stored_choice_to_hide_the_language_is_kept(qapp: QApplication) -> None:
-    """The switch still turns it off: a learner who chose no language label
-    keeps that - the new default changes only what isn't chosen."""
+def test_a_stored_choice_to_hide_the_language_is_kept_and_the_label_shows(
+    qapp: QApplication,
+) -> None:
+    """Show language is an F row fixed on (REMOVALS.md; decision 0306): a
+    learner's old Off stays on disk, and the window names the language."""
     value = AppSettings(show_language=False, changed=("show_language",))
+    assert caption_look(value).show_language is True
     shown = window_of(qapp, captions=0, look=caption_look(value))
     try:
         labels = heard_in(shown, ("zh", "en"))
-        assert not any("Mandarin" in label or "English" in label for label in labels)
+        assert any("Mandarin" in label or "English" in label for label in labels)
     finally:
         shown.close()

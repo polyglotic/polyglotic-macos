@@ -118,7 +118,7 @@ def findings(source: str) -> list[Finding]:
 
 
 def survey() -> dict[str, list[Finding]]:
-    files = [PACKAGE / "main.py"]
+    files = [PACKAGE / "main" / "__init__.py"]
     for area in AREAS:
         files.extend((PACKAGE / area).rglob("*.py"))
     result = {}

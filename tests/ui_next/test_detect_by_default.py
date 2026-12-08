@@ -6,10 +6,10 @@ caption"). Naming one stays possible.
 Every path to captioning starts on Detect: the settings, the first run's
 caption window and its set-up, every new window and dictation. The one
 push there was - a window asking "This sounds like Russian. Always hear it
-as Russian?" once Detect heard one language steadily (317) - is behind its
-flag, off (`core.releases.flags.SPOKEN_NUDGE`; test_spoken_nudge turns it
-on)."""
+as Russian?" once Detect heard one language steadily (317) - was retired
+with its flag (1663 U4)."""
 
+import importlib.util
 from collections.abc import Iterator
 from dataclasses import replace
 
@@ -18,7 +18,6 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import finished_updates
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
-from polyglotic_desktop.core.listening.spoken import STEADY_CAPTIONS
 from polyglotic_desktop.core.releases import flags
 from polyglotic_desktop.main import listening_settings
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
@@ -31,6 +30,9 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 RU = Language("ru")
+STEADY = 7
+"""Finished captions in one language, more than the retired question
+waited for (5)."""
 
 
 def areas() -> list[Rect]:
@@ -52,14 +54,14 @@ def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
     found.close()
 
 
-def test_the_nudge_is_off() -> None:
-    assert not flags.on(flags.SPOKEN_NUDGE)
-    assert flags.SPOKEN_NUDGE in flags.DECLARED
+def test_the_nudge_is_gone() -> None:
+    assert importlib.util.find_spec("polyglotic_desktop.ui_next.spoken_nudge") is None
+    assert "spoken_nudge" not in {flag.name for flag in flags.DECLARED}
 
 
 def test_every_setting_starts_on_detect() -> None:
     new = AppSettings()
-    assert new.spoken_language is None and new.dictation_language is None
+    assert new.spoken_language is None and not hasattr(new, "dictation_language")
     assert listening_settings(new).spoken_language is None
     assert WindowChoices().spoken_language is None
     stored = StoredWindows(first_use=False)
@@ -77,9 +79,9 @@ def test_the_first_window_and_its_set_up_start_on_detect(
 
 def test_steady_speech_in_one_language_asks_nothing(windows: CaptionWindows) -> None:
     window = windows.windows["Discord.exe"]
-    for update in russian(STEADY_CAPTIONS + 2):
+    for update in russian(STEADY):
         windows.apply(update)
-    assert window.nudge is None and window.asking_spoken is None
+    assert not hasattr(window, "nudge") and not hasattr(window, "suggest_spoken")
     assert window.choices.spoken_language is None  # still Detect
 
 
@@ -99,8 +101,8 @@ def test_a_music_player_is_never_asked_either(qapp: QApplication) -> None:
     windows.set_captioned([("Spotify.exe", APP)])
     try:
         player = windows.windows["Spotify.exe"]
-        for update in russian(STEADY_CAPTIONS + 2):
+        for update in russian(STEADY):
             windows.apply(update)
-        assert player.nudge is None and player.choices.spoken_language is None
+        assert player.choices.spoken_language is None
     finally:
         windows.close()

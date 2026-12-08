@@ -9,7 +9,7 @@ from PySide6.QtGui import QColor
 
 from polyglotic_desktop.ui_next import caption_layout
 from polyglotic_desktop.ui_next.caption_layout import LINK_CONTRAST, Ink, link_ink
-from polyglotic_desktop.ui_next.views.presets import _mix, contrast
+from polyglotic_desktop.ui_next.views.contrast import _mix, contrast
 
 PANEL = "#1b2431"
 """A panel no other test draws on: its shades aren't kept already."""

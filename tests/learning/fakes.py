@@ -16,7 +16,6 @@ from polyglotic_desktop.ports.learning import (
     StoredLevel,
     StoredLineChange,
     StoredListening,
-    StoredLoadWord,
     StoredLookups,
     StoredSavedWord,
     StoredSentence,
@@ -42,7 +41,6 @@ class MemoryLearningStore:
         self.coverage: dict[date, StoredCoverage] = {}
         self.listening: dict[tuple[date, str], float] = {}
         self.handed_over: set[date] = set()
-        self.load_words: dict[str, StoredLoadWord] = {}
         self.lookups: dict[str, StoredLookups] = {}
         self.sentences: dict[str, StoredSentence] = {}
         self.curriculum: dict[str, StoredCurriculumWord] = {}
@@ -61,7 +59,6 @@ class MemoryLearningStore:
             list(self.anki_exports.values()),
             [self.coverage[day] for day in sorted(self.coverage)],
             [StoredListening(d, c, s) for (d, c), s in sorted(self.listening.items())],
-            list(self.load_words.values()),
             list(self.lookups.values()),
             list(self.curriculum.values()),
             list(self.set_words.values()),
@@ -136,14 +133,6 @@ class MemoryLearningStore:
         for export in exports:
             self.anki_exports[export.entry_id, export.kind] = export
 
-    def save_load_words(self, words: Sequence[StoredLoadWord]) -> None:
-        for word in words:
-            self.load_words[word.entry_id] = word
-
-    def delete_load_words(self, entry_ids: Sequence[str]) -> None:
-        for entry_id in entry_ids:
-            self.load_words.pop(entry_id, None)
-
     def save_lookups(self, lookups: StoredLookups) -> None:
         self.lookups[lookups.entry_id] = lookups
 
@@ -180,7 +169,6 @@ class MemoryLearningStore:
         for key in [k for k in self.set_words if k[1] == entry_id]:
             del self.set_words[key]
         self.lookups.pop(entry_id, None)
-        self.load_words.pop(entry_id, None)
         self.deck_words.pop(entry_id, None)
         for key in [k for k in self.anki_exports if k[0] == entry_id]:
             del self.anki_exports[key]
@@ -238,7 +226,6 @@ class MemoryLearningStore:
         self.coverage.clear()
         self.listening.clear()
         self.handed_over.clear()
-        self.load_words.clear()
         self.lookups.clear()
         self.curriculum.clear()
         self.status_history.clear()

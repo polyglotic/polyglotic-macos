@@ -52,6 +52,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 from tests import budget_debts
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.perf.budgets import Budget
@@ -103,6 +104,8 @@ class Judged:
     debt: str = ""
     """Over its budget, within its listed debt's ceiling (`budget_debts`),
     which this says: not failed."""
+    not_judged: bool = False
+    """A release PR ran the measured action with budget enforcement off."""
 
     @property
     def on_a_busy_pc(self) -> bool:
@@ -116,6 +119,8 @@ class Judged:
 
     def verdict(self) -> str:
         """The verdict, with the first try's numbers if there were more."""
+        if self.not_judged:
+            return "not judged"
         n = len(self.tries)
         if n == 1:
             return "ok"  # a first try over is always taken again
@@ -160,6 +165,25 @@ the judgements, pass or fail: the start's parts beside main's (`tools/
 start_record.py`, polyglotic-hq 314). Names and numbers only."""
 
 
+FIRST_TIME_CACHES = (
+    ("polyglotic_desktop.ui_next.reading_lines", "_DRAWN"),
+    ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
+    ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
+)
+"""The drawing caches that outlive a test (module, name): a first time
+starts with them empty, or it measures whatever the test before it drew
+(polyglotic-hq 1722 F2.3)."""
+
+
+def _empty_first_time_caches() -> None:
+    """Empties `FIRST_TIME_CACHES` in the modules already loaded; imports
+    nothing, so a test without them stays without them."""
+    for module_name, name in FIRST_TIME_CACHES:
+        module = sys.modules.get(module_name)
+        if module is not None:
+            getattr(module, name).clear()
+
+
 def timed(qapp: QApplication, action: Callable[[], object]) -> float:
     """Milliseconds for `action` and everything it queues."""
     start = time.perf_counter()
@@ -173,7 +197,10 @@ def sampled(
 ) -> Sampled:
     """Each of `actions` timed, after one pass of them all if `warm` (timed
     for the record, not judged), with the garbage collector held off.
-    `warm=False` for a first time, judged as one."""
+    `warm=False` for a first time, judged as one, from empty drawing
+    caches (`FIRST_TIME_CACHES`)."""
+    if not warm:
+        _empty_first_time_caches()
     collecting = gc.isenabled()
     gc.disable()
     try:
@@ -246,9 +273,14 @@ def within(
     fails only if the last try is over too, and says what every try found
     and how busy the PC was: "over on a busy PC" if every reading said
     busy, else "over". On the shared Linux PR runner, a frame median miss
-    within the slot limit is reported as a timing notice.
+    within the slot limit is reported as a timing notice. In functional-only
+    mode, `take` runs once and its samples are recorded without a budget check.
     """
     tries = [take()]
+    test = os.environ.get("PYTEST_CURRENT_TEST", "").split(" (")[0]
+    if budgets_not_judged():
+        JUDGED.append(Judged(test, budget, tuple(tries), passed=True, not_judged=True))
+        return
     busy: list[float | None] = []
     while not fits(budget, tries[-1]) and len(tries) < busy_pc.MOST_TRIES:
         if len(tries) >= 2:
@@ -260,7 +292,6 @@ def within(
     passed = fits(budget, last)
     if not passed and len(busy) < len(tries) - 1:
         busy.append(_load(last))  # the last try's: to say how busy
-    test = os.environ.get("PYTEST_CURRENT_TEST", "").split(" (")[0]
     debt = known_debt(test, budget, last, passed)
     as_main = "" if passed or debt else beside_main(test, budget, last)
     notice = ""
@@ -430,8 +461,8 @@ def summary_markdown() -> str:
         "## Budget tests",
         "",
         (
-            "Each timed action in the main suite (pytest), offscreen, in ms: the"
-            " median of its runs is held to the budget and its longest run to"
+            "Each timed action in the main suite (pytest), offscreen, in ms."
+            " When judged, its median is held to the budget and its longest run to"
             " 50 ms (or the budget, if longer). A try over either is taken once"
             " more - up to twice more again while the PC measures saturated"
             " (decision 0040) - and the first is shown with the last. A test"

@@ -23,9 +23,14 @@ from tests.test_sqlite_dictionary import write_sample
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
-from polyglotic_desktop.main import check_install
+from polyglotic_desktop.main import diagnostics
+from polyglotic_desktop.main.diagnostics import check_install as run_check_install
 from polyglotic_desktop.perf.budgets import START_FROM_SOURCE
 from polyglotic_desktop.ports.dictionary import EntryRecord
+
+
+def check_install(*args: Any, **kwargs: Any) -> int:
+    return run_check_install(*args, services=main._diagnostic_services(), **kwargs)
 
 
 def sample_dictionaries(folder: Path) -> Path:
@@ -101,7 +106,7 @@ def test_everything_the_app_needs_is_built_and_reported(tmp_path: Path) -> None:
     assert found["checkbox_tick"] is True  # SVG imageformat plugin draws the tick (647)
     # a pack as a download leaves it: unpacked, opened, a form looked up (327);
     # from source simplemma is there, in the installed app it isn't (0123)
-    assert found["dictionary_pack"] == {**main.PACK_CHECKED, "simplemma": True}
+    assert found["dictionary_pack"] == {**diagnostics.PACK_CHECKED, "simplemma": True}
     assert found["installer_packs"] == {}  # from source: none (decision 0124)
     assert found["ready_seconds"] > 0
     # the interface as main builds it, every window once (project 132)
@@ -192,7 +197,7 @@ def test_after_a_failed_step_too(
     def broken(*args: object) -> None:
         raise RuntimeError("a step failed")
 
-    monkeypatch.setattr(main, "DesktopApp", broken)
+    monkeypatch.setattr(diagnostics, "DesktopApp", broken)
     report = tmp_path / "report.json"
 
     code = check_install(report, sample_dictionaries(tmp_path / "dictionaries"))
@@ -277,6 +282,6 @@ def test_checkbox_tick_check_fails_when_no_svg_tick_renders(
     fails when no tick is rendered (as happened without libqsvg.so)."""
     from polyglotic_desktop.ui_next import style
 
-    assert main.check_checkbox_tick() is True
+    assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is True
     monkeypatch.setattr(style, "tick", lambda _colour: "")
-    assert main.check_checkbox_tick() is False
+    assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is False

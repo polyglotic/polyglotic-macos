@@ -28,7 +28,6 @@ from polyglotic_desktop.main import (
     second_languages_changes,
     session_languages,
 )
-from polyglotic_desktop.ui import use_presets
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.views.panels import LanguagesView
 
@@ -120,11 +119,21 @@ def test_a_file_from_before_gets_english_under_its_language(version: str) -> Non
 
 def test_settings_can_edit_a_second_language_the_bar_saved() -> None:
     settings = Settings(MemorySettingsStore({"targets": ["ja"]}))
-    settings.update_from_bar(**second_language_chosen(settings.value, "ja", "fr"))
+    settings.update(**second_language_chosen(settings.value, "ja", "fr"))
     view = LanguagesView(session_languages(settings.value, ["ja"]))
     assert view.value.second_languages == {"ja": "fr"}
     view.set_second("ja", None)
     settings.update(**languages_settings(settings.value, view.value))
     assert settings.value.second_language_of("ja") is None
-    assert use_presets.edits(settings.value) == ("preset_second_languages",)
-    assert use_presets.discarded(settings.value).second_language_of("ja") == "fr"
+    again = AppSettings.from_stored(settings.value.to_stored())
+    assert again.second_language_of("ja") is None
+
+
+def test_a_look_choice_is_recorded_even_when_reading_lines_follow_the_default() -> None:
+    settings = Settings(MemorySettingsStore({}))
+    settings.update(opacity=0.95, changed=settings.value.changed)
+
+    restarted = AppSettings.from_stored(settings.value.to_stored())
+
+    assert "opacity" in settings.value.changed
+    assert restarted.opacity == 0.95

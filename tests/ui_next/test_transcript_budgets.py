@@ -4,7 +4,8 @@ lines: a resize step, a scroll step (and one past the layouts it keeps), a new c
 window showing too, a search, a text size step and the rail opened or
 closed (project 116's brief) - and each again at three hours of a
 lecture's lines, 4,000, kept when the learner chooses (polyglotic-hq 334),
-with the window opened on them.
+with the retained whole-session export route holding them while the fixed
+live viewport is opened on its newest 1,000.
 
 As `test_budgets`: each action timed with the paint it causes, after a
 warm-up pass, with the garbage collector held off; its median held to the
@@ -31,11 +32,7 @@ from polyglotic_desktop.ui_next.transcript_window import (
 )
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.views.transcript import (
-    Transcript,
-    TranscriptChoices,
-    TranscriptLength,
-)
+from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 from tools import busy_pc
 
 LINES = 1_000
@@ -46,13 +43,12 @@ DISCORD = SourceLabel("Discord", "#4dd0e1")
 
 
 def kept(count: int) -> Transcript:
-    """A transcript listing `count` lines - past 1,000, as the learner who
-    keeps the whole session has it."""
-    length = TranscriptLength.NEWEST if count <= LINES else TranscriptLength.SESSION
-    lines = Transcript(APP, EN, mic=MIC, length=length)
+    """A transcript retaining `count` lines with its bounded live viewport."""
+    lines = Transcript(APP, EN, mic=MIC)
     for update in finished_updates(count):
         lines.apply(update)
-    assert len(lines.lines) == count
+    assert len(lines.lines) == min(count, LINES)
+    assert len(lines.captions_kept()) == count
     return lines
 
 

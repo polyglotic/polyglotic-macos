@@ -17,6 +17,7 @@ from tests.ui.first_run_script import (
     back,
     check,
     closed,
+    first_run_invite,
     next_,
     nothing_asked,
     scripted,
@@ -25,8 +26,8 @@ from tests.ui.first_run_script import (
 from polyglotic_desktop.core.shared import papers
 from polyglotic_desktop.main import NotAgreed, first_run
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
-from polyglotic_desktop.ui.consent import ConsentDialog
-from polyglotic_desktop.ui.first_run import Answer, Step, run
+from polyglotic_desktop.ui_next.consent import ConsentDialog
+from polyglotic_desktop.ui_next.first_run import Answer, Step, run
 
 AT = datetime(2026, 11, 16, 9, tzinfo=UTC)
 AGREED = ConsentChoice(
@@ -102,6 +103,7 @@ def test_quitting_stops_the_run() -> None:
 # -- the first run's screens -------------------------------------------------------------
 
 
+@pytest.mark.row(83)
 def test_back_on_every_screen_after_the_first_keeping_what_was_entered(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -120,7 +122,9 @@ def test_back_on_every_screen_after_the_first_keeping_what_was_entered(
         ("SignInDialog", closed),  # signed out: Home says so
     ]
     seen = scripted(monkeypatch, script)
-    started = first_run(store, built, None, never_code, windows_languages=["en-AU"])
+    started = first_run(
+        store, built, None, first_run_invite(never_code), windows_languages=["en-AU"]
+    )
     assert script == []
     assert [with_back for _, with_back in seen] == [False, True, True, True, True]
     assert store.values.get("learning") is None  # none asked: chosen on Learning
@@ -149,7 +153,7 @@ def test_closing_your_data_still_quits(
     ]
     seen = scripted(monkeypatch, script)
     with pytest.raises(NotAgreed):
-        first_run(store, built, None, never_code)
+        first_run(store, built, None, first_run_invite(never_code))
     assert seen[0] == ("ConsentDialog", False)
     assert built.closed == [False]  # no further: its store closed
 
@@ -172,7 +176,10 @@ def test_no_level_is_asked(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) 
     the code, with no screen before it, is asked over the window."""
     nothing_asked(monkeypatch)
     started = first_run(
-        MemorySettingsStore({"learning": "en"}), Built(), AGREED, never_code
+        MemorySettingsStore({"learning": "en"}),
+        Built(),
+        AGREED,
+        first_run_invite(never_code),
     )
     assert not started.tools.is_chinese and started.tools.vocabulary.line is None
     assert started.first is None and not started.code_asked
@@ -182,7 +189,7 @@ def test_signed_in_the_code_isnt_asked(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     scripted(monkeypatch, [("LanguagePicker", next_), ("ConsentDialog", agree())])
-    started = first_run(MemorySettingsStore(), Built(), None, None)
+    started = first_run(MemorySettingsStore(), Built(), None)
     assert not started.code_asked
     assert started.new  # nothing saved before: no What's new (345)
 
@@ -194,7 +201,9 @@ def test_a_returning_learner_is_asked_nothing_not_even_the_code(
     before - not here, before it."""
     nothing_asked(monkeypatch)
     store = MemorySettingsStore({"learning": "zh"})
-    started = first_run(store, Built(level_picked=True), AGREED, never_code)
+    started = first_run(
+        store, Built(level_picked=True), AGREED, first_run_invite(never_code)
+    )
     assert started.tools.is_chinese and not started.code_asked
     assert not started.new  # an update's start: What's new can show (345)
 
@@ -208,7 +217,7 @@ def test_a_screen_shown_again_doesnt_open_with_the_focus_on_back(
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QVBoxLayout
 
-    from polyglotic_desktop.ui.first_run import BACK, add_back, asked
+    from polyglotic_desktop.ui_next.first_run import BACK, add_back, asked
 
     dialog = QDialog()
     column = QVBoxLayout(dialog)

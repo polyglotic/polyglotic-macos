@@ -1,7 +1,7 @@
 """Home, in the new main window (polyglotic-hq project 109's structure,
 sections 5 and 7; wireframes 3 and 6).
 
-Top to bottom, in one column:
+Top to bottom, with supporting panels paired where there is room:
 1. **The state line** (today's hero card): the banner - the notice the
    caption windows show on their notice line, in the same words (a server
    notice, a busy time, today's free minutes used; 087 section 5.5), or
@@ -16,9 +16,8 @@ Top to bottom, in one column:
    is ready", what's new in two lines, Restart now and Later
    (`show_update`; polyglotic-hq 299) - on a metered connection, "Version
    X is available", its size and Download anyway instead (345): never a
-   window over what the learner is doing; after an update, what's new in
-   this version, in a few lines, with All the changes (Help's) and Close -
-   once per version (`show_whats_new`; polyglotic-hq 345).
+   window over what the learner is doing. What's new after an update is in
+   Help (Home's card went with the flattened Settings, decision 0306).
 2. **Caption** - the app picker (`PickerCard`): a row per captioned app
    (at most 3) with its colour and name (click either to change it), what
    it's doing, its window's language (or Original only), the my-speech
@@ -27,9 +26,9 @@ Top to bottom, in one column:
    why, with 2 or 3 apps - DECISIONS.md #59); the apps with sound that
    could be added - greyed at 3 of 3, or beside everything else, with the
    reason; Everything the PC plays instead; and the "My speech" line.
-   **Sound** under it (`sound_card`, polyglotic-hq 372): which speakers
-   everything the PC plays comes from, Caption what I say, the mic and
-   its level - the same card as Settings > Speech's.
+   The active rows and connection status share the main card. Available apps
+   and own speech sit below it, followed by **Sound** (`sound_card`,
+   polyglotic-hq 372) for speakers, microphone and level.
 3. **Caption windows**: Lock all, Hide all, Join windows / Separate
    windows (with 2 apps or more), Reset positions.
 4. The feedback line.
@@ -70,13 +69,16 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QResizeEvent,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
+    QBoxLayout,
     QFrame,
     QHBoxLayout,
     QLabel,
+    QLayout,
     QLineEdit,
     QMenu,
     QPushButton,
@@ -99,6 +101,7 @@ from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ports.learning import SetAsideLearningData
 from polyglotic_desktop.ui_next import maintenance, style, wheel
+from polyglotic_desktop.ui_next.alpha_notice import AlphaNotice
 from polyglotic_desktop.ui_next.caption_window import notice_text, reduced_motion
 from polyglotic_desktop.ui_next.controls import (
     Card,
@@ -158,6 +161,10 @@ COLUMN = 720
 """The content column's width at most (109's 10.5)."""
 MARGIN = 24
 """Around a page's column."""
+PANEL_GAP = 12
+"""Gap in logical px between the Home panels, matching design 1032."""
+HOME_PAIR_WIDTH = 610
+"""Min logical px for two Home panels, scaled with the app's text size."""
 REFRESH_MS = 3000
 """The apps with sound are looked for again this often while Home shows
 (off the interface thread)."""
@@ -173,8 +180,6 @@ MAX_LABEL = 40
 NAME_LEAST = 96
 """An app's name on its row is never narrower (at 100 % text size): its
 buttons go under it first (polyglotic-hq 354)."""
-WHATS_NEW_ON_HOME = 3
-"""What's new after an update: its notes' first lines on Home (345)."""
 
 
 def _tr(text: str) -> str:
@@ -1309,14 +1314,47 @@ class AddRow(QFrame):
         super().mouseReleaseEvent(event)
 
 
+class HomePanelPair(QWidget):
+    """Pair supporting cards when their controls have room, otherwise stack."""
+
+    def __init__(self, first: QWidget, second: QWidget) -> None:
+        super().__init__()
+        self.panels = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self.panels.setSizeConstraint(QLayout.SizeConstraint.SetNoConstraint)
+        self.panels.setContentsMargins(0, 0, 0, 0)
+        self.panels.setSpacing(PANEL_GAP)
+        self.panels.addWidget(first, 1)
+        self.panels.addWidget(second, 1)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        direction = (
+            QBoxLayout.Direction.LeftToRight
+            if event.size().width() >= style.px(HOME_PAIR_WIDTH)
+            else QBoxLayout.Direction.TopToBottom
+        )
+        if direction != self.panels.direction():
+            self.panels.setDirection(direction)
+
+
 class PickerCard(Card):
     """Home's "Caption" card: the app picker (109's section 5)."""
 
-    def __init__(self, view: PickerView, colours: Sequence[str]) -> None:
+    def __init__(
+        self,
+        view: PickerView,
+        colours: Sequence[str],
+        speech_control: QWidget | None = None,
+    ) -> None:
         super().__init__()
-        self.setObjectName("Card")
+        self.column.setContentsMargins(0, 0, 0, 0)
+        self.column.setSpacing(PANEL_GAP)
         self.view = view
         self.colours = tuple(colours)
+        self.speech_control = speech_control
+        self.captioning = Card()
+        self.captioning.setProperty("homePanel", True)
+        self.add(self.captioning)
         self._hide_key = True
         """Ctrl+Alt+H works here (`show_hide_key`)."""
         self.add_once = OneClick()
@@ -1334,24 +1372,24 @@ class PickerCard(Card):
         self.count = label("", "Dim")
         self.count.setObjectName("picker.count")
         head.addWidget(self.count)
-        self.add(head)
+        self.captioning.add(head)
         self.start = WrapButton(parent=self)
-        self.start.setProperty("kind", "primary")
+        self.start.setProperty("kind", "startCaptioning")
         self.start.setCursor(Qt.CursorShape.PointingHandCursor)
         self.start.setObjectName("picker.start")
         self.start.setMinimumHeight(style.px(START_HEIGHT))
         self.add_once.watch(self.start)
         self.start.clicked.connect(lambda: self.add_once(view.start))
-        self.add(self.start)
+        self.captioning.column.addWidget(self.start, 0, Qt.AlignmentFlag.AlignLeft)
         # everything the PC plays - a new learner's from the first launch: what
         # that takes in, said plainly once, and the one click to an app instead
         # (polyglotic-hq 484)
         self.everything_said = label("", "Dim", wrap=True)
         self.everything_said.setObjectName("picker.everything_said")
-        self.add(self.everything_said)
+        self.captioning.add(self.everything_said)
         self.rows_box = QVBoxLayout()
         self.rows_box.setSpacing(0)
-        self.add(self.rows_box)
+        self.captioning.add(self.rows_box)
         self.pool = [
             AppRowWidget(n, view, self.colours, self.stop_once)
             for n in range(view.value.limit)
@@ -1370,21 +1408,17 @@ class PickerCard(Card):
         self.everything_else.switch.clicked.connect(
             lambda on: view.set_everything_else(bool(on))
         )
-        self.add(self.everything_else)
+        self.captioning.add(self.everything_else)
 
-        self.adding = QWidget()
-        adding = QVBoxLayout(self.adding)
-        adding.setContentsMargins(0, 4, 0, 0)
+        self.adding = Card()
+        self.adding.setProperty("homePanel", True)
+        adding = self.adding.column
         adding.setSpacing(4)
         add_head = QHBoxLayout()
         # the list's order on hover, not beside it (151's P2, 176)
-        self.add_title = label(_tr("Add an app"), "RowTitle", wrap=True)
-        self.add_title.setSizePolicy(
-            QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
-        )
+        self.add_title = label(_tr("Add an app"), "CardTitle", wrap=True)
         self.add_title.setToolTip(_tr("apps that can play sound, those playing first"))
-        add_head.addWidget(self.add_title)
-        add_head.addStretch(1)
+        add_head.addWidget(self.add_title, 1)
         refresh = _wrap_button(_tr("Refresh"), "ghost")
         refresh.setObjectName("picker.refresh")
         refresh.clicked.connect(view.refresh)
@@ -1429,7 +1463,6 @@ class PickerCard(Card):
         self.sample_next.setContentsMargins(0, 6, 0, 0)  # apart from the apps
         adding.addWidget(self.sample_next)
         adding.addWidget(self.sample)
-        self.add(self.adding)
         self.add_rows: dict[str, AddRow] = {}
         self._available: tuple[AddableApp, ...] | None = None
 
@@ -1452,7 +1485,7 @@ class PickerCard(Card):
             button.setAccessibleDescription(detail)
         self.pick_apps.clicked.connect(lambda: view.set_whole_system(False))
         self.all_audio.clicked.connect(lambda: view.set_whole_system(True))
-        self.add(choices)
+        self.captioning.add(choices)
         everything = QHBoxLayout()
         self.everything_note = label("", "Faint", wrap=True)
         everything.addWidget(self.everything_note, 1)
@@ -1461,8 +1494,12 @@ class PickerCard(Card):
         self.apps_again.setObjectName("picker.apps_again")
         self.apps_again.clicked.connect(view.try_apps_again)
         everything.addWidget(self.apps_again)
-        self.add(everything)
+        self.captioning.add(everything)
 
+        self.own_speech = Card(QApplication.translate("SoundCard", "What you say"))
+        self.own_speech.setProperty("homePanel", True)
+        if speech_control is not None:
+            self.own_speech.add(speech_control)
         you = QHBoxLayout()
         you.setSpacing(6)
         self.you_label = label(_tr("Your speech is shown as"), "Dim", wrap=True)
@@ -1480,10 +1517,12 @@ class PickerCard(Card):
             part.hide()
         self.you.setObjectName("AddRow")  # no line under it
         you.addWidget(self.you, 1)
-        self.add(you)
+        self.own_speech.add(you)
         self.speech = label("", "Dim", wrap=True)
         self.speech.setObjectName("picker.my_speech")
-        self.add(self.speech)
+        self.own_speech.add(self.speech)
+        self.own_speech.column.addStretch(1)
+        self.add(HomePanelPair(self.adding, self.own_speech))
         stop = view.subscribe(self._changed)
         self.destroyed.connect(lambda *_: stop())
         self.refresh()
@@ -1529,6 +1568,9 @@ class PickerCard(Card):
         self.you.setVisible(bool(value.captioned) and value.you is not None)
         self.you_label.setVisible(bool(value.captioned) and value.you is not None)
         self.speech.setVisible(bool(value.captioned))
+        self.own_speech.setVisible(
+            self.speech_control is not None or bool(value.captioned)
+        )
         shown = value.speech_shown_in
         if shown:
             self.speech.setText(
@@ -1550,8 +1592,6 @@ class PickerCard(Card):
         idle = not value.captioned and not sample
         if self.property("captionIdle") != idle:
             self.setProperty("captionIdle", idle)
-            self.style().unpolish(self)
-            self.style().polish(self)
         self.nothing.setVisible(idle)
         self.start.setVisible(idle)
         suggested = self.view.suggested
@@ -1572,6 +1612,12 @@ class PickerCard(Card):
             if row.sight is not Sight.PAUSED and row.status is not AppStatus.NOT_OPEN
         ]
         live = value.listening and (sample or bool(listening_to))
+        if self.captioning.property("listening") != live:
+            self.captioning.setProperty("listening", live)
+            panel_style = self.captioning.style()
+            panel_style.unpolish(self.captioning)
+            panel_style.polish(self.captioning)
+            self.captioning.update()
         self.active.setVisible(live)
         words = ""
         if idle:
@@ -1758,10 +1804,6 @@ class HomePage(Page):
     open_app_folder_wanted = Signal()
     """The not-writable card's Open folder: `main` opens the folder holding
     this copy so the learner can move it to ~/Applications (640)."""
-    whats_new_wanted = Signal()
-    """What's new's All the changes: `main` opens Help's What's new (345)."""
-    whats_new_closed = Signal()
-    """What's new's Close: this version's notes are seen, not shown again."""
 
     def __init__(
         self,
@@ -1775,13 +1817,20 @@ class HomePage(Page):
         """`pause`, `lock` and `hide`: today's commands (the tray's and the
         hotkeys' too); `colours`: the colours an app's label can have."""
         super().__init__(_tr("Home"))
+        self.content.setSpacing(PANEL_GAP)
         self.picker = picker
         self.state = StateCard(pause)
         self.state.sign_in.clicked.connect(self.sign_in_wanted)
         self.state.get_plus.clicked.connect(self.get_plus_wanted)
         self.state.upgrade.clicked.connect(self.upgrade_wanted)
         self.state.review_consent.clicked.connect(self.review_consent_wanted)
-        self.content.addWidget(self.state)
+        self.state.column.setContentsMargins(0, 0, 0, 0)
+        self.sound = SoundCard(sound) if sound is not None else None
+        speech_control = self.sound.my_speech if self.sound is not None else None
+        self.picker_card = PickerCard(picker, colours, speech_control)
+        self.picker_card.captioning.column.insertWidget(1, self.state)
+        self.content.addWidget(self.picker_card)
+        self._add_alpha_notice()
 
         self.last_session = Card(_tr("Last session"))
         self.last_session.setObjectName("home.last_session")
@@ -1869,33 +1918,6 @@ class HomePage(Page):
         self.not_writable_card.hide()
         self.content.addWidget(self.not_writable_card)
 
-        # what's new, after an update (polyglotic-hq 345): this version's
-        # notes in a few lines, once - until Close; Help keeps them all
-        self.whats_new_card = Card()
-        row = QHBoxLayout()
-        row.setSpacing(8)
-        self.whats_new_title = label("", "RowTitle", wrap=True)
-        row.addWidget(self.whats_new_title, 1)
-        everything = _button(_tr("View all changes"))
-        everything.setObjectName("home.whats_new.all")
-        everything.clicked.connect(self.whats_new_wanted)
-        closing = _button(_tr("Close"), "ghost")
-        closing.setObjectName("home.whats_new.close")
-        closing.clicked.connect(self.whats_new_card.hide)
-        closing.clicked.connect(self.whats_new_closed)
-        row.addWidget(everything)
-        row.addWidget(closing)
-        self.whats_new_card.add(row)
-        self.whats_new_lines: list[QLabel] = []
-        for _ in range(WHATS_NEW_ON_HOME):
-            line = label("", "Dim", wrap=True)
-            self.whats_new_card.add(line)
-            self.whats_new_lines.append(line)
-        self.whats_new_more = label("", "Faint", wrap=True)
-        self.whats_new_card.add(self.whats_new_more)
-        self.whats_new_card.hide()
-        self.content.addWidget(self.whats_new_card)
-
         self.moved = Card()
         self.moved.setObjectName("Card")
         moved = QHBoxLayout()
@@ -1908,15 +1930,8 @@ class HomePage(Page):
         self.moved.hide()
         self.content.addWidget(self.moved)
 
-        self.picker_card = PickerCard(picker, colours)
-        self.content.addWidget(self.picker_card)
-        # which speakers and mic, and what I say (polyglotic-hq 372)
-        self.sound = SoundCard(sound) if sound is not None else None
-        if self.sound is not None:
-            self.content.addWidget(self.sound)
-
         windows = Card(_tr("Caption windows"))
-        windows.setObjectName("Card")
+        windows.setProperty("homePanel", True)
         buttons = Flow()  # onto two lines where the room runs out (354)
         self.lock = _bound(_tr("Lock all"), lock)
         self.lock.setObjectName("home.lock_all")
@@ -1936,7 +1951,12 @@ class HomePage(Page):
         for each in (self.lock, self.hide_all, self.join, reset):
             buttons.addWidget(each)
         windows.add(buttons)
-        self.content.addWidget(windows)
+        windows.column.addStretch(1)
+        if self.sound is not None:
+            self.sound.setProperty("homePanel", True)
+            self.content.addWidget(HomePanelPair(self.sound, windows))
+        else:
+            self.content.addWidget(windows)
         self.feedback = Flow(spacing=4)
         self.content.addLayout(self.feedback)
         self.content.addStretch(1)
@@ -1945,6 +1965,14 @@ class HomePage(Page):
         self._looking = QTimer(self, interval=REFRESH_MS)
         self._looking.timeout.connect(picker.refresh)
         self.show_state(self._state)
+
+    def _add_alpha_notice(self) -> None:
+        """The alpha's end, under the state (polyglotic-hq 1353, 2064): its
+        Sign in and Upgrade are Home's own."""
+        self.alpha_notice = AlphaNotice()
+        self.alpha_notice.sign_in_wanted.connect(self.sign_in_wanted)
+        self.alpha_notice.upgrade_wanted.connect(self.upgrade_wanted)
+        self.content.addWidget(self.alpha_notice)
 
     def _show_hotkeys(self) -> None:
         """Lock all's and Hide all's tips, the paused line and a hidden
@@ -2036,41 +2064,6 @@ class HomePage(Page):
         the card then offers Restart now, or Download anyway again."""
         self.download_anyway.setEnabled(False)
         self.update_then.setText(_tr("Downloading. This can take a few minutes."))
-
-    def show_whats_new(
-        self,
-        version: str | None,
-        lines: Sequence[str] = (),
-        earlier: Sequence[str] = (),
-        in_english: bool = False,
-    ) -> None:
-        """What's new after an update (polyglotic-hq 345): `version`'s notes
-        in a few `lines`, the `earlier` versions also new since the last
-        update named under them (their notes are in Help), and - the
-        interface not in English - that the notes are (`in_english`). None:
-        no card."""
-        self.whats_new_card.setVisible(version is not None)
-        if version is None:
-            return
-        self.whats_new_title.setText(
-            _tr("What's new in Polyglotic {version}").format(version=version)
-        )
-        shown = [*lines][: len(self.whats_new_lines)]
-        for at, line in enumerate(self.whats_new_lines):
-            text = shown[at] if at < len(shown) else ""
-            line.setText(f"• {text}" if text else "")
-            line.setVisible(bool(text))
-        more = []
-        if earlier:
-            more.append(
-                _tr("Also new since your last update: {versions}.").format(
-                    versions=", ".join(earlier)
-                )
-            )
-        if in_english:
-            more.append(_tr("The release notes are in English."))
-        self.whats_new_more.setText(" ".join(more))
-        self.whats_new_more.setVisible(bool(more))
 
     def show_state(self, state: HomeState) -> None:
         self._state = state

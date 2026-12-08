@@ -6,6 +6,7 @@ import json
 from typing import Any
 
 import pytest
+from tools.trace.read import expand
 
 from polyglotic_desktop.perf.trace import APP_STAGES, Tracer, Unheard
 from polyglotic_desktop.perf.trace_summary import (
@@ -13,7 +14,6 @@ from polyglotic_desktop.perf.trace_summary import (
     SessionTimelines,
     Summary,
     compact,
-    expand,
     report_text,
     segments,
     summarise,

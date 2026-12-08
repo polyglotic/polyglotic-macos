@@ -10,10 +10,12 @@ import time
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit
@@ -23,6 +25,7 @@ from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_view import learner
 
 from polyglotic_desktop import main
+from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.entries import ENGLISH_FREQUENCY, DictionarySense
@@ -225,6 +228,33 @@ def mouse(shown: QWidget, kind: str, pos: QPointF, held: bool = True) -> None:
 def click(shown: CaptionWindow, pos: QPointF) -> None:
     mouse(shown, "press", pos)
     mouse(shown, "release", pos)
+
+
+@pytest.mark.parametrize("exit_kind", ["leave", "lock"])
+def test_resize_cursor_ends_when_the_pointer_leaves_or_the_caption_locks(
+    windows: CaptionWindows, exit_kind: str
+) -> None:
+    shown = window(windows)
+    edge = QPoint(shown.width() - 1, shown.height() - 1)
+    QTest.mouseMove(shown, shown.rect().center())
+    QTest.mouseMove(shown, edge)
+    assert shown.cursor().shape() == Qt.CursorShape.SizeFDiagCursor
+    if exit_kind == "leave":
+        QApplication.sendEvent(shown, QEvent(QEvent.Type.Leave))
+    else:
+        windows.set_locked(True)
+    assert shown.cursor().shape() == Qt.CursorShape.ArrowCursor
+
+
+def test_the_listen_action_owns_its_pointer_shape(windows: CaptionWindows) -> None:
+    shown = window(windows)
+    _, word = find(shown, "电脑")
+    at = QPoint(shown.width() - 200, word.toPoint().y() + shown.canvas.y())
+    QTest.mouseMove(shown, at)
+    assert shown.line_actions.isVisible()
+    listen = shown.line_listen_button
+    QTest.mouseMove(listen, listen.rect().center())
+    assert listen.cursor().shape() == Qt.CursorShape.PointingHandCursor
 
 
 def test_one_card_for_every_window_and_it_never_takes_the_focus(
@@ -453,7 +483,29 @@ def test_the_hovered_words_links_are_drawn_on_hover(windows: CaptionWindows) -> 
         "电脑",
         "computer",
     }
-    assert not shown.marks(line, word.row)  # On hover: no underline otherwise
+
+    def paints_partner() -> bool:
+        with patch.object(shown.canvas, "_fill", wraps=shown.canvas._fill) as fill:
+            shown.canvas.grab()
+        return any(call.args[3].row != word.row for call in fill.call_args_list)
+
+    assert paints_partner()
+    tools = shown.learner
+    assert tools is not None
+    (entry, *_) = tools.lookup(line.rows[word.row].text[word.start : word.end])
+    tools.vocabulary.set_status(entry.entry_id, WordStatus.KNOWN)
+    windows.set_look(replace(shown.look, word_link_coverage=LinkChoice.PAST_KNOWN))
+    _, point = find(shown, line.rows[word.row].text[word.start : word.end])
+    mouse(shown, "move", point, held=False)
+    assert not paints_partner()
+    windows.set_look(replace(shown.look, word_link_coverage=LinkChoice.OFF))
+    assert not paints_partner()
+
+    # Hover links no longer revive the retired unfamiliar-word dots.
+    assert all(
+        mark[2].underlineStyle().name != "DotLine"
+        for mark in shown.marks(line, word.row)
+    )
 
 
 def test_no_learner_no_lookup(qapp: QApplication) -> None:

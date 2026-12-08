@@ -31,9 +31,8 @@ from typing import TypeVar, overload
 
 from polyglotic_desktop.core.learning.bands import Band, MetWord, Tally
 from polyglotic_desktop.core.learning.exposures import ExposureCount
-from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.saved_words import SavedWord
-from polyglotic_desktop.core.learning.statuses import StatusRecord, estimated_status
+from polyglotic_desktop.core.learning.statuses import StatusRecord
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 
 Facts = Callable[[EntryId], EntryFacts | None]
@@ -158,7 +157,7 @@ class WordsIndex:
         exposures: Mapping[EntryId, ExposureCount],
         touched: Touched,
         facts: Facts,
-        estimating: Callable[[], KnownLine],
+        estimated: Callable[[EntryFacts], WordStatus],
         keep_hearing_min: int,
     ) -> None:
         self._statuses = statuses
@@ -166,7 +165,8 @@ class WordsIndex:
         self._exposures = exposures
         self._touched = touched
         self._facts = facts
-        self._estimating = estimating
+        self._estimated = estimated
+        """A word's status by what the learner knows (`WordKnowledge.status`)."""
         assert keep_hearing_min >= 1, "a word you keep hearing was heard"
         self._keep_hearing_min = keep_hearing_min
         # the order: counts and IDs only, no facts (`prepare` reads it first)
@@ -276,12 +276,12 @@ class WordsIndex:
         if facts_changed:
             self._statused = False
             return
-        line, statuses = self._estimating(), self._statuses
+        estimated, statuses = self._estimated, self._statuses
         status, met, tally = self._status, self._met, self._tally
         for entry_id, facts in self._fact.items():
             if facts is None or facts.entry_id in statuses:
                 continue  # not the line's to say
-            now = estimated_status(facts, line)
+            now = estimated(facts)
             if now is status[entry_id]:
                 continue
             status[entry_id] = now
@@ -390,18 +390,17 @@ class WordsIndex:
 
     # -- the statuses -----------------------------------------------------------------
 
-    @staticmethod
     def _status_from(
+        self,
         entry_id: EntryId,
         facts: EntryFacts | None,
         statuses: Mapping[EntryId, StatusRecord],
-        line: KnownLine,
     ) -> WordStatus:
         """`Vocabulary.status_of_entry(entry_id).status`, without a record."""
         own = statuses.get(facts.entry_id if facts else entry_id)
         if own is not None:
             return own.status
-        return estimated_status(facts, line) if facts else WordStatus.NEW
+        return self._estimated(facts) if facts else WordStatus.NEW
 
     def _statuses_now(self) -> Mapping[EntryId, WordStatus]:
         if not self._statused:
@@ -415,7 +414,7 @@ class WordsIndex:
         return self._status
 
     def _restatus(self, entries: Iterable[EntryId]) -> None:
-        facts_of, statuses, line = self._facts, self._statuses, self._estimating()
+        facts_of, statuses = self._facts, self._statuses
         fact, status, met, aliases = self._fact, self._status, self._met, self._aliases
         tally = self._tally
         for entry_id in entries:
@@ -434,7 +433,7 @@ class WordsIndex:
                 if facts is not None and facts.entry_id != entry_id:
                     aliases.setdefault(facts.entry_id, set()).add(entry_id)
             # `status`, without a record each
-            now = status[entry_id] = self._status_from(entry_id, facts, statuses, line)
+            now = status[entry_id] = self._status_from(entry_id, facts, statuses)
             count = self._exposures.get(entry_id)
             if (
                 count is not None

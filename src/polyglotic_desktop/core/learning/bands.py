@@ -114,8 +114,7 @@ def by_level(met: Iterable[MetWord], sizes: Mapping[int, int]) -> dict[int, Band
 
 
 class BandCounts(Protocol):
-    """Where the bands' counts come from: counted from the words met at
-    once (`by_frequency`, `by_level`), or kept as they change (`Tally`)."""
+    """The word-band counts kept by Learning and supplied to Words."""
 
     def by_frequency(self, sizes: Sequence[int]) -> tuple[list[Band], Band]: ...
 

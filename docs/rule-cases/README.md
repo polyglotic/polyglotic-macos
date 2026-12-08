@@ -8,7 +8,7 @@ each side's messages. Project 051, 2026-11-05.
 
 - **Where the cases come from:** every input is one this repo's tests of
   the rule use (`tests/test_timing.py`, `tests/learning/test_levels.py`,
-  `tests/learning/test_highlights.py`, `tests/lexicon/test_chinese.py`,
+   `tests/lexicon/test_chinese.py`,
   `tests/test_caption_display.py`); every expected answer is what the
   rule gives today. `tools/rule_cases.py` writes the files;
   `tests/test_rule_cases.py` reads only the files and checks this app's
@@ -64,19 +64,6 @@ too. On a level scheme's scale (a line kept as a level) it's known up to
 level `known` and the window is the next level, whatever number
 `window_size` is; unlimited, every level above it. `stored` is what the learning data keeps for the
 line: the scale and, for a level, the point half a level above it.
-
-## `highlights.json` - unfamiliar words
-
-`core/learning/highlights.py`: which new words a finished caption shows.
-`caption_cap`: how many a caption of so many dictionary words may show
-with "a few per caption" (`common_only`). Each case: the line's `scale`
-and `known` (its window the default size), `common_only`, how many
-captions each word was `heard` in (missing: 0), the caption's `lines` of
-words - each with its `start`/`end` in the line, `level`, frequency
-`rank`, whether it's a `name`, and its `status` (as the learner's statuses
-and the line give it) - and the words `shown` per line, in line order.
-Without `common_only`, every new word the window reaches is shown; a line
-kept as a level shows every new word, as it did before there were windows.
 
 ## `word-split.json` - the Chinese word split
 

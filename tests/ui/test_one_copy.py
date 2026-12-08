@@ -16,9 +16,9 @@ import pytest
 from PySide6.QtCore import SIGNAL, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 
+from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui import one_copy
 from polyglotic_desktop.ui.one_copy import SecondStarts, Start, ask_to_show, copy_name
-from polyglotic_desktop.ui.os_words import pc_mac_or_linux
 
 ROOT = Path(__file__).resolve().parents[2]
 ASK = """

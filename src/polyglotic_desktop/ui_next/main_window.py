@@ -134,6 +134,18 @@ SIDEBAR_GLYPHS = {
 }
 """Decorative marks for every named sidebar destination."""
 
+SIDEBAR_ORDER = ("home", "words", "learning", "history", "account")
+"""The sidebar's top group, top to bottom, in page keys (`learning` is named
+Languages): crosswalk row 41, signed 2026-12-04 - whatever order `main`
+adds the pages in (History comes last, from `new_interface`). A key not
+listed goes after them, in the order it was added."""
+
+
+def _sidebar_rank(key: str) -> int:
+    """Where `key`'s button goes in the top group (`SIDEBAR_ORDER`)."""
+    return SIDEBAR_ORDER.index(key) if key in SIDEBAR_ORDER else len(SIDEBAR_ORDER)
+
+
 _SIDEBAR_PIXMAPS: dict[tuple[Glyph, int, int, float], QPixmap] = {}
 """Rendered sidebar marks, keyed by glyph, logical side, RGBA and DPR."""
 
@@ -334,7 +346,8 @@ class EnterClicks(QObject):
 
 
 class MainWindow(QMainWindow):
-    """The hub: Home, Words, Account; Settings and Help at the sidebar's foot."""
+    """The hub: Home, Words, Languages, History, Account (`SIDEBAR_ORDER`);
+    Settings and Help at the sidebar's foot."""
 
     hidden_to_tray = Signal()
     """Closed, not quit: it was hidden and the app runs on in the tray."""
@@ -439,6 +452,9 @@ class MainWindow(QMainWindow):
         # - and the lab's keyboard check wants every page button a Tab stop
         self.nav_buttons: dict[str, QPushButton] = {}
         self.top_buttons: list[QPushButton] = []
+        """The top group's buttons as shown, top to bottom (`SIDEBAR_ORDER`)."""
+        self._top_keys: list[str] = []
+        """Their pages' keys, in the same order."""
         self.foot_buttons: list[QPushButton] = []
         self.pages: dict[str, QWidget] = {}
         self.current = ""
@@ -454,7 +470,8 @@ class MainWindow(QMainWindow):
     # -- pages ---------------------------------------------------------------------------
 
     def add_history_page(self, page: QWidget, *, history_kept: bool) -> None:
-        """Add History under Learning only while the archive release gate is on."""
+        """Add History, between Languages and Account (`SIDEBAR_ORDER`), only
+        while the archive release gate is on."""
         if history_kept:
             self.add_page("history", _tr("History"), page)
 
@@ -497,8 +514,14 @@ class MainWindow(QMainWindow):
             self.foot.addWidget(button)
             self.foot_buttons.append(button)
         else:
-            self.top.addWidget(button)
-            self.top_buttons.append(button)
+            rank = _sidebar_rank(key)
+            at = next(
+                (i for i, k in enumerate(self._top_keys) if _sidebar_rank(k) > rank),
+                len(self._top_keys),
+            )
+            self.top.insertWidget(at, button)
+            self.top_buttons.insert(at, button)
+            self._top_keys.insert(at, key)
         self._chain_sidebar()
 
     def _chain_sidebar(self) -> None:

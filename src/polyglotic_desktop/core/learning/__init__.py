@@ -2,8 +2,7 @@
 
 Owns lookups (hover or pinned) and lookup context, saved words with their
 category and source sentence, word statuses (new, learning, known,
-ignored) and the learner's level they're estimated from, which words of a
-finished caption are highlighted, exposures and "words you keep hearing".
+ignored) and the learner's level they're estimated from, exposures and "words you keep hearing".
 The server holds learning data as entry IDs and times; a saved word's
 source sentence and the exposure counts stay on this PC (DOMAIN.md: Data
 and privacy).
@@ -14,7 +13,6 @@ and privacy).
 - `saved_words`: saved words, categories, finding them in a line.
 - `sentences`: saved sentences - kept with their translation, links and
   speakers, on this PC only - and finding them again.
-- `highlights`: unfamiliar words, as the learner's word introductions say.
 - `load`: the learning load - a Lab viewing mode: a fixed number of words
   moving through four colours by their meetings, checked and replaced.
 - `languages`: the languages being learned, and what each one's dictionary

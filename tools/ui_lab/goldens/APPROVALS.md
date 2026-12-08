@@ -1278,6 +1278,12 @@ Train #1502 (preview.13): #1460's Upgrade page adds the free allowance line with
 - ui_next.beta_upgrade_lite: 46797 (3.74 %) pixels differ - approved
 - ui_next.beta_upgrade_pass_stack: 12938 (1.03 %) pixels differ - approved
 
+## 2026-12-05: 1 golden(s)
+
+U04 (#1711, 1673): the transcript attached beside the captions, a new state. Rendered on Windows by Claude's lab pass (2026-12-05) and judged by eye: the transcript sits beside the caption card at its height, with its own header, tabs and footer. Not approved: ui_next.w1_subtitles_transcript, where the floating transcript covers the subtitle line (sent back as a FIX on #1711).
+
+- ui_next.w1_transcript_attached: no golden yet - approved
+
 ## 2026-12-05: 45 golden(s)
 
 Train #1709 (0.1.17), judged by Claude from the train's Windows lab (run 47465817594) after #1749 photographed links at rest. Intended: #1479/#1489's link inks (two palette entries changed, so orange joins the cycle and later links shift colour; darker link ink on Paper), #1479's amber transcript translations (w2_*), 1783's Save to/Copy for any looked-up word (w3_learn_too). Accepted with follow-up: w1_steady_cards, where decision 0307 fades a card the hint would cut (2101, desktop #1750).
@@ -1327,3 +1333,9 @@ Train #1709 (0.1.17), judged by Claude from the train's Windows lab (run 4746581
 - ui_next.w2_scrolled_back: 7203 pixels differ (1.33 %) - approved
 - ui_next.w2_searching: 6296 pixels differ (1.17 %) - approved
 - ui_next.w3_learn_too: a different size from its golden - approved
+
+## 2026-12-05: 1 golden(s)
+
+U04 (#1711, 1673/2100): the floating transcript in subtitles mode, clear of the subtitle band. Rendered on Windows by Claude's lab pass (2026-12-05) and judged by eye: the transcript stands above the subtitle lines with a clear gap, and both are whole.
+
+- ui_next.w1_subtitles_transcript: no golden yet - approved

@@ -9,9 +9,7 @@ from polyglotic_desktop.adapters.tunables_file import read
 from polyglotic_desktop.core.listening import (
     clip_limits,  # noqa: F401 - register local recording limits before loading overrides
     dictation_keys,  # noqa: F401 - register hotkey hold tunables before resolving overrides
-    type_theirs,  # noqa: F401 - register speaker hold tunables on every OS
 )
-from polyglotic_desktop.core.listening.preset_reading import learner_choices
 from polyglotic_desktop.core.shared.tunables import (
     Resolution,
     declarations,
@@ -64,9 +62,7 @@ def load(
         # Parser messages can contain file contents; report the category only.
         file_warnings = (f"local file refused ({type(error).__name__})",)
         local = {}
-    result = configuration(
-        cohort or {}, local, changed_settings(stored) | learner_choices(stored)
-    )
+    result = configuration(cohort or {}, local, changed_settings(stored))
     if file_warnings:
         result = replace(result, warnings=file_warnings + result.warnings)
     for warning in result.warnings:

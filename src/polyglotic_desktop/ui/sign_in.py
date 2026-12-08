@@ -23,12 +23,17 @@ for Home: `main` maps the connection's results onto it. Every string goes
 through `tr()`.
 """
 
+import itertools
 import threading
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import partial
+from typing import cast
 
-from PySide6.QtCore import QCoreApplication, QDate, QLocale, Signal
+import shiboken6
+from PySide6.QtCore import QCoreApplication, QDate, QLocale, QObject, Signal, Slot
 from PySide6.QtWidgets import (
     QDialogButtonBox,
     QLabel,
@@ -39,9 +44,9 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.unreachable import Side, Unreachable, side
-from polyglotic_desktop.ui.first_run import add_back, add_step
-from polyglotic_desktop.ui.os_words import pc_mac_or_linux, pc_or_mac
-from polyglotic_desktop.ui.widgets import TextDialog
+from polyglotic_desktop.dialog_widgets import TextDialog, add_back, add_step
+from polyglotic_desktop.os_words import pc_mac_or_linux, pc_or_mac
+from polyglotic_desktop.ports.open_beta import AccountError
 
 
 def _tr(text: str) -> str:
@@ -77,9 +82,92 @@ Redeem = Callable[[str], SignInFailed | None]
 calls it off the interface's thread."""
 
 
-class SignInDialog(TextDialog):
-    _finished = Signal(object)  # SignInFailed | None, from the redeem thread
+class AccountRelay(QObject):
+    """Carries every account request's answer to the interface thread: one
+    object for the app's whole life, never a page's. A worker emitted on its
+    page's own `AccountWork` until polyglotic-hq 999, and a page closed or a
+    test torn down mid-request deleted that object under the emit: #1262's
+    segmentation fault. Each request has a token; the answer to one whose
+    `AccountWork` is gone, or that has a newer one, is dropped."""
 
+    answered = Signal(int, object)
+
+    def __init__(self) -> None:
+        super().__init__()  # no parent: kept by `relay`, never deleted
+        self._waiting: dict[int, AccountWork] = {}
+        self._tokens = itertools.count(1)
+        self.answered.connect(self._deliver)
+
+    def wait_for(self, work: "AccountWork") -> int:
+        """A new request's token, its answer to go to `work`."""
+        token = next(self._tokens)
+        self._waiting[token] = work
+        return token
+
+    @Slot(int, object)
+    def _deliver(self, token: int, answer: object) -> None:
+        work = self._waiting.pop(token, None)
+        if work is not None and shiboken6.isValid(work):  # else its page closed
+            work._done(token, answer)
+
+
+_relay: AccountRelay | None = None
+
+
+def relay() -> AccountRelay:
+    """The app's one `AccountRelay`, made on the interface thread (where
+    the first `AccountWork` is) so its answers are delivered there."""
+    global _relay
+    if _relay is None:
+        _relay = AccountRelay()
+    return _relay
+
+
+class AccountWork(QObject):
+    """Run one blocking account request and deliver its result to Qt -
+    through `relay`, so the worker never touches this object, which the
+    page that owns it may delete at any moment."""
+
+    def __init__(self, parent: QObject) -> None:
+        super().__init__(parent)
+        self._receive: Callable[[object], None] | None = None
+        self._token = 0
+        self._relay = relay()
+
+    @property
+    def busy(self) -> bool:
+        return self._receive is not None
+
+    def run[T](
+        self, call: Callable[[], T], receive: Callable[[T | AccountError], None]
+    ) -> None:
+        if self.busy:
+            raise RuntimeError("an account request is already running")
+        self._receive = cast(Callable[[object], None], receive)
+        answers = self._relay  # the worker holds the relay, never `self`
+        token = self._token = answers.wait_for(self)
+
+        def work() -> None:
+            try:
+                answer: T | AccountError = call()
+            except AccountError as failed:
+                answer = failed
+            except (OSError, ValueError):
+                answer = AccountError("unavailable")
+            with suppress(RuntimeError):  # the app ended while it ran
+                answers.answered.emit(token, answer)
+
+        threading.Thread(target=work, name="account-request", daemon=True).start()
+
+    def _done(self, token: int, result: object) -> None:
+        if token != self._token:
+            return  # an older request's answer
+        receive, self._receive = self._receive, None
+        if receive is not None:
+            receive(result)
+
+
+class SignInDialog(TextDialog):
     def __init__(
         self,
         redeem: Redeem,
@@ -148,26 +236,25 @@ class SignInDialog(TextDialog):
         buttons.rejected.connect(self.reject)
         self.back = add_back(self, buttons)  # at the first run: Your data
         layout.addWidget(buttons)
-        self._finished.connect(self._done)
-        self.busy = False
+        self._work = AccountWork(self)
+
+    @property
+    def busy(self) -> bool:
+        return self._work.busy
 
     def _sign_in(self) -> None:
         typed = self.code.text().strip()
         if self.busy or not typed:
             return
-        self.busy = True
         self.code.setEnabled(False)
         self.ok.setEnabled(False)
         self.back.setEnabled(False)  # not away while the code is out
         self.message.setText(self.tr("Signing in…"))
-        threading.Thread(
-            target=lambda: self._finished.emit(self._redeem(typed)),
-            name="sign-in",
-            daemon=True,
-        ).start()
+        self._work.run(partial(self._redeem, typed), self._done)
 
-    def _done(self, failed: SignInFailed | None) -> None:
-        self.busy = False
+    def _done(self, failed: SignInFailed | AccountError | None) -> None:
+        if isinstance(failed, AccountError):
+            failed = SignInFailed(SignInProblem.UNREACHABLE)
         self.code.setEnabled(True)
         self.ok.setEnabled(True)
         self.back.setEnabled(True)

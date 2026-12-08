@@ -28,7 +28,7 @@ import json
 import os
 import statistics
 import time
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from datetime import datetime
@@ -53,12 +53,11 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import QAbstractScrollArea, QApplication, QWidget
 
-from polyglotic_desktop.core.listening.spoken import SteadyLanguage
 from polyglotic_desktop.core.shared import tunables
 from polyglotic_desktop.perf import budgets, spans
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui import interface_language, theme
-from polyglotic_desktop.ui_next import caption_windows, style
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import LATIN_FAMILIES
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.glyphs import Glyph
@@ -67,28 +66,6 @@ from tools import busy_pc
 from tools.ui_lab import checks, design, goldens, reference
 from tools.ui_lab.checks import Finding
 from tools.ui_lab.goldens import Golden
-
-
-class _NeverSteady(SteadyLanguage):
-    """The lab's caption windows never ask "Always hear it as ...?"
-    (polyglotic-hq 317, decision 0109): its recorded sessions are steady
-    Mandarin, so the question would sit over every state's captions. It
-    has a state of its own (`caption_window.spoken_question`)."""
-
-    def heard(self, language: str | None, languages_heard: Iterable[str]) -> None:
-        return None
-
-
-@contextmanager
-def _windows_never_ask() -> Iterator[None]:
-    """While the lab runs, and only then (the tests import the lab too)."""
-    real = caption_windows.SteadyLanguage
-    caption_windows.SteadyLanguage = _NeverSteady  # type: ignore[misc]
-    try:
-        yield
-    finally:
-        caption_windows.SteadyLanguage = real  # type: ignore[misc]
-
 
 LINK_FADE = "caption_window.link_fade_seconds"
 
@@ -520,12 +497,9 @@ def run(
     warm_fonts()
     # Synthetic captions show the same local time on every run and host.
     sample_time = datetime(2026, 1, 15, 21, 43).astimezone()
-    with (
-        _windows_never_ask(),
-        patch(
-            "polyglotic_desktop.core.listening.history._utc_now",
-            return_value=sample_time,
-        ),
+    with patch(
+        "polyglotic_desktop.core.listening.history._utc_now",
+        return_value=sample_time,
     ):
         return _run_states(app, states, out, failed, golden_store, shown, timed)
 

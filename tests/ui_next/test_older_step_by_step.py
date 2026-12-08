@@ -1,15 +1,13 @@
-"""Older captions dim step by step, in the Lab (polyglotic-hq 305; the
-user, 2026-11-13: "Lab option for gradual text colour change"): each
-caption back from the newest a step dimmer, reaching Older captions' ink a
-few captions back - by place, not time, so nothing is drawn more while
-nothing arrives. Off (all at once, today's) by default. Offscreen,
-made-up captions."""
+"""Older captions dim step by step (polyglotic-hq 305; the user,
+2026-11-13: "Lab option for gradual text colour change"): each caption back
+from the newest a step dimmer, reaching an older caption's ink five
+captions back - by place, not time, so nothing is drawn more while nothing
+arrives. The Lab's slider went in 0.2.0 (2405): five steps, as it shipped.
+Offscreen, made-up captions."""
 
 from collections.abc import Iterator
-from dataclasses import replace
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QEvent, QObject
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import arriving, finished_updates
@@ -17,45 +15,24 @@ from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_newest_line_brighter import _inks
 
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.lab_panel import LabPanel
 from polyglotic_desktop.ui_next.views.arrivals import OLDER_ALPHA, Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.lab import (
-    OLDER_STEPS_RANGE,
-    CaptionLab,
-    by_place,
-    ink_between,
-)
-from polyglotic_desktop.ui_next.views.panels import LookView
-from polyglotic_desktop.ui_next.views.presets import contrast_alpha
+from polyglotic_desktop.ui_next.views.contrast import contrast_alpha
+from polyglotic_desktop.ui_next.views.lab import OLDER_STEPS, by_place, ink_between
 
 
-def test_five_steps_is_the_default() -> None:
-    lab = CaptionLab()
-    assert lab.older_steps == 5 and lab.to_stored() == {}
-    assert [by_place(n, lab) for n in range(6)] == pytest.approx(
-        [1.0, 0.8, 0.6, 0.4, 0.2, 0.0]
+def test_five_steps() -> None:
+    assert OLDER_STEPS == 5
+    assert [by_place(n) for n in range(7)] == pytest.approx(
+        [1.0, 0.8, 0.6, 0.4, 0.2, 0.0, 0.0]
     )
-
-
-def test_step_by_step_reaches_the_older_ink_that_many_captions_back() -> None:
-    lab = CaptionLab(older_steps=3)
-    steps = [by_place(n, lab) for n in range(5)]
-    assert steps == pytest.approx([1.0, 2 / 3, 1 / 3, 0.0, 0.0])
-    inks = [ink_between(OLDER_ALPHA, new) for new in steps]
-    assert inks == sorted(inks, reverse=True) and inks[3] == OLDER_ALPHA
-
-
-def test_it_is_kept_and_read_back_leniently() -> None:
-    lab = CaptionLab(older_steps=4)
-    assert CaptionLab.from_stored(lab.to_stored()) == lab
-    for wrong in (0, OLDER_STEPS_RANGE[1] + 1, True, "3", 2.5):
-        assert CaptionLab.from_stored({"older_steps": wrong}) == CaptionLab()
+    inks = [ink_between(OLDER_ALPHA, by_place(n)) for n in range(7)]
+    assert inks == sorted(inks, reverse=True) and inks[5] == OLDER_ALPHA
 
 
 @pytest.fixture
 def window(qapp: QApplication) -> Iterator[CaptionWindow]:
-    look = CaptionLook(lab=CaptionLab(older_steps=3), arrival=Arrival.STEP)
+    look = CaptionLook(arrival=Arrival.STEP)
     shown = window_of(qapp, captions=8, look=look)
     shown.resize(960, 800)  # room for four captions or more
     qapp.processEvents()
@@ -71,28 +48,18 @@ def test_the_window_draws_each_caption_back_a_step_dimmer(
     keys = [line.key for line in window.view.lines if line.key in drawn]
     assert len(keys) >= 4
     alphas = [drawn[k].alpha for k in reversed(keys)]  # the newest first
-    lab = window.look.lab
     ink = window._ink()
     assert ink.panel is not None
-    floor = contrast_alpha(ink.original.name(), ink.panel, lab.older)
-    wanted = [ink_between(floor, by_place(n, lab)) for n in range(len(keys))]
+    floor = contrast_alpha(ink.original.name(), ink.panel, OLDER_ALPHA)
+    wanted = [ink_between(floor, by_place(n)) for n in range(len(keys))]
     assert alphas == pytest.approx(wanted)
-    assert alphas[0] == 1.0 and alphas[3:] == [floor] * (len(alphas) - 3)
+    assert alphas[0] == 1.0 and alphas[1] < 1.0
     # a new caption: each moves a place back, a step dimmer
     (new,) = finished_updates(1, start=50)
     window.view.apply(new)
     window.apply_changed(new_caption=True)
     after = _inks(window, monkeypatch)
     assert after[keys[-1]].alpha == pytest.approx(wanted[1])
-    window.set_look(
-        replace(window.look, lab=CaptionLab(new_for=0.0, older_steps=1))
-    )  # all at once again
-    today = _inks(window, monkeypatch)
-    assert {today[k].alpha for k in today if k != window.view.lines[-1].key} == {
-        contrast_alpha(
-            today[next(iter(today))].original.name(), ink.panel, CaptionLab().older
-        )
-    }
 
 
 class Paints(QObject):
@@ -126,24 +93,6 @@ def test_nothing_is_drawn_while_nothing_arrives(
     assert not window.arriving
 
 
-@pytest.fixture
-def panel(qapp: QApplication) -> Iterator[LabPanel]:
-    shown = LabPanel(LookView(CaptionLook()))
-    yield shown
-    shown.close()
-    shiboken6.delete(shown)
-
-
-def test_the_lab_card_moves_it_and_says_it(panel: LabPanel) -> None:
-    assert panel.older_steps.shown.text() == "Over 5 captions"
-    panel.older_steps.slider.setValue(2)  # 1, 2, 3: over 3 captions
-    assert panel.view.value.lab.older_steps == 3
-    assert panel.older_steps.shown.text() == "Over 3 captions"
-    panel.reset.click()
-    assert panel.view.value.lab.older_steps == 5
-    assert panel.older_steps.shown.text() == "Over 5 captions"
-
-
 @pytest.mark.timing
 def test_a_new_caption_step_by_step_within_its_budget(qapp: QApplication) -> None:
     """The places are worked out at each paint: a new caption among 150
@@ -152,7 +101,7 @@ def test_a_new_caption_step_by_step_within_its_budget(qapp: QApplication) -> Non
 
     from polyglotic_desktop.perf import budgets
 
-    look = CaptionLook(lab=CaptionLab(older_steps=6), arrival=Arrival.STEP)
+    look = CaptionLook(arrival=Arrival.STEP)
     window = window_of(qapp, captions=150, look=look)
     window.canvas.repaint()
     per_pass = 10

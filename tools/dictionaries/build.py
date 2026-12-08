@@ -53,6 +53,7 @@ from tools.dictionaries import (
     oewn,
     respell,
     sense_classes,
+    tatoeba,
     treebanks,
     wordfreq_ranks,
 )
@@ -455,7 +456,7 @@ def info(
     }
 
 
-def credits() -> str:
+def credits(*, with_tatoeba: bool = False) -> str:
     lines = [
         "# Dictionary credits",
         "",
@@ -500,6 +501,17 @@ def credits() -> str:
         "  Wiktionary's help (CC BY-SA 4.0).",
         "",
     ]
+    if with_tatoeba:
+        lines += [
+            "## Tatoeba example sentences",
+            "",
+            "Tatoeba (https://tatoeba.org/), snapshot 2026-11-28. CC BY 2.0 FR",
+            "(https://creativecommons.org/licenses/by/2.0/fr/), with the sentences",
+            "listed in sentences_CC0.csv dedicated to CC0 1.0. Changes: selected and",
+            "tokenised; sentence text unchanged. Each sentence's author is kept in the",
+            "pack and shown with it.",
+            "",
+        ]
     for source in (*SOURCES, *TREEBANKS):
         lines += [
             f"## {source.title}",
@@ -562,6 +574,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="build that dictionary alone, fetching only its sources",
     )
+    parser.add_argument(
+        "--tatoeba-export",
+        type=Path,
+        help="folder containing the pinned sentences_detailed, links and CC0 exports",
+    )
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 
@@ -591,6 +608,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         started = time.perf_counter()
         out = args.out / f"{name}.sqlite"
         stats = build(paths, out, registry)
+        if args.tatoeba_export is not None:
+            language, meanings = ("zh", "en") if name == "cedict" else ("en", "zh")
+            stats["examples"] = tatoeba.add_to_existing(
+                out, args.tatoeba_export, language, meanings
+            )
+            english_path = args.out / ENGLISH_MEANINGS
+            if name == "ecdict" and english_path.exists():
+                stats["English-meaning examples"] = tatoeba.add_to_existing(
+                    english_path, args.tatoeba_export, "en", "en"
+                )
         took = time.perf_counter() - started
         print(
             f"{out.name}: {out.stat().st_size / 1e6:.1f}MB in {took:.1f}s, format {FORMAT}"
@@ -600,7 +627,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         if (registry.ids, registry.merged) != before:
             registry.save(registry_path)
             print(f"  ! {registry_path.name} changed (a hash was salted): commit it")
-    (args.out / "CREDITS.md").write_text(credits(), encoding="utf-8", newline="\n")
+    (args.out / "CREDITS.md").write_text(
+        credits(with_tatoeba=args.tatoeba_export is not None),
+        encoding="utf-8",
+        newline="\n",
+    )
     print(f"CREDITS.md written to {args.out}")
     return 0
 

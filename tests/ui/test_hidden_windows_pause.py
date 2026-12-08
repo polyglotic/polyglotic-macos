@@ -12,13 +12,10 @@ from tests.ui_next.made_up import finished_updates
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
-from polyglotic_desktop.main import Hub, Panels, wire_caption_windows
+from polyglotic_desktop.main import Hub, Panels, caption_look, wire_caption_windows
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.panels import BehaviourPanel
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.panels import LookView
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 APP_1, APP_2 = SourceId("app-1"), SourceId("app-2")
@@ -34,8 +31,13 @@ class Clock:
 
 
 @pytest.fixture
-def hub(qapp: QApplication) -> Iterator[tuple[DesktopApp, CaptionWindows, Hub, Clock]]:
-    store = MemorySettingsStore({"apps": ["Browser", "Game"], "targets": ["en"]})
+def hub(
+    qapp: QApplication, request: pytest.FixtureRequest
+) -> Iterator[tuple[DesktopApp, CaptionWindows, Hub, Clock]]:
+    old_values = getattr(request, "param", {})
+    store = MemorySettingsStore(
+        {"apps": ["Browser", "Game"], "targets": ["en"], **old_values}
+    )
     desktop = DesktopApp(store, None, FakeAppList())
     windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
     windows.clock = clock = Clock()
@@ -211,23 +213,28 @@ def test_a_hidden_window_comes_back_when_speech_starts_if_asked(
     assert all(w.isVisible() for w in windows.windows.values())
 
 
-def test_behaviours_choices_reach_the_windows_and_are_kept(
+@pytest.mark.parametrize(
+    "hub", [{"pause_hidden_after": 5, "show_hidden_on_speech": False}], indirect=True
+)
+def test_what_a_hidden_window_does_is_fixed_and_the_files_values_kept(
     hub: tuple[DesktopApp, CaptionWindows, Hub, Clock],
 ) -> None:
+    """Behaviour's rows went with the flattened Settings (decision 0306): a
+    hidden window pauses after 15 minutes and comes back when its app
+    speaks, whatever the file holds - and a look saved writes neither, so
+    the learner's old values stay on disk."""
     desktop, windows, built, _ = hub
-    assert windows.sights.limit == 15 and not windows.show_on_speech
-    built.panels.look.set_pause_hidden_after(5)  # Settings > Captions > Behaviour
-    built.panels.look.set_show_on_speech(True)
-    assert windows.sights.limit == 5 and windows.show_on_speech
+    store = desktop.settings._store
+    assert isinstance(store, MemorySettingsStore)
+    look = caption_look(desktop.settings.value)
+    assert look.pause_hidden_after == 15 and look.show_on_speech
+    windows.set_look(look)
+    assert windows.sights.limit == 15 and windows.show_on_speech
+    built.panels.look.set_contrast(40)
     built.panels.save_look()
-    value = desktop.settings.value
-    assert value.pause_hidden_after == 5 and value.show_hidden_on_speech
-    built.panels.look.set_pause_hidden_after(None)  # Never
-    built.panels.save_look()
-    assert windows.sights.limit is None
-    assert desktop.settings.value.pause_hidden_after is None
-    built.panels.look.reset()  # the look's reset keeps what a hidden window does
-    assert windows.sights.limit is None and windows.show_on_speech
+    assert desktop.settings.value.caption_contrast == 40
+    assert store.values["pause_hidden_after"] == 5
+    assert store.values["show_hidden_on_speech"] is False
 
 
 def test_a_stored_limit_not_offered_is_the_default() -> None:
@@ -239,21 +246,6 @@ def test_a_stored_limit_not_offered_is_the_default() -> None:
         AppSettings.from_stored({"pause_hidden_after": None}).pause_hidden_after is None
     )
     assert AppSettings.from_stored({"pause_hidden_after": 60}).pause_hidden_after == 60
-
-
-def test_only_settings_offers_what_a_hidden_window_does(qapp: QApplication) -> None:
-    """Every window's choice, in Settings > Captions > Behaviour - not in a
-    transcript's narrow rail, which shows the rest of Behaviour."""
-    view = LookView(CaptionLook())
-    rail = BehaviourPanel(view)
-    settings = BehaviourPanel(view, notes=True, hidden_windows=True)
-    assert rail.pause_hidden is None and rail.show_on_speech is None
-    assert settings.pause_hidden is not None and settings.show_on_speech is not None
-    settings.pause_hidden.changed.emit(60)
-    settings.show_on_speech.click()
-    assert view.value.pause_hidden_after == 60 and view.value.show_on_speech
-    for panel in (rail, settings):
-        panel.deleteLater()
 
 
 def test_the_trays_tip_fits_windows_without_cutting_a_word(

@@ -163,6 +163,7 @@ def test_the_lookup_card_grows_with_the_text(at_100: QApplication) -> None:
     card.close()
 
 
+@pytest.mark.row(39)
 def test_words_rows_grow_with_the_text_even_while_open(at_100: QApplication) -> None:
     table = WordTable(
         "words", [Column.WORD, Column.MEANING], WordRows(lambda _: None), True

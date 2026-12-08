@@ -14,9 +14,9 @@ from tests.fake_server import FakeServer
 from tests.test_tls import Pki, pki, secure_server  # noqa: F401 - the fixtures
 from tests.tls_certificates import FAR_AHEAD, LONG_AGO, Authority, certificate
 
-from polyglotic_desktop import main
 from polyglotic_desktop.connection import sign_in
 from polyglotic_desktop.connection.app import AppInfo
+from polyglotic_desktop.main import diagnostics
 
 
 def test_the_session_opens_over_wss_with_a_root_this_copy_trusts(
@@ -32,7 +32,7 @@ def test_the_session_opens_over_wss_with_a_root_this_copy_trusts(
         leaf,
     )
     assert server.url.startswith("https://")
-    assert main.session_reached(server.url, 5) == "opened"
+    assert diagnostics.session_reached(server.url, 5) == "opened"
 
 
 def test_a_root_this_copy_doesnt_trust_is_said_not_opened(
@@ -50,7 +50,7 @@ def test_a_root_this_copy_doesnt_trust_is_said_not_opened(
         ],
         leaf,
     )
-    said = main.session_reached(server.url, 5)
+    said = diagnostics.session_reached(server.url, 5)
     assert said.startswith("SSLCertVerificationError"), said
 
 
@@ -81,7 +81,9 @@ def reached(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
         return sign_in.RedeemFailed("not_secure", None)
 
     monkeypatch.setattr(sign_in, "redeem", redeem)
-    monkeypatch.setattr(main, "session_reached", lambda _server, _s: said["session"])
+    monkeypatch.setattr(
+        diagnostics, "session_reached", lambda _server, _s: said["session"]
+    )
     yield said
 
 
@@ -90,7 +92,7 @@ def test_the_check_passes_only_when_the_session_opens_too(
 ) -> None:
     report = tmp_path / "tls.json"
     app = AppInfo("0.1.9", "macos-26")
-    assert main.check_tls(report, "https://api.example", app) == 0
+    assert diagnostics.check_tls(report, "https://api.example", app) == 0
     found = json.loads(report.read_text(encoding="utf-8"))
     assert (found["health"], found["sign_in"], found["session"]) == (
         200,
@@ -98,6 +100,6 @@ def test_the_check_passes_only_when_the_session_opens_too(
         "opened",
     )
     reached["session"] = "SSLCertVerificationError: certificate verify failed"
-    assert main.check_tls(report, "https://api.example", app) == 1
+    assert diagnostics.check_tls(report, "https://api.example", app) == 1
     found = json.loads(report.read_text(encoding="utf-8"))
     assert found["ok"] is False and found["session"].startswith("SSLCert")

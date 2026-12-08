@@ -25,14 +25,14 @@ uu, ee) - read by the reading line over English (`readings`; polyglotic-hq
 
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from typing import cast
 
 from polyglotic_desktop.core.lexicon import spoken
+from polyglotic_desktop.core.lexicon.dictionary import Dictionary
 from polyglotic_desktop.core.lexicon.entries import (
     DictionaryEntry,
     explained,
-    words_in_runs,
 )
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordInLine
@@ -83,17 +83,8 @@ def entry_from_record(record: EntryRecord) -> DictionaryEntry:
     """An ECDICT entry. A capitalised headword (other than "I") is a proper
     noun - a name, place, language or day - not shown as unfamiliar. Its
     rank in speech and whether it's a filler: `spoken.ENGLISH`."""
-    return DictionaryEntry(
-        entry_id=EntryId(record.entry_id),
-        headword=record.headword,
-        traditional=record.traditional,
-        reading=record.reading,
-        meanings=record.meanings,
-        sense_classes=record.sense_classes,
-        sense_prefixes=record.sense_prefixes,
-        sense_dialects=record.sense_dialects,
-        frequency_rank=record.frequency_rank,
-        levels=record.levels,
+    return DictionaryEntry.from_record(
+        record,
         is_name=record.headword[:1].isupper() and len(record.headword) > 1,
         spoken_rank=spoken.ENGLISH.rank(record.headword),
         is_filler=spoken.ENGLISH.is_filler(record.headword),
@@ -195,57 +186,34 @@ def words(text: str) -> list[tuple[int, int]]:
 
 
 def word_at(text: str, index: int) -> tuple[int, int] | None:
-    """(start, end) of the word at `index` - None on a space, digit or
-    punctuation."""
     for start, end in words(text):
         if start <= index < end:
             return start, end
     return None
 
 
-class EnglishDictionary:
+class EnglishDictionary(Dictionary):
     """ECDICT for English learners: lookups, and the entry a word in a
     caption counts for. Nothing is loaded up front."""
 
     def __init__(self, file: DictionaryFile) -> None:
-        self._file = file
+        super().__init__(file)
         self.language = "en"
-        self._generation = 0
         self._meanings: MeaningsFile | None = None
-
-    @property
-    def generation(self) -> int:
-        return self._generation
 
     def prepare(self) -> None:
         """English's word split has no data to read ahead."""
 
     def split(self, text: str) -> list[tuple[int, int]]:
-        """Each English word span in ``text``."""
         return words(text)
 
     def word_at(self, text: str, index: int) -> tuple[int, int] | None:
-        """The English word containing ``index``."""
         return word_at(text, index)
 
     def explain_in(self, meanings: MeaningsFile | None) -> None:
         """Entries are shown with `meanings`' meanings from now on, where it
         has them (None: the dictionary's own; decision 0234)."""
         self._meanings = meanings
-
-    @property
-    def ready(self) -> bool:
-        """Always: nothing is loaded up front (`ChineseDictionary.ready`)."""
-        return True
-
-    @property
-    def has_sense_classes(self) -> bool:
-        return getattr(self._file, "has_sense_classes", True)
-
-    def class_entries(self, word: str) -> list[DictionaryEntry]:
-        """Whole forms only. WordNet can omit the numerical use of a number."""
-        found = list(self._entries(word.replace("’", "'"), for_classes=True).values())
-        return [] if any(entry.spells_a_number for entry in found) else found
 
     def lookup(self, word: str, inside: bool = False) -> list[DictionaryEntry]:
         """The entries for `word` as written, trying lower case too
@@ -255,7 +223,8 @@ class EnglishDictionary:
         word's: ECDICT has no "game's", and the card said "Not in the
         dictionary" (polyglotic-hq 329). `inside`: written so inside a
         sentence, where a capitalised word is a name first (`names_first`):
-        the dictionary has "Bill" as the word bill, then the name."""
+        the dictionary has "Bill" as the word bill, then the name.
+        WordNet can omit the numerical use of a number."""
         word = word.replace("’", "'")
         found = self._entries(word)
         if not found and len(word) > 2 and word[-2:].lower() == "'s":
@@ -267,9 +236,7 @@ class EnglishDictionary:
         entries = list(found.values())
         return names_first(entries, word) if inside else entries
 
-    def _entries(
-        self, word: str, *, for_classes: bool = False
-    ) -> dict[str, DictionaryEntry]:
+    def _entries(self, word: str) -> dict[str, DictionaryEntry]:
         """`word` as written, then in lower case, then - written in lower
         case and found neither way - capitalised: ECDICT has "North",
         "I" and "Mr" only so, and a lower-case caption's "north", "i'm"
@@ -283,8 +250,6 @@ class EnglishDictionary:
         if word.islower() and (len(word) > 1 or word == "i"):
             tried.append(word.capitalize())
         for form in dict.fromkeys(tried):
-            if for_classes and found and form != word.lower():
-                break
             lemma = self._file.lemma(form)
             for record in [
                 *(self._file.records(lemma) if lemma else ()),
@@ -292,10 +257,8 @@ class EnglishDictionary:
             ]:
                 if record.entry_id not in found:
                     entry = entry_from_record(record)
-                    found[record.entry_id] = (
-                        entry if for_classes else explained(entry, self._meanings)
-                    )
-            if found and not for_classes:
+                    found[record.entry_id] = explained(entry, self._meanings)
+            if found:
                 break
         return found
 
@@ -317,7 +280,6 @@ class EnglishDictionary:
     def words_for_split(
         self, text: str, scheme_id: str, split: Sequence[object]
     ) -> list[WordInLine]:
-        """Entry facts for an already worked-out split of ``text``."""
         found = []
         for part in split:
             start, end = cast(tuple[int, int], part)
@@ -327,23 +289,14 @@ class EnglishDictionary:
         return found
 
     def entry(self, entry_id: EntryId) -> DictionaryEntry | None:
-        """The entry with this ID - or the one it was merged into."""
         record = self._file.record(entry_id)
         if record is None:
             return None
         return explained(entry_from_record(record), self._meanings)
 
     def facts(self, entry_id: EntryId, scheme_id: str) -> EntryFacts | None:
-        """`entry(entry_id).facts(scheme_id)`: what Learning asks for every
-        word met (as `ChineseDictionary.facts`)."""
         entry = self.entry(entry_id)
         return entry.facts(scheme_id) if entry else None
-
-    def words_in_ranks(self, runs: Sequence[tuple[int, int]]) -> list[int]:
-        """How many words (written forms) each run of frequency ranks
-        (first, last) has - the sizes of Words' bands."""
-        last = max((last for _, last in runs), default=0)
-        return words_in_runs(self._file.words_ranked(last), runs)
 
     def words_past(
         self, after: int, limit: int, scheme_id: str
@@ -365,15 +318,6 @@ class EnglishDictionary:
                     found.append((rank, entry.facts(scheme_id)))
             after = ranked[-1][1]
         return found
-
-    def words_at_levels(self, scheme_id: str) -> Mapping[int, int]:
-        """How many headwords the level scheme puts at each level."""
-        return self._file.words_at_levels(scheme_id)
-
-    def merged_ids(self) -> list[EntryId]:
-        """The entry IDs merged into other entries (decision 0007): what
-        `Vocabulary.follow_merged_entries` checks at start."""
-        return [EntryId(old) for old in self._file.merged_ids()]
 
     def respelling(self, word: str) -> str:
         """How `word` sounds, respelled for learners ("chaos": KAY-oss) -

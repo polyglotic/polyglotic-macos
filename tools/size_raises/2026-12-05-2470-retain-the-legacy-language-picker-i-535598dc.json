@@ -1,0 +1,8 @@
+{
+  "by": 9,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 146760,
+  "prior_ceiling": 146751,
+  "reason": "2470: retain the legacy language-picker import while moving its implementation into ui_next"
+}

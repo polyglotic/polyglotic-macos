@@ -9,16 +9,16 @@ from dataclasses import replace
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton
 from tests.ui.fakes import Built, FakeAppList, MemorySettingsStore, RecordingTray
 from tests.ui_next.made_up import finished_updates
 
+from polyglotic_desktop import os_words
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.listening.captions import (
     Language,
 )
 from polyglotic_desktop.core.listening.sources import MIC, WHOLE_SYSTEM, SourceId
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.main import (
     Hub,
     Panels,
@@ -37,7 +37,6 @@ from polyglotic_desktop.main import (
     stop_captioning,
     wire_caption_windows,
 )
-from polyglotic_desktop.ui import os_words
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -107,9 +106,7 @@ def test_a_windows_second_language_is_kept_by_language() -> None:
 
 
 def test_without_the_switch_the_settings_are_todays() -> None:
-    chosen = listening_settings(
-        AppSettings(targets=("en", "zh"), dictation=False, type_theirs=False)
-    )
+    chosen = listening_settings(AppSettings(targets=("en", "zh"), dictation=False))
     assert chosen.targets == (EN, ZH) and dict(chosen.source_targets) == {}
 
 
@@ -132,10 +129,11 @@ def test_a_windows_close_unticks_its_app() -> None:
 
 
 def test_the_windows_look_is_todays_captions_settings() -> None:
-    look = caption_look(
-        AppSettings(opacity=0.5, fade_after=None, caption_mode_chosen="steady")
-    )
-    assert (look.opacity, look.fade_after, look.preview) == (0.5, None, True)
+    """The live choices are read; the retired look (opacity, fade) is the
+    fresh look's whatever the file holds (decision 0306)."""
+    look = caption_look(AppSettings(opacity=0.5, fade_after=30.0, caption_contrast=20))
+    assert (look.opacity, look.fade_after) == (CaptionLook().opacity, None)
+    assert (look.preview, look.contrast) == (False, 20)  # Instant only (#325)
 
 
 @pytest.fixture
@@ -220,7 +218,7 @@ def test_homes_spoken_language_is_every_windows(
     assert windows.spoken_languages() == {APP_1: Language("yue")}
     assert desktop.settings.value.spoken_language == "yue"
     windows.windows["Web Browser"].set_spoken_language("en")
-    panels.languages.set_hints("Caleb")  # another row: the windows kept
+    panels.languages.set_traditional(True)  # another row: the windows kept
     assert windows.spoken_languages() == {APP_1: EN}
 
 
@@ -240,8 +238,8 @@ def test_the_windows_buttons_use_the_apps_commands(
 ) -> None:
     desktop, windows = switched
     window = windows.windows["Web Browser"]
-    window.timing_wanted.emit(CaptionMode.INSTANT.value)
-    assert desktop.settings.value.caption_mode is CaptionMode.INSTANT
+    assert not hasattr(window, "timing_wanted")  # Instant only (DECISIONS #325)
+    assert not hasattr(desktop.settings.value, "caption_mode")
     desktop.pause.setChecked(True)
     window._tick()
     assert window.notice.text() == "Paused"
@@ -288,22 +286,27 @@ def test_the_panels_values_are_todays_settings() -> None:
         spoken_language="yue",
         second_languages={"en": "zh"},
         spelling_hints=("Caleb",),
-        caption_mode_chosen="live",
         opacity=0.4,
-        caption_font="Arial",
         word_links="hover",
     )
     languages = session_languages(value, ["en", "ja"])
     assert languages.in_use == ("en", "ja") and languages.live_updates
-    assert settings_from(languages_settings(value, languages)) == AppSettings(
+    assert not hasattr(languages, "spelling_hints")  # retired (1663 U4): not shown
+    changes = languages_settings(value, languages)
+    assert "spelling_hints" not in changes  # nor written: the file keeps them
+    assert settings_from(changes) == AppSettings(
         spoken_language="yue",
         second_languages={"en": "zh"},
-        spelling_hints=("Caleb",),
     )
     look = caption_look(value)
     back = settings_from(look_settings(look))
-    assert caption_look(replace(back, caption_mode_chosen="live")) == look
-    assert (back.opacity, back.caption_font, back.word_links) == (0.4, "Arial", "hover")
+    assert caption_look(back) == look
+    assert back.word_links == "hover"
+    # retired with the Look editors (decision 0306): the window draws the
+    # frozen look, and the file's values are left where they are
+    assert (look.opacity, look.font) == (CaptionLook().opacity, CaptionLook().font)
+    assert "opacity" not in look_settings(look)
+    assert "caption_font" not in look_settings(look)
 
 
 def test_a_panel_change_is_saved_and_the_windows_follow(
@@ -316,27 +319,24 @@ def test_a_panel_change_is_saved_and_the_windows_follow(
     desktop.settings.changed.connect(
         lambda: windows.set_look(caption_look(desktop.settings.value))
     )
-    panels.look.set_opacity(0.3)
-    assert windows.look.opacity == window.look.opacity == 0.3
-    window.opacity_wanted.emit(0.75)
+    panels.look.set_contrast(30)  # Settings' Caption contrast row
+    assert windows.look.contrast == window.look.contrast == 30
+    window.opacity_wanted.emit(0.75)  # the window's own cog
     assert window.look.opacity == 0.75
-    assert panels.look_waiting and desktop.settings.value.opacity != 0.3
+    assert panels.look_waiting and desktop.settings.value.caption_contrast != 30
     panels.save_look()
-    assert desktop.settings.value.opacity == 0.3 and window.look.opacity == 0.75
-    panels.timing.set_mode(CaptionMode.CALM)
-    assert desktop.settings.value.caption_mode is CaptionMode.CALM
-    panels.timing.set_max_wait(2.5)  # the longest wait for text (277)
-    assert desktop.settings.value.max_wait_for_text == 2.5
-    desktop.settings.update(max_wait_for_text=5.0)
-    assert panels.timing.value.max_wait == 5.0
+    assert desktop.settings.value.caption_contrast == 30
+    assert window.look.opacity == 0.75
+    assert not hasattr(panels, "timing")  # Instant only (DECISIONS #325)
     panels.languages.set_spoken("zh")
     assert desktop.settings.value.spoken_language == "zh"
     assert panels.languages.value.in_use == ("en",)  # the window's language
     window.set_language("ja")
     assert panels.languages.value.in_use == ("ja",)
     assert window.look.opacity == 0.75  # unrelated saves preserve the cog choice
-    desktop.settings.update(opacity=0.9)  # another explicit global change
-    assert panels.look.value.opacity == window.look.opacity == 0.9
+    desktop.settings.update(caption_contrast=50)  # another explicit global change
+    assert panels.look.value.contrast == window.look.contrast == 50
+    assert window.look.opacity == 0.75
 
 
 def test_a_look_choice_survives_restart_while_reading_lines_follow_default(
@@ -345,12 +345,12 @@ def test_a_look_choice_survives_restart_while_reading_lines_follow_default(
     desktop, windows = switched
     panels = Panels(desktop.settings, windows)
 
-    panels.look.set_opacity(0.95)
+    panels.look.set_contrast(40)
     panels.save_look()
     restarted = AppSettings.from_stored(desktop.settings.value.to_stored())
 
-    assert restarted.opacity == 0.95
-    assert "opacity" in restarted.changed
+    assert restarted.caption_contrast == 40
+    assert "caption_contrast" in restarted.changed
     assert "reading_lines" not in restarted.changed
     assert restarted.reading_lines == AppSettings().reading_lines
 
@@ -403,79 +403,37 @@ def test_a_reading_line_choice_left_changed_survives_restart(
     assert "reading_lines" in restarted.changed
 
 
-def test_the_looks_reset_leaves_the_windows_where_they_are(
-    switched: tuple[DesktopApp, CaptionWindows],
-) -> None:
-    """248's section 2.2: Settings' reset is the look's only - the
-    windows' places are Home's "Reset positions" (261; the Look window's
-    reset had put them back too)."""
-    desktop, windows = switched
-    panels = Panels(desktop.settings, windows)
-    window = windows.windows["Web Browser"]
-    window.set_text_size(1.5)
-    window.move(window.x() + 200, window.y())
-    placed = window.choices.geometry, window.choices.preset
-    desktop.settings.update(opacity=0.4)
-    panels.look.reset()
-    assert panels.look.value.opacity == CaptionLook().opacity
-    assert window.choices.text_size == 1.5
-    assert (window.choices.geometry, window.choices.preset) == placed
-
-
-def test_all_caption_settings_opens_the_main_window_on_settings_look(
+def test_all_caption_settings_opens_the_main_window_on_readings_and_links(
     qapp: QApplication,
 ) -> None:
-    """A caption window's "All caption settings..." (248's F11; 261): the
-    main window in front, on Settings, its Look section showing - the
-    first of the caption windows' (304)."""
+    """The Caption shortcut opens Word links in ordinary Settings."""
     built = Built()
-    hub = built.hub
-    hub.window.go_to("words")
-    hub.settings.show_section("app")
-    built.windows.all_settings_wanted.emit()
-    assert hub.window.isVisible() and hub.window.current == "settings"
-    assert hub.settings.sections.value() == "look"
-    assert hub.settings.section["look"].isVisible()
-    built.close()
+    try:
+        hub = built.hub
+        hub.window.go_to("words")
+        hub.settings.show_section("app_language")
+        built.windows.set_captioned([("Web Browser", APP_1)])
+        window = built.windows.windows["Web Browser"]
+        window.hovered = True
+        window._show_band(True)
+        window.buttons["settings"].click()
+        popover = window.popover
+        assert popover is not None
+        row = popover.rows["all_settings"]
+        assert isinstance(row, QPushButton)
+        row.click()
+        assert hub.window.isVisible() and hub.window.current == "settings"
+        assert (
+            hub.settings.rows_box.isVisible() and not hub.settings.details.isVisible()
+        )
+        assert hub.settings.word_links.isVisible()
+        assert hub.settings.word_links.coverage.isVisible()
+        assert hub.settings.word_links.word_links.isVisible()
+    finally:
+        built.close()
 
 
-def test_a_caption_windows_bar_opens_saved_sentences(
-    qapp: QApplication,
-) -> None:
-    """Saved opens Words > Saved sentences while the panel is not offered."""
-    built = Built(MemorySettingsStore({"apps": ["Web Browser"]}), tools=True)
-    hub = built.hub
-    page = hub.words
-    assert page is not None
-    built.windows.set_captioned([("Web Browser", APP_1)])
-    window = built.windows.windows["Web Browser"]
-    hub.show(picker=False)
-    hub.window.resize(900, 420)  # short: the card is below the fold
-    hub.window.go_to("settings")
-    qapp.processEvents()
-
-    window.buttons["saved_sentences"].click()
-    qapp.processEvents()
-    qapp.processEvents()
-
-    assert window.side_panel is None
-    assert hub.window.isVisible() and hub.window.current == "words"
-    assert page.tabs.currentIndex() == 0
-    card = page.first.sentences
-    assert card.isVisible()
-    inner = page.widget()
-    assert inner is not None
-    top = card.mapTo(inner, card.rect().topLeft()).y()
-    scrolled = page.verticalScrollBar().value()
-    # Sentences is now the first Words tab, so its card can already begin at
-    # the viewport top rather than requiring the old long-page scroll.
-    assert scrolled >= 0
-    assert 0 <= top - scrolled < page.viewport().height()  # its top in view
-
-    built.close()
-
-
-@pytest.mark.parametrize("entry", ["count", "toast", "side_panel"])
+@pytest.mark.parametrize("entry", ["count", "toast"])
 def test_saved_entry_selects_newest_in_viewport(qapp: QApplication, entry: str) -> None:
     """Every caption-window destination opens Words on the latest save.
 
@@ -514,12 +472,8 @@ def test_saved_entry_selects_newest_in_viewport(qapp: QApplication, entry: str) 
 
     def click_entry() -> None:
         if entry == "count":
-            window.buttons["saved_sentences"].click()
-        elif entry == "side_panel":
-            if window.side_panel is None:
-                window._build_side_panel()
-            assert window.side_panel is not None
-            window.side_panel.open_saved.click()
+            # 1673: Saved left the bar for its menu; Transcript took its place
+            window.controls["saved_sentences"].trigger()
         else:
             toast = current_toast()
             assert toast is not None
@@ -584,7 +538,7 @@ def test_hover_save_toast_opens_the_newest_sentence_in_words(
     built.hub.window.resize(900, 420)
     card = page.first.sentences
     card.sort.setCurrentIndex(card.sort.findData("oldest"))
-    window.buttons["saved_sentences"].click()
+    window.controls["saved_sentences"].trigger()  # 1673: on the menu now
     qapp.processEvents()
     qapp.processEvents()
     # Put Words on an older row before returning to the caption window.
@@ -658,21 +612,6 @@ def test_replaced_saved_selection_cancels_queued_scroll(
     qapp.processEvents()
 
     assert reveals == []
-    built.close()
-
-
-def test_the_trays_more_languages_opens_settings_on_dictation(
-    qapp: QApplication,
-) -> None:
-    """The tray's "More languages…" for dictation (283): the main window in
-    front, on Settings > Dictation, where its language is (304)."""
-    built = Built()
-    hub = built.hub
-    hub.window.go_to("words")
-    hub.open_dictation_settings()
-    assert hub.window.isVisible() and hub.window.current == "settings"
-    assert hub.settings.sections.value() == "dictation"
-    assert hub.settings.dictation_language.isVisible()
     built.close()
 
 
@@ -977,13 +916,7 @@ def test_stopping_takes_the_unstable_notice_off(
 def test_a_busy_time_on_home_and_the_windows_with_live_updates(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    desktop, windows, built = hub
-    desktop.settings.update(caption_mode_chosen=CaptionMode.WHOLE.value)
-    built.set_busy(True)  # Steady: nothing slowed that the learner sees
-    assert built.home.state.notice.isHidden()
-    built.set_busy(False)
-    desktop.settings.update(caption_mode_chosen=CaptionMode.INSTANT.value)
-    windows.set_timing(CaptionMode.INSTANT)  # as main's follow_settings does
+    _, windows, built = hub
     built.set_busy(True)
     windows.set_busy(True)
     words = "Busy time - live updates slowed; captions continue"

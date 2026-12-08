@@ -43,7 +43,7 @@ def anki(evidence: Evidence, pointer: Pointer, home: Any) -> kit.Step:
 
     home.go_to("words")
     page = kit.hub().words
-    words = page.first
+    words = page.select_tab(1)
     words.learner.vocabulary.learn(
         EntryId("cedict:qa-example"),
         EntryText("example", "", "", "QA fixture"),

@@ -14,6 +14,9 @@ name: Dictionary packs
 
 on:
   pull_request:
+    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
+    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
+    branches-ignore: ["sandbox/**"]
     # Every repo file the two steps load, and nothing more (polyglotic-hq
     # 234): tests/tools/test_packs_paths.py imports them as the steps do and
     # fails on a file missing here, or a line here no step loads. Not the
@@ -38,6 +41,7 @@ on:
       - "tools/dictionaries/russian.py"
       - "tools/dictionaries/sources.py"
       - "tools/dictionaries/spanish.py"
+      - "tools/dictionaries/tatoeba.py"
       - "tools/dictionaries/thai.py"
       - "tools/dictionaries/treebanks.py"
       - "tools/dictionaries/vietnamese.py"
@@ -85,6 +89,7 @@ on:
       - "src/polyglotic_desktop/core/lexicon/english.py"
       - "src/polyglotic_desktop/core/lexicon/furigana.py"
       - "src/polyglotic_desktop/core/lexicon/han.py"
+      - "src/polyglotic_desktop/core/lexicon/japanese_grammar.py"
       - "src/polyglotic_desktop/core/lexicon/korean_forms.py"
       - "src/polyglotic_desktop/core/lexicon/entries.py"
       - "src/polyglotic_desktop/core/lexicon/pinyin.py"
@@ -97,6 +102,7 @@ on:
       - "src/polyglotic_desktop/core/lexicon/turkish.py"
       - "src/polyglotic_desktop/core/lexicon/vietnamese.py"
       - "src/polyglotic_desktop/core/shared/__init__.py"
+      - "src/polyglotic_desktop/core/shared/language_rules.py"
       - "src/polyglotic_desktop/ports/__init__.py"
       - "src/polyglotic_desktop/ports/dictionary.py"
       - "src/polyglotic_desktop/ports/word_classes.py"

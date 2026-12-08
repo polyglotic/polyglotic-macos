@@ -23,7 +23,6 @@ from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
 )
-from polyglotic_desktop.core.listening.playout import ReadingPath
 from polyglotic_desktop.core.listening.recent_speech import HeldSpeech
 from polyglotic_desktop.core.listening.recheck import RecheckOutcome, RecheckResult
 from polyglotic_desktop.core.listening.settings import ListeningSettings
@@ -33,7 +32,7 @@ from polyglotic_desktop.core.listening.sources import (
     Source,
     SourceId,
 )
-from polyglotic_desktop.core.listening.timing import CaptionId, CaptionMode
+from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import (
     QtListener,
     SourcePlan,
@@ -133,7 +132,6 @@ def test_the_settings_become_the_servers_settings() -> None:
         second_languages={"en": "zh"},
         spoken_language="zh",
         spelling_hints=("Caleb",),
-        caption_mode_chosen="live",
     )
     settings = listening_settings(value)
     assert settings.targets == (Language("en"), Language("zh"))
@@ -143,80 +141,35 @@ def test_the_settings_become_the_servers_settings() -> None:
         Language("zh"): Language("en"),
     }
     assert settings.spoken_language == Language("zh") and settings.translate_live
-    assert settings.spelling_hints == ("Caleb",)
+    assert settings.spelling_hints == ()  # retired (1871): never sent
     assert listening_settings(AppSettings()).spoken_language is None
 
 
-@pytest.mark.parametrize("mode", ["words", "calm"])
-def test_which_modes_lines_are_translated_live(mode: str) -> None:
-    """Paced clauses translate regardless of the Instant-only switch."""
-    on = AppSettings(caption_mode_chosen=mode, translate_live=True)
-    assert listening_settings(on).translate_live
-    off = AppSettings(caption_mode_chosen=mode, translate_live=False)
-    assert listening_settings(off).translate_live
-
-
-@pytest.mark.parametrize("mode", ["live", "scrolling"])
-def test_video_requests_the_same_live_translation_as_everyday_instant(
-    mode: str,
-) -> None:
-    everyday = AppSettings(
-        caption_mode_chosen="live", targets=("zh",), translate_live=False
-    )
-    video = replace(everyday, preset="video", caption_mode_chosen=mode)
-    assert listening_settings(video) == listening_settings(everyday)
-    assert listening_settings(video).translate_live
-
-
 @pytest.mark.parametrize(
-    ("stored", "preset", "mode", "path", "expected"),
+    "stored",
     [
-        ({}, "everyday", "live", "both", True),
-        ({"translate_live": False}, "everyday", "live", "follow", True),
-        ({"translate_live": False}, "video", "live", "both", True),
-        ({"translate_live": False}, "video", "scrolling", "both", True),
-        ({}, "learning", "words", "follow", True),
-        ({}, "learning", "words", "acquisition", False),
-        ({}, "learning", "words", "both", True),
+        {},
+        {"translate_live": False},
+        {"caption_mode_chosen": "words", "caption_path": "acquisition"},
+        {"caption_mode_chosen": "calm", "translate_live": False},
+        {"preset": "video", "caption_mode_chosen": "scrolling"},
+        {"preset": "learning", "caption_timing": "steady"},
     ],
 )
-def test_open_windows_decide_whether_the_session_translates_live(
+def test_instant_translates_live_whatever_an_old_file_chose(
     stored: dict[str, object],
-    preset: str,
-    mode: str,
-    path: str,
-    expected: bool,
 ) -> None:
-    """Fresh and pre-0.1.10 settings follow what the open window displays."""
-    value = replace(
-        AppSettings.from_stored(stored),
-        preset=preset,
-        caption_mode_chosen=mode,
-        caption_path=path,
-    )
-    shown = {SourceId("app"): (Language("zh"),)}
-    assert listening_settings(value, shown).translate_live is expected
+    """0.2.0 keeps Instant only (polyglotic-hq DECISIONS #325): a session
+    with a window showing a translation has it live, whatever timing,
+    path or preset an old file named (Acquisition's held translation went
+    with the paced modes); with no window showing one, none is asked."""
+    value = AppSettings.from_stored(stored)
+    zh = (Language("zh"),)
+    assert listening_settings(value, {SourceId("app"): zh}).translate_live
     assert not listening_settings(value, {SourceId("app"): ()}).translate_live
-
-
-def test_each_open_windows_own_timing_path_and_lines_decide_live_translation() -> None:
-    """Global Steady + Acquisition cannot suppress an Instant window."""
-    value = AppSettings(caption_mode_chosen="words", caption_path="acquisition")
-    targets = {
-        SourceId("everyday"): (Language("zh"),),
-        SourceId("video"): (),
-    }
-    reading = {
-        SourceId("everyday"): (CaptionMode.INSTANT, ReadingPath.BOTH),
-        SourceId("video"): (CaptionMode.SCROLLING, ReadingPath.BOTH),
-    }
-    assert listening_settings(value, targets, window_reading=reading).translate_live
-
-    learning = {SourceId("learning"): (Language("zh"),)}
-    acquisition = {SourceId("learning"): (CaptionMode.STEADY, ReadingPath.ACQUISITION)}
-    assert not listening_settings(
-        value, learning, window_reading=acquisition
-    ).translate_live
+    both = {SourceId("app"): zh, SourceId("video"): ()}
+    assert listening_settings(value, both).translate_live
+    assert listening_settings(value).translate_live  # no windows: shown, today's
 
 
 def test_the_sessions_states_as_home_shows_them() -> None:
@@ -353,13 +306,14 @@ def test_kept_session_notice_is_gated_through_the_real_history_wiring(
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, FakeAppList())
     built = new_interface(desktop, store, None, per_app=True)
-    shown = Mock()
+    shown = Mock(return_value=True)
     monkeypatch.setattr(built.windows, "show_kept_notice", shown)
     try:
         built.transcripts.apply(finished("kept-1", clause("First kept caption.")))
         built.transcripts.apply(finished("kept-2", clause("Second kept caption.")))
         if built.history is not None:
             assert built.history.recorder.flush()
+        QApplication.processEvents()
 
         assert shown.call_count == expected_notices
         assert desktop.settings.value.kept_session_notice_shown is (
@@ -731,12 +685,10 @@ def test_sources_say_which_app_each_source_is_for_its_label() -> None:
     apps.apps = [BROWSER]  # closed: its captions keep their label
     sources.follow(AppSettings(whole_system=False, apps=("Chat App", "Web Browser")))
     assert shown[-1][SourceId("app-1")] == ("Chat App", "Chat")
-    # the known app, as the tracking plan names it, rides with its source - for the summary
-    # only (DECISIONS.md #30); an app not on the list has none
-    assert [(x.id, x.known_app) for x in pipeline.sources] == [
-        ("app-1", "chat"),
-        ("app-2", None),
-    ]
+    # a source carries its id and category only - no app's name, not even a
+    # known one's (polyglotic-hq DECISIONS.md #304)
+    assert [x.id for x in pipeline.sources] == ["app-1", "app-2"]
+    assert "chat" not in repr(pipeline.sources).lower()
 
 
 def test_quit_while_the_first_runs_sign_in_shows_ends_the_app(

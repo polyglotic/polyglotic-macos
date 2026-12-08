@@ -22,7 +22,7 @@ from polyglotic_desktop.core.listening.display import (
     LongLines,
     RowKind,
 )
-from polyglotic_desktop.core.listening.timing import CaptionId, CaptionMode
+from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -37,11 +37,9 @@ type Glyph = tuple[int, RowKind, int, int, int | str]
 
 def ink(window: CaptionWindow) -> dict[Glyph, float]:
     result: dict[Glyph, float] = {}
-    for canvas in (window.canvas, window.zone):
-        if canvas.isHidden():
-            continue
+    canvas = window.canvas
+    if not canvas.isHidden():
         page = [(ln, laid, rect, 1.0) for ln, laid, rect in canvas.placed]
-        page.extend((ln, laid, rect, 1.0) for ln, laid, rect in canvas.fading)
         for line, laid, rect, scale in page:
             for row in laid.rows:
                 if getattr(row, "opacity", 1.0) <= 0:
@@ -94,8 +92,6 @@ class Film:
         for _ in range(count):
             self.window._tick()
             self.window.canvas.repaint()
-            if not self.window.zone.isHidden():
-                self.window.zone.repaint()
             current = ink(self.window)
             for key in current.keys() & self.previous.keys():
                 assert current[key] <= self.previous[key] + 1e-6, (
@@ -119,7 +115,7 @@ def film(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[Film]:
         qapp,
         clock,
         captions=0,
-        look=replace(look, lab=replace(look.lab, arrival_gap=0, line_gap=0)),
+        look=look,
         show_mic=True,
     )
     window.view.set_settle_after(120)
@@ -132,25 +128,16 @@ def film(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[Film]:
         shiboken6.delete(window)
 
 
-@pytest.mark.parametrize(
-    "mode", ["grouped", "paired", "own", "preview", "zone", "cards", "video", "large"]
-)
+@pytest.mark.parametrize("mode", ["grouped", "paired", "own", "preview", "large"])
 def test_shorter_caption_leaves_ink_in_place(film: Film, mode: str) -> None:
     window = film.window
-    long = update(
-        "live", LONG[:48] if mode in ("zone", "cards", "video") else LONG, "Here."
-    )
+    long = update("live", LONG, "Here.")
     if mode == "paired":
-        window.set_presets(
-            replace(window.preset_menu, long_lines=LongLines.DISPLAY_NEW_LINES)
+        window.set_line_choices(
+            replace(window.line_choices, long_lines=LongLines.DISPLAY_NEW_LINES)
         )
     elif mode == "own":
         long = replace(long, source_id=MIC)
-    elif mode in ("zone", "cards"):
-        window.set_cards(mode == "cards")
-        window.set_timing(CaptionMode.STEADY)
-    elif mode == "video":
-        window.set_video(True)
     elif mode == "large":
         window.set_text_size(2.0)
     if mode == "preview":
@@ -162,10 +149,6 @@ def test_shorter_caption_leaves_ink_in_place(film: Film, mode: str) -> None:
     window.receive(long)
     before = film.frames()
     assert before
-    if mode == "zone":
-        assert window.zone.placed
-    if mode == "cards":
-        assert window.deck is not None
     if mode == "preview":
         draft = window.view.lines[-1]
         assert draft.provisional and any(key[0] == draft.key for key in before)
@@ -225,7 +208,7 @@ def test_revisions_above_and_below_surviving_glyphs(film: Film, operation: str) 
     after = film.frames()
     assert after
     if operation == "burst":
-        assert window.bursts
+        assert window.canvas.bursts
     else:
         assert before.keys() & after.keys()
     window.receive(update("next", "More.", kind=CaptionKind.FINISHED))
@@ -263,12 +246,8 @@ def test_readings_can_appear_and_disappear(film: Film, code: str, ruby: str) -> 
     assert all(isinstance(key[-1], int) for key in cleared)
 
 
-@pytest.mark.parametrize("video", [False, True], ids=["panel", "video"])
-def test_scrolled_page_stays_still_through_a_revision_and_arrival(
-    film: Film, video: bool
-) -> None:
+def test_scrolled_page_stays_still_through_a_revision_and_arrival(film: Film) -> None:
     window = film.window
-    window.set_video(video)
     packets = [
         update(str(i), f"{i} land", kind=CaptionKind.FINISHED) for i in range(24)
     ]
@@ -341,7 +320,7 @@ def test_a_surviving_word_keeps_its_height_across_clause_boundaries(
     film: Film, edit: str, mode: LongLines
 ) -> None:
     window = film.window
-    window.set_presets(replace(window.preset_menu, long_lines=mode))
+    window.set_line_choices(replace(window.line_choices, long_lines=mode))
     first = update("first", "First Quartz", "Here.")
     window.receive(first)
     film.frames()

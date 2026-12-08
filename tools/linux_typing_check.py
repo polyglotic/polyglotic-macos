@@ -163,7 +163,7 @@ def run(out: Path, im: str, app_env: bool) -> int:
     tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page)
     window.go_to("words")
-    box = page.first.search
+    box = page.select_tab(3).search
 
     def pump(seconds: float) -> None:
         end = time.monotonic() + seconds

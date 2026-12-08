@@ -139,7 +139,7 @@ def _shows(app: DesktopApp, state: TrayState, light: bool) -> bool:
     assert app.tray is not None
     expected = icons.tray_icon(state, light)
     if not app.settings.value.source_chosen:
-        expected = icons.with_idle_dot(expected, theme.WARNING)
+        expected = icons.with_idle_dot(expected, theme.MARGIN.dark.WARNING)
     return app.tray.icon().cacheKey() == expected.cacheKey()
 
 
@@ -158,7 +158,11 @@ def test_the_tray_follows_listening_idle_and_paused(qapp: QApplication) -> None:
     assert _shows(app, TrayState.IDLE, False)
     assert app.tray is not None and "Nothing selected to caption" in app.tray.toolTip()
     assert app.tray.icon().pixmap(16).toImage().pixelColor(13, 13) == QColor(
-        theme.WARNING
+        theme.MARGIN.dark.WARNING
+    )
+    app.settings.update(window_theme="light")
+    assert app.tray.icon().pixmap(16).toImage().pixelColor(13, 13) == QColor(
+        theme.MARGIN.light.WARNING
     )
     app.settings.update(whole_system=True)
     assert "Nothing selected to caption" not in app.tray.toolTip()
@@ -283,7 +287,9 @@ def test_on_a_mac_the_tray_is_the_menu_bars_template(
     app.tray = QSystemTrayIcon(app)
     app.set_connection(ConnectionState.NOT_CONNECTED)
     assert app.tray.icon().isMask()
-    badged = icons.with_idle_dot(icons.menu_bar_icon(TrayState.IDLE), theme.WARNING)
+    badged = icons.with_idle_dot(
+        icons.menu_bar_icon(TrayState.IDLE), theme.MARGIN.dark.WARNING
+    )
     assert app.tray.icon().cacheKey() == badged.cacheKey()
     # the menus' keys: Control+Command, which Qt writes Meta+Ctrl on a Mac
     assert app.lock_windows.shortcut().toString() == "Meta+Ctrl+L"

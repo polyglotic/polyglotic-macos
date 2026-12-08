@@ -34,10 +34,10 @@ from pathlib import Path
 PACKAGE = "src/polyglotic_desktop"
 
 FILES = (
-    # the six surface and renderer files (ADR-009's context)
+    # the six surface and renderer files (ADR-009's context; Video went in 2401)
     "ui_next/caption_window.py",
+    "ui_next/caption/canvas.py",
     "ui_next/caption_layout.py",
-    "ui_next/video.py",
     "ui_next/transcript_window.py",
     "ui_next/reading_lines.py",
     "ui_next/caption_marks.py",
@@ -51,27 +51,28 @@ FILES = (
     "ui_next/views/cards.py",
     "ui_next/views/dwell.py",
     "ui_next/views/flow.py",
-    "ui_next/views/known_colours.py",
     "ui_next/views/lab.py",
     "ui_next/views/links.py",
-    "ui_next/views/pacing.py",
     "ui_next/views/placement.py",
-    "ui_next/views/pour.py",
-    "ui_next/views/reveal.py",
     "ui_next/views/scroll.py",
     "ui_next/views/sentences.py",
     "ui_next/views/tone.py",
-    "ui_next/views/zones.py",
     # three smaller files
     "ui_next/caption_surface.py",
     "ui_next/caption_selection.py",
     "ui_next/joined_window.py",
 )
-"""The display's 28 files, as ADR-009 names them: six surface files, the
-caption rows in core, 18 view modules and three smaller files. Files that
+"""The display's files, as ADR-009 names them: six surface files, the
+caption rows in core, the view modules and three smaller files (28 then;
+Video's went in 2401, `views/pacing.py`, `pour.py` and `reveal.py` in 2405,
+and `views/zones.py` with Steady, polyglotic-hq DECISIONS #325). Files that
 join the display later (969's `views/row_positions.py`) are in `LATER`."""
 
-LATER = ("ui_next/views/row_positions.py",)
+LATER = (
+    "ui_next/views/row_positions.py",
+    "ui_next/above_all.py",
+    "ui_next/system_move.py",
+)
 """Display files newer than ADR-009's count; listed the same way."""
 
 KINDS: dict[str, frozenset[str]] = {
@@ -261,15 +262,14 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
             r"update)_(scroll_)?bar\w*|_bar_\w+|_\w*band\w*|_chip_\w+|"
             r"_strip_\w+|_draw_glyphs|_sync_controls|_style_line_actions|_action|"
             r"open_bar_controls|_on_label|_tip_text_size|set_usage|set_mic_level|"
-            r"set_respeaking|set_unlock_keys|_show_links)$"
+            r"set_unlock_keys|_show_links)$"
         ),
         "window chrome: the bar, its buttons and the scroll bar",
     ),
     (
         "caption_window.py",
         (
-            r"^CaptionWindow\.(ask_set_up|_show_set_up|suggest_spoken|_nudge_\w+|"
-            r"_place_nudge|question_foot|set_spoken_language|heard_language|"
+            r"^CaptionWindow\.(ask_set_up|_show_set_up|set_spoken_language|heard_language|"
             r"_sync_size_languages|set_capture_message|set_listening|set_connection|"
             r"set_hint|show_notice|_show_notice|_notice_place|notice_foot|"
             r"sync_notice_foot)$"
@@ -289,8 +289,7 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         (
             r"^(restore_minimised\.restore|work_areas|say_resized|to_qrect|to_rect)$|"
             r"^CaptionWindow\.(_primary|_area|area_at|area_now|_start_place|_set_place|"
-            r"_minimum|move_by|_edges|take_place|set_host|changeEvent|batch_settings|"
-            r"set_path|_path_changed|path_style)$"
+            r"_minimum|move_by|_edges|set_host|changeEvent|batch_settings)$"
         ),
         "where the window itself sits on the screen",
     ),

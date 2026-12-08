@@ -6,10 +6,8 @@ the line moves every estimate at once:
 
 - **known**: the words up to the known line - "I know about the 3,000
   most common words";
-- **learning**: the learning window - the next words past the line (the
-  next 1,000, or the size the learner chose - a number, or unlimited:
-  every word past the line, decision 0144): the ones a caption points
-  out;
+- **learning**: the learning window - the next 1,000 words past the
+  line: the ones a caption points out;
 - **rarer**: everything past the window - never pointed out, still looked
   up on hover or a click.
 
@@ -39,8 +37,7 @@ midpoint half a level above the level picked) reads as the same line.
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from enum import Enum, StrEnum
-from typing import Literal
+from enum import StrEnum
 
 from polyglotic_desktop.core.shared import EntryFacts, Level
 
@@ -55,38 +52,11 @@ picker's eight choices, HSK 3 (about 1,000 words on the 2025 syllabus) or
 the 3,000 most common English words."""
 
 
-class Unlimited(Enum):
-    """A learning window with no end (the user, 2026-11-15: "a learning
-    window for unlimited and custom amount"; decision 0144)."""
-
-    UNLIMITED = "unlimited"
-
-
-UNLIMITED = Unlimited.UNLIMITED
-"""Every word past the known line is in the window."""
-
-WindowSize = int | Literal[Unlimited.UNLIMITED]
-"""A learning window's size: a number of words, or `UNLIMITED`."""
-
-WINDOW_SIZES = (100, 500, 1000, 2000)
-"""The learning window's sizes a learner chooses from (the user,
-2026-11-14: "could be 100, 500, 1k, 2k"), beside `UNLIMITED` and a number
-of their own between `MIN_WINDOW` and `MAX_WINDOW`."""
-
-MIN_WINDOW, MAX_WINDOW = 10, 100_000
-"""The bounds of a number of the learner's own (decision 0144): under 10
-words past the line a caption would almost never meet one; 100,000 is past
-the end of every ranked list a pack has (Chinese's longest, 87,125 ranks,
-2026-11-15), so a bigger number would point out nothing more."""
-
 DEFAULT_WINDOW = 1000
-"""The learning window's size until the learner chooses one."""
-
-
-def window_size(size: int) -> int:
-    """A number of the learner's own, kept within `MIN_WINDOW` and
-    `MAX_WINDOW`."""
-    return min(MAX_WINDOW, max(MIN_WINDOW, size))
+"""The learning window's size: the next 1,000 words past the known line.
+Learners chose it per language before 0.2.0 (decision 0144); that choice
+went with Learning's window editor (1872, DECISIONS #301), and what an
+older settings file keeps for it stays there, unread (`LanguageChoices`)."""
 
 
 LevelWords = Callable[[str, int], int | None]
@@ -166,51 +136,30 @@ class KnownLine:
             return self.known
         return level_words(self.scale, self.known) if level_words else None
 
-    def window(self, size: WindowSize | None = None) -> "LearningWindow":
-        """The learning window past this line: its next `size` words
-        (None: `DEFAULT_WINDOW`), or every word past it (`UNLIMITED`). A
-        line kept as a level has the level above it, whatever number
-        `size` is; unlimited, every level above it."""
-        if size is None:
-            return LearningWindow(self, DEFAULT_WINDOW)
-        return LearningWindow(self, size if size is UNLIMITED else max(0, size))
+    def window(self) -> "LearningWindow":
+        """The learning window past this line: its next `DEFAULT_WINDOW`
+        words. A line kept as a level has the level above it."""
+        return LearningWindow(self)
 
 
 @dataclass(frozen=True)
 class LearningWindow:
-    """The words being learned: the `size` places past the known `line` -
-    or, past a line kept as a level, the next level. A set of places with
-    a size, so a fixed load whose words graduate (polyglotic-hq 324) can
-    be the same set, refilled.
-
-    An unlimited window (`UNLIMITED`, decision 0144) has no end: every
-    word past the line is in it, on either scale - words with no place
-    (no rank, no level) too, so nothing new is rarer."""
+    """The words being learned: the `DEFAULT_WINDOW` places past the known
+    `line` - or, past a line kept as a level, the next level."""
 
     line: KnownLine
-    size: WindowSize = DEFAULT_WINDOW
 
     @property
-    def last(self) -> int | None:
-        """The last place (or level) in the window; None: it has no end."""
-        if self.size is UNLIMITED:
-            return None
-        return self.line.known + (1 if self.line.by_level else self.size)
+    def last(self) -> int:
+        """The last place (or level) in the window."""
+        return self.line.known + (1 if self.line.by_level else DEFAULT_WINDOW)
 
     def reaches(self, facts: EntryFacts) -> bool:
         """Whether the word is no rarer than the window's end: a new word
         that is, is one to point out - a word past it is rarer. (A word
-        before the line is new only if the learner said so.) A window
-        with no end reaches every word."""
-        last = self.last
-        if last is None:
-            return True
+        before the line is new only if the learner said so.)"""
         at = facts.level if self.line.by_level else place(facts)
-        return at is not None and at <= last
-
-    def holds(self, facts: EntryFacts) -> bool:
-        """Whether the word is in the window: past the line, and reached."""
-        return self.reaches(facts) and not self.line.knows(facts)
+        return at is not None and at <= self.last
 
 
 class LinkChoice(StrEnum):
@@ -246,16 +195,14 @@ def placed_within(facts: EntryFacts, words: int) -> bool:
 @dataclass(frozen=True)
 class LanguageChoices:
     """What the learner chose for one language they learn, beside their
-    line: the learning window's size (None: `DEFAULT_WINDOW`; a number,
-    or `UNLIMITED`); which of its words are linked (`links`), and with
-    "past what I know", from which place (`links_from`; None: the known
-    line itself). Settings, kept per language; the line itself is
-    learning data.
+    line: which of its words are linked (`links`), and with "past what I
+    know", from which place (`links_from`; None: the known line itself).
+    Settings, kept per language; the line itself is learning data.
 
-    Unlimited is kept as the word "unlimited", which a version before
-    0144 reads as nothing chosen: the default window, not an error."""
+    A learning window's size kept here by a version before 0.2.0
+    (`"window"`) is no longer read, and stays in the file: a save keeps
+    every key it doesn't know (`kept_with`)."""
 
-    window_size: WindowSize | None = None
     links: LinkChoice = LinkChoice.EVERY
     links_from: int | None = None
 
@@ -267,7 +214,6 @@ class LanguageChoices:
             return cls()
         links = stored.get("links")
         return cls(
-            window_size=_window(stored.get("window")),
             links=LinkChoice(links)
             if isinstance(links, str) and links in set(LinkChoice)
             else LinkChoice.EVERY,
@@ -277,24 +223,22 @@ class LanguageChoices:
     def to_stored(self) -> dict[str, object]:
         """Only what was chosen: {} when nothing was."""
         stored: dict[str, object] = {}
-        if self.window_size is UNLIMITED:
-            stored["window"] = UNLIMITED.value
-        elif self.window_size is not None:
-            stored["window"] = self.window_size
         if self.links is not LinkChoice.EVERY:
             stored["links"] = self.links.value
         if self.links_from is not None:
             stored["links_from"] = self.links_from
         return stored
 
-
-def _window(value: object) -> WindowSize | None:
-    """A learning window's size as stored: "unlimited", or a number kept
-    within the bounds; None for anything else."""
-    if value == UNLIMITED.value:
-        return UNLIMITED
-    count = _count(value)
-    return None if count is None else window_size(count)
+    def kept_with(self, stored: object) -> dict[str, object]:
+        """What to keep for the language: these choices over what was kept
+        before, whose keys this version doesn't read (an older version's
+        window, a newer version's own) stay as they were."""
+        kept = (
+            {k: v for k, v in stored.items() if k not in ("links", "links_from")}
+            if isinstance(stored, dict)
+            else {}
+        )
+        return {**kept, **self.to_stored()}
 
 
 def _count(value: object) -> int | None:

@@ -61,6 +61,10 @@ def words(qapp: QApplication, tools: LearningTools) -> LanguageWords:
     page.resize(900, 900)
     page.show()
     settle()
+    for tab in (1, 2, 3):
+        page.select_tab(tab)
+        settle()
+    page.first._progress_delay_finished()
     return page.first
 
 
@@ -159,7 +163,9 @@ def test_keyboard_lookup_shows_and_reads_the_sense_classes(qapp: QApplication) -
     page.show()
     settle()
 
-    table = page.first.words
+    table = page.select_tab(3).words
+    settle()
+    page.first._progress_delay_finished()
     target = shown(table).index(entry(tools, "研究"))
     assert len(shown(table)) > 1
     before = target - 1 if target else 1
@@ -217,7 +223,6 @@ def test_saved_words_move_and_go_together_after_asking(
             LookupContext(word),
         )  # fmt: skip
     settle()
-    words._show_all_saved()
     table = words.saved
     assert sorted(shown(table)) == sorted(saved)
     table.selectAll()

@@ -49,7 +49,6 @@ from tools.ui_lab import (
     home,
     joined_window,
     judge,
-    known,
     lab,
     learner_captions,
     lookup,
@@ -57,7 +56,6 @@ from tools.ui_lab import (
     open_beta,
     pages,
     panels,
-    presets,
     qt_parts,
     reference,
     seen,
@@ -65,7 +63,6 @@ from tools.ui_lab import (
     text_sizes,
     transcript,
     typing_holds,
-    use_presets,
 )
 
 COMMANDS = ("approve", "prune", "judge", "seen", "languages", "design")
@@ -74,12 +71,11 @@ COMMANDS = ("approve", "prune", "judge", "seen", "languages", "design")
 def new_states() -> list[lab.State]:
     """Every state of the new interface (`ui_next`)."""
     new = new_parts.STATES + caption_window.STATES + lookup.STATES
-    new += known.STATES + known.MAP_STATES
     new += joined_window.STATES + transcript.STATES
-    new += panels.STATES + presets.STATES
+    new += panels.STATES
     new += home.STATES + pages.STATES + qt_parts.STATES + first_run.STATES
     new += open_beta.STATES
-    new += use_presets.STATES + bar_timing.STATES + learner_captions.STATES
+    new += bar_timing.STATES + learner_captions.STATES
     new += typing_holds.STATES + crash_offer.STATES
     return new + sidebar.STATES + text_sizes.STATES
 
@@ -145,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
         "--only",
         nargs="+",
         metavar="STATE",
-        help="approve: only these states (names, or patterns such as ui_next.w4_words_*)",
+        help="only these states (names, or patterns such as ui_next.w4_words_*)",
     )
     parser.add_argument(
         "--reason",
@@ -162,8 +158,6 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--require-timings needs --gate")
     if args.accept and command != "design":
         parser.error("--accept is for design")
-    if args.only and command != "approve":
-        parser.error("--only is for approve")
     if (command == "approve") != bool(args.reason and args.reason.strip()):
         parser.error(
             "approve needs --reason (the intended change), and only it takes one"
@@ -203,6 +197,7 @@ def main(argv: list[str] | None = None) -> int:
     golden_store = goldens.GOLDENS if at_100 and english else None
     selected = visual_states() if args.checks_only else new_states()
     states = at_app_text_size(selected, args.app_text_size)
+    states = chosen(states, args.only)
     if args.at_normal:  # not text_sizes' own states, built at the other sizes
         other_sizes = {s.name for s in text_sizes.STATES}
         states = [s for s in states if s.name not in other_sizes]
@@ -548,12 +543,16 @@ def chosen(states: list[lab.State], only: list[str] | None) -> list[lab.State]:
     or pattern that matches no state is an error: nothing is run."""
     if not only:
         return states
-    unmatched = [
-        name for name in only if not fnmatch.filter([s.name for s in states], name)
-    ]
+
+    def matches(state: lab.State, pattern: str) -> bool:
+        return fnmatch.fnmatchcase(state.name, pattern) or fnmatch.fnmatchcase(
+            state.name, f"*.{pattern}"
+        )
+
+    unmatched = [name for name in only if not any(matches(s, name) for s in states)]
     if unmatched:
         raise SystemExit(f"no state is called {', '.join(unmatched)}")
-    return [s for s in states if any(fnmatch.fnmatchcase(s.name, n) for n in only)]
+    return [s for s in states if any(matches(s, name) for name in only)]
 
 
 def approve(out: Path, reason: str, only: list[str] | None = None) -> int:

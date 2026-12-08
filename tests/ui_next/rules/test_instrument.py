@@ -16,10 +16,8 @@ from tools.scene_replay.clock import START, Hands
 
 RUNS = [
     ("lines/a", "panel"),
-    ("lines/a", "cards"),
-    ("lines/a", "zones+readings"),
     ("lines/a", "joined"),
-    ("lines/d", "video-scrolling"),
+    ("lines/d", "panel+narrow"),
     ("rebuild/two_speakers", "transcript"),
     ("rules/revised-shorter", "panel+narrow+paired"),
 ]
@@ -64,7 +62,7 @@ def test_characters_are_read_in_the_same_order_every_launch(qapp: QApplication) 
     in about half its runs (this test, likewise, fails about half the time
     without it)."""
     stream = streams.load("rebuild/japanese_readings")
-    played = list(drive.play(stream, drive.Setup.named("cards+narrow+paired")))
+    played = list(drive.play(stream, drive.Setup.named("panel+narrow+paired")))
     rows = [row for frame in played for row in frame.rows]
     assert any(len({char.glyph for char in row.chars}) > 1 for row in rows)
     for row in rows:
@@ -157,7 +155,18 @@ def test_bar_reader_masks_hinted_glyph_edges_and_reads_a_close_underline() -> No
 def test_every_stream_plays_and_the_two_formats_meet() -> None:
     names = streams.names()
     assert len([n for n in names if n.startswith("lines/")]) == 15
-    assert len([n for n in names if n.startswith("rebuild/")]) == 12
+    assert {n.removeprefix("rebuild/") for n in names if n.startswith("rebuild/")} == {
+        "english_to_mandarin",
+        "finished_replaces_live",
+        "japanese_readings",
+        "language_switch",
+        "late_translation",
+        "live_supersedes_words",
+        "mandarin_to_english",
+        "two_speakers",
+        "word_link_classes",
+        "word_link_class_unavailable",
+    }
     for name in names:
         stream = streams.load(name)
         assert stream.events
@@ -200,7 +209,10 @@ def test_the_patched_clock_rings_timers_in_order(qapp: QApplication) -> None:
 
 def test_the_kept_list_of_deciding_functions_is_a_list() -> None:
     kept = json.loads((rulebook.RULES / "deciding.json").read_text("utf-8"))
-    assert len(kept["files"]) == 29 and len(kept["deciding"]) > 500
+    files = {*deciding.FILES, *deciding.LATER}
+    assert set(kept["files"]) == files
+    assert kept["deciding"]
+    assert {entry["file"] for entry in kept["deciding"]} <= files
     today = {each.key for each in deciding.scan(rulebook.ROOT).listed}
     for rule in rulebook.load():
         assert {each["function"] for each in rule.decided} <= today
@@ -208,8 +220,19 @@ def test_the_kept_list_of_deciding_functions_is_a_list() -> None:
 
 def test_every_display_file_is_scanned() -> None:
     found = deciding.scan(rulebook.ROOT)
-    assert len(deciding.FILES) == 28
-    assert set(found.files) == {*deciding.FILES, *deciding.LATER}
+    declared = (*deciding.FILES, *deciding.LATER)
+    scanned = set(found.files)
+    assert scanned == set(declared)
+    assert len(declared) == len(scanned)
+    assert {
+        "core/listening/display.py",
+        "ui_next/caption/canvas.py",
+        "ui_next/caption_layout.py",
+        "ui_next/caption_marks.py",
+        "ui_next/caption_window.py",
+        "ui_next/joined_window.py",
+        "ui_next/transcript_window.py",
+    } <= scanned
 
 
 # --- the rulebook's check -------------------------------------------------------

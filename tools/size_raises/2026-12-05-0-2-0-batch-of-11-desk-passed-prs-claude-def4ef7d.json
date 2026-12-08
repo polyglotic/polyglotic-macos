@@ -1,0 +1,8 @@
+{
+  "by": 509,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 169906,
+  "prior_ceiling": 169397,
+  "reason": "0.2.0 batch of 11 desk-passed PRs (Claude's merge-up): #1700 +259, #1578 +115, #1659 +35, #1547 +31, #1674 +22, #1653 +16, #1679 +15, #1557 +7, #1673 +5, #1616 +4, #1725 +0. Each recorded its raise in the old ledger, which the merge-up replaced with the base's"
+}

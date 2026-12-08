@@ -19,6 +19,7 @@ from PySide6.QtGui import QColor, QPainter, QPaintEvent, QPalette
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
+    QProgressBar,
     QPushButton,
     QSizePolicy,
     QVBoxLayout,
@@ -221,23 +222,24 @@ def shown(code: str, line: PackLine) -> tuple[str, tuple[str, ...], float | None
     return _tr("Checking the list of dictionaries."), ("download",), None
 
 
-class PackBar(QWidget):
-    """A flat bar, `share` of it filled - no animation of its own."""
+class PackBar(QProgressBar):
+    """A flat, static track with Qt's accessible progress value."""
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
-        self.share = 0.0
         self.setObjectName("learning.pack_bar")
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(max(4, style.px(6)))
         self.setAccessibleName(_tr("Download progress"))
+        self.setRange(0, 100)
+        self.setValue(0)
+
+    @property
+    def share(self) -> float:
+        return self.value() / self.maximum()
 
     def set_share(self, share: float) -> None:
-        share = min(1.0, max(0.0, share))
-        if share != self.share:
-            self.share = share
-            self.setAccessibleDescription(f"{round(share * 100)} %")
-            self.update()
+        self.setValue(round(min(1.0, max(0.0, share)) * self.maximum()))
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)

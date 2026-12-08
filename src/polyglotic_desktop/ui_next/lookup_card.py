@@ -107,20 +107,18 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.core.learning.languages import Tier, tier_of
-from polyglotic_desktop.core.learning.load import Stage
+from polyglotic_desktop.core.learning.languages import Tier, learned_code, tier_of
 from polyglotic_desktop.core.lexicon.chinese import has_han
 from polyglotic_desktop.core.lexicon.entries import DictionaryEntry, DictionarySense
 from polyglotic_desktop.core.shared import WordStatus
+from polyglotic_desktop.core.shared.language_rules import Han, rules
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.above_all import ABOVE_ALL, set_click_through
 from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
-from polyglotic_desktop.ui_next.caption_marks import STAGE_COLOURS
 from polyglotic_desktop.ui_next.copying import Painted, TextSelection, copy_quietly
 from polyglotic_desktop.ui_next.languages import an_before, in_sentence, learned_name
-from polyglotic_desktop.ui_next.load_card import add_text, check_texts, stage_text
 from polyglotic_desktop.ui_next.os_words import hotkeys_here, on_linux, pc_or_mac
 from polyglotic_desktop.ui_next.settings_popover import KeyState
 from polyglotic_desktop.ui_next.views.lookup import (
@@ -257,7 +255,7 @@ def no_voice_steps(language: str, system_voice: bool = True) -> str:
     (polyglotic-hq 495). On Linux, why (591): speech-dispatcher, the
     system's voice, missing or not starting (`system_voice` False: none of
     the PC's own voices answer), or without the language."""
-    name = learned_name("zh" if language == "zh-hant" else language)
+    name = learned_name(learned_code(language))
     if on_linux():
         if not system_voice:
             return in_sentence(
@@ -468,14 +466,14 @@ def _meanings(card: Card) -> Sequence[str]:
     behind: Qt keeps the fonts behind a family as they were first asked for
     at a size, so a Simplified card's and a Traditional card's would be
     whichever came first (198). A Japanese word's meanings are English."""
-    if card.language == "ja":
+    if rules(card.language).han is Han.KANJI:
         return LATIN_FAMILIES
     return (*CJK_FAMILIES["zh-hant" if card.traditional else "zh"], *LATIN_FAMILIES)
 
 
 def _families(card: Card) -> Sequence[str]:
     """The fonts for a card's own text: Japanese's for a Japanese word."""
-    if card.language == "ja":
+    if rules(card.language).han is Han.KANJI:
         return (*CJK_FAMILIES["ja"], *LATIN_FAMILIES)
     return LATIN_FAMILIES
 
@@ -1056,7 +1054,7 @@ class LookupCard(QWidget):
     @staticmethod
     def _headword_font(card: Card) -> QFont:
         px = 26 if card.pinned else 20
-        if card.language == "ja":  # kanji and kana in a Japanese font
+        if rules(card.language).han is Han.KANJI:  # kanji and kana: Japanese's
             return _font(px, (*CJK_FAMILIES["ja"], *LATIN_FAMILIES), bold=False)
         if has_han(card.word):
             script = "zh-hant" if card.traditional else "zh"
@@ -1107,7 +1105,6 @@ class LookupCard(QWidget):
             self._chips(painted, card)
         if card.counterpart:
             painted.space(3)
-            painted.text(class_name(card.word_class), _ui(12), FAINT)
             self._counterpart(painted, card)
         if card.answered_by:
             self._answered_by(painted, card)
@@ -1327,11 +1324,6 @@ class LookupCard(QWidget):
             pieces.append(self._basic_chip())
         if card.heard:
             pieces.append(_Piece(heard_in(card.heard), _ui(12), FAINT))
-        if card.load_stage is not None:  # the learning load's stage (324)
-            stage = card.load_stage
-            colour = TEXT if stage is Stage.READY else STAGE_COLOURS[stage]
-            said = stage_text(stage, card.load_heard, card.load_step)
-            pieces.append(self._chip(said, colour))
         if pieces:
             painted.space(2)
             painted.row(pieces, gap=6)
@@ -1477,24 +1469,6 @@ class LookupCard(QWidget):
             )
         )
         painted.row(pieces, gap=6)
-        if card.load_stage is Stage.READY:  # the load's one-click check (324)
-            know, not_yet = check_texts()
-            painted.space(2)
-            painted.row(
-                [
-                    _Piece(know, _ui(12), TEXT, (None, QColor(LINE)), "load_know"),
-                    _Piece(
-                        not_yet, _ui(12), TEXT, (None, QColor(LINE)), "load_not_yet"
-                    ),
-                ],
-                gap=6,
-            )
-        elif card.load_offer:
-            painted.space(2)
-            painted.row(
-                [_Piece(add_text(), _ui(12), TEXT, (None, QColor(LINE)), "load_add")],
-                gap=6,
-            )
         if self._saving:
             painted.space(2)
             chips = []
@@ -1675,7 +1649,7 @@ class LookupCard(QWidget):
             return ""
         language, state = saying
         if state is Say.NO_VOICE:
-            name = learned_name("zh" if language == "zh-hant" else language)
+            name = learned_name(learned_code(language))
             return in_sentence(
                 pc_or_mac(
                     _tr("No {language} voice on this PC"),
@@ -1812,10 +1786,6 @@ class LookupCard(QWidget):
             elif what == "new_category":
                 self.act(lambda: model.new_category(_tr("New category")))
                 self._saving = False
-            elif what in ("load_know", "load_not_yet"):
-                self.act(lambda: model.load_check(what == "load_know"))
-            elif what == "load_add":
-                self.act(model.load_add)
             else:
                 self.act(
                     {

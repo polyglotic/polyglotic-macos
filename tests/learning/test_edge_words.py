@@ -14,7 +14,6 @@ from polyglotic_desktop.core.learning.curriculum import (
     EDGE_PER_CAPTION,
     ChosenWords,
 )
-from polyglotic_desktop.core.learning.levels import UNLIMITED
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import DEFAULT_CATEGORIES
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
@@ -93,13 +92,9 @@ def test_what_the_learner_said_of_a_word_counts() -> None:
     assert blue(vocab, "w200", "w300", "w400", "w60") == {"w400", "w60"}
 
 
-def test_the_window_is_the_size_the_learner_chose() -> None:
+def test_the_window_is_the_factory_one() -> None:
+    """The window's size is no longer the learner's to choose (1663 U5)."""
     vocab = learner()
-    vocab.set_window_size(100)
-    assert blue(vocab, "w150", "w200", "w201") == {"w150", "w200"}
-    vocab.set_window_size(UNLIMITED)
-    assert blue(vocab, "w1999") == {"w1999"}
-    vocab.set_window_size(None)  # the default again
     assert blue(vocab, "w1100", "w1101") == {"w1100"}
 
 

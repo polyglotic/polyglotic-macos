@@ -12,12 +12,12 @@ from types import SimpleNamespace
 from typing import cast
 
 from PySide6.QtCore import QPoint, QRect
-from tests.ui_next import test_lookup_card as cards
-from tests.ui_next.test_lookup_card import window
-from tests.ui_next.test_select_captions import (
+from tests.sandbox.test_caption_selection_journeys import (
     MEANT,
     SAID,
 )
+from tests.ui_next import test_lookup_card as cards
+from tests.ui_next.test_lookup_card import window
 from tests.ui_next.test_transcript_lookup import both
 
 from polyglotic_desktop.core.learning.sentences import SentenceLink, SentencePart
@@ -169,10 +169,19 @@ def test_the_captions_own_links_are_kept_even_where_the_window_shows_none() -> N
         {Language("en"): "I went to the supermarket today."},
         {Language("en"): (WordLink((4, 6), (14, 25), True, 0.9),)},
     )
-    captions = {5: cast(Caption, SimpleNamespace(clauses=(clause,)))}
+    captions = {
+        5: cast(Caption, SimpleNamespace(clauses=(clause,), language=Language("zh")))
+    }
     found = selected_sentence([(shown, shown.rows[0], 2, 7)], speaker, captions.get)
     assert found is not None
     assert found.parts[0].links == (SentenceLink((2, 4), (14, 25)),)
+    translation_only = line(5, False, shown.rows[1])
+    hidden = selected_sentence(
+        [(translation_only, translation_only.rows[0], 14, 25)], speaker, captions.get
+    )
+    assert hidden is not None
+    assert hidden.original == clause.original
+    assert hidden.parts[0].links == (SentenceLink((4, 6), (0, 11)),)
     # without the caption: what the rows show - none here
     alone = selected_sentence([(shown, shown.rows[0], 2, 7)], speaker)
     assert alone is not None and alone.parts[0].links == ()

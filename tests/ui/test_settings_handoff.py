@@ -10,7 +10,6 @@ from tests.ui.fakes import Built
 
 from polyglotic_desktop.core.listening.settings import ListeningSettings
 from polyglotic_desktop.main import SETTLE_MS, SettingsHandoff, listening_settings
-from polyglotic_desktop.ui_next.panels import LookPanel
 
 DRAG_STEP_MS = 16
 """A mouse move a frame, as a drag sends them (60 a second)."""
@@ -56,17 +55,16 @@ def test_a_drag_of_the_panels_slider_hands_the_session_nothing(
     built = Built()
     session = FakeSession()
     handoff = wired(built, session)
-    panel = LookPanel(built.panels.look)
+    look = built.panels.look  # Settings' Caption contrast slider's view
     for step in range(60):  # a second of dragging, a move a frame
-        panel.background.setValue(20 + step)
+        look.set_contrast(-30 + step)
         QTest.qWait(DRAG_STEP_MS)
         assert session.handed == []  # never on a mouse move
     settled(qapp)
-    assert built.desktop.settings.value.opacity == 0.79
+    assert built.desktop.settings.value.caption_contrast == 29
     settled(qapp)  # the save's own change, settled too
     assert not handoff.waiting
     assert session.handed == []  # the look isn't the server's
-    panel.deleteLater()
     built.close()
 
 

@@ -38,15 +38,12 @@ def syllables_of(reading: str) -> list[str] | None:
 
 
 class JyutpingReader:
-    """The Jyutping of Cantonese text, by a Cantonese pack (`dictionary`)."""
-
     def __init__(self, dictionary: BasicDictionary) -> None:
         self.dictionary = dictionary
         self._read: dict[str, list[str] | None] = {}
 
     @property
     def ready(self) -> bool:
-        """Whether its word split can answer now (`BasicDictionary.ready`)."""
         return self.dictionary.ready
 
     def readings(self, text: str) -> list[Reading]:

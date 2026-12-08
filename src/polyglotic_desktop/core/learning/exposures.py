@@ -20,7 +20,7 @@ goes from 0 to 1, cleared if a withdrawal takes it back to 0, and unknown
 And the separate days it was heard on from what the PC played
 (`days_heard`) and the last of them (`last_heard`) - the learner's own
 days, the PC's, as our curriculum's (polyglotic-hq 489: how well a word
-is known rises with the days it was heard on, `known_chance`). A day
+is known rises with the days it was heard on, `knowing`). A day
 counts when its first caption with the word finishes; a withdrawal that
 takes the count back to 0 clears both, and any other leaves them (the
 day may have had other captions with the word). Before version 11 of the
@@ -38,10 +38,24 @@ from datetime import date
 from typing import NamedTuple
 
 from polyglotic_desktop.core.shared import EntryId, WordInLine
+from polyglotic_desktop.core.shared.language_rules import primary
 
 RECENT_CAPTIONS = 100
 """Captions remembered for joins and withdrawals - joins come within 2s,
 so this is plenty."""
+
+
+class RecentCaptionCounter[T]:
+    def __init__(self) -> None:
+        self._recent: OrderedDict[str, T] = OrderedDict()
+
+    def _replace(self, caption_id: str, after: T | None) -> T | None:
+        before = self._recent.pop(caption_id, None)
+        if after is not None:
+            self._recent[caption_id] = after
+            while len(self._recent) > RECENT_CAPTIONS:
+                self._recent.popitem(last=False)
+        return before
 
 
 class ExposureCount(NamedTuple):
@@ -75,12 +89,9 @@ class _Counted:
     day: date
 
 
-class ExposureCounter:
+class ExposureCounter(RecentCaptionCounter[_Counted]):
     """Turns finished and withdrawn captions into changes in exposure
     counts, once per caption."""
-
-    def __init__(self) -> None:
-        self._recent: OrderedDict[str, _Counted] = OrderedDict()
 
     def finished(
         self, caption_id: str, words: Iterable[WordInLine], by_you: bool, day: date
@@ -88,15 +99,12 @@ class ExposureCounter:
         """A finished caption (or one finished again by a join): the
         entries newly heard in it, and those its new text no longer has."""
         entries = frozenset(w.entry.entry_id for w in words if not w.entry.is_name)
-        before = self._recent.pop(caption_id, None)
-        self._recent[caption_id] = _Counted(entries, by_you, day)
-        while len(self._recent) > RECENT_CAPTIONS:
-            self._recent.popitem(last=False)
-        return _difference(before, _Counted(entries, by_you, day))
+        after = _Counted(entries, by_you, day)
+        return _difference(self._replace(caption_id, after), after)
 
     def withdrawn(self, caption_id: str) -> list[ExposureChange]:
         """A caption taken back: whatever it counted is taken back too."""
-        return _difference(self._recent.pop(caption_id, None), None)
+        return _difference(self._replace(caption_id, None), None)
 
 
 def _difference(
@@ -136,7 +144,7 @@ def in_learned_language(caption_language: str | None, learning: str) -> bool:
     de, el, que; polyglotic-hq 174). An unknown language counts for nothing."""
     if not caption_language:
         return False
-    return caption_language.lower().split("-")[0] == learning
+    return primary(caption_language) == learning
 
 
 def apply(

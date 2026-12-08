@@ -47,15 +47,11 @@ SERVER_ERROR = 1011
 UPDATE_REQUIRED = 4001
 PROTOCOL_NOT_SUPPORTED = 4002
 AUTH_FAILED = 4003
-TIMED_OUT = 4008
 LIMIT_REACHED = 4009
 ENDED_BY_US = 4010
 LISTENING_MOVED = 4011
 SERVER_BUSY = 4013
 TOO_MANY_SESSIONS = 4029
-
-BUG_CODES = {POLICY_VIOLATION, TOO_BIG}
-"""Close codes that mean the app broke the protocol: reconnect, but report it."""
 
 Refusal = (
     protocol.UpdateRequired

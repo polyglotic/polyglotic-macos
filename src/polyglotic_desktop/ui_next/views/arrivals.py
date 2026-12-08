@@ -12,6 +12,7 @@ WCAG contrast ratio (0..1). This is deliberately contrast, not paint alpha:
 is a percentage in the Lab, with a supported 50--100 % range and an 85 %
 default; original, translation and reading rows therefore keep the same light
 fade on light and dark panels."""
+FRAME_MS = 16
 GLIDE_SETTLE_SEC = 0.75
 """Seconds allowed for secondary translation gaps to follow the spring."""
 ENTRY_GAP_PX = tunable(
@@ -31,14 +32,24 @@ WRAP_WAIT_MOST_SEC = tunable(
     source="1950 a caption paints top-down at 2x speed",
 )
 """How long a new row waits for its place to clear, from its first held
-paint, before the glide that blocks it ends at its top speed
-(`Glide.hurry`, `GLIDE_FASTEST`); the rows that came with it or after it
+paint, before the glide that blocks it starts to catch up
+(`Glide.hurry`); the rows that came with it or after it
 and aren't drawn yet wait with it. An ordinary glide has cleared a row's
 place by then: the spring is within 2 % of its place 5.8 / omega = 0.725 s
 after a step (`Glide`, omega 8), and a 30 px step has 2.7 px left at
 0.5 s. Only the almost endless glide at 2x reaches it. Lower ends ordinary
 glides early: 0.4 s turned 2 of `tests/ui_next/rules/test_movement.py`'s
 cases red, 0.3 s 10 (1950's desk, with the row then drawn over the text)."""
+LIVE_ROW_CLEAR_SEC = tunable(
+    "arrivals.live_row_clear_sec",
+    1.5,
+    "s",
+    (0.75, 3.0),
+    source="2706 large text live paint delay",
+)
+"""Deadline from the first held paint for live animation to clear its backlog.
+A tall window at large text sizes can take several seconds to clear at the
+ordinary glide speed. Speed up only when that pace would miss the deadline."""
 TOP_FADE_PAIRS = tunable(
     "lines.top_fade_pairs",
     1.0,
@@ -79,8 +90,7 @@ def older_alphas(
     older: tuple[float, float] = (OLDER_ALPHA, OLDER_TRANSLATION_ALPHA),
 ) -> tuple[float, float]:
     """How much of the newest caption's contrast older rows retain:
-    B's step, which both arrivals take - `older`
-    (the Lab can change it, `views.lab`) - none with Windows' high
+    B's step, which both arrivals take - `older` - none with Windows' high
     contrast, or while the learner has scrolled back (not `following` the
     newest)."""
     if high_contrast or not following:

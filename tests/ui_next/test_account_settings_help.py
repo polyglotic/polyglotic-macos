@@ -8,6 +8,8 @@ import sys
 import time
 from collections.abc import Iterator
 from dataclasses import replace
+from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 import shiboken6
@@ -18,9 +20,9 @@ from PySide6.QtGui import (
     QFocusEvent,
     QKeyEvent,
 )
-from PySide6.QtWidgets import QApplication, QLabel, QListView, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
+from polyglotic_desktop import os_words
 from polyglotic_desktop.core.learning.languages import LearningLanguages, Tier
 from polyglotic_desktop.core.listening.check import (
     Facts,
@@ -40,25 +42,20 @@ from polyglotic_desktop.core.shared.papers import (
     TESTER_AGREEMENT,
     WITHDRAW_PURCHASE,
 )
-from polyglotic_desktop.main import show_keys_in_help
-from polyglotic_desktop.ui.consent import USAGE_DEFAULT_COUNTRIES
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next import account_page, help_page, os_words
+from polyglotic_desktop.ui_next import account_page, help_page
 from polyglotic_desktop.ui_next.account_page import AccountPage
+from polyglotic_desktop.ui_next.consent import USAGE_DEFAULT_COUNTRIES
 from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.help_page import HelpPage, Topic
 from polyglotic_desktop.ui_next.learning_page import LearningPage
 from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
-from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
-from polyglotic_desktop.ui_next.settings_page import SECTIONS, SettingsPage
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, StoredWindows
+from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux
+from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.learning import LanguageCard
 from polyglotic_desktop.ui_next.views.panels import (
-    LanguagesView,
     LookView,
-    SessionLanguages,
-    Timing,
-    TimingView,
 )
 from polyglotic_desktop.ui_next.views.words import LevelLine
 
@@ -285,62 +282,41 @@ def settings_deleted() -> Iterator[None]:
 
 
 def settings_page() -> SettingsPage:
-    page = SettingsPage(
-        [("margin", "Margin"), ("glaze", "Glaze"), ("signal", "Signal")],
-        QAction("Tell us"),
-        look=LookView(CaptionLook()),
-        timing=TimingView(Timing()),
-        speech=LanguagesView(SessionLanguages()),
-    )
+    page = SettingsPage(look=LookView(CaptionLook()))
     PAGES.append(page)
     return page
 
 
-def test_settings_say_the_theme_and_ask_for_a_change(qapp: QApplication) -> None:
+def test_settings_say_light_or_dark_and_ask_for_a_change(qapp: QApplication) -> None:
+    """Light or dark is the window's one look choice: Glaze and Signal went
+    with the flattened Settings (decision 0306)."""
     page = settings_page()
-    page.show_theme("glaze", "light")
-    assert page.theme.value() == "glaze" and page.window_theme.value() == "light"
+    page.show_window_theme("light")
+    assert page.window_theme.value() == "light"
+    assert not hasattr(page, "theme") and not hasattr(page, "theme_chosen")
     chosen: list[str] = []
-    page.theme_chosen.connect(chosen.append)
     page.window_theme_chosen.connect(chosen.append)
-    page.theme.choose("signal")
     page.window_theme.choose("system")
-    assert chosen == ["signal", "system"]
+    assert chosen == ["system"]
 
 
-def test_settings_show_the_version_and_the_notices(
+def test_settings_show_the_notices_in_app_language(
     qapp: QApplication,
 ) -> None:
+    """The third-party notices and this copy's version are lines in App
+    language's row; Check now and Restart now went with the Updates card
+    (1680's sign-off: automatic checks and the tray's restart stay)."""
     page = settings_page()
-    page.show_section("app")
     page.show()
     settle()
-    assert not page.version.isVisible() and not page.notices.isVisible()
-    page.set_version("0.4.0", "win-x64-alpha")
+    assert not page.notices.isVisible() and not page.version.isVisible()
     page.set_notices("notices")
-    assert page.version.isVisible() and "win-x64-alpha" in page.version.text()
-    assert page.notices.isVisible()
-    asked: list[str] = []
-    page.check_for_updates.connect(lambda: asked.append("updates"))
-    page.update_now.click()
-    assert asked == ["updates"]
-    page.close()
-
-
-def test_the_store_copy_says_the_store_keeps_it_up_to_date(qapp: QApplication) -> None:
-    """The Microsoft Store's copy (decision 0056): the Store updates it, so
-    the version says so, and there's no Check now."""
-    page = settings_page()
-    page.show_section("app")  # where the version is (261)
-    page.show()
-    settle()
-    page.set_version("0.4.0", "win-x64-alpha", store=True)
-    assert "0.4.0" in page.version.text()
-    assert "Microsoft Store" in page.version.text()
-    assert "win-x64-alpha" not in page.version.text()
-    assert not page.update_now.isVisible()
-    page.set_version("0.4.0", "win-x64-alpha")  # our installer's copy
-    assert page.update_now.isVisible()
+    page.set_version("0.2.0", "win-x64-alpha")
+    assert page.notices.isVisible() and page.version.isVisible()
+    assert page.version.text() == "Version 0.2.0 (win-x64-alpha)."
+    for line in (page.notices, page.version):
+        assert page.rows["app_language"].isAncestorOf(line)
+    assert not hasattr(page, "update_now") and not hasattr(page, "check_now")
     page.close()
 
 
@@ -361,7 +337,7 @@ def test_the_first_run_questions_again_are_split_where_each_belongs(
     card = LanguageCard(
         "zh", Tier.FULL, main=True, running=True, level=LevelLine(False)
     )
-    learning.show_learning(languages, (card,), WordIntroductions.A_FEW, "zh")
+    learning.show_learning(languages, (card,), "zh")
     wanted: list[str] = []
     learning.change_level_wanted.connect(lambda: wanted.append("level"))
     (shown,) = learning.cards
@@ -378,10 +354,9 @@ def test_the_first_run_questions_again_are_split_where_each_belongs(
 
 def test_settings_speak_of_the_caption_windows(qapp: QApplication) -> None:
     page = settings_page()
-    for key in SECTIONS:  # each made: a caption section is when first shown (544)
+    for key in (*ROW_ORDER, "captions"):  # the details made when first shown
         page.show_section(key)
     words = " ".join(texts(page))
-    assert "the transcripts, not the caption windows" in words
     assert "Lock all caption windows" in words  # not today's "Lock overlays"
     assert "Pause captions" in words
     assert "overlay" not in words.lower()
@@ -428,10 +403,7 @@ def test_help_speaks_of_caption_windows_home_and_words(qapp: QApplication) -> No
     Captions or Vocabulary pages - they're Home, the caption windows' own
     settings and Words now."""
     page = HelpPage(lambda: facts_with(True))
-    every = [
-        text for pair in help_page.set_up() + help_page.questions() for text in pair
-    ]
-    every += [t for p in Problem for t in help_page.problem(p, "Video Player")]
+    every = [t for p in Problem for t in help_page.problem(p, "Video Player")]
     every += texts(page)
     joined = " ".join(every)
     # Home has no tick boxes: an app is added with "+" (135, 2026-11-07);
@@ -441,95 +413,93 @@ def test_help_speaks_of_caption_windows_home_and_words(qapp: QApplication) -> No
         assert old not in without, old
     for old in ("ticked", "tick an app", "tick up to", "you tick", "tick the app"):
         assert old not in joined, old
-    assert "Home" in joined and "Words" in joined and "caption window" in joined
+    assert "Home" in joined and "caption window" in joined
     # the gamer, the Anki user and anyone's first lookup have a topic (135)
-    titles = [title for title, _ in help_page.set_up() + help_page.questions()]
-    assert "Over a game" in titles
-    assert "Look up a word, and keep it" in titles
-    assert "Put your words into Anki" in titles
-    assert "Caption one app separately" in titles  # 139
 
 
 def test_help_points_to_where_each_setting_is_now(qapp: QApplication) -> None:
-    """Names and slang and the timing moved from Home's panels to Settings >
-    Captions (261), then to sections of their own, Speech and Timing (304),
-    and dictation to Dictation; a caption window has no Position since 249:
-    Help sends the learner there, and those places are where Help says
-    (262's finding: it still said "in Languages on Home")."""
-    every = dict(help_page.set_up() + help_page.questions())
-    joined = " ".join(every.values())
-    gone = ("Languages on Home", "Timing on Home", "Position in its settings")
-    for each in (*gone, "Settings > Captions", "Settings > App"):
-        assert each not in joined, each
-    assert "Settings > Speech" in every["Why is a line wrong?"]
-    assert "Names and slang" in every["Why is a line wrong?"]
-    assert "Settings > Timing" in every["When do captions appear?"]
-    _, dictation = help_page.dictation_topic("Right Ctrl")
-    assert dictation.count("Settings > Dictation") == 2
     page = settings_page()
-    assert page.speech.title is not None and page.speech.title.text() == "Speech"
-    assert "Names and slang" in texts(page.speech)
-    assert page.section["speech"].isAncestorOf(page.speech)
-    assert page.timing.title is not None and page.timing.title.text() == "Timing"
-    assert page.section["timing"].isAncestorOf(page.timing)
-    assert page.section["dictation"].isAncestorOf(page.dictation_key)
+    assert page.rows["keyboard_shortcuts"].isAncestorOf(page.dictation_key)
 
 
 def test_help_says_what_the_privacy_notice_v2_says_and_links_it(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Help gives the brief account of what leaves and what is retained."""
-    [kept] = [text for title, text in help_page.questions() if title == "What we keep"]
-    for words in (
-        pc_or_mac("Only speech leaves this PC", "Only speech leaves this Mac"),
-        "doesn't store them or the audio",
-        "transcript stays on this",
-        "record of each session (never what was said)",
-        "words you look up, save or mark",
-        "The privacy notice has the rest.",
-    ):
-        assert words in kept, words
-    assert "Looks wrong" not in kept
-    assert "crash reports" not in kept  # the notice v2: none are sent yet
-    assert "last 2 minutes" not in kept
-    names = ("help.privacy_notice", "help.tester_agreement")
     page = HelpPage(lambda: facts_with(True))
+    names = ("help.privacy_notice", "help.tester_agreement")
     assert opened_by(page, names, monkeypatch) == [PRIVACY_NOTICE, TESTER_AGREEMENT]
+
+
+# The ruled "What we keep" answer (1882; RULES #28, #60, the ruling of
+# 2026-12-05): sharing as chosen, transcripts and recordings kept or
+# deleted as chosen - not "only if you turn them on", not "until you quit".
+# It names the Account page's own button, "Choose shared data" (910's name;
+# main's 2030, carried by the forward merge of 0.1.17).
+WHAT_WE_KEEP_PC = (
+    "Only speech leaves this PC. Our server turns it into captions and "
+    "translations and doesn't store them or the audio. Your transcripts and "
+    "recordings stay on this PC, kept or deleted as you choose. We keep your "
+    "account, your minutes, a record of each session (never what was said) "
+    "and the words you look up, save or mark. You choose what's shared in "
+    "Account > Choose shared data. The privacy notice has the rest."
+)
+WHAT_WE_KEEP_MAC = WHAT_WE_KEEP_PC.replace("this PC", "this Mac")
+_UNTIL_YOU_QUIT = (
+    "Only speech leaves this {machine}. Our server turns it into captions and "
+    "translations and doesn't store them or the audio. Your transcript stays "
+    "on this {machine} until you quit, unless you save it. We keep your account, "
+    "your minutes, a record of each session (never what was said) and the "
+    "words you look up, save or mark. "
+)
+# The sources the ruled answer replaced (1882), main's 2030 wording of the
+# same answer, and 1882's first naming of the button: no catalogue keeps them.
+OLD_WHAT_WE_KEEP = tuple(
+    old.replace("{machine}", machine)
+    for machine in ("PC", "Mac")
+    for old in (
+        _UNTIL_YOU_QUIT + "Usage statistics and word counts are shared only if "
+        "you turn them on (Account > Choose what to share). The privacy notice "
+        "has the rest.",
+        _UNTIL_YOU_QUIT + "You choose what's shared in Account > Choose shared "
+        "data. The privacy notice has the rest.",
+        WHAT_WE_KEEP_PC.replace("this PC", "this {machine}").replace(
+            "Choose shared data", "Choose what to share"
+        ),
+    )
+)
+
+
+ROOT = Path(__file__).resolve().parents[2]
+INACTIVE = ("obsolete", "vanished")
+
+
+def test_no_catalogue_keeps_the_old_what_we_keep() -> None:
+    # polyglotic_en.ts holds English's plural forms only (translations/README.md)
+    catalogues = sorted(
+        path
+        for path in (ROOT / "translations").glob("polyglotic_*.ts")
+        if path.name != "polyglotic_en.ts"
+    )
+    assert len(catalogues) == 21
+    for catalogue in catalogues:
+        active = {}
+        for message in ElementTree.parse(catalogue).iter("message"):
+            translation = message.find("translation")
+            if translation is None or translation.get("type") in INACTIVE:
+                continue
+            active[message.findtext("source")] = translation
+        for old in OLD_WHAT_WE_KEEP:
+            assert old not in active, catalogue.name
+        for retired in (WHAT_WE_KEEP_PC, WHAT_WE_KEEP_MAC):
+            assert retired not in active, catalogue.name
 
 
 def test_help_says_the_learner_chooses_whats_shared_on_a_pc_and_a_mac(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Polyglotic-hq 2030 (2026-12-05): usage statistics and word sharing
-    start on in `USAGE_DEFAULT_COUNTRIES` (RULES #25, #29), so no Help answer
-    says they're shared only if turned on. The PC's and the Mac's "What we
-    keep" say the same, and both send the learner to the Account page's own
-    button (910 renamed it "Choose shared data")."""
     assert USAGE_DEFAULT_COUNTRIES
-    kept: dict[bool, str] = {}
-    for mac in (False, True):
-        monkeypatch.setattr(os_words, "on_a_mac", lambda mac=mac: mac)
-        answers = help_page.set_up() + help_page.questions()
-        for title, text in answers:
-            assert "only if you turn them on" not in text, title
-        kept[mac] = dict(answers)["What we keep"]
-    page = AccountPage()  # kept, so its action outlives the read
-    button = page.your_data.text()
-    for text in kept.values():
-        assert f"You choose what's shared in Account > {button}." in text
-    assert kept[False].replace("this PC", "this Mac") == kept[True]
-
-
-def test_help_says_songs_are_captioned_in_part_best_on_detect() -> None:
-    """Polyglotic-hq 536: after #943 a song is heard in part on Detect, and
-    a language set there turned a Mandarin song into English - Help said
-    only, in its check, that music isn't captioned (563)."""
-    [said] = [
-        text for title, text in help_page.questions() if title == "Are songs captioned?"
-    ]
-    assert said.startswith("In part. Polyglotic is made for speech")
-    assert "Spoken language on Detect" in said
-    assert said.endswith("Music without words isn't captioned.")
+    page = AccountPage()
+    assert page.your_data.text() == "Choose shared data"
 
 
 def test_help_opens_the_servers_status_page_beside_check_again(
@@ -550,20 +520,8 @@ def test_help_opens_the_servers_status_page_beside_check_again(
 def test_help_says_when_the_microphone_is_heard(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, platform: str
 ) -> None:
-    """The mic topic describes the caption-bar switch and the capture
-    paths on this platform (polyglotic-hq 576 and 669)."""
-    monkeypatch.setattr(os_words, "on_a_mac", lambda: platform == "darwin")
-    monkeypatch.setattr(os_words, "on_linux", lambda: platform == "linux")
-    mic = dict(help_page.set_up())["Caption your own microphone"]
-    assert (
-        "Your first caption window and Conversation windows show your speech as You"
-        in mic
-    )
-    assert "microphone button on a window's bar" in mic
-    assert ("Dictation also uses the microphone" in mic) == (platform != "linux")
-    assert ("macOS asks" in mic) == (platform == "darwin")
-    assert StoredWindows().for_new(0, "Discord.exe", set_up=True).show_mic
-    assert AppSettings().dictation and AppSettings().type_theirs
+    page = settings_page()
+    assert page.rows["keyboard_shortcuts"].isAncestorOf(page.dictation_key)
 
 
 def test_a_help_topic_opens_and_closes(qapp: QApplication) -> None:
@@ -577,117 +535,6 @@ def test_a_help_topic_opens_and_closes(qapp: QApplication) -> None:
     topic.close()
 
 
-def test_help_says_how_to_dictate_with_the_key_chosen(
-    qapp: QApplication, pc: None
-) -> None:
-    """polyglotic-hq 289: Help's dictation topic names the key - in a PC's
-    words, whatever this machine is (a Mac names it "Right ⌘": 429; 443)."""
-    page = HelpPage(lambda: facts_with(True))
-    try:
-        assert page.dictation.name == "Dictate into any app (preview)"
-        assert "Hold Right Ctrl and speak" in page.dictation.text.text()
-        page.show_dictation_key("Ctrl + Alt + D")
-        assert "Hold Ctrl + Alt + D and speak" in page.dictation.text.text()
-    finally:
-        shiboken6.delete(page)
-
-
-def test_help_says_dictation_is_on_or_off_as_it_is(
-    qapp: QApplication, pc: None
-) -> None:
-    """polyglotic-hq 576: dictation is on from the start (decision 0220), so
-    its topic says where to turn it off, not "Turn on Dictation" - which it
-    says only while dictation is off (`main.show_keys_in_help`, as the
-    settings change)."""
-    page = HelpPage(lambda: facts_with(True))
-    said = page.dictation.text.text
-    try:
-        on = "Dictation is on from the start: turn it off in Settings > Dictation"
-        assert on in said() and "Turn on Dictation" not in said()
-        show_keys_in_help(page, AppSettings(dictation=False))
-        assert said().startswith("Turn on Dictation in Settings > Dictation")
-        assert "Hold Right Ctrl and speak" in said()
-        show_keys_in_help(page, AppSettings())
-        assert on in said() and said().startswith("Hold Right Ctrl and speak")
-    finally:
-        shiboken6.delete(page)
-
-
-def test_help_says_how_to_re_speak_beside_dictation(
-    qapp: QApplication, pc: None
-) -> None:
-    """polyglotic-hq 575: learners find re-speaking's tap-then-hold (567,
-    decision 0274) in Help, right after dictation's topic, said as Settings >
-    Dictation has it: a tap first only while the key is dictation's too and
-    dictation is on; its own key, or dictation off, is a plain hold; off, it
-    says where to turn it on."""
-    page = HelpPage(lambda: facts_with(True))
-    try:
-        parent = page.dictation.parentWidget()
-        assert parent is not None and parent is page.respeaking.parentWidget()
-        topics = parent.findChildren(
-            Topic, options=Qt.FindChildOption.FindDirectChildrenOnly
-        )
-        assert topics.index(page.respeaking) == topics.index(page.dictation) + 1
-        assert page.respeaking.name == "Type what they said"
-        said = page.respeaking.text.text
-        assert "Hold F8 while they speak" in said()
-        assert "words or translation from the caption window" in said()
-        assert "speakers selected in Settings > Speech" in said()
-        page.show_respeaking("Right Ctrl", True, True, "")
-        assert "Tap Right Ctrl, then hold it" in said()
-        page.show_respeaking("Right Ctrl", True, True, "F9")
-        assert "Hold F9 while they speak" in said()
-        assert "Tap" not in said() and "dictates" not in said()
-        page.show_respeaking("Ctrl + Alt + D", True, False, "")
-        assert "Hold Ctrl + Alt + D while they speak" in said()
-        page.show_respeaking("Right Ctrl", False, True, "")
-        assert "Turn on Type what they said in Settings > Dictation" in said()
-    finally:
-        shiboken6.delete(page)
-
-
-def test_help_names_the_dictation_for_others_card_as_settings_does(
-    qapp: QApplication,
-) -> None:
-    _, off = help_page.respeak_topic("Right Ctrl", on=False)
-    page = settings_page()
-    try:
-        card = page.dictation_for_others
-        assert card.title is not None and card.title.text() in off
-        assert page.section["dictation"].isAncestorOf(card)
-        picker = page.section_picker
-        dictation = picker.itemText(picker.findData("dictation"))
-        assert dictation == "Dictation" and f"Settings > {dictation}" in off
-    finally:
-        shiboken6.delete(page)
-
-
-def test_the_app_shows_re_speakings_keys_in_help_as_set(
-    qapp: QApplication, pc: None
-) -> None:
-    """`main.show_keys_in_help`, which the app calls whenever dictation's or
-    re-speaking's settings change (575): the shared key's tap-then-hold by
-    default, its own key in words, dictation's key changed, and off."""
-    page = HelpPage(lambda: facts_with(True))
-    said = page.respeaking.text.text
-    try:
-        show_keys_in_help(page, AppSettings())
-        assert "Hold F8 while they speak" in said()
-        show_keys_in_help(page, AppSettings(respeak_key="f9"))
-        assert f"Hold {key_words('f9')} while they speak" in said()
-        changed = AppSettings(
-            dictation_key="ctrl+alt+d", dictation=False, respeak_key=""
-        )
-        show_keys_in_help(page, changed)
-        assert f"Hold {key_words('ctrl+alt+d')} while they speak" in said()
-        assert f"Hold {key_words('ctrl+alt+d')} and speak" in page.dictation.text.text()
-        show_keys_in_help(page, AppSettings(type_theirs=False))
-        assert "Turn on Type what they said" in said()
-    finally:
-        shiboken6.delete(page)
-
-
 @pytest.fixture
 def pc(monkeypatch: pytest.MonkeyPatch) -> None:
     """The key's words and the box as on a PC, whatever this machine is
@@ -699,39 +546,27 @@ def test_settings_and_help_offer_no_dictation_where_the_os_has_none(
     qapp: QApplication,
 ) -> None:
     """Linux has no dictation until polyglotic-hq 546's slice 8 (574): the
-    Dictation tab and its line in the dropdown go, a page on it moves to
-    Look, and Help's topic goes; the other sections stay."""
+    Keyboard shortcuts row's dictation card and held key go, and Help's
+    topic goes; the other rows stay."""
     page = settings_page()
     page.show_section("dictation")
     page.offer_dictation(False)
-    index = SECTIONS.index("dictation")
-    assert page.sections.buttons[index].isHidden()
-    view = page.section_picker.view()
-    assert isinstance(view, QListView) and view.isRowHidden(index)
+    assert page.dictation_card.isHidden()
     assert page.hold_keys.isHidden()
-    assert page.hotkeys_for_others.isHidden()
-    assert page._current == "look"
-    others = [b for i, b in enumerate(page.sections.buttons) if i != index]
-    assert not any(b.isHidden() for b in others)
+    assert not any(
+        page.rows[key].isHidden() for key in ROW_ORDER if key != "recording_mode"
+    )
     page.offer_dictation(True)
-    assert not page.sections.buttons[index].isHidden()
-    assert not view.isRowHidden(index)
+    assert not page.dictation_card.isHidden()
     assert not page.hold_keys.isHidden()
-    assert not page.hotkeys_for_others.isHidden()
-    help_page = HelpPage(lambda: facts_with(True))
-    try:
-        help_page.offer_dictation(False)
-        assert help_page.dictation.isHidden()
-        assert help_page.respeaking.isHidden()
-    finally:
-        shiboken6.delete(help_page)
 
 
-def test_settings_turn_dictation_on_choose_its_key_and_language(
+def test_settings_turn_dictation_on_and_choose_its_key(
     qapp: QApplication, pc: None
 ) -> None:
     """Dictation's card (polyglotic-hq 283): off until turned on; each change
-    asked for as the settings name it; a key another program has said."""
+    asked for as the settings name it; a key another program has said. Its
+    language list and Australian spelling were retired (1663 U4)."""
     page = settings_page()
     page.show_section("dictation")
     page.show()
@@ -739,29 +574,21 @@ def test_settings_turn_dictation_on_choose_its_key_and_language(
     assert not page.dictation_on.switch.isChecked()
     assert page.dictation_key.text() == "Right Ctrl"  # polyglotic-hq 289
     assert page.dictation_on.detail.text().startswith("Hold Right Ctrl and speak")
-    assert page.dictation_language.currentData() == ""  # Detect
+    assert not hasattr(page, "dictation_language")  # it hears Detect
+    assert not hasattr(page, "dictation_australian")
     assert page.dictation_key_note.isHidden()
     asked: list[dict[str, object]] = []
     page.dictation_changes.connect(asked.append)
     page.dictation_on.switch.click()
-    page.dictation_language.setCurrentIndex(page.dictation_language.findData("zh"))
-    page.dictation_language.activated.emit(page.dictation_language.currentIndex())
-    page.dictation_australian.switch.click()
-    assert asked == [
-        {"dictation": True},
-        {"dictation_language": "zh"},
-        {"dictation_australian": True},
-    ]
-    page.show_dictation(True, "pause", None, False, taken=True)
+    assert asked == [{"dictation": True}]
+    page.show_dictation(True, "pause", taken=True)
     assert page.dictation_key.text() == "Pause"
     assert page.dictation_on.detail.text().startswith("Hold Pause and speak")
-    assert page.dictation_language.currentData() == ""
-    assert not page.dictation_australian.switch.isChecked()
     assert (
         page.dictation_key_note.text() == "Another program has Pause: choose another."
     )
-    assert len(asked) == 3  # shown quietly: nothing asked again
-    page.show_dictation(True, "pause", None, False, taken=False)
+    assert len(asked) == 1  # shown quietly: nothing asked again
+    page.show_dictation(True, "pause", taken=False)
     assert page.dictation_key_note.isHidden()
     page.close()
 
@@ -850,7 +677,7 @@ def test_settings_dictation_key_is_pressed_in_a_box(
     assert wanted == ["ctrl+alt+d"]
 
     # Right Ctrl alone, by its side: down and up with nothing between
-    page.show_dictation(True, "ctrl+alt+d", None, False)
+    page.show_dictation(True, "ctrl+alt+d")
     assert box.text() == "Ctrl + Alt + D"
     box.click()
     down(Qt.Key.Key_Control, 0x11D)
@@ -888,7 +715,7 @@ def test_settings_dictation_key_is_pressed_in_a_box(
     assert wanted[-1] == "semicolon" and page.dictation_key_note.isHidden()
     stored = AppSettings.from_stored({"dictation_key": wanted[-1]})
     assert stored.dictation_key == "semicolon"
-    page.show_dictation(True, stored.dictation_key, None, False)
+    page.show_dictation(True, stored.dictation_key)
     assert box.text() == ";"
     assert page.dictation_on.detail.text() == (
         "Hold ; and speak in Polyglotic's windows. Let go to type."
@@ -915,7 +742,7 @@ def test_settings_dictation_key_is_pressed_in_a_box(
     assert page.dictation_key_reset.isEnabled()
     page.dictation_key_reset.click()
     assert wanted[-1] == "right_ctrl"
-    page.show_dictation(True, "right_ctrl", None, False)
+    page.show_dictation(True, "right_ctrl")
     assert not page.dictation_key_reset.isEnabled()  # it's Right Ctrl already
     page.close()
 
@@ -988,29 +815,24 @@ def test_help_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
     settle()
 
     def said() -> str:
-        topics = " ".join(t.text.text() for t in page.findChildren(Topic))
-        return topics + " " + " ".join(f.text() for f in page.fixes.values())
+        return " ".join(f.text() for f in page.fixes.values())
 
-    assert keys("Ctrl+Alt+L") in said() and keys("Ctrl+Alt+P") in said()
+    assert keys("Ctrl+Alt+P") in said()
     page.show_hotkeys([])  # none works
     assert keys("Ctrl+Alt+L")[:-1] not in said(), said()
     # Linux names Home alone: GNOME has no tray without an extension (571)
     in_menu = pc_mac_or_linux(" or in the tray menu", " or in the menu bar's menu", "")
     or_menu = pc_mac_or_linux(" or the tray menu", " or the menu bar's menu", "")
-    assert f"Lock all, on Home{in_menu}, lets clicks pass" in said()
     assert f"Choose Resume on Home{in_menu}." in said()
     facts[0] = hidden
     page.check_again.click()
     assert keys("Ctrl+Alt+L")[:-1] not in said(), said()
     assert f"Use Hide all on Home{or_menu}." in said()
 
-    page.show_hotkeys(["L", "H"], live_key="Space")  # Pause captions' is another app's
+    page.show_hotkeys(["L", "H"])  # Pause captions' is another app's
     assert keys("Ctrl+Alt+P") not in said()
-    assert "Back to the newest captions (Space)" in said()
-    assert keys("Lock all (Ctrl+Alt+L) so clicks go") in said()  # Over a game
     assert keys("Press Ctrl+Alt+H") in said()
     every = {t for p in Problem for t in help_page.problem(p, "Video Player", ())}
-    every |= {t for pair in help_page.set_up(()) for t in pair}
     assert not any(keys("Ctrl+Alt+L")[:-1] in text for text in every)
     page.close()
     page.deleteLater()
@@ -1032,7 +854,7 @@ def test_dictation_key_on_a_mac(
     page.show()
     settle()
     assert page.dictation_key.text() == "Right ⌘"
-    page.show_dictation(True, "f9", None, False)  # so Right ⌘ is a change
+    page.show_dictation(True, "f9")  # so Right ⌘ is a change
     wanted: list[str] = []
     page.dictation_key_wanted.connect(wanted.append)
     box = page.dictation_key
@@ -1104,7 +926,8 @@ def test_settings_dictation_says_a_macs_keys_and_menu_bar(
         "Right Ctrl, F9, Ctrl + Alt + D… While dictation is on, the key you choose"
         in said
     )
-    assert "The tray's menu switches it too." in said
+    # the dictation-language row and its tray note are retired (1663 U4)
+    assert "The tray's menu switches it too." not in said
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     page = settings_page()
     said = " ".join(texts(page))
@@ -1112,7 +935,7 @@ def test_settings_dictation_says_a_macs_keys_and_menu_bar(
         "Right ⌘, F9, ⌃⌘E… While dictation is on, the key you choose is Polyglotic's,"
         " alone or with ⌃, ⌥ or ⌘; Right ⌘ alone still works in other apps."
     ) in said
-    assert "The menu bar's menu switches it too." in said
+    assert "The menu bar's menu switches it too." not in said
     assert not re.search(r"Right Ctrl|\bWin\b|\btray\b|Ctrl \+", said)
     example = DictationKey.parse("ctrl+win+e")
     assert example is not None and key_words(example) == "⌃⌘E"

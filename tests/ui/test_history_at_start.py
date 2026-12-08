@@ -5,7 +5,7 @@ the real `Sources` (`wire_history`), every app's lines are kept whole,
 a meeting app's like any other (1163). Made-up captions only."""
 
 import threading
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -14,6 +14,7 @@ from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
 from tests.ui.test_sample import sources_with_sample
 
+from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import (
@@ -26,8 +27,9 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import new_interface, wire_history
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
+from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 
 
@@ -164,9 +166,42 @@ def test_on_at_start_live_retention_changes_storage_and_all_retention_words(
     )
     try:
         assert archive._db.execute("SELECT original FROM lines").fetchall() == [
+            ("kept forever",),
             ("kept again",),
             ("kept after gate flip",),
         ]
+    finally:
+        archive.close()
+
+
+def test_separate_profile_owns_history_and_flushes_an_open_transcript_on_quit(
+    qapp: QApplication, local_data: Path, tmp_path: Path
+) -> None:
+    store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
+    desktop = DesktopApp(store, None, ChangingAppList())
+    path = tmp_path / "trial" / "history.db"
+    built = new_interface(desktop, store, None, per_app=True, archive_path=path)
+    assert built.history is not None and built.history_page is not None
+    source = SourceId("app-1")
+    built.windows.set_captioned([("Made-up player", source)])
+    built.transcripts.apply(finished(source, "Made-up transcript"))
+    assert built.history.recorder.flush()
+    header = built.history_page.archive.list_sessions()[0]
+    assert built.history_page.open_session(header.id)
+    session = built.history_page.session
+    assert session is not None
+    session.title.setText("Renamed before quitting")
+    session.title.setModified(True)
+    built.close()
+    desktop.close()
+    assert not local_data.exists()
+
+    archive = SqliteHistory(
+        path, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+    try:
+        assert archive.list_sessions()[0].title == "Renamed before quitting"
+        assert archive.open_at(header.id, 0)[0].original == "Made-up transcript"
     finally:
         archive.close()
 
@@ -264,3 +299,500 @@ def test_history_page_choices_reach_the_recorder_through_real_wiring(
         assert archive.list_sessions() == []
     finally:
         archive.close()
+
+
+def test_keep_them_preserves_the_whole_archive_after_reopen(
+    qapp: QApplication, local_data: Path, tmp_path: Path
+) -> None:
+    settings_path = tmp_path / "settings.json"
+    seed_store = JsonSettingsStore(settings_path)
+    Settings(seed_store).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=KeepFor.FOREVER.value,
+        history_never_keep_from=("game-before.exe",),
+    )
+    seed_store.close()
+
+    def header(number: int) -> SessionHeader:
+        started = datetime(2026, 1, 1, tzinfo=UTC) + timedelta(minutes=number)
+        return SessionHeader(
+            f"old-{number}",
+            started.isoformat(),
+            (started + timedelta(minutes=1)).isoformat(),
+            "video",
+            "synthetic-player.exe",
+            "en",
+            "",
+            "",
+            False,
+        )
+
+    expected: dict[str, str] = {}
+    seed = SqliteHistory(
+        local_data,
+        rules=Retention(KeepFor.FOREVER, frozenset({"game-before.exe"})),
+        now=datetime(2026, 1, 2, tzinfo=UTC),
+    )
+    try:
+        for number in range(1001):
+            old = header(number)
+            text = f"synthetic archived words {number}"
+            seed.add_lines(
+                old,
+                [SessionLine(old.id, 1, old.started_at, text, "")],
+            )
+            expected[old.id] = text
+    finally:
+        seed.close()
+
+    store = JsonSettingsStore(settings_path)
+    desktop = DesktopApp(store, None, ChangingAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        history = built.history
+        page = built.hub.window.findChild(HistoryPage)
+        assert history is not None and page is not None
+
+        archive = built.history_archive
+        assert archive is not None
+
+        queued = header(1001)
+        queued_text = "synthetic words queued before Keep them"
+        history.recorder.write(
+            queued,
+            [SessionLine(queued.id, 1, queued.started_at, queued_text, "")],
+        )
+        expected[queued.id] = queued_text
+        page.refresh()
+        visible = archive.list_sessions(limit=1000)
+        assert len(visible) == 1000
+        assert all(row.id != "old-0" for row in visible)
+
+        page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
+        assert page.keep_question.isVisibleTo(page)
+        page.keep_existing.click()
+        for _ in range(100):
+            qapp.processEvents()
+            if desktop.settings.value.history_keep_for == KeepFor.NEVER.value:
+                break
+            threading.Event().wait(0.01)
+        assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+        assert desktop.settings.value.history_never_keep_from == ("game-before.exe",)
+
+        store.flush()
+    finally:
+        built.close()
+        desktop.close()
+        store.close()
+
+    reopened_store = JsonSettingsStore(settings_path)
+    reopened_desktop = DesktopApp(reopened_store, None, ChangingAppList())
+    reopened = new_interface(reopened_desktop, reopened_store, None, per_app=True)
+    try:
+        assert reopened_desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+        reopened_archive = reopened.history_archive
+        reopened_history = reopened.history
+        assert reopened_archive is not None and reopened_history is not None
+        rows = reopened_archive.list_sessions(limit=2000)
+        assert len(rows) == len(expected)
+        assert all(row.keep for row in rows)
+        assert {
+            row.id: reopened_archive.open_at(row.id, 0, limit=1)[0].original
+            for row in rows
+        } == expected
+        assert (
+            reopened_archive.open_at("old-0", 0, limit=1)[0].original
+            == expected["old-0"]
+        )
+
+        excluded = header(1002)
+        reopened_history.recorder.write(
+            excluded,
+            [SessionLine(excluded.id, 1, excluded.started_at, "excluded words", "")],
+        )
+        assert reopened_history.recorder.flush()
+        assert all(
+            row.id != excluded.id for row in reopened_archive.list_sessions(limit=2000)
+        )
+    finally:
+        reopened.close()
+        reopened_desktop.close()
+        reopened_store.close()
+
+
+def test_claimed_keep_stays_pending_until_commit(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings_path = tmp_path / "claimed-settings.json"
+    seed_settings = JsonSettingsStore(settings_path)
+    Settings(seed_settings).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=KeepFor.FOREVER.value,
+    )
+    seed_settings.close()
+    seeded = SqliteHistory(
+        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+    old = SessionHeader(
+        "claimed-old",
+        datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+        None,
+        "video",
+        "synthetic-player.exe",
+        "en",
+        "",
+        "",
+        False,
+    )
+    seeded.add_lines(
+        old, [SessionLine(old.id, 1, old.started_at, "claimed invented words", "")]
+    )
+    seeded.close()
+
+    claimed = threading.Event()
+    release = threading.Event()
+    actual_mark = SqliteHistory.set_all_sessions_kept
+
+    def gated_mark(archive: SqliteHistory) -> bool:
+        claimed.set()
+        assert release.wait(5)
+        return actual_mark(archive)
+
+    monkeypatch.setattr(SqliteHistory, "set_all_sessions_kept", gated_mark)
+    store = JsonSettingsStore(settings_path)
+    desktop = DesktopApp(store, None, ChangingAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    page = built.hub.window.findChild(HistoryPage)
+    assert page is not None
+    page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
+    page.keep_existing.click()
+    assert claimed.wait(5)
+
+    page._keep_deadline.timeout.emit()
+    built.hub.settings.keep_for.setCurrentIndex(
+        built.hub.settings.keep_for.findData(KeepFor.DAYS_7)
+    )
+    built.hub.settings.keep_for.activated.emit(
+        built.hub.settings.keep_for.currentIndex()
+    )
+    assert page.keep_for.currentData() is KeepFor.NEVER
+    assert built.hub.settings.keep_for.currentData() is KeepFor.NEVER
+    desktop.settings.update(
+        history_never_keep_from=("newer-game.exe",), window_theme="dark"
+    )
+    qapp.processEvents()
+    assert page.keep_for.currentData() is KeepFor.NEVER
+    assert not page.keep_for.isEnabled()
+    assert not page.keep_existing.isEnabled()
+    assert not page.delete_existing.isEnabled()
+    assert desktop.settings.value.history_keep_for == KeepFor.FOREVER.value
+
+    release.set()
+    for _ in range(100):
+        qapp.processEvents()
+        if desktop.settings.value.history_keep_for == KeepFor.NEVER.value:
+            break
+        threading.Event().wait(0.01)
+    assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+    assert page.keep_for.isEnabled()
+    assert built.hub.settings.keep_for.currentData() is KeepFor.NEVER
+    store.flush()
+    built.close()
+    desktop.close()
+    store.close()
+
+    reopened_store = JsonSettingsStore(settings_path)
+    reopened = Settings(reopened_store)
+    assert reopened.value.history_never_keep_from == ("newer-game.exe",)
+    assert reopened.value.window_theme == "dark"
+    assert reopened.value.history_keep_for == KeepFor.NEVER.value
+    archive = SqliteHistory(
+        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+    assert archive.open_at(old.id, 0)[0].original == "claimed invented words"
+    assert archive.list_sessions()[0].keep
+    archive.close()
+    reopened_store.close()
+
+
+def test_close_while_keep_is_pending_leaves_a_consistent_archive(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings_path = tmp_path / "closing-settings.json"
+    seed_settings = JsonSettingsStore(settings_path)
+    Settings(seed_settings).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=KeepFor.FOREVER.value,
+    )
+    seed_settings.close()
+    seeded = SqliteHistory(
+        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+    old = SessionHeader(
+        "closing-old",
+        datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+        None,
+        "video",
+        "synthetic-player.exe",
+        "en",
+        "",
+        "",
+        False,
+    )
+    seeded.add_lines(
+        old, [SessionLine(old.id, 1, old.started_at, "closing invented words", "")]
+    )
+    seeded.close()
+
+    claimed = threading.Event()
+    release = threading.Event()
+    actual_mark = SqliteHistory.set_all_sessions_kept
+
+    def gated_mark(archive: SqliteHistory) -> bool:
+        claimed.set()
+        assert release.wait(5)
+        return actual_mark(archive)
+
+    monkeypatch.setattr(SqliteHistory, "set_all_sessions_kept", gated_mark)
+    store = JsonSettingsStore(settings_path)
+    desktop = DesktopApp(store, None, ChangingAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    page = built.hub.window.findChild(HistoryPage)
+    assert page is not None
+    page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
+    page.keep_existing.click()
+    assert claimed.wait(5)
+
+    closed = threading.Event()
+
+    def release_during_close() -> None:
+        threading.Event().wait(0.05)
+        release.set()
+        closed.set()
+
+    releaser = threading.Thread(target=release_during_close)
+    releaser.start()
+    built.close()
+    releaser.join()
+    assert closed.is_set()
+    assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+    desktop.close()
+    store.close()
+    qapp.processEvents()
+
+    reopened_store = JsonSettingsStore(settings_path)
+    assert Settings(reopened_store).value.history_keep_for == KeepFor.NEVER.value
+    archive = SqliteHistory(
+        local_data, rules=Retention(KeepFor.NEVER), now=datetime.now(UTC)
+    )
+    assert archive.list_sessions()[0].keep
+    assert archive.open_at(old.id, 0)[0].original == "closing invented words"
+    archive.close()
+    reopened_store.close()
+
+
+@pytest.mark.parametrize("delete_fails", [False, True])
+def test_close_drains_pending_delete_before_qt_completion(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    delete_fails: bool,
+) -> None:
+    """Interface.close owns the worker result even before Qt delivers its signal."""
+    settings_path = tmp_path / f"closing-delete-{delete_fails}.json"
+    seed_settings = JsonSettingsStore(settings_path)
+    Settings(seed_settings).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=KeepFor.DAYS_30.value,
+    )
+    seed_settings.close()
+    seeded = SqliteHistory(
+        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+    for row_id, kept in (("closing-unkept", False), ("closing-kept", True)):
+        row = SessionHeader(
+            row_id,
+            datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+            None,
+            "video",
+            "synthetic-player.exe",
+            "en",
+            "",
+            "",
+            kept,
+        )
+        seeded.add_lines(
+            row, [SessionLine(row.id, 1, row.started_at, f"{row_id} words", "")]
+        )
+    if delete_fails:
+        seeded._db.execute(
+            "CREATE TRIGGER fail_closing_delete BEFORE DELETE ON sessions "
+            "WHEN OLD.keep=0 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+        )
+        seeded._db.commit()
+    seeded.close()
+
+    store = JsonSettingsStore(settings_path)
+    desktop = DesktopApp(store, None, ChangingAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    page = built.hub.window.findChild(HistoryPage)
+    assert page is not None
+    page.delete_existing.click()
+
+    # Closing joins the recorder before the queued _delete_finished signal runs.
+    built.close()
+    desktop.close()
+    store.close()
+
+    reopened_store = JsonSettingsStore(settings_path)
+    expected_choice = KeepFor.DAYS_30 if delete_fails else KeepFor.NEVER
+    assert Settings(reopened_store).value.history_keep_for == expected_choice.value
+    archive = SqliteHistory(
+        local_data, rules=Retention(expected_choice), now=datetime.now(UTC)
+    )
+    expected_rows = (
+        {"closing-unkept", "closing-kept"} if delete_fails else {"closing-kept"}
+    )
+    assert {row.id for row in archive.list_sessions()} == expected_rows
+    archive.close()
+    reopened_store.close()
+
+
+@pytest.mark.parametrize("failure_during_keep", [True, False], ids=["keep", "delete"])
+def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    failure_during_keep: bool,
+) -> None:
+    saved_choice = KeepFor.FOREVER if failure_during_keep else KeepFor.DAYS_30
+    kept_label = "Kept until you delete them" if failure_during_keep else "Change"
+    settings_path = tmp_path / "failed-then-delete-settings.json"
+    seed_settings = JsonSettingsStore(settings_path)
+    Settings(seed_settings).update(
+        learning="zh",
+        history_enabled=True,
+        history_keep_for=saved_choice.value,
+    )
+    seed_settings.close()
+    seeded = SqliteHistory(
+        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+    )
+
+    def add(row_id: str, text: str, *, kept: bool) -> None:
+        row = SessionHeader(
+            row_id,
+            datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+            None,
+            "video",
+            "synthetic-player.exe",
+            "en",
+            "",
+            "",
+            kept,
+        )
+        seeded.add_lines(row, [SessionLine(row.id, 1, row.started_at, text, "")])
+
+    for number in range(1_001):
+        add(f"unmarked-{number}", f"unmarked invented words {number}", kept=False)
+    add("kept-control", "kept control invented words", kept=True)
+    if failure_during_keep:
+        seeded._db.execute(
+            "CREATE TRIGGER fail_keep BEFORE UPDATE OF keep ON sessions "
+            "WHEN NEW.keep=1 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+        )
+    else:
+        seeded._db.execute(
+            "CREATE TRIGGER fail_delete AFTER DELETE ON sessions "
+            "WHEN OLD.id='unmarked-500' "
+            "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+        )
+    seeded._db.commit()
+    assert not seeded.index_search_chunk(10_000)
+    seeded.close()
+
+    store = JsonSettingsStore(settings_path)
+    desktop = DesktopApp(store, None, ChangingAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    page = built.hub.window.findChild(HistoryPage)
+    assert page is not None
+    assert page.kept.text() == kept_label
+    assert built.hub.settings.keep_for.currentText() == "Until you delete them"
+    if failure_during_keep:
+        page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
+        page.keep_existing.click()
+    else:
+        page.delete_existing.click()
+    for _ in range(100):
+        qapp.processEvents()
+        if page.keep_for.isEnabled():
+            break
+        threading.Event().wait(0.01)
+    assert page.keep_for.currentData() is KeepFor.FOREVER
+    assert built.hub.settings.keep_for.currentData() is KeepFor.FOREVER
+    assert page.kept.text() == kept_label
+    assert built.hub.settings.keep_for.currentText() == "Until you delete them"
+    assert desktop.settings.value.history_keep_for == saved_choice.value
+    assert page.delete_existing.isEnabled()
+
+    store.flush()
+    check_settings = JsonSettingsStore(settings_path)
+    assert Settings(check_settings).value.history_keep_for == saved_choice.value
+    check_settings.close()
+    # The failed transaction leaves the same complete archive on disk.
+    check = SqliteHistory(
+        local_data, rules=Retention(saved_choice), now=datetime.now(UTC)
+    )
+    rows = check.list_sessions(limit=2_000)
+    assert len(rows) == 1_002
+    assert {row.id for row in rows} == {
+        *(f"unmarked-{number}" for number in range(1_001)),
+        "kept-control",
+    }
+    assert {row.id for row in rows if row.keep} == {"kept-control"}
+    if not failure_during_keep:
+        check._db.execute("DROP TRIGGER fail_delete")
+        check._db.commit()
+    check.close()
+
+    if failure_during_keep:
+        assert page.keep_question.isHidden()
+        page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
+    page.delete_existing.click()
+    for _ in range(100):
+        qapp.processEvents()
+        if desktop.settings.value.history_keep_for == KeepFor.NEVER.value:
+            break
+        threading.Event().wait(0.01)
+    assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+    assert page.kept.text() == "Not kept"
+    assert built.hub.settings.keep_for.currentText() == "Don't keep"
+    assert built.history is not None
+    assert built.history.recorder.flush()
+    store.flush()
+    built.close()
+    desktop.close()
+    store.close()
+
+    reopened_store = JsonSettingsStore(settings_path)
+    assert Settings(reopened_store).value.history_keep_for == KeepFor.NEVER.value
+    archive = SqliteHistory(
+        local_data, rules=Retention(KeepFor.NEVER), now=datetime.now(UTC)
+    )
+    rows = archive.list_sessions()
+    assert [(row.id, row.keep) for row in rows] == [("kept-control", True)]
+    assert archive.open_at("kept-control", 0)[0].original == (
+        "kept control invented words"
+    )
+    archive.close()
+    reopened_store.close()

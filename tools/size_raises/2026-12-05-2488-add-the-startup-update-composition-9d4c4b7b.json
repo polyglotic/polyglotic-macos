@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-05",
+  "dimension": "files",
+  "new_ceiling": 430,
+  "prior_ceiling": 429,
+  "reason": "2488: add the startup update composition module"
+}

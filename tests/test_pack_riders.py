@@ -590,3 +590,18 @@ def test_on_a_metered_connection_a_built_in_dictionarys_recordings_wait(
         assert seen.riders == []
         fetched = [path for path, _, _ in server.requests]
         assert not any(".audio" in path for path in fetched)
+        allowed = Seen()
+        again = PackDeliveries(
+            PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
+            PackFolder(tmp_path / "packs"),
+            READER,
+            allowed.on_progress,
+            allowed.on_installed,
+            on_rider=allowed.on_rider,
+            metered=lambda: True,
+            retry=lambda _tries, _problem: None,
+        )
+        again.want("zh", "", metered_ok=True, built_in="cedict")
+        finish(again)
+        assert [p.name for _, p in allowed.riders] == [f"cedict-{CEDICT_VERSION}.audio"]
+        assert names(tmp_path / "packs") == [f"cedict-{CEDICT_VERSION}.audio"]

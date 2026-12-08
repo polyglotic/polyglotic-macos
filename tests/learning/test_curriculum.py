@@ -17,7 +17,6 @@ from polyglotic_desktop.core.learning.curriculum import (
     ChosenWords,
     chosen_from,
 )
-from polyglotic_desktop.core.learning.load import LoadRules
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import DEFAULT_CATEGORIES, CategoryId
 from polyglotic_desktop.core.learning.vocabulary import (
@@ -202,14 +201,13 @@ def test_off_counts_nothing_and_chooses_nothing() -> None:
 
 def test_the_chosen_words_are_the_union_of_whats_ticked() -> None:
     setup = Setup(size=2)
-    setup.vocab.set_load_rules(LoadRules(size=3))  # w11 w12 w13
     setup.vocab.save(eid("w70"), *_saved_text())
     ids = {eid(f"w{n}") for n in (11, 12, 13, 70)}
     for chosen, blue in (
         (CURRICULUM, {"w11", "w12"}),
-        (frozenset({ChosenWords.LOAD}), {"w11", "w12", "w13"}),
+        (frozenset({ChosenWords.LOAD}), set()),  # retired with the load (U5)
         (frozenset({ChosenWords.SAVED}), {"w70"}),
-        (frozenset(ChosenWords) - {ChosenWords.EDGE}, {"w11", "w12", "w13", "w70"}),
+        (frozenset(ChosenWords) - {ChosenWords.EDGE}, {"w11", "w12", "w70"}),
     ):
         setup.vocab.set_chosen(chosen, 2)
         assert {e for e in ids if setup.vocab.chosen(BY_ID[e])} == {

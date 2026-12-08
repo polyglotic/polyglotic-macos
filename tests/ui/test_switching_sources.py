@@ -15,7 +15,8 @@ from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QListWidgetItem
 from tests.ui.fakes import MemorySettingsStore, make_app
 from tests.ui.test_main_wiring import (
@@ -30,27 +31,24 @@ from tests.ui_next.made_up import finished_updates
 from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.sources import (
     MIC,
-    SAMPLE,
     WHOLE_SYSTEM,
     SourceId,
 )
-from polyglotic_desktop.core.listening.timing import CaptionMode, WithdrawalReason
+from polyglotic_desktop.core.listening.timing import WithdrawalReason
 from polyglotic_desktop.main import (
-    Panels,
     Sources,
     captured,
     follow_settings,
     wire_caption_windows,
 )
-from polyglotic_desktop.ui import use_presets
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.caption_window import STORED_KEY
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.views.migration import stored_windows
 from polyglotic_desktop.ui_next.views.placement import Rect
+from polyglotic_desktop.ui_next.views.respeaking import MIC_LEVEL_MS
 
 CHAT_ID, BROWSER_ID = SourceId("app-1"), SourceId("app-2")
 
@@ -65,8 +63,6 @@ class Wired:
             {
                 "whole_system": True,
                 "caption_mic": True,
-                # whole captions: these are about sources, not the words' pace (526)
-                "caption_mode_chosen": "steady",
                 STORED_KEY: {
                     "windows": {"system": mine, "Chat App": mine, "Web Browser": mine}
                 },
@@ -136,32 +132,6 @@ def wired(qapp: QApplication) -> Iterator[Wired]:
     built.close()
 
 
-def test_video_uses_instant_and_explains_the_fallback_once(
-    wired: Wired, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    notices: list[str] = []
-    monkeypatch.setattr(wired.windows, "show_notice", notices.append)
-    wired.desktop.hide_windows.setChecked(True)
-    wired.choose(preset="video", caption_mode_chosen=CaptionMode.STEADY.value)
-    assert notices == []
-    wired.desktop.hide_windows.setChecked(False)
-    QApplication.processEvents()
-    assert wired.windows.windows
-    assert all(
-        window.timing is CaptionMode.INSTANT and window.deck is None
-        for window in wired.windows.windows.values()
-    )
-    assert notices == ["Video uses Instant when Steady is selected."]
-    wired.choose()
-    wired.choose(preset="everyday")
-    assert wired.windows.timing is CaptionMode.STEADY
-    wired.choose(preset="video")
-    assert len(notices) == 1
-    restarted = Settings(MemorySettingsStore(wired.desktop.settings.value.to_stored()))
-    assert restarted.value.video_timing_explained == {"words": "live"}
-    assert restarted.value.caption_mode_chosen == CaptionMode.STEADY.value
-
-
 def test_one_rebuild_per_window_for_a_settings_change(
     wired: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -176,22 +146,15 @@ def test_one_rebuild_per_window_for_a_settings_change(
         return original(view, everything)
 
     monkeypatch.setattr(CaptionLines, "_rebuild", rebuild)
-    wired.choose(caption_mode_chosen="words", show_source=False, show_translation=False)
+    wired.choose(show_source=False, show_translation=False)
     assert all(calls == [True] for calls in counts.values())
     for window in wired.windows.windows.values():
-        assert window.deck is not None and window.view.target is None
+        assert window.view.target is None
         assert all(line.model is not None for line in window.view.lines)
     for calls in counts.values():
         calls.clear()
     wired.choose()
     assert not any(counts.values())
-
-    panels = Panels(wired.desktop.settings, wired.windows)
-    wired.desktop.settings.changed.connect(
-        lambda: follow_settings(wired.windows, wired.desktop, wired.sources)
-    )
-    panels.choose_preset("conversation")
-    assert all(calls == [True] for calls in counts.values())
 
 
 def test_switching_from_everything_to_apps_leaves_nothing_of_everything(
@@ -254,6 +217,38 @@ def test_apps_added_and_taken_off_joined_each_column_shows_its_own(
     assert wired.shown() == {"Chat App": {CHAT_ID, MIC}}
 
 
+def test_ordinary_mic_level_only_follows_the_enabled_caption_window(
+    wired: Wired,
+) -> None:
+    wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
+    wired.windows.join()
+    assert wired.columns() == ["Chat App", "Web Browser"]
+    chat = wired.windows.windows["Chat App"]
+    browser = wired.windows.windows["Web Browser"]
+
+    # Begin with both ordinary per-window mic controls off. The learner then
+    # turns on only Chat App through its real caption-bar control.
+    chat.mic_button.click()
+    browser.mic_button.click()
+    assert not chat.choices.show_mic and chat.mic_button.level is None
+    assert not browser.choices.show_mic and browser.mic_button.level is None
+    wired.windows.read_mic_peak = lambda: 0.0
+    chat.mic_button.click()
+    assert chat.choices.show_mic and not browser.choices.show_mic
+
+    wired.windows.read_mic_peak = lambda: 0.25
+    for _ in range(10):
+        QTest.qWait(MIC_LEVEL_MS.value)
+        if chat.mic_button.level is not None and chat.mic_button.level > 0.5:
+            break
+    assert chat.mic_button.level is not None and chat.mic_button.level > 0.5
+    assert browser.mic_button.level is None
+
+    chat.mic_button.click()
+    assert not chat.choices.show_mic and chat.mic_button.level is None
+    assert browser.mic_button.level is None
+
+
 def test_a_window_kept_for_everything_doesnt_come_back_as_a_column(
     wired: Wired,
 ) -> None:
@@ -273,12 +268,11 @@ def test_a_window_kept_for_everything_doesnt_come_back_as_a_column(
     assert list(wired.windows.windows) == ["system"] and wired.columns() == []
 
 
-def test_language_chip_choices_save_per_window_and_preset(wired: Wired) -> None:
+def test_language_chip_choices_save_per_window(wired: Wired) -> None:
     wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
     settings = wired.desktop.settings
     chat = wired.windows.windows["Chat App"]
     browser = wired.windows.windows["Web Browser"]
-    baseline = chat.choices
     other = browser.choices
     chat.toggle_languages()
     assert chat.languages is not None
@@ -291,15 +285,8 @@ def test_language_chip_choices_save_per_window_and_preset(wired: Wired) -> None:
     assert chat.choices.spoken_language == "zh"
     assert browser.choices == other
     assert settings.value.second_language_of("ja") == "fr"
-    assert use_presets.edits(settings.value) == ()
 
     chat.resize(chat.width() + 10, chat.height())  # writes the window's own choices
-    settings.change(use_presets.chosen(settings.value, use_presets.CONVERSATION))
-    wired.choose()
-    assert chat.choices.translate_into == baseline.translate_into
-    assert chat.choices.spoken_language == baseline.spoken_language
-    assert settings.value.second_language_of("ja") != "fr"
-    settings.change(use_presets.chosen(settings.value, use_presets.CUSTOM))
     wired.choose()
     assert chat.choices.translate_into == "ja" and chat.choices.spoken_language == "zh"
     restarted = Settings(MemorySettingsStore(settings.value.to_stored())).value
@@ -310,89 +297,33 @@ def test_language_chip_choices_save_per_window_and_preset(wired: Wired) -> None:
     assert restarted.second_language_of("ja") == "fr"
 
 
-def test_timing_and_lyrics_bar_signals_save_without_saving_the_settings_draft(
+def test_the_lyrics_bar_signal_saves_and_keeps_what_else_changed(
     wired: Wired,
 ) -> None:
     wired.choose()
     settings = wired.desktop.settings
     window = wired.windows.windows["system"]
     settings.update(opacity=0.4)
-    window.timing_wanted.emit(CaptionMode.CALM.value)
     window.lyrics_wanted.emit(True)
     wired.choose()
-    assert window.timing is CaptionMode.CALM and wired.windows.lyrics
-    assert use_presets.edits(settings.value) == ("opacity",)
-    assert settings.value.preset_values[settings.value.preset]["lyrics"] is True
-    assert (
-        settings.value.preset_values[settings.value.preset]["caption_mode_chosen"]
-        == "calm"
-    )
+    assert wired.windows.lyrics and settings.value.lyrics is True
+    assert settings.value.opacity == 0.4
+    assert not hasattr(window, "timing")  # Instant has no view mode state (#325)
 
 
-def test_re_speaking_light_follows_active_sources(wired: Wired) -> None:
+def test_legacy_re_speaking_light_is_gone(wired: Wired) -> None:
+    # 1663 U4: legacy re-speaking went; Type theirs picks any visible window
     wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
     windows = wired.windows
-    windows.set_respeaking(True, "insert", True)
-    windows.set_respeaking_sources((CHAT_ID,))
-    assert windows.windows["Chat App"].respeak_offered()
-    assert not windows.windows["Web Browser"].respeak_offered()
-    windows.set_respeaking_sources((BROWSER_ID, MIC))
-    assert not windows.windows["Chat App"].respeak_offered()
-    assert windows.windows["Web Browser"].respeak_offered()
+    assert not hasattr(windows, "set_respeaking")
+    assert not hasattr(windows.windows["Chat App"], "respeak_offered")
 
 
-def test_watched_window_takes_precedence_over_the_last_speaker(wired: Wired) -> None:
-    windows = wired.windows
-    windows.set_respeaking(True, "f8", True)
-    wired.choose(whole_system=True)
-    windows.set_respeaking_sources(wired.sources.captured_now())
-    system = windows.windows["system"]
-    outside = QPoint(-10000, -10000)
-    assert windows.respeaking_window(outside) is system  # even before speech
-    wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
-    windows.set_respeaking_sources(wired.sources.captured_now())
-    windows.join()
-    chat, browser = windows.windows["Chat App"], windows.windows["Web Browser"]
-    wired.every_source_speaks()  # browser spoke after chat
-    assert windows.respeaking_window(chat.mapToGlobal(chat.rect().center())) is chat
-    QApplication.sendEvent(chat, QEvent(QEvent.Type.WindowActivate))
-    assert windows.respeaking_window(outside) is chat
-    assert (
-        windows.respeaking_window(browser.mapToGlobal(browser.rect().center()))
-        is browser
-    )
-    assert windows.show_respeaking_level(chat.source, "listening", 0.42) is chat
-    chat.set_show_mic(False)
-    browser.set_show_mic(False)
-    assert chat.mic_button.level is None and browser.mic_button.level is None
-    chat.set_show_mic(True)
-    windows.read_mic_peak = lambda: 0.25
-    windows._poll_mic_level()
-    assert chat.mic_button.level is not None and chat.mic_button.level > 0.5
-    assert browser.mic_button.level is None
-    chat.set_show_mic(False)
-    assert chat.mic_button.level is None
-
-
-def test_whole_system_can_be_watched_while_the_sample_spoke_last(wired: Wired) -> None:
-    wired.choose(whole_system=True)
-    windows = wired.windows
-    windows.set_captioned([("system", WHOLE_SYSTEM), ("sample", SAMPLE)])
-    windows.set_respeaking_sources((WHOLE_SYSTEM, SAMPLE))
-    windows.set_respeaking(True, "f8", True)
-    windows.join()
-    wired.desktop.feed.apply(finished_updates(1, source=SAMPLE)[0])
-    assert wired.desktop.feed.history.captions[-1].source_id == SAMPLE
-    system = windows.windows["system"]
-    assert (
-        windows.respeaking_window(system.mapToGlobal(system.rect().center())) is system
-    )
-    assert windows.respeaking_window(QPoint(-10000, -10000)) is system
-
-
-def test_recognition_miss_explains_the_configured_hold_once(
+def test_a_recognition_miss_offers_no_re_speaking(
     wired: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # 1663 U4: the "Didn't catch that? Hold F9 and say it." hint went with
+    # legacy re-speaking; a miss says nothing, and nothing is stored
     wired.choose(whole_system=True)
     windows = wired.windows
     system = windows.windows["system"]
@@ -400,36 +331,11 @@ def test_recognition_miss_explains_the_configured_hold_once(
     monkeypatch.setattr(
         system, "show_notice", lambda text, seconds: notices.append(text)
     )
-    windows.set_respeaking(True, "f9", True)
     update = finished_updates(1, source=WHOLE_SYSTEM)[0]
     miss = replace(
         update, kind=CaptionKind.WITHDRAWN, clauses=(), reason=WithdrawalReason.EMPTY
     )
-    for ignored in (
-        update,
-        replace(miss, respoken=True),
-        replace(miss, reason=WithdrawalReason.MIC_BLEED),
-    ):
-        wired.desktop.feed.apply(ignored)
-    assert not notices
     wired.desktop.feed.apply(miss)
     wired.desktop.feed.apply(miss)
-    assert notices == ["Didn't catch that? Hold F9 and say it."]
-    assert stored_windows(wired.store.load()).respeaking_hinted
-
-
-def test_second_joined_column_miss_shows_the_shared_gesture_in_the_visible_notice(
-    wired: Wired,
-) -> None:
-    wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
-    windows = wired.windows
-    windows.join()
-    windows.set_respeaking(True, "right_ctrl", False)
-    update = finished_updates(1, source=BROWSER_ID)[0]
-    wired.desktop.feed.apply(replace(update, clauses=()))
-    joined = windows.joined_window
-    assert joined is not None and joined.notice.isVisible()
-    assert joined.notice.text() == pc_or_mac(
-        "Didn't catch that? Tap Right Ctrl, then hold it and say it.",
-        "Didn't catch that? Tap Right ⌘, then hold it and say it.",
-    )
+    assert not [n for n in notices if "say it" in n]
+    assert not stored_windows(wired.store.load()).respeaking_hinted

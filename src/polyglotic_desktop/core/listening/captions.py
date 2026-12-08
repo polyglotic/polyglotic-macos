@@ -21,6 +21,7 @@ from typing import NewType
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId, WithdrawalReason
+from polyglotic_desktop.core.shared.language_rules import Han, rules
 from polyglotic_desktop.ports.word_classes import WordClass as WordClass  # noqa: PLC0414
 
 Language = NewType("Language", str)
@@ -135,14 +136,13 @@ class CaptionUpdate:
     display_member: CaptionId | None = None
     """In the views, the later audio ID when revising or restoring its
     earlier line. Its place can be folded away and opened again."""
-    pace_wpm: int | None = None
-    """This finished caption's words per minute, measured by the app."""
 
 
-HAN_NOT_MANDARIN = frozenset({"ja", "yue"})
-"""Captions whose Chinese characters aren't Mandarin's: Japanese's kanji and
-Cantonese's own characters (polyglotic-hq 371 is Cantonese's) - as
-`lexicon.scripts` reads them, every other caption's are Chinese."""
+HAN_NOT_MANDARIN = (Han.KANJI, Han.CANTONESE)
+"""Chinese characters that aren't Mandarin's (`LanguageRules.han`):
+Japanese's kanji and Cantonese's own characters (polyglotic-hq 371 is
+Cantonese's) - as `lexicon.scripts` reads them, every other caption's are
+Chinese."""
 
 MANDARIN = Language("zh")
 """Mandarin as the server writes it: Simplified (`zh-hant` comes written in
@@ -196,7 +196,7 @@ def mandarin_written(
     def mandarin(clause: Clause, key: Language) -> bool:
         return line_language(clause, key, said_in, seconds.get(key)) == MANDARIN
 
-    originals = said_in not in HAN_NOT_MANDARIN
+    originals = rules(said_in).han not in HAN_NOT_MANDARIN
     clauses = tuple(
         replace(
             c,

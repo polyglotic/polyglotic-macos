@@ -25,6 +25,32 @@ BACKLOG_BYTES = tunable(
     source="Stop the local tap if disk work falls behind, without blocking caption capture",
 )
 
+OPUS_BITRATE_KBPS = tunable(
+    "audio_clips.opus_bitrate_kbps",
+    24,
+    "kbit/s",
+    (12, 64),
+    source="Keep speech clear while making unattended whole-session recording small",
+)
+SESSION_GAP_FILL_SECONDS = tunable(
+    "audio_clips.session_gap_fill_seconds",
+    2,
+    "seconds",
+    (0, 10),
+    source=(
+        "Bridge a short capture gap in a session recording with silence, as the"
+        " capture timeline does; a longer one starts a new stretch at History's"
+        " time instead of filling the outage"
+    ),
+)
+MIN_FREE_GIB = tunable(
+    "audio_clips.min_free_gib",
+    2,
+    "GiB",
+    (1, 20),
+    source="Leave room for the learner's other files during unlimited session recording",
+)
+
 STORE_MIB = tunable(
     "audio_clips.store_mib",
     256,

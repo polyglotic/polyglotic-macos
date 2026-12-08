@@ -19,7 +19,6 @@ import pytest
 from PySide6.QtCore import QLocale, QTranslator
 from PySide6.QtGui import QShowEvent
 from PySide6.QtWidgets import (
-    QAbstractButton,
     QApplication,
     QLabel,
     QLineEdit,
@@ -29,7 +28,7 @@ from PySide6.QtWidgets import (
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
 from tools.ui_lab import __main__ as cli
-from tools.ui_lab import caption_window, home, joined_window, lab, new_parts, pages
+from tools.ui_lab import caption_window, home, lab, new_parts, pages
 
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.perf import budgets
@@ -207,142 +206,6 @@ def test_words_minimum_waits_for_cold_progress_detail(tmp_path: Path) -> None:
         lab._close(app, state_lab, window)
 
 
-@pytest.mark.parametrize("state", [caption_window.side_saved, joined_window.side_all])
-def test_lab_side_states_open_the_retained_panel_with_the_release_switch_off(
-    tmp_path: Path, state: Callable[[lab.Lab], QWidget]
-) -> None:
-    """The lab runs outside pytest's `side_panel_offered` fixture: its side
-    states switch the retained panel on for themselves, and leave 0.1.15's
-    switch off for every other state (polyglotic-hq 1322; DECISIONS #286)."""
-    from polyglotic_desktop.ui_next import caption_window as live
-
-    assert live.SIDE_PANEL_OFFERED is False
-    app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
-    window = state(state_lab)
-    try:
-        assert getattr(window, "side_panel", None) is not None
-        assert live.SIDE_PANEL_OFFERED is False
-    finally:
-        lab._close(app, state_lab, window)
-
-
-@pytest.mark.usefixtures("side_panel_offered")
-def test_caption_side_saved_is_seeded_through_the_window_model(
-    tmp_path: Path,
-) -> None:
-    app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
-    window = caption_window.side_saved(state_lab)
-    try:
-        assert window.side_panel is not None
-        assert window.side_panel.tabs.currentIndex() == 0
-        assert window.side_panel.saved.count() == 2
-        assert window.controls["saved_sentences"].text().startswith("2 saved sentence")
-    finally:
-        lab._close(app, state_lab, window)
-
-
-@pytest.mark.parametrize(
-    ("state", "source", "rows"),
-    [
-        (joined_window.side_all, "Discord\n", None),
-        (joined_window.side_one, "Discord", 2),
-        (joined_window.side_with_you, "You\n", None),
-    ],
-)
-@pytest.mark.usefixtures("side_panel_offered")
-def test_joined_side_states_show_the_named_tab_source_and_rows(
-    tmp_path: Path,
-    state: Callable[[lab.Lab], QWidget],
-    source: str,
-    rows: int | None,
-) -> None:
-    app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
-    window = state(state_lab)
-    try:
-        assert isinstance(window, joined_window.JoinedWindow)
-        assert window.side_panel is not None
-        panel = window.side_panel
-        if rows is None:
-            assert panel.tabs.currentIndex() == 1
-            shown = [
-                panel.transcript.item(n).text() for n in range(panel.transcript.count())
-            ]
-            assert any(line.startswith(source) for line in shown)
-        else:
-            assert panel.tabs.currentIndex() == 0
-            assert panel.saved.count() == rows
-            checked = panel.filters.findChildren(QAbstractButton)
-            assert next(
-                button for button in checked if button.text() == source
-            ).isChecked()
-    finally:
-        lab._close(app, state_lab, window)
-
-
-@pytest.mark.usefixtures("side_panel_offered")
-def test_two_side_returns_two_separate_windows_with_their_own_panels(
-    tmp_path: Path,
-) -> None:
-    app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
-    screen = joined_window.two_side(state_lab)
-    try:
-        assert isinstance(screen, caption_window._Screen)
-        assert len(screen.windows) == 2
-        for window in screen.windows:
-            assert window.host is None
-            assert window.side_panel is not None and window.side_panel.isVisible()
-            assert (
-                window.controls["saved_sentences"].text().startswith("0 saved sentence")
-            )
-            assert window.controls["saved_sentences"].isVisible()
-    finally:
-        lab._close(app, state_lab, screen)
-
-
-@pytest.mark.parametrize(
-    ("state", "heading"),
-    [
-        (joined_window.side_all, "Video Player\n"),
-        (joined_window.side_with_you, "You\n"),
-    ],
-)
-@pytest.mark.usefixtures("side_panel_offered")
-def test_reframed_transcripts_put_the_point_in_the_visible_list(
-    tmp_path: Path,
-    state: Callable[[lab.Lab], QWidget],
-    heading: str,
-) -> None:
-    app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
-    window = state(state_lab)
-    try:
-        assert isinstance(window, joined_window.JoinedWindow)
-        assert window.side_panel is not None
-        transcript = window.side_panel.transcript
-        item = next(
-            transcript.item(n)
-            for n in range(transcript.count())
-            if transcript.item(n).text().startswith(heading)
-        )
-        assert transcript.viewport().rect().intersects(transcript.visualItemRect(item))
-        if heading == "Video Player\n":
-            row = transcript.row(item)
-            neighbours = (transcript.item(row - 1), transcript.item(row + 1))
-            assert all("\n" in neighbour.text() for neighbour in neighbours)
-            assert all(
-                transcript.viewport()
-                .rect()
-                .intersects(transcript.visualItemRect(neighbour))
-                for neighbour in neighbours
-            )
-    finally:
-        lab._close(app, state_lab, window)
-
-
 @pytest.mark.parametrize(("note", "shown"), [(True, "Use this"), (False, "")])
 def test_word_note_states_open_saved_words_on_the_named_row(
     tmp_path: Path, note: bool, shown: str
@@ -426,8 +289,6 @@ def test_learner_caption_actions_reach_the_timing_gate(tmp_path: Path) -> None:
             6,
             budgets.NEW_CAPTION,
         ),
-        "ui_next.w1_learner_timing_switch: timing_switch": (12, budgets.CLICK),
-        "ui_next.w1_learner_preset_switch: preset_switch": (12, budgets.CLICK),
     }
     assert len(results) == len(expected)
     assert expected.keys() <= gated.keys()
@@ -458,7 +319,7 @@ def test_a_state_writes_its_png_and_json(tmp_path: Path) -> None:
     resize = written["actions"]["resize_step"]
     assert resize["n"] == 30 and resize["budget"] == "frame"
     assert resize["within"] is True
-    assert written["spans"]["caption_surface.paint"]["n"] >= 30
+    assert written["spans"]["caption_window.paint"]["n"] >= 30
     assert result.over_budget() == []
     assert "| ui_next.caption_window_1000 | resize_step |" in (
         tmp_path / "summary.md"
@@ -1125,26 +986,17 @@ def test_worker_settle_tunable_has_metadata_and_range_check() -> None:
             ci_lock.checked_worker_settle_seconds(invalid)
 
 
-def test_timing_states_show_the_default_and_explicit_live_update_intervals(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from unittest.mock import Mock
-
-    from tools.ui_lab import panels
-
-    from polyglotic_desktop.core.listening.timing import LIVE_UPDATE_INTERVAL_SEC
-
-    panel = Mock()
-    make_panel = Mock(return_value=panel)
-    monkeypatch.setattr(panels, "TimingPanel", make_panel)
-    monkeypatch.setattr(panels, "page", Mock())
-
-    for state in panels.STATES:
-        if not state.name.startswith("ui_next.panel_timing_"):
-            continue
-        state.run(Mock())
-        view = make_panel.call_args.args[0]
-        expected = (
-            6.0 if state.name.endswith("_live_slower") else LIVE_UPDATE_INTERVAL_SEC
-        )
-        assert view.value.live_interval == expected, state.name
+def test_no_state_shows_a_retired_timing_or_preset() -> None:
+    """0.2.0 keeps Instant only and no presets (polyglotic-hq DECISIONS #325):
+    the lab photographs neither the Timing panel nor a preset or timing
+    dropdown."""
+    retired = (
+        "panel_timing_",
+        "learner_timing_switch",
+        "learner_preset_switch",
+        "w1_steady_",
+        "timing_tooltip",
+        "w1_timing_",
+    )
+    names = [state.name for state in cli.new_states()]
+    assert [n for n in names if any(word in n for word in retired)] == []

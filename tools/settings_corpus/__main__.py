@@ -1,9 +1,14 @@
 """CLI for the settings net: inspect coverage, check determinism, and run reopen checks.
 
 Usage:
-    uv run python -m tools.settings_corpus check [--ref c51062c4a] [--generated 50]
+    uv run python -m tools.settings_corpus check [--ref COMMIT] [--generated 50]
     uv run python -m tools.settings_corpus coverage
-    uv run python -m tools.settings_corpus reopen [--ref c51062c4a] [--generated 50]
+    uv run python -m tools.settings_corpus reopen [--ref COMMIT] [--generated 50]
+    uv run python -m tools.settings_corpus provision [--remote URL]
+
+`--ref` defaults to the newest release writer (`LAST_RELEASE_REF`). `provision`
+fetches and tree-verifies every release writer's public alias that this
+checkout lacks; with complete history it is an offline no-op.
 """
 
 import argparse
@@ -21,7 +26,10 @@ from tools.settings_corpus.corpus import (
 from tools.settings_corpus.generator import GENERATOR_LIMITATIONS, generate_cases
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
+    PUBLIC_REMOTE,
+    ReleaseSourceUnavailable,
     extract_release_src,
+    provision_release_writers,
     verify_round_trip_batch,
 )
 
@@ -75,6 +83,19 @@ def _cmd_reopen(ref: str, generated: int, seed: int) -> int:
     return 0
 
 
+def _cmd_provision(remote: str) -> int:
+    try:
+        provisioned = provision_release_writers(remote)
+    except ReleaseSourceUnavailable as exc:
+        print(f"FAIL: {exc}")
+        return 1
+    if provisioned:
+        print(f"PASS: provisioned {len(provisioned)} release writer alias(es).")
+    else:
+        print("PASS: every release writer is already in this checkout's history.")
+    return 0
+
+
 def _cmd_check(ref: str, generated: int, seed: int) -> int:
     cases = [*corpus_cases(), *generate_cases(count=generated, seed=seed)]
     first = {name: resolve_stored(raw).to_canonical_json() for name, raw in cases}
@@ -109,9 +130,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             "--seed", type=int, default=987, help="RNG seed for generated files"
         )
 
+    provision = sub.add_parser(
+        "provision", help="Fetch and verify missing release writers' public aliases"
+    )
+    provision.add_argument(
+        "--remote", default=PUBLIC_REMOTE, help="Remote holding the public aliases"
+    )
+
     args = parser.parse_args(argv)
     if args.command == "coverage":
         return _cmd_coverage()
+    if args.command == "provision":
+        return _cmd_provision(args.remote)
     if args.command == "reopen":
         return _cmd_reopen(args.ref, args.generated, args.seed)
     return _cmd_check(args.ref, args.generated, args.seed)

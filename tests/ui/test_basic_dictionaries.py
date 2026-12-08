@@ -2,10 +2,12 @@
 it finds, and the learning tools look a row's words up in its language's
 pack - the learner's dictionary otherwise."""
 
+import shutil
 import threading
-from collections.abc import Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 
+import pytest
 from pytest import MonkeyPatch
 from tests.lexicon.test_basic import SPANISH, FakeSplit
 from tests.tools.test_packs import sources
@@ -36,16 +38,58 @@ def close_opened() -> None:
         OPENED.pop().close()
 
 
-def test_main_opens_each_basic_pack_by_its_language(
-    tmp_path: Path, monkeypatch: MonkeyPatch, qapp: object
-) -> None:
+BUILT: list[str] = []  # each pack the real `packs.build` built here, by name
+
+
+@pytest.fixture(scope="module", autouse=True)
+def count_builds() -> Iterator[None]:
+    """Each real `packs.build` in this module, counted in BUILT."""
+    real = packs.build
+
+    def build(
+        pack: packs.Pack,
+        paths: Mapping[str, Path],
+        out: Path,
+        reviews: Path | None = None,
+    ) -> dict[str, object]:
+        BUILT.append(pack.name)
+        return real(pack, paths, out, reviews)
+
+    with MonkeyPatch.context() as patch:
+        patch.setattr(packs, "build", build)
+        yield
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
+    """Every pack, built once for the module from `sources`, as
+    tests/tools/test_packs.py's `built` (polyglotic-hq 1930). A test that
+    writes beside them takes `built_copy`."""
+    root = tmp_path_factory.mktemp("built")
+    with MonkeyPatch.context() as patch:
+        patch.setattr(packs, "REGISTRY", root / "registry")
+        (root / "registry").mkdir()
+        paths = sources(root / "upstream")
+        out = root / "packs"
+        out.mkdir()
+        for pack in packs.PACKS.values():
+            packs.build(pack, paths, out)
+        yield out
+
+
+@pytest.fixture
+def built_copy(built: Path, tmp_path: Path, monkeypatch: MonkeyPatch) -> Path:
+    """The shared packs with their sources and registry, copied into this
+    test's tmp_path for a test that writes beside them."""
+    shutil.copytree(built.parent, tmp_path, dirs_exist_ok=True)
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    (tmp_path / "registry").mkdir()
-    paths = sources(tmp_path / "upstream")
-    out = tmp_path / "packs"
-    out.mkdir()
-    for pack in packs.PACKS.values():
-        packs.build(pack, paths, out)
+    return tmp_path / "packs"
+
+
+def test_main_opens_each_basic_pack_by_its_language(
+    tmp_path: Path, monkeypatch: MonkeyPatch, qapp: object, built_copy: Path
+) -> None:
+    out = built_copy
     english = opened(out, "en")
     assert sorted(english) == sorted(packs.PACKS)
     assert {"de", "pt", "it", "id", "ar", "hi", "pl"} <= set(english)  # 380
@@ -218,3 +262,10 @@ def test_an_installed_copys_packs_are_kept_with_its_data_not_the_app(
     # from source: where tools.dictionaries.packs writes them
     built = Path("build/dictionaries")
     assert main.packs_folder(built, data) == built / "packs"
+
+
+def test_the_basic_packs_are_built_once_for_the_file(built: Path) -> None:
+    """The packs `built` shares are built once for the module, one build
+    per pack, whichever tests use them (polyglotic-hq 1930). The last test
+    in the file, so the test that opens them has run."""
+    assert sorted(BUILT) == sorted(pack.name for pack in packs.PACKS.values())

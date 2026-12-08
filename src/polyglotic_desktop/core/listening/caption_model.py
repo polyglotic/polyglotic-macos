@@ -9,8 +9,8 @@ numbered a clause's links from 0, the pour cut the text into words of its
 own, the cuts for line-by-line were worked out beside the rows, and the
 card's counterpart read the raw links again. Here it is done once. This
 is the first step of 340's migration (docs/caption-model.md): the model
-is here and tested, and `ui_next.views.pour` takes its units and its
-matching cuts from it; the layouts move onto it in the steps after.
+is here and tested, and the one layout (`ui_next.views.flow`) composes
+from it.
 
 - **A place** (`Words`): characters `[start, end)` of one clause's text on
   one side - what was said, or its translation. Everything that points at
@@ -45,7 +45,7 @@ import itertools
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 
-from polyglotic_desktop.core.listening.captions import Clause, Language, WordClass
+from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import (
     GroupedLink,
     LinkDetail,
@@ -177,7 +177,6 @@ class Words:
     clause: int
     start: int
     end: int
-    pos: WordClass | None = None
 
     def meets(self, other: "Words") -> bool:
         return (
@@ -264,10 +263,6 @@ class CaptionModel:
     def text(self, words: Words) -> str:
         return self.clauses[words.clause].text(words.side)[words.start : words.end]
 
-    def links_at(self, words: Words) -> tuple[Link, ...]:
-        """The links with an end on `words`."""
-        return tuple(link for link in self.links if link.meets(words))
-
     def shown_links(
         self, detail: LinkDetail = LinkDetail.MOST, cap: int | None = None
     ) -> Iterator[Link]:
@@ -301,17 +296,15 @@ def caption_model(
     clauses: list[ClauseModel] = []
     for n, clause in enumerate(caption.clauses):
         settled = not (caption.live and n == last)
-        shown = (
-            translation_shown(clause, caption.language, target, second)
-            if target is not None
-            else None
-        )
+        shown = translation_shown(clause, caption.language, target, second)
         language = shown.language if shown is not None else target
         translation = shown.text if shown is not None else None
         old = kept[n] if n < len(kept) else None
         if (
             old is not None
-            and old.source is clause
+            # equal, not only the same object: each live update is decoded
+            # anew, and an unchanged clause isn't modelled again (1941)
+            and (old.source is clause or old.source == clause)
             and old.settled == settled
             and old.language == language
             and old.translation == translation
@@ -336,18 +329,12 @@ def caption_model(
                     len(links),
                     pairs.key,
                     pairs.confidence,
-                    tuple(
-                        Words(RowKind.ORIGINAL, n, a, b, pos)
-                        for (a, b), pos in zip(
-                            pairs.original, pairs.original_pos, strict=True
-                        )
-                    ),
+                    tuple(Words(RowKind.ORIGINAL, n, a, b) for a, b in pairs.original),
                     (
                         Words(
                             RowKind.TRANSLATION,
                             n,
                             *pairs.translation,
-                            pairs.translation_pos,
                         ),
                     ),
                 )

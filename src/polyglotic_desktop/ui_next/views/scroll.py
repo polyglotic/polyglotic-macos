@@ -101,15 +101,20 @@ class Scroll:
         height: Callable[[L], float],
         view_height: float,
         gap: float,
+        *,
+        origin: Placed[L] | None = None,
     ) -> None:
         """Scrolls `dy` pixels: back to older lines if positive, towards the
         newest if negative. Stops at the oldest line's top; reaching the
-        newest line's bottom follows again."""
-        shown = self.placed(lines, height, view_height, gap)
-        if not shown:
-            return
-        index = _index(lines, shown[0].line.key)
-        offset = shown[0].top + dy
+        newest line's bottom follows again. A painted origin can differ from
+        bottom alignment when an oversized caption still shows its original."""
+        if origin is None:
+            shown = self.placed(lines, height, view_height, gap)
+            if not shown:
+                return
+            origin = shown[0]
+        index = _index(lines, origin.line.key)
+        offset = origin.top + dy
         while offset > 0 and index > 0:  # room above: the line before shows
             index -= 1
             offset -= height(lines[index]) + gap

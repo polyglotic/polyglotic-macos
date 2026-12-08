@@ -1,12 +1,12 @@
 """Read X11 focus and paste the clipboard through XTEST.
 
 Wayland uses the clipboard without injecting input. The Qt application
-owns the clipboard and is responsible for checking its own windows.
+owns the clipboard and is responsible for checking its own windows. Tests
+pass `send`; the test run's `_xtest_paste` sends nothing (polyglotic-hq 1784).
 """
 
 import ctypes as c
-import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from functools import cache
 
@@ -55,10 +55,17 @@ def keyboard_window() -> int:
         return 0
 
 
-def paste(window: int) -> bool:
+Send = Callable[[int], bool]
+"""Ctrl+V into a window still holding the keyboard; True if all was taken."""
+
+
+def paste(window: int, send: Send | None = None) -> bool:
     """Paste into the X11 window that still has the keyboard."""
-    if not window or "PYTEST_CURRENT_TEST" in os.environ:
-        return False
+    return bool(window) and (send or _xtest_paste)(window)
+
+
+def _xtest_paste(window: int) -> bool:
+    """Ctrl+V through XTEST, into `window` only if it has the keyboard."""
     try:
         with _display() as (x, display):
             xtest = c.CDLL("libXtst.so.6")

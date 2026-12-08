@@ -36,6 +36,8 @@ from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
+from polyglotic_desktop.core.shared.language_rules import primary
+
 FULL = ("zh", "en")
 """Languages with a full dictionary, in the order offered."""
 BASIC = (
@@ -63,7 +65,7 @@ def learned_code(caption_language: str) -> str:
     """The language learned for a caption in `caption_language` (protocol.md's
     code): the same language whatever its script or region - `zh-hant` is
     Chinese - as `exposures.in_learned_language` counts it."""
-    return caption_language.lower().split("-")[0]
+    return primary(caption_language)
 
 
 def tier_of(code: str) -> Tier:

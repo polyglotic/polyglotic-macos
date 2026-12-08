@@ -45,7 +45,6 @@ from polyglotic_desktop.ports.capture import SourceCategory
 from polyglotic_desktop.ports.consent import ConsentChoice
 from polyglotic_desktop.ports.feedback import Report
 from polyglotic_desktop.ports.problem_reports import ProblemReport
-from polyglotic_desktop.ui.consent import ConsentDialog
 from polyglotic_desktop.ui.problem_report import (
     MEASURE_CH,
     LookDialog,
@@ -56,6 +55,7 @@ from polyglotic_desktop.ui.problem_report import (
 )
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.consent import ConsentDialog
 
 PICTURES = Path(os.environ.get("POLYGLOTIC_275_PICTURES", SCREENSHOTS))
 LOG = "2026-11-11 03:09:12 INFO connection: session opened\n"
@@ -174,6 +174,25 @@ def test_cleaned_nfc_description_is_counted_and_sent_at_the_limit(
     assert form.count.text() == "2,000 / 2,000"
     assert form.send.isEnabled()
     assert form.chosen()[0] == form.text.toPlainText()
+    form.deleteLater()
+
+
+def test_a_capped_draft_preserves_its_utf16_selection(qapp: QApplication) -> None:
+    form = dialog()
+    form.text.blockSignals(True)
+    form.text.setPlainText("🙂" * 2_001)
+    cursor = form.text.textCursor()
+    cursor.setPosition(3_998)
+    cursor.setPosition(4_002, cursor.MoveMode.KeepAnchor)
+    form.text.setTextCursor(cursor)
+    form.text.blockSignals(False)
+
+    form.text.textChanged.emit()
+
+    cursor = form.text.textCursor()
+    assert form.chosen() == ("🙂" * 2_000, frozenset(form.ticks))
+    assert form.count.text() == "2,000 / 2,000"
+    assert (cursor.anchor(), cursor.position()) == (3_998, 4_000)
     form.deleteLater()
 
 

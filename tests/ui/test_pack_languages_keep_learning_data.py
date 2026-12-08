@@ -12,7 +12,7 @@ from typing import Self
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit, record
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import tools_beside, tools_for
 from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
@@ -84,7 +84,7 @@ def test_main_opens_a_learned_pack_languages_learning_data_beside_the_others(
     basic = {"es": spanish_pack(), "ja": spanish_pack()}
     tools, store = main.learner_tools(folder, True, data, basic)
     languages = LearningLanguages("en", ("es", "ru"))  # ru: no pack here yet
-    beside = main.tools_beside(tools, folder, data, languages)
+    beside = tools_beside(tools, folder, data, languages)
     try:
         assert list(tools.also) == ["es"] and len(beside) == 1
         assert (data / "learning-es.sqlite").exists()
@@ -92,7 +92,7 @@ def test_main_opens_a_learned_pack_languages_learning_data_beside_the_others(
         assert not (data / "learning-ja.sqlite").exists()  # not learned
         assert tools.of("es").language == "es"
         # opened once: asked again, nothing more
-        assert main.tools_beside(tools, folder, data, languages) == []
+        assert tools_beside(tools, folder, data, languages) == []
     finally:
         store.close()
         for _, other in beside:
@@ -163,13 +163,20 @@ def test_a_pack_word_is_saved_in_its_own_languages_learning_data(
         assert lookup.card().status is WordStatus.KNOWN
         assert lookup.add_to_deck() is not None
         assert lookup.card().status is WordStatus.LEARNING
+        # Reopening through the public lookup action projects the same saved
+        # learner details and source line as a built-in dictionary card.
+        lookup.show("casa", LINE, pinned=True, language="es")
+        reopened = lookup.card()
+        assert reopened.saved_in == category
+        assert reopened.status is WordStatus.LEARNING
+        assert reopened.context == LINE
     # kept on this PC, in Spanish's own file: there at the next start
     assert (tmp_path / "learning-es.sqlite").exists()
     with Opened(tmp_path, basic) as again:
         vocabulary = again.spanish.vocabulary
         assert vocabulary.saved_word(CASA) is not None
         assert vocabulary.status_of_entry(CASA).status is WordStatus.LEARNING
-        assert vocabulary.lookups(CASA).pinned == 1
+        assert vocabulary.lookups(CASA).pinned == 2
 
 
 def test_an_inflected_form_is_saved_as_its_entry(

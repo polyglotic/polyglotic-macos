@@ -271,7 +271,7 @@ def flags_in_order(source: str | None, today: date) -> Item:
 
 # -- 3, the part the repos answer: addresses and the server's code -------------------
 
-APP_MAIN = "src/polyglotic_desktop/main.py"
+APP_MAIN = "src/polyglotic_desktop/main/__init__.py"
 APP_IDENTITY = "src/polyglotic_desktop/core/releases/identity.py"
 APP_PROTOCOL = "src/polyglotic_desktop/connection/protocol.py"
 SERVER_SESSION = "src/polyglotic_server/api/session.py"

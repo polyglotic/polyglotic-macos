@@ -21,7 +21,8 @@ def _history_and_actions(history_size: int, repeats: int = 100):
         history.apply(update)
     newest = updates[-1]
     return history, [
-        lambda n=n: history.apply(replace(newest, pace_wpm=n)) for n in range(repeats)
+        lambda n=n: history.apply(replace(newest, established=n))
+        for n in range(repeats)
     ]
 
 

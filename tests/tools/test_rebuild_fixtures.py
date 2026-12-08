@@ -19,10 +19,16 @@ def test_every_rebuild_fixture_is_current() -> None:
 
 def test_acceptance_scenarios_are_separate_and_complete() -> None:
     fixtures = specs()
-    assert len(fixtures) >= 12
-    assert {fixture.mode for fixture in fixtures} >= {
-        "video-instant",
-        "video-scrolling",
+    assert len({fixture.name for fixture in fixtures}) == len(fixtures)
+    assert {case for fixture in fixtures for case in fixture.covers} >= {
+        "B-D1",
+        "B-D3",
+        "B-D4",
+        "B-F1",
+        "B-G1",
+        "B-L1",
+        "B-S1",
+        "B-T1",
     }
     assert {
         (fixture.target, fixture.events[0][1]["language"]) for fixture in fixtures

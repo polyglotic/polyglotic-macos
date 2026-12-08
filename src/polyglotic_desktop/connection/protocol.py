@@ -408,6 +408,16 @@ class PlanMessage(Message):
     action: str | None = None
 
 
+class AlphaState(Message):
+    """The account's alpha period, when it has one (protocol.md, `plan`'s
+    optional `alpha`): when it ends, from when the app says so, and whether
+    the account is signed in with an email."""
+
+    ends_at: str
+    notice_from: str
+    signed_in: bool
+
+
 class PlanState(Message):
     """The account's plan as the server states it (protocol.md, `plan`;
     server decision 0039): the app shows it and never decides it. Codes are
@@ -424,6 +434,7 @@ class PlanState(Message):
     free_minutes: float | None = None
     message: PlanMessage | None = None
     actions: tuple[str, ...] = ()
+    alpha: AlphaState | None = None
 
 
 class LimitReached(Message):

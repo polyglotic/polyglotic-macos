@@ -98,3 +98,16 @@ def test_every_context_is_kept_independent() -> None:
 def test_shared_may_not_import_any_context() -> None:
     forbidden = set(contract("shared-imports-no-context")["forbidden_modules"])
     assert forbidden == contexts_in_core()
+
+
+def test_developer_harness_stays_out_of_the_shipping_entry() -> None:
+    """The packaged entry reaches the app, not the checkout-only harness."""
+    package_entry = (REPO / "tools" / "package" / "entry.py").read_text(
+        encoding="utf-8"
+    )
+    shim = (REPO / "src" / "polyglotic_desktop" / "harness.py").read_text(
+        encoding="utf-8"
+    )
+    assert "harness" not in package_entry
+    assert "from tools.desktop_harness import main" in shim
+    assert len(shim.splitlines()) < 20

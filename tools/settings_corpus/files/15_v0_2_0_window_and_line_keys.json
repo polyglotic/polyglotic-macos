@@ -1,0 +1,34 @@
+{
+  "built_ins": 7,
+  "caption_mode_chosen": "steady",
+  "changed": [
+    "hotkeys",
+    "line_keys",
+    "line_keys_on",
+    "window_keys"
+  ],
+  "future_experiment": {
+    "revision": 4
+  },
+  "hotkey_scopes": {
+    "hide": "app"
+  },
+  "hotkeys": {
+    "hide": "ctrl+alt+h",
+    "lock": "ctrl+alt+l"
+  },
+  "hotkeys_v2": {},
+  "learning": "zh",
+  "line_keys": {
+    "next_saved": "",
+    "save": "f7"
+  },
+  "line_keys_on": false,
+  "preset": "everyday",
+  "video_layout": 2,
+  "window_keys": {
+    "find": "f3",
+    "open": "",
+    "side_panel": "f9"
+  }
+}

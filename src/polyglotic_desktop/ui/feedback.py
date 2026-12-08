@@ -22,7 +22,7 @@ goes through `tr()`.
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSize, Qt, QTimer
 from PySide6.QtGui import QFontDatabase, QPalette, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -30,7 +30,6 @@ from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
-    QFrame,
     QLabel,
     QLineEdit,
     QPlainTextEdit,
@@ -48,9 +47,16 @@ from polyglotic_desktop.core.report_text import (
     clean_report_text,
     limited_clean_text,
 )
+from polyglotic_desktop.dialog_widgets import (
+    MIN_SCROLL,
+    WINDOW_FRAME,
+    keep_on_screen,
+    scrolling_body,
+    set_scrolls,
+    wrapped_height,
+)
+from polyglotic_desktop.os_words import pc_or_mac
 from polyglotic_desktop.ports.feedback import ReportKind
-from polyglotic_desktop.ui.consent import MIN_SCROLL, WINDOW_FRAME
-from polyglotic_desktop.ui.os_words import pc_or_mac
 
 KINDS: tuple[ReportKind, ...] = ("problem", "question", "work_with_us")
 
@@ -61,6 +67,24 @@ def _tr(text: str) -> str:
 
 def optional_reply_label() -> str:
     return _tr("How can we reply? (optional)")
+
+
+def cap_draft(editor: QPlainTextEdit, limit: int) -> tuple[str, bool]:
+    """Return the cleaned, limited draft and edit only an over-cap document."""
+    raw_text = editor.toPlainText()
+    text = limited_clean_text(raw_text, limit)
+    cut = len(clean_report_text(raw_text)) > limit
+    if cut:
+        cursor = editor.textCursor()
+        position, anchor = cursor.position(), cursor.anchor()
+        editor.setPlainText(text)
+        cursor = editor.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        end = cursor.position()  # Qt positions are UTF-16 units, not Python len().
+        cursor.setPosition(min(anchor, end))
+        cursor.setPosition(min(position, end), cursor.MoveMode.KeepAnchor)
+        editor.setTextCursor(cursor)
+    return text, cut
 
 
 class ReplyField(QLineEdit):
@@ -157,7 +181,113 @@ def can_send(kind: ReportKind, text: str, reply_to: str) -> bool:
     )
 
 
-class FeedbackDialog(QDialog):
+class ReportForm(QDialog):
+    """The editable draft and fitted scroll body shared by the two reports."""
+
+    body: QWidget
+    scroll_area: QScrollArea
+    text: QPlainTextEdit
+    count: QLabel
+    cut_note: QLabel
+    reply: ReplyField
+
+    def __init__(
+        self,
+        parent: QWidget | None,
+        *,
+        measure_parts: Callable[[int], None] | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self._fitting = False
+        self._measure_parts = measure_parts
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        QTimer.singleShot(
+            0, self, self._fit
+        )  # again once styled: its fonts set its height
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        """Fit the middle between the title and Send, allowing it to scroll
+        only when the screen's work area is too short, as in Your data.
+        The attachments need enough width for their labels and Look buttons.
+        """
+        screen, outer = self.screen(), self.layout()
+        if screen is None or outer is None or self._fitting:
+            return
+        scroll = self.scroll_area
+        area = screen.availableGeometry()
+        width = scroll.width()
+        if self._measure_parts is not None:
+            margins = outer.contentsMargins()
+            max_w = area.width() - WINDOW_FRAME
+            room_w = max(0, max_w - margins.left() - margins.right())
+            min_body = self.body.minimumSizeHint().width()
+            bar = scroll.verticalScrollBar().sizeHint().width()
+            width = max(width, min(min_body, room_w))
+            self._measure_parts(width)
+            natural = wrapped_height(self.body, width - bar)
+        self._fitting = True
+        try:
+            scroll.setFixedHeight(0)
+            outer.invalidate()
+            room = area.height() - WINDOW_FRAME - outer.totalSizeHint().height()
+            if self._measure_parts is None:
+                natural = wrapped_height(self.body, scroll.width())
+            scrolls = natural > room
+            if self._measure_parts is None and scrolls:
+                # Its words fit beside the scrollbar without flashing under it (269).
+                width = scroll.width() - scroll.verticalScrollBar().sizeHint().width()
+                natural = max(natural, self.body.heightForWidth(width))
+            set_scrolls(scroll, scrolls)
+            if self._measure_parts is not None:
+                # Give the widest part and the scrollbar room without clipping.
+                extra = bar + 4 if scrolls else 0
+                needed_width = min(min_body + extra, room_w)
+                scroll.setMinimumWidth(needed_width)
+                width = max(scroll.width(), needed_width) - (bar if scrolls else 0)
+                natural = wrapped_height(self.body, width)
+            scroll.setFixedHeight(max(MIN_SCROLL, min(natural, room)))
+            outer.invalidate()
+            hint = outer.totalSizeHint()
+            width = (
+                self.width()
+                if self._measure_parts is None
+                else min(max_w, max(self.width(), hint.width()))
+            )
+            self.setMinimumHeight(hint.height())
+            if self.size() != QSize(width, hint.height()):
+                self.resize(width, hint.height())
+        finally:
+            self._fitting = False
+        if self._measure_parts is not None:
+            keep_on_screen(self)
+
+    def _check_draft(self, limit: int, cut_words: str, count_words: str) -> str:
+        # Cleaning belongs at the payload boundary. Typing can end with a
+        # space or newline, and rewriting each edit would lose its selection.
+        # Only replace the document when a cleaned draft exceeds the limit.
+        text, cut = cap_draft(self.text, limit)
+        if cut:
+            self.cut_note.setText(cut_words.format(limit=f"{limit:,}"))
+        self.count.setText(
+            count_words.format(count=f"{len(text):,}", limit=f"{limit:,}")
+        )
+        self.count.setVisible(len(text) >= limit * COUNTER_THRESHOLD)
+        return text
+
+    def _check_reply(self, cut_words: str) -> str:
+        reply, cut = self.reply.cap()
+        if cut:
+            self.cut_note.setText(cut_words.format(limit=f"{REPLY_TO_LIMIT:,}"))
+        return reply
+
+
+class FeedbackDialog(ReportForm):
     def __init__(
         self,
         kind: ReportKind,
@@ -175,7 +305,6 @@ class FeedbackDialog(QDialog):
         )
         self.setObjectName("FeedbackDialog")
         self.setMinimumWidth(560)
-        self._fitting = False
         outer = QVBoxLayout(self)
         outer.setContentsMargins(24, 20, 24, 20)
         outer.setSpacing(10)
@@ -259,18 +388,7 @@ class FeedbackDialog(QDialog):
         about.setObjectName("Faint")
         about.setWordWrap(True)
         layout.addWidget(about)
-        self.scroll_area = QScrollArea()
-        self.scroll_area.setObjectName("feedback.scroll")
-        self.scroll_area.setWidget(self.body)
-        self.scroll_area.setWidgetResizable(True)
-        self.scroll_area.setFrameShape(QFrame.Shape.NoFrame)
-        self.scroll_area.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        self.scroll_area.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        self.scroll_area.viewport().setAutoFillBackground(False)
+        self.scroll_area = scrolling_body(self.body, "feedback.scroll")
         self.body.setAutoFillBackground(False)
         outer.addWidget(self.scroll_area)
 
@@ -289,53 +407,6 @@ class FeedbackDialog(QDialog):
         self.reply.textChanged.connect(self._check)
         self.kind.setCurrentIndex(KINDS.index(kind))
         self._kind_changed()
-
-    def showEvent(self, event: QShowEvent) -> None:
-        super().showEvent(event)
-        QTimer.singleShot(0, self, self._fit)  # again once styled
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._fit()
-
-    def _fit(self) -> None:
-        """As tall as everything needs at this width - or, on a screen too
-        short for that, as tall as its work area leaves room for, with the
-        middle scrolling between the title and Send (as Your data's,
-        `ui.consent`, and Report a problem's)."""
-        screen = self.screen()
-        outer = self.layout()
-        if screen is None or outer is None or self._fitting:
-            return
-        self._fitting = True
-        try:
-            self.scroll_area.setFixedHeight(0)
-            outer.invalidate()
-            rest = outer.totalSizeHint().height()
-            room = screen.availableGeometry().height() - WINDOW_FRAME
-            width = self.scroll_area.width()
-            natural = self.body.heightForWidth(width)
-            if natural < 0:
-                natural = self.body.sizeHint().height()
-            scrolls = natural > room - rest
-            if scrolls:  # its words beside the bar: as tall as they are there
-                width -= self.scroll_area.verticalScrollBar().sizeHint().width()
-                natural = max(natural, self.body.heightForWidth(width))
-            # a scroll bar only on a screen too short for it all, never one
-            # flashing over the text (`ui.consent`, polyglotic-hq 269)
-            self.scroll_area.setVerticalScrollBarPolicy(
-                Qt.ScrollBarPolicy.ScrollBarAsNeeded
-                if scrolls
-                else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            )
-            self.scroll_area.setFixedHeight(max(MIN_SCROLL, min(natural, room - rest)))
-            outer.invalidate()
-            total = outer.totalSizeHint().height()
-            self.setMinimumHeight(total)
-            if self.height() != total:
-                self.resize(self.width(), total)
-        finally:
-            self._fitting = False
 
     def chosen_kind(self) -> ReportKind:
         value: ReportKind = self.kind.currentData()
@@ -377,39 +448,13 @@ class FeedbackDialog(QDialog):
         self._check()
 
     def _check(self) -> None:
-        limit = TEXT_LIMITS[self.chosen_kind()]
-        raw_text = self.text.toPlainText()
-        text = limited_clean_text(raw_text, limit)
-        # Cleaning is a payload boundary, not an editing operation.  In
-        # particular, clean_report_text() trims a trailing space or newline,
-        # which is an ordinary intermediate state while someone is typing.
-        # Only replace the draft when its cleaned payload actually exceeds the
-        # cap (normally an over-long paste).
-        if len(clean_report_text(raw_text)) > limit:
-            cursor = self.text.textCursor()
-            position, anchor = cursor.position(), cursor.anchor()
-            self.text.setPlainText(text)
-            cursor = self.text.textCursor()
-            cursor.movePosition(cursor.MoveOperation.End)
-            end = cursor.position()  # Qt positions are UTF-16 units, not Python len().
-            cursor.setPosition(min(anchor, end))
-            cursor.setPosition(min(position, end), cursor.MoveMode.KeepAnchor)
-            self.text.setTextCursor(cursor)
-            self.cut_note.setText(
-                self.tr("Cut to {limit} characters").format(limit=f"{limit:,}")
-            )
-        reply, cut = self.reply.cap()
-        if cut:
-            self.cut_note.setText(
-                self.tr("Cut to {limit} characters").format(limit=f"{REPLY_TO_LIMIT:,}")
-            )
-        self.count.setText(
-            self.tr("{count} / {limit}").format(
-                count=f"{len(text):,}", limit=f"{limit:,}"
-            )
+        kind = self.chosen_kind()
+        cut_words = self.tr("Cut to {limit} characters")
+        text = self._check_draft(
+            TEXT_LIMITS[kind], cut_words, self.tr("{count} / {limit}")
         )
-        self.count.setVisible(len(text) >= limit * COUNTER_THRESHOLD)
-        self.send.setEnabled(can_send(self.chosen_kind(), text, reply))
+        reply = self._check_reply(cut_words)
+        self.send.setEnabled(can_send(kind, text, reply))
 
     def report(self) -> tuple[ReportKind, str, str | None, str | None]:
         """What the user chose: the kind, the text, how to reply (None if

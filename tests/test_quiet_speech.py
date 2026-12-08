@@ -1,4 +1,4 @@
-"""Quiet speech, on real speech: the app's speech detection and Steady's
+"""Quiet speech, on real speech: the app's speech detection and Instant's
 timing rules over one public FLEURS clip (`tests/audio/README.md`).
 
 polyglotic-hq project 145 found quiet speech after digital silence missed
@@ -21,7 +21,7 @@ from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     FRAME_SAMPLES,
     FRAME_SEC,
-    CaptionMode,
+    INSTANT_RULES,
     CaptionTiming,
     SpeechKind,
     TranscriptionRequest,
@@ -75,10 +75,10 @@ def _noise(
 def _finished(
     model: "InferenceSession", audio: np.ndarray
 ) -> list[TranscriptionRequest]:
-    """The finished captions Steady's rules send for `audio`, fed as
+    """The finished captions Instant's rules send (no live updates) for `audio`, fed as
     capture feeds it, with a second of silence after."""
     detector = SpeechDetector(model)
-    timing = CaptionTiming(None, rules=CaptionMode.WHOLE.rules)
+    timing = CaptionTiming(None, rules=INSTANT_RULES)
     timing.add_source(APP)
     audio = np.concatenate([audio, np.zeros(SR, np.float32)])
     out = []

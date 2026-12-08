@@ -110,8 +110,6 @@ class Rider:
 
 @dataclass(frozen=True)
 class PackOffer:
-    """One published version of a language's pack, as the list names it."""
-
     language: str
     """The learned language it serves (`ru`)."""
     meanings: str
@@ -152,7 +150,6 @@ class PackOffer:
 
     @property
     def download(self) -> str:
-        """The file to download: the pack, gzipped."""
         return self.file + ".gz"
 
 
@@ -163,7 +160,6 @@ def rider_language(text: str) -> bool:
 
 
 def version_key(text: str) -> tuple[int, ...] | None:
-    """`2026.11.14` -> (2026, 11, 14); None if it isn't dotted numbers."""
     try:
         parts = tuple(int(part) for part in text.split("."))
     except ValueError:
@@ -172,7 +168,6 @@ def version_key(text: str) -> tuple[int, ...] | None:
 
 
 def newer(candidate: str, than: str) -> bool:
-    """Whether version `candidate` is after `than` (unreadable: never)."""
     a, b = version_key(candidate), version_key(than)
     return a is not None and b is not None and a > b
 
@@ -331,7 +326,6 @@ class FontOffer:
     riders: tuple[Rider, ...]
 
     def size(self, reader: "Reader") -> int:
-        """What comes down for this app: its riders' downloads."""
         return sum(rider.gz_size for rider in riders_wanted(self, reader))
 
 
@@ -428,7 +422,6 @@ class Reader:
         return self.new_enough(offer.min_app)
 
     def new_enough(self, min_app: str) -> bool:
-        """Whether this app is `min_app` or newer (from source: always)."""
         if self.app_version == FROM_SOURCE:
             return True
         app = version_key(self.app_version)
@@ -470,7 +463,6 @@ def needs_newer_app(
 
 
 def needs_meanings_rider(dictionary: str, own: str | None, requested: str) -> bool:
-    """Whether the dictionary may use a rider in the learner's language."""
     # JMdict's Chinese pack still has English fallbacks for these drafts.
     return requested != own or (dictionary == "jmdict" and requested == "zh")
 
@@ -503,8 +495,6 @@ def riders_wanted(
 
 @dataclass(frozen=True)
 class InstalledPack:
-    """A pack on this PC, as its file's own `info` says."""
-
     language: str
     meanings: str
     dictionary: str

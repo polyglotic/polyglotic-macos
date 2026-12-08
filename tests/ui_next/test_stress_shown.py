@@ -12,6 +12,7 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.test_stress import RUSSIAN
+from tests.ui.fakes import tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
@@ -66,7 +67,7 @@ def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningToo
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ru": ru})
     languages = LearningLanguages.of("en", learned)
-    beside = main.tools_beside(found, folder, data, languages)
+    beside = tools_beside(found, folder, data, languages)
     found.set_choices(LanguageChoices(), {c: LanguageChoices() for c in languages.all})
     try:
         yield found
@@ -173,7 +174,7 @@ def test_its_own_switch_shares_the_scripts_choices(qapp: QApplication) -> None:
     MADE.append(panel)
     panel.russian.click()
     assert view.value.reading_lines == ("ru",)
-    assert panel.reading_over.isEnabled() and not panel.respelling_over.isEnabled()
+    assert not panel.reading_system.isEnabled()  # pinyin's or zhuyin isn't its
 
 
 def test_the_switch_is_saved() -> None:

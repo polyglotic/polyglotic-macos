@@ -22,3 +22,102 @@ def test_markdown_scorecard_on_temporary_tree(tmp_path: Path) -> None:
     assert "| Import-linter contracts | 6 | 1 | -5 |" in table
     assert "| Display rules with tests | — | 1 | — |" in table
     assert "| Speed debts | — | 2 | — |" in table
+
+
+def test_scorecard_shows_physical_and_code_lines(tmp_path: Path) -> None:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/mixed.py").write_text(
+        '''"""Module docs
+
+over several lines.
+"""
+# comment only
+
+assigned = """This assigned string
+is executable code, not a docstring.
+"""
+
+class Example:
+    """Class docs."""
+
+    def method(self):
+        """Method docs
+        with another line.
+        """
+        return (
+            1
+            + 2
+        )  # inline comments remain code
+''',
+        encoding="utf-8",
+    )
+    (tmp_path / "tests/ui_next/rules").mkdir(parents=True)
+    (tmp_path / "tests/budget_debts.py").write_text("", encoding="utf-8")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/size_raises.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.importlinter]\n[[tool.importlinter.contracts]]\nid="one"\n',
+        encoding="utf-8",
+    )
+
+    table = refactor_scorecard.render(tmp_path)
+
+    assert "| `src/` Python lines | 150,606 | 21 | -150,585 |" in table
+    assert "| `src/` Python code lines | — | 8 | — |" in table
+
+
+def raises_tree(tmp_path: Path, raises: list[dict[str, object]]) -> Path:
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/a.py").write_text("a\n", encoding="utf-8")
+    (tmp_path / "tests/ui_next/rules").mkdir(parents=True)
+    (tmp_path / "tests/budget_debts.py").write_text("", encoding="utf-8")
+    (tmp_path / "tools").mkdir()
+    (tmp_path / "tools/size_raises.json").write_text(json.dumps(raises), "utf-8")
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.importlinter]\n[[tool.importlinter.contracts]]\nid="one"\n',
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_render_names_a_total_raise_by_its_dimension(tmp_path: Path) -> None:
+    # The shape `size_ratchet.py --raise-total` writes (#1532, #1533): a
+    # dimension and its prior ceiling, no file.
+    root = raises_tree(
+        tmp_path,
+        [
+            {
+                "dimension": "files",
+                "new_ceiling": 448,
+                "prior_ceiling": 446,
+                "date": "2026-12-04",
+                "reason": "x",
+            }
+        ],
+    )
+
+    table = refactor_scorecard.render(root)
+
+    assert "| total files | 448 | 2026-12-04 | x |" in table.splitlines()
+    assert "| Size raises in force | 0 | 1 | +1 |" in table
+
+
+def test_render_still_names_a_file_raise(tmp_path: Path) -> None:
+    root = raises_tree(
+        tmp_path,
+        [
+            {
+                "file": "src/polyglotic_desktop/big.py",
+                "new_ceiling": 10990,
+                "date": "2026-12-01",
+                "reason": "y",
+            }
+        ],
+    )
+
+    table = refactor_scorecard.render(root)
+
+    assert (
+        "| `src/polyglotic_desktop/big.py` | 10,990 | 2026-12-01 | y |"
+        in table.splitlines()
+    )

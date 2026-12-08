@@ -3,8 +3,10 @@ audio continuous, which device to capture, app categories, and tracing a
 browser's audio process to its main one. (The captures themselves were
 checked by hand on Windows 11 - project 016's report.)"""
 
+import ctypes
 import logging
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -220,7 +222,7 @@ def test_polyglotic_never_lists_itself_or_another_copy(
     monkeypatch.setattr(
         apps, "active_devices", lambda flow: [AudioDevice("out", "Speakers")]
     )
-    monkeypatch.setattr(apps, "_sessions", lambda device_id: sessions)
+    monkeypatch.setattr(apps, "_read_sessions", lambda device_id, read: sessions)
     monkeypatch.setattr(apps, "_path", lambda pid: None)
     monkeypatch.setattr(os, "getpid", lambda: 11)
     found = WindowsAppList().playing_apps()
@@ -630,6 +632,72 @@ def test_in_tree_follows_parents_to_the_app() -> None:
     assert not in_tree(5, 10, {5: (6, "a.exe"), 6: (5, "a.exe")})  # a loop
 
 
+def test_picker_and_meter_release_audio_sessions(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The picker ignores system sounds, while the meter hears the app's
+    child. Either walk must return its COM handles, including after a fault.
+    """
+    processes = {40: (1, "vlc.exe"), 41: (40, "vlc.exe"), 50: (1, "system.exe")}
+    monkeypatch.setattr(apps, "_processes", lambda: processes)
+    monkeypatch.setattr(
+        apps, "active_devices", lambda flow: [AudioDevice("out", "Speakers")]
+    )
+    monkeypatch.setattr(apps, "_path", lambda pid: None)
+    monkeypatch.setattr(apps, "activate", lambda device, iid: ctypes.c_void_p(100))
+
+    def write(value: float) -> Any:
+        return lambda target: setattr(target._obj, "value", value)
+
+    def interface(control: ctypes.c_void_p, iid: apps.GUID) -> ctypes.c_void_p:
+        address = control.value
+        assert address is not None
+        if iid.same(apps._IID_IAudioSessionControl2):
+            return ctypes.c_void_p(address + 100)
+        assert iid.same(apps._IID_IAudioMeterInformation)
+        return ctypes.c_void_p(address + 200)
+
+    calls = {
+        (100, 5): write(101),
+        (101, 3): write(3),
+        (101, 4): lambda index, target: setattr(target._obj, "value", 201 + index),
+    }
+    for session, (pid, active, system_sound, peak) in enumerate(
+        ((40, 0, False, 0.25), (41, 1, False, 0.75), (50, 1, True, 0.875)), start=201
+    ):
+        calls[session, 3] = write(active)
+        calls[session + 100, 14] = write(pid)
+        calls[session + 100, 15] = lambda system_sound=system_sound: (
+            0 if system_sound else 1
+        )
+        calls[session + 200, 3] = write(peak)
+
+    released: list[int] = []
+    monkeypatch.setattr(
+        apps, "method", lambda obj, slot, *_types: calls[obj.value, slot]
+    )
+    monkeypatch.setattr(apps, "query_interface", interface)
+    monkeypatch.setattr(apps, "release", lambda obj: released.append(obj.value))
+
+    assert [
+        (app.process_id, app.playing) for app in WindowsAppList().playing_apps()
+    ] == [(40, True)]
+    assert released == [301, 201, 302, 202, 303, 203, 101, 100]
+
+    released.clear()
+    assert app_peak(40) == 0.75
+    assert released == [301, 401, 201, 302, 402, 202, 303, 403, 203, 101, 100]
+    assert app_peak(50) == 0.875
+
+    def fault(_target: Any) -> None:
+        raise OSError("meter stopped")
+
+    calls[402, 3] = fault
+    released.clear()
+    assert app_peak(40) == 0
+    assert released == [301, 401, 201, 302, 402, 202, 101, 100]
+
+
 def test_an_apps_peak_is_a_number_and_never_fails() -> None:
     """Windows' meters, read for real: this test's own process plays
     nothing, so 0 - whatever the PC's devices."""
@@ -650,10 +718,16 @@ def test_windows_build_and_update() -> None:
     assert update == "" or update.isdigit()
 
 
+def _plan_id(public_name: str) -> str:
+    """A public name as the tracking plan's known-apps list spells it
+    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
+    one (polyglotic-hq DECISIONS.md #304)."""
+    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
+
+
 def test_every_known_name_is_one_the_tracking_plan_lists() -> None:
-    from polyglotic_desktop.core.listening.sources import known_app_id
     from polyglotic_desktop.platform.windows.categories import known_names
 
-    assert {known_app_id(n) for n in known_names()} == TRACKING_PLAN_KNOWN_APPS
+    assert {_plan_id(n) for n in known_names()} == TRACKING_PLAN_KNOWN_APPS
     assert len(known_names()) == len(TRACKING_PLAN_KNOWN_APPS)  # no two alike
-    assert known_app_id("Honkai: Star Rail") == "honkai-star-rail"
+    assert _plan_id("Honkai: Star Rail") == "honkai-star-rail"

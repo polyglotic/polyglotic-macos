@@ -21,12 +21,12 @@ from polyglotic_desktop.core.releases.updates import (
     UpdateNow,
     Updates,
 )
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main import QtListener
+from polyglotic_desktop.ports.updates import Update
+from polyglotic_desktop.startup_updates import (
     BackgroundUpdates,
-    QtListener,
     _periodic_update_checks,
 )
-from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 
 ALPHA, BETA = "win-x64-alpha", "win-x64-beta"

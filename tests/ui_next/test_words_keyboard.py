@@ -22,10 +22,10 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
+from tests.sandbox.test_caption_selection_journeys import SAID, drag, last_two, point
 from tests.ui.fakes import tools_for
 from tests.ui_next import test_lookup_card as cards
 from tests.ui_next.test_lookup_card import mouse, window
-from tests.ui_next.test_select_captions import SAID, drag, last_two, point
 from tests.ui_next.test_words import (
     entry,
     open_tab,
@@ -948,7 +948,9 @@ def test_saved_word_plain_click_selects_and_double_click_or_f2_opens_note_editor
 
     edited: list[EntryId] = []
     looked: list[EntryId] = []
-    monkeypatch.setattr(page.first, "_edit_note", lambda eid: edited.append(eid))
+    monkeypatch.setattr(
+        page.first, "_edit_note", lambda eid, _cell=None: edited.append(eid)
+    )
     monkeypatch.setattr(page.first, "look_up", lambda eid, _cell: looked.append(eid))
 
     # Plain clicks on Meaning or Word select the row without opening note/lookup.
@@ -1005,6 +1007,8 @@ def test_saved_words_delete_and_undo_keep_current_index_after_settle(
     assert len(table.words.items) == 4
     deleted_id = table.words.items[1].entry_id
 
+    redundant_refresh = Mock()
+    table.words.dataChanged.connect(redundant_refresh)
     _click_table_cell(table, 1, Column.MEANING)
     _send_key(table, Qt.Key.Key_Delete)
     settle()
@@ -1023,6 +1027,7 @@ def test_saved_words_delete_and_undo_keep_current_index_after_settle(
     assert tools.vocabulary.saved_word(deleted_id) is not None
     assert table.currentIndex().isValid()
     assert deleted_id in table.picked_entries()
+    redundant_refresh.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -1053,7 +1058,7 @@ def test_words_undo_preserves_scroll_and_restored_selection(
         )
     settle()
     open_tab(page, 1)
-    page.first._show_all_saved()
+    page.first.saved_all.click()
     settle()
     table = page.first.saved
     bar = page.verticalScrollBar()
@@ -1113,6 +1118,7 @@ def test_saved_words_bar_removes_two_without_building_progress(
     page: WordsPage, tools: LearningTools
 ) -> None:
     """Saved words must not depend on Progress having initialized callbacks."""
+    page.activateWindow()
     vocabulary = tools.vocabulary
     for word in ("电脑", "游戏"):
         vocabulary.save(
@@ -1121,11 +1127,13 @@ def test_saved_words_bar_removes_two_without_building_progress(
     settle()
     open_tab(page, 1)
     language = page.first
-    assert 3 not in language._built_tabs
+    assert language.findChild(QWidget, "words.search") is None
     assert language.ask_remove == language._ask_remove
     language.ask_remove = Mock(return_value=True)
 
     table = language.saved
+    expected_ids = [item.entry_id for item in table.words.items]
+    assert len(expected_ids) == 2
     _click_table_cell(table, 0, Column.WORD)
     _click_table_cell(
         table,
@@ -1133,12 +1141,31 @@ def test_saved_words_bar_removes_two_without_building_progress(
         Column.WORD,
         modifiers=Qt.KeyboardModifier.ControlModifier,
     )
+    tools.reading_ahead = True
     QTest.mouseClick(language.saved_bar.buttons["remove"], Qt.MouseButton.LeftButton)
     settle()
 
+    assert tools.reading_ahead
     language.ask_remove.assert_called_once_with(2)
     assert vocabulary.saved_words == []
+    assert table.words.items == []
+    assert language.saved_empty.isVisible()
     assert toast_text() == "2 words removed — Undo"
+    assert language.findChild(QWidget, "words.search") is None
+
+    toast = current_toast()
+    assert toast is not None
+    QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+    settle()
+
+    assert tools.reading_ahead
+    assert [w.entry_id for w in vocabulary.saved_words] == expected_ids
+    assert [item.entry_id for item in table.words.items] == expected_ids
+    assert not language.saved_empty.isVisible()
+    assert table.picked_entries() == expected_ids
+    assert table.currentIndex().isValid()
+    assert QApplication.focusWidget() is table
+    assert language.findChild(QWidget, "words.search") is None
 
 
 def test_saved_words_delete_undo_restores_id_category_note_ctrl_c_and_jumps(
@@ -1175,7 +1202,7 @@ def test_saved_words_delete_undo_restores_id_category_note_ctrl_c_and_jumps(
         )
     settle()
     open_tab(page, 1)
-    page.first._show_all_saved()
+    page.first.saved_all.click()
     settle()
     table = page.first.saved
     before_order = [w.entry_id for w in vocabulary.saved_words]
@@ -1366,14 +1393,15 @@ def test_undo_after_delete_leaves_the_words_page_where_it_was(
         hub.show(picker=False)
         hub.window.resize(900, 600)
         hub.window.go_to("words")
-        words = page.first
+        words = page.select_tab(1)
         table, card = words.saved, words.sentences
         if kind == "word":
             page.tabs.setCurrentIndex(1)
             QTest.qWait(100)
-            if not words.all_saved:
+            if not words.saved_all.isChecked():
                 words.saved_all.click()
         else:
+            page.select_tab(0)
             QTest.qWait(100)
             card.more.click()
             card.more.click()

@@ -22,8 +22,13 @@ gone before the top edge. The founder found it strange to read.
 - **Older cards scroll flat.** While the window follows the speech, every
   card is drawn whole, at its own height, one card's pitch above the next.
   A new card pushes the stack up in the one glide (`views.cards.Glide`).
-  The oldest card leaves over the top, fading whole as it passes the top
-  edge, the toolbar or a question (`_cover`), as it did under them before.
+  The oldest card leaves over the top. While the top edge, the toolbar or
+  a question cuts it, it stays, clipped at the cut, its ink in proportion
+  to the share of it still showing, as a card coming in at the foot fades
+  in. Once it is wholly behind them, it fades out (`_cover`), as it did
+  under them before. Refined 2026-12-05 (polyglotic-hq 2101): fading a
+  cut card out whole could leave a gap as tall as a card under the
+  window's top.
 - **The cards stay** as 0260 has them: they never change shape, each
   card's place is kept, and translations are kept in their room.
 - **The drum is deleted, not switched off:** `drum`, `drum_room`,

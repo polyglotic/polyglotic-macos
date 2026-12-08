@@ -18,8 +18,7 @@ from functools import partial
 
 from PySide6.QtCore import QPoint, QPointF
 from PySide6.QtGui import QPainter, QPaintEvent, QRegion
-from PySide6.QtWidgets import QAbstractButton, QAbstractItemView, QListWidget, QWidget
-from tests.ui.fakes import chinese_tools
+from PySide6.QtWidgets import QAbstractItemView, QListWidget, QWidget
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.perf import budgets
@@ -29,13 +28,7 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.views.caption_window import Notice, Notices
 from polyglotic_desktop.ui_next.views.placement import Edge
-from tools.ui_lab.caption_window import (
-    LABELS,
-    _areas,
-    _Screen,
-    side_panel_offered,
-    sliding_in,
-)
+from tools.ui_lab.caption_window import LABELS, _areas, sliding_in
 from tools.ui_lab.lab import SCENE, Lab, State
 from tools.ui_lab.new_parts import CAPTIONS, finished
 
@@ -323,19 +316,6 @@ def notice(lab: Lab) -> QWidget:
     return window
 
 
-def side_all(lab: Lab) -> JoinedWindow:
-    windows = joined(lab, captions=1)
-    window = window_of(windows)
-    window.setGeometry(window.x(), 400, window.width(), 520)
-    with side_panel_offered():
-        window.toggle_side_panel()
-    assert window.side_panel is not None
-    window.side_panel.tabs.setCurrentIndex(1)
-    _show_source_change(window.side_panel.transcript, "Video Player")
-    lab.pump()
-    return window
-
-
 def _show_source_change(transcript: QListWidget, source: str) -> None:
     """Frame the named heading together with captions on either side of it."""
     item = next(
@@ -344,70 +324,6 @@ def _show_source_change(transcript: QListWidget, source: str) -> None:
         if transcript.item(n).text().startswith(f"{source}\n")
     )
     transcript.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtCenter)
-
-
-def side_one(lab: Lab) -> QWidget:
-    windows = joined(lab)
-    for column in windows.windows.values():
-        for line in column.view.lines[:2]:
-            column._saved_occurrences[line.key] = (
-                chinese_tools().vocabulary,
-                "made-up-id",
-            )
-    window = window_of(windows)
-    with side_panel_offered():
-        window.toggle_side_panel()
-    assert window.side_panel is not None
-    item = window.side_panel.filter_row.itemAt(1)
-    assert item is not None
-    button = item.widget()
-    assert isinstance(button, QAbstractButton)
-    button.click()
-    lab.pump()
-    return window
-
-
-def side_saved(lab: Lab) -> QWidget:
-    windows = joined(lab)
-    first = next(iter(windows.windows.values()))
-    first._saved_occurrences[first.view.lines[0].key] = (
-        chinese_tools().vocabulary,
-        "saved",
-    )
-    window = window_of(windows)
-    with side_panel_offered():
-        window.toggle_side_panel()
-    lab.pump()
-    return window
-
-
-def two_side(lab: Lab) -> QWidget:
-    windows = joined(lab, apps=2)
-    windows.separate()
-    shown = list(windows.windows.values())
-    for window in shown:
-        with side_panel_offered():
-            window.toggle_side_panel()
-        window.set_hovered(True)
-        window.show_band(True)
-    lab.pump()
-    return _Screen(shown)
-
-
-def side_with_you(lab: Lab) -> QWidget:
-    windows = joined(lab, apps=2, captions=1)
-    windows.windows["app0"].view.show_sources((SOURCES[0], MIC))
-    for update in finished(3, MIC, start=CAPTIONS + 50):
-        windows.apply(update)
-    window = window_of(windows)
-    window.setGeometry(window.x(), 400, window.width(), 520)
-    with side_panel_offered():
-        window.toggle_side_panel()
-    assert window.side_panel is not None
-    window.side_panel.tabs.setCurrentIndex(1)
-    _show_source_change(window.side_panel.transcript, "You")
-    lab.pump()
-    return window
 
 
 STATES = [
@@ -422,16 +338,5 @@ STATES = [
         ("notice", notice, True),
         ("set_up_kept", set_up_kept, False),
         ("set_up_in_a_column", set_up_in_a_column, False),
-    )
-]
-
-STATES += [
-    State(name, run, gated=True, scene=True)
-    for name, run in (
-        ("ui_next.w1j_side_all", side_all),
-        ("ui_next.w1j_side_one", side_one),
-        ("ui_next.w1j_side_saved", side_saved),
-        ("ui_next.w1_two_side", two_side),
-        ("ui_next.w1_side_with_you", side_with_you),
     )
 ]

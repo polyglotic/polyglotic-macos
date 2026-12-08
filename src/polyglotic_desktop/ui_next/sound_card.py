@@ -20,8 +20,8 @@ from PySide6.QtGui import QColor, QHideEvent, QPainter, QPaintEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
-    QHBoxLayout,
     QSizePolicy,
+    QVBoxLayout,
     QWidget,
 )
 
@@ -142,11 +142,11 @@ class SoundCard(Card):
         )
         self.meter = LevelMeter()
         mic = QWidget()
-        line = QHBoxLayout(mic)
+        line = QVBoxLayout(mic)
         line.setContentsMargins(0, 0, 0, 0)
-        line.setSpacing(10)
-        line.addWidget(self.mics, 1)
-        line.addWidget(self.meter, 0, Qt.AlignmentFlag.AlignVCenter)
+        line.setSpacing(5)
+        line.addWidget(self.mics)
+        line.addWidget(self.meter, 0, Qt.AlignmentFlag.AlignRight)
         self.mics_row = Row(_tr("Microphone"), "", mic)
         self.add(self.mics_row)
         # a list opened: devices plugged in since are in it

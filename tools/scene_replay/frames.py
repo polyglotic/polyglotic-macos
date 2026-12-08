@@ -47,7 +47,7 @@ class Char:
 @dataclass(frozen=True)
 class Row:
     surface: str
-    """Which canvas: `panel`, `zone`, `list`, or `col0.panel` in a joined
+    """Which canvas: `panel`, `list`, or `col0.panel` in a joined
     window."""
     key: int
     """Its caption line's key."""

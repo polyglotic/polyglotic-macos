@@ -67,7 +67,7 @@ def replay(items: Iterable[dict[str, Any]]) -> str:
     """Render a trace slice as pasteable pytest steps for an offscreen window."""
     lines = ["def test_replayed_follow_sighting(window, qapp):"]
     actions = {
-        "scrolled_back": "window.scroll_cards(1)",
+        "scrolled_back": "window.canvas.scroll_by(48)",  # one wheel notch back
         "back_to_live": "window.go_live()",
         "pill_shown": "window._refresh()",
         "pill_hidden": "window.go_live()",
@@ -75,10 +75,6 @@ def replay(items: Iterable[dict[str, Any]]) -> str:
         "focus_gained": "window.activateWindow(); window.setFocus()",
         "focus_lost": "window.clearFocus()",
         "source_filter_changed": "window.set_show_mic(not window.choices.show_mic)",
-        "display_mode_changed": (
-            "window.set_timing(next(mode for mode in type(window.timing) "
-            "if mode != window.timing))"
-        ),
         "opened": "window.show()",
         "closed": "window.close()",
     }

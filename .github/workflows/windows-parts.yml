@@ -20,6 +20,9 @@ name: CI (Windows parts)
 
 on:
   pull_request:
+    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
+    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
+    branches-ignore: ["sandbox/**"]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - ".github/workflows/ci.yml"

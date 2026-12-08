@@ -1,4 +1,4 @@
-"""Record the old imports and their owners for the fourteen planned R1 splits.
+"""Record the old imports and their owners for the thirteen planned R1 splits.
 
 Run `uv run python -m tools.facades` to check, or add `--update` to regenerate
 the snapshots after an intentional change to an import or an owner.
@@ -28,7 +28,6 @@ SPLITS = {
     "polyglotic_desktop.ui_next.transcript_window": "polyglotic_desktop.ui_next.transcript",
     "polyglotic_desktop.ui_next.lookup_card": "polyglotic_desktop.ui_next.lookup",
     "polyglotic_desktop.ui_next.panels": "polyglotic_desktop.ui_next.panels",
-    "polyglotic_desktop.ui_next.video": "polyglotic_desktop.ui_next.video",
     "polyglotic_desktop.ui_next.settings_page": "polyglotic_desktop.ui_next.settings",
     "polyglotic_desktop.ui.settings": "polyglotic_desktop.ui.settings",
     "polyglotic_desktop.core.learning.vocabulary": "polyglotic_desktop.core.learning.vocabulary",
@@ -168,6 +167,11 @@ def snapshot_path(folder: Path, module: str) -> Path:
     return folder / f"{module.rsplit('.', 1)[-1]}.txt"
 
 
+def imported_export(module: str, name: str) -> object:
+    """Resolve a from-import, including a child module loaded on demand."""
+    return getattr(__import__(module, fromlist=(name,)), name)
+
+
 def snapshot(module: str, names: set[str]) -> str:
     old = import_module(module)
     if "*" in names:
@@ -179,7 +183,7 @@ def snapshot(module: str, names: set[str]) -> str:
     lines = []
     for name in sorted(names):
         try:
-            obj = getattr(old, name)
+            obj = imported_export(module, name)
         except AttributeError:
             # An attribute read on a local that shares the module's alias
             # (`settings.update(...)` on a Settings object); a from-import of
@@ -193,11 +197,11 @@ def snapshot(module: str, names: set[str]) -> str:
 def check_identity(old: ModuleType, name: str, owner: Export) -> None:
     old_path = f"{old.__name__}.{name}"
     try:
-        obj = getattr(old, name)
+        obj = imported_export(old.__name__, name)
     except AttributeError as error:
         raise FacadeError(f"Missing facade export {old_path}") from error
     try:
-        original = getattr(import_module(owner.module), owner.name)
+        original = imported_export(owner.module, owner.name)
     except (ImportError, AttributeError) as error:
         raise FacadeError(
             f"Missing recorded owner {owner.path} for {old_path}"

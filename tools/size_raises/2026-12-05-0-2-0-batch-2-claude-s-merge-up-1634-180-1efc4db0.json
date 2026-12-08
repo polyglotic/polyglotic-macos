@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-05",
+  "file": "src/polyglotic_desktop/ui_next/hotkeys_card.py",
+  "new_ceiling": 935,
+  "reason": "0.2.0 batch 2 (Claude's merge-up): #1634 (1801-6, keys set for the 0.2.0 keys come back after a restart) +153 in the hotkeys card. It raised it on its branch in the old ledger, which the merge-up replaced with the base's"
+}

@@ -25,7 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.ui.os_words import pc_or_mac
+from polyglotic_desktop.os_words import pc_or_mac
 
 BOX_INDENT = 24
 """The set-aside line's indent: under the box's words, not its square."""

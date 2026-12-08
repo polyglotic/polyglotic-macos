@@ -28,9 +28,6 @@ from polyglotic_desktop.core.learning.bands import (
     FREQUENCY_BANDS,
     Band,
     BandCounts,
-    MetWord,
-    by_frequency,
-    by_level,
 )
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import Flow, Segmented, label
@@ -224,25 +221,20 @@ class WordBands(QWidget):
 
     def set_words(
         self,
-        met: list[MetWord],
+        counts: BandCounts,
         sizes: tuple[Sequence[int], Mapping[int, int]],
         scheme_levels: Sequence[str],
-        counts: BandCounts | None = None,
     ) -> None:
-        """The words met, the bands' sizes (frequency, levels) and the
-        level scheme's labels. `counts`: the bands' counts of `met`, kept as
-        they change (`Vocabulary.bands`, polyglotic-hq 1044) - else counted
-        from `met`. Both views are counted now: a switch shows these."""
+        """The kept band counts, band sizes and level scheme labels.
+
+        Both views are read now, so switching views does no counting.
+        """
         self._sizes, self._levels = sizes, scheme_levels
         frequency, levels = sizes
         if len(frequency) != len(FREQUENCY_BANDS):
             frequency = [0] * len(FREQUENCY_BANDS)
-        if counts is None:
-            self._by_frequency = by_frequency(met, frequency)
-            self._by_level = by_level(met, levels) if levels else {}
-        else:
-            self._by_frequency = counts.by_frequency(frequency)
-            self._by_level = counts.by_level(levels) if levels else {}
+        self._by_frequency = counts.by_frequency(frequency)
+        self._by_level = counts.by_level(levels) if levels else {}
         self.view.setVisible(bool(sizes[1]))
         if not sizes[1]:
             self.view.set_value(BY_FREQUENCY)

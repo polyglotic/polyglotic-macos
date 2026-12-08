@@ -637,7 +637,6 @@
           "seconds": 300.0
         }
       ],
-      "load_words": [],
       "lookups": [
         {
           "entry_id": "fixture:zh:shui",

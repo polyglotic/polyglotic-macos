@@ -1,7 +1,7 @@
 """W2, the transcript window's states (polyglotic-hq project 109's
 structure, section 3), held to their budgets: 1,000 lines with the rail
 closed and open, searching (with matches, and none), empty, scrolled back,
-my speech with a line checked by the best model, paused, at its minimum
+my speech with an ordinary corrected line, paused, at its minimum
 size, the rail as a popover there, and a word looked up (the card the
 caption windows share, on the sample dictionary).
 
@@ -26,21 +26,17 @@ from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.panels import LanguagesPanel, LookPanel, TimingPanel
+from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, Notice
+from polyglotic_desktop.ui_next.views.caption_window import Notice
 from polyglotic_desktop.ui_next.views.panels import (
     LanguagesView,
-    LookView,
-    Timing,
-    TimingView,
     WindowLanguage,
     WindowLanguageView,
 )
@@ -102,7 +98,7 @@ def window(
     )
     shown.animate = False
     shown.list.zone = UTC  # the times as made up, wherever the lab runs
-    shown.follow(LABELS[APP], "en", show_mic, shown.timing, LABELS[MIC])
+    shown.follow(LABELS[APP], "en", show_mic, LABELS[MIC])
     shown.resize(*size)
     shown.show()
     lab.pump()
@@ -111,12 +107,10 @@ def window(
 
 def rail_panels(show_mic: bool) -> list[Callable[[], QWidget]]:
     """What makes the session's panels, as a transcript's rail shows them:
-    Languages with "This window", Timing and Look."""
+    Languages with "This window"."""
     own = WindowLanguageView(WindowLanguage("Discord", "en", show_mic))
     return [
         partial(LanguagesPanel, LanguagesView(SESSION), own),
-        partial(TimingPanel, TimingView(Timing(CaptionMode.WHOLE, 2.0))),
-        partial(LookPanel, LookView(CaptionLook())),
     ]
 
 
@@ -310,11 +304,8 @@ def my_speech(lab: Lab) -> QWidget:
     shown = window(lab, show_mic=True)
     newest = shown.transcript.all_lines[-2]
     first = finished(1, start=7)[0]
-    shown.transcript.use_checked(
-        newest.caption_id,
-        first.clauses,
-        first.language,
-        first.languages_heard,
+    shown.transcript.apply(
+        replace(first, caption_id=newest.caption_id, source_id=newest.source)
     )
     shown.refresh()
     shown.list.repaint()

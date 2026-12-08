@@ -113,9 +113,27 @@ def test_a_join_and_a_withdrawal_through_vocabulary() -> None:
     _finish(s, "c1", "我 去 超市")
     _finish(s, "c1", "我 今天 去 超市")  # the join: one more token, not four
     assert s.vocab.coverage().tokens == 4
+    assert s.vocab.exposures(eid("我")).heard == 1
     s.vocab.caption_withdrawn("c1")
     assert s.vocab.coverage() == Coverage()
     assert s.store.coverage[DAY].known + s.store.coverage[DAY].new == 0
+    assert s.vocab.exposures(eid("我")).heard == 0
+
+
+def test_replacing_a_recent_caption_refreshes_its_place_before_eviction() -> None:
+    s = Setup()
+    for n in range(100):  # both counters remember 100 captions
+        _finish(s, f"c{n}", "我")
+    _finish(s, "c0", "我")  # even identical text refreshes the caption's place
+    _finish(s, "c100", "我")
+
+    s.vocab.caption_withdrawn("c1")
+    assert s.vocab.coverage().tokens == 101
+    assert s.vocab.exposures(eid("我")).heard == 101
+
+    s.vocab.caption_withdrawn("c0")
+    assert s.vocab.coverage().tokens == 100
+    assert s.vocab.exposures(eid("我")).heard == 100
 
 
 def test_the_last_7_days_today_included() -> None:

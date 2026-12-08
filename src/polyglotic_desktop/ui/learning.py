@@ -20,21 +20,19 @@ whichever is main. Their changes reach the main one's `changed` and
 
 import bisect
 import threading
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, Signal, Slot
 
 from polyglotic_desktop.core.learning.bands import FREQUENCY_BANDS
 from polyglotic_desktop.core.learning.exposures import in_learned_language
-from polyglotic_desktop.core.learning.knowledge import Knowledge
+from polyglotic_desktop.core.learning.knowing import WordKnowledge
 from polyglotic_desktop.core.learning.languages import learned_code
 from polyglotic_desktop.core.learning.levels import (
     UNKNOWN_LEVEL_LINKS_FROM,
-    WORDS,
     LanguageChoices,
 )
-from polyglotic_desktop.core.learning.load import LoadRules
 from polyglotic_desktop.core.learning.vocabulary import (
     Changed,
     EntryText,
@@ -49,7 +47,6 @@ from polyglotic_desktop.core.lexicon.chinese import (
     ChineseDictionary,
     has_han,
 )
-from polyglotic_desktop.core.lexicon.class_evidence import for_spans
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.english import word_at as english_word_at
 from polyglotic_desktop.core.lexicon.entries import DictionaryEntry
@@ -61,12 +58,12 @@ from polyglotic_desktop.core.shared import (
     LearningEvent,
     WordInLine,
 )
+from polyglotic_desktop.core.shared.language_rules import Han, rules
 from polyglotic_desktop.ports.anki_deck import AnkiDeckWriter
-from polyglotic_desktop.ports.dictionary import DictionaryProblem
+from polyglotic_desktop.ports.dictionary import DictionaryProblem, Example
 from polyglotic_desktop.ports.learning import SetAsideLearningData
-from polyglotic_desktop.ports.word_classes import ClassSpan, WordClassEvidence
 
-_BASIC_KNOWLEDGE = Knowledge.by_line(UNKNOWN_LEVEL_LINKS_FROM)
+_BASIC_KNOWLEDGE = WordKnowledge.by_line(UNKNOWN_LEVEL_LINKS_FROM)
 """What the learner knows in a basic dictionary's language: a line alone
 (`LearningTools.knowledge_of`)."""
 
@@ -82,13 +79,10 @@ class _ReadAhead:
 
 class PlacedAhead:
     """The dictionary's words in the order of their places, kept once
-    read, for the learning load (polyglotic-hq 324): the load asks on the
-    interface thread, and a read of the dictionary's file is 50-100 ms
-    there (measured 2026-11-14). `LearningTools.set_load_rules` reads what
-    a load will ask for on a thread of its own first (`__call__` from
-    there); the load's own asking is then answered from what is kept.
-    What it doesn't hold yet is read where it is asked - the interface
-    thread, for a load that outran what was read ahead.
+    read, for our curriculum (polyglotic-hq 477): it asks on the interface
+    thread, and a read of the dictionary's file is 50-100 ms there
+    (measured 2026-11-14), so a run read once answers again from what is
+    kept.
 
     It keeps one run of words: those placed past `_start` up to `_end`,
     every one of them. Asked from inside that run, it answers from it and
@@ -132,14 +126,6 @@ class PlacedAhead:
                 last += 1
             return self._words[first:last]
 
-    def holds(self, after: int, limit: int, scheme: str) -> bool:
-        """Whether `limit` words past `after` are answered without a read."""
-        with self._lock:
-            if scheme != self._scheme or not self._start <= after <= self._end:
-                return False
-            first = bisect.bisect_right(self._words, after, key=lambda word: word[0])
-            return self._all or len(self._words) - first >= limit
-
 
 class LearningTools(QObject):
     changed = Signal(str)  # a core.learning.vocabulary.Changed value
@@ -170,16 +156,7 @@ class LearningTools(QObject):
     read_ahead_done = Signal()
     """`prepare`'s read of what Words reads is back (`read_ahead`) - or
     failed, and Words reads what it needs itself. Emitted on this thread."""
-    load_changed = Signal(object)
-    """The learning load changed (polyglotic-hq 324): the entry IDs whose
-    stage a caption shows changed (a frozenset - empty when only meetings
-    were counted), or None: every word's may have. Sent before `changed`
-    says "load"."""
-    load_rules_raised = Signal()
-    """Words added to the load by hand raised its size
-    (`vocabulary.load.rules`): the settings keep it."""
     _read = Signal(object)  # a _ReadAhead or None, from `prepare`'s thread
-    _load_words_read = Signal()  # from `set_load_rules`' thread
     _described = Signal(object)  # (texts, search lines), from `prepare`'s thread
 
     def __init__(
@@ -192,7 +169,6 @@ class LearningTools(QObject):
         dictionary_problem: Callable[[], DictionaryProblem | None] | None = None,
         learning_data_new: bool = False,
         learning_set_aside: SetAsideLearningData | None = None,
-        load_words: PlacedAhead | None = None,
         pack: str | None = None,
     ) -> None:
         """`pack`: these are a pack language's (its code, "ru"): the
@@ -201,10 +177,7 @@ class LearningTools(QObject):
         it is (`main` hands over the file's; polyglotic-hq 199).
         `learning_data_new`: the learning data was started at this start -
         new, or its file set aside (polyglotic-hq 206); `learning_set_aside`:
-        that file, if it was. `load_words`: the words the vocabulary's
-        learning load takes in, as `main` gave them to it - read ahead
-        off the interface thread (`set_load_rules`); None: the load reads
-        where it is asked."""
+        that file, if it was."""
         super().__init__(parent)
         # The line cache pulls in the lexicon's composition machinery.  Keep
         # it behind construction so importing the composition root remains
@@ -214,10 +187,6 @@ class LearningTools(QObject):
         # Views call this on the Qt interface thread. Pace owns a separate
         # cache because its counter may run on the listening/session thread.
         self._line_words = LineWordsCache()
-        self._load_words = load_words
-        self._load_wanted: LoadRules | None = None
-        self._load_reader: threading.Thread | None = None
-        self._load_words_read.connect(self._load_read)  # queued: from the thread
         self.learning_data_new = learning_data_new
         """The learning data on this PC was started at this start: what the
         server keeps syncs back from the start (polyglotic-hq 206)."""
@@ -236,8 +205,8 @@ class LearningTools(QObject):
         self._pack = pack
         self._absent: BasicDictionary | None = None
         self.choices = LanguageChoices()
-        """What the learner chose for this language (the learning window's
-        size, which words are linked): the settings', handed over by `main`
+        """What the learner chose for this language (which words are
+        linked): the settings', handed over by `main`
         (`set_choices`)."""
         self._choices_by_language: dict[str, LanguageChoices] = {}
         """And for every language learned, by its code (`choices_of`)."""
@@ -302,7 +271,7 @@ class LearningTools(QObject):
             return
         self.also[code] = other
         other._beside = True
-        other.set_choices(  # its own window and links (323), as these hold them
+        other.set_choices(  # its own links (323), as these hold them
             self._choices_by_language.get(code, LanguageChoices()),
             self._choices_by_language,
         )
@@ -337,25 +306,6 @@ class LearningTools(QObject):
         if own in self.basic and self.choices_of(own) is not None:
             return own
         return language
-
-    def word_class_evidence(
-        self,
-        text: str,
-        language: str,
-        spans: Collection[ClassSpan],
-        *,
-        ready_packs: Collection[str] | None = None,
-    ) -> Mapping[ClassSpan, WordClassEvidence]:
-        code = learned_code(language)
-        dictionary = self.basic.get(code)
-        if dictionary is not None:
-            if ready_packs is not None and code not in ready_packs:
-                return {}
-            return for_spans(dictionary, text, code, spans)
-        tools = self.of(code)
-        if tools.language != code:
-            return {}
-        return for_spans(tools.dictionary, text, code, spans)
 
     def has_dictionary(self, language: str | None) -> bool:
         """Whether a word in `language` can be looked up here: its full
@@ -403,7 +353,7 @@ class LearningTools(QObject):
             if learned_code(code) in {learned_code(c) for c in chain}:
                 continue
             if (
-                learned_code(code) == "zh"
+                rules(code).han is Han.MANDARIN
                 and code not in self.basic
                 and not has_han(word)
             ):
@@ -448,72 +398,7 @@ class LearningTools(QObject):
 
     def _on_event(self, event: LearningEvent | VocabularyChanged) -> None:
         if isinstance(event, VocabularyChanged):
-            if event.what is Changed.LOAD:
-                self.load_changed.emit(event.entries)
             self.changed.emit(event.what.value)
-
-    LOAD_MARGIN = 400
-    """The words read ahead past a load's size: the next to enter that
-    Learning lists, "Add the next 50", and some two hundred graduations."""
-
-    def set_load_rules(self, rules: LoadRules | None) -> None:
-        """The learning load's rules (`Vocabulary.set_load_rules`; None: the
-        mode off, at once). A load turned on or made larger reads the
-        dictionary's words in order - 50-100 ms: that is read on a thread
-        of its own first, and the rules are set when it is back, on this
-        thread. Asked again meanwhile, the last rules asked for are set."""
-        self._load_wanted = rules
-        vocabulary, ahead = self.vocabulary, self._load_words
-        if rules is None or rules == vocabulary.load.rules or ahead is None:
-            vocabulary.set_load_rules(rules)
-            return
-        if self._load_reader is not None:
-            return  # reading: `_load_read` sets what is wanted then
-        line = vocabulary.line
-        after = line.known if line is not None and line.scale == WORDS else 0
-        wanted, scheme = rules.size + self.LOAD_MARGIN, vocabulary.scheme
-        if ahead.holds(after, wanted, scheme):
-            vocabulary.set_load_rules(rules)
-            return
-
-        def read() -> None:
-            try:
-                ahead(after, wanted, scheme)
-            finally:  # failed too: the load then reads what it needs itself
-                self._load_words_read.emit()
-
-        self._load_reader = threading.Thread(target=read, name="load", daemon=True)
-        self._load_reader.start()
-
-    @Slot()
-    def _load_read(self) -> None:
-        """The read is back: the rules wanted now are set. Larger since, or
-        the read failed: the load reads the rest itself."""
-        self._load_reader = None
-        if self._load_wanted is not None:
-            self.vocabulary.set_load_rules(self._load_wanted)
-
-    def load_rules_settled(self, timeout: float = 5.0) -> None:
-        """Waits for a read `set_load_rules` started and sets the rules it
-        was for - for a test, and for closing."""
-        reader = self._load_reader
-        if reader is not None:
-            reader.join(timeout)
-            self._load_read()
-
-    def add_to_load(self, entry_id: EntryId) -> bool:
-        """One word into the learning load by hand; its size goes up by
-        it, which the settings then keep (`load_rules_raised`)."""
-        added = self.vocabulary.add_to_load(entry_id)
-        if added:
-            self.load_rules_raised.emit()
-        return added
-
-    def add_next_to_load(self, count: int) -> None:
-        """The next `count` words into the learning load now; its size
-        goes up by them, which the settings then keep."""
-        self.vocabulary.add_next_to_load(count)
-        self.load_rules_raised.emit()
 
     @property
     def dictionary_problem(self) -> DictionaryProblem | None:
@@ -646,11 +531,8 @@ class LearningTools(QObject):
         (`learned`) for each other language they learn, by its code: what
         captions mark and link follows, as it does a change of level
         (`changed`). Each other full language open beside these (`also`)
-        gets its own, so its lines follow its window and links (306)."""
+        gets its own, so its lines follow its links (306)."""
         by_language = {**(learned or {}), self.language: choices}
-        # our curriculum and the quiet view's words at your edge follow the
-        # window's size the learner chose (polyglotic-hq 496)
-        self.vocabulary.set_window_size(choices.window_size)
         if (choices, by_language) != (self.choices, self._choices_by_language):
             self.choices, self._choices_by_language = choices, by_language
             self.changed.emit(Changed.LEVEL.value)
@@ -734,9 +616,9 @@ class LearningTools(QObject):
         code = learned_code(language)
         return code != self.language and code not in self.also
 
-    def knowledge_of(self, language: str | None) -> Knowledge | None:
-        """What the learner knows in a row's `language` - the one answer
-        per word (`Knowledge.of`, polyglotic-hq 349, 373): its own full
+    def knowledge_of(self, language: str | None) -> WordKnowledge | None:
+        """What the learner knows in a row's `language` - the one model
+        (`WordKnowledge`, polyglotic-hq 1721 §2.6): its own full
         language's (`of`); a pack's language that isn't learned, its ranks
         and a line only (nothing is kept for it; "Start links at" moves
         it, `UNKNOWN_LEVEL_LINKS_FROM` until then);
@@ -808,6 +690,9 @@ class LearningTools(QObject):
 
     def entry(self, entry_id: EntryId) -> DictionaryEntry | None:
         return self.dictionary.entry(entry_id)
+
+    def examples(self, entry_id: EntryId) -> Sequence[Example]:
+        return self.dictionary.examples(entry_id)
 
     def describe(self, entry_id: EntryId) -> EntryText | None:
         """An entry's text from the dictionary - Words' rows and its search,

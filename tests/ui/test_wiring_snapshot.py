@@ -65,10 +65,18 @@ def differences(
     return lines
 
 
+RECORDED = ("linux", "win32")
+"""Systems with a wiring record: Linux's is written on Linux, Windows' on
+Windows (the train). Missing on one of these is the bug, not a skip (1995);
+only another system (darwin) skips."""
+
+
 @pytest.fixture(scope="module")
 def golden() -> dict[str, dict[str, object]]:
     if not GOLDEN.exists():
-        pytest.skip(f"no wiring record for {sys.platform} yet ({GOLDEN.name})")
+        if sys.platform in RECORDED:
+            pytest.fail(f"no wiring record for {sys.platform} ({GOLDEN.name})")
+        pytest.skip(f"no wiring record for {sys.platform} ({GOLDEN.name})")
     return json.loads(GOLDEN.read_text(encoding="utf-8"))
 
 
@@ -99,3 +107,33 @@ def test_a_planted_doubled_or_dropped_connect_fails(
     quits = [line for line in changed if line.startswith(QUIT)]
     assert quits and all(change in line for line in quits), changed
     assert len(changed) == len(quits), changed
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux's own record")
+def test_linux_checks_the_wiring_against_a_record(
+    as_is: dict[str, dict[str, object]],
+) -> None:
+    """1995: a PR's Checks (Linux) holds the wiring to a Linux record, so a
+    new signal or connection goes red there, not first on the train."""
+    assert GOLDEN.name == "wiring-linux.json"
+    assert GOLDEN.exists(), f"no {GOLDEN.name}: the Linux check would skip"
+    record = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert isinstance(record, dict) and record
+    assert not differences(record, as_is)
+
+
+CONNECTED = "toggled(bool)"
+"""The Quit action's signal the `connect` plant connects: no receivers in
+the record (its `triggered` has three, `changed` and `hovered` one)."""
+
+
+def test_a_new_connection_missing_from_the_record_fails(
+    tmp_path: Path, as_is: dict[str, dict[str, object]]
+) -> None:
+    """1995: one `.connect` on a signal with no receivers recorded is one
+    difference, naming the object and the signal."""
+    quit_row = as_is[QUIT.strip()]
+    receivers = quit_row["receivers"]
+    assert isinstance(receivers, dict) and CONNECTED not in receivers
+    changed = differences(as_is, capture(tmp_path, "connect"))
+    assert changed == [f"{QUIT}{CONNECTED}: 0 -> 1 receivers"], changed

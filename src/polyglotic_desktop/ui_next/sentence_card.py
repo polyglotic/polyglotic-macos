@@ -39,6 +39,7 @@ Holds caption text only to save it or read it aloud: never logs it.
 
 from collections.abc import Callable, Sequence
 
+import shiboken6
 from PySide6.QtCore import QPoint, QRect, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QHideEvent, QPainter, QPaintEvent
 from PySide6.QtWidgets import (
@@ -52,7 +53,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.core.learning.languages import learned_code
 from polyglotic_desktop.core.learning.saved_words import Category, CategoryId
+from polyglotic_desktop.core.shared.language_rules import Han, primary, rules
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import ABOVE_ALL
 from polyglotic_desktop.ui_next.languages import (
@@ -68,6 +71,7 @@ from polyglotic_desktop.ui_next.lookup_card import (
     no_voice_steps,
 )
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
+from polyglotic_desktop.ui_next.toast import show_toast
 from polyglotic_desktop.ui_next.views.sentences import SideAloud
 from polyglotic_desktop.ui_next.views.speech import Say
 
@@ -113,13 +117,13 @@ def stop_text() -> str:
 
 def say_in_text(language: str) -> str:
     """A side's button in words, for its tooltip and a screen reader."""
-    name = learned_name(_learned(language))
+    name = learned_name(learned_code(language))
     return in_sentence(_tr("Say it in {language}"), language=name)
 
 
 def add_voice_text(language: str) -> str:
     """A side's button when the PC has no voice for its language."""
-    name = learned_name(_learned(language))
+    name = learned_name(learned_code(language))
     if an_before(name):
         #: "an" before a language name said with a vowel first: "Add an English voice". Translate as "Add a {language} voice"
         said = _tr("Add an {language} voice")
@@ -128,17 +132,12 @@ def add_voice_text(language: str) -> str:
     return in_sentence(said, language=name)
 
 
-def _learned(language: str) -> str:
-    return "zh" if language.split("-")[0].lower() == "zh" else language
-
-
 def side_name(language: str) -> str:
     """A side's button names its language as its speakers write it
     ("中文", "English", "Español"), whatever the interface's language."""
-    primary = language.split("-")[0].lower()
-    if primary == "zh":
+    if rules(language).han is Han.MANDARIN:
         return "中文"
-    return own_name(primary) or language
+    return own_name(primary(language)) or language
 
 
 def side_text(state: Say, language: str) -> str:
@@ -257,16 +256,6 @@ class SentenceCard(QWidget):
         rows.addWidget(self.better)
         rows.addLayout(self._better_row)
         self._show_better(None)
-
-    def use_reading(self, reading: SelectionReading | None) -> None:
-        """Say it reads through `reading` (`main`'s, app-wide)."""
-        if reading is self.reading:
-            return
-        if self.reading is not None:
-            self.reading.changed.disconnect(self._show_sides)
-        self.reading = reading
-        if reading is not None:
-            reading.changed.connect(self._show_sides)
 
     def offer(
         self,
@@ -439,3 +428,11 @@ class SentenceCard(QWidget):
             QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10
         )
         painter.end()
+
+
+def retry_sentence_save(
+    owner: QWidget, at: QPoint | None, work: Callable[[], None]
+) -> None:
+    if shiboken6.isValid(owner) and owner.isVisible():
+        retry = QApplication.translate("Learning", "Retry")
+        show_toast(f"{_tr("Couldn't save it")} — {retry}", owner, at, action=work)

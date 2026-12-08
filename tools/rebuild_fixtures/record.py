@@ -9,14 +9,19 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 from polyglotic_desktop.connection import listening, protocol
-from polyglotic_desktop.core.listening.caption_model import CaptionModel, caption_model
-from polyglotic_desktop.core.listening.captions import Language
+from polyglotic_desktop.core.listening.caption_model import (
+    CaptionModel,
+    Link,
+    caption_model,
+)
+from polyglotic_desktop.core.listening.captions import Language, WordClass, WordLink
 from polyglotic_desktop.core.listening.history import CaptionHistory
 from tools.rebuild_fixtures import learning
 
@@ -273,40 +278,6 @@ def specs() -> tuple[Spec, ...]:
                 ),
             ),
         ),
-        Spec(
-            "video_instant_one_line",
-            ("B-V1",),
-            "en",
-            "video-instant",
-            1,
-            (
-                (
-                    0,
-                    message(
-                        "vi1", "finished", "zh", [clause("第一行。", "First line.")]
-                    ),
-                ),
-                (
-                    0.5,
-                    message(
-                        "vi2", "finished", "zh", [clause("第二行。", "Second line.")]
-                    ),
-                ),
-            ),
-        ),
-        Spec(
-            "video_scrolling_three_lines",
-            ("B-V2",),
-            "en",
-            "video-scrolling",
-            3,
-            (
-                (0, message("vs1", "finished", "zh", [clause("一。", "One.")])),
-                (0.5, message("vs2", "finished", "zh", [clause("二。", "Two.")])),
-                (0.5, message("vs3", "finished", "zh", [clause("三。", "Three.")])),
-                (0.5, message("vs4", "finished", "zh", [clause("四。", "Four.")])),
-            ),
-        ),
     )
 
 
@@ -336,6 +307,39 @@ def _words(
     return found
 
 
+def _agreed(classes: Iterable[WordClass | None]) -> WordClass | None:
+    values = set(classes)
+    return next(iter(values)) if len(values) == 1 else None
+
+
+def _recorded_link(value: Link, sent: tuple[WordLink, ...]) -> dict[str, Any]:
+    """Keep v1 fixture classes from raw input after the display stopped using them."""
+    originals = [(word.start, word.end) for word in value.original]
+    translations = [(word.start, word.end) for word in value.translation]
+    matching = [
+        link
+        for link in sent
+        if link.original in originals and link.translation in translations
+    ]
+    return {
+        "number": value.number,
+        "key": value.key,
+        "confidence": value.confidence,
+        "original": [list(span) for span in originals],
+        "translation": [list(span) for span in translations],
+        "original_classes": [
+            _agreed(link.original_pos for link in matching if link.original == span)
+            for span in originals
+        ],
+        "translation_classes": [
+            _agreed(
+                link.translation_pos for link in matching if link.translation == span
+            )
+            for span in translations
+        ],
+    }
+
+
 def _state(
     history: CaptionHistory,
     target: Language | None,
@@ -350,6 +354,7 @@ def _state(
         clauses = []
         for number, item in enumerate(model.clauses):
             links = [link for link in model.links if link.original[0].clause == number]
+            sent = item.source.links.get(target, ()) if target is not None else ()
             clauses.append(
                 {
                     "original": item.original,
@@ -357,24 +362,7 @@ def _state(
                     "translation_language": item.language,
                     "settled": item.settled,
                     "tokens": _words(model, number, readings),
-                    "links": [
-                        {
-                            "number": value.number,
-                            "key": value.key,
-                            "confidence": value.confidence,
-                            "original": [
-                                [word.start, word.end] for word in value.original
-                            ],
-                            "translation": [
-                                [word.start, word.end] for word in value.translation
-                            ],
-                            "original_classes": [word.pos for word in value.original],
-                            "translation_classes": [
-                                word.pos for word in value.translation
-                            ],
-                        }
-                        for value in links
-                    ],
+                    "links": [_recorded_link(value, sent) for value in links],
                 }
             )
         lines.append(

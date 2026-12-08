@@ -50,10 +50,18 @@ from collections.abc import Callable, Collection, Mapping, Sequence
 from typing import Protocol
 
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey, Modifier
-from polyglotic_desktop.core.listening.type_theirs import HOLD_REPEAT_SEC
+from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.platform.linux.system import desktop_names, wayland_session
 
 log = logging.getLogger(__name__)
+
+HOLD_REPEAT_SEC = tunable(
+    "linux_hotkeys.x11_repeat_wait",
+    0.02,
+    "seconds",
+    (0.005, 0.1),
+    source="2584: wait briefly for the matching press in an X11 auto-repeat pair",
+)
 
 SHIFT, LOCK, CONTROL, MOD1, MOD2, MOD4 = 0x01, 0x02, 0x04, 0x08, 0x10, 0x40
 """X11's modifier masks: Shift, Caps Lock, Ctrl, Alt (Mod1), NumLock

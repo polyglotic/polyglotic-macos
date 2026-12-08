@@ -46,7 +46,6 @@ from __future__ import annotations
 
 import logging
 import os
-import threading
 import time
 from collections.abc import Callable, Hashable
 from dataclasses import dataclass
@@ -55,6 +54,8 @@ from typing import Protocol
 import numpy as np
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+from polyglotic_desktop.platform.capture_restarts import CaptureThread
+from polyglotic_desktop.platform.capture_restarts import Trial as CaptureTrial
 from polyglotic_desktop.platform.linux import apps, pulse
 from polyglotic_desktop.platform.timeline import BYTES_PER_SAMPLE, Timeline
 from polyglotic_desktop.ports.capture import (
@@ -63,7 +64,6 @@ from polyglotic_desktop.ports.capture import (
     AppCaptureTrial,
     AudioCallback,
     CaptureIssue,
-    TrialOutcome,
 )
 
 DEVICE_POLL_SEC = 1.0
@@ -196,7 +196,10 @@ class _Signal:
         return CaptureIssue.SILENT
 
 
-class _Capture:
+Trial = CaptureTrial
+
+
+class _Capture(CaptureThread):
     """The thread that runs one capture: connects to the sound server,
     records what `_wanted` names, delivers it continuous, and records
     something else when what's wanted changes."""
@@ -210,48 +213,19 @@ class _Capture:
         device_id: str | None = None,
         connect: Callable[[], Server] = connect,
     ) -> None:
+        super().__init__()
         self.device_id = device_id
         """The device the learner chose (the server's name for it), or None
         for the default."""
         self._connect = connect
-        self._thread: threading.Thread | None = None
-        self._stop = threading.Event()
-        self._capturing: str | None = None
-        self._error: str | None = None
-        self._restarts = 0
         self._reported: set[CaptureIssue] = set()
         self._logged_server = False
         self._logged_device = False
 
-    @property
-    def restarts(self) -> int:
-        return self._restarts
-
-    @property
-    def capturing(self) -> str | None:
-        return self._capturing
-
-    @property
-    def error(self) -> str | None:
-        return self._error
-
-    def start(self, on_audio: AudioCallback) -> None:
-        if self._thread is not None:
-            return
-        self._stop.clear()
+    def _before_start(self) -> None:
         self._reported.clear()
         self._logged_server = self._logged_device = False
         self._error = None
-        self._thread = threading.Thread(
-            target=self._run, args=(on_audio,), name=type(self).__name__, daemon=True
-        )
-        self._thread.start()
-
-    def stop(self) -> None:
-        self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout=3)
-            self._thread = None
 
     def _wanted(self, server: Server) -> tuple[str, str] | None:
         """The source to record now and its name for the learner."""
@@ -720,21 +694,3 @@ def app_capture_support(
 def no_windows_build() -> str:
     """`OsAdapters.windows_build`: none on Linux."""
     return ""
-
-
-class Trial:
-    """The `AppCaptureTrial` port: never needed (Linux promises one app
-    alone wherever it has a sound server), kept so `main` can ask the same."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._outcome: TrialOutcome | None = None
-
-    @property
-    def outcome(self) -> TrialOutcome | None:
-        return self._outcome
-
-    def tell(self, outcome: TrialOutcome) -> None:
-        with self._lock:
-            if self._outcome is None:
-                self._outcome = outcome

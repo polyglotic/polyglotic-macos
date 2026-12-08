@@ -110,18 +110,6 @@ class HiddenWindows:
                 paused.add(key)
         return frozenset(paused)
 
-    def next_due(self, now: float) -> float | None:
-        """Seconds until the next window is paused (0: one is due now);
-        None while none would be."""
-        if self.limit is None:
-            return None
-        due = [
-            hidden.unseen_since + self.limit * 60.0 - now
-            for hidden in self._hidden.values()
-            if hidden.paused_after is None
-        ]
-        return max(0.0, min(due)) if due else None
-
     def captioned(self, key: str, now: float) -> bool:
         """A caption of the window's own app arrived at `now`. Whether
         speech started in it while hidden and listening: the first caption

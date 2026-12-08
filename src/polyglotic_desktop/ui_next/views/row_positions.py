@@ -48,17 +48,32 @@ def run_on_stack[K](
 def moved_characters[K](
     old: str, sources: list[K], new: str, destinations: list[K]
 ) -> Iterator[tuple[K, K]]:
-    """Surviving characters whose row changed, including across a clause split."""
+    """Surviving characters whose row changed, including across a clause split.
+
+    The common prefix and suffix survive as they are; only the middle that
+    differs is diffed (review 1720, finding 6: a whole-text diff cost
+    0.2-1 ms a correction)."""
     common = min(len(old), len(new))
     if old[:common] == new[:common]:
         blocks = [(0, 0, common)]  # ordinary appends and truncations
     else:
-        blocks = [
-            (a, b, n)
+        head = 0
+        while old[head] == new[head]:
+            head += 1
+        tail = 0
+        while tail < common - head and old[-1 - tail] == new[-1 - tail]:
+            tail += 1
+        blocks = [(0, 0, head)]
+        blocks += [
+            (head + a, head + b, n)
             for a, b, n in SequenceMatcher(
-                None, old, new, autojunk=False
+                None,
+                old[head : len(old) - tail],
+                new[head : len(new) - tail],
+                autojunk=False,
             ).get_matching_blocks()
         ]
+        blocks.append((len(old) - tail, len(new) - tail, tail))
     for a, b, length in blocks:
         for source, dest in zip(
             sources[a : a + length], destinations[b : b + length], strict=True

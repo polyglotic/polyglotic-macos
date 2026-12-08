@@ -947,8 +947,10 @@ def tour() -> Step:
                      if hasattr(w, "show_section")), None)  # fmt: skip
     if sections is not None:
         window.go_to("settings")
-        for key in (  # Settings' sections (settings_page.SECTIONS)
-            "look", "links", "readings", "timing", "speech", "dictation", "app", "lab",
+        for key in (  # Settings' rows (settings_page.ROW_ORDER) and the details
+            "app_language", "light_dark", "text_size", "caption_contrast",
+            "keyboard_shortcuts", "keep_sessions", "recording_mode", "own_speech",
+            "captions",
         ):  # fmt: skip
             try:
                 sections.show_section(key)
@@ -1236,11 +1238,9 @@ def main(argv: list[str] | None = None) -> int:
             super().__init__(*a, **k)
             STATE["desktop"] = self
 
-    from polyglotic_desktop.ui import widgets
-    from polyglotic_desktop.ui_next import controls
+    from polyglotic_desktop import dialog_widgets
 
-    widgets.QDesktopServices = NoLinks  # type: ignore[misc, assignment]
-    controls.QDesktopServices = NoLinks  # type: ignore[misc, assignment]
+    dialog_widgets.QDesktopServices = NoLinks  # type: ignore[misc, assignment]
     app.os_adapters = adapters(app.os_adapters, audio)
     app.QApplication = Driven  # type: ignore[misc, assignment]
     app.new_interface = new_interface

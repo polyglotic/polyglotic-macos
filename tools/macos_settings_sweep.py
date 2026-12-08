@@ -390,7 +390,6 @@ def settings_sections(captions: Any) -> kit.Step:
         "speech",
         "dictation",
         "app",
-        "lab",
     ):
         try:
             sections.show_section(key)

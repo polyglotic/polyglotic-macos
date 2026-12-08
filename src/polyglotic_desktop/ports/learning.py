@@ -2,8 +2,8 @@
 
 The learner's level, the word statuses they set (and those Learning
 estimated from a lookup), saved words with their categories and source
-sentences, saved sentences, exposure counts, each day's coverage and listening time, the
-learning load's words, our curriculum's active set, the histories of
+sentences, saved sentences, exposure counts, each day's coverage and listening time,
+our curriculum's active set, the histories of
 statuses and of the known line, and named word sets.
 Core's Learning reads it all once at start
 and writes each change through this port; it gives the values their
@@ -195,28 +195,6 @@ class StoredListening:
     seconds: float
 
 
-class StoredLoadWord(NamedTuple):
-    """A word the learning load keeps (polyglotic-hq 324;
-    `core.learning.load`): whether it is in the load (`standing`: `in`,
-    `waiting`, `set_aside`, `graduated`), its stage (0 red, 1 orange, 2
-    yellow, 3 green, 4 ready to check), the meetings in that stage,
-    whether the learner added it by hand, its place on the words scale
-    when it entered, and when it entered, last counted a meeting and graduated
-    (UTC). Never sent anywhere.
-
-    A named tuple: a load is 500 of them, read at start."""
-
-    entry_id: str
-    standing: str
-    stage: int
-    meetings: int
-    by_hand: bool
-    place: int | None
-    entered_at: datetime
-    last_met: datetime | None = None
-    graduated_at: datetime | None = None
-
-
 class StoredCurriculumWord(NamedTuple):
     """A word our curriculum's active set keeps (polyglotic-hq 477;
     `core.learning.curriculum`): whether it is in the set or retired
@@ -289,7 +267,6 @@ class LearningSnapshot:
     anki_exports: Sequence[StoredAnkiExport] = ()
     coverage: Sequence[StoredCoverage] = ()
     listening: Sequence[StoredListening] = ()
-    load_words: Sequence[StoredLoadWord] = ()
     lookups: Sequence[StoredLookups] = ()
     curriculum_words: Sequence[StoredCurriculumWord] = ()
     set_words: Sequence[StoredSetWord] = ()
@@ -389,14 +366,6 @@ class LearningStore(Protocol):
 
     def save_anki_exports(self, exports: Iterable[StoredAnkiExport]) -> None:
         """Adds or replaces these entries' export times."""
-        ...
-
-    def save_load_words(self, words: Sequence[StoredLoadWord]) -> None:
-        """Adds or replaces these words of the learning load, together."""
-        ...
-
-    def delete_load_words(self, entry_ids: Sequence[str]) -> None:
-        """Deletes these words of the learning load."""
         ...
 
     def save_curriculum_words(self, words: Sequence[StoredCurriculumWord]) -> None:

@@ -19,10 +19,11 @@ from unittest.mock import patch
 from PySide6.QtCore import QPointF
 
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind
-from polyglotic_desktop.ui_next import caption_layout, caption_marks, caption_window
+from polyglotic_desktop.ui_next import caption_layout, caption_marks
+from polyglotic_desktop.ui_next.caption import canvas as caption_canvas
+from polyglotic_desktop.ui_next.caption.canvas import Canvas
 from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
-from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
 from polyglotic_desktop.ui_next.views import captions
 from polyglotic_desktop.ui_next.views.captions import Line
 
@@ -116,16 +117,16 @@ def _slide() -> Any:
 def _step() -> Any:
     """Arrivals as they were before the glide (830): when a caption in view
     gains a row, the stack is put at its new place in one frame."""
-    real = CaptionWindow._note_arrivals
+    real = Canvas.note_arrivals
 
-    def planted(self: CaptionWindow, *, revealed_line: bool = False) -> None:
-        in_view = {line.key for line in self.canvas.lines_in_view()}
-        if not revealed_line and self._known == in_view:
-            self.canvas.at_rest = self.canvas.rest_rows()
+    def planted(self: Canvas) -> None:
+        in_view = {line.key for line in self.lines_in_view()}
+        if self._known == in_view:
+            self.at_rest = self.rest_rows()
             return
-        real(self, revealed_line=revealed_line)
+        real(self)
 
-    return patch.object(CaptionWindow, "_note_arrivals", planted)
+    return patch.object(Canvas, "note_arrivals", planted)
 
 
 def _wrap() -> Any:
@@ -181,7 +182,7 @@ def _full_while_spoken() -> Any:
 
 def _no_step_back() -> Any:
     """Older captions keep all of the newest's contrast: no step back."""
-    return patch.object(caption_window, "older_alphas", lambda *_, **__: (1.0, 1.0))
+    return patch.object(caption_canvas, "older_alphas", lambda *_, **__: (1.0, 1.0))
 
 
 def _shifted_links() -> Any:
@@ -196,7 +197,7 @@ def _shifted_links() -> Any:
         for start, end, format_ in marks:
             link = format_.property(LINK_MARK)
             if link is not None:
-                colour = caption_marks.link_colour(self.panel, int(link) + 1)
+                colour = caption_marks.link_colour(self.panel, int(link) + 1, line.key)
                 format_ = self._format("link", colour, int(link))
             moved.append((start, end, format_))
         return moved

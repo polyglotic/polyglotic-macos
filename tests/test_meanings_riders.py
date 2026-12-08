@@ -153,12 +153,22 @@ def test_the_newest_file_in_the_learners_language_is_the_one_opened(
     packs, installer = tmp_path / "packs", tmp_path / "installer"
     meanings_file(installer, "es", {"ecdict:a": ("viejo",)}, version="2026.11.1")
     meanings_file(packs, "es", {"ecdict:a": ("nuevo",)}, version="2026.11.18")
+    meanings_file(installer, "es", {"ecdict:a": ("igual",)}, version="2026.11.18")
     meanings_file(packs, "fil", {"ecdict:a": ("bago",)}, version="2026.12.1")
     meanings_file(packs, "es", {"ecdict:a": ("otro",)}, "wiktfr", "2026.12.1")
     (packs / "ecdict-es-2026.12.9.meanings").write_bytes(b"not a meanings file")
     found = meanings_beside([packs, installer], "ecdict", "es")
-    assert found is not None and found.meanings("ecdict:a") == ("nuevo",)
+    assert isinstance(found, SqliteMeanings) and found.meanings("ecdict:a") == (
+        "nuevo",
+    )
     found.close()
+    selected = packs / "ecdict-es-2026.11.18.meanings"
+    selected.unlink()
+    meanings_file(packs, "es", {"ecdict:a": ("reemplazo",)}, version="2026.11.18")
+    reopened = meanings_beside([packs, installer], "ecdict", "es")
+    assert isinstance(reopened, SqliteMeanings)
+    assert reopened.meanings("ecdict:a") == ("reemplazo",)
+    reopened.close()
     assert meanings_beside([packs], "ecdict", "fi") is None  # not Filipino's
     assert meanings_beside([tmp_path / "none"], "ecdict", "es") is None
 

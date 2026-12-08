@@ -16,8 +16,7 @@ from polyglotic_desktop.ui.settings import (
     AppSettings,
     Settings,
 )
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.panels import LINKS_WHEN_ON, LookView
+from polyglotic_desktop.ui_next.views.panels import LINKS_WHEN_ON
 
 OFF_BEFORE = {
     "dictation": False,
@@ -33,7 +32,6 @@ def test_a_new_learner_has_them_on() -> None:
     new = AppSettings.from_stored({})
     assert new.dictation
     assert new.word_links == LINKS_WHEN_ON.value == WordLinks.ARROWS.value
-    assert new.show_hidden_on_speech and not new.reading_past
     look = caption_look(new)
     assert look.word_links is WordLinks.ARROWS and look.show_on_speech
     assert not look.reading_past
@@ -44,7 +42,7 @@ def test_what_stays_off() -> None:
     """Diagnostics, a spelling variant, consent and capture choices beyond
     everything the PC plays (on since 484: test_everything_from_the_start)."""
     new = AppSettings()
-    assert not new.show_delay and not new.dictation_australian
+    assert not new.show_delay
     assert not new.caption_mic  # the windows' own switch says (the first's: on)
     assert not new.apps and not new.everything_else
 
@@ -54,10 +52,17 @@ def test_settings_from_before_keep_every_switch() -> None:
     kept, never flipped."""
     kept = AppSettings.from_stored(OFF_BEFORE)
     assert not kept.dictation and kept.word_links == "off"
-    assert not kept.show_hidden_on_speech and not kept.reading_past
+    assert not kept.reading_past
+    store = MemorySettingsStore(OFF_BEFORE)
+    settings = Settings(store)
+    settings.update(locked=True)
+    stored = store.values
+    assert stored["show_hidden_on_speech"] is False
+    assert stored["reading_past"] is False
     assert not kept.whole_system
-    assert set(OFF_BEFORE) <= set(kept.changed)  # what 0.1.7 had of FOLLOW_DEFAULT
-    assert set(OFF_BEFORE) < set(FOLLOW_DEFAULT)  # the quiet view's words: 0.1.8's
+    active_before = set(OFF_BEFORE) - {"show_hidden_on_speech"}
+    assert active_before <= set(kept.changed)  # active keys from 0.1.7
+    assert active_before < set(FOLLOW_DEFAULT)  # the active defaults added in 0.1.8
 
 
 def test_a_switch_missing_from_before_takes_the_default() -> None:
@@ -85,16 +90,6 @@ def test_a_change_is_recorded_once_and_back_and_forth_stays_chosen() -> None:
     settings.update(dictation=False)
     settings.update(dictation=True)
     assert settings.value.changed == ("dictation",)
-
-
-def test_reset_to_defaults_is_the_new_learners_look() -> None:
-    first = caption_look(AppSettings())
-    view = LookView(CaptionLook(word_links=WordLinks.OFF, opacity=0.3), first=first)
-    view.reset()
-    assert view.value.word_links is WordLinks.ARROWS and view.value.opacity == OPACITY
-    plain = LookView(CaptionLook(word_links=WordLinks.COLOURS))
-    plain.reset()  # no app defaults given (the UI lab's): the plain look
-    assert plain.value.word_links is WordLinks.OFF
 
 
 def test_a_panel_nobody_moved_follows_the_new_default() -> None:

@@ -4,7 +4,6 @@ pieces in order, what's typed and what the sign says."""
 import itertools
 from dataclasses import replace
 
-from polyglotic_desktop.core.listening.australian import australian_spelling
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -209,21 +208,19 @@ def test_live_updates_and_strangers_are_ignored() -> None:
 
 
 def test_a_language_set_is_the_texts_whatever_the_server_labels_it() -> None:
-    """Set to English, it's typed as English (Australian spelling too) even
-    when the server labels the line otherwise; Detect follows the label."""
+    """Set to English, it's typed as English even when the server labels the
+    line otherwise; Detect follows the label. Spelling is as heard (1871)."""
     d = ids()
     for _ in range(2):
         d.press(0.0)
         d.release(1.0)
         d.cut(0.0, 1.2, 1.2, WINDOW, last=True)
     labelled_chinese = finished("c1", "My favorite color.", language=ZH)
-    assert d.answer(labelled_chinese, australian=True, chosen=EN) == [
-        ToType("My favourite colour. ", WINDOW)
-    ]
-    detected = finished("c2", "My favorite color.", language=ZH)
-    assert d.answer(detected, australian=True) == [
+    assert d.answer(labelled_chinese, chosen=EN) == [
         ToType("My favorite color. ", WINDOW)
     ]
+    detected = finished("c2", "My favorite color.", language=ZH)
+    assert d.answer(detected) == [ToType("My favorite color. ", WINDOW)]
 
 
 def test_dictation_can_be_set_to_any_language_the_speech_model_takes() -> None:
@@ -275,14 +272,17 @@ def test_fillers_stay_in_other_languages() -> None:
 
 
 def test_australian_spelling_only_when_asked_and_only_for_english() -> None:
+    """Retired (1871, DECISIONS #301): nothing asks for it now, in any language."""
     assert dictated_text(["My favorite color."], EN) == "My favorite color. "
-    assert dictated_text(["My favorite color."], EN, australian=True) == (
-        "My favourite colour. "
-    )
-    assert dictated_text(["color"], Language("es"), australian=True) == "color "
+    assert dictated_text(["color"], Language("es")) == "color "
 
 
-# -- Australian spelling -------------------------------------------------------------
+# -- Australian spelling, retired: typed as heard (1871) -----------------------------
+
+
+def heard(text: str) -> str:
+    """English dictation of `text`, as it's typed."""
+    return dictated_text([text], EN).removesuffix(" ")
 
 
 def test_australian_spelling_of_the_usual_differences() -> None:
@@ -290,18 +290,12 @@ def test_australian_spelling_of_the_usual_differences() -> None:
         "I realized the organization's center was gray, so we traveled to the"
         " theater and analyzed the catalog for our defense."
     )
-    assert australian_spelling(us) == (
-        "I realised the organisation's centre was grey, so we travelled to the"
-        " theatre and analysed the catalogue for our defence."
-    )
+    assert heard(us) == us
 
 
 def test_our_keeps_its_u_only_where_australian_does() -> None:
-    assert australian_spelling("colorful neighborhood favorites") == (
-        "colourful neighbourhood favourites"
-    )
-    # these drop the u in Australia too
-    assert australian_spelling("humorous honorary laborious vigorous") == (
+    assert heard("colorful neighborhood favorites") == "colorful neighborhood favorites"
+    assert heard("humorous honorary laborious vigorous") == (
         "humorous honorary laborious vigorous"
     )
 
@@ -310,17 +304,17 @@ def test_size_prize_and_seize_are_not_ize_endings() -> None:
     words = (
         "size resized oversized capsize downsizing prize seized maize Belize citizen"
     )
-    assert australian_spelling(words) == words
-    assert australian_spelling("emphasize apologizing") == "emphasise apologising"
+    assert heard(words) == words
+    assert heard("emphasize apologizing") == "emphasize apologizing"
 
 
 def test_words_whose_spelling_depends_on_meaning_are_left_alone() -> None:
     words = "practice license meter check tire program dialog judgment"
-    assert australian_spelling(words) == words
+    assert heard(words) == words
 
 
 def test_case_is_kept() -> None:
-    assert australian_spelling("Color COLOR color") == "Colour COLOUR colour"
+    assert heard("Color COLOR color") == "Color COLOR color"
 
 
 # -- cutting a long hold ------------------------------------------------------------

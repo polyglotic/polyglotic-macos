@@ -536,10 +536,6 @@ class UpgradePage(Page):
         return self._paying or self._change_hold.isActive()
 
     @property
-    def confirming_change(self) -> bool:
-        return self._pending_change is not None
-
-    @property
     def has_prices(self) -> bool:
         return bool(self._offers)
 
@@ -1107,7 +1103,11 @@ class UpgradePage(Page):
         if on_pc:
             if QDesktopServices.openUrl(result):
                 self._say(_tr("Your plan updates when payment is confirmed."))
-            else:
+            else:  # no browser opened: the code it says to scan is shown (1905)
+                self.qr.setPixmap(
+                    _qr(result.toString(QUrl.ComponentFormattingOption.FullyEncoded))
+                )
+                self.qr.show()
                 self._say(_tr("Scan the QR code to pay on your phone."))
         else:
             self.qr.setPixmap(

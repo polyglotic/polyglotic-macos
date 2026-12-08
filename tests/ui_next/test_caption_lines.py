@@ -275,7 +275,6 @@ def test_own_source_is_omitted_while_you_and_other_sources_stay() -> None:
         show_language=True,
         show_time=True,
         spoken=lambda heard: {EN: "English", ZH: "Chinese"}[heard[0]],
-        pace=lambda wpm: f"{wpm} wpm",
     )
     view = CaptionLines(
         (WHOLE_SYSTEM, MIC, OTHER_APP),
@@ -286,11 +285,8 @@ def test_own_source_is_omitted_while_you_and_other_sources_stay() -> None:
         labels=labels,
     )
     updates = finished_updates(4, WHOLE_SYSTEM)
-    for update, source, wpm in zip(
-        updates,
-        (WHOLE_SYSTEM, MIC, WHOLE_SYSTEM, OTHER_APP),
-        (165, 167, 170, 150),
-        strict=True,
+    for update, source in zip(
+        updates, (WHOLE_SYSTEM, MIC, WHOLE_SYSTEM, OTHER_APP), strict=True
     ):
         view.apply(
             replace(
@@ -298,20 +294,15 @@ def test_own_source_is_omitted_while_you_and_other_sources_stay() -> None:
                 source_id=source,
                 language=EN,
                 languages_heard=(EN,),
-                pace_wpm=wpm,
             )
         )
     local = now.astimezone().strftime("%H:%M")
     assert [line.label for line in view.lines] == [
-        f"English · {local} · 165 wpm",
-        f"You · {local} · 167 wpm",  # the same language: not named again (1010)
-        f"{local} · 170 wpm",
-        f"Zoom · {local} · 150 wpm",
+        f"English · {local}",
+        f"You · {local}",  # the same language: not named again (1010)
+        local,
+        f"Zoom · {local}",
     ]
-
-    # Turning caption info off hides every header regardless of source.
-    view.set_labels(replace(labels, show_info=False))
-    assert [line.label for line in view.lines] == ["", "", "", ""]
 
     # A mic-only window still keeps "You" on the learner's own speech.
     mic_only = CaptionLines(
@@ -323,8 +314,6 @@ def test_own_source_is_omitted_while_you_and_other_sources_stay() -> None:
         labels=replace(labels, own_source=MIC),
     )
     mic_only.apply(
-        replace(
-            updates[0], source_id=MIC, language=EN, languages_heard=(EN,), pace_wpm=167
-        )
+        replace(updates[0], source_id=MIC, language=EN, languages_heard=(EN,))
     )
-    assert mic_only.lines[0].label == f"You · English · {local} · 167 wpm"
+    assert mic_only.lines[0].label == f"You · English · {local}"

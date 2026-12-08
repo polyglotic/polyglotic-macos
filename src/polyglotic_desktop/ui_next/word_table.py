@@ -63,6 +63,7 @@ from polyglotic_desktop.core.learning.saved_words import Category
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ui_next import fonts, list_keys, style
 from polyglotic_desktop.ui_next.controls import wrapped
+from polyglotic_desktop.ui_next.line_actions import edited_mark
 from polyglotic_desktop.ui_next.views.words import WordRows, WordText
 
 ROW = 46
@@ -150,7 +151,8 @@ class Item:
     """One row of a word table: the word, the row's details, and what its
     action columns show. `own`: the status was set by the learner (not
     estimated from the level); `sentence`: the line it was saved from (the
-    lookup's context)."""
+    lookup's context); `saved`: a row of Saved words, whose meaning cell
+    carries the learner's note or invites one (`meaning_lines`)."""
 
     entry_id: EntryId
     details: str
@@ -159,6 +161,34 @@ class Item:
     category: Category | None = None
     sentence: str = ""
     note: str = ""
+    saved: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class CellLine:
+    """One line of a meaning cell: its text, whether it is drawn faint,
+    and a mark drawn faint after it."""
+
+    text: str
+    faint: bool = False
+    mark: str = ""
+
+    def said(self) -> str:
+        return f"{self.text} {self.mark}" if self.mark else self.text
+
+
+def meaning_lines(item: Item, meaning: str) -> tuple[CellLine, ...]:
+    """What a meaning cell says, painted and read alike (1903, rows 103 and
+    105): on a saved word, its note with the Edited mark - or, with none, a
+    faint "Add your note" - above the dictionary's meaning, which is never
+    the note; on any other row, the meaning alone."""
+    if not item.saved:
+        return (CellLine(meaning),)
+    if item.note:
+        first = CellLine(item.note, mark=edited_mark())
+    else:
+        first = CellLine(_tr("Add your note"), faint=True)
+    return (first, CellLine(meaning))
 
 
 class WordModel(QAbstractTableModel):
@@ -176,6 +206,15 @@ class WordModel(QAbstractTableModel):
         self.beginResetModel()
         self.items = items
         self.endResetModel()
+
+    def refresh_items(self, items: list[Item]) -> None:
+        """Update the existing rows after the table verifies their order and IDs."""
+        self.items = items
+        if items:
+            self.dataChanged.emit(
+                self.index(0, 0),
+                self.index(len(items) - 1, len(self.columns) - 1),
+            )
 
     def rowCount(self, parent: QModelIndex | QPersistentModelIndex = ROOT) -> int:
         return 0 if parent.isValid() else len(self.items)
@@ -209,7 +248,8 @@ class WordModel(QAbstractTableModel):
         if column is Column.WORD:
             return text.headword if text else ""
         if column is Column.MEANING:
-            return text.meaning if text else ""
+            meaning = text.meaning if text else ""
+            return "\n".join(line.said() for line in meaning_lines(item, meaning))
         if column is Column.ADD:
             return _tr("Add to deck")
         if column is Column.KNOWN:
@@ -295,7 +335,12 @@ class WordDelegate(QStyledItemDelegate):
             text = model.text(index)
             meaning = text.meaning if text else ""
             self._lines(
-                painter, rect, [item.note, meaning, item.details], base, focused
+                painter,
+                rect,
+                meaning_lines(item, meaning),
+                item.details,
+                base,
+                focused,
             )
         painter.restore()
 
@@ -351,11 +396,14 @@ class WordDelegate(QStyledItemDelegate):
         self,
         painter: QPainter,
         rect: QRect,
-        texts: Sequence[str],
+        texts: Sequence[CellLine],
+        details: str,
         base: QFont,
         focused: bool = False,
     ) -> None:
-        """A learner note above the meaning, then faint row details."""
+        """A meaning cell's lines (`meaning_lines`), then faint row details.
+        A line before the last (a note, or the invitation to one) is in the
+        smaller type."""
         theme = style.current()
         if focused:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -364,24 +412,31 @@ class WordDelegate(QStyledItemDelegate):
             painter.drawRoundedRect(rect.adjusted(2, 3, -2, -3), 6, 6)
         inner = rect.adjusted(PAD, 4, -PAD, -4)
         width = inner.width()
-        note, meaning, details = texts
-        lines = []
-        if note:
-            lines.append((note, _font(base, 12), theme["TEXT"]))
-        lines.append((meaning, _font(base, 13), theme["TEXT"]))
+        last = len(texts) - 1
+        lines = [
+            (line, _font(base, 13 if i == last else 12)) for i, line in enumerate(texts)
+        ]
         if details:
-            lines.append((details, _font(base, 12), theme["TEXT_FAINT"]))
-        height = sum(QFontMetrics(f).height() for _, f, _c in lines)
+            lines.append((CellLine(details, faint=True), _font(base, 12)))
+        height = sum(QFontMetrics(f).height() for _, f in lines)
         y = inner.top() + max(0, (inner.height() - height) // 2)
-        for text, font, ink in lines:
+        flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
+        for line, font in lines:
             metrics = QFontMetrics(font)
             painter.setFont(font)
-            painter.setPen(QColor(ink))
+            mark = metrics.horizontalAdvance(f"  {line.mark}") if line.mark else 0
+            room = max(0, width - mark)
+            text = metrics.elidedText(line.text, Qt.TextElideMode.ElideRight, room)
+            painter.setPen(QColor(theme["TEXT_FAINT" if line.faint else "TEXT"]))
             painter.drawText(
-                QRect(inner.left(), y, width, metrics.height()),
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                metrics.elidedText(text, Qt.TextElideMode.ElideRight, width),
+                QRect(inner.left(), y, room, metrics.height()), flags, text
             )
+            if line.mark:
+                after = inner.left() + metrics.horizontalAdvance(text)
+                painter.setPen(QColor(theme["TEXT_FAINT"]))
+                painter.drawText(
+                    QRect(after, y, mark, metrics.height()), flags, f"  {line.mark}"
+                )
             y += metrics.height()
 
     def _button(
@@ -597,13 +652,20 @@ class WordTable(QTableView):
         """The rows. Words picked stay picked where they're still listed:
         the list is shown again as captions come in, and a learner picking
         words shouldn't lose them to it (342)."""
-        count = list_keys.reset_table_selection(
-            self,
-            set(self.picked_entries()),
-            [i.entry_id for i in self.words.items],
-            lambda: self.words.set_items(items),
-            [i.entry_id for i in items],
+        before, after = (
+            [i.entry_id for i in rows] for rows in (self.words.items, items)
         )
+        if before == after:
+            self.words.refresh_items(items)
+            count = len(self.picked_entries())
+        else:
+            count = list_keys.reset_table_selection(
+                self,
+                set(self.picked_entries()),
+                before,
+                lambda: self.words.set_items(items),
+                after,
+            )
         self.fit()
         self.picked_changed.emit(count)
 

@@ -8,12 +8,12 @@ from a word. Made-up learning, kept in memory; offscreen."""
 import gc
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QPoint
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMenu, QPlainTextEdit, QWidget
 from tests.budget_judge import Sampled, timed, within
@@ -24,12 +24,12 @@ from tests.ui_next.made_up import export_written
 from tools.linux_packed_tour import ANKI_EXPORT_BUTTON, ANKI_EXPORT_TITLE
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
-from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.learning.exposures import ExposureCount
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import SavedWord
-from polyglotic_desktop.core.learning.vocabulary import AnkiFormat, Vocabulary
+from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.core.learning.vocabulary import AnkiFormat, AnkiWords
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.shared import EntryId, Level, WordStatus
 from polyglotic_desktop.perf import budgets
@@ -51,7 +51,6 @@ from polyglotic_desktop.ui_next.word_table import ROW, Column
 from polyglotic_desktop.ui_next.words_page import (
     BELOW_FOLD_DELAY_MS,
     HEARD_EVERY_MS,
-    LanguageWords,
     WordsPage,
     export_csv,
     export_said,
@@ -148,38 +147,11 @@ def test_the_level_in_words() -> None:
 # -- the page ------------------------------------------------------------------------
 
 
-# The longest a test waits for a Words tab's below-fold cards, in ms (500 to
-# 10,000). They paint `BELOW_FOLD_DELAY_MS` (16 ms) after the tab opens, but a
-# macOS runner delivered that timer at 69 and 134 ms (polyglotic-hq 2250), past
-# the fixed 50 ms settle() waited, and later still under a whole run's load.
-# Generous, because a passing test waits only as long as the frame takes.
-BELOW_FOLD_LIMIT_MS = 2000
-
-
-def below_fold_pending() -> bool:
-    """A Words tab opened this turn hasn't yet painted its below-fold cards."""
-    return any(
-        words._deferred_paints
-        for top in QApplication.topLevelWidgets()
-        for words in top.findChildren(LanguageWords)
-    )
-
-
-def below_fold_painted() -> None:
-    """Wait for every newly opened Words tab's below-fold cards, however late
-    the platform runs the page's one-frame timer."""
-    deadline = time.monotonic() + BELOW_FOLD_LIMIT_MS / 1000
-    while below_fold_pending() and time.monotonic() < deadline:
-        QTest.qWait(5)
-    assert not below_fold_pending(), f"unpainted after {BELOW_FOLD_LIMIT_MS} ms"
-
-
 def settle() -> None:
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     QApplication.processEvents()
     # Newly opened Words tabs paint their below-fold cards one frame later.
     QTest.qWait(50)
-    below_fold_painted()
 
 
 def open_tab(page: WordsPage, tab: int) -> None:
@@ -276,7 +248,7 @@ def test_read_ahead_completion_waits_for_cold_progress_delay(
     """1258: completion before 16 ms cannot build or reveal detail early."""
     tools.reading_ahead = True
     refreshes = 0
-    refresh = page.first.heard.refresh
+    refresh = page.select_tab(3).heard.refresh
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -309,7 +281,7 @@ def test_cold_progress_delay_can_finish_before_read_ahead(
     """1258: an elapsed delay reveals detail once read-ahead later completes."""
     tools.reading_ahead = True
     refreshes = 0
-    refresh = page.first.heard.refresh
+    refresh = page.select_tab(3).heard.refresh
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -338,7 +310,8 @@ def test_cold_progress_delay_survives_a_sentences_round_trip(
 ) -> None:
     """1258: navigation cannot cancel the cold Progress detail deferral."""
     refreshes = 0
-    refresh = page.first.heard.refresh
+    refresh = page.select_tab(3).heard.refresh
+    settle()
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -393,7 +366,6 @@ def test_cold_progress_and_saved_below_fold_cards_wait_one_frame(
     assert not page.first.words_card.isVisible()
 
     QTest.qWait(BELOW_FOLD_DELAY_MS + 20)
-    below_fold_painted()
     assert page.first.heard.isVisible()
     assert page.first.words_card.isVisible()
 
@@ -402,7 +374,6 @@ def test_cold_progress_and_saved_below_fold_cards_wait_one_frame(
     assert not page.first.export_card.isVisible()
 
     QTest.qWait(BELOW_FOLD_DELAY_MS + 20)
-    below_fold_painted()
     assert page.first.export_card.isVisible()
 
 
@@ -443,110 +414,6 @@ def act(page: WordsPage, table_name: str, column: Column, entry_id: EntryId) -> 
     row = [i.entry_id for i in table.words.items].index(entry_id)
     table.act(table.words.index(row, table.words.columns.index(column)))
     settle()
-
-
-def test_a_saved_word_note_is_edited_in_words_kept_and_escape_cancels(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    """Exercise the real modal editor and SQLite store through a real WordsPage."""
-    dictionary = ChineseDictionary(chinese_sample())
-    dictionary.prepare()
-
-    def facts(entry_id: EntryId, scheme: str):
-        found = dictionary.entry(entry_id)
-        return found.facts(scheme) if found else None
-
-    path = tmp_path / "learning.sqlite"
-    store = SqliteLearningStore(path)
-    vocabulary = Vocabulary(store, facts, "hsk-2025", Clock())
-    learner = LearningTools(vocabulary, dictionary)
-    computer = learner.lookup("电脑")[0]
-    vocabulary.save(
-        computer.entry_id,
-        computer.headword,
-        computer.traditional,
-        computer.reading,
-        "computer",
-        "saved",
-        LookupContext("我的电脑", "My computer"),
-    )
-    words = WordsPage(learner, None)
-    learner.changed.connect(words.learning_changed)
-    words.resize(900, 700)
-    words.show()
-    settle()
-
-    def drive_editor(change: Callable[[QDialog, QPlainTextEdit], None]) -> None:
-        """Drive the nested dialog only after it has entered its event loop."""
-        open_tab(words, 1)
-        errors: list[Exception] = []
-        finished = False
-
-        def change_when_shown() -> None:
-            nonlocal finished
-            dialog = QApplication.activeModalWidget()
-            if not isinstance(dialog, QDialog):
-                errors.append(
-                    AssertionError("the word note editor did not become modal")
-                )
-                return
-            try:
-                field = dialog.findChild(QPlainTextEdit, "words.note_editor.text")
-                if field is None:
-                    raise AssertionError("the word note editor has no text field")
-                change(dialog, field)
-            except Exception as error:  # noqa: BLE001 - Qt swallows callback errors
-                errors.append(error)
-                dialog.reject()
-            finally:
-                finished = True
-
-        def stop_a_hang() -> None:
-            if finished:
-                return
-            errors.append(
-                AssertionError("the word note editor did not close within 2 s")
-            )
-            dialog = QApplication.activeModalWidget()
-            if isinstance(dialog, QDialog):
-                dialog.reject()
-
-        # Scheduling after open_tab is essential: open_tab processes events, so a
-        # zero-delay callback scheduled before it runs before QDialog.exec().
-        QTimer.singleShot(0, change_when_shown)
-        QTimer.singleShot(2000, stop_a_hang)
-        table = words.first.saved
-        row = [item.entry_id for item in table.words.items].index(computer.entry_id)
-        table.act(table.words.index(row, table.words.columns.index(Column.MEANING)))
-        settle()
-        if errors:
-            raise errors[0]
-
-    def enter_note(dialog: QDialog, field: QPlainTextEdit) -> None:
-        field.setPlainText("Remember this one")
-        QTest.keyClick(field, Qt.Key.Key_Tab)
-        dialog.accept()
-
-    drive_editor(enter_note)
-    item = words.first.saved.words.items[0]
-    saved = vocabulary.saved_word(computer.entry_id)
-    assert saved is not None
-    assert (item.note, saved.meaning) == ("Remember this one", "computer")
-    store.close()
-
-    reopened = SqliteLearningStore(path)
-    again = Vocabulary(reopened, facts, "hsk-2025", Clock())
-    assert again.saved_word(computer.entry_id).note == "Remember this one"  # type: ignore[union-attr]
-    reopened.close()
-
-    def cancel_change(dialog: QDialog, field: QPlainTextEdit) -> None:
-        field.selectAll()
-        QTest.keyClicks(field, "Discard this")
-        QTest.keyClick(field, Qt.Key.Key_Escape)
-
-    # The page still owns the original vocabulary; Escape must preserve its note.
-    drive_editor(cancel_change)
-    assert vocabulary.saved_word(computer.entry_id).note == "Remember this one"  # type: ignore[union-attr]
 
 
 @pytest.mark.parametrize("text_scale", [1.0, 2.0])
@@ -595,6 +462,7 @@ def test_the_level_and_change(page: WordsPage) -> None:
     assert asked == [True]
 
 
+@pytest.mark.row(37)
 def test_words_you_keep_hearing_go_into_the_deck_in_one_click(
     page: WordsPage, tools: LearningTools
 ) -> None:
@@ -611,6 +479,7 @@ def test_words_you_keep_hearing_go_into_the_deck_in_one_click(
     )
 
 
+@pytest.mark.row(37)
 def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     qapp: QApplication,
 ) -> None:
@@ -729,7 +598,6 @@ def test_show_fewer_from_far_down_keeps_the_button_where_it_was(
 ) -> None:
     """Show fewer at the end of 300 rows: the button stays where it was on
     the screen - not the page's end, a few thousand pixels further on."""
-    from PySide6.QtCore import QPoint
     from tools.ui_lab.pages import full_tools
 
     page = WordsPage(full_tools(), None)
@@ -853,10 +721,16 @@ def test_saved_words_lists_a_few_then_show_all_then_show_fewer(
     page.learning_changed()  # a refresh keeps what was asked
     settle()
     assert len(first.saved.words.items) == saved
-    first.saved_all.click()
+    page.ensureWidgetVisible(first.saved_all)
     settle()
+    at = first.saved_all.mapTo(page, QPoint()).y()
+    assert 0 <= at < page.height()
+    height = inner(page).height()
+    first.saved_all.click()
+    laid_out(page, height)
     assert len(first.saved.words.items) == SAVED_WORDS_ROWS
     assert first.saved_all.text() == f"Show all ({saved})"
+    assert first.saved_all.mapTo(page, QPoint()).y() == at
     page.close()
 
 
@@ -874,11 +748,42 @@ def test_a_few_saved_words_need_no_show_all(
     assert not page.first.saved_all.isVisible()
 
 
+def test_unchanged_saved_rows_refresh_without_resetting_the_model(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    """Account/focus refreshes keep the same Saved model and selection."""
+    computer = tools.lookup("电脑")[0]
+    tools.vocabulary.save(
+        computer.entry_id, computer.headword, computer.traditional, computer.reading,
+        "computer", "saved", LookupContext("我的电脑"),
+    )  # fmt: skip
+    settle()
+    table = page.select_tab(1).saved
+    table.selectRow(0)
+    resets = 0
+
+    def reset() -> None:
+        nonlocal resets
+        resets += 1
+
+    table.words.modelReset.connect(reset)
+    changes: list[tuple[int, int]] = []
+    table.words.dataChanged.connect(
+        lambda first, last: changes.append((first.row(), last.row()))
+    )
+    page.learning_changed()
+    settle()
+
+    assert resets == 0
+    assert changes == [(0, 0)]
+    assert table.picked_entries() == [computer.entry_id]
+
+
 def test_categories_are_added_renamed_and_deleted(
     page: WordsPage, tools: LearningTools
 ) -> None:
     vocabulary = tools.vocabulary
-    page.first.new_category.setText("  Food ")
+    page.select_tab(1).new_category.setText("  Food ")
     page.first.add_category.click()
     settle()
     food = next(c for c in vocabulary.categories if c.name == "Food")
@@ -940,7 +845,7 @@ def test_the_csv_export_writes_the_words_and_remembers(
     assert export_csv(tools, path) == 1
     assert "电脑" in path.read_text(encoding="utf-8")
     assert export_csv(tools, tmp_path / "again.csv", only_new=True) == 0
-    assert not page.first.export_deck.isEnabled()  # no deck writer handed over
+    assert not page.select_tab(1).export_deck.isEnabled()  # no deck writer handed over
 
 
 def test_linux_packed_tour_can_find_the_anki_export_button_and_dialog(
@@ -955,7 +860,7 @@ def test_linux_packed_tour_can_find_the_anki_export_button_and_dialog(
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", cancel_save)
     tools.deck_writer = GenankiDeckWriter()
     page = WordsPage(tools, None)
-    button = page.first.export_deck
+    button = page.select_tab(1).export_deck
     button.click()
 
     assert (button.accessibleName() or button.text(), titles) == (
@@ -1020,7 +925,7 @@ def test_an_export_writes_off_the_interface_thread_with_the_buttons_busy(
 
     monkeypatch.setattr(words_page, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
-    page.first.export_csv.click()  # returns while the file is written
+    page.select_tab(1).export_csv.click()  # returns while the file is written
     assert threads and threads[0] is not threading.main_thread()
     busy = (page.first.export_csv, page.first.export_deck, page.first.only_new)
     assert not any(b.isEnabled() for b in busy)
@@ -1030,7 +935,7 @@ def test_an_export_writes_off_the_interface_thread_with_the_buttons_busy(
     written(page)
     assert len(threads) == 1
     assert page.first.export_csv.isEnabled() and page.first.only_new.isEnabled()
-    assert not page.first.export_deck.isEnabled()  # no deck writer, as before
+    assert not page.select_tab(1).export_deck.isEnabled()  # no deck writer, as before
     assert page.first.export_result.text().startswith("1 word written to")
     assert tools.vocabulary.is_exported(entry(tools, "电脑"))  # marked once written
 
@@ -1046,7 +951,10 @@ def test_a_csv_of_only_new_words_after_a_deck_file_has_them(
     computer = entry(tools, "电脑")
     tools.vocabulary.set_status(computer, WordStatus.LEARNING)
     tools.vocabulary.mark_exported([computer], AnkiFormat.DECK)  # an .apkg had it
-    assert page.first.only_new.text() == "Only words not yet exported in this format"
+    assert (
+        page.select_tab(1).only_new.text()
+        == "Only words not yet exported in this format"
+    )
     page.first.only_new.setChecked(True)
     chosen_file(monkeypatch, tmp_path / "words.csv")
     page.first.export_csv.click()
@@ -1065,6 +973,61 @@ def test_a_csv_of_only_new_words_after_a_deck_file_has_them(
     )
 
 
+def test_incremental_export_includes_edits_made_during_the_previous_write(
+    page: WordsPage,
+    tools: LearningTools,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vocabulary = tools.vocabulary
+    clock = Clock()
+    monkeypatch.setattr(vocabulary, "_clock", clock)
+    computer = entry(tools, "电脑")
+    other = entry(tools, "足球")
+    vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+    )
+    vocabulary.set_status(other, WordStatus.LEARNING)
+    vocabulary.edit_saved_word_note(computer, "Before the edit")
+    vocabulary.mark_exported([computer], AnkiFormat.CSV)
+    sentence = vocabulary.save_sentence(
+        (SentencePart("我在家", "I am home."),), "我在家", "I am home.", "saved"
+    )
+    started, release = threading.Event(), threading.Event()
+    write_csv = words_page.write_csv
+
+    def waiting_write(
+        words: AnkiWords, learner: words_page.WordsLearner, path: Path
+    ) -> tuple[EntryId, ...]:
+        started.set()
+        assert release.wait(10)
+        return write_csv(words, learner, path)
+
+    monkeypatch.setattr(words_page, "write_csv", waiting_write)
+    first = tmp_path / "first.csv"
+    chosen_file(monkeypatch, first)
+    page.select_tab(1).export_csv.click()
+    try:
+        assert started.wait(5)
+        clock.advance(minutes=1)
+        vocabulary.edit_saved_word_note(computer, "Remember the revised note")
+        vocabulary.edit_sentence(sentence.id, "我回家了", "I went home.")
+    finally:
+        release.set()
+    written(page)
+    before = first.read_text(encoding="utf-8")
+    assert "Before the edit" in before and "I am home." in before and "足球" in before
+
+    second = tmp_path / "incremental.csv"
+    chosen_file(monkeypatch, second)
+    page.first.only_new.setChecked(True)
+    page.first.export_csv.click()
+    written(page)
+    after = second.read_text(encoding="utf-8")
+    assert "Remember the revised note" in after and "I went home." in after
+    assert "足球" not in after
+
+
 @pytest.mark.timing
 def test_an_export_click_within_the_click_budget(
     page: WordsPage,
@@ -1081,6 +1044,7 @@ def test_an_export_click_within_the_click_budget(
         time.sleep(0.2)
         return (entry(tools, "电脑"),)
 
+    open_tab(page, 1)
     monkeypatch.setattr(words_page, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
 
@@ -1114,9 +1078,10 @@ def test_an_export_that_cant_be_written_says_so_not_an_error(
     path = tmp_path / "words.csv"
     path.write_text("open elsewhere", encoding="utf-8")
     path.chmod(0o444)  # read-only, as a file another program holds
+    open_tab(page, 1)
     chosen_file(monkeypatch, path)
     try:
-        page.first._export_csv()  # raised PermissionError before
+        page.first.export_csv.click()
         written(page)
     finally:
         path.chmod(0o666)

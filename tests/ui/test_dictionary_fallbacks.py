@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
+from tests.ui.fakes import tools_beside
 from tests.ui.test_dictionaries_together import RUSSIAN, dictionaries
 
 from polyglotic_desktop import main
@@ -71,7 +72,7 @@ def tools(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ru": ru, "es": es})
     languages = LearningLanguages.of("en", ("zh", "ru", "es"))
-    beside = main.tools_beside(found, folder, data, languages)
+    beside = tools_beside(found, folder, data, languages)
     found.set_choices(LanguageChoices(), {c: LanguageChoices() for c in languages.all})
     yield found
     for each in (store, *(s for _, s in beside)):

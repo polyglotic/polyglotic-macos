@@ -6,8 +6,10 @@ made up: a sleep stands in for slow work, and the PC's load is set."""
 
 import gc
 import itertools
+import sys
 import time
 from collections.abc import Iterator
+from importlib import import_module
 
 import pytest
 from PySide6.QtWidgets import QApplication
@@ -19,6 +21,14 @@ from tools import busy_pc
 
 SLOW = 0.06
 """Seconds: over the slot budget (50 ms) and the click budget."""
+
+
+DRAWING_CACHES = (
+    ("polyglotic_desktop.ui_next.reading_lines", "_DRAWN"),
+    ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
+    ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
+)
+"""The module caches a test leaves behind (1722 F2.3), by module and name."""
 
 
 class Action:
@@ -132,6 +142,35 @@ def test_the_warm_up_is_recorded_not_judged_unless_a_first_time_is(
     assert len(judged[0].tries) == 1  # not judged
     with pytest.raises(AssertionError):  # a first time, every try
         within(budgets.CLICK, lambda: sampled(qapp, [Action(1)], warm=False))
+
+
+def test_a_cold_sample_starts_with_the_three_caches_empty(qapp: QApplication) -> None:
+    """A first time measures a cold first time (1722 F2.3): the drawing
+    caches a test before it left are emptied before it is timed."""
+    caches = [getattr(import_module(module), name) for module, name in DRAWING_CACHES]
+    for cache in caches:
+        cache["left by the test before"] = None
+    sizes: list[list[int]] = []
+    sampled(qapp, [lambda: sizes.append([len(cache) for cache in caches])], warm=False)
+    assert sizes == [[0, 0, 0]]
+    for cache in caches:
+        cache["left by the test before"] = None
+    sampled(qapp, [lambda: sizes.append([len(cache) for cache in caches])])
+    assert sizes[1:] == [[1, 1, 1], [1, 1, 1]]  # warm: kept, warm-up and run
+    for cache in caches:
+        cache.pop("left by the test before", None)
+
+
+def test_a_cold_sample_imports_nothing_new(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Only a module already loaded is emptied: a budget test that never
+    drew a caption loads no caption code to time its first time."""
+    for module, _name in DRAWING_CACHES:
+        monkeypatch.delitem(sys.modules, module, raising=False)
+    sampled(qapp, [lambda: None], warm=False)
+    loaded = [module for module, _name in DRAWING_CACHES if module in sys.modules]
+    assert loaded == []
 
 
 def test_the_garbage_collector_is_held_off_while_timing(qapp: QApplication) -> None:

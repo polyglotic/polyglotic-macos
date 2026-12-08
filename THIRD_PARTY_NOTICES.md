@@ -161,6 +161,13 @@ are cut or fixed at Medium as the bundled Noto faces are, named
 
 ## The dictionaries
 
+Dictionary packs with example sentences use the Tatoeba
+(https://tatoeba.org/) snapshot dated 2026-11-28. The sentences are licensed
+under CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/), except
+those identified by Tatoeba as CC0 1.0. Polyglotic selects and tokenises the
+sentences; their text is unchanged. Each sentence's author is kept in the pack
+and shown with it.
+
 `cedict.sqlite`, `ecdict.sqlite` and `ecdict-en.sqlite` ship as separate, unlocked files beside
 the app, in `dictionaries`, with their own `CREDITS.md` naming every source, its version,
 licence and notice (written by `tools/dictionaries/build.py` from

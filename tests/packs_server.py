@@ -13,6 +13,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Self
 
+POLL_SECONDS = 0.02
+"""How often the serving thread looks for a stop, in seconds (range
+0.005-0.1): `__exit__` waits up to one poll, and the library's default of
+0.5 s cost every stand-in that long at teardown (12.9 s of
+`test_pack_downloads.py`'s 18.8 s, 1785). Shorter only spends more wake-ups
+on an idle thread."""
+
 
 @dataclass
 class Faults:
@@ -50,7 +57,9 @@ class StandIn:
         self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self._server.daemon_threads = True
         self.base = f"http://127.0.0.1:{self._server.server_address[1]}/"
-        self._thread = threading.Thread(target=self._server.serve_forever, daemon=True)
+        self._thread = threading.Thread(
+            target=self._server.serve_forever, args=(POLL_SECONDS,), daemon=True
+        )
 
     def __enter__(self) -> Self:
         self._thread.start()

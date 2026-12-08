@@ -1,14 +1,13 @@
 """Writes the desktop's rules as shared test cases (`docs/rule-cases/`), for any later port to pass.
 
 polyglotic-hq project 051 (from project 050: mobile kept open). The
-timing rules, the known line, highlights, the Chinese word split and the
+timing rules, the known line, the Chinese word split and the
 caption display rules are written in Python here; a phone app (project
 050 recommends Kotlin Multiplatform) would write them again. These JSON
 files say what they must answer, as polyglotic-server's protocol examples
 say what each message looks like: every input below comes from this
 repo's tests of the rule (`tests/test_timing.py`,
-`tests/learning/test_levels.py`, `tests/learning/test_highlights.py`,
-`tests/lexicon/test_chinese.py`, `tests/test_caption_display.py`), and
+`tests/learning/test_levels.py`, `tests/lexicon/test_chinese.py`, `tests/test_caption_display.py`), and
 every expected answer is what the rule gives today.
 `tests/test_rule_cases.py` replays the files against this app's rules,
 reading only the JSON, as a port would.
@@ -28,25 +27,17 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from polyglotic_desktop.core.learning.highlights import caption_cap, unfamiliar_words
 from polyglotic_desktop.core.learning.levels import (
     DEFAULT_WINDOW,
-    UNLIMITED,
     WORDS,
     KnownLine,
-    WindowSize,
     place,
 )
-from polyglotic_desktop.core.learning.statuses import estimated_status
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.captions import (
-    CaptionKind,
-    CaptionUpdate,
     Clause,
     Language,
-    SpeechTimes,
     WordLink,
-    WordTime,
 )
 from polyglotic_desktop.core.listening.display import (
     LIVE_TRAIL,
@@ -60,39 +51,20 @@ from polyglotic_desktop.core.listening.display import (
     numbered_links,
 )
 from polyglotic_desktop.core.listening.history import Caption
-from polyglotic_desktop.core.listening.playout import (
-    DELAY_SEC,
-    EAGER_DELAY_SEC,
-    ESTIMATE_LATE_SEC,
-    MIN_GAP_SEC,
-    Ahead,
-    Playout,
-    PlayoutRules,
-    _clause_words,
-    each_character,
-)
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
+    FRAGMENT_SEC,
     FRAME_SEC,
+    INSTANT_RULES,
     BreathCut,
     CaptionId,
-    CaptionMode,
     CaptionTiming,
-    LiveSchedule,
     TimingRules,
     TranscriptionRequest,
     WithdrawCaption,
 )
-from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level, WordInLine
+from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level
 from polyglotic_desktop.ports.capture import SourceCategory
-from polyglotic_desktop.ui_next.views.zones import (
-    CONVERSATION_WITHIN_SEC,
-    LIVE_LINES_CONVERSATION,
-    LIVE_LINES_MONOLOGUE,
-    PAUSE_SEC,
-    Zones,
-    handed_off,
-)
 
 REPO = Path(__file__).resolve().parents[1]
 FOLDER = REPO / "docs" / "rule-cases"
@@ -112,18 +84,15 @@ def _placed(level: int | None, level_words: int | None, rank: int | None) -> Ent
 
 
 def levels() -> dict[str, Any]:
-    lines: list[tuple[KnownLine, WindowSize | None]] = [
-        (KnownLine.picked(Level("hsk-2025", 0)), None),
-        (KnownLine.picked(Level("hsk-2025", 2)), None),
-        (KnownLine.picked(Level("hsk-2025", 4)), 100),  # a level's window: the next
-        (KnownLine.picked(Level("en-frequency", 3)), None),
-        (KnownLine.words(0), None),
-        (KnownLine.words(1000), None),
-        (KnownLine.words(1000), 500),
-        (KnownLine.words(3000), 2000),
-        (KnownLine.words(3000), 3000),  # a size of the learner's own (0144)
-        (KnownLine.words(3000), UNLIMITED),  # no end: every word past the line
-        (KnownLine.picked(Level("hsk-2025", 4)), UNLIMITED),  # every level above
+    # the window's size is the factory one since 0.2.0 (1663 U5)
+    lines: list[KnownLine] = [
+        KnownLine.picked(Level("hsk-2025", 0)),
+        KnownLine.picked(Level("hsk-2025", 2)),
+        KnownLine.picked(Level("hsk-2025", 4)),  # a level's window: the next
+        KnownLine.picked(Level("en-frequency", 3)),
+        KnownLine.words(0),
+        KnownLine.words(1000),
+        KnownLine.words(3000),
     ]
     hsk = (300, 500, 1000, 2000, 3600, 5400, 11000)
     words = [
@@ -140,14 +109,13 @@ def levels() -> dict[str, Any]:
         _placed(None, None, None),  # no rank, no level: rarer than any line
     ]
     cases = []
-    for line, size in lines:
-        window = line.window(size)
+    for line in lines:
+        window = line.window()
         cases.append(
             {
                 "scale": line.scale,
                 "known": line.known,
                 "stored": {"scheme": line.scale, "midpoint": line.midpoint},
-                "window_size": UNLIMITED.value if size is UNLIMITED else size,
                 "window_last": window.last,
                 "words": [
                     {
@@ -157,7 +125,6 @@ def levels() -> dict[str, Any]:
                         "place": place(w),
                         "known": line.knows(w),
                         "reached": window.reaches(w),
-                        "in_window": window.holds(w),
                     }
                     for w in words
                 ],
@@ -167,134 +134,6 @@ def levels() -> dict[str, Any]:
         "rule": "The known line and the learning window: known, learning or rarer",
         "code": "src/polyglotic_desktop/core/learning/levels.py",
         "constants": {"words": WORDS, "default_window": DEFAULT_WINDOW},
-        "cases": cases,
-    }
-
-
-# -- highlights ------------------------------------------------------------------------
-
-
-def _facts(
-    name: str, level: int | None = 1, rank: int | None = 100, is_name: bool = False
-) -> EntryFacts:
-    """As tests/learning/fakes.py's `facts`."""
-    return EntryFacts(EntryId(f"test:{name}"), level, rank, is_name)
-
-
-def _known(n: int) -> list[EntryFacts]:
-    return [_facts(f"known{i}", level=1) for i in range(n)]
-
-
-def _heard_from(heard: dict[str, int]) -> Callable[[EntryId], int]:
-    return lambda entry_id: heard.get(entry_id.removeprefix("test:"), 0)
-
-
-def highlights() -> dict[str, Any]:
-    by_level = KnownLine.picked(Level("hsk-2025", 2))
-    in_words = KnownLine.words(1000)
-    a, b, c = (_facts(n, level=3, rank=r) for n, r in (("a", 1), ("b", 2), ("c", 3)))
-    within_reach = [
-        *_known(30),
-        _facts("next-band", level=3),
-        _facts("too-rare", level=5),
-        _facts("off-list", level=None),
-        _facts("Zhang", level=3, is_name=True),
-    ]
-    ranked = [
-        *_known(20),
-        _facts("rarer", level=3, rank=4000),
-        _facts("commoner", level=3, rank=900),
-        _facts("heard-often", level=3, rank=8000),
-    ]
-    by_rank = [
-        *_known(30),
-        _facts("in-window", level=None, rank=1400),
-        _facts("window-end", level=None, rank=2000),
-        _facts("rarer", level=None, rank=2001),
-        _facts("no-rank", level=None, rank=None),
-        _facts("Zhang", level=None, rank=1200, is_name=True),
-    ]
-    Line = list[EntryFacts]
-    inputs: list[tuple[str, KnownLine, list[Line], dict[str, int], bool]] = [
-        (
-            "only new words the window reaches, never names",
-            by_level,
-            [within_reach],
-            {},
-            True,
-        ),
-        (
-            "a level's every new word: the rarer too, no names",
-            by_level,
-            [within_reach],
-            {},
-            False,
-        ),
-        ("the commonest wins the one place", by_level, [ranked], {}, True),
-        ("the most heard wins it", by_level, [ranked], {"heard-often": 7}, True),
-        (
-            "at most two a line, each word once",
-            by_level,
-            [[*_known(40), a, b, c], [*_known(40), a, c]],
-            {},
-            True,
-        ),
-        ("in words: a few of the window's", in_words, [by_rank], {}, True),
-        (
-            "in words: every word of the window, never a rarer one",
-            in_words,
-            [by_rank],
-            {},
-            False,
-        ),
-    ]
-    cases = []
-    for name, curve, lines, heard, common_only in inputs:
-        words = [
-            [WordInLine(i * 2, i * 2 + 2, e) for i, e in enumerate(line)]
-            for line in lines
-        ]
-        shown = unfamiliar_words(
-            words,
-            lambda f, line=curve: estimated_status(f, line),  # type: ignore[misc]
-            curve.window(),
-            _heard_from(heard),
-            common_only,
-        )
-        cases.append(
-            {
-                "name": name,
-                "scale": curve.scale,
-                "known": curve.known,
-                "common_only": common_only,
-                "heard": heard,
-                "lines": [
-                    [
-                        {
-                            "word": w.entry.entry_id.removeprefix("test:"),
-                            "start": w.start,
-                            "end": w.end,
-                            "level": w.entry.level,
-                            "rank": w.entry.frequency_rank,
-                            "name": w.entry.is_name,
-                            "status": estimated_status(w.entry, curve).value,
-                        }
-                        for w in line
-                    ]
-                    for line in words
-                ],
-                "shown": [
-                    [w.entry.entry_id.removeprefix("test:") for w in line]
-                    for line in shown
-                ],
-            }
-        )
-    return {
-        "rule": "Unfamiliar words a finished caption shows: the learning window's",
-        "code": "src/polyglotic_desktop/core/learning/highlights.py",
-        "caption_cap": [
-            {"words": n, "cap": caption_cap(n)} for n in (1, 10, 29, 30, 50, 100)
-        ],
         "cases": cases,
     }
 
@@ -735,7 +574,6 @@ def _frames(pattern: Sequence[tuple[float, bool]]) -> list[tuple[float, bool]]:
 
 def _rules_json(rules: TimingRules) -> dict[str, Any]:
     found = dataclasses.asdict(rules)
-    found["schedule"] = rules.schedule.value
     return found
 
 
@@ -798,6 +636,15 @@ def _timing_case(
     }
 
 
+_OLD_STEADY = TimingRules(
+    silence_hangover=0.6,
+    breath_cut=BreathCut(after=3.0, pause=0.3, limit=6.0),
+    join_only_under=FRAGMENT_SEC,
+)
+"""0.1.x's Steady (Whole captions) rules: a 0.6s hangover, a breath cut at 3s
+(cut at 6s), joins only onto fragments."""
+
+
 def timing() -> dict[str, Any]:
     poc = TimingRules(lead_in=0.0)  # the tests' arithmetic: no lead-in
 
@@ -824,8 +671,6 @@ def timing() -> dict[str, Any]:
         ),
         _timing_case("a joined caption replaces the live one", {app: ("video", [(2.0, False), (1.2, True), (1.0, False), (7.5, True), (1.0, False)])}, 1.5, poc),
         _timing_case("live updates paced by the server's hint", {app: ("video", [(0.5, False), (9.0, True), (1.5, False)])}, 0.5, poc, pace_hint=3.0),
-        _timing_case("growing: at 1.5, 3 and 6s into each section", {app: ("video", [(0.5, False), (14.0, True), (1.5, False)])}, 1.5, rules(schedule=LiveSchedule.GROWING)),
-        _timing_case("glimpse: one live update, then the finished caption", {app: ("video", [(0.5, False), (9.0, True), (1.5, False)])}, 1.5, rules(schedule=LiveSchedule.GLIMPSE)),
         _timing_case("a 0.5s hangover ends a caption at a 0.6s pause", {mic: ("mic", [(0.5, False), (3.0, True), (0.6, False), (2.0, True), (1.5, False)])}, None, rules(silence_hangover=0.5)),
         _timing_case(
             "a breath cut at the first short pause after 4s",
@@ -843,10 +688,12 @@ def timing() -> dict[str, Any]:
         _timing_case("joins turned off", {mic: ("mic", [(0.5, False), (2.0, True), (1.2, False), (2.0, True), (1.5, False)])}, None, rules(join_gap=0.0)),
         _timing_case("joins only to repair a fragment", {app: ("video", [(0.5, False), (3.0, True), (1.0, False), (2.0, True), (1.5, False)])}, None, rules(join_only_under=2.0)),
         _timing_case("the default rules: a lead-in before the first speech", {app: ("video", [(1.0, False), (3.0, True), (1.5, False)])}, 1.5, TimingRules()),
-        # the caption modes the app offers (project 064): each mode's rules and interval
-        _timing_case("Steady: once, finished, at a 0.6s pause or a breath; joins only onto fragments", {app: ("video", [(0.5, False), (4.5, True), (0.4, False), (3.0, True), (0.7, False), (1.2, True), (1.0, False), (1.5, True), (1.5, False)])}, CaptionMode.WHOLE.live_update_interval(1.5), CaptionMode.WHOLE.rules),
-        _timing_case("Quick preview: live updates 1.5 and 3s in, cut at 6s, then the finished caption", {app: ("video", [(0.5, False), (7.0, True), (1.0, False), (1.0, True), (1.5, False)])}, CaptionMode.PREVIEW.live_update_interval(1.5), CaptionMode.PREVIEW.rules),
-        _timing_case("Live updates: every 1.5s, finished at a 0.8s pause, joins only onto fragments", {app: ("video", [(0.5, False), (4.0, True), (1.2, False), (1.2, True), (1.2, False), (1.5, True), (1.5, False)])}, CaptionMode.INSTANT.live_update_interval(1.5), CaptionMode.INSTANT.rules),
+        # the caption modes the app offered (project 064): each mode's rules and
+        # interval. 0.2.0 keeps Instant only (polyglotic-hq DECISIONS #325); 0.1.x's
+        # Keep the old Quick preview breath-cap assertion under regular scheduling.
+        _timing_case("Steady: once, finished, at a 0.6s pause or a breath; joins only onto fragments", {app: ("video", [(0.5, False), (4.5, True), (0.4, False), (3.0, True), (0.7, False), (1.2, True), (1.0, False), (1.5, True), (1.5, False)])}, None, _OLD_STEADY),
+        _timing_case("Quick preview: live updates 1.5 and 3s in, cut at 6s, then the finished caption", {app: ("video", [(0.5, False), (7.0, True), (1.0, False), (1.0, True), (1.5, False)])}, 1.5, _OLD_STEADY),
+        _timing_case("Live updates: every 1.5s, finished at a 0.8s pause, joins only onto fragments", {app: ("video", [(0.5, False), (4.0, True), (1.2, False), (1.2, True), (1.2, False), (1.5, True), (1.5, False)])}, 1.5, INSTANT_RULES),
     ]  # fmt: skip
     return {
         "rule": "The live-update timing rules (protocol v1: the app decides)",
@@ -857,283 +704,13 @@ def timing() -> dict[str, Any]:
     }
 
 
-# -- the playout (decision 0245) and the two zones (0251) -------------------------------
-
-_INTO = Language("en")
-
-
-def update_from(data: dict[str, Any]) -> CaptionUpdate:
-    """A playout case's `heard` entry as the caption update it stands for."""
-    clauses = tuple(
-        Clause(
-            each["original"],
-            {_INTO: each["translation"]} if each.get("translation") else {},
-            words=tuple(
-                WordTime((w[0], w[1]), w[2], w[3]) for w in each.get("words", ())
-            ),
-        )
-        for each in data["clauses"]
-    )
-    return CaptionUpdate(
-        CaptionId(data["caption"]),
-        SourceId(data["source"]),
-        CaptionKind(data["kind"]),
-        clauses,
-        _INTO,
-        (_INTO,),
-        tuple(CaptionId(c) for c in data.get("replaces", ())),
-        times=SpeechTimes(data["start"], data["end"], data["end"], data["at"]),
-        established=data.get("established", 0),
-    )
-
-
-def playout_rules(data: dict[str, Any]) -> PlayoutRules:
-    return PlayoutRules(
-        delay=data["delay"],
-        hold_back=data["hold_back"],
-        ahead=Ahead(data["ahead"]),
-        established_only=data["established_only"],
-        translation_after=data["translation_after"],
-    )
-
-
-def played_out(rules: PlayoutRules, heard: list[dict[str, Any]]) -> list[Any]:
-    """What a playout shows for `heard`, as the file says it (README)."""
-    playout = Playout(rules)
-    shown: list[dict[str, Any]] = []
-
-    def note(at: float, updates: Sequence[CaptionUpdate]) -> None:
-        for each in updates:
-            shown.append(
-                {
-                    "at": _round(at),
-                    "caption": each.caption_id,
-                    "kind": each.kind.value,
-                    "text": "".join(c.original for c in each.clauses),
-                    "established": each.established,
-                    "translated": [bool(c.translations) for c in each.clauses],
-                }
-            )
-
-    def release(until: float | None) -> None:
-        while (due := playout.due()) is not None and (until is None or due <= until):
-            note(due, playout.release(due))
-
-    for entry in heard:
-        release(entry["at"])
-        note(entry["at"], playout.heard(update_from(entry), entry["at"]))
-    release(None)
-    return shown
-
-
-def _heard(
-    caption: str,
-    kind: str,
-    start: float,
-    end: float,
-    *clauses: str | tuple[str, str] | dict[str, Any],
-    source: str = "app",
-    **more: Any,
-) -> dict[str, Any]:
-    each: list[dict[str, Any]] = []
-    for clause in clauses:
-        if isinstance(clause, str):
-            each.append({"original": clause})
-        elif isinstance(clause, tuple):
-            each.append({"original": clause[0], "translation": clause[1]})
-        else:
-            each.append(clause)
-    return {
-        "at": _round(end + 0.1),
-        "caption": caption,
-        "source": source,
-        "kind": kind,
-        "start": start,
-        "end": end,
-        "clauses": each,
-        **more,
-    }
-
-
-def _playout_cases() -> list[dict[str, Any]]:
-    default = PlayoutRules()
-    eager = PlayoutRules(delay=EAGER_DELAY_SEC, hold_back=0)
-    growing = [
-        _heard("c1", "live", 10.0, 11.0, "one two three"),
-        _heard("c1", "live", 10.0, 12.0, "one two three four five six"),
-        _heard("c1", "finished", 10.0, 12.6, ("one two three four five six seven.", "un a sept.")),
-    ]  # fmt: skip
-    cases: list[tuple[str, PlayoutRules, list[dict[str, Any]]]] = [
-        ("the default: words in the speaker's rhythm, a delay behind, the newest held back", default, growing),
-        ("the newest word shown too, 1.5 s behind", eager, growing),
-        ("a finished caption alone: every word, then the server's own update", default,
-         [_heard("c1", "finished", 20.0, 22.0, ("Good morning, everyone.", "Bonjour a tous."))]),
-        ("the server's word times are used when it sends them", default,
-         [_heard("c1", "finished", 30.0, 33.0, {
-             "original": "slow then quick quick",
-             "translation": "lent puis vite vite",
-             "words": [[0, 4, 30.0, 31.6], [5, 9, 31.8, 32.2], [10, 15, 32.3, 32.6], [16, 21, 32.7, 33.0]],
-         })]),
-        ("a rewrite of words not yet shown is never seen", default, [
-            _heard("c1", "live", 40.0, 41.0, "the whether is"),
-            _heard("c1", "live", 40.0, 42.0, "the weather is fine today"),
-            _heard("c1", "finished", 40.0, 42.4, "The weather is fine today."),
-        ]),
-        ("a clause's translation comes with its last word", default,
-         [_heard("c1", "finished", 50.0, 53.0, ("One two, ", "Un deux,"), ("three four.", "trois quatre."))]),
-        ("Acquisition: each clause's translation 2 s after its last word", dataclasses.replace(default, translation_after=2.0),
-         [_heard("c1", "finished", 50.0, 53.0, ("One two, ", "Un deux,"), ("three four.", "trois quatre."))]),
-        ("Calm: only the established words while the caption is live", dataclasses.replace(default, established_only=True), [
-            _heard("c1", "live", 60.0, 61.0, "one two three", established=4),
-            _heard("c1", "live", 60.0, 62.0, "one two three four five", established=14),
-            _heard("c1", "finished", 60.0, 62.5, "One two three four five."),
-        ]),
-        ("words ahead, waiting: the words heard wait faint (text past `established`)", dataclasses.replace(default, ahead=Ahead.WAITING), growing),
-        ("words ahead, all: the newest word too", dataclasses.replace(default, ahead=Ahead.ALL), growing),
-        ("Chinese: a character at a time, punctuation with the word before", default,
-         [_heard("c1", "finished", 70.0, 72.0, ("你好，世界。", "Hello, world."))]),
-        ("two sources at once keep their own rhythm", default, [
-            _heard("c1", "finished", 80.0, 81.0, "one two three"),
-            _heard("m1", "finished", 80.2, 81.2, "yes indeed", source="mic"),
-        ]),
-        ("a caption that replaces another carries on from the words shown", default, [
-            _heard("c1", "live", 90.0, 91.5, "one two three four"),
-            _heard("c2", "finished", 90.0, 93.0, "one two three four five six.", replaces=["c1"]),
-        ]),
-    ]  # fmt: skip
-    return [
-        {
-            "name": name,
-            "rules": {
-                "delay": rules.delay,
-                "hold_back": rules.hold_back,
-                "ahead": rules.ahead.value,
-                "established_only": rules.established_only,
-                "translation_after": rules.translation_after,
-            },
-            "heard": heard,
-            "shown": played_out(rules, heard),
-        }
-        for name, rules, heard in cases
-    ]
-
-
-def tokens_of(text: str) -> list[dict[str, Any]]:
-    return [
-        {"text": w.text, "key": w.key, "units": _round(w.units), "start": w.start}
-        for w in _clause_words(text, 0, each_character)
-    ]
-
-
-_TOKEN_TEXTS = (
-    "one two three",
-    "Good morning, everyone.",
-    "Well - no; it's a state-of-the-art thing...",
-    "\u201cQuoted,\u201d she said.",
-    "It cost 3.50 in 2024.",
-    "你好，世界。",
-    "我用Python写code。",
-    "  leading and trailing  ",
-    "",
-)
-
-
-def zones_played(steps: list[dict[str, Any]]) -> list[Any]:
-    """Each step's answer from a new `Zones` (README)."""
-    zones = Zones()
-    answers: list[Any] = []
-    for step in steps:
-        if "heard" in step:
-            zones.heard(step["heard"], step["at"])
-            answers.append(None)
-        elif "live_lines" in step:
-            answers.append(zones.live_lines(step["live_lines"]))
-        elif "handoff" in step:
-            gone = handed_off(
-                [(c[0], c[1], c[2]) for c in step["handoff"]],
-                step["lines"],
-                step["live_lines_shown"],
-            )
-            zones.settle(gone)
-            answers.append({"settled": sorted(zones.settled)})
-        else:
-            zones.pause(step["pause"])
-            answers.append(
-                {"settled": sorted(zones.settled), "ended": sorted(zones.ended)}
-            )
-    return answers
-
-
-def _zone_cases() -> list[dict[str, Any]]:
-    cases: list[tuple[str, list[dict[str, Any]]]] = [
-        ("one speaker: three live lines", [
-            {"heard": "app", "at": 0.0},
-            {"live_lines": 10.0},
-        ]),
-        ("two speakers within a minute: two live lines; three again once one is quiet", [
-            {"heard": "app", "at": 0.0},
-            {"heard": "you", "at": 20.0},
-            {"live_lines": 30.0},
-            {"live_lines": 60.0},
-            {"live_lines": 60.5},
-            {"heard": "app", "at": 100.0},
-            {"live_lines": 100.0},
-        ]),
-        ("a caption hands off when its last line rolls out of the zone", [
-            {"handoff": [[1, 0, False], [2, 1, False], [3, 2, True]], "lines": 3, "live_lines_shown": 3},
-            {"handoff": [[1, 0, False], [2, 2, False], [3, 3, True]], "lines": 4, "live_lines_shown": 3},
-            {"handoff": [[2, 2, False], [3, 5, True]], "lines": 6, "live_lines_shown": 3},
-        ]),
-        ("a caption still being spoken never hands off", [
-            {"handoff": [[1, 0, True]], "lines": 5, "live_lines_shown": 3},
-        ]),
-        ("with two live lines a caption hands off a line sooner", [
-            {"handoff": [[1, 0, False], [2, 2, True]], "lines": 3, "live_lines_shown": 2},
-        ]),
-        ("a 5 s pause settles everything, and the next caption starts a paragraph", [
-            {"handoff": [[1, 0, False], [2, 1, False]], "lines": 2, "live_lines_shown": 3},
-            {"pause": [1, 2]},
-            {"pause": []},
-        ]),
-    ]  # fmt: skip
-    return [
-        {"name": name, "steps": steps, "answers": zones_played(steps)}
-        for name, steps in cases
-    ]
-
-
-def playout() -> dict[str, Any]:
-    return {
-        "rule": "The paced modes' playout (decision 0245) and the two zones' handoff (0251)",
-        "code": [
-            "src/polyglotic_desktop/core/listening/playout.py",
-            "src/polyglotic_desktop/ui_next/views/zones.py",
-        ],
-        "constants": {
-            "delay": DELAY_SEC,
-            "eager_delay": EAGER_DELAY_SEC,
-            "min_gap": MIN_GAP_SEC,
-            "estimate_late": ESTIMATE_LATE_SEC,
-            "live_lines_monologue": LIVE_LINES_MONOLOGUE,
-            "live_lines_conversation": LIVE_LINES_CONVERSATION,
-            "conversation_within": CONVERSATION_WITHIN_SEC,
-            "pause": PAUSE_SEC,
-        },
-        "tokens": [{"text": t, "tokens": tokens_of(t)} for t in _TOKEN_TEXTS],
-        "cases": _playout_cases(),
-        "zones": _zone_cases(),
-    }
-
-
 # -- writing and checking --------------------------------------------------------------
 
 BUILDERS: dict[str, Callable[[], dict[str, Any]]] = {
     "timing.json": timing,
     "levels.json": levels,
-    "highlights.json": highlights,
     "word-split.json": word_split,
     "display.json": display,
-    "playout.json": playout,
 }
 
 

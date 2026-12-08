@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 import threading
+from collections.abc import Iterable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -15,6 +17,7 @@ from polyglotic_desktop.adapters.sqlite_history import (
     _SCHEMA,
     HistoryIntegrityError,
     SqliteHistory,
+    _digest,
 )
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
 from polyglotic_desktop.app.sessions import (
@@ -25,12 +28,21 @@ from polyglotic_desktop.app.sessions import (
 from polyglotic_desktop.connection import listening
 from polyglotic_desktop.connection.app import AppInfo
 from polyglotic_desktop.connection.exchange import DataExchange
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import (
+    AppCategory,
+    AppFacts,
+    KeepFor,
+    Retention,
+    SourceFacts,
+)
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
     Clause,
     Language,
+    SpeechTimes,
+    WordLink,
+    WordTime,
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.summary import ListeningSessionEnded
@@ -38,7 +50,7 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import submit_report_dialog
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import SourceCategory
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
@@ -63,16 +75,72 @@ def line(text: str = "架空の文") -> SessionLine:
     return SessionLine("session-1", 1, NOW.isoformat(), text, "An invented sentence")
 
 
-def store(path: Path, *, keep_for: KeepFor = KeepFor.DAYS_30) -> SqliteHistory:
+def store(path: Path, *, keep_for: KeepFor = KeepFor.FOREVER) -> SqliteHistory:
     return SqliteHistory(path, rules=Retention(keep_for), now=NOW)
 
 
 def test_fixture_round_trips_byte_for_byte_and_schema_is_v4(tmp_path: Path) -> None:
+    path = tmp_path / "history.db"
+    fixture = Path(__file__).parent / "fixtures" / "history_v4.sql"
+    with sqlite3.connect(path) as db:
+        db.executescript(fixture.read_text(encoding="utf-8"))
+        assert db.execute("PRAGMA user_version").fetchone() == (4,)
+    db.close()
+
+    archive = store(path)
+    assert archive.open_at("session-1", 1) == [line()]
+    assert archive._db.execute("PRAGMA user_version").fetchone() == (5,)
+    archive.close()
+
+
+def test_fixture_round_trips_byte_for_byte_and_schema_is_v5(tmp_path: Path) -> None:
     archive = store(tmp_path / "history.db")
     archive.add_session(header())
     archive.add_lines(header(), [line()])
     assert archive.open_at("session-1", 1) == [line()]
-    assert archive._db.execute("PRAGMA user_version").fetchone() == (4,)
+    assert archive._db.execute("PRAGMA user_version").fetchone() == (5,)
+    archive.close()
+
+
+def test_catalogue_reads_share_complete_header_metadata(tmp_path: Path) -> None:
+    archive = store(tmp_path / "history.db")
+    expected = replace(
+        header(keep=True),
+        ended_at=(NOW + timedelta(minutes=7)).isoformat(),
+        title="Invented catalogue title",
+        notes="Invented learner note",
+        key_words="invented keyword",
+        saved_count=2,
+        new_word_count=1,
+        duration_minutes=7,
+    )
+    archive.add_session(expected)
+    archive.add_mark(SessionMark(expected.id, 1, "word", "word-1", 0, 3))
+    archive.add_mark(SessionMark(expected.id, 1, "bookmark", "bookmark-1", 0, 0))
+
+    assert archive.list_sessions() == [expected]
+    assert archive.search_sessions("keyword") == [expected]
+    assert archive.get_session(expected.id) == expected
+    archive.close()
+
+
+def test_failed_archive_delete_rolls_back_for_retry(tmp_path: Path) -> None:
+    archive = store(tmp_path / "history.db")
+    archive.add_session(header())
+    archive._db.execute(
+        "CREATE TRIGGER fail_delete AFTER DELETE ON sessions "
+        "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+    )
+    archive._db.commit()
+
+    with pytest.raises(sqlite3.IntegrityError, match="synthetic failure"):
+        archive.delete_unkept_sessions()
+
+    assert not archive._db.in_transaction
+    archive._db.execute("DROP TRIGGER fail_delete")
+    archive._db.commit()
+    archive.delete_unkept_sessions()
+    assert archive.list_sessions() == []
     archive.close()
 
 
@@ -105,7 +173,7 @@ def test_two_threads_opening_a_new_archive_at_once_both_open_it(
             thread.join()
         assert failures == [], (attempt, failures)
         with sqlite3.connect(path) as db:
-            assert db.execute("PRAGMA user_version").fetchone()[0] == 4
+            assert db.execute("PRAGMA user_version").fetchone()[0] == 5
 
 
 def test_a_new_archive_s_tables_are_one_transaction(tmp_path: Path) -> None:
@@ -114,7 +182,7 @@ def test_a_new_archive_s_tables_are_one_transaction(tmp_path: Path) -> None:
     version 0 and every later start failed on the first."""
     path = tmp_path / "history.db"
     stopped = _SCHEMA.replace(
-        "PRAGMA user_version=4;", "PRAGMA user_version=4;\nSELECT * FROM no_such_table;"
+        "PRAGMA user_version=5;", "PRAGMA user_version=5;\nSELECT * FROM no_such_table;"
     )
     db = sqlite3.connect(path)
     with pytest.raises(sqlite3.OperationalError):
@@ -138,7 +206,9 @@ def test_partial_write_fails_digest(tmp_path: Path) -> None:
     db.close()
     archive = store(path)
     with pytest.raises(HistoryIntegrityError):
-        archive.open_at("session-1", 1)
+        archive.check("session-1")
+    with pytest.raises(HistoryIntegrityError):
+        archive.open_at("session-1", 0)
 
 
 def test_legacy_header_without_lines_remains_empty(tmp_path: Path) -> None:
@@ -160,8 +230,35 @@ def test_start_sweeps_expired_but_not_kept_session(tmp_path: Path) -> None:
     )
     archive.add_session(kept)
     archive.close()
-    archive = store(path)
-    assert [item.id for item in archive.list_sessions()] == ["kept"]
+    archive = store(path, keep_for=KeepFor.NEVER)
+    assert [(item.id, item.keep) for item in archive.list_sessions()] == [
+        ("session-1", False),
+        ("kept", True),
+    ]
+    archive.close()
+
+
+@pytest.mark.parametrize("legacy", [KeepFor.DAYS_7, KeepFor.DAYS_30])
+def test_legacy_finite_choice_preserves_archive_and_pauses_new_capture(
+    tmp_path: Path, legacy: KeepFor
+) -> None:
+    path = tmp_path / "history.db"
+    old = header(started=NOW - timedelta(days=60))
+    seeded = store(path)
+    seeded.add_session(old)
+    seeded.add_lines(old, [line("preserved before the former cutoff")])
+    seeded.close()
+
+    pending = store(path, keep_for=legacy)
+    assert [row.id for row in pending.list_sessions()] == [old.id]
+    new = replace(header(started=NOW), id="new-session")
+    pending.add_session(new)
+    pending.add_lines(
+        new,
+        [replace(line("must wait for consent"), session_id=new.id)],
+    )
+    assert [row.id for row in pending.list_sessions()] == [old.id]
+    pending.close()
 
 
 def test_delete_all_scrubs_sentence_bytes(tmp_path: Path) -> None:
@@ -245,6 +342,140 @@ def test_recorder_snapshots_caption_text_before_the_worker_reads_it() -> None:
     assert saved[(second_ref.session_id, second_ref.line_number)].translation == (
         "first translation"
     )
+
+
+def test_a_finished_caption_saves_its_word_times_and_links_with_the_line() -> None:
+    written: list[SessionLine] = []
+    recorder = SessionRecorder(
+        lambda _header, lines: written.extend(lines), enabled=True
+    )
+    archive = CaptionArchiveSubscription(
+        recorder, lambda: NOW, Retention(), perf_clock=lambda: 100.0
+    )
+    archive.describe = lambda _source: SourceFacts(
+        AppFacts(AppCategory.MICROPHONE), mine=True
+    )
+    en = Language("en")
+    archive(
+        CaptionUpdate(
+            CaptionId("timed"),
+            SourceId("learner-mic"),
+            CaptionKind.FINISHED,
+            (
+                Clause(
+                    "hello",
+                    {en: "hola"},
+                    {en: (WordLink((0, 5), (0, 4), True, 0.75),)},
+                    words=(WordTime((0, 5), 101.25, 101.75),),
+                ),
+            ),
+            en,
+            (en,),
+            times=SpeechTimes(101.0, 102.0, 102.1, 102.2),
+        )
+    )
+    assert recorder.flush()
+    recorder.close()
+    saved = written[0]
+    assert (saved.spoken_language, saved.by_you, saved.source_id) == (
+        "en",
+        True,
+        "learner-mic",
+    )
+    assert (saved.start_ms, saved.end_ms) == (1000, 2000)
+    assert json.loads(saved.words_json) == [
+        {"original": [0, 5], "start_ms": 1250, "end_ms": 1750}
+    ]
+    assert json.loads(saved.links_json) == [
+        {
+            "original": [0, 5],
+            "translation": [0, 4],
+            "key": True,
+            "confidence": 0.75,
+        }
+    ]
+
+
+def test_line_times_are_session_relative_and_the_origin_is_in_the_header() -> None:
+    writes: list[tuple[SessionHeader, list[SessionLine]]] = []
+    recorder = SessionRecorder(lambda h, lines: writes.append((h, lines)), enabled=True)
+    archive = CaptionArchiveSubscription(
+        recorder, lambda: NOW, Retention(), perf_clock=lambda: 40.0
+    )
+    archive(
+        CaptionUpdate(
+            CaptionId("one"),
+            SourceId("source"),
+            CaptionKind.FINISHED,
+            (Clause("invented"),),
+            Language("en"),
+            times=SpeechTimes(42.0, 43.5, 44.0, 44.1),
+        )
+    )
+    assert recorder.flush()
+    recorder.close()
+    saved_header, saved_lines = writes[0]
+    assert saved_header.clock_origin_at == NOW.isoformat()
+    assert (saved_lines[0].start_ms, saved_lines[0].end_ms) == (2000, 3500)
+
+
+def test_a_session_saved_before_the_migration_opens_with_empty_timings(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "history.db"
+    db = sqlite3.connect(path)
+    db.executescript(
+        (Path(__file__).parent / "fixtures" / "history_v1.sql").read_text()
+    )
+    old = SessionLine("old-session", 1, NOW.isoformat(), "legacy words", "")
+    db.execute(
+        "INSERT INTO sessions VALUES (?, ?, NULL, ?, ?, ?, ?, ?, 0, ?)",
+        (
+            old.session_id,
+            NOW.isoformat(),
+            "video",
+            "old-source",
+            "en",
+            "Old session",
+            "",
+            _digest([(old.number, old.at, old.original, old.translation, None)]),
+        ),
+    )
+    db.execute(
+        "INSERT INTO lines VALUES (?, ?, ?, ?, ?, NULL)",
+        (old.session_id, old.number, old.at, old.original, old.translation),
+    )
+    db.commit()
+    db.close()
+    archive = store(path)
+    opened = archive.open_at("old-session", 1)[0]
+    assert (opened.start_ms, opened.end_ms, opened.words_json, opened.links_json) == (
+        None,
+        None,
+        "[]",
+        "[]",
+    )
+    archive.close()
+
+
+def test_editing_a_line_keeps_its_timings_and_marks_them_stale(tmp_path: Path) -> None:
+    archive = store(tmp_path / "history.db", keep_for=KeepFor.FOREVER)
+    timed = replace(
+        line("heard words"),
+        start_ms=25,
+        end_ms=500,
+        words_json='[{"original":[0,5],"start_ms":25,"end_ms":200}]',
+    )
+    archive.add_lines(header(), [timed])
+    archive.edit_line("session-1", 1, "corrected words", "invented", NOW.isoformat())
+    edited = archive.open_at("session-1", 1)[0]
+    assert (edited.start_ms, edited.end_ms, edited.words_json) == (
+        timed.start_ms,
+        timed.end_ms,
+        timed.words_json,
+    )
+    assert edited.timings_stale
+    archive.close()
 
 
 def test_recorder_batch_wait_has_one_deadline_from_its_first_line() -> None:
@@ -547,6 +778,63 @@ def test_search_index_follows_an_edit_and_session_delete(tmp_path: Path) -> None
     assert archive.search_lines("after") == []
 
 
+def test_undo_snapshot_finds_a_no_content_session_beyond_the_visible_list(
+    tmp_path: Path,
+) -> None:
+    archive = store(tmp_path / "history.db", keep_for=KeepFor.FOREVER)
+    target = replace(
+        header(keep=True, started=NOW - timedelta(days=2)),
+        id="durable-target",
+        ended_at=(NOW - timedelta(days=2) + timedelta(minutes=7)).isoformat(),
+        source_id="invented-player",
+        title="Old invented lesson",
+        notes="learner note",
+        key_words="invented, old",
+        duration_minutes=7,
+    )
+    archive.add_session(target)
+    for number in range(1_001):
+        archive.add_session(
+            replace(
+                header(keep=True, started=NOW + timedelta(seconds=number)),
+                id=f"newer-{number}",
+            )
+        )
+    assert target.id not in {item.id for item in archive.list_sessions(limit=1_000)}
+
+    deleted = archive.delete_session_for_undo(target.id)
+    assert deleted is not None
+    assert deleted.header == target
+    assert deleted.lines == ()
+    archive.restore_session(deleted)
+    assert archive.get_session(target.id) == target
+    archive.close()
+
+
+def test_idle_search_index_yields_to_a_writer_and_retries(tmp_path: Path) -> None:
+    path = tmp_path / "history.db"
+    archive = store(path, keep_for=KeepFor.FOREVER)
+    session = header(keep=True)
+    archive.add_lines(
+        session,
+        [SessionLine(session.id, 1, session.started_at, "invented backlog", "")],
+    )
+    archive._db.execute("PRAGMA busy_timeout=121")
+    writer = sqlite3.connect(path)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        assert archive.index_search_chunk()
+        assert archive._search_watermark() == 0
+        assert not archive._db.in_transaction
+        assert archive._db.execute("PRAGMA busy_timeout").fetchone() == (121,)
+    finally:
+        writer.close()
+    assert not archive.index_search_chunk()
+    assert archive._search_watermark() > 0
+    assert archive.search_lines("invented backlog")[0].number == 1
+    archive.close()
+
+
 def test_a_line_reusing_an_indexed_rowid_is_still_found(tmp_path: Path) -> None:
     """SQLite gives a new row the highest rowid + 1, so a line written after
     the newest indexed one is deleted reuses its rowid: the watermark comes
@@ -726,7 +1014,7 @@ def test_v1_ladder_opens_a_preexisting_database(tmp_path: Path) -> None:
     db.executescript(fixture.read_text(encoding="utf-8"))
     db.close()
     archive = store(path)
-    assert archive._db.execute("PRAGMA user_version").fetchone() == (4,)
+    assert archive._db.execute("PRAGMA user_version").fetchone() == (5,)
     assert archive.list_sessions() == []
     archive.close()
 
@@ -808,12 +1096,24 @@ def test_a_planted_skipped_index_chunk_is_caught_by_integrity_check(
 
 
 @pytest.mark.parametrize("choice", list(KeepFor))
-def test_every_keep_duration_has_an_expiry_rule(choice: KeepFor) -> None:
-    cutoff = Retention(choice).expires_before(NOW)
-    if choice is KeepFor.FOREVER:
-        assert cutoff is None
-    else:
-        assert cutoff == NOW - timedelta(days=max(0, choice.value))
+def test_every_keep_duration_has_an_expiry_rule(
+    choice: KeepFor, tmp_path: Path
+) -> None:
+    path = tmp_path / "history.db"
+    archive = store(path)
+    old = header(started=NOW - timedelta(days=400))
+    archive.add_lines(old, [line("Existing caption")])
+    archive.close()
+    archive = store(path, keep_for=choice)
+    try:
+        assert archive.open_at(old.id, 0)[0].original == "Existing caption"
+        new = replace(header(), id="new")
+        archive.add_lines(new, [replace(line(), session_id=new.id)])
+        assert (archive.get_session(new.id) is not None) == (
+            choice in {KeepFor.FOREVER, KeepFor.ASK}
+        )
+    finally:
+        archive.close()
 
 
 def test_never_keep_microphone_and_interface_thread_guard(tmp_path: Path) -> None:
@@ -859,14 +1159,12 @@ def _capture_error(call: object, errors: list[BaseException]) -> None:
 def test_the_worker_idles_slowly_once_nothing_waits_to_be_indexed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The fast idle turn is only for an indexing backlog: once a chunk says
-    nothing is left, the worker waits the maintenance poll, not 0.1 s."""
+    """The worker stops polling when the search index is caught up."""
     import time
 
     from polyglotic_desktop.app import sessions
 
     monkeypatch.setattr(sessions, "SEARCH_INDEX_IDLE_SECONDS", 0.01)
-    monkeypatch.setattr(sessions, "MAINTENANCE_POLL_SECONDS", 30.0)
     turns: list[bool] = []
 
     class Indexed:
@@ -927,15 +1225,66 @@ def test_idle_sweep_retention_change_and_saved_copy_survives(tmp_path: Path) -> 
         NOW,
     )
     learning.save_sentence(saved)
+    recorder.set_retention(Retention())
     recorder.finished(header(), line())
+    assert recorder.flush()
+    before_never = store(path)
+    assert before_never.get_session(header().id) is not None
+    before_never.close()
     recorder.set_retention(Retention(KeepFor.NEVER))
     clock[0] += timedelta(hours=25)
-    recorder.maintain()
+    assert recorder.flush()
     recorder.close()
+    reopened = store(path, keep_for=KeepFor.NEVER)
+    assert reopened.get_session(header().id) is not None
+    reopened.close()
     learning.close()
     learning = SqliteLearningStore(tmp_path / "learning.sqlite")
     assert learning.saved_sentences() == [saved]
     learning.close()
+
+
+def test_timed_out_keep_leaves_existing_rows_unmarked(tmp_path: Path) -> None:
+    """A deadline cancels only a Keep request the worker has not claimed."""
+    path = tmp_path / "history.db"
+    entered = threading.Event()
+    release = threading.Event()
+
+    class GatedStore:
+        def __init__(self) -> None:
+            self.archive = store(path, keep_for=KeepFor.FOREVER)
+
+        def add_lines(self, item: SessionHeader, lines: Iterable[SessionLine]) -> bool:
+            entered.set()
+            assert release.wait(5)
+            return self.archive.add_lines(item, lines)
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(self.archive, name)
+
+    recorder = SessionRecorder(
+        lambda _header, _lines: None,
+        enabled=True,
+        store_factory=GatedStore,  # type: ignore[arg-type]
+        clock=lambda: NOW,
+    )
+    recorder.finished(header(), line())
+    assert entered.wait(5)
+    timed_out = recorder.keep_existing()
+    assert timed_out.cancel()
+    release.set()
+    assert recorder.flush()
+
+    archive = store(path, keep_for=KeepFor.FOREVER)
+    assert [row.keep for row in archive.list_sessions()] == [False]
+    archive.close()
+
+    retry = recorder.keep_existing()
+    assert retry.result(5)
+    recorder.close()
+    archive = store(path, keep_for=KeepFor.FOREVER)
+    assert [row.keep for row in archive.list_sessions()] == [True]
+    archive.close()
 
 
 def test_delete_all_scrubs_database_wal_and_journal(tmp_path: Path) -> None:

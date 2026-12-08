@@ -383,8 +383,8 @@ def taken_off_note(codes: Iterable[str]) -> str:
     return in_sentence(_tr(_TAKEN_OFF_NOTE), languages=names)
 
 
-# Languages dictation can be set to that aren't caption languages: the
-# speech model hears them, the translator isn't offered them (283)
+# Spoken languages that aren't caption languages: the speech model hears
+# them, the translator isn't offered them (283)
 _HEARD_ONLY = {
     "sv": QT_TRANSLATE_NOOP("Languages", "Swedish"),
     "da": QT_TRANSLATE_NOOP("Languages", "Danish"),
@@ -395,32 +395,6 @@ _HEARD_ONLY = {
     "mk": QT_TRANSLATE_NOOP("Languages", "Macedonian"),
     "ro": QT_TRANSLATE_NOOP("Languages", "Romanian"),
 }
-# Chinese dictation says which characters it types (the server's scripts)
-_DICTATED = {
-    "zh": QT_TRANSLATE_NOOP("Languages", "Mandarin (Simplified characters)"),
-    "yue": QT_TRANSLATE_NOOP("Languages", "Cantonese (Hong Kong characters)"),
-}
-
-
-def dictation_language_name(code: str) -> str:
-    """A language dictation can be set to, by name - Chinese with the
-    characters it types: "Mandarin (Simplified characters)"."""
-    name = _DICTATED.get(code) or _NAMES.get(code) or _HEARD_ONLY.get(code)
-    return _tr(name) if name else code
-
-
-def dictation_choices(
-    codes: Iterable[str], own: Sequence[str] | None = None
-) -> list[tuple[str, str]]:
-    """`codes` (the languages dictation can be set to) as (code, name): the
-    learner's own first - `own`, else Windows' (`own_languages`), Chinese
-    in either script as Mandarin - then the rest by name (293)."""
-    offered = list(codes)
-    mine = own_languages() if own is None else own
-    first = list(dict.fromkeys(c.split("-")[0] for c in mine))
-    first = [c for c in first if c in offered]
-    rest = sorted((c for c in offered if c not in first), key=dictation_language_name)
-    return [(c, dictation_language_name(c)) for c in [*first, *rest]]
 
 
 def learned_name(code: str) -> str:

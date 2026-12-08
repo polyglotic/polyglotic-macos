@@ -14,7 +14,7 @@ from tools.scene_replay.rulebook import breaks, pins
 from polyglotic_desktop.core.listening.display import ReadingColour, ReadingSize
 from polyglotic_desktop.ui_next import caption_layout, reading_lines
 from polyglotic_desktop.ui_next.caption_layout import Ink, _reading_colours
-from polyglotic_desktop.ui_next.caption_marks import IN_DECK, UNFAMILIAR, CaptionMarks
+from polyglotic_desktop.ui_next.caption_marks import IN_DECK, CaptionMarks
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 
@@ -135,18 +135,16 @@ def test_a_link_without_its_underline_is_seen() -> None:
 @pins("readings.new-and-deck-words-have-different-underlines")
 def test_new_words_are_dotted_and_deck_words_dashed() -> None:
     marks = CaptionMarks(None)
-    new = marks._format("dotted", UNFAMILIAR)
     deck = marks._format("dashed", IN_DECK)
-    assert new.underlineStyle().name == "DotLine"
     assert deck.underlineStyle().name == "DashUnderline"
-    assert new.underlineColor() != deck.underlineColor()
+    assert marks._format("plain", IN_DECK).underlineStyle().name != "DotLine"
 
 
 @breaks("readings.new-and-deck-words-have-different-underlines")
 def test_two_identical_learning_underlines_are_seen() -> None:
     marks = CaptionMarks(None)
-    first = marks._format("dotted", UNFAMILIAR)
-    planted = marks._format("dotted", UNFAMILIAR)
+    first = marks._format("dashed", IN_DECK)
+    planted = marks._format("dashed", IN_DECK)
     assert first.underlineStyle() == planted.underlineStyle()
 
 

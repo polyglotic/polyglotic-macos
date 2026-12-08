@@ -17,13 +17,6 @@ from polyglotic_desktop.ui_next.caption_window import (
     least_size,
     word_hint,
 )
-from polyglotic_desktop.ui_next.views.preset_menu import PresetItem, PresetMenu
-
-ITEMS = (
-    PresetItem("everyday", "Everyday"),
-    PresetItem("conversation", "Conversation"),
-    PresetItem("video", "Video, film & TV"),
-)
 
 
 def on_window(window: CaptionWindow, widget: QWidget) -> QRect:
@@ -35,23 +28,19 @@ def strip_items(window: CaptionWindow) -> list[QWidget]:
         window.tag,
         window.record_button,
         window.chip,
-        window.preset_chip,
+        window.mic_button,  # 651's
     ]
-    items += [window.timing_chip, window.mic_button]  # 593's / 651's
     items += list(window.buttons.values())
     return [item for item in items if not item.isHidden()]
 
 
 @pytest.mark.parametrize("app_size", ["smaller", "normal", "largest"])
-@pytest.mark.parametrize("preset", ["everyday", "conversation", "video"])
 def test_nothing_on_the_strip_covers_anything_else(
-    qapp: QApplication, app_size: str, preset: str
+    qapp: QApplication, app_size: str
 ) -> None:
     style.use_app_text_size(app_size)
     window = window_of(qapp, captions=0)
     try:
-        window.set_presets(PresetMenu(ITEMS, preset))
-        window.set_respeaking(True, "Right Ctrl")  # its button too (593)
         window.set_reporting(True)
         window.set_show_mic(True)
         window.set_hint(word_hint())
@@ -71,31 +60,27 @@ def test_nothing_on_the_strip_covers_anything_else(
                     assert not place.intersects(there), (width, item, other)
             notice = window.notice.geometry()
             for item, place in zip(items, places, strict=True):
-                assert not notice.intersects(place), (width, preset, item)
+                assert not notice.intersects(place), (width, item)
     finally:
         window.close()
         window.deleteLater()
 
 
-def test_the_preset_icon_counts_in_the_minimum_at_any_label_width(
+def test_the_language_icon_counts_in_the_minimum_at_any_label_width(
     qapp: QApplication,
 ) -> None:
     style.use_app_text_size("normal")
     window = window_of(qapp)
     try:
-        window.set_presets(PresetMenu(ITEMS, "everyday"))
-        everyday = window.strip_least()
-        window.set_presets(PresetMenu(ITEMS, "video"))
-        assert window.strip_least() == everyday
         least = least_size(MIN_PANEL).width
         assert window._minimum().width == max(least, window.strip_least())
         window.hovered = True
         window._show_band(True)
         window.resize(window.strip_least(), 300)
-        assert window.preset_chip.isVisible()
-        assert not window.preset_chip.icon().isNull()
+        assert window.chip.isVisible()
+        assert not window.chip.icon().isNull()
         window.resize(window.strip_least() - 1, 300)
-        assert window.timing_chip.isHidden()
+        assert window.chip.isHidden()
     finally:
         window.close()
         window.deleteLater()

@@ -764,3 +764,17 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
         "sweep/crash.log",
     ):
         assert "${{ env.OUT }}/" + part in kept["with"]["path"]
+
+
+def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
+    """Right after the size gate, a pull request's base is compared with its
+    head, so a ceiling raised by hand with no log entry fails (1802-8)."""
+    steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
+    names = [step.get("name", "") for step in steps]
+    gate = names.index("Gate growth of large Python source files (847)")
+    ledger = steps[gate + 1]
+    assert "tools.size_ledger" in ledger["run"]
+    assert '--base "$SIZE_BASE"' in ledger["run"]
+    assert ledger["env"]["SIZE_BASE"] == "${{ github.event.pull_request.base.sha }}"
+    assert ledger["if"] == "${{ github.event_name == 'pull_request' }}"
+    assert "continue-on-error" not in ledger

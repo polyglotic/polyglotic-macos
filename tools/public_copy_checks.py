@@ -18,10 +18,12 @@ the `light` runner (768 MiB, one CPU), so it only sends and waits:
    tree that goes public).
 2. One commit of it on the copy's newest base snapshot of main
    (remote_test.py's `remote-test/base-*`, so the push carries only what
-   differs), pushed to three scratch branches.
+   differs), pushed to a scratch branch per lane.
 3. The copy's `remote-test.yml` started on each: ordinary tests cut into
-   contiguous slices, timing tests alone on one worker, and the static checks
-   (`STATIC`), one command each.
+   contiguous slices, the static checks (`STATIC`), one command each, and
+   on main and the train's pull request (`timing_mode`) timing tests
+   alone on one worker. On other release pull requests, the ordinary
+   plan includes timing tests with budget enforcement disabled.
 4. Waits, brings the JUnit reports back, prints the failures and the
    totals, deletes the branches and the reports, and exits 0 when
    everything passed, 1 when a check failed or a report is missing, 2 when
@@ -58,7 +60,7 @@ from contextlib import contextmanager, suppress
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
-from typing import Any
+from typing import Any, Literal
 
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC = "hughnhugh/polyglotic-linux-spike"
@@ -127,6 +129,9 @@ failed, as remote_test.py lists it: the train's own runners judge the
 budgets (the UI lab, Checks (Windows)). Searched in the failure's message
 and, as pytest shortens that to about 500 characters, in its E lines
 (polyglotic-hq 1004)."""
+TRAIN = "train"
+"""The label of the train's pull request, which keeps the timing lane, as
+it starts Checks (Windows) (ci.yml, decision 0167)."""
 LONG_FILE_S = 60.0
 """A test file this long or longer keeps its tests' times, to cut it in parts."""
 STATE = ROOT / "build" / "public-copy"
@@ -185,8 +190,8 @@ def make_plan(
     """The whole suite in `slices` contiguous runs in pytest's order, cut
     where the running time (a file's time from earlier runs, else its size)
     reaches each slice's share; `processes` slices to a machine. A file
-    longer than a slice whose tests' times are known is cut by its tests
-    (`--deselect`). remote_test.py's make_plan, for the whole suite."""
+    longer than half a slice whose tests' times are known is cut by its
+    tests (`--deselect`) into pieces of at most half a slice. remote_test.py's make_plan, for the whole suite."""
     items: list[tuple[str, float]] = []
     for name in test_files(root):
         weight = times.get(name)
@@ -200,7 +205,9 @@ def make_plan(
         split: list[tuple[str, float]] = []
         for name, weight in items:
             known = nodes.get(name) or []
-            pieces = min(len(known), int(-(-weight // (total / slices))))
+            # over half a share, a whole file would push its slice past
+            # about 1.25 shares: cut it into pieces of at most half a share
+            pieces = min(len(known), int(-(-weight // (total / slices / 2))))
             if pieces < 2:
                 split.append((name, weight))
                 continue
@@ -260,17 +267,24 @@ def static_plan() -> Plan:
 
 
 def test_plans(
-    root: Path, times: dict[str, float], nodes: dict[str, list[list[Any]]]
+    root: Path,
+    times: dict[str, float],
+    nodes: dict[str, list[list[Any]]],
+    *,
+    functional_only: bool = False,
 ) -> dict[str, Plan]:
-    """Ordinary and wall-clock cases, partitioned by pytest's markers.
+    """Let release PRs run every case together with budget enforcement off.
 
-    Both plans name the same files and let pytest retain complete node IDs (including
-    parameters). Marker selection therefore covers timing cases embedded in a
-    functional file. A shard containing only the other group's tests is a valid,
-    reported empty selection; the plugin changes only pytest's no-tests exit.
+    When judging budgets, both plans name the same files and let pytest retain
+    complete node IDs (including parameters). Marker selection therefore covers
+    timing cases embedded in a functional file. A shard containing only the other
+    group's tests is a valid, reported empty selection.
     """
     empty_ok = ["-p", "tools.pytest_empty_ok", "--empty-selection-ok"]
     ordinary = make_plan(root, SHARDS * PROCESSES, times, PROCESSES, nodes)
+    if functional_only:
+        ordinary.common = [*empty_ok, "-p", "tools.pytest_budgets_not_judged"]
+        return {"tests": ordinary}
     ordinary.common = [*empty_ok, "-m", "not timing"]
     timing = Plan(
         [*empty_ok, "-m", "timing"],
@@ -933,6 +947,32 @@ def author(github: GitHub) -> tuple[str, str]:
     return login, f"{number}+{login}@users.noreply.github.com"
 
 
+def timing_mode() -> Literal["judged", "functional-only", "excluded"]:
+    """Choose the timing policy from the Actions event and its payload.
+
+    The train, main and manual runs have a timing lane. Other release PRs
+    run the timing cases with budgets off because GitHub's shared machines
+    miss budgets (polyglotic-hq 1722 F2.3). Other PRs exclude timing cases.
+    """
+    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request":
+        return "judged"
+    pull = load(Path(os.environ.get("GITHUB_EVENT_PATH") or ROOT / "-")).get(
+        "pull_request"
+    )
+    if not isinstance(pull, dict):
+        return "excluded"
+    labels = pull.get("labels")
+    if isinstance(labels, list) and any(
+        isinstance(label, dict) and label.get("name") == TRAIN for label in labels
+    ):
+        return "judged"
+    base = pull.get("base")
+    ref = base.get("ref") if isinstance(base, dict) else None
+    if isinstance(ref, str) and ref.startswith("release/"):
+        return "functional-only"
+    return "excluded"
+
+
 def save_state(state: dict[str, Any]) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
     (STATE / "state.json").write_text(json.dumps(state), encoding="utf-8")
@@ -979,15 +1019,22 @@ def check(
         r"[^A-Za-z0-9._-]+", "-", os.environ.get("PUBLIC_COPY_LABEL", "local")
     )[:40]
     stamp = f"{os.environ.get('GITHUB_RUN_ID', int(time.time()))}-{os.environ.get('GITHUB_RUN_ATTEMPT', '1')}"
-    branches = {
-        kind: f"remote-test/ci-{label}-{head[:8]}-{stamp}-{kind}"
-        for kind in ("tests", "timing", "static")
-    }
+    timing = timing_mode()
     state: dict[str, Any] = {"branches": [], "runs": {}}
     times_path, nodes_path = STATE / "times-linux.json", STATE / "nodes-linux.json"
     plans = {
-        **test_plans(root, load(times_path), load(nodes_path)),
+        **test_plans(
+            root,
+            load(times_path),
+            load(nodes_path),
+            functional_only=timing == "functional-only",
+        ),
         "static": static_plan(),
+    }
+    if timing == "excluded":
+        del plans["timing"]  # its tests stay out of the ordinary plan
+    branches = {
+        kind: f"remote-test/ci-{label}-{head[:8]}-{stamp}-{kind}" for kind in plans
     }
     try:
         with tempfile.TemporaryDirectory(prefix="public-copy-") as scratch:
@@ -1017,8 +1064,8 @@ def check(
             state["runs"][kind] = start(github, branch, plans[kind])
             save_state(state)
             print(f"  {kind}: {link(state['runs'][kind])}", flush=True)
-        print(f"::notice title=Checks (Linux) on the public copy::tests {link(state['runs']['tests'])} "
-              f"timing {link(state['runs']['timing'])} static {link(state['runs']['static'])}")  # fmt: skip
+        print("::notice title=Checks (Linux) on the public copy::"
+              + " ".join(f"{kind} {link(run_id)}" for kind, run_id in state["runs"].items()))  # fmt: skip
         wait(github, state["runs"])
         results, missing = Results(), []
         for kind, run_id in state["runs"].items():
@@ -1028,13 +1075,28 @@ def check(
         diagnose_missing_reports(github, state["runs"], missing)
         remember(results, times_path, nodes_path)
         code = report(results, missing)
+        timing_summary = "The timing budgets: not run on this pull request - the timing lane runs on trains and main"
+        if timing == "judged":
+            timing_summary = (
+                f"The timing budgets (one worker): {link(state['runs']['timing'])}"
+            )
+        elif timing == "functional-only":
+            timing_summary = "The timing budgets: functional only, budgets not judged - judged on trains and main"
         write_summary([
             f"**Checks (Linux) on the public copy:** {'passed' if code == 0 else 'failed'} - {summary(results, missing)}",
             "",
             f"- The tests: {link(state['runs']['tests'])}",
-            f"- The timing budgets (one worker): {link(state['runs']['timing'])}",
+            f"- {timing_summary}",
             f"- The static checks: {link(state['runs']['static'])}",
             *[f"- FAILED `{nid}` - {message}" for nid, message, _ in results.failed[:30]],
+            # the files that cost this run the most, from its own reports only
+            *next(([
+                "", "Slowest test files this run:",
+                *[f"- `{name}` {seconds:.1f} s" for name, seconds in slowest],
+            ] for slowest in [sorted(
+                ((name, s) for name, s in results.file_times.items() if name != "each"),
+                key=lambda item: item[1], reverse=True,
+            )[:10]] if slowest), []),
         ])  # fmt: skip
         return code
     finally:

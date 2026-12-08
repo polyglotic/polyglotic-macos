@@ -4,7 +4,6 @@ do"). The window is never active, so Qt never showed their tooltips: the
 strip has a hover label of its own (`strip_tips`)."""
 
 from collections.abc import Iterator
-from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QRect, Qt
@@ -13,7 +12,6 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui_next.made_up import finished_updates
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import STRIP, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -26,7 +24,6 @@ from polyglotic_desktop.ui_next.strip_tips import (
 )
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.word_classes import legend_html
 
 AREA = Rect(0, 0, 1920, 1040)
 SCREEN = QRect(0, 0, 1920, 1040)
@@ -84,8 +81,8 @@ def test_every_strip_button_says_what_it_does_on_hover(window: CaptionWindow) ->
     """The user's preview-1 feedback (2026-11-16): hovering an icon said
     nothing. Each button's own tooltip, the same words as before - each
     one shown (Fill the width isn't on the strip: polyglotic-hq 555, 556).
-    Class colouring on, so the links button's tip carries its legend (799)."""
-    window.set_look(replace(window.look, colour_links_by_word_class=True))
+    The links button's legend went with the word-class palette's switch
+    (decision 0306)."""
     said = {}
     for name in STRIP:
         button = window.buttons[name]
@@ -96,9 +93,8 @@ def test_every_strip_button_says_what_it_does_on_hover(window: CaptionWindow) ->
         leave(button)
         assert labels_shown() == []
     expected = {name: [window.controls[name].toolTip()] for name in STRIP}
-    expected["links"] = [legend_html(window.look, window.controls["links"].toolTip())]
     assert said == expected
-    assert "Noun" in said["links"][0] and "Class unavailable" in said["links"][0]
+    assert said["links"] == ["Word links"]
     assert said["stop"] == ["Stop captioning Discord"]
     assert said["lock"] == [
         keys("Lock - clicks pass through to what's underneath, Ctrl+Alt+L")
@@ -125,15 +121,12 @@ def test_moving_to_the_next_button_says_it_at_once_and_a_press_hides_it(
     leave(window.buttons["stop"])
 
 
-def test_each_chip_icon_says_its_full_value_and_opens_its_dropdown(
+def test_the_chip_icon_says_its_full_value_and_opens_its_dropdown(
     window: CaptionWindow,
 ) -> None:
-    window.set_timing(CaptionMode.INSTANT)
     window.resize(window._minimum().width, window.height())
     for chip, name, popup in (
         (window.chip, "Languages: Detect → English", "languages"),
-        (window.preset_chip, "Preset: Everyday", "presets"),
-        (window.timing_chip, "Timing: Instant", "timings"),
     ):
         assert chip.isVisible() and not chip.icon().isNull() and chip.text() == ""
         enter(chip)

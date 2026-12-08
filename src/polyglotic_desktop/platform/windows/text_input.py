@@ -12,9 +12,9 @@ ignores input from one that isn't (UIPI), and Windows doesn't say so.
 code that sends input to the desktop, and allows it here alone (the user,
 2026-11-11, DECISIONS #116). `unicode_events` builds the events and
 `type_text` sends them in one call, so nothing else typed at the same
-moment lands between the characters. No test types for real: the tests
-pass a stand-in for Windows' call, and inside a test run `type_text`
-without one sends nothing.
+moment lands between the characters. No test types for real: tests pass
+`send`, and the test run's `_send_input` sends nothing (polyglotic-hq 1784,
+`tests/conftest.py`).
 
 `keyboard_window` is the foreground window: dictation types only into the
 one that had the keyboard when the speech was cut. Never logs the text.
@@ -22,11 +22,8 @@ one that had the keyboard when the speech was cut. Never logs the text.
 
 import ctypes
 import ctypes.wintypes
-import logging
 import os
 from collections.abc import Callable
-
-log = logging.getLogger(__name__)
 
 INPUT_KEYBOARD = 1
 KEYEVENTF_KEYUP = 0x0002
@@ -100,23 +97,19 @@ _user32.SendInput.restype = ctypes.wintypes.UINT
 Send = Callable[[int, "ctypes.Array[INPUT]", int], int]
 """Windows' input call: how many events, the events, one event's size;
 returns how many it took."""
+_send_input: Send = _user32.SendInput
 
 
 def type_text(text: str, send: Send | None = None) -> bool:
     """Types `text` into the program that has the keyboard; False if any
     of it wasn't taken (another program blocked input, or the window is an
-    administrator's). `send` stands in for Windows' call in the tests;
-    without one, inside a test run, nothing is sent at all - a test must
-    never type into whatever has the keyboard on the PC."""
+    administrator's). `send` stands in for Windows' call in the tests."""
     events = unicode_events(text)
     if not len(events):
         return True
-    if send is None:
-        if "PYTEST_CURRENT_TEST" in os.environ:
-            log.warning("dictation: nothing is typed inside a test run")
-            return False
-        send = _user32.SendInput
-    return send(len(events), events, ctypes.sizeof(INPUT)) == len(events)
+    return (send or _send_input)(len(events), events, ctypes.sizeof(INPUT)) == len(
+        events
+    )
 
 
 def keyboard_window() -> int:

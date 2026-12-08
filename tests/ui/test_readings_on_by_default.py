@@ -12,8 +12,8 @@ from tests.ui.fakes import MemorySettingsStore
 from polyglotic_desktop.core.listening.display import READING_LANGUAGES
 from polyglotic_desktop.main import (
     caption_look,
-    look_changes,
     readings_by_default,
+    settings_after_look,
 )
 from polyglotic_desktop.ui.settings import FOLLOW_DEFAULT, AppSettings, Settings
 
@@ -54,7 +54,9 @@ def test_a_choice_is_kept() -> None:
     settings = Settings(store)
     look = caption_look(settings.value)
     # all off: what an unchosen file holds too, a choice all the same
-    settings.update(**look_changes(settings.value, replace(look, reading_lines=())))
+    settings.change(
+        settings_after_look(settings.value, replace(look, reading_lines=()))
+    )
     assert "reading_lines" in settings.value.changed
     again = AppSettings.from_stored(store.values)
     # Japanese now has its own authoritative control; "all other readings
@@ -63,14 +65,14 @@ def test_a_choice_is_kept() -> None:
 
 
 def test_another_look_change_leaves_the_default_unchosen() -> None:
-    """Saving the look (a colour) writes every look setting: the reading
-    lines it shows by default aren't made a choice by it."""
+    """Saving the look (its contrast) writes every look setting: the
+    reading lines it shows by default aren't made a choice by it."""
     settings = Settings(
         MemorySettingsStore({"interface_language": "en", "changed": []})
     )
-    look = replace(caption_look(settings.value), opacity=0.5)
-    settings.update(**look_changes(settings.value, look))
-    assert settings.value.opacity == 0.5
+    look = replace(caption_look(settings.value), contrast=30)
+    settings.change(settings_after_look(settings.value, look))
+    assert settings.value.caption_contrast == 30
     assert "reading_lines" not in settings.value.changed
 
 
@@ -79,14 +81,7 @@ def test_quiet_view_puts_following_the_default_back() -> None:
         MemorySettingsStore({"interface_language": "en", "changed": []})
     )
     before = caption_look(settings.value)
-    quiet = replace(before, quiet=True, reading_lines=(*before.reading_lines, "en"))
-    settings.update(**look_changes(settings.value, quiet))
-    assert "reading_lines" in settings.value.changed
-
-    settings.update_following(
-        ("reading_lines",), **look_changes(settings.value, before)
-    )
-
+    settings.update(quiet_view=True)
     assert settings.value.reading_lines == ()
     assert "reading_lines" not in settings.value.changed
     assert caption_look(settings.value).reading_lines == before.reading_lines

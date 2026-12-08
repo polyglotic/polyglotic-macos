@@ -27,7 +27,7 @@ Low 2).
 
 import logging
 import threading
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
 from polyglotic_desktop.connection import listening, protocol
@@ -46,18 +46,16 @@ from polyglotic_desktop.connection.session import (
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
 from polyglotic_desktop.core.listening.maintenance import Maintenance
 from polyglotic_desktop.core.listening.pace import (
-    PaceReading,
     WordCount,
     spaced_word_count,
 )
 from polyglotic_desktop.core.listening.recheck import RecheckRequest, RecheckResult
 from polyglotic_desktop.core.listening.settings import ListeningSettings
 from polyglotic_desktop.core.listening.sources import Capture
-from polyglotic_desktop.core.listening.summary import PresetStep, SessionAction
+from polyglotic_desktop.core.listening.summary import SessionAction
 from polyglotic_desktop.core.listening.timing import (
     LIVE_UPDATE_INTERVAL_SEC,
     CaptionId,
-    CaptionMode,
 )
 from polyglotic_desktop.core.shared import LearningEvent
 from polyglotic_desktop.ports.credentials import CredentialStore
@@ -67,6 +65,7 @@ log = logging.getLogger(__name__)
 SYNC_DELAY_SEC = 2.0
 RETRY_WAITS: Sequence[float] = (15.0, 30.0, 60.0, 120.0, 300.0, 600.0)
 """Seconds before trying a sync session again after each failure in a row."""
+Sessions = tuple[ListeningSession | None, ListeningSession | None]
 
 
 class Connection:
@@ -133,19 +132,59 @@ class Connection:
             self._failures = 0
         self._sync_soon(0.0)
 
+    def follow_listening(
+        self,
+        wanted: bool,
+        listen: Callable[[], None],
+        *,
+        starting: bool = False,
+        opened: Callable[[], None] | None = None,
+    ) -> bool:
+        """Follow listening demand from the app, returning whether it is open.
+
+        Listening first - if something is chosen to caption and it isn't
+        already - then `start`, which, with a listening session open, opens no
+        sync session: the listening session sends what waits and syncs
+        learning itself. The other way round, the start-up sync's `hello`
+        could already be out when listening began, and with another PC of the
+        account listening the server would count three sessions - one refused
+        `too_many_sessions` (polyglotic-hq project 042, Low 9). At start or
+        after signing in, `start` still runs: it clears a stop left by signing
+        out, and with nothing chosen it syncs.
+
+        When a setting changes, listen once something is chosen to caption,
+        while the sample is on (polyglotic-hq 176), or while dictation needs
+        a session (a hold under way, or one answered in the last minute -
+        decision 0073). When none apply, stop listening; what waits then goes
+        in a sync session. `opened` announces a session opened by that change.
+        """
+        if not starting:
+            if not wanted:
+                if self.listening is not None:
+                    self.stop_listening()
+                return False
+            if self.listening is not None:
+                return True
+        if wanted and self.listening is None:
+            listen()
+        self.start()
+        active = self.listening is not None
+        if active and not starting and opened is not None:
+            opened()
+        return active
+
     def start_listening(
         self,
         settings: ListeningSettings,
         take_speech: SpeechSource,
         live_interval: float | None = LIVE_UPDATE_INTERVAL_SEC,
-        caption_mode: CaptionMode | None = None,
-        preset: Mapping[str, protocol.UsageValue] | None = None,
+        *,
+        timeline_label: str | None = None,
     ) -> ListeningSession:
         """Opens the listening session (stopping a sync session); returns
         it, for `speech_ready` and `change_settings`. `live_interval` (the
-        live-update interval followed; None: none), `caption_mode` and
-        `preset` (the preset in use, as the summary's properties:
-        polyglotic-hq 556) are for its summary."""
+        live-update interval followed; None: none) and the optional
+        timeline label are for reporting."""
         with self._lock:
             if self._listening is not None:
                 raise RuntimeError("already listening")
@@ -162,7 +201,7 @@ class Connection:
                 timings=self._timings,
                 exchange=self._exchange,
                 live_interval=live_interval,
-                caption_mode=caption_mode,
+                timeline_label=timeline_label,
                 capture=self._capture,
                 maintenance=self.maintenance,
                 capture_restarts=self._capture_restarts,
@@ -170,7 +209,6 @@ class Connection:
                 count_words=self._count_words,
             )
             listener.session = session
-            session.preset_usage = dict(preset or {})
             self._listening = session
             self._moved = False
         if sync is not None:
@@ -206,13 +244,6 @@ class Connection:
             daemon=True,
         ).start()
 
-    def speaking_pace(self) -> None:
-        """Publish pace for the open listening session's shared UI timer."""
-        with self._lock:
-            session = self._listening
-        if session is not None:
-            session.speaking_pace()
-
     def _finish_listening(self, session: ListeningSession) -> None:
         try:
             session.stop()
@@ -223,7 +254,6 @@ class Connection:
                 if session_ended is not None:
                     session_ended(summary)
                 properties = listening.session_ended(summary, self._app.platform)
-                properties.update(session.preset_usage)  # optional (556)
                 self._exchange.usage(
                     listening.SESSION_ENDED, properties, datetime.now(UTC)
                 )
@@ -285,14 +315,6 @@ class Connection:
         if session is not None:
             session.did(action)
 
-    def preset_step(self, step: PresetStep, changes: int) -> None:
-        """A step on the chosen preset - saved, saved as new, discarded -
-        that carried `changes` settings, counted in the listening session's
-        summary (polyglotic-hq 587). Nothing while no one listens."""
-        session = self._listening
-        if session is not None:
-            session.preset_step(step, changes)
-
     def joined(self, on: bool) -> None:
         """The joined window is on (or off): a listening session open while
         it's on says so in its summary."""
@@ -347,11 +369,8 @@ class Connection:
         """Stop sessions before replacing a credential. Call off the UI thread."""
         with self._lock:
             self.sync_stopped = StopReason.SIGN_IN_NEEDED
-            self._cancel_timer()
-            sessions = [s for s in (self._listening, self._sync) if s is not None]
-            self._listening = self._sync = None
-            self._moved = False
-        for session in sessions:
+            listening, sync = self._detach_sessions()
+        for session in (s for s in (listening, sync) if s is not None):
             session.stop(reason=reason)
 
     def close(self) -> None:
@@ -359,11 +378,7 @@ class Connection:
         listening session sends its last finished speech first and its
         summary is kept; what's waiting stays in the outbox for next time."""
         with self._lock:
-            self._closed = True
-            self._cancel_timer()
-            listening, sync = self._listening, self._sync
-            self._listening = self._sync = None
-            self._moved = False
+            self._closed, (listening, sync) = True, self._detach_sessions()
             if listening is not None:
                 self._stopping += 1
         if sync is not None:
@@ -393,14 +408,15 @@ class Connection:
         """A listening session that sends what waits (called with the lock)."""
         return self._listening is not None and not self._moved
 
+    def _sync_blocked(self) -> bool:
+        return self._closed or self._listening_open() or self._sync is not None
+
     def _sync_soon(self, delay: float) -> None:
         with self._lock:
             if (
-                self._closed
-                or self.sync_stopped is not None
-                or self._listening_open()
-                or self._sync is not None
+                self.sync_stopped is not None
                 or self._timer is not None
+                or self._sync_blocked()
             ):
                 return
             self._timer = threading.Timer(delay, self._sync_now)
@@ -410,7 +426,7 @@ class Connection:
     def _sync_now(self) -> None:
         with self._lock:
             self._timer = None
-            if self._closed or self._listening_open() or self._sync is not None:
+            if self._sync_blocked():
                 return
             session = ListeningSession(
                 self._server,
@@ -455,6 +471,12 @@ class Connection:
         if self._timer is not None:
             self._timer.cancel()
             self._timer = None
+
+    def _detach_sessions(self) -> Sessions:
+        self._cancel_timer()
+        sessions = self._listening, self._sync
+        self._listening, self._sync, self._moved = None, None, False
+        return sessions
 
 
 class _ListeningListener:
@@ -507,15 +529,6 @@ class _ListeningListener:
     def pace_changed(self, live_interval_min: float | None) -> None:
         self._listener.pace_changed(live_interval_min)
 
-    def speaking_pace(
-        self,
-        pace: tuple[dict[str, PaceReading], dict[str, PaceReading]],
-    ) -> None:
-        """Carry the measured pace through the listening-session proxy."""
-        listener = getattr(self._listener, "speaking_pace", None)
-        if listener is not None:
-            listener(pace)
-
     def minutes_changed(self, used: float, left: float | None) -> None:
         self._listener.minutes_changed(used, left)
 
@@ -549,7 +562,7 @@ class _ListeningListener:
         self._connection._maintenance_told(window)
 
 
-class _SyncListener:
+class _SyncListener(SessionListener):
     """A sync session's listener: its end - and the account's plan, which
     `main` shows whichever session brought it."""
 
@@ -559,35 +572,6 @@ class _SyncListener:
     def status_changed(self, status: Status) -> None:
         if status.state is SessionState.STOPPED:
             self._connection._sync_ended(status)
-
-    def caption_updated(self, update: CaptionUpdate) -> None:
-        pass
-
-    def pace_changed(self, live_interval_min: float | None) -> None:
-        pass
-
-    def minutes_changed(self, used: float, left: float | None) -> None:
-        pass
-
-    def allowance_changed(
-        self, allowance: protocol.AllowanceUpdate | protocol.AllowanceExhausted
-    ) -> None:
-        pass
-
-    def notice(self, code: str) -> None:
-        pass
-
-    def caption_failed(self) -> None:
-        pass
-
-    def caption_dropped(self, caption_id: CaptionId) -> None:
-        pass
-
-    def connection_stalled(self, stalled: bool) -> None:
-        pass
-
-    def rechecked(self, result: RecheckResult) -> None:
-        pass
 
     def plan_changed(self, plan: protocol.PlanState) -> None:
         self._connection._listener.plan_changed(plan)

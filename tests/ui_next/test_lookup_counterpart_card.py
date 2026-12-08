@@ -1,7 +1,7 @@
 """The card's "Here:" line drawn (polyglotic-hq 328): from a caption
 window and from a transcript, the label faint and the words in the card's
-text colour, none for a word with no link, larger where the row has no
-dictionary, and a hover card wide enough for it. Offscreen, made-up
+text colour, none for a word with no link, and a hover card wide enough for
+it. Offscreen, made-up
 captions, the sample dictionary."""
 
 from collections.abc import Iterator
@@ -36,7 +36,6 @@ from polyglotic_desktop.ui_next.lookup_card import (
     WIDTH,
     LookupCard,
     _Painted,
-    here,
 )
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 
@@ -101,21 +100,6 @@ def test_a_word_looked_up_in_a_transcript_says_it_too(
     assert _here(shared._painted) == ["Here: game"]
 
 
-def test_where_the_row_has_no_dictionary_it_is_the_cards_main_content(
-    shown_card: LookupCard,
-) -> None:
-    bank = LookupContext("은행에 가요", "I'm going to the bank", "the bank", "en")
-    shown_card.model.show("은행", bank, pinned=True, language="ko")
-    no_dictionary = shown_card._lay_out(shown_card.model.card(), style.px(WIDTH))
-    (block,) = (b for b in no_dictionary.blocks if "the bank" in b.layout.text())
-    assert block.layout.font().pixelSize() == style.px(16)
-    computer = LookupContext("我的电脑", "My computer", "computer", "en")
-    shown_card.model.show("电脑", computer, pinned=True, at=(2, 4))
-    entry = shown_card._lay_out(shown_card.model.card(), style.px(WIDTH))
-    (block,) = (b for b in entry.blocks if b.layout.text() == "Here: computer")
-    assert block.layout.font().pixelSize() == style.px(14)
-
-
 def test_it_comes_first_under_the_word(shown_card: LookupCard) -> None:
     """Above the dictionary's meanings (326's order): what it means here,
     then what the dictionary says."""
@@ -137,11 +121,6 @@ def test_a_hover_card_is_wide_enough_for_it_up_to_its_widest(
     shown_card.model.show("电脑", long, pinned=False, at=(2, 4))
     wide = shown_card._width(shown_card.model.card())
     assert narrow < wide <= style.px(HOVER_WIDTHS[1])
-
-
-def test_the_words_sit_where_the_label_says() -> None:
-    text, (start, end) = here("ngân hàng")
-    assert text[start:end] == "ngân hàng" and text == "Here: ngân hàng"
 
 
 def test_a_word_on_a_line_still_being_spoken_has_none_until_it_finishes(

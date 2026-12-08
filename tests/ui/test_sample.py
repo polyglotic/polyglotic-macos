@@ -19,7 +19,7 @@ from polyglotic_desktop.core.listening.sources import SAMPLE, Source
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionTiming
 from polyglotic_desktop.main import (
     Sources,
-    follow_choice,
+    captioning,
     follow_settings,
     new_interface,
     sample_language,
@@ -280,19 +280,11 @@ def test_listening_while_the_sample_is_on() -> None:
     """Nothing is chosen on a first run, so no listening session (#25) -
     but the sample is something to caption."""
     connection = Recording()
-    follow_choice(
-        connection,  # type: ignore[arg-type]
-        NOTHING,
-        connection.listen,
-        sample=True,
-    )
+    sample = True
+    connection.follow_listening(captioning(NOTHING, sample=sample), connection.listen)
     assert connection.calls == ["listen", "start"]
-    follow_choice(
-        connection,  # type: ignore[arg-type]
-        NOTHING,
-        connection.listen,
-        sample=False,
-    )
+    sample = False
+    connection.follow_listening(captioning(NOTHING, sample=sample), connection.listen)
     assert connection.calls[-1] == "stop listening"
 
 
@@ -308,12 +300,14 @@ def test_home_offers_it_and_turns_it_on_and_off(qapp: QApplication) -> None:
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)
     hub, wanted = built.hub, []
+    hub.sources = sources = sources_with_sample(FakePipeline(), QuietApps())
+    sources.follow(NOTHING)
     card = hub.home.picker_card
     assert card.sample.isHidden()  # not wired to listening: not offered
 
     def turn(on: bool) -> None:
         wanted.append(on)
-        hub.sample_on = on
+        sources.play_sample(on)
 
     hub.sample = turn
     hub.follow()
@@ -359,14 +353,16 @@ def test_home_follows_it_while_it_plays_and_says_whats_next_after(
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)
     hub, wanted = built.hub, list[bool]()
+    hub.sources = sources = sources_with_sample(FakePipeline(), QuietApps())
+    sources.follow(NOTHING)
     card = hub.home.picker_card
     hub.sample = wanted.append
     desktop.set_connection(ConnectionState.LISTENING)
-    hub.sample_on = True
+    sources.play_sample(True)
     hub.follow()
     assert hub.home.state.title_label.text() == "Listening"
     assert card.sample_next.isHidden()
-    hub.sample_on, hub.sample_ended = False, True
+    sources.end_sample()
     desktop.set_connection(ConnectionState.NOT_CONNECTED)
     hub.follow()
     assert card.sample_button.text() == "Try it on a sample"
@@ -389,19 +385,17 @@ def test_once_it_has_ended_home_names_no_language_for_its_window(
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)
     hub = built.hub
-    sources = sources_with_sample(FakePipeline(), ChangingAppList())
+    hub.sources = sources = sources_with_sample(FakePipeline(), ChangingAppList())
     sources.follow(NOTHING)
     sources.play_sample(True)
     follow_settings(built.windows, desktop, sources)
     desktop.set_connection(ConnectionState.LISTENING)
-    hub.sample_on = True
     hub.follow()
     assert "captions in" in hub.home.state.detail.text()  # it's captioning
 
     sources.end_sample()
     follow_settings(built.windows, desktop, sources)
     assert "sample" in built.windows.windows  # kept for lookups
-    hub.sample_on, hub.sample_ended = False, sources.sample_kept
     desktop.set_connection(ConnectionState.NOT_CONNECTED)
     hub.follow()
     detail = hub.home.state.detail.text()

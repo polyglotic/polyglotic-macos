@@ -13,7 +13,6 @@ from tests.learning.fakes import Clock, MemoryLearningStore, facts, words_of
 
 from polyglotic_desktop.connection.learning import learning_event
 from polyglotic_desktop.connection.protocol import dump
-from polyglotic_desktop.core.learning.highlights import WordIntroductions
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.statuses import StatusSource
@@ -75,15 +74,6 @@ class Setup:
         self.events.clear()
         return found
 
-    def unfamiliar(self, *lines: str) -> list[list[str]]:
-        result = self.vocab.highlights(
-            [(line, words_of(line, ENTRIES)) for line in lines]
-        )
-        return [
-            [line[w.start : w.end] for w in h.unfamiliar]
-            for line, h in zip(lines, result, strict=True)
-        ]
-
 
 LINE = "我 今天 去 超市 买 水果 和 酸奶 还有 榴莲 张伟"
 
@@ -140,26 +130,21 @@ def test_until_a_level_is_set_words_are_estimated_at_a_middle_one() -> None:
     assert status(eid("超市")).status is WordStatus.KNOWN  # HSK 2
     assert status(eid("酸奶")).status is WordStatus.KNOWN  # HSK 3
     assert status(eid("折扣")).status is WordStatus.NEW  # HSK 4
-    assert s.unfamiliar(LINE) == [[]]  # nothing in reach past HSK 3 here
     s.vocab.set_level(Level("hsk-2025", 0))  # "Just starting", set
     assert status(eid("超市")).status is WordStatus.NEW
 
 
 def test_a_sample_caption_shows_the_right_unfamiliar_words() -> None:
     s = Setup()
+    status = s.vocab.status_of_entry
     s.vocab.set_level(Level("hsk-2025", 1))
-    # 11 words: room for 1. New within reach (level 2): 超市, 水果, 还有 -
-    # 还有 is the commonest. 酸奶 (3) and 榴莲 (off the list) are too rare;
-    # 张伟 is a name.
-    assert s.unfamiliar(LINE) == [["还有"]]
+    assert status(eid("超市")).status is WordStatus.NEW
+    assert status(eid("还有")).status is WordStatus.NEW
     s.vocab.set_level(Level("hsk-2025", 2))
-    assert s.unfamiliar(LINE) == [["酸奶"]]  # the only one in reach now
+    assert status(eid("超市")).status is WordStatus.KNOWN
+    assert status(eid("酸奶")).status is WordStatus.NEW
     s.vocab.set_level(Level("hsk-2025", 6))
-    assert s.unfamiliar(LINE) == [[]]
-    everything = s.vocab.highlights(
-        [(LINE, words_of(LINE, ENTRIES))], WordIntroductions.EVERY
-    )
-    assert [LINE[w.start : w.end] for w in everything[0].unfamiliar] == ["榴莲"]
+    assert status(eid("酸奶")).status is WordStatus.KNOWN
 
 
 def test_a_lookup_save_and_click_change_the_highlights() -> None:
@@ -170,13 +155,12 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     # pinned lookups of a word only estimated known turn it back to new:
     # the second (one click alone doesn't, 397)
     s.vocab.looked_up(super_market, pinned=True)
-    assert "超市" not in s.unfamiliar(LINE)[0]
+    assert s.vocab.status(super_market).status is WordStatus.KNOWN
     s.vocab.looked_up(super_market, pinned=True)
     status = s.vocab.status(super_market)
     assert (status.status, status.source) == (WordStatus.NEW, StatusSource.ESTIMATED)
     looked = WordLookedUp(eid("超市"), s.clock.now)
     assert s.sent() == [looked, looked]  # estimate not sent
-    assert "超市" in s.unfamiliar(LINE)[0]
 
     # saved: drawn in its category's colour wherever it's heard
     s.clock.advance(seconds=5)
@@ -185,7 +169,7 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
         LookupContext("我今天去超市", "I went to the supermarket today"),
     )  # fmt: skip
     assert s.sent() == [WordSaved(eid("超市"), s.clock.now)]
-    spans = s.vocab.highlights([(LINE, words_of(LINE, ENTRIES))])[0].saved
+    spans = s.vocab.saved_spans(LINE, words_of(LINE, ENTRIES))
     assert [(LINE[x.start : x.end], x.entry_id) for x in spans] == [
         ("超市", eid("超市"))
     ]
@@ -193,21 +177,23 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     # one click marks it known: no longer unfamiliar, and the server hears
     s.clock.advance(seconds=5)
     s.vocab.set_status(eid("超市"), WordStatus.KNOWN)
-    assert "超市" not in s.unfamiliar(LINE)[0]
     assert s.sent() == [WordStatusChanged(eid("超市"), WordStatus.KNOWN, s.clock.now)]
 
     # or adds it to the deck
     s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
-    deck = s.vocab.highlights([(LINE, words_of(LINE, ENTRIES))])[0].in_deck
-    assert [LINE[w.start : w.end] for w in deck] == ["酸奶"]
+    words = words_of(LINE, ENTRIES)
+    answers = s.vocab.knowledge.each([word.entry for word in words])
+    assert [
+        LINE[word.start : word.end]
+        for word, answer in zip(words, answers, strict=True)
+        if answer.status is WordStatus.LEARNING
+    ] == ["酸奶"]
 
 
 def test_word_introductions_off_points_out_no_new_word_but_keeps_the_learners_own() -> (
     None
 ):
-    """Off (polyglotic-hq 262; F19, F30): no new word is pointed out - not
-    even the one "a few per caption" picks - while saved words and words in
-    the deck still show: they're the learner's own."""
+    """The active Saved and deck marks are independent of old caption preferences."""
     s = Setup()
     s.vocab.set_level(Level("hsk-2025", 1))
     s.vocab.save(
@@ -215,12 +201,15 @@ def test_word_introductions_off_points_out_no_new_word_but_keeps_the_learners_ow
         LookupContext("我今天去超市", "I went to the supermarket today"),
     )  # fmt: skip
     s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
-    line = [(LINE, words_of(LINE, ENTRIES))]
-    assert s.vocab.highlights(line, WordIntroductions.A_FEW)[0].unfamiliar
-    off = s.vocab.highlights(line, WordIntroductions.OFF)[0]
-    assert off.unfamiliar == []
-    assert [LINE[x.start : x.end] for x in off.saved] == ["超市"]
-    assert [LINE[w.start : w.end] for w in off.in_deck] == ["酸奶"]
+    words = words_of(LINE, ENTRIES)
+    saved = s.vocab.saved_spans(LINE, words)
+    answers = s.vocab.knowledge.each([word.entry for word in words])
+    assert [LINE[span.start : span.end] for span in saved] == ["超市"]
+    assert [
+        LINE[word.start : word.end]
+        for word, answer in zip(words, answers, strict=True)
+        if answer.status is WordStatus.LEARNING
+    ] == ["酸奶"]
 
 
 def test_the_learners_own_choices_never_change_by_themselves() -> None:
@@ -394,25 +383,26 @@ def test_how_many_words_the_learner_knows_is_a_line_in_words() -> None:
     assert again.line == KnownLine("hsk-2021", 2) and again.scheme == "hsk-2021"
 
 
-def test_a_caption_points_out_the_learning_windows_words_at_the_size_chosen() -> None:
+def test_a_caption_points_out_the_learning_windows_words() -> None:
     s = Setup()
     s.vocab.set_known_words(1000)
-    line = "我 超市 水果 酸奶 榴莲 折扣 张伟"  # ranks 5, 3,000, 2,500, 9,000, 30,000, 7,000
+    assert s.vocab.learning_window.last == 2000
+    assert not s.vocab.learning_window.reaches(ENTRIES["水果"])
+    s.vocab.set_known_words(2000)
+    assert s.vocab.learning_window.last == 3000
+    assert s.vocab.learning_window.reaches(ENTRIES["超市"])
+    line = "我 超市 水果 酸奶 榴莲 折扣 张伟"
+    words = words_of(line, ENTRIES)
 
-    def shown(size: int | None) -> list[str]:
-        (found,) = s.vocab.highlights(
-            [(line, words_of(line, ENTRIES))], WordIntroductions.EVERY, size
-        )
-        return [line[w.start : w.end] for w in found.unfamiliar]
+    def statuses() -> list[WordStatus]:
+        return [
+            answer.status for answer in s.vocab.knowledge.each([w.entry for w in words])
+        ]
 
-    assert shown(None) == []  # the default window ends at 2,000
-    assert shown(2000) == ["超市", "水果"]  # to 3,000
-    assert s.vocab.window(2000).last == 3000
-    # the learner's own word wins over the estimate: new again, though known
+    assert statuses()[:3] == [WordStatus.KNOWN, WordStatus.NEW, WordStatus.NEW]
     s.vocab.set_status(eid("我"), WordStatus.NEW)
-    assert shown(2000) == ["我", "超市", "水果"]
     s.vocab.set_status(eid("水果"), WordStatus.KNOWN)
-    assert shown(2000) == ["我", "超市"]
+    assert statuses()[:3] == [WordStatus.NEW, WordStatus.NEW, WordStatus.KNOWN]
 
 
 def test_a_word_needs_no_link_when_known_by_hand_or_by_the_line() -> None:
@@ -470,10 +460,10 @@ def test_a_number_in_numerals_needs_no_link_and_counts_as_known() -> None:
     s.vocab.set_known_words(1000)
     assert s.vocab.needs_no_link(twenty)
     assert s.vocab.status(twenty).status is WordStatus.KNOWN
-    assert not s.vocab.could_be_in_load(twenty)
+    assert not s.vocab.could_learn(twenty)
     s.vocab.set_status(twenty.entry_id, WordStatus.LEARNING)
     assert not s.vocab.needs_no_link(twenty)
-    assert s.vocab.could_be_in_load(twenty)
+    assert s.vocab.could_learn(twenty)
 
 
 def test_a_level_line_places_the_words_its_scheme_leaves_out() -> None:

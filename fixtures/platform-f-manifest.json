@@ -54,8 +54,8 @@
     {
       "path": "fixtures/rebuild/learning/README.md",
       "kind": "learning_rebuild",
-      "sha256": "f583e385db2cac4856d297dfa1e36e135f1a15588048658b0d3fb880f4f6f6f0",
-      "commit": "79c138c1c3e21d2b5410282f439b736206e9af08",
+      "sha256": "2f2c6c6ddc1626d2df0afb6f0078433ba40114e71e1954fd954ecf74033ac01a",
+      "commit": "3b3266272579373dd0a2180eb47ef65067395f37",
       "held_out": true
     },
     {
@@ -75,8 +75,8 @@
     {
       "path": "fixtures/rebuild/learning/cards-view.json",
       "kind": "learning_rebuild",
-      "sha256": "230314a96e203da683e0bbb53b3ef7a214c4a6e272e67767ceeacde5cadeaaeb",
-      "commit": "456498f70fa78891faf101c4d4dcab1b7765af92",
+      "sha256": "7175381fc944f401c0ae3c1cd09cb11222b159c6e71c7df2d83b9759a58dee3c",
+      "commit": "3b3266272579373dd0a2180eb47ef65067395f37",
       "held_out": false
     },
     {
@@ -138,15 +138,15 @@
     {
       "path": "fixtures/rebuild/learning/ladder/started-again.json",
       "kind": "learning_rebuild",
-      "sha256": "a08e7cf273ece0742bd3e5a448d676bd306ba829252bd4bb5169f1b471b96e90",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "9400d2aad96ca1afa1217acd5f3b42f80128b48df4917ff57db047f45462a51a",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
       "path": "fixtures/rebuild/learning/ladder/v01.json",
       "kind": "learning_rebuild",
-      "sha256": "d0d85162b195af126c638cdca22417cf9bdd407d269dbe06944ba54ec6e1c218",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "e6aa220bbef41458b2cabebf44adafa57622c24d7e48a7d7dfb7369a38153e21",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -159,8 +159,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v02.json",
       "kind": "learning_rebuild",
-      "sha256": "9b15bfb9c0e987c5ae5f425b029241809d66afa7b2cf4c6e35b4df095b5c433e",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "3a79fa41f51a0ee3bb2373dfa631c447b1bc1a594518c989acd6ad05d93cd978",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -173,8 +173,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v03.json",
       "kind": "learning_rebuild",
-      "sha256": "563898214a045678c30e97f599b2eb02bae7b6a5e5c595130c1983dbf2c37424",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "993bc0095fb445376446fe720587c75cfe31c82e28725782d1ba0af0d180b076",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -187,8 +187,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v04.json",
       "kind": "learning_rebuild",
-      "sha256": "1e7b19704e0d54f98c358a824e9a01b3b52ffe8e6d2f97538d0079727bb0a17b",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "a1b56bffcd83139a7458bc417fa72ebdd95f6b2b6308040638c284cda36abf8f",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -201,8 +201,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v05.json",
       "kind": "learning_rebuild",
-      "sha256": "e1a0c01b59b2feba4a706a4b0f859ae6fedd707f84abea6ffeab5bb589846820",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "fc5a838aacf0401fc117cb8ecd5cc29a4200abd579ea860a7857d3ad14cb21ca",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -215,8 +215,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v06.json",
       "kind": "learning_rebuild",
-      "sha256": "13616f1ef5854361098cdffa8e24f603c64482498cf1455814c653cfca7bdbf4",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "fbf3af01ae185814c798486a309ccbd58bd97aa0279e933103ca091b8c261174",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": true
     },
     {
@@ -229,8 +229,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v07.json",
       "kind": "learning_rebuild",
-      "sha256": "6c337eead2a661e7a7bd9e6951d7de5788328bbebbaaa971fb18fe72f87b85ce",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "8021df49e2eaca2ec92953a05c0e5e15f5e1e974c168cbef669b3809764840b0",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -243,8 +243,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v08.json",
       "kind": "learning_rebuild",
-      "sha256": "bbe01a11997b2bcac245c19ff8ae0f963958f75514730a791df63fce24cc68b2",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "04310b4baaf545c6705f1e799bbc8a8183a86ae59f761b42b061e48449fdaf92",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": true
     },
     {
@@ -257,8 +257,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v09.json",
       "kind": "learning_rebuild",
-      "sha256": "cdecb65929a7683cf413d86570e89edc09b08b5119af93ddce3e2cc333d54d2d",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "f0fa6b8aaf79abf70a81079c63d7447273fc5b70035b78ba7da8fd09aad065f3",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -271,8 +271,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v10.json",
       "kind": "learning_rebuild",
-      "sha256": "4ea570eae9ebba8cf00b3b89706a316881d40ebbf5679663c56274f33a10bf88",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "db36eaacc5bcc64b5660062dfef71f39556c59db8e44e05e6844eb76c77200bf",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -285,8 +285,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v11.json",
       "kind": "learning_rebuild",
-      "sha256": "7efea264f247e9987574e16cd508e0724f237db306079de41da6bdb055f0399b",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "f6fa5331946e730cc8cfcde9b97a9f34d8c8649420b99c049f345b66cefd8aeb",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": true
     },
     {
@@ -299,8 +299,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v12.json",
       "kind": "learning_rebuild",
-      "sha256": "33692103291250a577dbff3f599b5e01383a3e48a4c16ea2a43de16b044e6f95",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "fd7206c1a2190c0ead60a99ab5da9e66275caea7611013ffaca20f277ec8afe2",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -313,8 +313,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v13.json",
       "kind": "learning_rebuild",
-      "sha256": "e10d140482e74a0180411e79a80b8719c4c21d8685c6c04755b2e03574dc165b",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "e73926b3a6961692578debcd2064662542d0628596d247b55111be0d5f583d85",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -327,8 +327,8 @@
     {
       "path": "fixtures/rebuild/learning/ladder/v14.json",
       "kind": "learning_rebuild",
-      "sha256": "4109daec38baeaf97fff88c6cd53ed105c7470a3d75ce5cd406d2ec9471a52c5",
-      "commit": "11b3b54242d63cb1bca33de10f93f7d49c0e6a67",
+      "sha256": "31d33d040b14b2a22958009836dc23f8ffa99b732fc25b553a1b5d2ebbe2e435",
+      "commit": "02502287d5631f0b82d3f02426d9f8970fc2b50a",
       "held_out": false
     },
     {
@@ -355,8 +355,8 @@
     {
       "path": "fixtures/rebuild/learning/profile-v11.json",
       "kind": "learning_rebuild",
-      "sha256": "6ad2ec9cdf76b5adb9aeb5e744d0a5f05187d3f0c2d3b3c5e8acfc6dab2879ce",
-      "commit": "51395b3c893d1af923e7a7607652fad2ce6b2df5",
+      "sha256": "9c7e339e71dde2adf487d04bf0ec4a488a0b147524830477478ce296648572e6",
+      "commit": "3b3266272579373dd0a2180eb47ef65067395f37",
       "held_out": false
     },
     {
@@ -419,20 +419,6 @@
       "path": "fixtures/rebuild/two_speakers.json",
       "kind": "caption_rebuild",
       "sha256": "4112ad5389e8d115a0565f1a9d821d5557d30323e8b6a9e4b2a2f1ba261b5054",
-      "commit": "3bfed72b4d4c2796e60b2cb625abe1763e27c215",
-      "held_out": false
-    },
-    {
-      "path": "fixtures/rebuild/video_instant_one_line.json",
-      "kind": "caption_rebuild",
-      "sha256": "295029fea8d84f4a6c4721588c4a208d2ae37ec144df023a4b1a82ecc6dbac89",
-      "commit": "3bfed72b4d4c2796e60b2cb625abe1763e27c215",
-      "held_out": false
-    },
-    {
-      "path": "fixtures/rebuild/video_scrolling_three_lines.json",
-      "kind": "caption_rebuild",
-      "sha256": "1641ad0a15f9dffdd312410ab031ac8de8eb57ae4dc134344cd343339880f74a",
       "commit": "3bfed72b4d4c2796e60b2cb625abe1763e27c215",
       "held_out": false
     },

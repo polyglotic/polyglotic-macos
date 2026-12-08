@@ -46,6 +46,63 @@ def evidence(digest: str, frame: int = 12) -> Evidence:
     return Evidence("replay", 1, {"lines/a@panel": ((frame, digest),)})
 
 
+RENDERED: list[tuple[str, tuple[str, ...], str | None]] = []
+"""Each real render in this module: plugin, fixtures, plant (None: unplanted)."""
+
+Renders = dict[tuple[str, tuple[str, ...]], Evidence]
+
+
+@pytest.fixture(autouse=True)
+def count_renders(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each real render, counted in RENDERED, whichever test makes it."""
+    for kind in (ReplayPlugin, PicturesPlugin):
+        real = kind.collect
+
+        def collect(
+            self: Any,
+            checkout: Path,
+            scratch: Path,
+            plant: str | None = None,
+            real: Any = real,
+        ) -> Evidence:
+            RENDERED.append((self.name, tuple(self.only), plant))
+            return real(self, checkout, scratch, plant)
+
+        monkeypatch.setattr(kind, "collect", collect)
+
+
+@pytest.fixture(scope="module")
+def unplanted_renders() -> Renders:
+    """The unplanted renders, by plugin and fixtures, shared by the module's
+    real-render cases: `nudge` and `fall` both plant into the same replay,
+    whose unplanted base (and its noise control, the same one fixture)
+    took a real render each, twice per case (polyglotic-hq 1930). Each
+    planted head is still rendered for real."""
+    return {}
+
+
+def share_unplanted(
+    monkeypatch: pytest.MonkeyPatch,
+    plugin: ReplayPlugin | PicturesPlugin,
+    renders: Renders,
+) -> None:
+    """Route `plugin`'s class's unplanted `collect` through `renders`."""
+    kind = type(plugin)
+    real = kind.collect
+
+    def collect(
+        self: Any, checkout: Path, scratch: Path, plant: str | None = None
+    ) -> Evidence:
+        if plant is not None:
+            return real(self, checkout, scratch, plant)
+        key = (self.name, tuple(self.only))
+        if key not in renders:
+            renders[key] = real(self, checkout, scratch, None)
+        return renders[key]
+
+    monkeypatch.setattr(kind, "collect", collect)
+
+
 def test_self_diff_reuses_recording_and_writes_identical_reports(
     tmp_path: Path, monkeypatch
 ) -> None:
@@ -124,6 +181,7 @@ def test_real_rendered_fault_report_names_fixture_frame_and_rule(
     plugin: ReplayPlugin | PicturesPlugin,
     expected_fixture: str,
     rule: str,
+    unplanted_renders: Renders,
 ) -> None:
     root = Path(__file__).resolve().parents[3]
 
@@ -133,6 +191,7 @@ def test_real_rendered_fault_report_names_fixture_frame_and_rule(
 
     monkeypatch.setattr(harness, "worktree", current_tree)
     monkeypatch.setattr(harness, "_same_commit", lambda *_args: True)
+    share_unplanted(monkeypatch, plugin, unplanted_renders)
 
     code, result = harness.run(
         root,
@@ -175,3 +234,28 @@ def test_markdown_escapes_fixture_pipes_and_names_windows_target() -> None:
 
     assert "`line\\|variant`" in report
     assert "under 10 minutes on GitHub's Windows machine" in report
+
+
+def test_the_unplanted_base_is_rendered_once_for_both_planted_heads(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, unplanted_renders: Renders
+) -> None:
+    """`nudge` and `fall` share one real render of the unplanted replay -
+    their base and its noise control - and each planted head is rendered
+    for real (polyglotic-hq 1930: each case took 24-25 s, two thirds of it
+    the same unplanted render). The last test in the file, so the
+    real-render cases have run; one not run (`-k`) is run now."""
+    only = ("lines/motion@panel+narrow",)
+    for fault in ("nudge", "fall"):
+        if ("replay", only, fault) not in RENDERED:
+            test_real_rendered_fault_report_names_fixture_frame_and_rule(
+                tmp_path / fault,
+                monkeypatch,
+                fault,
+                ReplayPlugin(only),
+                only[0],
+                "replay.frame",
+                unplanted_renders,
+            )
+    assert RENDERED.count(("replay", only, None)) == 1
+    assert RENDERED.count(("replay", only, "nudge")) == 1
+    assert RENDERED.count(("replay", only, "fall")) == 1

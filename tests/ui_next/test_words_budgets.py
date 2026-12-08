@@ -17,10 +17,10 @@ The tab timings include construction and Qt's queued layout work."""
 import inspect
 import statistics
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from tests import budget_judge
 from tests.budget_judge import Sampled, longest_allowed, median_allowed, within
 from tools.ui_lab.pages import WORDS_MET_GATED
@@ -52,8 +52,15 @@ def test_the_ui_lab_gates_the_m1_word_count() -> None:
 
 
 @pytest.fixture(scope="module", params=SIZES, ids=lambda met: f"{met}_met")
-def learner(request: pytest.FixtureRequest, qapp: QApplication) -> Iterator[Learner]:
+def learner(
+    request: pytest.FixtureRequest,
+    qapp: QApplication,
+    retained_module_windows: list[Callable[[], Iterable[QWidget]]],
+) -> Iterator[Learner]:
     found = Learner(request.param, qapp)
+    retained_module_windows.append(
+        lambda: (window for _, window in found.shown if isinstance(window, QWidget))
+    )
     try:
         yield found
     finally:
@@ -150,6 +157,7 @@ def test_a_planted_slow_path_fails_the_saved_tab_cold_open(
         )
 
 
+@pytest.mark.row(38)
 @pytest.mark.parametrize("tab", [1, 2, 3], ids=["saved", "repeated", "progress"])
 @pytest.mark.timing
 def test_each_other_tab_cold_open_within_its_budget(learner: Learner, tab: int) -> None:
@@ -159,6 +167,7 @@ def test_each_other_tab_cold_open_within_its_budget(learner: Learner, tab: int) 
     )
 
 
+@pytest.mark.row(38)
 @pytest.mark.timing
 @pytest.mark.parametrize(
     "tab", range(4), ids=["sentences", "saved", "repeated", "progress"]

@@ -1,11 +1,14 @@
 """The one caption layout (polyglotic-hq 340, decision 0132): every way of
 filling the window is `views.flow` with different options; every
 character is on a line once, inside the width; text already shown never
-moves when more comes; and a resize measures nothing again. A fixed-pitch
+moves when more comes; and a resize measures nothing again. Runs on,
+lined-up parts and nearest or even placement went with the Lab in 0.2.0
+(2405). A fixed-pitch
 stand-in for the fonts (20 px a Chinese character, 10 px a Latin one), so
 the lines are the same on every machine."""
 
 import itertools
+from dataclasses import replace
 
 import pytest
 
@@ -35,21 +38,16 @@ from polyglotic_desktop.ui_next.views.flow import (
     Flow,
     Flowed,
     FlowOptions,
-    flow_options,
 )
-from polyglotic_desktop.ui_next.views.lab import Fill, Join
+from polyglotic_desktop.ui_next.views.lab import Join
 
 EN = Language("en")
 SAID, MEANT = RowKind.ORIGINAL, RowKind.TRANSLATION
 ROWS = FlowOptions()
-STACKED = FlowOptions(Cut.CAPTION)
+STACKED = ROWS
 PAIRED = FlowOptions(share=True, split=True)
-ALIGNED = FlowOptions(share=True, split=True, aligned=True)
-RUN_ON = FlowOptions(share=True, split=True, run_on=True)
-ROWS_LINED = FlowOptions(aligned=True)
-BELOW_LINED = FlowOptions(Cut.CAPTION, aligned=True)
 NEW_LINES = FlowOptions(Cut.PAIRED, share=True, split=True, join=Join.SPACE)
-EVERY = (ROWS, STACKED, PAIRED, ALIGNED, RUN_ON, ROWS_LINED, BELOW_LINED, NEW_LINES)
+EVERY = (ROWS, PAIRED, NEW_LINES)
 ALL = (GAME, CONTROLS, COMPUTER, RESTART, WEEKEND, OKAY, FRUIT, BOUGHT)
 CROSSED = clause(
     "我昨天在图书馆借了三本关于历史的书，",
@@ -122,17 +120,6 @@ def test_a_clause_a_row_is_a_line_pair_for_each_clause() -> None:
     assert all(not line.joins for line in flowed.lines)
 
 
-def test_translation_below_runs_the_clauses_on_in_each_half() -> None:
-    captions = one(GAME, CONTROLS)
-    flowed = Flow(Pitch()).compose(captions, 900, STACKED)
-    assert [line.side for line in flowed.lines] == [SAID, MEANT]
-    assert (
-        text_of(captions, flowed, 0, SAID)
-        == "这个游戏的画面很漂亮， | 但是操作有点难。"
-    )
-    assert len(flowed.lines[0].joins) == 1  # the ellipsis between the clauses
-
-
 def test_line_by_line_cuts_a_clause_where_no_link_crosses() -> None:
     """但是 | 操作有点难 over but | the controls ...: the cut both sides can take."""
     captions = one(GAME, CONTROLS)
@@ -166,42 +153,6 @@ def test_where_the_languages_order_words_differently_the_pair_is_still_filled() 
     assert flowed.lines[1].end > 0.8 * 420  # the wider language fills its line
 
 
-def test_lined_up_each_part_starts_where_its_counterpart_does() -> None:
-    captions = one(GAME, CONTROLS)
-    flowed = Flow(Pitch()).compose(captions, 900, ALIGNED)
-    said, meant = flowed.lines[0], flowed.lines[1]
-    starts = {run.x for run in meant.runs}
-    assert len(starts) >= 3
-    covered = [(run.x, run.x + run.width) for run in said.runs]
-    assert all(any(a <= x <= b for a, b in covered) for x in starts)
-
-
-def test_captions_that_run_on_share_a_line_pair() -> None:
-    """Short captions leave most of the window empty today - each starts a
-    line of its own (340's picture 07)."""
-    short = [
-        finished(str(n), clause(said, meant))
-        for n, (said, meant) in enumerate(
-            (
-                ("好的。", "Okay."),
-                ("等一下。", "Wait."),
-                ("你在哪儿？", "Where are you?"),
-            )
-        )
-    ]
-    captions = models(*short)
-    apart = Flow(Pitch()).compose(captions, 900, PAIRED)
-    together = Flow(Pitch()).compose(captions, 900, RUN_ON)
-    assert len(apart.lines) == 6 and len(together.lines) == 2
-    assert {run.caption for run in together.lines[0].runs} == {0, 1, 2}
-
-
-def test_todays_lab_choices_are_options() -> None:
-    assert flow_options(Fill.CLAUSES) == ROWS
-    assert flow_options(Fill.STACKED) == STACKED
-    assert flow_options(Fill.PAIRED) == PAIRED
-
-
 # -- what holds in every one of them -------------------------------------------------
 
 
@@ -215,10 +166,7 @@ def test_every_character_is_on_a_line_once_inside_the_width(
     )
     flow = Flow(Pitch())
     for width in range(160, 1300, 37):
-        flowed = flow.compose(captions, width, FlowOptions(
-            options.cut, options.share, options.split, options.aligned,
-            options.run_on, join,
-        ))  # fmt: skip
+        flowed = flow.compose(captions, width, replace(options, join=join))
         placed = where(flowed)
         for n, caption in enumerate(captions):
             for c, part in enumerate(caption.clauses):
@@ -242,9 +190,7 @@ def test_text_already_shown_never_moves_when_a_clause_or_caption_comes(
     """Today's pour moved a word down a line in 2-3 % of growths with an
     ellipsis between clauses (340's stability340.py)."""
     flow = Flow(Pitch())
-    chosen = FlowOptions(
-        options.cut, options.share, options.split, options.aligned, options.run_on, join
-    )
+    chosen = replace(options, join=join)
     for width in range(200, 1200, 23):
         for count in range(1, len(ALL)):
             # two captions, the second growing by a clause
@@ -270,7 +216,7 @@ def test_a_resize_measures_nothing_again() -> None:
     assert measured == 2 * len(ALL)
     for width in range(300, 900, 10):
         flow.compose(captions, width, PAIRED)
-        flow.compose(captions, width, STACKED)
+        flow.compose(captions, width, ROWS)
     assert flow.measured == measured
 
 
@@ -383,114 +329,3 @@ def test_originals_hidden_only_the_translations_are_laid() -> None:
 
 
 # -- run-on, a caption at a time (a surface lays each caption out by itself) ---------
-
-
-@pytest.mark.parametrize("width", [200, 330, 480, 760, 1100, 1900])
-@pytest.mark.parametrize("join", list(Join))
-def test_a_caption_composed_from_what_the_one_before_left_open_lands_where_together(
-    width: int, join: Join
-) -> None:
-    """Composed one by one - each from the line pair the one before left
-    open - the captions' text is exactly where composing them together
-    puts it: the window lays out one caption at a time, and nothing of the
-    captions before is laid out again."""
-    options = FlowOptions(share=True, split=True, run_on=True, join=join)
-    captions = models(
-        finished("a", GAME, CONTROLS),
-        finished("b", OKAY),
-        finished("c", COMPUTER, RESTART, WEEKEND),
-        finished("d", FRUIT),
-    )
-    flow = Flow(Pitch())
-    together = flow.compose(captions, float(width), options)
-    wanted = {
-        (run.caption, run.words, round(run.x, 3), round(line.top, 3))
-        for line in together.lines
-        for run in line.runs
-    }
-    found = set()
-    top = 0.0
-    entry = None
-    for index, caption in enumerate(captions):
-        alone = flow.compose([caption], float(width), options, entry=entry)
-        if entry is not None:
-            top -= entry.height  # it starts on the pair left open
-        else:
-            top += flow.gaps.pair if index else 0.0
-        found |= {
-            (index, run.words, round(run.x, 3), round(top + line.top, 3))
-            for line in alone.lines
-            for run in line.runs
-        }
-        top += alone.height
-        entry = alone.open
-        assert entry is not None
-    assert found == wanted
-    assert top == pytest.approx(together.height)
-
-
-def test_nothing_is_left_open_unless_captions_run_on() -> None:
-    """A caption still being spoken leaves nothing open either: its end
-    still moves."""
-    (caption,) = one(GAME, CONTROLS)
-    flow = Flow(Pitch())
-    for options in (ROWS, STACKED, PAIRED, ALIGNED):
-        assert flow.compose([caption], 900.0, options).open is None
-    left = flow.compose([caption], 900.0, RUN_ON).open
-    assert left is not None and left.upper is not None and left.lower is not None
-    assert left.height == pytest.approx(2 * 28.0 + flow.gaps.row)
-    (spoken,) = models(live("a", GAME, CONTROLS))
-    assert flow.compose([spoken], 900.0, RUN_ON).open is None
-    assert flow.compose([caption], 900.0, RUN_ON, right=True).open is None
-
-
-@pytest.mark.parametrize("width", [240, 300, 420])
-def test_what_was_said_is_never_drawn_over_a_translation_s_last_line(
-    width: int,
-) -> None:
-    """The caption before ends in a line of its translation alone - its
-    translation ran on past what was said. The next caption's original has
-    no line there: it starts on the pair under it, composed one by one as
-    together (polyglotic-hq 366: it was drawn over that line, and composed
-    together it pushed the line down)."""
-    long = clause("好。", "Okay, that sounds really good to me, let us do it.")
-    first, second = models(finished("a", long), finished("b", OKAY))
-    flow = Flow(Pitch())
-    entry = flow.compose([first], float(width), RUN_ON).open
-    assert entry is not None and entry.upper is None and entry.lower is not None
-    alone = flow.compose([second], float(width), RUN_ON, entry=entry)
-    said = [line for line in alone.lines if line.side is SAID and line.runs]
-    assert said and all(line.top >= entry.height for line in said)
-    before = flow.compose([first], float(width), RUN_ON)
-    together = flow.compose([first, second], float(width), RUN_ON)
-
-    def placed(flowed: Flowed, caption: int, top: float = 0.0) -> set[object]:
-        return {
-            (run.words, round(top + line.top, 3), round(run.x, 3))
-            for line in flowed.lines
-            for run in line.runs
-            if run.caption == caption
-        }
-
-    assert placed(together, 0) == placed(before, 0)  # nothing of it moved
-    top = before.height - entry.height  # where the pair left open starts
-    assert placed(alone, 0, top) == placed(together, 1)
-    assert top + alone.height == pytest.approx(together.height)
-
-
-def test_a_caption_that_fits_nothing_on_the_open_pair_starts_under_it() -> None:
-    """Too little room left to be worth cutting a clause for: the pair
-    ends there - with its ellipsis, in the room that is there - and the
-    caption starts on the next."""
-    first, second = models(finished("a", GAME), finished("b", CROSSED))
-    flow = Flow(Pitch())
-    width = flow.compose([first], 2000.0, RUN_ON).lines[1].end + 30.0
-    entry = flow.compose([first], width, RUN_ON).open
-    assert entry is not None
-    alone = flow.compose([second], width, RUN_ON, entry=entry)
-    carried = [line for line in alone.lines if not line.runs]
-    assert [line.top for line in carried] == [0.0, 28.0 + flow.gaps.row]
-    assert all(line.joins for line in carried)  # the ellipsis that closes each
-    first_run = next(line for line in alone.lines if line.runs)
-    assert first_run.top == pytest.approx(entry.height + flow.gaps.pair)
-    assert first_run.runs[0].x == 0.0

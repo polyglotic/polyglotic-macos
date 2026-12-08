@@ -36,5 +36,4 @@ def _mark_syllable(syllable: str) -> str:
 
 
 def mark_pinyin(numbered: str) -> str:
-    """CC-CEDICT's numbered pinyin ("dian4 nao3") with tone marks ("diàn nǎo")."""
     return " ".join(_mark_syllable(s) for s in numbered.split())

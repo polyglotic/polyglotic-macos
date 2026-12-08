@@ -152,7 +152,7 @@ def capture_frame(
     canvas = window.canvas
     origin = canvas.pos()
     top_edge = float(canvas.clear_top)
-    seen_foot = float(PAD + canvas._seen_height())
+    seen_foot = float(PAD + canvas._view_height())
     live_captions = frozenset(line.key for line in window.view.lines)
     rows: dict[RowTrackKey, RowObservation] = {}
     for line, laid, rect in canvas.placed:

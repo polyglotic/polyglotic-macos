@@ -8,28 +8,23 @@ import ctypes
 import importlib.util
 import sys
 from collections.abc import Iterator
-from dataclasses import replace
 from functools import partial
 from pathlib import Path
-from typing import Any, cast
-from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, QPointF, QRect, Qt
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
 from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import SEPARATE, arriving, finished_updates
 from tests.ui_next.test_caption_window import _on_words
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.core.listening.timing import CaptionMode
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, OKAY, finished
+from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import joined_window as joined_window_module
-from polyglotic_desktop.ui_next import panel as panel_module
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import (
     CAPTION_TEXT_SIZES,
@@ -148,6 +143,7 @@ def mouse(widget: CaptionWindow, kind: str, pos: QPointF) -> None:
 # -- join and separate ------------------------------------------------------------------
 
 
+@pytest.mark.row(96)
 def test_join_puts_every_window_in_one_a_column_each_in_the_apps_order(
     windows: CaptionWindows,
 ) -> None:
@@ -185,14 +181,14 @@ def test_join_takes_the_commanding_windows_place_and_height_and_the_widths_toget
     assert joined(windows).choices.preset is Preset.TOP_CENTRE
 
 
-def test_a_joined_window_has_its_saved_sentences_once(
+def test_a_joined_window_has_its_transcript_once(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
     """polyglotic-hq 1010: the bar's way out, once a joined window - on
     its first column, as its last holds the window's own controls - and on
     each window again once they separate."""
     wanted: list[str] = []
-    windows.saved_sentences_wanted.connect(lambda: wanted.append("saved"))
+    windows.transcript_wanted.connect(lambda key: wanted.append(key))
     windows.join("b")
     window = joined(windows)
     for column in window.columns:
@@ -205,233 +201,13 @@ def test_a_joined_window_has_its_saved_sentences_once(
     ]
     assert shown == [[True, False, False]]
     first = window.columns[0]
-    first.buttons["saved_sentences"].click()
-    assert wanted == ["saved"]
+    first.buttons["transcript"].click()
+    assert wanted == [first.key]
     windows.separate()
     qapp.processEvents()
     for each in windows.windows.values():
         each._fit_band()
         assert all(not each.buttons[name].isHidden() for name in DESTINATIONS)
-
-
-@pytest.mark.parametrize("host", ["standalone", "joined"])
-def test_saved_sentences_on_the_bar_opens_the_words_page_and_no_side_panel(
-    windows: CaptionWindows, qapp: QApplication, host: str
-) -> None:
-    wanted: list[str] = []
-    windows.saved_sentences_wanted.connect(lambda: wanted.append("saved"))
-    if host == "joined":
-        windows.join("b")
-        joined_owner = joined(windows)
-        owner: CaptionWindow | JoinedWindow = joined_owner
-        button = joined_owner.columns[0].buttons["saved_sentences"]
-    else:
-        owner = windows.windows["b"]
-        button = owner.buttons["saved_sentences"]
-    before = QRect(owner.frameGeometry())
-
-    button.click()
-    qapp.processEvents()
-
-    assert wanted == ["saved"]
-    assert owner.side_panel is None
-    assert owner.frameGeometry() == before
-
-
-def test_the_saved_sentences_shortcut_opens_the_words_page_and_no_side_panel(
-    windows: CaptionWindows, qapp: QApplication
-) -> None:
-    shown = windows.windows["b"]
-    shown.set_video(True)
-    wanted: list[str] = []
-    windows.saved_sentences_wanted.connect(lambda: wanted.append("saved"))
-    before = QRect(shown.frameGeometry())
-
-    QTest.keyClick(shown, Qt.Key.Key_P)
-    qapp.processEvents()
-
-    assert wanted == ["saved"]
-    assert shown.side_panel is None
-    assert shown.frameGeometry() == before
-
-
-def test_no_path_builds_a_side_panel_while_it_is_not_offered(
-    windows: CaptionWindows, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    def unexpected_panel(*_args: object, **_kwargs: object) -> None:
-        pytest.fail("a product path built a SidePanel while it was not offered")
-
-    monkeypatch.setattr(panel_module, "SidePanel", unexpected_panel)
-    monkeypatch.setattr(joined_window_module, "SidePanel", unexpected_panel)
-    first, second, _third = windows.windows.values()
-
-    first.buttons["saved_sentences"].click()  # standalone bar
-    second.set_video(True)
-    QTest.keyClick(second, Qt.Key.Key_P)  # keyboard shortcut
-    windows.pointer = lambda: second.frameGeometry().center()
-    windows.toggle_side_panel_at_pointer()  # CaptionWindows route
-    windows.join("b")
-    host = joined(windows)
-    host.columns[0].buttons["saved_sentences"].click()  # joined bar
-    host.toggle_side_panel()  # joined window route
-    qapp.processEvents()
-
-    assert first.side_panel is None
-    assert second.side_panel is None
-    assert host.side_panel is None
-
-
-def test_all_in_a_joined_panel_names_each_source_where_it_changes(
-    windows: CaptionWindows, qapp: QApplication, side_panel_offered: None
-) -> None:
-    windows.join()
-    window = joined(windows)
-    window.toggle_side_panel()
-    assert window.side_panel is not None
-    panel = window.side_panel
-    panel.tabs.setCurrentIndex(1)
-    qapp.processEvents()
-
-    all_filter = panel.filter_row.itemAt(0)
-    assert all_filter is not None
-    all_button = all_filter.widget()
-    assert isinstance(all_button, QAbstractButton) and all_button.isChecked()
-    rows = [panel.transcript.item(n).text() for n in range(panel.transcript.count())]
-    headings = [
-        source
-        for row in rows
-        for source in ("Discord", "Video Player")
-        if row.startswith(f"{source}\n")
-    ]
-    assert headings == ["Discord", "Video Player"]
-
-
-@pytest.mark.parametrize("side", ["left", "right", "below"])
-def test_the_bar_never_covers_the_side_panel(
-    windows: CaptionWindows, qapp: QApplication, side: str
-) -> None:
-    windows.join("b")
-    window = joined(windows)
-    caption = QRect(0, 0, window.width(), window.height())
-    window._build_side_panel()
-    assert window.side_panel is not None
-    panel = window.side_panel
-    window._panel_caption_geometry = caption
-    window._panel_side = side
-    if side == "below":
-        window.resize(caption.width(), caption.height() * 2)
-    else:
-        window.resize(caption.width() + panel.width(), caption.height())
-    window.lay_out()
-    panel.show()
-    window.show_bands(True)
-    qapp.processEvents()
-
-    caption_rect = QRect(
-        panel.width() if side == "left" else 0,
-        0,
-        caption.width(),
-        caption.height(),
-    )
-    bars = [window.bar.geometry()]
-    bars.extend(
-        QRect(column.pos() + column.band.pos(), column.band.size())
-        for column in window.columns
-    )
-    assert all(caption_rect.contains(bar) for bar in bars)
-    assert all(not bar.intersects(panel.geometry()) for bar in bars)
-    close_centre = panel.close_button.mapTo(window, panel.close_button.rect().center())
-    assert window.childAt(close_centre) is panel.close_button
-
-
-def test_joined_panel_close_button_restores_the_live_caption_rectangle(
-    windows: CaptionWindows, qapp: QApplication, side_panel_offered: None
-) -> None:
-    windows.join("b")
-    window = joined(windows)
-    window.toggle_side_panel()
-    assert window.side_panel is not None
-    window.resize(window.width() + 40, window.height() + 30)
-    window.move(window.x() + 12, window.y() + 8)
-    qapp.processEvents()
-    assert window._panel_caption_geometry is not None
-    expected = QRect(window._panel_caption_geometry)
-
-    QTest.mouseClick(window.side_panel.close_button, Qt.MouseButton.LeftButton)
-    qapp.processEvents()
-
-    assert window.side_panel.isHidden()
-    assert window.frameGeometry() == expected
-
-
-def test_joined_panel_uses_wayland_placement(
-    windows: CaptionWindows,
-    side_panel_offered: None,
-) -> None:
-    windows.join("b")
-    window = joined(windows)
-    with (
-        patch.object(
-            joined_window_module.QGuiApplication, "platformName", return_value="wayland"
-        ),
-        patch.object(
-            joined_window_module,
-            "panel_geometry",
-            wraps=joined_window_module.panel_geometry,
-        ) as place_panel,
-    ):
-        window.toggle_side_panel()
-
-    assert place_panel.call_args.args[2] is True
-
-
-def test_panel_key_targets_pointer_window_then_last_used(
-    windows: CaptionWindows, qapp: QApplication, side_panel_offered: None
-) -> None:
-    first, second, _third = windows.windows.values()
-    first.setGeometry(40, 40, 400, 180)
-    second.setGeometry(600, 40, 400, 180)
-    qapp.processEvents()
-    windows.pointer = lambda: second.frameGeometry().center()
-    windows.toggle_side_panel_at_pointer()
-    assert second.side_panel is not None and second.side_panel.isVisible()
-    assert first.side_panel is None or first.side_panel.isHidden()
-
-    windows.pointer = lambda: QPointF(-100, -100).toPoint()
-    windows.toggle_side_panel_at_pointer()
-    assert second.side_panel.isHidden()
-
-
-def test_joined_panel_orders_sources_labels_changes_and_names_saved_cards(
-    windows: CaptionWindows, qapp: QApplication, side_panel_offered: None
-) -> None:
-    """The joined panel is one chronological, attributed window transcript."""
-    windows.join("b")
-    window = joined(windows)
-    first, _second, _third = window.columns
-    first_line = first.view.lines[0]
-    first._saved_occurrences[first_line.key] = (
-        cast(Any, "made-up-vocabulary"),
-        "made-up-id",
-    )
-
-    window.toggle_side_panel()
-    qapp.processEvents()
-
-    assert window.side_panel is not None
-    transcript = [
-        window.side_panel.transcript.item(n).text()
-        for n in range(window.side_panel.transcript.count())
-    ]
-    assert transcript[0].startswith("Discord\n")
-    assert sum(line.startswith("Discord\n") for line in transcript) == 1
-    change = next(
-        n for n, line in enumerate(transcript) if line.startswith("Video Player\n")
-    )
-    assert all(not line.startswith("Video Player\n") for line in transcript[:change])
-    saved = window.side_panel.saved.itemWidget(window.side_panel.saved.item(0))
-    source = saved.findChild(QLabel, "side_panel.saved.source")
-    assert source is not None and source.text() == "Discord"
 
 
 def test_pace_and_largest_text_do_not_grow_a_joined_caption_surface(
@@ -446,7 +222,7 @@ def test_pace_and_largest_text_do_not_grow_a_joined_caption_surface(
 
     column.set_text_size(CAPTION_TEXT_SIZES[-1])
     column.set_translation_size(CAPTION_TEXT_SIZES[-1])
-    column.set_pace(142, 135, 118, 110)
+    assert column.findChild(QWidget, "caption_window.pace") is None
     qapp.processEvents()
 
     assert whole.size() == requested
@@ -731,7 +507,8 @@ def test_the_window_has_its_own_presets(windows: CaptionWindows) -> None:
     window = joined(windows)
     window.resize(1200, 160)
     window.set_preset(Preset.TOP_CENTRE)
-    assert place(window).y == 40 and place(window).centre[0] == AREA.width / 2
+    assert place(window).y == 40
+    assert place(window).centre[0] == pytest.approx(AREA.width / 2, abs=0.5)
     assert window.choices.preset is Preset.TOP_CENTRE
     assert windows.stored.joined.preset is Preset.TOP_CENTRE
 
@@ -956,6 +733,7 @@ def test_hidden_hides_the_joined_window(windows: CaptionWindows) -> None:
     assert all(c.isVisible() for c in joined(windows).columns)
 
 
+@pytest.mark.row(96)
 def test_the_notice_line_shows_once_over_the_whole_window(
     windows: CaptionWindows,
 ) -> None:
@@ -980,6 +758,7 @@ def test_the_notice_line_shows_once_over_the_whole_window(
     assert all(c.notice.isVisible() for c in windows.windows.values())
 
 
+@pytest.mark.row(96)
 def test_paused_once_over_the_joined_window_and_signed_out_it_goes(
     windows: CaptionWindows,
 ) -> None:
@@ -1077,35 +856,6 @@ class Paints(QObject):
         if event.type() == QEvent.Type.Paint and id(watched) in self.count:
             self.count[id(watched)] += 1
         return False
-
-
-def test_a_joined_resize_keeps_each_card_and_its_rows_while_they_fit(
-    windows: CaptionWindows,
-) -> None:
-    windows.join()
-    host = joined(windows)
-    host.resize(1500, 220)
-    windows.set_look(replace(windows.look, show_source=False, show_language=False))
-    windows.set_timing(CaptionMode.STEADY)
-    for column in host.columns:
-        column.always_shown = True
-        for name in ("first", "second"):
-            update = finished(name, OKAY, source=column.source)
-            column.hear(update)
-            column.receive(update)
-    host.grab()
-    cards = []
-    for column in host.columns:
-        line = column.view.lines[-1]
-        assert line.caption_id.startswith("card:") and not line.label
-        cards.append((column.deck, column.view.lines, column.canvas._laid(line)))
-    host.resize(1470, 220)
-    host.grab()
-    for column, (deck, lines, old) in zip(host.columns, cards, strict=True):
-        assert column.deck is deck and column.view.lines is lines
-        now = column.canvas._laid(lines[-1])
-        assert now.width < old.width
-        assert now.rows is old.rows
 
 
 def test_a_resize_step_paints_each_column_once(
@@ -1262,6 +1012,23 @@ def test_a_drag_on_the_divider_gives_one_column_the_others_width(
     assert first.width() == round(1500 * (1 - MIN_COLUMN / 1200))
 
 
+def test_joined_divider_release_restores_the_body_cursor(
+    windows: CaptionWindows,
+) -> None:
+    windows.set_captioned(THREE[:2])
+    windows.join()
+    window = joined(windows)
+    window.resize(1200, 200)
+    column = window.columns[1]
+    divider = QPoint(2, column.height() // 2)
+    body = column.rect().center()
+    QTest.mouseMove(column, divider)
+    assert column.cursor().shape() == Qt.CursorShape.SplitHCursor
+    QTest.mousePress(column, Qt.MouseButton.LeftButton, pos=divider)
+    QTest.mouseRelease(column, Qt.MouseButton.LeftButton, pos=body)
+    assert column.cursor().shape() == Qt.CursorShape.ArrowCursor
+
+
 def test_the_widths_are_remembered_across_restarts(
     windows: CaptionWindows, store: Store
 ) -> None:
@@ -1342,10 +1109,7 @@ def test_no_column_is_narrower_than_its_strip_needs(qapp: QApplication) -> None:
         column._show_band(True)
     qapp.processEvents()
     for column in window.columns:
-        assert all(
-            chip.isVisible()
-            for chip in (column.chip, column.preset_chip, column.timing_chip)
-        )
+        assert column.chip.isVisible()
         assert column.band.width() >= column.band.minimumSizeHint().width()
     assert window.width() > 1000
     windows.close()

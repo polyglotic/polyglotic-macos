@@ -21,8 +21,7 @@
           "counterpart": "counterpart-en",
           "counterpart_language": "en",
           "sentence": "Fixture line with hello.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-en",
         "counterpart_language": "en",
@@ -33,10 +32,6 @@
         "guess": "",
         "heard": 3,
         "language": null,
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -64,8 +59,7 @@
         "simplified": [],
         "status": "known",
         "traditional": false,
-        "word": "hello",
-        "word_class": null
+        "word": "hello"
       },
       "entry_id": "fixture:en:hello"
     },
@@ -90,8 +84,7 @@
           "counterpart": "counterpart-en",
           "counterpart_language": "en",
           "sentence": "Fixture line with tea.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-en",
         "counterpart_language": "en",
@@ -102,10 +95,6 @@
         "guess": "",
         "heard": 2,
         "language": null,
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -137,8 +126,7 @@
         "simplified": [],
         "status": "learning",
         "traditional": false,
-        "word": "tea",
-        "word_class": null
+        "word": "tea"
       },
       "entry_id": "fixture:en:tea"
     }
@@ -165,8 +153,7 @@
           "counterpart": "counterpart-ja",
           "counterpart_language": "en",
           "sentence": "Fixture line with こんにちは.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-ja",
         "counterpart_language": "en",
@@ -177,10 +164,6 @@
         "guess": "",
         "heard": 3,
         "language": "ja",
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -208,8 +191,7 @@
         "simplified": [],
         "status": "known",
         "traditional": false,
-        "word": "こんにちは",
-        "word_class": null
+        "word": "こんにちは"
       },
       "entry_id": "fixture:ja:konnichiwa"
     },
@@ -234,8 +216,7 @@
           "counterpart": "counterpart-ja",
           "counterpart_language": "en",
           "sentence": "Fixture line with 茶.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-ja",
         "counterpart_language": "en",
@@ -246,10 +227,6 @@
         "guess": "",
         "heard": 2,
         "language": "ja",
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -281,8 +258,7 @@
         "simplified": [],
         "status": "learning",
         "traditional": false,
-        "word": "茶",
-        "word_class": null
+        "word": "茶"
       },
       "entry_id": "fixture:ja:cha"
     }
@@ -309,8 +285,7 @@
           "counterpart": "counterpart-vi",
           "counterpart_language": "en",
           "sentence": "Fixture line with xin chào.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-vi",
         "counterpart_language": "en",
@@ -321,10 +296,6 @@
         "guess": "",
         "heard": 3,
         "language": "vi",
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -352,8 +323,7 @@
         "simplified": [],
         "status": "known",
         "traditional": false,
-        "word": "xin chào",
-        "word_class": null
+        "word": "xin chào"
       },
       "entry_id": "fixture:vi:xinchao"
     },
@@ -378,8 +348,7 @@
           "counterpart": "counterpart-vi",
           "counterpart_language": "en",
           "sentence": "Fixture line with trà.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-vi",
         "counterpart_language": "en",
@@ -390,10 +359,6 @@
         "guess": "",
         "heard": 2,
         "language": "vi",
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -425,8 +390,7 @@
         "simplified": [],
         "status": "learning",
         "traditional": false,
-        "word": "trà",
-        "word_class": null
+        "word": "trà"
       },
       "entry_id": "fixture:vi:tra"
     }
@@ -453,8 +417,7 @@
           "counterpart": "counterpart-zh",
           "counterpart_language": "en",
           "sentence": "Fixture line with 你.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-zh",
         "counterpart_language": "en",
@@ -465,10 +428,6 @@
         "guess": "",
         "heard": 3,
         "language": null,
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -496,8 +455,7 @@
         "simplified": [],
         "status": "known",
         "traditional": false,
-        "word": "你",
-        "word_class": null
+        "word": "你"
       },
       "entry_id": "fixture:zh:ni"
     },
@@ -522,8 +480,7 @@
           "counterpart": "counterpart-zh",
           "counterpart_language": "en",
           "sentence": "Fixture line with 茶.",
-          "translation": "Synthetic translation.",
-          "word_class": null
+          "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-zh",
         "counterpart_language": "en",
@@ -534,10 +491,6 @@
         "guess": "",
         "heard": 2,
         "language": null,
-        "load_heard": 0,
-        "load_offer": false,
-        "load_stage": null,
-        "load_step": 0,
         "meaning": "",
         "more_readings": 0,
         "offer": "",
@@ -569,8 +522,7 @@
         "simplified": [],
         "status": "learning",
         "traditional": false,
-        "word": "茶",
-        "word_class": null
+        "word": "茶"
       },
       "entry_id": "fixture:zh:cha"
     }

@@ -105,6 +105,7 @@ def test_each_language_has_a_heading_with_its_count_and_opens_and_closes(
     first, second = page.sections
     assert first.heading.isVisible() and second.heading.isVisible()
     assert first.words.isVisible() and not second.words.isVisible()
+    open_tab(page, 3)
     met = page.first.heard.words_met
     assert met > 0 and first.heading.text() == f"▾  {heading('zh', met)}"
     assert heading("zh", 1) == "Chinese · 1 word met"
@@ -113,6 +114,7 @@ def test_each_language_has_a_heading_with_its_count_and_opens_and_closes(
     settle()
     assert second.words.isVisible()
     assert second.heading.text().startswith("▾  English · ")
+    open_tab(page, 2)
     assert (
         page.languages[1].hearing.isVisible()
         or page.languages[1].hearing_empty.isVisible()
@@ -122,6 +124,7 @@ def test_each_language_has_a_heading_with_its_count_and_opens_and_closes(
     assert not first.words.isVisible() and first.heading.text().startswith("▸  ")
 
 
+@pytest.mark.row(29)
 def test_two_languages_contribute_to_each_tab_and_to_the_counts(
     qapp: QApplication,
 ) -> None:
@@ -147,6 +150,7 @@ def test_two_languages_contribute_to_each_tab_and_to_the_counts(
         assert all(getattr(words, surface).isVisible() for words in page.languages)
 
 
+@pytest.mark.row(39)
 def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     page = shown([tools], OpenLanguages())
@@ -237,6 +241,7 @@ def test_a_closed_language_refreshes_when_opened(qapp: QApplication) -> None:
     en.changed.connect(english_words.learning_changed)
     page.sections[1].heading.click()  # opened: counted
     settle()
+    open_tab(page, 3)
     before = english_words.heard.words_met
     page.sections[1].heading.click()  # closed again
     settle()

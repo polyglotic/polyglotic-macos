@@ -267,8 +267,7 @@ def _s_irregular_stem(rest: str, ending: str) -> str | None:
 
 
 def _predicates(word: str) -> list[tuple[int, str]]:
-    """(how much was cut, the dictionary form: stem + 다) for each stem
-    `word` may be a predicate's form of."""
+    """Pairs of removed characters and dictionary form (stem plus 다)."""
     out: list[tuple[int, str]] = []
     for ending in ENDINGS:
         if word.endswith(ending) and len(word) > len(ending):
@@ -318,8 +317,7 @@ def _predicates(word: str) -> list[tuple[int, str]]:
 
 
 def _nouns(word: str, left: int = PARTICLES_ON_PARTICLES) -> list[tuple[int, str]]:
-    """(how much was cut, the noun) for each noun `word` may be with its
-    particles (and plural 들) on - up to `left` of them, taken off in turn."""
+    """Pairs of removed characters and noun, considering up to the particle limit."""
     out: list[tuple[int, str]] = []
     for particle in PARTICLES:
         if word.endswith(particle) and len(word) > len(particle):

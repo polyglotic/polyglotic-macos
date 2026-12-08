@@ -19,51 +19,11 @@ def spaced_word_count(text: str, language: str | None) -> int:
 WINDOW_SECONDS = 5.0
 """Seconds (> 0) shared by the spoken window, silence hold and linear fade."""
 
-MIN_CAPTION_SECONDS = 1.0
-"""Seconds (> 0) of spoken span needed to avoid extrapolating very short clips."""
-
 PACE_BANDS = ("1_60", "61_120", "121_180", "181_240", "241_plus")
 
 
 def _wpm(words: float, seconds: float) -> int:
     return round(words * 60 / seconds) if seconds > 0 else 0
-
-
-def caption_pace(words: int, seconds: float) -> int | None:
-    """A finished caption's pace, when its spoken span is long enough to measure."""
-    if words > 0 and seconds >= MIN_CAPTION_SECONDS:
-        return _wpm(words, seconds)
-    return None
-
-
-@dataclass(frozen=True, slots=True)
-class PaceReading:
-    """A pace value plus the counts needed to combine visible own speech."""
-
-    now: int
-    mean: int
-    recent_words: float
-    recent_seconds: float
-    total_words: int
-    total_seconds: float
-    fade: float = 0.0
-    """Remaining fraction of the current pace. Recent counts are weighted by it."""
-
-    def combined(self, other: "PaceReading") -> "PaceReading":
-        recent_words = self.recent_words + other.recent_words
-        recent_seconds = self.recent_seconds + other.recent_seconds
-        total_words = self.total_words + other.total_words
-        total_seconds = self.total_seconds + other.total_seconds
-        fade = max(self.fade, other.fade)
-        return PaceReading(
-            _wpm(recent_words * fade, recent_seconds),
-            _wpm(total_words, total_seconds),
-            recent_words,
-            recent_seconds,
-            total_words,
-            total_seconds,
-            fade,
-        )
 
 
 def _band(wpm: int) -> str | None:
@@ -151,19 +111,6 @@ class PaceMeter:
     def now(self, at: float) -> int:
         """Current WPM, held through a pause and then faded linearly."""
         return _wpm(self._recent_words * self._fade(at), self._recent_duration)
-
-    def reading(self, at: float) -> PaceReading:
-        """Current and lifetime pace, retaining only content-free counts."""
-        fade = self._fade(at)
-        return PaceReading(
-            _wpm(self._recent_words * fade, self._recent_duration),
-            self.mean,
-            self._recent_words * fade,
-            self._recent_duration * fade,
-            self._total_words,
-            self._total_duration,
-            fade,
-        )
 
     @property
     def peak(self) -> int:

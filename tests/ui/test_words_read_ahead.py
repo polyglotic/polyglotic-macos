@@ -130,7 +130,11 @@ def test_words_first_search_makes_no_search_line_after_the_read_ahead(
     assert set(tools.search_lines) == {e for e in met if tools.describe(e)}
     page = WordsPage(tools, None)
     try:
-        page.refresh()
+        page.resize(900, 700)
+        page.show()
+        page.select_tab(3)
+        until(qapp, page.first.search.isVisible)
+        assert page.first.search.isVisible()
         rows = page.first.rows
         for entry_id, line in tools.search_lines.items():
             text = rows.text(entry_id)
@@ -154,7 +158,11 @@ def test_words_first_search_reads_nothing_after_the_read_ahead(
     file.reads.clear()
     page = WordsPage(tools, None)
     try:
-        page.refresh()
+        page.resize(900, 700)
+        page.show()
+        page.select_tab(3)
+        until(qapp, page.first.search.isVisible)
+        assert page.first.search.isVisible()
         page.first.search.setText("a")  # in some word of either sample
         page.first._searching.timeout.emit()
         assert page.first.words.words.items  # found some

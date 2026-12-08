@@ -1,0 +1,8 @@
+{
+  "by": 305,
+  "date": "2026-12-05",
+  "dimension": "physical_lines",
+  "new_ceiling": 169702,
+  "prior_ceiling": 169397,
+  "reason": "1870 r2: Settings opens on nine rows (this PR's growth over release/0.2.0 c52030ba, re-recorded after merging the base)"
+}

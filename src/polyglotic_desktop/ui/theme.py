@@ -2,22 +2,22 @@
 the transcripts and today's dialogs (each window's stylesheet is the new
 interface's own, from these colours: `main.window_theme`).
 
-The window has a theme - Margin (the default), Glaze or Signal: polyglotic-hq
-project 091's three directions (project 098, decision 0029) - each light
-and dark, and the learner's choice of light, dark or like Windows (project
-054) applies within it. A theme is its colours and its heading face, used
+The window's theme is Margin (polyglotic-hq project 091, 098; decision
+0029), light and dark, and the learner's choice of light, dark or like
+Windows (project 054) applies within it. Glaze and Signal went with the
+flattened Settings (decision 0306): their names draw Margin. A theme is its colours and its heading face, used
 for page titles only; interface text stays on Windows' own fonts. Margin's
 rule: buttons are ink, and pink only ever marks - the focus ring, a
 selection. The caption windows stay near-black glass whatever the theme
 (projects 049 and 087): their colours are the caption settings'.
 
-`use(mode, name)` swaps the window's colours: the module's colour names
-(BG, TEXT, ...) follow it, so code that reads them when it draws follows
-too; `apply(choice, name)` also loads the theme's heading face. No
-stylesheet is set on the whole app (decision 0031)."""
+`use(mode, name)` selects the window's colours. Code that draws reads
+`current_palette()` for its colours (BG, TEXT, ...); `apply(choice, name)`
+also loads the theme's heading face. No stylesheet is set on the whole
+app (decision 0031)."""
 
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
 
@@ -135,126 +135,17 @@ MARGIN = Theme(
     heading_family="Literata",
     heading_file="Literata-SemiBold.ttf",
 )
-GLAZE = Theme(
-    "Glaze",  # celadon and cobalt
-    light=Palette(
-        BG="#f2f5f3",
-        SIDEBAR="#e8efeb",
-        SURFACE="#ffffff",
-        SURFACE_2="#ebf1ee",
-        SURFACE_3="#d6e8df",
-        BORDER="#d3ddd8",
-        TEXT="#14201d",
-        TEXT_DIM="#4a5954",
-        TEXT_FAINT="#5a6964",
-        ACCENT="#1d5a4c",  # pine
-        ACCENT_HOVER="#174a3e",
-        ACCENT_TEXT="#ffffff",
-        SUCCESS="#2e7d32",
-        WARNING="#8a5a00",
-        DANGER="#b42318",
-        FOCUS="#2a4c9c",  # cobalt
-        MARKER="#a9cdbc",  # celadon
-        **NAV_HUES_LIGHT,
-    ),
-    dark=Palette(
-        BG="#0e1614",
-        SIDEBAR="#111b18",
-        SURFACE="#15201d",
-        SURFACE_2="#1a2824",
-        SURFACE_3="#1e302a",
-        BORDER="#26342f",
-        TEXT="#e4eee9",
-        TEXT_DIM="#9fb2ab",
-        TEXT_FAINT="#879a93",
-        ACCENT="#8fcab2",  # celadon
-        ACCENT_HOVER="#a5d7c2",
-        ACCENT_TEXT="#0e1614",
-        SUCCESS="#7bd88f",
-        WARNING="#f2c14e",
-        DANGER="#ff8a80",
-        FOCUS="#a3b8f2",
-        MARKER="#2f5a4c",  # pine
-        **NAV_HUES_DARK,
-    ),
-    heading_family="Source Serif 4",
-    heading_file="SourceSerif4-SemiBold.ttf",
-)
-SIGNAL = Theme(
-    "Signal",  # graphite and amber
-    light=Palette(
-        BG="#f4f5f6",
-        SIDEBAR="#eceef0",
-        SURFACE="#ffffff",
-        SURFACE_2="#eef0f2",
-        SURFACE_3="#e0e3e7",
-        BORDER="#d9dce1",
-        TEXT="#16181b",
-        TEXT_DIM="#50555e",
-        TEXT_FAINT="#5d626b",
-        ACCENT="#22252a",  # graphite
-        ACCENT_HOVER="#383c43",
-        ACCENT_TEXT="#f4f5f6",
-        SUCCESS="#1d6b45",
-        WARNING="#c2410c",
-        DANGER="#b42318",
-        FOCUS="#8a5800",
-        MARKER="#f3ab14",  # amber
-        **NAV_HUES_LIGHT,
-    ),
-    dark=Palette(
-        BG="#111317",
-        SIDEBAR="#15181c",
-        SURFACE="#1a1d22",
-        SURFACE_2="#20242a",
-        SURFACE_3="#262a31",
-        BORDER="#2b2f36",
-        TEXT="#ebedf0",
-        TEXT_DIM="#a2a8b2",
-        TEXT_FAINT="#8e949e",
-        ACCENT="#f5b82e",  # amber
-        ACCENT_HOVER="#f7c655",
-        ACCENT_TEXT="#111317",
-        SUCCESS="#6fcf97",
-        WARNING="#ff9a62",
-        DANGER="#ff8a80",
-        FOCUS="#f5b82e",
-        MARKER="#5c4512",
-        **NAV_HUES_DARK,
-    ),
-    heading_family="Overpass",
-    heading_file="Overpass-SemiBold.ttf",
-)
-THEMES = {"margin": MARGIN, "glaze": GLAZE, "signal": SIGNAL}
+THEMES = {"margin": MARGIN, "glaze": MARGIN, "signal": MARGIN}
+"""Margin is the window's one theme (decision 0306). Glaze and Signal,
+retired with the Look editors, stay accepted names that draw Margin, so a
+file that chose one keeps its value (the settings' check never narrows)."""
 DEFAULT_THEME = "margin"  # the user, 2026-11-06 (polyglotic-hq project 098)
 WINDOW_THEMES = ("system", "light", "dark")  # the learner's choice of mode
 
 FONTS = Path(str(files("polyglotic_desktop.ui") / "assets" / "fonts"))
 
-_START = MARGIN.dark  # until `use`: the default theme, dark as before
-BG = _START.BG
-SIDEBAR = _START.SIDEBAR
-SURFACE = _START.SURFACE
-SURFACE_2 = _START.SURFACE_2
-SURFACE_3 = _START.SURFACE_3
-BORDER = _START.BORDER
-TEXT = _START.TEXT
-TEXT_DIM = _START.TEXT_DIM
-TEXT_FAINT = _START.TEXT_FAINT
-ACCENT = _START.ACCENT
-ACCENT_HOVER = _START.ACCENT_HOVER
-ACCENT_TEXT = _START.ACCENT_TEXT
-SUCCESS = _START.SUCCESS
-WARNING = _START.WARNING
-DANGER = _START.DANGER
-FOCUS = _START.FOCUS
-MARKER = _START.MARKER
-NAV_HOME = _START.NAV_HOME
-NAV_WORDS = _START.NAV_WORDS
-NAV_LEARNING = _START.NAV_LEARNING
-NAV_ACCOUNT = _START.NAV_ACCOUNT
 HEADING_FAMILY = MARGIN.heading_family
-current = "dark"  # the mode now: "light" or "dark"
+current = "dark"  # "light" or "dark"; the default is dark until `use`
 current_theme = DEFAULT_THEME
 
 # A source's colour on its captions' label row (the learner picks one per
@@ -296,12 +187,16 @@ def palette(mode: str, name: str = DEFAULT_THEME) -> Palette:
     return look.light if mode == "light" else look.dark
 
 
+def current_palette() -> Palette:
+    """The colours selected for the current window mode."""
+    return palette(current, current_theme)
+
+
 def use(mode: str, name: str = DEFAULT_THEME) -> None:
     """The window's colours become theme `name`'s in `mode` ("dark" or
     "light")."""
     global current, current_theme, HEADING_FAMILY
     current, current_theme = mode, name
-    globals().update(asdict(palette(mode, name)))
     HEADING_FAMILY = THEMES[name].heading_family
 
 

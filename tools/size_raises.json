@@ -12,27 +12,147 @@
     "reason": "1300 (2026-12-01): the joined window's side panel - the caption rectangle tracked through move, resize and close, the panel's close button connected, dividers and the bar on the caption surface, Wayland placement - fixes for bugs learners hit in 0.1.15-preview.5. Follow-up: move the panel-hosting code into its own module under 763's SPLIT-PLAN."
   },
   {
-    "date": "2026-12-02",
-    "file": "src/polyglotic_desktop/ui_next/words_page.py",
-    "new_ceiling": 1848,
-    "reason": "1515 (2026-12-02): preserve the Words saved-list pixel scroll anchor across Undo after 1424's selection and grouped Delete/Undo path brought the file within the ratchet allowance."
-  },
-  {
-    "date": "2026-12-02",
-    "file": "src/polyglotic_desktop/ui_next/caption_window.py",
-    "new_ceiling": 11074,
-    "reason": "Project 1451 makes every caption-card action use the whole card; the brief designates this as a hot-file fix."
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 167812,
+    "prior_ceiling": 167720,
+    "reason": "release/0.2.0 already holds #1522 (1621: the app window shortcut policy, a new 89-line module) and #1351 (1093: Canada off, +3), merged before 1669's total guard took its ceiling; recorded by Claude 2026-12-04"
   },
   {
     "date": "2026-12-04",
-    "file": "src/polyglotic_desktop/ui_next/caption_layout.py",
-    "new_ceiling": 3503,
-    "reason": "1499 (merged onto main 2026-12-04 for 0.1.17's train): per-link glyph and connector interpolation in the existing caption painter, so linked words and their connectors fade in over 0.7 s (the founder's ask); +58 lines on main's 3445-line file. The PR first recorded 3495 on its older base. Follow-up: move the link-fade interpolation out under 763's SPLIT-PLAN."
+    "dimension": "files",
+    "new_ceiling": 447,
+    "prior_ceiling": 446,
+    "reason": "release/0.2.0 already holds #1522 (1621: the app window shortcut policy, a new 89-line module) and #1351 (1093: Canada off, +3), merged before 1669's total guard took its ceiling; recorded by Claude 2026-12-04"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 168012,
+    "prior_ceiling": 167720,
+    "reason": "1671: carry the History line playback adapter"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "files",
+    "new_ceiling": 448,
+    "prior_ceiling": 446,
+    "reason": "1671: add the History line playback adapter"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 168044,
+    "prior_ceiling": 168012,
+    "reason": "1801-1 names a text field's editing chords so a saved window shortcut gives way to them while editing"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 168067,
+    "prior_ceiling": 168044,
+    "reason": "1873: sidebar order (row 41)"
+  },
+  {
+    "date": "2026-12-04",
+    "file": "src/polyglotic_desktop/ui_next/word_table.py",
+    "new_ceiling": 844,
+    "reason": "1903: a saved word's meaning cell invites a note or shows it with the Edited mark (rows 103, 105)"
+  },
+  {
+    "date": "2026-12-04",
+    "file": "src/polyglotic_desktop/ui_next/words_page.py",
+    "new_ceiling": 1862,
+    "reason": "1903: the note editor at the row, Ctrl+Enter saves (row 104)"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 168138,
+    "prior_ceiling": 168067,
+    "reason": "1903: saved word notes on their rows"
   },
   {
     "date": "2026-12-05",
-    "file": "src/polyglotic_desktop/ui_next/caption_window.py",
-    "new_ceiling": 11129,
-    "reason": "0.1.17 train #1709 (Claude, 2026-12-05): #1529 with #1687 (1950, the founder's 2x top-down paint fix) and #1554 (1744, a saved sentence's link) each fit alone; combined they add 55 lines. The last 0.1.x; 0.2.0's U04 splits this file (polyglotic-hq 763 SPLIT-PLAN)."
+    "dimension": "physical_lines",
+    "new_ceiling": 168593,
+    "prior_ceiling": 168138,
+    "reason": "Forward merge of main into release/0.2.0 (2026-12-05, #1660): main's #1485 (1515, the Saved row and view) and #1460 (1459, upgrade terms) add three modules, with #1459 (1451) and #1489 (1523); recorded by the ratchet on the merged tree"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "files",
+    "new_ceiling": 451,
+    "prior_ceiling": 448,
+    "reason": "Forward merge of main into release/0.2.0 (2026-12-05, #1660): main's #1485 (1515, the Saved row and view) and #1460 (1459, upgrade terms) add three modules, with #1459 (1451) and #1489 (1523); recorded by the ratchet on the merged tree"
+  },
+  {
+    "date": "2026-12-04",
+    "dimension": "physical_lines",
+    "new_ceiling": 168624,
+    "prior_ceiling": 168593,
+    "reason": "1976: Insert, Alt+Backspace, Up/Down and the Mac's Option arrows are editing chords"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "physical_lines",
+    "new_ceiling": 168659,
+    "prior_ceiling": 168624,
+    "reason": "1887 merged with release/0.2.0: SentenceRow's icon actions ported into saved_sentence_row.py"
+  },
+  {
+    "date": "2026-12-05",
+    "file": "src/polyglotic_desktop/main.py",
+    "new_ceiling": 12782,
+    "reason": "1887 merged with release/0.2.0: Show in transcript's opener wired in main (+22 from 1887)"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "physical_lines",
+    "new_ceiling": 169159,
+    "prior_ceiling": 168659,
+    "reason": "2026-12-05 U01 (2031, PR #1537): carry the dormant 1319 History timing and 1320 session recording adapter onto release/0.2.0 (session_audio.py and the carry's tests), re-recorded by Claude on merging release/0.2.0 after #1690 and #1583"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "files",
+    "new_ceiling": 452,
+    "prior_ceiling": 451,
+    "reason": "2026-12-05 U01 (2031, PR #1537): carry the dormant 1319 History timing and 1320 session recording adapter onto release/0.2.0 (session_audio.py and the carry's tests), re-recorded by Claude on merging release/0.2.0 after #1690 and #1583"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "physical_lines",
+    "new_ceiling": 169233,
+    "prior_ceiling": 169159,
+    "reason": "2021: core/listening/session_find.py, the session find model U13 binds (new file, 74 lines)"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "files",
+    "new_ceiling": 453,
+    "prior_ceiling": 452,
+    "reason": "2021: core/listening/session_find.py, the session find model U13 binds (new file, 74 lines)"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "physical_lines",
+    "new_ceiling": 169347,
+    "prior_ceiling": 169233,
+    "reason": "U03 recording lifetime (2054)"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "files",
+    "new_ceiling": 454,
+    "prior_ceiling": 453,
+    "reason": "U03 recording lifetime (2054)"
+  },
+  {
+    "date": "2026-12-05",
+    "dimension": "physical_lines",
+    "new_ceiling": 169397,
+    "prior_ceiling": 169347,
+    "reason": "2058 empty stretch leaves no file, and recover() removes only what is known empty (re-raised after merging release/0.2.0 03f032371ded)"
   }
 ]

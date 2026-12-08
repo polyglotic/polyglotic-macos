@@ -58,6 +58,20 @@ class Source:
     used_for: str
 
 
+TATOEBA = Source(
+    name="tatoeba",
+    title="Tatoeba sentence exports",
+    version="2026-11-28 snapshot",
+    url="https://downloads.tatoeba.org/exports/2026-11-28/",
+    sha256="PLACEHOLDER-DATA-JOB-MUST-PIN-SNAPSHOT",
+    filename="tatoeba-2026-11-28",
+    homepage="https://tatoeba.org/",
+    licence="CC BY 2.0 FR (with sentences_CC0.csv dedicated to CC0 1.0)",
+    notice="Tatoeba contributors",
+    used_for="short example sentences and their direct translations",
+)
+
+
 CEDICT = Source(
     name="cedict",
     title="CC-CEDICT",

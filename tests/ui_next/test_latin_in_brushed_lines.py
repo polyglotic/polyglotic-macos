@@ -22,7 +22,6 @@ from polyglotic_desktop.ui_next.caption_layout import (
     _FlowFont,
 )
 from polyglotic_desktop.ui_next.views.captions import Line
-from polyglotic_desktop.ui_next.views.lab import Fill
 
 MIXED = "嗯，所以你现在还是比较focus在找工作这件事。"
 FOCUS = (MIXED.index("focus"), MIXED.index("focus") + len("focus"))
@@ -137,16 +136,9 @@ def _drawn(layout: QTextLayout, start: int, end: int) -> set[str]:
 
 
 @pytest.mark.usefixtures("faces")
-@pytest.mark.parametrize("fill", [Fill.CLAUSES, Fill.STACKED])
-def test_focus_in_a_ma_shan_zheng_line_is_in_the_latin_captions_face(
-    fill: Fill,
-) -> None:
+def test_focus_in_a_ma_shan_zheng_line_is_in_the_latin_captions_face() -> None:
     engine = CaptionLayout(
-        replace(
-            CaptionStyle(),
-            fill=fill,
-            faces=(("zh", "Ma Shan Zheng Captions"),),
-        )
+        replace(CaptionStyle(), faces=(("zh", "Ma Shan Zheng Captions"),))
     )
     laid = engine.laid(_line(MIXED), 2000, 1.0)
     layout = laid.rows[0].layout
@@ -228,15 +220,12 @@ def test_a_plain_face_keeps_its_own_latin_letters(
 
 
 @pytest.mark.usefixtures("faces")
-def test_the_pour_and_the_composer_measure_the_line_as_it_is_drawn() -> None:
-    """A row is poured by its measured width: measured in Ma Shan Zheng's
-    narrow cursive, "focus" would overrun its line."""
+def test_the_composer_measures_the_line_as_it_is_drawn() -> None:
+    """The composer measures a row as it is drawn: measured in Ma Shan
+    Zheng's narrow cursive, "focus" would overrun its line. (The poured
+    fill this also held went in 0.2.0, 2405.)"""
     engine = CaptionLayout(
-        replace(
-            CaptionStyle(),
-            fill=Fill.STACKED,
-            faces=(("zh", "Ma Shan Zheng Captions"),),
-        )
+        replace(CaptionStyle(), faces=(("zh", "Ma Shan Zheng Captions"),))
     )
     row = _line(MIXED).rows[0]
     font = engine._font(row, 1.0, False)

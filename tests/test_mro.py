@@ -20,7 +20,6 @@ SRC = Path(__file__).parents[1] / "src"
 MRO = {
     "polyglotic_desktop.ui_next.caption_window.Canvas": [
         "Canvas",
-        "CaptionSurface",
         "QWidget",
         "QObject",
         "QPaintDevice",

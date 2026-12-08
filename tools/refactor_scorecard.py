@@ -5,6 +5,8 @@ import json
 import tomllib
 from pathlib import Path
 
+from tools.size_ratchet import line_counts
+
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = "0.1.12 (c51062c4a)"
 REFERENCE_FILES = {
@@ -24,7 +26,7 @@ REFERENCE_CONTRACTS = 6
 
 
 def lines(path: Path) -> int:
-    return len(path.read_text("utf-8").splitlines())
+    return line_counts(path)[0]
 
 
 def call_count(path: Path, name: str) -> int:
@@ -34,6 +36,13 @@ def call_count(path: Path, name: str) -> int:
         and node.func.id == name
         for node in ast.walk(ast.parse(path.read_text("utf-8")))
     )
+
+
+def raised(entry: dict[str, object]) -> str:
+    """What a raise lifted: a file's ceiling, or a total (by its dimension)."""
+    if "file" in entry:
+        return f"`{entry['file']}`"
+    return f"total {entry['dimension']}"
 
 
 def render(root: Path = ROOT) -> str:
@@ -54,11 +63,14 @@ def render(root: Path = ROOT) -> str:
         out.append(f"| `{name}` | {then:,} | {now:,} | {now - then:+,} |")
     out += ["", "| Measure | Then | Now | Change |", "|---|---:|---:|---:|"]
     for folder in ("src", "tests"):
-        now = sum(lines(p) for p in (root / folder).rglob("*.py"))
+        counts = [line_counts(p) for p in (root / folder).rglob("*.py")]
+        now = sum(physical for physical, _ in counts)
+        code = sum(code for _, code in counts)
         then = REFERENCE_TOTALS[folder]
         out.append(
             f"| `{folder}/` Python lines | {then:,} | {now:,} | {now - then:+,} |"
         )
+        out.append(f"| `{folder}/` Python code lines | — | {code:,} | — |")
     contracts = len(
         tomllib.loads((root / "pyproject.toml").read_text("utf-8"))["tool"][
             "importlinter"
@@ -81,10 +93,10 @@ def render(root: Path = ROOT) -> str:
         out += [
             "## Raises in force",
             "",
-            "| File | Ceiling | Date | Reason |",
+            "| File or total | Ceiling | Date | Reason |",
             "|---|---:|---|---|",
             *[
-                f"| `{r['file']}` | {r['new_ceiling']:,} | {r['date']} | {r['reason']} |"
+                f"| {raised(r)} | {r['new_ceiling']:,} | {r['date']} | {r['reason']} |"
                 for r in raises
             ],
             "",

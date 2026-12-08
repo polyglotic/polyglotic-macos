@@ -24,11 +24,14 @@ def record_window(window: Any, action: str) -> None:
     """Measure and record a caption window without caption-bearing values."""
     if not trace.tracer().detail:
         return
-    maximum, offset, _page = window._bar_metrics()
+    maximum, offset, _page = window.canvas.scroll_bar_metrics()
+    placed = window.canvas.placed
     newest_bottom = max(
-        (float(rect.bottom()) for _line, _opacity, rect in window.canvas.placed),
-        default=0.0,
+        (float(rect.bottom()) for _line, _opacity, rect in placed), default=0.0
     )
+    # The newest caption's height stands for a line: the zones' own line
+    # measure went with Steady (polyglotic-hq DECISIONS #325).
+    line_height = float(placed[-1][2].height()) if placed else 0.0
     record(
         window.index,
         action,
@@ -41,7 +44,7 @@ def record_window(window: Any, action: str) -> None:
             "scroll_range": maximum,
             "scroll_offset": offset,
             "newest_bottom": round(newest_bottom, 1),
-            "line_height": round(window.zone.line_height(), 1),
+            "line_height": round(line_height, 1),
         },
     )
 

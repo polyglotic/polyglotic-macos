@@ -35,7 +35,7 @@ from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next import wheel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.home import Page
-from polyglotic_desktop.ui_next.settings_page import SECTIONS, SettingsPage
+from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.words_page import BELOW_FOLD_DELAY_MS, WordsPage
@@ -153,7 +153,7 @@ def test_the_wheel_changes_nothing_on_any_page(
         window.go_to(key)
         page = window.pages[key]
         if isinstance(page, SettingsPage):
-            for section in SECTIONS:
+            for section in (*ROW_ORDER, "captions"):
                 page.show_section(section)
                 qapp.processEvents()
                 changed += changed_by_the_wheel(page, f"settings.{section}")
@@ -229,11 +229,11 @@ def test_the_wheel_over_a_list_scrolls_settings(
 ) -> None:
     built.hub.window.go_to("settings")
     page = built.hub.settings
-    page.show_section("look")  # long enough to scroll on any grouping (304, 470)
+    page.show_rows()  # the eight rows: long enough to scroll
     qapp.processEvents()
-    box = page.faces.boxes["en"]  # the Font row, in Look's Fonts card (482)
+    box = page.language_picker  # App language's list, at the top
     bar = page.verticalScrollBar()
-    page.ensureWidgetVisible(box, 0, 40)  # Reset below it: room to scroll on
+    page.ensureWidgetVisible(box, 0, 40)  # the other rows below it: room to scroll
     qapp.processEvents()
     index, top = box.currentIndex(), bar.value()
     assert top < bar.maximum()  # room to scroll down
@@ -248,9 +248,11 @@ def test_a_slider_takes_the_wheel_once_clicked_until_the_pointer_leaves(
 ) -> None:
     built.hub.window.go_to("settings")
     page = built.hub.settings
-    page.show_section("captions")
+    page.show_rows()
     qapp.processEvents()
-    slider = page.look.background
+    slider = page.caption_contrast  # the Caption contrast row's
+    bar = page.verticalScrollBar()
+    bar.setValue(bar.maximum())  # from below: the page has room to go up
     page.ensureWidgetVisible(slider, 0, 200)
     qapp.processEvents()
     slider.setValue((slider.minimum() + slider.maximum()) // 2)
@@ -337,37 +339,11 @@ def test_a_list_added_after_the_page_shows_is_held_too(
     assert box.focusPolicy() == A_LISTS_KEYS
 
 
-def test_the_wheel_over_the_pinned_sections_scrolls_settings(
-    built: Built, qapp: QApplication
-) -> None:
-    """The title and sections stay put above what scrolls (polyglotic-hq
-    470): the wheel over them still scrolls the page, and never changes the
-    section - not even where they're a dropdown."""
-    built.hub.window.go_to("settings")
-    page = built.hub.settings
-    page.show_section("look")
-    qapp.processEvents()
-    bar = page.verticalScrollBar()
-    top = bar.value()
-    assert top < bar.maximum()
-    # at the head itself: Qt passes a real wheel up from its title or a tab,
-    # a test's (not spontaneous) it doesn't
-    turn(page.head, -1, at=QPoint(page.head.width() - 1, page.head.height() - 1))
-    assert bar.value() > top
-    assert page.sections.value() == "look"
-    page.section_picker.setHidden(False)  # as in a narrow window
-    qapp.processEvents()
-    index, top = page.section_picker.currentIndex(), bar.value()
-    turn(page.section_picker, -1)
-    assert page.section_picker.currentIndex() == index
-    assert bar.value() > top and page.sections.value() == "look"
-
-
 def test_the_keyboard_still_changes_a_list(built: Built, qapp: QApplication) -> None:
     built.hub.window.go_to("settings")
     page = built.hub.settings
     qapp.processEvents()
-    box = page.dictation_language
+    box = page.keep_for  # Keep sessions' list
     box.setCurrentIndex(0)
     QTest.keyClick(box, Qt.Key.Key_Down)
     assert box.currentIndex() == 1

@@ -6,24 +6,25 @@ The panel is see-through: what's behind it shows at 1 - its opacity. The
 worst scene for light text is a white one (snow, a bright kitchen, a
 white sign in a street). Over it, the new learner's look keeps what was
 said, its translation and the pinyin above them at 7:1 against the panel
-(WCAG 2.2's AAA for normal text, 1.4.6), and the fainter text - the
-words still to come, an older caption stepped back - at 4.5:1. Before
+(WCAG 2.2's AAA for normal text, 1.4.6), and the fainter text - an
+older caption stepped back - at 4.5:1. Before
 584 (the panel at 72 %, the readings' grey 60 % of the way to the text,
 the words to come at 38 %): the translation 5.8:1, the pinyin 2.9:1, the
 words to come 2.6:1. Colours blend as Qt and Windows blend them, in sRGB."""
 
 from PySide6.QtGui import QColor
+from tests.ui_next.colour_palettes import BY_KEY
 
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_layout import Ink, grey, link_ink
-from polyglotic_desktop.ui_next.caption_window import AHEAD_ALPHA, look_ink
+from polyglotic_desktop.ui_next.caption_window import look_ink
 from polyglotic_desktop.ui_next.views.arrivals import (
     OLDER_ALPHA,
     OLDER_TRANSLATION_ALPHA,
 )
-from polyglotic_desktop.ui_next.views.presets import BY_KEY, _mix, contrast
+from polyglotic_desktop.ui_next.views.contrast import _mix, contrast
 
 WHITE_SCENE = "#ffffff"
 TEXT = 7.0
@@ -65,7 +66,6 @@ def test_fainter_text_reads_at_4_5_to_1() -> None:
     ink = _ink()
     backing = _backing(ink)
     found = {
-        "words to come": _ratio(ink.original, AHEAD_ALPHA, backing),
         "older": _ratio(ink.original, OLDER_ALPHA, backing),
         "older translation": _ratio(ink.translation, OLDER_TRANSLATION_ALPHA, backing),
         "older pinyin": _ratio(_pinyin(ink), OLDER_ALPHA, backing),
@@ -76,12 +76,12 @@ def test_fainter_text_reads_at_4_5_to_1() -> None:
 def test_the_default_look_is_classic() -> None:
     """The app's look is still Classic's colours and panel: picking Classic
     gives what a new learner has."""
-    value, classic = AppSettings(), BY_KEY["classic"]
-    assert (value.original_color, value.translation_color) == (
+    value, classic = caption_look(AppSettings()), BY_KEY["classic"]
+    assert (value.original, value.translation) == (
         classic.original,
         classic.translation,
     )
-    assert (value.background_color, value.opacity) == (
+    assert (value.background, value.opacity) == (
         classic.background,
         classic.opacity,
     )
