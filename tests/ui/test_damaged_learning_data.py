@@ -45,7 +45,7 @@ def test_the_learning_tools_start_with_a_new_store(
 
     word = tools.lookup("run" if english else "电脑")[0]
     tools.vocabulary.set_status(word.entry_id, WordStatus.KNOWN)
-    assert tools.vocabulary.categories  # the first ones, as a new learner's
+    assert not tools.vocabulary.saved_words
     store.close()
     (aside,) = set_aside_in(data)  # with its WAL files, if SQLite made them
     assert list(contents(data / aside).values()) == before  # kept as it was
@@ -105,8 +105,7 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     """The learner's words, back from their account into a new store as
     the sync from the start brings them (`apply_from_server`, as
     `QtExchange` applies them): every status they set, every saved word, the
-    words in the deck. What only this PC had - a saved word's sentence and
-    category, the line a word went into the deck with, the level, exposure
+    words in the deck. What only this PC had - a saved word's sentence, the line a word went into the deck with, the level, exposure
     counts, what was exported to Anki - is in the file set aside. The level
     comes back from its copy beside the store (decision 0048, polyglotic-hq
     237: it was asked again before Home said why)."""
@@ -117,12 +116,11 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     vocabulary.set_level(Level("hsk-2025", 3))
     computer = tools.lookup("电脑")[0]
     me = tools.lookup("人")[0]
-    food = vocabulary.add_category("Mine")
     text = main.entry_text(tools, computer.entry_id)
     assert text is not None
     vocabulary.save(
         computer.entry_id, text.headword, text.traditional, text.reading,
-        text.meaning, food.id, LookupContext(SENTENCE, "My computer froze again"),
+        text.meaning, LookupContext(SENTENCE, "My computer froze again"),
     )  # fmt: skip
     vocabulary.set_status(computer.entry_id, WordStatus.KNOWN)
     me_text = main.entry_text(tools, me.entry_id)
@@ -141,14 +139,17 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     )
 
     assert changed == 3
-    # back: the statuses, the saved word, the deck
+    # back: the statuses and saved words (2909 merged learn() into Save)
     assert vocabulary.status_of_entry(computer.entry_id).status is WordStatus.KNOWN
-    assert vocabulary.status_of_entry(me.entry_id).status is WordStatus.LEARNING
-    (saved,) = vocabulary.saved_words
-    assert (saved.entry_id, saved.headword) == (computer.entry_id, "电脑")
+    assert vocabulary.status_of_entry(me.entry_id).status is WordStatus.NEW
+    assert {w.entry_id: w.headword for w in vocabulary.saved_words} == {
+        computer.entry_id: "电脑",
+        me.entry_id: me_text.headword,
+    }
+    saved = vocabulary.saved_word(computer.entry_id)
+    assert saved is not None
     # not back: only this PC had them
-    assert saved.source_sentence == "" and saved.category_id != food.id
-    assert vocabulary.category(food.id) is None
+    assert saved.source_sentence == ""
     assert vocabulary.deck_word(me.entry_id) is None  # its line
     assert vocabulary.line == KnownLine.picked(Level("hsk-2025", 3))  # kept
     assert vocabulary.exposures(computer.entry_id).heard == 0
@@ -213,9 +214,9 @@ def test_damage_found_later_tells_the_tools_once(
     aside = tools.learning_set_aside
     assert aside is not None and aside.path.exists()
     assert not (data / "learning.sqlite").exists()
-    # the session goes on, from what Learning holds
+    # the session goes on, from what Learning holds (2909 normalises LEARNING to NEW)
     status = tools.vocabulary.status_of_entry(computer.entry_id).status
-    assert status is WordStatus.LEARNING
+    assert status is WordStatus.NEW
     store.close()
 
 

@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QRect, QTranslator
+from PySide6.QtCore import QEvent, QRect, Qt, QTranslator
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
@@ -84,6 +84,29 @@ def _rect_in(widget: QWidget, ancestor: QWidget) -> QRect:
     return widget.rect().translated(widget.mapTo(ancestor, widget.rect().topLeft()))
 
 
+def test_tray_hotkey_settings_shows_conflicts_below_open_word_links(
+    qapp: QApplication, hub: tuple[DesktopApp, Hub]
+) -> None:
+    _, built = hub
+    built.show(picker=False)
+    built.window.resize(1300, 962)
+    built.window.nav_buttons["settings"].click()
+    page = built.settings
+    words = page.findChild(QPushButton, "settings.group.words")
+    assert words is not None
+    words.click()
+    page.ensureWidgetVisible(page.word_links)
+    assert page.word_links.word_links.isVisible()
+    page.show_hotkeys({}, {"pause"}, alternatives={"pause": ("ctrl+alt+shift+p", "f9")})
+    qapp.processEvents()
+
+    built.open_hotkeys_settings()
+    qapp.processEvents()
+
+    pause_key = page.hotkeys_card.lines["pause"].box
+    assert not pause_key.visibleRegion().isEmpty()
+
+
 def test_languages_sidebar_and_visible_page_share_a_heading(qapp: QApplication) -> None:
     translator = LanguagesTranslator()
     qapp.installTranslator(translator)
@@ -111,6 +134,7 @@ def test_languages_sidebar_and_visible_page_share_a_heading(qapp: QApplication) 
         qapp.removeTranslator(translator)
 
 
+@pytest.mark.row(65)
 def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
     qapp: QApplication,
 ) -> None:
@@ -120,12 +144,19 @@ def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
     def open_zhuyin_button(built: Hub) -> QPushButton:
         built.window.show()
         built.window.nav_buttons["learning"].click()
-        shortcut = built.learning.findChild(QPushButton, "learning.zh.readings")
-        assert shortcut is not None and shortcut.text() == "Readings"
-        built.learning.ensureWidgetVisible(shortcut)
+        chinese = built.learning.card("zh")
+        assert chinese is not None and chinese.readings is not None
+        assert chinese.readings.text() == "Readings"
+        assert chinese.readings_settings is not None
+        built.learning.ensureWidgetVisible(chinese.more)
         qapp.processEvents()
-        assert not shortcut.visibleRegion().isEmpty()
-        shortcut.click()
+        assert not chinese.more.visibleRegion().isEmpty()
+        QTest.mouseClick(chinese.more, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert chinese.menu.isVisible()
+        rect = chinese.menu.actionGeometry(chinese.readings_settings)
+        assert rect.isValid()
+        QTest.mouseClick(chinese.menu, Qt.MouseButton.LeftButton, pos=rect.center())
         qapp.processEvents()
         assert built.window.current == "settings" and built.settings.details.isVisible()
         assert built.settings.reading is not None
@@ -147,12 +178,18 @@ def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
         assert store.load()["reading_system"] == "zhuyin"
 
         built.window.nav_buttons["settings"].click()
+        words = built.settings.findChild(QPushButton, "settings.group.words")
+        assert words is not None
+        words.click()
         links = built.settings.word_links
         built.settings.ensureWidgetVisible(links)
         qapp.processEvents()
         assert links.isVisible() and not built.settings.details.isVisible()
         choice = links.coverage.button_for(LinkChoice.PAST_KNOWN)
-        assert choice is not None and not choice.visibleRegion().isEmpty()
+        assert choice is not None
+        built.settings.ensureWidgetVisible(choice)
+        qapp.processEvents()
+        assert not choice.visibleRegion().isEmpty()
         choice.click()
         QTest.qWait(600)
         assert store.load()["word_link_coverage"] == LinkChoice.PAST_KNOWN.value
@@ -168,6 +205,8 @@ def open_pack_learner(tmp_path: Path) -> Iterator[LearningTools]:
     yield from tools_with(tmp_path, ("yue",))
 
 
+@pytest.mark.row(65)
+@pytest.mark.row(66)
 def test_the_visible_languages_card_aligns_level_and_dictionary_when_roomy(
     qapp: QApplication, tmp_path: Path, open_pack_learner: LearningTools
 ) -> None:
@@ -301,7 +340,7 @@ def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
         "account",
     ]  # as shown (row 41); `learning` is named Languages, History is off
     assert (
-        built.words is not None and built.words.first.card is not None
+        built.words is not None and built.words._card is not None
     )  # the windows' card
 
 
@@ -361,15 +400,16 @@ def test_words_follows_learning(hub: tuple[DesktopApp, Hub]) -> None:
     assert desktop.tools is not None and built.words is not None
     built.window.show()
     built.window.go_to("words")
-    built.words.select_tab(2)
+    built.words.select_tab(1)
+    built.words.show_filter.buttons[1].click()  # Unknown
     QApplication.processEvents()
-    assert not built.words.first.hearing.words.items
+    assert not built.words.words.words.items
     tools = desktop.tools
     tools.vocabulary.set_level(Level("hsk-2025", 6))
     for n in range(3):
         tools.vocabulary.caption_finished(f"c{n}", tools.words_in("我的电脑"), False)
     QApplication.processEvents()
-    assert built.words.first.hearing.words.items
+    assert built.words.words.words.items
 
 
 def test_the_app_text_size_is_the_settings_both_ways_and_applies_at_once(

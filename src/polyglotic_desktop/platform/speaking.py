@@ -39,9 +39,9 @@ import time
 import wave
 from array import array
 from collections import OrderedDict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from polyglotic_desktop.ports.speaker import (
     Ended,
@@ -207,6 +207,25 @@ class Output(Protocol):
     def stop(self) -> None:
         """Stops it if it still plays, and lets the device go."""
         ...
+
+
+def _recorded_clips(load: LocalPlayback) -> Iterator[Clip]:
+    """An unreadable first block allows voice fallback. Drain any sound already queued."""
+    try:
+        for pcm, rate in load():
+            if pcm:
+                yield Clip(pcm, rate)
+    except (OSError, ValueError, RuntimeError, sqlite3.Error):
+        return
+
+
+@runtime_checkable
+class QueuedOutput(Output, Protocol):
+    """Consecutive PCM blocks in the format passed to start()."""
+
+    def queue(self, clip: Clip) -> bool: ...
+
+    def pending(self) -> int: ...
 
 
 @dataclass
@@ -381,31 +400,12 @@ class SpeakerThread:
     def _say(self, said: _Said) -> bool:
         """Says it, a chunk at a time; whether it was heard to its end."""
         if said.recording is not None:
-            played = False
             try:
-                for pcm, rate in said.recording():
-                    if self._interrupted():
-                        return False
-                    recorded_clip = Clip(pcm, rate)
-                    output = self._new_output()
-                    try:
-                        start = self._clock()
-                        _tell(
-                            said.sounding,
-                            start,
-                            min(recorded_clip.seconds, HUSH_AHEAD_SEC),
-                        )
-                        if not output.start(recorded_clip):
-                            return False
-                        if not self._wait(output, start, recorded_clip, said, 0):
-                            return False
-                        played = True
-                    finally:
-                        output.stop()
+                played = self._recording(said, said.recording)
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
                 return False
-            if played or self._interrupted():
-                return played
+            if played is not None or self._interrupted():
+                return bool(played)
             said.recording = None
         if said.voice is None:
             return False
@@ -440,6 +440,56 @@ class SpeakerThread:
             finally:
                 output.stop()
         return True
+
+    def _recording(self, said: _Said, load: LocalPlayback) -> bool | None:
+        """Keep the next block on the device while the current one sounds."""
+        output: Output | None = None
+        previous: Clip | None = None
+        start = 0.0
+        played = False
+        try:
+            for clip in _recorded_clips(load):
+                if self._interrupted():
+                    return False
+                if previous and previous.rate != clip.rate and output:
+                    if not self._wait(output, start, previous, said, 0):
+                        return False
+                    output.stop()
+                    output = None
+                if output is None:
+                    output = self._new_output()
+                    start = self._clock()
+                    _tell(said.sounding, start, min(clip.seconds, HUSH_AHEAD_SEC))
+                    if not output.start(clip):
+                        return False
+                else:
+                    assert isinstance(output, QueuedOutput) and previous is not None
+                    queued_at = self._clock()
+                    if not output.queue(clip):
+                        return False
+                    start = max(start + previous.seconds, queued_at)
+                    while output.pending() > 1:
+                        if self._clock() > start + OVERRUN_SEC or not self._pause(
+                            POLL_SEC
+                        ):
+                            return False
+                    _tell(said.sounding, start, min(clip.seconds, HUSH_AHEAD_SEC))
+                played = True
+                previous = clip
+                if (
+                    not isinstance(output, QueuedOutput)
+                    or clip.seconds > HUSH_AHEAD_SEC
+                ):
+                    if not self._wait(output, start, clip, said, 0):
+                        return False
+                    output.stop()
+                    output = None
+            if output and previous:
+                return self._wait(output, start, previous, said, 0)
+            return True if played else None
+        finally:
+            if output is not None:
+                output.stop()
 
     def _made(self, said: _Said, index: int) -> Made | None:
         """Chunk `index`'s sound, its silence trimmed - a reading's from

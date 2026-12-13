@@ -33,7 +33,12 @@ from polyglotic_desktop.core.lexicon.pack_download import (
     Step,
     retry_after,
 )
-from polyglotic_desktop.core.lexicon.packs import PackOffer, Reader, Rider
+from polyglotic_desktop.core.lexicon.packs import (
+    InstalledPack,
+    PackOffer,
+    Reader,
+    Rider,
+)
 
 READER = Reader(frozenset({"1"}), frozenset({"spaced"}), "0.1.5")
 FILE = "packs/files/wiktru-en-2026.11.14.sqlite.gz"
@@ -251,10 +256,19 @@ def test_a_pack_downloads_checks_opens_and_is_installed(
     server: StandIn, tmp_path: Path
 ) -> None:
     seen = Seen()
-    got = deliveries(server, tmp_path, seen)
+    listed: list[tuple[tuple[PackOffer, ...] | None, Problem | None, bool]] = []
+
+    def checked(offers: tuple[PackOffer, ...] | None, problem: Problem | None) -> None:
+        listed.append((offers, problem, bool(seen.installed)))
+
+    got = deliveries(server, tmp_path, seen, on_listed=checked)
     got.want("ru", "en")
     seen.wait()
     offer, path = seen.installed[0]
+    [(offers, problem, already_installed)] = listed
+    assert offers is not None and offer in offers
+    assert problem is None and not already_installed
+    assert sum(path == LIST for path, _, _ in server.requests) == 1
     assert path == tmp_path / "packs" / "wiktru-en-2026.11.14.sqlite"
     assert path.stat().st_size == offer.size
     assert (tmp_path / "packs" / "wiktru.CREDITS.md").read_text(
@@ -656,7 +670,10 @@ def test_already_on_this_pc_isnt_downloaded_again(
     assert not any(path == FILE for path, _, _ in server.requests)
 
 
-def test_the_folder_keeps_the_newest_and_names_the_rest(tmp_path: Path) -> None:
+def test_the_folder_keeps_the_newest_and_names_the_rest(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.adapters import pack_downloads
     from polyglotic_desktop.adapters.sqlite_dictionary import add_info
 
     folder = tmp_path / "packs"
@@ -666,9 +683,20 @@ def test_the_folder_keeps_the_newest_and_names_the_rest(tmp_path: Path) -> None:
     new.write_bytes(old.read_bytes())
     add_info(new, {"pack_version": "2026.11.14"})
     packs = PackFolder(folder)
+    reads: list[Path] = []
+    pack_of = pack_downloads._pack_of
+
+    def record_read(path: Path) -> InstalledPack | None:
+        reads.append(path)
+        return pack_of(path)
+
+    monkeypatch.setattr(pack_downloads, "_pack_of", record_read)
+    installed, outdated = packs.inventory()
+    assert installed[("ru", "en")][1] == new
+    assert outdated == [old]
+    assert sorted(reads) == sorted([old, new])
     assert packs.installed()[("ru", "en")][1] == new
-    assert packs.outdated() == [old]
-    assert packs.remove(packs.outdated()) > 0
+    assert packs.remove(outdated) > 0
     assert not old.exists()
 
 

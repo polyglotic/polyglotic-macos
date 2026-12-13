@@ -452,9 +452,7 @@ def test_the_committed_row_list_is_1_to_120_once_each() -> None:
 def test_row_114_marks_in_this_checkout_are_found(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # The brief counted five (lines 109-187); 1802 found eight, all marked
-    # row(114) one by one, the timing one among them. The 1803 stack's
-    # playback work since (#1557, #1560 and #1563) marks ten more.
+    # Old line-player controls still run as historical tests. Row evidence uses the current reader and app.
     report = write_junit(tmp_path / "empty.xml", [])
 
     code, out, err = run(
@@ -462,29 +460,36 @@ def test_row_114_marks_in_this_checkout_are_found(
     )
 
     assert err == ""
-    assert node_ids(row_line(out, 114)) == {
-        f"tests/test_history_playback.py::{name}": "absent"
-        for name in (
-            "test_playing_a_line_emits_its_own_stretch_and_never_the_neighbours",
-            "test_a_line_in_the_second_stretch_starts_at_its_offset",
-            "test_play_reads_only_the_first_blocks_of_a_three_hour_session",
-            "test_first_output_within_200_ms_and_play_returns_within_30_ms",
-            "test_a_gap_line_has_no_play_target",
-            "test_a_text_only_session_reports_no_audio_and_raises_nothing",
-            "test_playback_closes_open_readers_when_a_later_reader_fails",
-            "test_stop_then_play_cannot_let_the_old_worker_stop_new_output",
-            "test_a_line_without_audio_stops_the_line_that_was_playing",
-            "test_a_line_crossing_two_recordings_plays_both_stretches",
-            "test_a_line_inside_one_recording_reads_only_that_recording",
-            "test_a_line_starting_within_the_tolerance_before_its_recording_plays",
-            "test_a_line_starting_beyond_the_tolerance_gets_no_audio",
-            "test_a_negative_line_index_is_refused",
-            "test_stop_returns_within_30_ms_while_a_write_blocks",
-            "test_no_block_is_written_after_stop_returns",
-            "test_a_line_ending_where_its_recording_starts_gets_no_audio",
-            "test_a_line_crossing_a_long_gap_stops_at_its_end",
-        )
-    }
+    assert node_ids(row_line(out, 114)) == dict.fromkeys(
+        (
+            (
+                "tests/test_history_playback.py::"
+                "test_playing_a_line_emits_its_own_stretch_and_never_the_neighbours"
+            ),
+            (
+                "tests/test_history_playback.py::"
+                "test_no_block_is_written_after_stop_returns[read]"
+            ),
+            (
+                "tests/test_history_playback.py::"
+                "test_no_block_is_written_after_stop_returns[write]"
+            ),
+            "tests/test_transcript_player.py::test_reading_an_opus_file_from_an_offset",
+            (
+                "tests/ui_next/test_history_page.py::"
+                "test_reopened_session_plays_and_seeks_across_a_gap[legacy]"
+            ),
+            (
+                "tests/ui_next/test_history_page.py::"
+                "test_reopened_session_plays_and_seeks_across_a_gap[late-start]"
+            ),
+            (
+                "tests/shell/test_record_pause_resume.py::"
+                "test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap"
+            ),
+        ),
+        "absent",
+    )
     assert out.splitlines()[-1].startswith("120 rows: ")
     assert code == 1
 
@@ -686,8 +691,8 @@ def test_rows_60_to_63_are_retired_with_the_search_reason(
     assert code == 1  # the other rows have no evidence in this tmp tree
 
 
-# Lab states crosswalk 1787 (signed 2026-12-04) replaced for rows 55, 60-63, 65
-# and 66. Families are matched by prefix so no member can come back.
+# Lab states crosswalk 1787 (signed 2026-12-04) replaced for rows 55 and 60-63;
+# row 66's live UI lab states remain under the `w4_learning_pack_` family (2954).
 REPLACED_STATES = {
     "w4_settings_links",
     "w4_settings_readings",
@@ -695,7 +700,7 @@ REPLACED_STATES = {
     "w4_learning_several",
     "w4_learning_built_in_recorded",
 }
-REPLACED_PREFIXES = ("w4_learning_pack_", "w4_settings_search")
+REPLACED_PREFIXES = ("w4_languages_pack_", "w4_settings_search")
 
 
 def _strings(value: object) -> list[str]:
@@ -709,6 +714,8 @@ def _strings(value: object) -> list[str]:
 
 
 def test_no_constant_names_a_state_the_signed_crosswalk_replaced() -> None:
+    from tools.ui_lab import pages
+
     from tools import parity_evidence
 
     named = [
@@ -724,8 +731,11 @@ def test_no_constant_names_a_state_the_signed_crosswalk_replaced() -> None:
         if text in REPLACED_STATES or text.startswith(REPLACED_PREFIXES)
     ]
     assert not stale, stale
-    # The check must see the constants that hold states at all.
-    assert ("tools.parity_evidence.RELEASE_STATES", "w4_languages_pack_offer") in named
+    # The check must see the constants that hold states at all, and row 66's
+    # pack states must match what the UI lab actually registers.
+    assert ("tools.parity_evidence.RELEASE_STATES", "w4_learning_pack_offer") in named
+    registered = {state.name.removeprefix("ui_next.") for state in pages.STATES}
+    assert set(parity_evidence.RELEASE_STATES[66]) <= registered
 
 
 def test_a_parametrized_case_missing_from_every_report_is_not_pass(

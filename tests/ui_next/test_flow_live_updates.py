@@ -13,10 +13,7 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_flow import ALL, PAIRED, STACKED, Pitch, models, one
-
-from polyglotic_desktop.core.listening.captions import Clause, Language
-from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui.recorded_captions import (
+from tools.recorded_captions import (
     APP,
     CONTROLS,
     GAME,
@@ -25,6 +22,9 @@ from polyglotic_desktop.ui.recorded_captions import (
     finished,
     live,
 )
+
+from polyglotic_desktop.core.listening.captions import Clause, Language
+from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views import flow

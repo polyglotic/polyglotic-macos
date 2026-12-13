@@ -77,7 +77,11 @@ def golden() -> dict[str, dict[str, object]]:
         if sys.platform in RECORDED:
             pytest.fail(f"no wiring record for {sys.platform} ({GOLDEN.name})")
         pytest.skip(f"no wiring record for {sys.platform} ({GOLDEN.name})")
-    return json.loads(GOLDEN.read_text(encoding="utf-8"))
+    record = json.loads(GOLDEN.read_text(encoding="utf-8"))
+    assert isinstance(record, dict) and record, (
+        f"empty or invalid wiring record: {GOLDEN.name}"
+    )
+    return record
 
 
 @pytest.fixture(scope="module")
@@ -87,9 +91,9 @@ def as_is(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, objec
 
 
 def test_the_wiring_is_today_s(
-    tmp_path: Path, golden: dict[str, dict[str, object]]
+    golden: dict[str, dict[str, object]], as_is: dict[str, dict[str, object]]
 ) -> None:
-    changed = differences(golden, capture(tmp_path))
+    changed = differences(golden, as_is)
     assert not changed, "\n".join(
         [*changed, "If meant: uv run python -m tests.ui.wiring_snapshot --update"]
     )
@@ -107,19 +111,6 @@ def test_a_planted_doubled_or_dropped_connect_fails(
     quits = [line for line in changed if line.startswith(QUIT)]
     assert quits and all(change in line for line in quits), changed
     assert len(changed) == len(quits), changed
-
-
-@pytest.mark.skipif(sys.platform != "linux", reason="Linux's own record")
-def test_linux_checks_the_wiring_against_a_record(
-    as_is: dict[str, dict[str, object]],
-) -> None:
-    """1995: a PR's Checks (Linux) holds the wiring to a Linux record, so a
-    new signal or connection goes red there, not first on the train."""
-    assert GOLDEN.name == "wiring-linux.json"
-    assert GOLDEN.exists(), f"no {GOLDEN.name}: the Linux check would skip"
-    record = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    assert isinstance(record, dict) and record
-    assert not differences(record, as_is)
 
 
 CONNECTED = "toggled(bool)"

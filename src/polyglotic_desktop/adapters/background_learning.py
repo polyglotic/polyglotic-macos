@@ -40,7 +40,6 @@ from polyglotic_desktop.ports.learning import (
     LearningStore,
     SetAsideLearningData,
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
     StoredCurriculumWord,
     StoredDeckWord,
@@ -170,20 +169,16 @@ class BackgroundLearningStore:
     def save_status(self, status: StoredStatus) -> None:
         self._write(self._store.save_status, status)
 
-    def save_category(self, category: StoredCategory) -> None:
-        self._write(self._store.save_category, category)
-
-    def delete_category(self, category_id: str) -> None:
-        self._write(self._store.delete_category, category_id)
-
     def save_word(self, word: StoredSavedWord) -> None:
         self._write(self._store.save_word, word)
 
     def delete_word(self, entry_id: str) -> None:
         self._write(self._store.delete_word, entry_id)
 
-    def save_sentence(self, sentence: StoredSentence) -> None:
-        self._write(self._store.save_sentence, sentence)
+    def save_sentence(
+        self, sentence: StoredSentence, clear_export: str | None = None
+    ) -> None:
+        self._write(self._store.save_sentence, sentence, clear_export)
 
     def delete_sentence(self, sentence_id: str) -> None:
         self._write(self._store.delete_sentence, sentence_id)

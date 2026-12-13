@@ -7,9 +7,8 @@ shows at the mouse, where the drag let go (the user, 2026-11-18: "should
 appear on mouse"; under the caption the selection ended in until 522), and
 alone: no lookup card opens for the selection beside it (522: the two
 overlapped, and covered Say it):
-"Save sentence to" and a button per category, in its colour - the saved
-words' categories, shared. A click saves it in the learning data of the
-language it was spoken in and says "Saved to Tricky"; the card goes a
+"Save sentence" saves it in the learning data of the
+language it was spoken in and says "Saved"; the card goes a
 moment later, the selection stays (a right-click still copies it). It goes
 with the selection: Esc, a click elsewhere, another drag.
 
@@ -54,10 +53,10 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.learning.languages import learned_code
-from polyglotic_desktop.core.learning.saved_words import Category, CategoryId
 from polyglotic_desktop.core.shared.language_rules import Han, primary, rules
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import ABOVE_ALL
+from polyglotic_desktop.ui_next.copying import saved_feedback
 from polyglotic_desktop.ui_next.languages import (
     an_before,
     in_sentence,
@@ -85,17 +84,6 @@ GAP = 6
 
 def _tr(text: str) -> str:
     return QApplication.translate("SentenceCard", text)
-
-
-def save_to_text() -> str:
-    """ "Save sentence to", before the categories: the card's, and the
-    transcript's menu's."""
-    return _tr("Save sentence to")
-
-
-def saved_to_text(category: str) -> str:
-    """What saving a sentence says: "Saved to Tricky"."""
-    return _tr("Saved to {category}").format(category=category)
 
 
 def look_up_text() -> str:
@@ -209,8 +197,13 @@ class SentenceCard(QWidget):
         self.said = QLabel(self)
         self._row.addWidget(self.said)
         self._row.addStretch(1)
-        self.buttons: list[QPushButton] = []
-        self._save: Callable[[CategoryId], str] | None = None
+        self.save_button = QPushButton(self)
+        self.save_button.setObjectName("sentence_card.save")
+        self.save_button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.save_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.save_button.clicked.connect(self._chosen)
+        self._row.insertWidget(1, self.save_button)
+        self._save: Callable[[], bool] | None = None
         self._gone = QTimer(self, singleShot=True, interval=SAVED_MS)
         self._gone.timeout.connect(self._go)
         self._say_row = QHBoxLayout()
@@ -259,17 +252,14 @@ class SentenceCard(QWidget):
 
     def offer(
         self,
-        categories: Sequence[Category],
-        save: Callable[[CategoryId], str],
+        save: Callable[[], bool],
         at: QPoint,
         area: QRect,
         sides: Sequence[SideAloud] = (),
         look_up: Callable[[], None] | None = None,
     ) -> None:
-        """Shows the card at `at` (the mouse, on the screen): a button per
-        category; a click calls `save` with its ID, which returns the
-        category's name it went into ("" if it couldn't be saved). `sides`:
-        what can be read aloud (with `reading`); none, no Say it row.
+        """Show the card at the mouse position. `save` reports success.
+        `sides` holds the text that can be read aloud.
         `look_up`: opens the lookup card on the selected phrase, after the
         card goes; None, no Look it up row (a selection across clauses)."""
         self._gone.stop()
@@ -277,21 +267,9 @@ class SentenceCard(QWidget):
         self._look = look_up
         self.look_up.setText(look_up_text())
         self.look_up.setVisible(look_up is not None)
-        for button in self.buttons:
-            self._row.removeWidget(button)
-            button.deleteLater()
-        self.buttons = []
-        self.said.setText(save_to_text())
-        self.said.setMinimumWidth(0)
-        for category in categories:
-            button = QPushButton(f"● {category.name}", self)
-            button.setObjectName(f"sentence_card.{category.id}")
-            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setStyleSheet(f"QPushButton {{ color: {category.color}; }}")
-            button.clicked.connect(lambda _=False, c=category.id: self._chosen(c))
-            self._row.insertWidget(self._row.count() - 1, button)
-            self.buttons.append(button)
+        self.said.hide()
+        self.save_button.setText(_tr("Save sentence"))
+        self.save_button.show()
         self._offer_sides(sides)
         self.adjustSize()
         self.move(placed(at, (self.width(), self.height()), area))
@@ -380,16 +358,13 @@ class SentenceCard(QWidget):
         if look is not None:
             look()
 
-    def _chosen(self, category_id: CategoryId) -> None:
+    def _chosen(self) -> None:
         if self._save is None:
             return
-        name = self._save(category_id)
-        for button in self.buttons:
-            button.hide()
-        if name:
-            self.said.setText(saved_to_text(name))
-        else:
-            self.said.setText(_tr("Couldn't save it"))
+        saved = self._save()
+        self.save_button.hide()
+        self.said.setText(saved_feedback() if saved else _tr("Couldn't save it"))
+        self.said.show()
         self._fit()
         self._save = None
         self._gone.start()

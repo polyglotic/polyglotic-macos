@@ -1,9 +1,9 @@
-"""The first run's screens - Your data (the consent screen), the level and
+"""The first run's screens - Your data (the consent screen), language, and
 the code - as `main.first_run` shows them: today's dialogs, each in the
 window theme's stylesheet (polyglotic-hq 425: the consent screen's check
 boxes, drawn for Windows' mode, were unseen on a window in the other).
 Your data in each theme, light and dark, a choice ticked; a tester's, its
-two choices on for good; the level and the code in Margin, light and dark.
+two choices on for good; the language and the code in Margin, light and dark.
 
 Not timed: shown once, at the first run."""
 
@@ -19,8 +19,6 @@ from polyglotic_desktop.ui.sign_in import SignInDialog
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.consent import ConsentDialog
 from polyglotic_desktop.ui_next.language_picker import LanguagePicker
-from polyglotic_desktop.ui_next.level_picker import LevelPicker
-from polyglotic_desktop.ui_next.views import known_words
 from tools.ui_lab.lab import Lab, State
 
 SIZE = (560, 820)
@@ -127,16 +125,6 @@ def tester(lab: Lab) -> QWidget:
     return _shown(lab, dialog, "margin", "dark")
 
 
-def level(mode: str) -> Callable[[Lab], QWidget]:
-    def run(lab: Lab) -> QWidget:
-        picker = LevelPicker(
-            "Chinese", known_words.choices("zh"), known_words.not_sure("zh"), 2
-        )
-        return _shown(lab, picker, "margin", mode)
-
-    return run
-
-
 def language(mode: str) -> Callable[[Lab], QWidget]:
     def run(lab: Lab) -> QWidget:
         picker = LanguagePicker(interface_language.picker(), "de")
@@ -166,10 +154,6 @@ STATES = [
         for mode in ("light", "dark")
     ),
     State("ui_next.first_run_consent_tester", tester, gated=True),
-    *(
-        State(f"ui_next.first_run_level_{mode}", level(mode), gated=True)
-        for mode in ("light", "dark")
-    ),
     *(
         State(f"ui_next.first_run_code_{mode}", code(mode), gated=True)
         for mode in ("light", "dark")

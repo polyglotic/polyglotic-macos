@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-10",
+  "file": "src/polyglotic_desktop/app/sessions.py",
+  "new_ceiling": 1133,
+  "reason": "2876: carry CaptionWordSplit and deferred dictionary_ready heard-in links to History worker"
+}

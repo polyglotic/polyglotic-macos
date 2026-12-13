@@ -1,0 +1,195 @@
+"""First-read provenance and History's authorized profile transition."""
+
+import json
+from pathlib import Path
+from typing import Never
+
+import pytest
+
+from polyglotic_desktop.adapters import json_settings
+from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
+from polyglotic_desktop.app.history_rollout import (
+    HISTORY_NOTICE_REVISION,
+    HistoryHold,
+    history_at_startup,
+)
+from polyglotic_desktop.core.history.retention import KeepFor
+from polyglotic_desktop.core.releases.identity import from_stamp
+from polyglotic_desktop.ports.settings import SettingsFileState, SettingsRead
+
+OLD_PROFILE = {
+    "history_enabled": False,
+    "history_keep_for": -1,
+    "changed": ["interface_text_size"],
+    "transcript_ask_at_quit": True,
+}
+
+
+def decision(
+    read: SettingsRead, *, prior_local_data: bool = False
+) -> KeepFor | HistoryHold:
+    return history_at_startup(
+        HISTORY_NOTICE_REVISION, read, prior_local_data=prior_local_data
+    )
+
+
+def test_startup_missing_and_empty_documents_have_distinct_provenance(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "settings.json"
+    store = JsonSettingsStore(path)
+    missing = store.load_at_startup()
+    assert missing == SettingsRead(SettingsFileState.MISSING, None)
+    assert decision(missing) is KeepFor.FOREVER
+    assert decision(missing, prior_local_data=True) is HistoryHold.NEEDS_CHOICE
+    assert not path.exists()
+    path.write_text("{}", encoding="utf-8")
+    empty = store.load_at_startup()
+    assert empty == SettingsRead(SettingsFileState.READABLE, {})
+    assert decision(empty) is KeepFor.FOREVER
+    store.close()
+
+
+@pytest.mark.parametrize("text", ["{wrong", "[]"])
+def test_first_read_retains_uncertainty_after_an_unrelated_save(
+    tmp_path: Path, text: str
+) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text(text, encoding="utf-8")
+    store = JsonSettingsStore(path)
+    first = store.load_at_startup()
+    assert first == SettingsRead(SettingsFileState.UNREADABLE, None)
+    aside = store.set_aside
+    assert aside is not None and aside.read_text(encoding="utf-8") == text
+    assert not path.exists()
+    store.save(OLD_PROFILE)
+    store.flush()
+    assert store.load() == OLD_PROFILE
+    assert decision(first) is HistoryHold.NEEDS_CHOICE
+    assert aside.read_text(encoding="utf-8") == text
+    store.close()
+
+
+def test_denied_or_vanished_existing_settings_are_uncertain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text("{}", encoding="utf-8")
+
+    def denied(_target: Path, *, encoding: str) -> Never:
+        raise PermissionError
+
+    def vanished(_path: Path) -> tuple[int, int]:
+        raise FileNotFoundError
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", denied)
+        store = JsonSettingsStore(path)
+        first = store.load_at_startup()
+        assert decision(first) is HistoryHold.NEEDS_CHOICE
+        assert store.set_aside is None
+        store.close()
+    monkeypatch.setattr(json_settings, "_stamp", vanished)
+    store = JsonSettingsStore(path)
+    assert store.load_at_startup().state is SettingsFileState.UNREADABLE
+    assert path.read_text(encoding="utf-8") == "{}"
+    store.close()
+
+
+@pytest.mark.parametrize("revision", [None, "", "future"])
+def test_unapproved_builds_do_not_infer_rollout_from_the_profile(
+    revision: str | None,
+) -> None:
+    reading = SettingsRead(
+        SettingsFileState.READABLE,
+        {**OLD_PROFILE, "history_choice_notice": HISTORY_NOTICE_REVISION},
+    )
+    assert (
+        history_at_startup(revision, reading, prior_local_data=False)
+        is HistoryHold.RELEASE_OFF
+    )
+
+
+@pytest.mark.parametrize("notice", [None, True, 3.5, "future"])
+def test_only_the_known_notice_on_a_release_can_authorize_history(
+    notice: object,
+) -> None:
+    assert from_stamp({"history_notice": notice}).history_notice is None
+    assert from_stamp({"history_notice": HISTORY_NOTICE_REVISION}).history_notice == (
+        HISTORY_NOTICE_REVISION
+    )
+    assert from_stamp({"flavour": "preview"}).history_notice == HISTORY_NOTICE_REVISION
+    assert (
+        from_stamp(
+            {"flavour": "rehearsal", "history_notice": HISTORY_NOTICE_REVISION}
+        ).history_notice
+        is None
+    )
+
+
+def test_unsafe_settings_file_can_keep_changes_in_memory(tmp_path: Path) -> None:
+    path = tmp_path / "settings.json"
+    path.write_text('{"settings_version": 100}', encoding="utf-8")
+    store = JsonSettingsStore(path)
+    store.load_at_startup()
+    store.preserve_file()
+    store.save({"interface_text_size": "large"})
+    assert store.load() == {"interface_text_size": "large"}
+    store.close()
+    assert path.read_text(encoding="utf-8") == '{"settings_version": 100}'
+
+
+@pytest.mark.parametrize("value", list(KeepFor))
+def test_old_default_flag_and_retention_remain_as_filed(
+    tmp_path: Path, value: KeepFor
+) -> None:
+    path = tmp_path / "settings.json"
+    old = json.dumps({**OLD_PROFILE, "history_keep_for": value.value})
+    path.write_text(old, encoding="utf-8")
+    store = JsonSettingsStore(path)
+    assert decision(store.load_at_startup(), prior_local_data=True) is value
+    assert path.read_text(encoding="utf-8") == old
+    store.close()
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        {"changed": ["history_enabled"]},
+        {"changed": None},
+        {"changed": ["interface_text_size", 1]},
+        {"history_keep_for": False},
+        {"history_keep_for": 60},
+        {"history_enabled": "false"},
+        {"settings_version": True},
+        {"settings_version": 2},
+        {"history_upgrade_hold": True},
+    ],
+)
+def test_uncertain_older_profiles_require_a_choice(extra: dict[str, object]) -> None:
+    read = SettingsRead(SettingsFileState.READABLE, {**OLD_PROFILE, **extra})
+    assert decision(read, prior_local_data=True) is HistoryHold.NEEDS_CHOICE
+
+
+def test_ask_shadow_does_not_erase_an_older_edit() -> None:
+    stored = {**OLD_PROFILE, "history_keep_for": 0, "history_ask_enabled": False}
+    assert decision(SettingsRead(SettingsFileState.READABLE, stored)) is KeepFor.ASK
+    after_rollback = {**stored, "history_keep_for": 30}
+    assert (
+        decision(SettingsRead(SettingsFileState.READABLE, after_rollback))
+        is KeepFor.DAYS_30
+    )
+
+
+def test_explicit_supported_choice_resolves_a_persisted_hold() -> None:
+    stored = {
+        **OLD_PROFILE,
+        "settings_version": 1,
+        "history_upgrade_hold": True,
+        "history_choice_notice": HISTORY_NOTICE_REVISION,
+    }
+    assert decision(SettingsRead(SettingsFileState.READABLE, stored)) is KeepFor.FOREVER
+    assert (
+        decision(SettingsRead(SettingsFileState.UNREADABLE, stored))
+        is HistoryHold.NEEDS_CHOICE
+    )

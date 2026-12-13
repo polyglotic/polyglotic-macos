@@ -8,6 +8,7 @@ and `--check-install` don't take part.
 The last test is the app itself, from source and offscreen, started again
 beside itself: before 310 the second copy ran too."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -17,6 +18,7 @@ import uuid
 from collections.abc import Callable, Iterator
 from functools import partial
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from PySide6.QtWidgets import QApplication
@@ -25,7 +27,6 @@ from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import ReadOnlySettings
 from polyglotic_desktop.perf import start_parts
 from polyglotic_desktop.ui import one_copy
-from polyglotic_desktop.ui.settings import Settings
 
 
 class FakeLock:
@@ -136,6 +137,41 @@ def test_the_data_folder_is_the_apps_own_unless_one_is_given(
     assert fake.settings_folder() == data.parent / "settings"
 
 
+def test_normal_start_uses_the_validated_options_for_lock_and_launch(
+    monkeypatch: pytest.MonkeyPatch, data: Path
+) -> None:
+    class ReachedRelease(Exception):
+        pass
+
+    def reached_release() -> NoReturn:
+        raise ReachedRelease
+
+    fake = _os(monkeypatch, data.parent / "unused-default", held=False)
+    asked = _started(monkeypatch, one_copy.Start.RUNS)
+    monkeypatch.setattr(
+        fake, "taskbar_identity", lambda identity: identity, raising=False
+    )
+    monkeypatch.setattr(fake, "system_mode", None, raising=False)
+    monkeypatch.setattr(main.theme, "os_mode", main.theme.os_mode)
+    monkeypatch.setattr(main, "run_installer_hooks", lambda: None)
+    monkeypatch.setattr(main, "this_copys_release", reached_release)
+    original_command_line = main.command_line
+    builds = 0
+
+    def counted() -> argparse.ArgumentParser:
+        nonlocal builds
+        builds += 1
+        return original_command_line()
+
+    monkeypatch.setattr(main, "command_line", counted)
+    with pytest.raises(ReachedRelease):
+        main.main(["--data", str(data), "--in-tray"])
+    assert builds == 1
+    assert fake.names == [one_copy.copy_name(data, one_copy.user())]
+    assert asked == [False]
+    assert not data.exists()
+
+
 def test_a_second_start_has_the_first_shown_and_ends_with_0_having_opened_nothing(
     monkeypatch: pytest.MonkeyPatch, data: Path
 ) -> None:
@@ -175,16 +211,21 @@ def test_a_copy_that_doesnt_answer_is_said_in_the_learners_language(
     settings.write_bytes(json.dumps({"interface_language": "de"}).encode())
     languages: list[str | None] = []
 
-    def language(app: QApplication, store: ReadOnlySettings) -> list[object]:
+    def install(app: QApplication, language: str) -> list[object]:
         assert app is qapp
-        languages.append(Settings(store).value.interface_language)
-        store.save({"interface_language": "en"})  # as anything might
+        languages.append(language)
         return []
 
     monkeypatch.setattr(main, "QApplication", lambda argv: qapp)
-    monkeypatch.setattr(main, "start_interface_language", language)
+    monkeypatch.setattr(main.interface_language, "windows_languages", lambda: ["en-US"])
+    monkeypatch.setattr(main.interface_language, "install", install)
+    monkeypatch.setattr(main.style, "use_interface_language", lambda *_: None)
 
-    assert _exit_code(partial(main.this_copy, [])) == 1
+    previous_language = qapp.property("interface_language")
+    try:
+        assert _exit_code(partial(main.this_copy, [])) == 1
+    finally:
+        qapp.setProperty("interface_language", previous_language)
     assert fake.boxes == [("Polyglotic", one_copy.not_answering())]
     assert languages == ["de"]
     assert settings.read_bytes() == json.dumps({"interface_language": "de"}).encode()

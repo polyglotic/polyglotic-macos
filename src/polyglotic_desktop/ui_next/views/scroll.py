@@ -68,11 +68,14 @@ class Scroll:
         height: Callable[[L], float],
         view_height: float,
         gap: float,
+        *,
+        align_top: bool = False,
     ) -> list[Placed[L]]:
         """The lines that show in a view `view_height` tall, top to bottom,
         `gap` apart. Held at a line whose newer lines no longer reach the
         bottom of the view (scrolled down to the newest, or the text
-        shrank): following again."""
+        shrank): following again. With `align_top`, a short list starts at the
+        top of the view instead of leaving an empty gap above its first line."""
         if not lines:
             return []
         if self.anchor is not None:
@@ -81,6 +84,8 @@ class Scroll:
                 lines, start, self.anchor.offset, height, view_height, gap, self.sticky
             )
             if held is not None:
+                if not held:
+                    return held
                 # A held caption can become shorter after it settles or reflows.
                 # Keep the reader scrolled back, but clamp the held range so the
                 # newest caption cannot leave blank room beneath it.
@@ -88,11 +93,14 @@ class Scroll:
                 newest_shows = held[-1].line.key == lines[-1].key
                 if self.sticky and newest_shows and bottom < view_height - 0.5:
                     held = _up(lines, height, view_height, gap)
+                    if align_top:
+                        held = _align_top(held)
                     self.anchor = Anchor(held[0].line.key, held[0].top)
                 return held
             if not self.sticky:
                 self.anchor = None
-        return _up(lines, height, view_height, gap)
+        shown = _up(lines, height, view_height, gap)
+        return _align_top(shown) if align_top else shown
 
     def scroll_by[L: Keyed](
         self,
@@ -103,13 +111,14 @@ class Scroll:
         gap: float,
         *,
         origin: Placed[L] | None = None,
+        align_top: bool = False,
     ) -> None:
         """Scrolls `dy` pixels: back to older lines if positive, towards the
         newest if negative. Stops at the oldest line's top; reaching the
         newest line's bottom follows again. A painted origin can differ from
         bottom alignment when an oversized caption still shows its original."""
         if origin is None:
-            shown = self.placed(lines, height, view_height, gap)
+            shown = self.placed(lines, height, view_height, gap, align_top=align_top)
             if not shown:
                 return
             origin = shown[0]
@@ -136,6 +145,14 @@ def _index(lines: Sequence[Keyed], key: int) -> int:
     """The line with `key` - or, if it went (withdrawn, or dropped from the
     front), the next one still kept."""
     return min(bisect_left(lines, key, key=lambda line: line.key), len(lines) - 1)
+
+
+def _align_top[L: Keyed](placed: list[Placed[L]]) -> list[Placed[L]]:
+    """Shift a short list to the top of the viewport so no empty gap sits above it."""
+    if not placed or placed[0].top <= 0.0:
+        return placed
+    shift = placed[0].top
+    return [Placed(item.line, item.top - shift) for item in placed]
 
 
 def _up[L: Keyed](

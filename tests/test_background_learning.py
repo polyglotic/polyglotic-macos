@@ -6,6 +6,7 @@ import sqlite3
 import threading
 import time
 from collections.abc import Sequence
+from contextlib import closing
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -168,6 +169,11 @@ def test_a_read_that_finds_real_damage_answers_nothing(tmp_path: Path) -> None:
     it (past SQLite's cache) fails as damaged."""
     path = tmp_path / "learning.sqlite"
     filled(path)
+    with closing(sqlite3.connect(path)) as db:
+        (page_size,) = db.execute("PRAGMA page_size").fetchone()
+        (saved_page,) = db.execute(
+            "SELECT rootpage FROM sqlite_schema WHERE name = 'saved_words'"
+        ).fetchone()
 
     class Uncached(SqliteLearningStore):
         def load(self) -> LearningSnapshot:
@@ -177,9 +183,10 @@ def test_a_read_that_finds_real_damage_answers_nothing(tmp_path: Path) -> None:
     store = BackgroundLearningStore(lambda: Uncached(path))
     told: list[SetAsideLearningData | None] = []
     store.on_damaged = told.append
+    assert store.load().saved_words
     with path.open("r+b") as file:
-        file.seek(4096 * 3)
-        file.write(bytes(range(256)) * 16)
+        file.seek(page_size * (saved_page - 1))
+        file.write(bytes([255]) * page_size)
     damaged = path.read_bytes()
 
     snapshot = store.load()

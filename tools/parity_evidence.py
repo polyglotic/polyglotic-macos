@@ -68,23 +68,22 @@ RELEASE_STATES = {
     33: ["w4_words_sentence_edited"],
     50: ["w4_settings_sessions_delete", "w4_settings_sessions_deleted"],
     66: [
-        "w4_languages_pack_offer",
-        "w4_languages_pack_downloading",
-        "w4_languages_pack_failed",
-        "w4_languages_pack_installed",
-        "w4_languages_pack_none_yet",
-        "w4_languages_pack_unchecked",
-        "w4_languages_pack_recorded",
+        "w4_learning_pack_offer",
+        "w4_learning_pack_downloading",
+        "w4_learning_pack_failed",
+        "w4_learning_pack_installed",
+        "w4_learning_pack_none_yet",
+        "w4_learning_pack_unchecked",
+        "w4_learning_pack_recorded",
     ],
     107: ["w1_end_kept"],
     108: ["w1_end_not_kept"],
 }
 SHARED_STATE_ROWS = {86: 12, 102: 33, 109: 107, 110: 108}
-# Settings rows 42-59 follow the nine-row Settings signed in crosswalk 1787
-# (Claude, 2026-12-04 22:19 AEDT): only the kept rows stay "as today"; the
-# revised rows (42, 47, 51, 57) carry their own requirements below or in the
-# owner policy; the retired rows need no evidence and must not be mapped as
-# a requirement.
+# Keep the retained Settings crosswalk bindings. Row 42 follows the
+# founder's December 7 approval of collapsible rows and global Word links.
+# The other revised rows carry their own requirements below or in the owner policy.
+# Retired rows do not map to an active requirement.
 AS_TODAY_ROWS = {52, 56, 59}
 RETIRED_ROWS = {
     43: "retired by crosswalk 1787 (2026-12-04): 1680 deletes settings_marks.py,"
@@ -108,9 +107,9 @@ RELEASE_CHECKS = {
     110: ["no_special_dialog"],
 }
 RETENTION_STATE = "w4_settings_sessions"
-ROW_42_STATE = "w4_settings_nine_rows"
+ROW_42_STATE = "w4_settings"
 ROW_42_CHECKS = {
-    "nine_rows_in_order",
+    "eight_collapsible_rows_in_order",
     "no_search_field",
     "no_preset_band",
     "no_more_list",

@@ -45,7 +45,7 @@ PARTS = (
 def save_sentence(learner: Learner) -> str:
     learner.clock.advance(minutes=1)
     saved = learner.vocabulary.save_sentence(
-        PARTS, "他爱吃榴莲。你呢?", "He loves durian. And you?", "tricky", "en"
+        PARTS, "他爱吃榴莲。你呢?", "He loves durian. And you?", "en"
     )
     return sentence_guid(saved.id)
 
@@ -65,7 +65,7 @@ def test_a_saved_sentence_arrives_in_its_own_note_type_and_renders(
     sentence = notes(anki)[guid]
     assert type_of(sentence) == "Polyglotic Chinese sentence"
     assert set(sentence.tags) == {
-        "polyglotic", "polyglotic::sentence", "polyglotic::Tricky",
+        "polyglotic", "polyglotic::sentence",
     }  # fmt: skip
     (card,) = sentence.cards()
     assert anki.decks.name(card.did) == "Polyglotic::Chinese"

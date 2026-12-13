@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import shutil
 import threading
@@ -11,13 +12,17 @@ from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
+from stat import S_ISREG
 from typing import Any
 
 import numpy as np
 import soundfile as sf
 
 from polyglotic_desktop.app.transcript_player import FloatPcm, RecordedSession, Stretch
-from polyglotic_desktop.core.listening.clip_limits import OPUS_BITRATE_KBPS
+from polyglotic_desktop.core.listening.clip_limits import (
+    MIN_FREE_GIB,
+    OPUS_BITRATE_KBPS,
+)
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.ports.clips import InterruptedRecording, RecoveryChoice
 
@@ -115,44 +120,62 @@ class SessionAudio:
         folder = self.root / session
         return None if folder.is_symlink() or folder.is_junction() else folder
 
-    def recorded_session(self, session: str) -> RecordedSession | None:
-        """Read playable stretches at the durable History offsets in their sidecars."""
+    def recorded_session(
+        self, session: str, *, live_source: str | None = None
+    ) -> RecordedSession | None:
+        """Read History offsets, allowing emitted Opus pages for a live source."""
         folder = self._folder(session)
         if folder is None or session in self._pending_deletions:
             return None
         stretches: list[Stretch] = []
+        encoded_bytes: int | None = 0
         for sidecar in sorted(folder.glob("*.json")):
             metadata = _read_sidecar(sidecar)
             if metadata is None:
                 continue
             start_ms, end_ms = metadata.get("start_ms"), metadata.get("end_ms")
-            if (
-                not isinstance(start_ms, int)
-                or start_ms < 0
-                or not isinstance(end_ms, int)
-                or end_ms < start_ms
-            ):
+            if not isinstance(start_ms, int) or start_ms < 0:
+                continue
+            if live_source is not None and metadata.get("source") != live_source:
+                continue
+            open_stretch = live_source is not None and end_ms is None
+            if not open_stretch and (not isinstance(end_ms, int) or end_ms < start_ms):
                 continue
             filename = sidecar.with_suffix(".opus").name
             try:
                 with self.read(session, filename) as path:
                     info = sf.info(path)
+                    if info.subtype != "OPUS" or info.frames <= 0:
+                        continue
+                    if encoded_bytes is not None:
+                        try:
+                            stat = path.stat(follow_symlinks=False)
+                        except OSError:
+                            encoded_bytes = None
+                        else:
+                            encoded_bytes = (
+                                encoded_bytes + stat.st_size
+                                if S_ISREG(stat.st_mode)
+                                else None
+                            )
             except (OSError, sf.LibsndfileError):
                 continue
-            if info.subtype == "OPUS" and info.frames > 0:
-                stretches.append(
-                    Stretch(
-                        filename,
-                        start_ms,
-                        info.samplerate,
-                        info.frames,
-                        partial(self._read_frames, session, filename),
-                    )
+            stretches.append(
+                Stretch(
+                    filename,
+                    start_ms,
+                    info.samplerate,
+                    info.frames,
+                    partial(self._read_frames, session, filename),
                 )
+            )
         if not stretches:
             return None
         return RecordedSession(
-            tuple(stretches), VAD_SAMPLE_RATE, has_history_timing=True
+            tuple(stretches),
+            VAD_SAMPLE_RATE,
+            has_history_timing=True,
+            encoded_bytes=encoded_bytes,
         )
 
     def _read_frames(
@@ -172,6 +195,7 @@ class SessionAudio:
     def open(
         self, session: str, source: str, label: str, start_ms: int
     ) -> SessionAudioWriter:
+        self.check_free_space()
         with self._condition:  # not while an empty stretch removes the folder
             folder = self.root / session
             folder.mkdir(parents=True, exist_ok=True)
@@ -201,6 +225,11 @@ class SessionAudio:
                 and not any(folder.iterdir())
             ):
                 folder.rmdir()
+
+    def check_free_space(self) -> None:
+        if self.free_gib() >= MIN_FREE_GIB.value:
+            return
+        raise OSError(errno.ENOSPC, "Not enough free space for session audio")
 
     def free_gib(self) -> float:
         self.root.mkdir(parents=True, exist_ok=True)
@@ -305,8 +334,13 @@ class SessionAudioWriter:
         self.file.flush()
         self.frames += len(samples)
 
+    def seal(self) -> None:
+        """Finish the Opus stream and leave its sidecar open for crash recovery."""
+        if not self.file.closed:
+            self.file.close()
+
     def close(self) -> None:
-        self.file.close()
+        self.seal()
         if self.frames == 0 and self.owner is not None:
             self.owner._remove_empty(self.path, self.sidecar)
             return

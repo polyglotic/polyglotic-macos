@@ -10,10 +10,10 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QListWidget, QListWidgetItem
 from tests.ui_next.made_up import EN, ZH
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.settings_popover import SettingsPopover

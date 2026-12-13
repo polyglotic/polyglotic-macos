@@ -2,6 +2,17 @@
 340's design, 358): the words it holds and their text, across clauses,
 sides and captions, and through the captions' updates. Made-up captions."""
 
+from tools.recorded_captions import (
+    COMPUTER,
+    FRUIT,
+    GAME,
+    OKAY,
+    RESTART,
+    WEEKEND,
+    finished,
+    live,
+)
+
 from polyglotic_desktop.core.listening.caption_model import (
     CaptionModel,
     Words,
@@ -15,16 +26,6 @@ from polyglotic_desktop.core.listening.selection import (
     Selection,
     selected,
     selected_text,
-)
-from polyglotic_desktop.ui.recorded_captions import (
-    COMPUTER,
-    FRUIT,
-    GAME,
-    OKAY,
-    RESTART,
-    WEEKEND,
-    finished,
-    live,
 )
 
 EN = Language("en")

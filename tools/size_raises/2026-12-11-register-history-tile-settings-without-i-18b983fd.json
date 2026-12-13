@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-11",
+  "dimension": "files",
+  "new_ceiling": 454,
+  "prior_ceiling": 453,
+  "reason": "Register History tile settings without importing the History page at startup"
+}

@@ -12,11 +12,14 @@ import pytest
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.fakes import MemorySettingsStore
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import JapaneseReading
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
+from polyglotic_desktop.main import caption_look
+from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_layout import (
     OWN_BAR_GAP_PX,
     CaptionLayout,
@@ -28,7 +31,6 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow, caption_sty
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Labels, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions
-from polyglotic_desktop.ui_next.views.lab import CaptionLab, OwnLabel
 from polyglotic_desktop.ui_next.views.panels import LookView
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -93,11 +95,7 @@ def test_your_speech_is_on_the_right_by_default_and_the_rest_as_before(
 ) -> None:
     """B, the default (the user, 2026-11-14, DECISIONS #133: "pick a
     reasonable default"): your speech on the right, like a chat; the tint,
-    the bar and the label as before. A learner who never changed it
-    stores nothing and gets it; one who turns it off keeps that."""
-    lab = CaptionLab()
-    assert (lab.own_right, lab.own_tint, lab.own_bar) == (True, False, True)
-    assert lab.own_label is OwnLabel.AS_NOW
+    the bar and the label are fixed for mixed sources."""
     grouped = CaptionStyle(flow=FlowOptions())
     # a look's Japanese default is Both (polyglotic-hq 1010); the layout's own
     # default stays Kana
@@ -108,7 +106,7 @@ def test_your_speech_is_on_the_right_by_default_and_the_rest_as_before(
         japanese_reading=JapaneseReading.BOTH,
     )
     theirs, yours = lines
-    on_the_right, _ = painted(yours, CaptionLayout(caption_style(CaptionLook(lab=lab))))
+    on_the_right, _ = painted(yours, CaptionLayout(caption_style(CaptionLook())))
     assert (
         on_the_right
         == painted(
@@ -138,8 +136,13 @@ def test_old_appearance_choices_are_ignored_and_preserved() -> None:
         "own_label": "badge",
         "future": {"kept": True},
     }
-    assert CaptionLab() == CaptionLook().lab
-    assert old["future"] == {"kept": True}  # raw preservation is Settings' job
+    store = MemorySettingsStore({"caption_lab": old})
+    settings = Settings(store)
+    assert caption_style(caption_look(settings.value)) == caption_style(
+        caption_look(AppSettings())
+    )
+    settings.update(whole_system=not settings.value.whole_system)
+    assert store.values["caption_lab"] == old
 
 
 def test_on_the_right_lines_up_only_your_speech_there(lines: tuple[Line, Line]) -> None:
@@ -162,6 +165,7 @@ def test_a_tint_and_a_bar_in_your_labels_colour(
 ) -> None:
     """The side bar uses the label's colour. The retired tint has no effect."""
     theirs, yours = lines
+    mixed_window.set_look(caption_look(AppSettings()))
     own, laid = painted(yours, mixed_window.canvas.engine)
     theirs_drawn, _ = painted(theirs, mixed_window.canvas.engine)
     mid = 15 + laid.height / 2
@@ -176,7 +180,8 @@ def test_a_tint_and_a_bar_in_your_labels_colour(
     mic_y = 15 + mic_laid.height / 2
     assert near(mic.pixelColor(QPointF(at_left.x(), mic_y).toPoint()), YOU)
     assert mic.pixelColor(QPointF(at_right.x(), mic_y).toPoint()) == PANEL
-    mixed_window.set_look(CaptionLook(lab=CaptionLab(own_tint=True)))
+    stored = AppSettings.from_stored({"caption_lab": {"own_tint": True}})
+    mixed_window.set_look(caption_look(stored))
     assert painted(yours, mixed_window.canvas.engine)[0] == own
     assert painted(theirs, mixed_window.canvas.engine)[0] == theirs_drawn
 
@@ -186,13 +191,15 @@ def test_the_label_in_a_badge_or_not_at_all(
 ) -> None:
     """Both retired modes keep the ordinary label and its row spacing."""
     theirs, yours = lines
+    mixed_window.set_look(caption_look(AppSettings()))
     engine = mixed_window.canvas.engine
     standard, laid = painted(yours, engine)
     assert laid.label is not None and laid.label.text() == "You"
     box = laid.label.lineAt(0).naturalTextRect().translated(20, 15)
     assert standard.pixelColor(int(box.left()) - 3, int(box.center().y())) == PANEL
-    for old in (OwnLabel.BADGE, OwnLabel.NONE):
-        mixed_window.set_look(CaptionLook(lab=CaptionLab(own_label=old)))
+    for old in ("badge", "none"):
+        stored = AppSettings.from_stored({"caption_lab": {"own_label": old}})
+        mixed_window.set_look(caption_look(stored))
         rendered, shown = painted(yours, mixed_window.canvas.engine)
         assert rendered == standard
         assert shown.label is not None and shown.label.text() == "You"
@@ -226,8 +233,9 @@ def test_caption_windows_take_the_default_but_not_one_of_the_mic_alone(
         app_window, mic_window = made
         assert app_window.canvas.engine.style.own_right  # B
         assert not mic_window.canvas.engine.style.own_right  # the mic alone
-        app_window.set_look(CaptionLook(lab=CaptionLab(own_right=False)))
-        assert not app_window.canvas.engine.style.own_right  # A, chosen
+        stored = AppSettings.from_stored({"caption_lab": {"own_right": False}})
+        app_window.set_look(caption_look(stored))
+        assert app_window.canvas.engine.style.own_right
     finally:
         for window in made:
             window.close()

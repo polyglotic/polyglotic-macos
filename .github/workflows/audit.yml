@@ -25,10 +25,9 @@ permissions:
 jobs:
   pip-audit:
     name: pip-audit (Windows)
-    # On the user's PC, as the runner's own standard Windows account, not
-    # the user (a self-hosted runner: polyglotic-hq project 069, decision
-    # 0025 and its 2026-11-06 amendments). Never for outside contributors.
-    runs-on: [self-hosted, windows]
+    # On GPUbox (gpubox-windows, polyglotic-hq 2977, DECISIONS #355). Never
+    # for outside contributors.
+    runs-on: [gpubox]
     timeout-minutes: 15
     defaults:
       run:

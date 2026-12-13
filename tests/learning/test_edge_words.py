@@ -15,7 +15,6 @@ from polyglotic_desktop.core.learning.curriculum import (
     ChosenWords,
 )
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.saved_words import DEFAULT_CATEGORIES
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 
@@ -114,7 +113,6 @@ def _save(vocab: Vocabulary, name: str) -> None:
         "",
         "",
         "a word",
-        DEFAULT_CATEGORIES[0].id,
         LookupContext(""),
     )
 

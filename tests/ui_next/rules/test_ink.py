@@ -24,7 +24,6 @@ from tools.scene_replay.rulebook import breaks, pins
 
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.card_window_defaults import LINK_FADE_SEC
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
@@ -174,9 +173,8 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
 ) -> None:
     """The real painters' effective inks clear their actual light/dark paper.
 
-    The interface theme applies to transcripts; caption windows deliberately
-    keep their selected preset.  Exercise both rather than confusing the light
-    interface with Paper, its separate light caption preset.
+    Exercise the caption presets and the Transcript's caption surface under
+    both interface themes.
     """
     caption_states = _caption_themes()
     for name, frames in caption_states.items():
@@ -201,8 +199,7 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
                 f"{name} collision",
             )
 
-    # Paper above is a caption preset.  Separately exercise the normal transcript
-    # after the real interface switches theme; its rows do not use Paper's inks.
+    look = CaptionLook()
     for name, palette in (("light", theme.MARGIN.light), ("dark", theme.MARGIN.dark)):
         themed = style.Theme(vars(palette), dark=name == "dark")
         frames = list(
@@ -213,7 +210,6 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
                 ink=True,
             )
         )
-        colors = TranscriptColors.of(themed)
         rows = _rows(frames, "finished")
         newest = max(row.key for row in rows)
         painted = [row for row in rows if row.key == newest]
@@ -227,13 +223,15 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
                         for left, right in LAST_LINKS[row.kind]
                     )
                 ],
-                colors.text if row.kind == "original" else colors.translation,
+                look.original if row.kind == "original" else look.translation,
             )
             for row in painted
         }
         assert ordinary["original"] != ordinary["translation"]
-        for ink in ordinary.values():
-            assert contrast(QColor(ink).name(), colors.background) >= AA_TEXT
+        for row in painted:
+            paper = QColor(row.paper).name()
+            assert paper == look.background
+            assert contrast(QColor(ordinary[row.kind]).name(), paper) >= AA_TEXT
 
 
 @pins("ink.links-clear-of-the-text")

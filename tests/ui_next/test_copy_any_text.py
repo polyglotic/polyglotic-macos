@@ -29,6 +29,7 @@ from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.help_page import HelpPage
 from polyglotic_desktop.ui_next.home import AddRow
 from polyglotic_desktop.ui_next.learning_page import LearningPage
+from polyglotic_desktop.ui_next.settings_groups import SettingsGroupButton
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER
 from polyglotic_desktop.ui_next.views.home import AddableApp, Picker
 from polyglotic_desktop.ui_next.words_page import WordsPage
@@ -59,10 +60,10 @@ def worded(page: QWidget) -> list[QLabel]:
     return [w for w in page.findChildren(QLabel) if w.text()]
 
 
-def in_add_row(found: QLabel) -> bool:
+def in_clickable_row(found: QLabel) -> bool:
     parent = found.parentWidget()
     while parent is not None:
-        if isinstance(parent, AddRow):
+        if isinstance(parent, (AddRow, SettingsGroupButton)):
             return True
         parent = parent.parentWidget()
     return False
@@ -97,8 +98,9 @@ def test_every_page_s_words_can_be_selected_but_are_never_a_tab_stop(
         labels = worded(page)
         assert labels, page
         for found in labels:
-            if in_add_row(found):  # the whole row is the click: not its words
+            if in_clickable_row(found):
                 assert not isinstance(found, copying.Text)
+                assert not found.focusPolicy() & Qt.FocusPolicy.TabFocus, found.text()
                 continue
             assert isinstance(found, copying.Text), found.text()
             hover(found)  # selectable from when the mouse comes to it

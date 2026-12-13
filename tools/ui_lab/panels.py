@@ -18,7 +18,6 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui import theme as todays_theme
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.panels import (
@@ -32,6 +31,7 @@ from polyglotic_desktop.ui_next.views.panels import (
     WindowLanguage,
     WindowLanguageView,
 )
+from tools.recorded_captions import APP, MIC
 from tools.ui_lab.caption_window import LABELS, _areas
 from tools.ui_lab.lab import Lab, State
 from tools.ui_lab.new_parts import finished

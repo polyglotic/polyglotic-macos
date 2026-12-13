@@ -3,24 +3,36 @@
 from collections.abc import Callable, Iterator
 
 from PySide6.QtCore import QCoreApplication, Qt, QTimer, Signal
-from PySide6.QtWidgets import QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (
+    QHBoxLayout,
+    QLabel,
+    QPushButton,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from polyglotic_desktop.app.session_recall import RECALL_CHOICES, RecallQuestion
-from polyglotic_desktop.ui_next.controls import Card, Flow, label
+from polyglotic_desktop.ui_next.controls import Flow, label
 
 
 def _tr(text: str) -> str:
     return QCoreApplication.translate("SessionRecall", text)
 
 
-class SessionRecall(Card):
+class SessionRecall(QWidget):
     line_wanted = Signal(int)
 
     def __init__(
-        self, load: Callable[[], Iterator[tuple[RecallQuestion, ...] | None]]
+        self,
+        load: Callable[[], Iterator[tuple[RecallQuestion, ...] | None]],
+        *,
+        heading: str = "",
+        on_open_study: Callable[[], bool] | None = None,
     ) -> None:
         super().__init__()
         self._load = load
+        self._on_open_study = on_open_study
         self._pending: Iterator[tuple[RecallQuestion, ...] | None] | None = None
         self._questions: tuple[RecallQuestion, ...] | None = None
         self._index = 0
@@ -28,15 +40,34 @@ class SessionRecall(Card):
         self._step = QTimer(self, singleShot=True)
         self._step.timeout.connect(self._read_page)
 
-        self.toggle = QPushButton(_tr("Quick recall"))
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(6)
+
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(8)
+        self.heading_label: QLabel | None = None
+        if heading:
+            self.heading_label = QLabel(heading, self)
+            self.heading_label.setObjectName("session_page.saved_heading")
+            self.heading_label.setProperty("role", "Dim")
+            header.addWidget(self.heading_label)
+        header.addStretch(1)
+
+        self.toggle = QPushButton(_tr("Review these"), self)
         self.toggle.setObjectName("history.recall")
         self.toggle.setCheckable(True)
-        self.toggle.setProperty("kind", "ghost")
+        self.toggle.setProperty("kind", "quiet")
+        self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
         self.toggle.toggled.connect(self._toggle)
-        self.add(self.toggle)
-        self.body = QWidget()
+        header.addWidget(self.toggle)
+        root.addLayout(header)
+
+        self.body = QWidget(self)
         body = QVBoxLayout(self.body)
-        body.setContentsMargins(0, 0, 0, 0)
+        body.setContentsMargins(0, 4, 0, 4)
+        body.setSpacing(6)
         self.progress = label("", "Dim", wrap=True)
         self.cue = self._reading_label()
         self.translation = self._reading_label()
@@ -60,7 +91,7 @@ class SessionRecall(Card):
         self.advance.clicked.connect(self._advance)
         review.addWidget(self.advance)
         body.addLayout(review)
-        self.add(self.body)
+        root.addWidget(self.body)
         self.body.hide()
 
     @staticmethod
@@ -72,6 +103,9 @@ class SessionRecall(Card):
         return item
 
     def _toggle(self, shown: bool) -> None:
+        if shown and self._on_open_study is not None and self._on_open_study():
+            self.toggle.setChecked(False)
+            return
         self.body.setVisible(shown)
         if shown:
             if self._questions is None:

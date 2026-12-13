@@ -9,9 +9,9 @@ from tests.ui.fakes import Built, MemorySettingsStore
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import follow_settings
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from tools.recorded_captions import APP
 from tools.ui_lab.caption_window import _Clock
 from tools.ui_lab.lab import Lab, State
 from tools.ui_lab.new_parts import finished

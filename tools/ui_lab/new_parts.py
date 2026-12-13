@@ -10,7 +10,7 @@ structure); their states join this list then.
 from dataclasses import replace
 from functools import partial
 
-from PySide6.QtWidgets import QHBoxLayout, QWidget
+from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -20,20 +20,16 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, recorded_captions
 from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
-from polyglotic_desktop.ui_next.views.captions import (
-    CAPTION_WINDOW_LINES,
-    TRANSCRIPT_LINES,
-)
+from polyglotic_desktop.ui_next.views.captions import CAPTION_WINDOW_LINES
 from polyglotic_desktop.ui_next.views.placement import Rect
+from tools.recorded_captions import APP, MIC, recorded_captions
 from tools.ui_lab.lab import Lab, State
 
 EN = Language("en")
 CAPTIONS = 1_000
 CAPTION_WINDOW = (800, 260)
-TRANSCRIPT = (900, 600)
 
 
 def finished(count: int, source: SourceId = APP, start: int = 0) -> list[CaptionUpdate]:
@@ -149,45 +145,48 @@ def caption_window_with_you(lab: Lab) -> QWidget:
 
 
 def transcript_1000(lab: Lab) -> QWidget:
-    shown = surface(lab, TRANSCRIPT, TRANSCRIPT_LINES, CAPTIONS)
-    window = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS)
-    resize_steps(lab, shown)
-    text_sizes(lab, shown)
-    for _ in range(20):
-        lab.time("scroll_step", partial(_scrolled, shown, 48), budget=budgets.FRAME)
-    shown.view.scroll.follow()
-    new_captions(lab, [window, shown], budgets.NEW_CAPTION_WITH_TRANSCRIPT)
-    window.close()
-    return shown.owner
+    from tools.ui_lab import transcript
+
+    shown = transcript.window(lab)
+    beside = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS).owner
+    transcript.resize_steps(lab, shown)
+    transcript.text_steps(lab, shown)
+    shown.set_text_size(1.0)
+    transcript.scroll_steps(lab, shown)
+    shown.go_live()
+    transcript.new_captions(lab, shown, beside)
+    beside.close()
+    return shown
 
 
 def transcript_scrolled_back(lab: Lab) -> QWidget:
     """The standalone transcript, held away from its live bottom."""
-    shown = surface(lab, TRANSCRIPT, TRANSCRIPT_LINES, CAPTIONS)
-    _scrolled(shown, 2_000)
-    new_captions(lab, [shown], budgets.NEW_CAPTION)
-    return shown.owner
+    from tools.ui_lab import transcript
+
+    shown = transcript.window(lab)
+    shown.set_live_keys("Space")
+    shown.list.scroll_by(2_000)
+    transcript.new_captions(lab, shown)
+    return shown
 
 
 def joined_three(lab: Lab) -> QWidget:
-    joined = QWidget()
-    row = QHBoxLayout(joined)
-    shown = []
-    for _ in range(3):
-        each = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS)
-        row.addWidget(each)
-        shown.append(each)
-    joined.resize(1500, 260)
-    joined.show()
-    lab.pump()
-    resize_steps(lab, joined)
-    new_captions(lab, shown, budgets.NEW_CAPTION)
-    return joined
+    from tools.ui_lab import joined_window
 
+    windows = joined_window.joined(lab)
+    shown = joined_window.window_of(windows)
+    joined_window.resize_steps(lab, shown)
+    arriving = [
+        iter(finished(10, source, start=CAPTIONS)) for source in joined_window.SOURCES
+    ]
 
-def _scrolled(shown: Canvas, dy: float) -> None:
-    shown.scroll_by(dy)
-    shown.repaint()
+    def arrive() -> None:
+        for updates, column in zip(arriving, shown.columns, strict=True):
+            windows.apply(next(updates))
+            column.canvas.repaint()
+
+    lab.time("new_caption", arrive, repeat=10, budget=budgets.NEW_CAPTION)
+    return shown
 
 
 STATES = [

@@ -47,6 +47,7 @@ from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
     JapaneseReading,
+    LanguageLabel,
     LinkDetail,
     LinkGap,
     LinkLine,
@@ -60,9 +61,9 @@ from polyglotic_desktop.core.listening.hidden import PAUSE_AFTER_MIN
 from polyglotic_desktop.core.listening.sources import SAMPLE
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES as SPOKEN
 from polyglotic_desktop.core.listening.spoken import with_recent
+from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.captions import CAPTION_TEXT_SIZES, TEXT_SIZES
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.placement import DEFAULT_HEIGHT, Preset, Rect
 
 STORED_KEY = "caption_windows"
@@ -333,6 +334,9 @@ class StoredWindows:
     first_use: bool = False
     joined: JoinedChoices = field(default_factory=JoinedChoices)
     looked_up: bool = False
+    saved_line: bool = False
+    opened_panel: bool = False
+    pc_voice_noticed: bool = False
     recent_spoken: tuple[str, ...] = ()
     declined_spoken: dict[str, tuple[str, ...]] = field(default_factory=dict)
     reading_hinted: bool = False
@@ -451,6 +455,12 @@ class StoredWindows:
         }
         if self.pending_spoken_sizes:
             stored["pending_spoken_sizes"] = dict(self.pending_spoken_sizes)
+        if self.saved_line:
+            stored["saved_line"] = True
+        if self.opened_panel:
+            stored["opened_panel"] = True
+        if self.pc_voice_noticed:
+            stored["pc_voice_noticed"] = True
         return stored
 
     @classmethod
@@ -475,6 +485,9 @@ class StoredWindows:
             last,
             joined=JoinedChoices.from_stored(own.get("joined")),
             looked_up=own.get("looked_up") is True,
+            saved_line=own.get("saved_line") is True,
+            opened_panel=own.get("opened_panel") is True,
+            pc_voice_noticed=own.get("pc_voice_noticed") is True,
             reading_hinted=own.get("reading_hinted") is True,
             respeaking_hinted=own.get("respeaking_hinted") is True,
             recent_spoken=with_recent(
@@ -675,6 +688,7 @@ class CaptionLook:
     default (Look's rows, polyglotic-hq 482; `face_chosen`)."""
     show_original: bool = True
     show_language: bool = True
+    language_label: LanguageLabel = LanguageLabel.ON_CHANGE
     show_source: bool = True
     show_delay: bool = False  # each caption's delay on the line above it (271)
     fade_after: float | None = None
@@ -693,8 +707,6 @@ class CaptionLook:
     back and the text rising into place - or the step alone (B), which is
     also what D becomes with Windows' animations off (`views.arrivals`;
     DECISIONS.md #104)."""
-    lab: CaptionLab = field(default_factory=CaptionLab)
-    """Your own speech's look, and how captions are composed (`views.lab`)."""
     pause_hidden_after: int | None = PAUSE_AFTER_MIN
     """Minutes a hidden window still listens before its listening pauses;
     None: never (`core.listening.hidden`, polyglotic-hq 335)."""
@@ -737,6 +749,10 @@ class CaptionLook:
     both to colour each side by its own word class. Both on by default (the user, 2026-11-17, 446:
     "default this setting to be on"): with word links off they change
     nothing."""
+    readings_in_link_colours: bool = True
+    """A reading takes its word link's colour where `reading_colour` gives
+    it one; off, it's drawn as with no links shown (2866: the founder's
+    Preview 18 try, "Might need a colour checkbox for readings too")."""
     contrast: int = 0
     """How strongly captions stand out from their panel: soft (-100,
     towards Quick preview's faintness) to crisp (100, every line at full
@@ -894,6 +910,7 @@ class Notices:
         self.state: Notice | None = None
         self.retry_at: float | None = None
         self.hint: str | None = None
+        self.hint_key: str = ""
         self._brief: tuple[str, float] | None = None
 
     def brief(self, text: str, now: float, seconds: float = NOTICE_SEC) -> None:
@@ -943,3 +960,30 @@ def stepped(size: float, steps: int, sizes: tuple[float, float] = TEXT_SIZES) ->
     CAPTION_TEXT_SIZES)."""
     low, high = sizes
     return round(min(high, max(low, size + steps * TEXT_STEP)), 2)
+
+
+NOTICE_EDGE = tunable(
+    "caption_window.notice_edge",
+    8,
+    "logical pixels at 100 % text size",
+    (2, 24),
+    source="1893: the least room between the notice line and each side of its"
+    " window; a longer line wraps inside it, so the cap's reset and Get Plus"
+    " stay on screen in a 640 px window. 8 is NOTICE_GAP, its room from the bar;"
+    " under 2 its rounded border meets the edge, over 24 a 320 px window wraps"
+    " lines that fit",
+)
+END_CARD_SEC = tunable(
+    "history.end_card",
+    12.0,
+    "seconds",
+    (5.0, 30.0),
+    source="1137: enough time to read the session result and undo Don't keep",
+)
+NOTICE_KEYCAP_GAP_PX = tunable(
+    "caption_window.notice_keycap_gap_px",
+    7,
+    "logical pixels at 100 % text size",
+    (2, 16),
+    source="2915: gap between a first-run hint's text and its keycap, matching LivePill",
+)

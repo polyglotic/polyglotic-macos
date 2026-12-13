@@ -40,7 +40,6 @@ from polyglotic_desktop.ui_next.views.lab import (
     FADE_BACK_SEC,
     NEW_FOR_SEC,
     OLDER_STEPS,
-    CaptionLab,
     by_place,
     changes_at,
     ink_between,
@@ -114,10 +113,8 @@ def floor(window: CaptionWindow) -> float:
 
 def test_the_lab_uses_its_fixed_defaults_and_reads_no_old_choices() -> None:
     assert (NEW_FOR_SEC, FADE_BACK_SEC, OLDER_STEPS) == (3.0, 1.5, 5)
-    assert caption_look(AppSettings.from_stored({})).lab == CaptionLab()
-    assert (
-        caption_look(AppSettings.from_stored({"caption_lab": EVERY_LAB_KEY})).lab
-        == CaptionLab()
+    assert caption_look(AppSettings.from_stored({"caption_lab": EVERY_LAB_KEY})) == (
+        caption_look(AppSettings())
     )
 
 
@@ -132,7 +129,7 @@ def test_every_retired_key_is_kept_without_writing_appearance(tmp_path: Path) ->
     reopened_store = JsonSettingsStore(path)
     reopened = Settings(reopened_store)
     try:
-        assert caption_look(reopened.value).lab == CaptionLab()
+        assert not hasattr(caption_look(reopened.value), "lab")
         assert json.loads(path.read_text(encoding="utf-8"))["caption_lab"] == old
     finally:
         reopened_store.close()
@@ -144,13 +141,9 @@ def test_a_look_change_leaves_the_file_s_lab_as_it_was(tmp_path: Path) -> None:
     store = JsonSettingsStore(path)
     settings = Settings(store)
     look = caption_look(settings.value)
-    assert look.lab == CaptionLab()
+    assert look == caption_look(AppSettings())
     changes = settings_after_look(settings.value, replace(look, opacity=0.5))
     assert "caption_lab" not in changes.to_stored()
-    mine = settings_after_look(
-        settings.value, replace(look, lab=replace(look.lab, own_tint=True))
-    )
-    assert "caption_lab" not in mine.to_stored()
     settings.change(changes)
     store.close()
     assert json.loads(path.read_text(encoding="utf-8"))["caption_lab"] == EVERY_LAB_KEY
@@ -325,7 +318,7 @@ def test_old_loading_values_are_ignored_and_kept(tmp_path: Path) -> None:
         store = JsonSettingsStore(path)
         try:
             settings = Settings(store)
-            assert caption_look(settings.value).lab == CaptionLab()
+            assert caption_look(settings.value) == caption_look(AppSettings())
             settings.update(opacity=0.5)
         finally:
             store.close()

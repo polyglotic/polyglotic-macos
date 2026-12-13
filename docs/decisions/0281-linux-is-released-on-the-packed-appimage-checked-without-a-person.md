@@ -1,6 +1,10 @@
 # 0281 Linux is released on its packed AppImage, checked without a person on GitHub's runners
 
-- **Status:** accepted
+- **Status:** accepted (amended 2026-12-10, DECISIONS #346 / polyglotic-hq 2845:
+  `linux-release.yml` now runs directly in the private `polyglotic-desktop`
+  repository on GitHub's hosted `ubuntu-24.04` runners, triggered only by
+  `workflow_dispatch` with `version` and `channel` inputs; the public copy is
+  retired and archived)
 - **Date:** 2026-11-20
 - **Decided by:** Claude, in polyglotic-hq project 574 (Linux's slice 7),
   from 546's plan, section 3; the port itself is the user's

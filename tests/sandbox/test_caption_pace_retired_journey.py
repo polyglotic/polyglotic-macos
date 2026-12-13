@@ -1,5 +1,6 @@
 """2472: an old pace preference cannot bring WPM back into wired windows."""
 
+import re
 from dataclasses import replace
 
 from PySide6.QtCore import Qt
@@ -7,10 +8,10 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.made_up import finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import Interface, new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.views.caption_window import STORED_KEY
 
 
@@ -66,7 +67,7 @@ def test_old_pace_enabled_settings_open_without_pace_in_the_wired_windows(
         labels = [line.label for line in window.view.lines]
         assert all("wpm" not in label.lower() for label in labels)
         assert any("You" in label for label in labels)
-        assert all(":" in label for label in labels if label)
+        assert not any(re.search(r"\b\d{2}:\d{2}\b", label) for label in labels)
         assert any("Mandarin" in label for label in labels)
 
         window.toggle_settings()

@@ -44,6 +44,7 @@ import threading
 import time
 from collections.abc import Callable
 from ctypes import POINTER, byref, c_uint32, c_uint64, c_void_p, wintypes
+from typing import NamedTuple
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
@@ -360,6 +361,11 @@ class _Stream:
 Trial = CaptureTrial
 
 
+class _CaptureTarget(NamedTuple):
+    id: str
+    name: str
+
+
 class _Capture(CaptureThread):
     """The thread that runs one capture: opens its stream, delivers audio
     through a `Timeline`, and reopens it when it should move device - or,
@@ -370,13 +376,12 @@ class _Capture(CaptureThread):
     device's name."""
 
     # What each kind of capture decides:
-    def _target(self) -> str | None:
-        """What it should be capturing now (a device id; the app's name);
-        None if nothing can be."""
+    def _target(self) -> _CaptureTarget | None:
+        """The current capture ID and display name, or None if unavailable."""
         raise NotImplementedError
 
-    def _open(self, target: str) -> tuple[_Stream, str]:
-        """The started stream for `target`, and its name for the user."""
+    def _open(self, target_id: str) -> _Stream:
+        """The started stream for the selected ID."""
         raise NotImplementedError
 
     def _gone(self) -> bool:
@@ -425,16 +430,16 @@ class _Capture(CaptureThread):
         again_at = 0.0  # when `failed` is tried again
         while not self._stop.is_set():
             target = self._target()
-            if target is None or (target == failed and time.monotonic() < again_at):
+            if target is None or (target.id == failed and time.monotonic() < again_at):
                 self._capturing = None
                 self._stop.wait(DEVICE_POLL_SEC)
                 continue
             try:
-                stream, name = self._open(target)
+                stream = self._open(target.id)
             except OSError as e:
                 wait = opens.failed()
                 self._restarts += 1
-                failed, again_at = target, time.monotonic() + wait
+                failed, again_at = target.id, time.monotonic() + wait
                 self._capturing, self._error = None, str(e)
                 log.warning(
                     "%s capture couldn't open (%s); trying again in %.0fs",
@@ -449,10 +454,10 @@ class _Capture(CaptureThread):
                 f" after {opens.failures} failed tries" if opens.failures else "",
             )
             opens = Backoff()
-            failed, self._capturing, self._error = None, name, None
+            failed, self._capturing, self._error = None, target.name, None
             opened = time.monotonic()
             try:
-                self._pump(stream, target, timeline, on_audio)
+                self._pump(stream, target.id, timeline, on_audio)
             except OSError as e:  # the device went away mid-stream: reopen
                 # not at once every time: a stream that fails as it opens
                 # would spin, and fill the log (a run of a minute resets it)
@@ -476,25 +481,33 @@ class _Capture(CaptureThread):
                 return
 
     def _pump(
-        self, stream: _Stream, target: str, timeline: Timeline, on_audio: AudioCallback
+        self,
+        stream: _Stream,
+        target_id: str,
+        timeline: Timeline,
+        on_audio: AudioCallback,
     ) -> None:
         next_check = time.perf_counter() + DEVICE_POLL_SEC
         while not self._stop.is_set():
-            got = stream.wait()
-            delivered = False
+            stream.wait()
+            # A timeout can race a packet. Only fill to the time we actually
+            # checked the queue, never past audio waiting during a callback.
+            checked_at = time.perf_counter()
+            received = False
             for start, samples in stream.packets():
+                received = True
                 self._heard(samples)
                 for piece in timeline.packet(start, samples):
                     on_audio(*piece)
-                    delivered = True
             now = time.perf_counter()
-            if not got or not delivered:
-                for piece in timeline.idle(now):
+            if not received:
+                for piece in timeline.idle(checked_at):
                     on_audio(*piece)
             if now >= next_check:
                 next_check = now + DEVICE_POLL_SEC
                 self._checked(DEVICE_POLL_SEC)
-                if self._gone() or self._target() != target:
+                current = None if self._gone() else self._target()
+                if current is None or current.id != target_id:
                     return
 
 
@@ -536,7 +549,33 @@ def refusal(error: OSError) -> TrialOutcome:
     return TrialOutcome(False, "no answer")
 
 
-class AppCapture(_Capture):
+class _ProcessCapture(_Capture):
+    """Open a native process-loopback stream and report a Windows refusal."""
+
+    _leave_out = False
+    _name: str
+
+    def __init__(self, process_id: int, trial: AppCaptureTrial | None = None) -> None:
+        super().__init__()
+        self._process_id = process_id
+        self._trial = trial
+
+    def _target(self) -> _CaptureTarget:
+        return _CaptureTarget(self._name, self._name)
+
+    def _open(self, target_id: str) -> _Stream:
+        try:
+            client = _activate_process_loopback(
+                self._process_id, leave_out=self._leave_out
+            )
+            return _Stream(client, loopback=True)
+        except OSError as e:
+            if self._trial is not None:
+                self._trial.tell(refusal(e))
+            raise
+
+
+class AppCapture(_ProcessCapture):
     """One app's audio, with its child processes (process loopback).
 
     With a `trial` (a Windows that doesn't promise it: decision 0076) it
@@ -555,24 +594,10 @@ class AppCapture(_Capture):
         trial: AppCaptureTrial | None = None,
         peak: Callable[[int], float] = app_peak,
     ) -> None:
-        super().__init__()
-        self._process_id = process_id
+        super().__init__(process_id, trial)
         self._name = name
-        self._trial = trial
         self._peak = peak
         self._heard_silent = 0.0  # seconds the app played while this got silence
-
-    def _target(self) -> str | None:
-        return self._name
-
-    def _open(self, target: str) -> tuple[_Stream, str]:
-        try:
-            client = _activate_process_loopback(self._process_id)
-            return _Stream(client, loopback=True), target
-        except OSError as e:
-            if self._trial is not None:
-                self._trial.tell(refusal(e))
-            raise
 
     def _heard(self, samples: bytes) -> None:
         if (
@@ -600,34 +625,20 @@ class AppCapture(_Capture):
             _kernel32.CloseHandle(handle)
 
 
-class EverythingElseCapture(_Capture):
+class EverythingElseCapture(_ProcessCapture):
     """Everything the PC plays except one app and its child processes
     (process loopback, leaving the app's tree out) - captured beside that
     app's own capture, so nothing is heard twice. If the app closes it
     goes on hearing everything; `main` then moves it to the whole system's
-    capture as the app list changes."""
+    capture as the app list changes.
+
+    The trial hears Windows refusals here. The app's own capture tells
+    whether sound comes through."""
 
     NAME = "everything else"
     KIND = "everything else"
-
-    def __init__(self, process_id: int, trial: AppCaptureTrial | None = None) -> None:
-        """`trial`: as `AppCapture`'s, told only of Windows refusing it -
-        the app's own capture tells whether sound comes through."""
-        super().__init__()
-        self._process_id = process_id
-        self._trial = trial
-
-    def _target(self) -> str | None:
-        return self.NAME
-
-    def _open(self, target: str) -> tuple[_Stream, str]:
-        try:
-            client = _activate_process_loopback(self._process_id, leave_out=True)
-            return _Stream(client, loopback=True), target
-        except OSError as e:
-            if self._trial is not None:
-                self._trial.tell(refusal(e))
-            raise
+    _leave_out = True
+    _name = NAME
 
 
 class _DeviceCapture(_Capture):
@@ -642,23 +653,27 @@ class _DeviceCapture(_Capture):
         """The device the user chose, or None for Windows' default."""
         self._strict_device = strict_device
 
-    def _target(self) -> str | None:
+    def _target(self) -> _CaptureTarget | None:
+        names: dict[str, str] = {}
+
         def plugged_in() -> list[str]:
-            return [d.id for d in active_devices(self._flow)]
+            names.update((d.id, d.name) for d in active_devices(self._flow))
+            return list(names)
 
         def default() -> str | None:
             if self._strict_device and self.device_id is not None:
                 return None
             device = default_device(self._flow)
-            return device.id if device else None
+            if device is None:
+                return None
+            names[device.id] = device.name
+            return device.id
 
-        return wanted_device(self.device_id, plugged_in, default)
+        target = wanted_device(self.device_id, plugged_in, default)
+        return _CaptureTarget(target, names[target]) if target is not None else None
 
-    def _open(self, target: str) -> tuple[_Stream, str]:
-        names = {d.id: d.name for d in active_devices(self._flow)}
-        return _Stream(activate(target, _IID_IAudioClient), self._loopback), names.get(
-            target, target
-        )
+    def _open(self, target_id: str) -> _Stream:
+        return _Stream(activate(target_id, _IID_IAudioClient), self._loopback)
 
 
 class SystemCapture(_DeviceCapture):

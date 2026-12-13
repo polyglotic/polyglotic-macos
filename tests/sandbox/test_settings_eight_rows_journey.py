@@ -28,6 +28,7 @@ from tests.ui.fakes import FakeAppList
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.history import KeepFor
+from polyglotic_desktop.core.listening.display import LanguageLabel
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui import theme
@@ -52,7 +53,7 @@ RETIRED: dict[str, object] = {
     },
     "caption_lab": {
         "older": 0.75,
-        "own_right": True,
+        "own_right": False,
         "own_tint": "#abcdef",
         "own_bar": False,
         "own_label": True,
@@ -174,8 +175,11 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
             frozen.marks_in,
         )
         assert drawn.arrival == frozen.arrival
-        assert (drawn.show_language, drawn.show_source, drawn.fade_after) == (
-            frozen.show_language,
+        assert (drawn.show_language, drawn.language_label) == (
+            False,
+            LanguageLabel.NEVER,
+        )
+        assert (drawn.show_source, drawn.fade_after) == (
             frozen.show_source,
             frozen.fade_after,
         )
@@ -205,7 +209,7 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
         assert not hasattr(drawn, "colour_links_by_word_class")
         assert "quiet" not in window.controls
 
-        # Settings: exactly the eight rows, by object name, in order
+        # Settings: everyday choices and one home for each of the eight rows.
         hub = interface.hub
         hub.window.resize(1100, 760)
         hub.window.show()
@@ -216,13 +220,14 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
         rows = [
             row
             for row in page.rows_box.findChildren(QWidget)
-            if row.objectName().startswith("settings.row.") and row.isVisible()
+            if row.objectName().startswith("settings.row.")
         ]
         assert [r.objectName() for r in rows] == [
             f"settings.row.{key}" for key in ROW_ORDER
         ]
-        assert len(rows) == 8
-        for gone in ("settings.sections", "settings.search", "settings.presets"):
+        assert len(rows) == len(ROW_ORDER)
+        assert page.findChild(QWidget, "settings.search") is not None
+        for gone in ("settings.sections", "settings.presets"):
             assert page.findChild(QWidget, gone) is None, gone
 
         # App language: saved for the next start, the restart offered
@@ -293,12 +298,14 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
             assert len(projected) == 2 and desktop.settings.value is settled
             assert submitted == expected
         # Keyboard shortcuts: dictation off (main's wiring is `_start_and_run`'s)
+        page.show_section("hotkeys")
         said: list[dict] = []
         page.dictation_changes.connect(said.append)
         was = page.dictation_on.switch.isChecked()
         page.dictation_on.switch.click()
         assert said == [{"dictation": not was}]
         # Keep sessions: History off, the choice is saved as it is
+        page.show_section("keep_sessions")
         dont_keep = next(
             i
             for i in range(page.keep_for.count())
@@ -307,27 +314,24 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
         page.keep_for.setCurrentIndex(dont_keep)
         page.keep_for.activated.emit(dont_keep)
         assert desktop.settings.value.history_keep_for == 0
-        # Recording mode: as `_start_and_run` wires it after `new_interface`
+        # Clipping: as `_start_and_run` wires it after `new_interface` (2875)
         clips = page.audio_clips
-        clips.mode_chosen.connect(
-            lambda mode: desktop.settings.update(audio_clip_mode=mode)
+        clips.clipping_chosen.connect(
+            lambda on: desktop.settings.update(audio_clipping=on)
         )
-        recent = clips.mode.findData("recent")
-        clips.mode.setCurrentIndex(recent)
-        clips.mode.activated.emit(recent)
-        assert desktop.settings.value.audio_clip_mode == "recent"
+        assert desktop.settings.value.audio_clipping is True
+        clips.clipping.switch.set_quietly(desktop.settings.value.audio_clipping)
+        clips.clipping.switch.click()
+        assert desktop.settings.value.audio_clipping is False
         # Own speech has its fixed appearance and no settings controls.
-        assert (
-            window.look.lab.own_right,
-            window.look.lab.own_tint,
-            window.look.lab.own_bar,
-            window.look.lab.own_label.value,
-        ) == (True, False, True, "as_now")
+        assert window.canvas.engine.style.own_right
+        assert window.canvas.engine.style.own_bar
+        assert not hasattr(window.look, "lab")
         assert page.findChild(QWidget, "settings.row.own_speech") is None
 
-        page.verticalScrollBar().setValue(0)
+        page.show_rows()
         qapp.processEvents()
-        picture = png_of(page.rows_box)  # the whole column, all eight rows
+        picture = png_of(page.rows_box)  # everyday rows and links to groups
         assert len(picture) > 1000
         print("SETTINGS_PNG_BEGIN")
         print(base64.b64encode(picture).decode("ascii"))
@@ -351,7 +355,7 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
     assert saved["recommended_look_before"] == RETIRED["recommended_look_before"]
     assert "caption_lab_version" not in saved
     assert (saved["window_theme"], saved["interface_text_size"]) == ("light", "largest")
-    assert (saved["history_keep_for"], saved["audio_clip_mode"]) == (0, "recent")
+    assert (saved["history_keep_for"], saved["audio_clipping"]) == (0, False)
     assert saved["interface_language"] == "de"
     reopened = JsonSettingsStore(path)
     try:

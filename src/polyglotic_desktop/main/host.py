@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import os
 import sys
@@ -14,10 +15,20 @@ from dataclasses import dataclass
 from functools import partial
 from typing import TYPE_CHECKING
 
+import shiboken6
+from PySide6.QtCore import (
+    QCoreApplication,
+    QEvent,
+    QObject,
+    QThread,
+    QTimer,
+    QTimerEvent,
+)
 from PySide6.QtWidgets import (
     QApplication,
 )
 
+from polyglotic_desktop.adapters.run_health import hard_exit
 from polyglotic_desktop.core.listening.hotkeys import (
     DICTATE,
 )
@@ -159,10 +170,8 @@ class OsAdapters:
     """The category of the app of a name (its executable's; a Mac's bundle
     id) on the known-apps list, playing or not: a music player's window is
     heard on Detect (polyglotic-hq 568)."""
-    window_titles: Callable[[int], tuple[str, ...] | None] = lambda _process_id: None
-    """An app's window titles by its process id, read on this PC for
-    History's call test only (polyglotic-hq 1027): None where they can't be
-    read, so a browser's lines wait for Keep."""
+    app_name: Callable[[str], str | None] = lambda _source: None
+    """The app label the picker uses for a known app, also when closed."""
     sound_devices: Callable[[], SoundDevices] = SoundDevices
     """The speakers and mics plugged in, for Home's Sound (polyglotic-hq 372)."""
     metered: Callable[[], bool] = lambda: False
@@ -308,7 +317,6 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
         startup,
         taskbar,
         text_input,
-        window_titles,
     )
     from polyglotic_desktop.platform.windows import one_copy as copies
     from polyglotic_desktop.platform.windows import system as windows
@@ -372,8 +380,8 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
         type_text_for=text_input.type_text_for,
         window_is_ours=text_input.window_is_ours,
         common_apps=categories.COMMON_APPS,
+        app_name=categories.known_name,
         app_category=categories.category_of,
-        window_titles=window_titles.titles_of,
         sound_devices=devices.sound_devices,
         metered=metered,
     )
@@ -474,6 +482,7 @@ def macos_adapters() -> OsAdapters:
         mic_permission=mic_permission.Permission(),
         metered=not_yet.not_metered,
         common_apps=categories.COMMON_APPS,
+        app_name=categories.shown_name,
         app_category=categories.category_of,
         sound_devices=devices.sound_devices,
         translocation=translocation.MacTranslocation,
@@ -617,6 +626,54 @@ def linux_adapters() -> OsAdapters:
         system_mode=hints.prefers,
         sound_devices=devices.sound_devices,
         common_apps=categories.COMMON_APPS,
+        app_name=categories.shown_name,
         unlock_spot=wayland,
         qt_platform="xcb",
     )
+
+
+class _StartupEventBlocker(QObject):
+    """Blocks Qt events and kills firing timers once startup has failed."""
+
+    def __init__(self, app: QCoreApplication) -> None:
+        super().__init__(app)
+        self._app = app
+        app.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Timer and isinstance(event, QTimerEvent):
+            watched.killTimer(event.timerId())
+        return True
+
+    def release(self) -> None:
+        if shiboken6.isValid(self._app) and shiboken6.isValid(self):
+            self._app.removeEventFilter(self)
+            self.setParent(None)
+
+
+def stop_qt_startup() -> _StartupEventBlocker | None:
+    """Stop queued Qt start-up work before showing the start-failure box."""
+    app = QCoreApplication.instance()
+    if app is None or QThread.currentThread() is not app.thread():
+        return None
+    blocker = _StartupEventBlocker(app)
+    for timer in app.findChildren(QTimer):
+        timer.stop()
+    if isinstance(app, QApplication):
+        for widget in app.topLevelWidgets():
+            for timer in widget.findChildren(QTimer):
+                timer.stop()
+        for window in app.topLevelWindows():
+            window.setVisible(False)
+    QCoreApplication.removePostedEvents(None, 0)  # type: ignore[arg-type]  # Qt accepts nullptr for all receivers
+    app.exit(1)
+    return blocker
+
+
+def exit_after_start_failure(code: int) -> None:
+    """Flush log handlers and exit immediately after the start-failure box."""
+    logging.shutdown()
+    if sys.stderr is not None:
+        with contextlib.suppress(OSError):
+            sys.stderr.flush()
+    hard_exit(code)

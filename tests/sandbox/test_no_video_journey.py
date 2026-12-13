@@ -10,6 +10,7 @@ from collections.abc import Iterator
 import pytest
 from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel, QWidget
 from tests.ui.fakes import MemorySettingsStore
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import (
@@ -21,7 +22,6 @@ from polyglotic_desktop.main import (
 )
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished
 from polyglotic_desktop.ui.settings import EVERYDAY, RETIRED_VIDEO_KEYS
 
 PLAYER = SourceId("made-up-player")

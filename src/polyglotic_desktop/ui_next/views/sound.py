@@ -47,6 +47,12 @@ class Sound:
     whole_system: bool = False
     my_speech: bool = False
     level: float | None = None
+    mic_active: bool | None = None
+
+    @property
+    def capturing_mic(self) -> bool:
+        """Whether any window currently captures the learner's speech."""
+        return self.my_speech if self.mic_active is None else self.mic_active
 
     def speakers(self) -> list[tuple[str | None, SoundDevice | None]]:
         """The speakers' choices in order: Windows' default (with the
@@ -141,7 +147,7 @@ class SoundView(Shared[Sound]):
     def read_level(self) -> None:
         """The mic's level now (`level_of`), while it's captioned - the
         card asks, every tenth of a second while it shows."""
-        level = level_of(self.commands.mic_peak()) if self.value.my_speech else None
+        level = level_of(self.commands.mic_peak()) if self.value.capturing_mic else None
         if level != self.value.level:
             self.follow(_with(self.value, level=level))
 

@@ -54,14 +54,14 @@ def test_never_is_never_paused() -> None:
 def test_two_windows_each_have_their_own_timer() -> None:
     hidden = HiddenWindows(limit=5)
     hidden.hide("game", 0.0)
-    hidden.hide("call", 3 * MIN)
+    hidden.hide("video", 3 * MIN)
     assert hidden.tick(5 * MIN - 1) == frozenset()
     assert hidden.tick(6 * MIN) == {"game"}
-    assert hidden.sight("call", 6 * MIN) is Sight.HIDDEN
+    assert hidden.sight("video", 6 * MIN) is Sight.HIDDEN
     assert hidden.tick(8 * MIN - 1) == frozenset()
-    assert hidden.tick(8 * MIN) == {"call"}
+    assert hidden.tick(8 * MIN) == {"video"}
     assert hidden.show("game")
-    assert hidden.paused() == {"call": 5}
+    assert hidden.paused() == {"video": 5}
 
 
 def test_hidden_again_while_hidden_keeps_the_first_time() -> None:

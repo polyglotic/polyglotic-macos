@@ -2,7 +2,20 @@
 
 from polyglotic_desktop.core.shared.tunables import tunable
 
-RECENT_SECONDS = 120  # the learner's "last two minutes" choice
+# How long each captioned source's unsaved speech is held for Clipping, and
+# the length of an older profile's "last two minutes" clips.
+RECENT_SECONDS = 120
+CLIPPING_DEFAULT = tunable(
+    "audio_clips.clipping_default",
+    "on",
+    "choice",
+    ("on", "off"),
+    source=(
+        "DECISIONS #350 (the founder, 2026-12-10): a live Save keeps its"
+        " sentence's clip unless the learner turns Clipping off; it applies to"
+        " new settings and to older ones, whose recording mode it replaces"
+    ),
+)
 MARGIN = tunable(
     "audio_clips.sentence_margin",
     0.2,
@@ -25,12 +38,15 @@ BACKLOG_BYTES = tunable(
     source="Stop the local tap if disk work falls behind, without blocking caption capture",
 )
 
+# SessionAudioWriter uses the capture clock (VAD_SAMPLE_RATE Hz, mono).
+# libsndfile encodes Ogg Opus in AUDIO mode with 20 ms packets. Its encoder
+# keeps libopus's defaults for DTX and in-band FEC (both off for local files).
 OPUS_BITRATE_KBPS = tunable(
     "audio_clips.opus_bitrate_kbps",
-    24,
+    48,
     "kbit/s",
     (12, 64),
-    source="Keep speech clear while making unattended whole-session recording small",
+    source="Preserve music and consonants in kept mono audio, about 22 MB per hour",
 )
 SESSION_GAP_FILL_SECONDS = tunable(
     "audio_clips.session_gap_fill_seconds",
@@ -65,4 +81,18 @@ HISTORY_MIB = tunable(
     "MiB",
     (4, 128),
     source="Bound compressed unsaved caption audio per active source",
+)
+SKIP_SILENCE_AFTER_SECONDS = tunable(
+    "playback.skip_silence_after_seconds",
+    2.0,
+    "seconds",
+    (0.5, 30.0),
+    source="2970: skip stretches with no caption line longer than 2 s during playback",
+)
+SKIP_SILENCE_LEAD_IN_SECONDS = tunable(
+    "playback.skip_silence_lead_in_seconds",
+    0.3,
+    "seconds",
+    (0.0, 1.0),
+    source="2970: keep a short lead-in before the next caption when skipping silence",
 )

@@ -22,7 +22,7 @@ def button(built: Built, name: str) -> QPushButton:
 
 
 def test_shown_until_the_level_is_set(qapp: QApplication) -> None:
-    built = Built(MemorySettingsStore(), tools=True)
+    built = Built(MemorySettingsStore({"learning": "zh"}), tools=True)
     tools = built.desktop.tools
     assert tools is not None and tools.vocabulary.line is None
     assert line_shown(built)
@@ -61,7 +61,7 @@ def test_not_for_a_language_with_no_levels(qapp: QApplication) -> None:
 
 
 def test_without_a_learners_tools_there_is_no_line(qapp: QApplication) -> None:
-    built = Built(MemorySettingsStore(), tools=False)
+    built = Built(MemorySettingsStore({"learning": "zh"}), tools=False)
     assert not line_shown(built)
     built.close()
 
@@ -79,8 +79,9 @@ def test_set_your_level_opens_the_setting(
         return 0  # closed
 
     monkeypatch.setattr(LevelPicker, "exec", exec_)
-    built = Built(MemorySettingsStore(), tools=True)
-    button(built, "home.level.set").click()
+    built = Built(MemorySettingsStore(), tools=False)
+    assert line_shown(built)
+    button(built, "home.add_language").click()
     assert built.hub.window.current == "learning" and pickers == []
     built.close()
     built = Built(MemorySettingsStore({"learning": "zh"}), tools=True)

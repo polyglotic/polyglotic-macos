@@ -176,9 +176,8 @@ def test_only_the_listening_session_opens_and_it_syncs(server: FakeServer) -> No
 
 
 def test_nothing_chosen_only_a_sync_session_opens(server: FakeServer) -> None:
-    """Against a stand-in server, the first run's paused start: one sync
-    session, which sends what waited and syncs learning, then closes -
-    never a listening session holding a place."""
+    """A paused start sends waiting data and syncs learning in one short
+    session without taking a listening slot."""
     app = App(server.url)
     app.exchange.choose_consent(usage=False, crashes=False, exposures=False)
     app.exchange.learning(WordSaved(WORD, AT))
@@ -186,13 +185,18 @@ def test_nothing_chosen_only_a_sync_session_opens(server: FakeServer) -> None:
     def listen() -> None:
         app.connection.start_listening(SETTINGS, app.speech.take)
 
-    assert not app.connection.follow_listening(
-        captioning(NOTHING), listen, starting=True
-    )
+    try:
+        assert not app.connection.follow_listening(
+            captioning(NOTHING), listen, starting=True
+        )
 
-    wait_until(lambda: "learning_sync" in server.types())
-    wait_until(lambda: app.connection.idle)
-    assert [hello["purpose"] for hello in server.hellos] == ["sync"]
-    assert app.connection.listening is None
-    assert {"consent", "learning", "learning_sync"} <= set(server.types())
-    app.connection.close()
+        wait_until(lambda: bool(server.app_closes))
+        wait_until(lambda: app.connection.idle)
+        assert app.connection.listening is None
+        assert [hello["purpose"] for hello in server.hellos] == ["sync"]
+        assert server.connections == 1
+        assert server.app_closes == [1000]
+        assert server.types() == ["consent", "learning", "learning_sync"]
+        assert not app.exchange.has_waiting()
+    finally:
+        app.connection.close()

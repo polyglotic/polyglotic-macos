@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-10",
+  "file": "src/polyglotic_desktop/ui_next/history_page.py",
+  "new_ceiling": 1908,
+  "reason": "2026-12-10, polyglotic-hq 2882: History's session actions moved onto each tile (hover, focus and keyboard tracking, the action row's placement, the tile painting as 1017's mock). Next: lift the tile tracking into history_tile_actions.py with the History split."
+}

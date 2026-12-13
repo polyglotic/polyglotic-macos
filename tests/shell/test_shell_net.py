@@ -157,13 +157,15 @@ def test_normal_run_is_identical_across_three_runs(tmp_path: Path) -> None:
     assert stop.index("second_starts.close") < stop.index("timer.resending.stop")
     assert stop.index("pipeline.stop") < stop.index("connection.close")
     assert stop.index("interface.close") < stop.index("store.close")
+    assert stop.count("hotkeys.stop") == 1
+    assert stop.count("dictation_key.stop") == 1
     assert stop.index("connection.close") < stop.index("outbox.close")
     assert stop.index("outbox.close") < stop.index("learning_store.close")
     assert stop.index("learning_store.close") < stop.index("packs.close")
     assert stop.index("packs.close") < stop.index("windows_deleted")
-    # Today, DesktopApp._quit() calls desktop.close() before app.exit(0), and
-    # stop() calls desktop.close() a second time on aboutToQuit.
-    assert stop.count("desktop.close") == 2
+    # The learner's Quit ends the event loop before the one guarded close.
+    assert stop.count("desktop.close") == 1
+    assert stop.index("app.exit(0)") < stop.index("desktop.close")
 
 
 def test_linux_start_to_quit(tmp_path: Path) -> None:
@@ -281,7 +283,7 @@ and the test to see it end (seconds): a loaded runner's slowest."""
 
 
 def run_recorder(
-    scenario: str, work_dir: Path, *, hang: str | None = None
+    scenario: str, work_dir: Path, *, hang: str | None = None, timeout: float = 120
 ) -> tuple[subprocess.CompletedProcess[str], float]:
     """The recorder as `record_in_subprocess` runs it, for a run that may
     end without writing its trace; and the time it ended."""
@@ -299,7 +301,7 @@ def run_recorder(
         cmd.extend(["--hang", hang])
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     done = subprocess.run(
-        cmd, env=env, capture_output=True, text=True, timeout=120, check=False
+        cmd, env=env, capture_output=True, text=True, timeout=timeout, check=False
     )
     return done, time.time()
 
@@ -335,6 +337,30 @@ def test_each_quit_source_ends_within_the_limit_when_a_part_hangs(
     assert not (run / "data" / "running.json").exists()
     said = (run / "data" / "logs" / "polyglotic.log").read_text("utf-8")
     assert "the 3 second limit ended the app while closing application parts" in said
+
+
+def test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline(
+    tmp_path: Path,
+) -> None:
+    done, ended = run_recorder(
+        "normal_tray_quit", tmp_path, hang="app_scan.stop", timeout=30
+    )
+    run = tmp_path / "run"
+    assert done.returncode == 1, done.stderr[-2000:]
+    began = float((run / QUIT_STARTED).read_text("utf-8"))
+    stalled = float((run / HANG_STARTED).read_text("utf-8"))
+    assert began <= stalled <= ended
+    assert ended - began < QUIT_DEADLINE_SECONDS + LIMIT_SLACK_SECONDS
+    assert not (run / "data" / "running.json").exists()
+    stop = json.loads((run / "app_scan_stop_order.json").read_text("utf-8"))
+    assert stop.count("desktop.close") == 1
+    assert (
+        stop.index("app.exit(0)")
+        < stop.index("pipeline.stop")
+        < stop.index("connection.close")
+        < stop.index("interface.close")
+        < stop.index("desktop.close")
+    )
 
 
 def test_session_end_quits_on_the_end_not_the_query(tmp_path: Path) -> None:
@@ -455,6 +481,10 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
         note = json.loads(running.read_text(encoding="utf-8"))
         note["version"] = "0.1.17"
         running.write_text(json.dumps(note), encoding="utf-8")
+        (data / "crashed.json").write_text(
+            json.dumps({"at_start": True, "session_id": None}),
+            encoding="utf-8",
+        )
         (data / "logs" / "crash.log").write_text(
             f"Polyglotic run {note['run_id']}\n"
             "Windows fatal exception: access violation\n"
@@ -466,13 +496,19 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
     assert not notes["home_crash_offer_shown"]
 
 
+@pytest.mark.parametrize("before_paint", [False, True])
 def test_clean_quit_after_a_qt_callback_error_does_not_offer_a_crash_report(
     tmp_path: Path,
+    before_paint: bool,
 ) -> None:
-    recovered = record_in_subprocess("crash_recoverable", tmp_path)
+    scenario = "crash_recoverable_before_paint" if before_paint else "crash_recoverable"
+    recovered = record_in_subprocess(scenario, tmp_path)
     assert recovered["exit_code"] == 0
     assert not recovered["running_note_left"]
-    assert (tmp_path / "run" / "data" / "crashed.json").exists()
+    marker = tmp_path / "run" / "data" / "crashed.json"
+    noted = json.loads(marker.read_text(encoding="utf-8"))
+    assert noted["at_start"] is before_paint
+    assert noted["run_id"]
     notes = record_in_subprocess("crash_offer_dont_send", tmp_path)["notes"]
     assert not notes["offer_shown"]
     assert not notes["home_crash_offer_shown"]

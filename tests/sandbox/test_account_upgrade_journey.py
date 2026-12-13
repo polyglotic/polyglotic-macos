@@ -41,6 +41,15 @@ def _drive(work_dir: str, out: str) -> None:
     )
     checkout_calls: list[str] = []
     seen: dict[str, object] = {}
+    account_requests = 0
+    run_request = main_mod.AccountWork.run
+
+    def record_request(worker: object, work: Any, receive: Any) -> None:
+        nonlocal account_requests
+        account_requests += 1
+        run_request(worker, work, receive)
+
+    main_mod.AccountWork.run = record_request
 
     def answer(request: Any, *_args: object, **_kwargs: object) -> object:
         url = request.full_url
@@ -102,7 +111,11 @@ def _drive(work_dir: str, out: str) -> None:
                 QTimer.singleShot(10, account_ready)
                 return
             hub.window.show()
-            hub.window.go_to("account")
+            before_words = account_requests
+            hub.window.nav_buttons["words"].click()
+            seen["words_page"] = hub.window.current
+            seen["words_enqueued_account"] = account_requests != before_words
+            hub.window.nav_buttons["account"].click()
             hub.account.upgrade.trigger()
             QTimer.singleShot(10, upgrade_ready)
 
@@ -118,27 +131,31 @@ def _drive(work_dir: str, out: str) -> None:
             )
             original_name = original.accessibleName()
             page.review.click()
-            if not page.confirm.isVisible():
-                QTimer.singleShot(10, upgrade_ready)
-                return
-            reviewed = page.preview.isVisible()
-            other = next(
-                button for button in page._group.buttons() if button is not original
-            )
-            other.setChecked(True)
-            app.processEvents()
-            seen.update(
-                page=shown,
-                review_was_visible=reviewed,
-                review_is_visible=page.preview.isVisible(),
-                confirm_is_visible=page.confirm.isVisible(),
-                original_choice=original_name,
-                choice_controls_returned=all(
-                    button.isEnabled() for button in page._group.buttons()
-                ),
-                checkout_calls=len(checkout_calls),
-            )
-            state["desktop"].quit.trigger()
+
+            def review_ready() -> None:
+                if not page.confirm.isVisible():
+                    QTimer.singleShot(10, review_ready)
+                    return
+                reviewed = page.preview.isVisible()
+                other = next(
+                    button for button in page._group.buttons() if button is not original
+                )
+                other.setChecked(True)
+                app.processEvents()
+                seen.update(
+                    page=shown,
+                    review_was_visible=reviewed,
+                    review_is_visible=page.preview.isVisible(),
+                    confirm_is_visible=page.confirm.isVisible(),
+                    original_choice=original_name,
+                    choice_controls_returned=all(
+                        button.isEnabled() for button in page._group.buttons()
+                    ),
+                    checkout_calls=len(checkout_calls),
+                )
+                state["desktop"].quit.trigger()
+
+            review_ready()
 
         account_ready()
 
@@ -200,6 +217,8 @@ def test_accounts_upgrade_action_enters_and_cancels_confirmation(
     seen = json.loads(out.read_text(encoding="utf-8"))
     assert seen == {
         "page": "upgrade",
+        "words_page": "words",
+        "words_enqueued_account": False,
         "review_was_visible": True,
         "review_is_visible": False,
         "confirm_is_visible": False,

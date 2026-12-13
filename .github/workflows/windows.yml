@@ -30,10 +30,11 @@ jobs:
     # other job. 45 minutes (polyglotic-hq 1108): its pytest took 16 there
     # and 12-13 here when this was 30, but 29:07 on gpubox on 2026-11-29
     # (the 0.1.14 train, run 46222821597) and 29 on 2026-11-28 (the M0
-    # train): a minute short of 30, with the suite still growing. 45 gives
-    # half as much again before a slow run is cut off with no result.
+    # train): a minute short of 30, with the suite still growing. 60
+    # minutes (polyglotic-hq 2958): pytest reached 97 % at 44 minutes on
+    # 2026-12-11.
     runs-on: [checks]
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -47,6 +48,7 @@ jobs:
 
       # Built, not committed (decision 0034): each .qm from its .ts
       - name: The interface's translations (.qm)
+        id: qm
         run: uv run --no-sync python -m tools.i18n build
 
       # Beside the other runner's heavy steps, never while its start test
@@ -61,25 +63,30 @@ jobs:
       # An evening's memory in a process of its own (polyglotic-hq, 2026-12-01):
       # inside the whole suite, what earlier tests left behind grew the hour
       # 3.15 and 3.33 MB (budget 3.0); alone on the same PC, 2.31-2.65 MB.
+      # Run even when the suite above failed (polyglotic-hq 2831, 2026-12-09): a
+      # pytest failure used to skip it, so its own failure surfaced a run later.
       - name: An evening's memory (pytest, its own process)
+        if: ${{ !cancelled() && steps.qm.outcome == 'success' }}
         run: uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little -p no:cacheprovider
 
   ui-lab:
     # The UI lab (decision 0031): every state of the interface offscreen, a
     # PNG and a timing JSON each, the code checks (tools/ui_lab/checks.py)
     # and the golden images (tools/ui_lab/goldens.py). The new interface's
-    # parts fail the pull request over their budgets (perf/budgets.py), on a
-    # finding, or on a picture unlike its approved golden; today's interface
-    # is recorded, not gated. The tables are on the run's page; the JSON is
-    # kept a week (small); when the gate fails, only the failing states'
-    # pictures, goldens and diffs, for 3 days (Actions storage is small).
+    # parts fail the pull request over their budgets (perf/budgets.py, scaled
+    # by the machine's timing factor in tools/ui_lab/machines.toml: DECISIONS
+    # #355, #356), on a finding, or on a picture unlike its approved golden;
+    # today's interface is recorded, not gated. The tables are on the run's
+    # page; the JSON is kept a week (small); when the gate fails, only the
+    # failing states' pictures, goldens and diffs, for 3 days (Actions storage
+    # is small).
     # On a pull request, a part over its budget but not 1.5x slower than
-    # main's record on this PC is a warning, not a failure; main's own runs
-    # keep that record and are held to the budget (decision 0136).
+    # main's record on this machine (GPUbox) is a warning, not a failure;
+    # main's own runs keep that record and are held to the budget (decision 0136).
     # Then the start with a big learner, held to its budget (decision 0046).
     name: UI lab (Windows)
-    runs-on: [self-hosted, windows]
-    # One UI lab at a time on the PC (polyglotic-hq 999): on 2026-11-27 a
+    runs-on: [gpubox]
+    # One UI lab at a time on GPUbox (polyglotic-hq 999, 2977): on 2026-11-27 a
     # train's lab and a pull request's ran at once, each walk waiting for the
     # other's to let go of the PC's lock (2,042 s of waits; two walks gave up
     # and the pull request's job hit its limit). One group for every lab,
@@ -94,21 +101,21 @@ jobs:
     # Each step's wait for the PC's lock (tools/ci_lock.py): the job's
     # Checks (Windows) limit, so a walk outwaits a whole pytest run on the
     # PC's other runner (12-20 minutes; ci_lock's own 10 gave up twice on
-    # 2026-11-27). Minutes; at least `checks`' timeout-minutes (45 since
-    # polyglotic-hq 1108): a bound, not a wait - the lab waits only while
+    # 2026-11-27). Minutes; at least `checks`' timeout-minutes (60 since
+    # polyglotic-hq 2958): a bound, not a wait - the lab waits only while
     # the PC's own Checks run holds the lock.
     # Memory gate (polyglotic-hq 1023): before each pass, wait for at least
     # `ui_lab.min_free_gb` (3.5 GB, range 2-12) free physical memory so the UI
     # lab leaves room for live and the user's PC (every 15 s, up to 30 min;
     # zero wait when 3.5 GB or more is already free).
     env:
-      POLYGLOTIC_CI_LOCK_MINUTES: 45
+      POLYGLOTIC_CI_LOCK_MINUTES: 60
       POLYGLOTIC_CI_LOCK_MIN_FREE_GB: 3.5
     # 80 (polyglotic-hq 994 and 999, measured 2026-11-27): five gated walks
     # of about 410 states at 0.5-0.6 s each (a calm-PC reading, the
     # reference step, the state) are 21-25 minutes, every other language
     # about 5-9, the dictionary and the starts 2: about 35 alone on the PC.
-    # Then one wait for the PC's lock (30 then; bounded at 45 now, above,
+    # Then one wait for the PC's lock (30 then; bounded at 60 now, above,
     # but one Checks run on the PC is 12-20; another lab never, by the
     # group) and about a third of the work again for the
     # waits for a calm PC (60 s at most before a try; 10 minutes of them in

@@ -23,7 +23,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
 from polyglotic_desktop.core.listening.captions import Language
-from polyglotic_desktop.core.listening.sources import TYPED_SOURCES, SourceId
+from polyglotic_desktop.core.listening.sources import DICTATION, SourceId
 
 
 @dataclass(frozen=True, slots=True)
@@ -32,9 +32,7 @@ class ListeningSettings:
     `targets`: the target languages to translate into (at most two) - every
     source's, unless it has its own. `second_languages`: for a target, the
     language shown for lines already in it (a source's own targets
-    included). `spelling_hints`: names and slang the speech model should
-    spell the user's way - for recognition only, never logged or stored by
-    the server. `translate_live`: translate live updates too, not only
+    included). `translate_live`: translate live updates too, not only
     finished captions. `source_targets`: a source's own target languages,
     by its id; none (an empty tuple) is "Original only" - captioned, not
     translated. `source_spoken`: a source's own spoken language, by its
@@ -43,7 +41,6 @@ class ListeningSettings:
     spoken_language: Language | None = None
     targets: tuple[Language, ...] = ()
     second_languages: Mapping[Language, Language] = field(default_factory=dict)
-    spelling_hints: tuple[str, ...] = field(default=(), repr=False)
     translate_live: bool = True
     source_targets: Mapping[SourceId, tuple[Language, ...]] = field(
         default_factory=dict
@@ -59,7 +56,7 @@ class ListeningSettings:
         its own languages are none - or no language is chosen at all.
         Dictation's none don't count: it is never translated, nor a
         caption (decision 0073)."""
-        own = {s: t for s, t in self.source_targets.items() if s not in TYPED_SOURCES}
+        own = {s: t for s, t in self.source_targets.items() if s != DICTATION}
         if not self.targets and not own:
             return True
         return any(not languages for languages in own.values())

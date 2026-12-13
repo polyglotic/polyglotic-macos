@@ -4,7 +4,7 @@ feedback F14, polyglotic-hq 249, 2026-11-08: "word link underline gets
 covered partly by characters, users should be able to customise the
 thickness of this"). Painted offscreen, in English and Chinese, at 100 %
 and 200 % text. (Here beside test_caption_marks: the made-up captions are
-`ui.recorded_captions`'.)"""
+`tools.recorded_captions`'.)"""
 
 from dataclasses import replace
 
@@ -12,6 +12,8 @@ import pytest
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import MemorySettingsStore
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
@@ -21,8 +23,7 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.main import caption_look, look_settings
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_layout import (
     LINK_GAP_PX,
     LINK_PX,
@@ -175,11 +176,12 @@ def test_the_choices_are_kept_with_the_settings_and_the_window_draws_medium() ->
     """Link line and gap are F rows fixed at medium (decision 0306): a
     saved choice stays on disk, the window draws the default, and a save
     never writes over the file's value."""
-    assert (AppSettings().link_line, AppSettings().link_gap) == ("medium", "medium")
-    stored = AppSettings(link_line="thick", link_gap="far").to_stored()
-    back = AppSettings.from_stored(stored)
-    assert (back.link_line, back.link_gap) == ("thick", "far")
-    look = caption_look(back)
+    store = MemorySettingsStore({"link_line": "thick", "link_gap": "far"})
+    settings = Settings(store)
+    settings.update(interface_text_size="largest")
+    assert (store.values["link_line"], store.values["link_gap"]) == ("thick", "far")
+    look = caption_look(settings.value)
     assert (look.link_line, look.link_gap) == (LinkLine.MEDIUM, LinkGap.MEDIUM)
     assert "link_line" not in look_settings(look)
-    assert AppSettings.from_stored({"link_line": "huge"}).link_line == "medium"
+    invalid = AppSettings.from_stored({"link_line": "huge"})
+    assert caption_look(invalid).link_line is LinkLine.MEDIUM

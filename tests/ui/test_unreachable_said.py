@@ -8,17 +8,35 @@ line, the caption windows' notice line and the tray's tooltip - and keeps
 saying it through each try. Made-up apps only, offscreen.
 """
 
+import logging
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication
+from tests.fake_server import FakeServer
+from tests.fakes import MemoryCredentialStore
 from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, qt_stopped_at
+from tests.test_exchange import Rig
+from tests.test_session import (
+    APP,
+    SETTINGS,
+    SIGNED_IN,
+    Speech,
+    answering,
+    error_for,
+    finished,
+)
+from tests.test_speech_pipeline import LaterCapture, LoudnessDetector, pattern
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.test_end_to_end_display import process_until
 
-from polyglotic_desktop.connection.session import SessionState, Status
+from polyglotic_desktop.connection.app import AppInfo
+from polyglotic_desktop.connection.client import Connection
+from polyglotic_desktop.connection.session import SessionState, Status, Timings
 from polyglotic_desktop.core.listening.check import Problem, Step
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
+from polyglotic_desktop.core.listening.timing import CaptionTiming
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.main import (
     Hub,
@@ -28,6 +46,8 @@ from polyglotic_desktop.main import (
     window_notice,
     wire_caption_windows,
 )
+from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
+from polyglotic_desktop.ports.capture import AudioCallback
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui_next import home as home_page
 from polyglotic_desktop.ui_next.caption_window import notice_text
@@ -65,6 +85,186 @@ def hub(qapp: QApplication) -> Iterator[tuple[DesktopApp, CaptionWindows, Hub]]:
 
 def waiting(why: Unreachable | None, retry_in: float = 6.0) -> Status:
     return Status(SessionState.WAITING, retry_in=retry_in, unreachable=why)
+
+
+class StreamingCapture(LaterCapture):
+    """A source whose driver delivers ten 32 ms detector frames per callback."""
+
+    def __init__(self, server: FakeServer) -> None:
+        super().__init__(pattern((0.32, True)))
+        self.server = server
+        self.starts: list[int] = []
+        self.at = 500.0
+
+    def start(self, on_audio: AudioCallback) -> None:
+        if self.starts:
+            assert self.stopped
+        self.stopped = False
+        super().start(on_audio)
+        self.starts.append(self.server.connections)
+
+    def deliver_frames(self, loud: bool = True) -> None:
+        audio = self.audio if loud else pattern((0.32, False))
+        self._on_audio(self.at, audio.tobytes())
+        self.at += 0.32
+
+
+@pytest.mark.parametrize("trigger", ["failed", "stalled"])
+def test_recovering_session_shows_reconnecting_in_caption_window(
+    hub: tuple[DesktopApp, CaptionWindows, Hub], trigger: str
+) -> None:
+    desktop, windows, _ = hub
+    server = FakeServer()
+    if trigger == "failed":
+        server.script = [
+            answering(lambda header: [error_for(header, "processing_failed")])
+        ]
+    speech = Speech()
+    pipeline = SpeechPipeline(LoudnessDetector, CaptionTiming())
+    capture = StreamingCapture(server)
+    connection = Connection(
+        server.url,
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.2.0", "windows-11"),
+        Rig().exchange,
+        QtListener(desktop, pipeline),
+        timings=Timings(speech_idle_after=0.3, ping_every=0.05),
+    )
+    try:
+        session = connection.start_listening(SETTINGS, speech.take)
+        process_until(lambda: desktop.connection is ConnectionState.LISTENING)
+        if trigger == "failed":
+            for caption_id in ("first", "second"):
+                speech.put(finished(caption_id), b"OggS")
+            session.speech_ready()
+        else:
+            # The sender is stuck returning no work while the detector hears speech.
+            pipeline.add_source(APP, capture)
+            capture.deliver_frames()
+            process_until(lambda: len(capture.starts) == 2, 4)
+            assert capture.starts == [1, 1]
+            assert not server.speech
+            pings = server.types().count("ping")
+            capture.deliver_frames(loud=False)
+            process_until(lambda: server.types().count("ping") >= pings + 24, 4)
+            assert server.connections == 1
+            capture.deliver_frames()
+        notice = windows.windows["Web Browser"].notice
+        process_until(
+            lambda: notice.text().startswith("Reconnecting") and not notice.isHidden(),
+            5,
+        )
+        process_until(
+            lambda: (
+                server.connections == 2
+                and desktop.connection is ConnectionState.LISTENING
+            )
+        )
+        speech.put(finished("resumed"), b"OggS")
+        session.speech_ready()
+        process_until(
+            lambda: bool(server.speech) and server.speech[-1][0].caption_id == "resumed"
+        )
+    finally:
+        connection.close()
+        pipeline.stop()
+        server.stop()
+        QApplication.processEvents()
+
+
+def test_paused_capture_stays_open_and_a_send_after_restart_prevents_reconnect(
+    hub: tuple[DesktopApp, CaptionWindows, Hub],
+) -> None:
+    desktop, _, _ = hub
+    server = FakeServer()
+    capture = StreamingCapture(server)
+    pipeline = SpeechPipeline(
+        LoudnessDetector,
+        CaptionTiming(live_update_interval=None),
+        on_ready=lambda: session.speech_ready(),
+    )
+    connection = Connection(
+        server.url,
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.2.0", "windows-11"),
+        Rig().exchange,
+        QtListener(desktop, pipeline),
+        timings=Timings(speech_idle_after=0.3, ping_every=0.05),
+    )
+    try:
+        blocked = True
+        session = connection.start_listening(
+            SETTINGS, lambda: None if blocked else pipeline.take()
+        )
+        process_until(lambda: desktop.connection is ConnectionState.LISTENING)
+        pipeline.set_paused(True)
+        pipeline.add_source(APP, capture)
+        capture.deliver_frames()
+        process_until(lambda: server.types().count("ping") >= 24, 4)
+        assert capture.starts == [1]
+        pipeline.set_paused(False)
+        for _ in range(4):
+            capture.deliver_frames()
+        for _ in range(5):
+            capture.deliver_frames(loud=False)
+        process_until(lambda: len(capture.starts) == 2, 4)
+        assert not server.speech
+        blocked = False
+        session.speech_ready()
+        process_until(lambda: bool(server.speech), 4)
+        assert server.speech[0][0].kind == "finished"
+        # A later stall must start at capture again, even on the same socket.
+        capture.deliver_frames()
+        process_until(lambda: len(capture.starts) == 3, 4)
+        assert capture.starts == [1, 1, 1]
+        assert server.connections == 1
+    finally:
+        connection.close()
+        pipeline.stop()
+        server.stop()
+        QApplication.processEvents()
+
+
+def test_listening_minute_counts_capture_speech_sends_and_errors_only(
+    hub: tuple[DesktopApp, CaptionWindows, Hub], caplog: pytest.LogCaptureFixture
+) -> None:
+    desktop, _, _ = hub
+    server = FakeServer()
+    server.script = [answering(lambda h: [error_for(h, "processing_failed")])]
+    speech = Speech()
+    pipeline = SpeechPipeline(LoudnessDetector, CaptionTiming())
+    capture = StreamingCapture(server)
+    connection = Connection(
+        server.url,
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.2.0", "windows-11"),
+        Rig().exchange,
+        QtListener(desktop, pipeline),
+        timings=Timings(diagnostics_every=1.0, ping_every=0.05),
+    )
+
+    def minutes() -> list[str]:
+        return [m for m in caplog.messages if m.startswith("listening totals ")]
+
+    caplog.set_level(logging.INFO, logger="polyglotic_desktop.connection")
+    try:
+        session = connection.start_listening(SETTINGS, speech.take)
+        process_until(lambda: desktop.connection is ConnectionState.LISTENING)
+        pipeline.add_source(APP, capture)
+        capture.deliver_frames(loud=False)
+        capture.deliver_frames()
+        speech.put(finished("private-id"), b"OggS private-audio")
+        session.speech_ready()
+        process_until(lambda: len(minutes()) >= 2, 5)
+        assert minutes() == [
+            "listening totals callbacks=2 speech_seconds=0.320 frames_sent=1 errors=1",
+            "listening totals callbacks=0 speech_seconds=0.000 frames_sent=0 errors=0",
+        ]
+    finally:
+        connection.close()
+        pipeline.stop()
+        server.stop()
+        QApplication.processEvents()
 
 
 def test_the_server_down_said_on_home_the_windows_and_the_tray(

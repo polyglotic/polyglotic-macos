@@ -11,13 +11,14 @@ from functools import partial
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QPointF, QRect, Qt
-from PySide6.QtGui import QGuiApplication, QKeyEvent, QMouseEvent, QPalette
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
+from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent, QPalette
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 from tests.ui_next.made_up import EN, OTHER_APP, ZH, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
@@ -31,13 +32,14 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import Level
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_actions import LineSpeaker, LocalKeys
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
+from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import (
     FOLD_BELOW,
     LINES_LAID_OUT,
@@ -54,6 +56,8 @@ from polyglotic_desktop.ui_next.views.panels import (
     SessionLanguages,
 )
 from polyglotic_desktop.ui_next.views.placement import Rect
+from polyglotic_desktop.ui_next.views.scroll import Anchor
+from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.transcript import (
     RAIL_WIDTH,
     STORED_KEY,
@@ -70,6 +74,43 @@ def made_up(count: int = 10, **options: object) -> Transcript:
     for update in finished_updates(count):
         found.apply(update)
     return found
+
+
+def test_drag_copies_the_word_after_an_emoji_on_a_wrapped_row(
+    qapp: QApplication,
+) -> None:
+    transcript = made_up(0)
+    update = next(iter(finished_updates(1)))
+    transcript.apply(
+        replace(update, clauses=(Clause("Word " * 30 + "🔭 telescope ahead."),))
+    )
+    shown = TranscriptWindow("Discord.exe", transcript, DISCORD, TranscriptChoices())
+    shown.resize(720, 500)
+    shown.show()
+    qapp.processEvents()
+    try:
+        ((_, laid, at),) = shown.list.drawn
+        row = next(row for row in laid.rows if "telescope" in row.row.text)
+        assert row.visual_line > 0
+        text = row.row.text
+        start = text.index("telescope")
+        visual = row.layout.lineAt(0)
+
+        def point(offset: int) -> QPoint:
+            units = len(text[:offset].encode("utf-16-le")) // 2
+            return QPoint(
+                round(at.x() + cursor_x(visual, units)),
+                round(at.y() + row.top + visual.height() / 2),
+            )
+
+        begin, end = point(start), point(start + len("telescope"))
+        QTest.mousePress(shown.list, Qt.MouseButton.LeftButton, pos=begin)
+        QTest.mouseMove(shown.list, end)
+        QTest.mouseRelease(shown.list, Qt.MouseButton.LeftButton, pos=end)
+        QTest.keyClick(shown, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+        assert QGuiApplication.clipboard().text() == "telescope"
+    finally:
+        shown.close()
 
 
 @pytest.fixture
@@ -122,7 +163,7 @@ def test_clicking_a_saved_line_jumps_to_it_in_the_transcript(
     window: TranscriptWindow,
 ) -> None:
     first, saved = window.transcript.lines[:2]
-    window.list._saved_occurrences = {saved.key: (object(), object())}  # type: ignore[dict-item]
+    window.list._saved_occurrences = {saved_key(saved): (object(), object())}  # type: ignore[dict-item]
     window._sync_tabs()
 
     window.saved_tab.click()
@@ -146,6 +187,7 @@ def test_foot_says_when_session_is_not_kept(qapp: QApplication) -> None:
 
 def test_listen_menu_uses_the_main_wired_speaker_port(
     both: tuple[CaptionWindows, Transcripts, object],
+    qapp: QApplication,
 ) -> None:
     class SpeakerFake:
         def __init__(self) -> None:
@@ -175,13 +217,23 @@ def test_listen_menu_uses_the_main_wired_speaker_port(
     originals = [row for row in line.rows if row.kind.value == "original"]
     assert [row.text for row in originals] == ["我们周末一起去打游戏吧，", "好不好？"]
     menu = window.list.line_menu(line)
-    next(action for action in menu.actions() if action.text() == "Listen").trigger()
+    next(action for action in menu.actions() if action.text() == "Read aloud").trigger()
     # The narrow transcript wraps this one source caption for display. Listen
     # must send the unwrapped spoken utterance to the speaker port.
     assert speaker.said == [("我们周末一起去打游戏吧，好不好？", "zh")]
     menu = window.list.line_menu(line)
     next(action for action in menu.actions() if action.text() == "Stop").trigger()
     assert speaker.stops >= 2
+    qapp.processEvents()
+    rect = next(rect for found, rect in window.list.placed if found == line)
+    QTest.mouseMove(window.list, QPoint(20, round(rect.center().y())))
+    listen = window.list.findChild(QToolButton, "transcript_window.line_actions.listen")
+    assert listen is not None and listen.isVisible()
+    QTest.mouseClick(listen, Qt.MouseButton.LeftButton)
+    assert speaker.said[-1] == ("我们周末一起去打游戏吧，好不好？", "zh")
+    assert listen.accessibleName() == "Stop"
+    QTest.mouseClick(listen, Qt.MouseButton.LeftButton)
+    assert listen.accessibleName() == "Read aloud"
 
 
 def test_show_saved_line_tints_steps_wraps_marks_and_returns(
@@ -200,10 +252,132 @@ def test_show_saved_line_tints_steps_wraps_marks_and_returns(
     assert window.list.focused_line == keys[0]
     window.line_previous.click()
     assert window.list.focused_line == keys[2]
-    window.line_find.click()
-    assert window.search.hasFocus()
+    window.search.hide()
+    assert window.line_find.isVisible()
+    QTest.mouseClick(window.line_find, Qt.MouseButton.LeftButton)
+    assert window.search.isVisible() and window.search.hasFocus()
+    assert window.line_find.isHidden()
     window.line_back.click()
     assert returned == [("sentence-7", 91)]
+
+
+def test_saved_tab_opens_navigation_and_alt_left_returns_to_its_place(
+    qapp: QApplication,
+) -> None:
+    learner = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+    window = TranscriptWindow(
+        "Discord.exe", made_up(48), DISCORD, TranscriptChoices(), learner=learner
+    )
+    window.resize(900, 600)
+    window.show()
+    try:
+        qapp.processEvents()
+        saved = window.transcript.lines[5:41:3]
+        for line in saved:
+            assert window.list.save_line(line)
+        window.saved_tab.click()
+        anchor = Anchor(saved[0].key, -14)
+        window.transcript.scroll.anchor = anchor
+        window.list.update()
+        qapp.processEvents()
+        target = saved[1]
+        rect = next(rect for line, rect in window.list.placed if line == target)
+        QTest.mouseClick(
+            window.list,
+            Qt.MouseButton.LeftButton,
+            pos=QPoint(20, round(rect.center().y())),
+        )
+        qapp.processEvents()
+
+        assert window.line_count.text() == "2 of 12 saved"
+        rect = next(rect for line, rect in window.list.placed if line == target)
+        assert rect.top() == pytest.approx(window.list.height() / 3, abs=12)
+        bar = window.list.bar.grab().toImage()
+        assert any(
+            bar.pixelColor(bar.width() - 2, y) == QColor(window.list.colors.focus)
+            for y in range(bar.height())
+        )
+        QTest.keyClick(window.list, Qt.Key.Key_BracketLeft)
+        assert window.line_count.text() == "1 of 12 saved"
+        QTest.keyClick(window.list, Qt.Key.Key_BracketLeft)
+        assert window.line_count.text() == "12 of 12 saved"
+        QTest.keyClick(window.list, Qt.Key.Key_BracketRight)
+        assert window.line_count.text() == "1 of 12 saved"
+
+        QTest.keyClick(window.list, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        assert window.saved_tab.isChecked()
+        assert window.transcript.scroll.anchor == anchor
+        assert window.line_navigation.isHidden()
+    finally:
+        window.close()
+
+
+def test_saved_navigation_has_one_search_entry(qapp: QApplication) -> None:
+    keys = LocalKeys()
+    keys.follow({"find": "f3"}, {}, True)
+    window = TranscriptWindow(
+        "Discord.exe",
+        made_up(50),
+        DISCORD,
+        TranscriptChoices(),
+        learner=tools_for(ChineseDictionary(chinese_sample()), "hsk-2025"),
+        local_keys=keys,
+        defer_secondary_controls=True,
+    )
+    try:
+        for line in window.transcript.lines:
+            assert window.list.save_line(line)
+        window.resize(900, 600)
+        window.show()
+        assert not hasattr(window, "search")
+        QTest.keyClick(window.list, Qt.Key.Key_F3)
+        qapp.processEvents()
+        assert window.search.hasFocus()
+        QTest.keyClicks(window.search, "fruit")
+        QTest.mouseClick(window.saved_tab, Qt.MouseButton.LeftButton)
+        QTest.keyClick(window.list, Qt.Key.Key_Home)
+        QTest.keyClick(window.list, Qt.Key.Key_Down)
+        qapp.processEvents()
+        origin = window.transcript.scroll.anchor
+        assert origin is not None and origin.offset != 0
+        target, rect = window.list.placed[1]
+        QTest.mouseClick(
+            window.list,
+            Qt.MouseButton.LeftButton,
+            pos=QPoint(20, round(rect.center().y())),
+        )
+        qapp.processEvents()
+        assert window.transcript_tab.isChecked()
+        assert window.list.focused_line == target.key
+        assert window.line_navigation.isVisible()
+        assert window.search.isVisible() and not window.line_find.isVisible()
+        QTest.mouseClick(window.search, Qt.MouseButton.LeftButton)
+        assert window.search.hasFocus()
+        # A small work area forces Search onto the second row even in English.
+        window.keep_to(Rect(0, 0, 560, 800))
+        window.resize(window.minimumWidth(), 600)
+        qapp.processEvents()
+        more = window.buttons["more"]
+        below = more.mapTo(window, QPoint(0, more.height()))
+        assert window.search.mapTo(window, QPoint()).y() > below.y()
+        assert window.search.isVisible() and not window.line_find.isVisible()
+        QTest.mouseClick(window.line_next, Qt.MouseButton.LeftButton)
+        assert window.list.focused_line == target.key + 1
+        assert window.search.text() == ""
+        QTest.mouseClick(window.line_previous, Qt.MouseButton.LeftButton)
+        assert window.list.focused_line == target.key
+        QTest.keyClick(window.line_previous, Qt.Key.Key_F3)
+        assert window.search.hasFocus()
+        window.resize(900, 600)
+        qapp.processEvents()
+        QTest.mouseClick(window.line_back, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert window.saved_tab.isChecked() and window.line_navigation.isHidden()
+        assert window.search.text() == "fruit"
+        assert window.transcript.scroll.anchor == origin
+        assert window.list.placed[1] == (target, rect)
+    finally:
+        window.close()
 
 
 def test_the_foot_says_the_transcript_lasts_this_session_only(
@@ -220,11 +394,16 @@ def test_the_foot_says_the_transcript_lasts_this_session_only(
 
 
 def test_empty_it_says_where_captions_collect(qapp: QApplication) -> None:
+    from tools.ui_lab.checks import record_text
+
     shown = TranscriptWindow("Discord.exe", made_up(0), DISCORD, TranscriptChoices())
     shown.show()
     qapp.processEvents()
     assert shown.foot.text() == ""  # the list says it, once
     assert shown.list.shown == 0
+    assert record_text(shown.list)
+    QTest.mouseClick(shown.saved_tab, Qt.MouseButton.LeftButton)
+    assert record_text(shown.list)
     shown.close()
 
 
@@ -305,6 +484,47 @@ def test_search_counts_matches_and_says_when_there_are_none(
     assert window.foot.text() == "10 lines · following"
 
 
+def test_no_matches_is_said_once(window: TranscriptWindow, qapp: QApplication) -> None:
+    from tools.ui_lab.checks import record_text
+
+    search = window.search
+    QTest.mouseClick(search, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(search, "fruit")
+    qapp.processEvents()
+    assert window.foot.text() == "2 matches · following"
+    image = window.list.grab().toImage()
+    assert len(window.list.placed) == 2
+    marker = QColor(window.list.colors.marker)
+    for _, rect in window.list.placed:
+        assert any(
+            image.pixelColor(x, y) == marker
+            for y in range(round(rect.top()), round(rect.bottom()), 2)
+            for x in range(20, 200, 2)
+        )
+    QTest.keyClick(search, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+    QTest.keyClicks(search, "xyz")
+    qapp.processEvents()
+    assert window.foot.isVisible() and window.foot.text() == "0 matches"
+    assert window.list.shown == 0
+    assert not record_text(window.list)
+    QTest.mouseClick(window.list, Qt.MouseButton.LeftButton)
+    assert not search.hasFocus()
+    QTest.keyClick(window.list, Qt.Key.Key_Escape)
+    assert search.text() == "xyz"
+    clear = search.findChild(QToolButton)
+    assert clear is not None and clear.isVisible()
+    QTest.mouseClick(clear, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert search.text() == "" and len(window.list.lines) == 10
+    assert window.list.shown > 0
+    QTest.mouseClick(search, Qt.MouseButton.LeftButton)
+    QTest.keyClicks(search, "xyz")
+    QTest.keyClick(search, Qt.Key.Key_Escape)
+    qapp.processEvents()
+    assert search.text() == "" and len(window.list.lines) == 10
+    assert window.list.shown > 0
+
+
 def test_esc_in_the_search_clears_it(window: TranscriptWindow) -> None:
     """polyglotic-hq 133: Esc in a transcript's search left "abc" there.
     It clears it - every line again - and only from the search box."""
@@ -339,6 +559,86 @@ def test_the_strip_folds_copy_and_save_when_narrow(
     window.resize(FOLD_BELOW - 40, 400)
     qapp.processEvents()
     assert not window.buttons["copy"].isVisible() and window.buttons["more"].isVisible()
+
+
+def test_the_french_strip_fits_within_the_window_at_normal_and_minimum_widths(
+    qapp: QApplication,
+) -> None:
+    """Longer French labels must fold (and wrap Search if needed) so the strip
+    stays within the window width at Normal size (including deferred secondary
+    controls, as in ui_next.w2_lookup) and at the window's minimum size."""
+    import time
+
+    from PySide6.QtCore import QLocale
+    from tools.ui_lab import checks
+
+    from polyglotic_desktop.ui.interface_language import ENGLISH, formats, install
+
+    def layout_issues(shown: TranscriptWindow) -> list[str]:
+        qapp.processEvents()
+        inspected = checks.inspect(
+            "ui_next.w2_lookup",
+            shown,
+            lambda widget: widget.grab().toImage(),
+            windows=[shown],
+        )
+        return [
+            f"{finding.check} {finding.where}: {finding.detail}"
+            for finding in inspected.findings
+            if finding.check in ("minimum_size", "clipped_text") and not finding.waived
+        ]
+
+    installed = install(qapp, "fr")
+    opened: list[TranscriptWindow] = []
+    try:
+        for app_size, defer in (("normal", True), ("smaller", False)):
+            style.use_app_text_size(app_size)
+            shown = TranscriptWindow(
+                "Discord.exe",
+                made_up(),
+                DISCORD,
+                TranscriptChoices(),
+                defer_secondary_controls=defer,
+            )
+            opened.append(shown)
+            shown.animate = False
+            shown.follow(DISCORD, "", False, YOU)
+            shown.resize(900, 600)
+            shown.show()
+            deadline = time.monotonic() + 2.0
+            while "more" not in shown.buttons and time.monotonic() < deadline:
+                QTest.qWait(10)
+            assert "more" in shown.buttons
+            assert layout_issues(shown) == [], (app_size, defer, "900x600")
+            if app_size == "normal":
+                assert shown.buttons["more"].isVisible()
+            shown.resize(shown.minimumWidth(), shown.minimumHeight())
+            assert layout_issues(shown) == [], (app_size, defer, "minimum")
+            assert shown.buttons["more"].isVisible()
+            shown.close()
+        # Even above FOLD_BELOW, labels wider than the window fold cleanly.
+        style.use_app_text_size("smaller")
+        long_labels = TranscriptWindow(
+            "Discord.exe", made_up(), DISCORD, TranscriptChoices()
+        )
+        opened.append(long_labels)
+        long_labels.animate = False
+        long_labels.follow(DISCORD, "", False, YOU)
+        long_labels.buttons["save"].setText(
+            "Enregistrer toute la transcription de cette session sous…"
+        )
+        long_labels.resize(FOLD_BELOW + 20, 600)
+        long_labels.show()
+        assert layout_issues(long_labels) == [], "above-fold-below"
+        assert long_labels.buttons["more"].isVisible()
+        long_labels.close()
+    finally:
+        for shown in opened:
+            shown.close()
+        for translator in installed:
+            qapp.removeTranslator(translator)
+        QLocale.setDefault(formats(ENGLISH, QLocale.system()))
+        style.use_app_text_size("smaller")
 
 
 def test_the_strip_asks_for_its_caption_window_s_choices(
@@ -392,7 +692,9 @@ def test_it_takes_the_window_theme(window: TranscriptWindow) -> None:
     light = style.Theme({"BG": "#f5f6f7", "TEXT": "#172033"}, dark=False)
     window.set_theme(light)
     assert window.colors.background == "#f5f6f7" and window.colors.light
-    assert window.list.colors is window.colors
+    assert window.list.grab().toImage().pixelColor(1, 1) == QColor(
+        CaptionLook().background
+    )
     assert "#f5f6f7" in window.styleSheet()
 
 
@@ -414,6 +716,8 @@ def test_the_rail_slides_in_beside_the_list_and_is_remembered(
 def test_below_700_px_the_rail_is_a_popover(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
+    live_view = window.list.parentWidget()
+    assert live_view is not None and window.rail.parentWidget() is live_view
     window.choices = TranscriptChoices(rail_open=True)
     window.resize(640, 480)
     qapp.processEvents()
@@ -421,8 +725,9 @@ def test_below_700_px_the_rail_is_a_popover(
     window.toggle_rail()
     qapp.processEvents()
     assert window.popover_open and window.rail.isVisible()
-    assert window.rail.geometry().right() == window.width() - 1  # over the list
-    assert window.rail.parent() is window  # never another parent
+    assert window.rail.parentWidget() is live_view
+    assert window.body.indexOf(window.rail) == -1
+    assert window.rail.geometry().right() == live_view.width() - 1  # over the list
     click(window.list, QPointF(20, 20))  # a press elsewhere closes it
     qapp.processEvents()
     assert not window.popover_open and not window.rail.isVisible()
@@ -437,6 +742,8 @@ def test_below_700_px_the_rail_is_a_popover(
     window.resize(900, 600)  # room again: the rail it remembered
     qapp.processEvents()
     assert window.rail.isVisible()
+    assert window.rail.parentWidget() is live_view
+    assert window.body.indexOf(window.rail) >= 0
 
 
 def test_no_looks_wrong_on_a_hovered_line(
@@ -487,6 +794,8 @@ def test_copy_all_and_save_keep_the_whole_session(
     )
     shown.search.setText("fruit")  # searching: the list's lines only, said
     assert shown.foot.text().endswith("in the newest 1,000 lines · following")
+    shown.search.setText("xyz")
+    assert shown.foot.text() == "0 matches in the newest 1,000 lines"
     shown.close()
 
 
@@ -650,8 +959,7 @@ def test_it_opens_centred_when_its_joined_caption_has_no_side_room(
     both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
-    windows.transcript_wanted.connect(transcripts.show)
-    windows.windows["Discord.exe"].controls["transcript"].trigger()
+    transcripts.show("Discord.exe")
     shown = transcripts.shown["Discord.exe"]
     assert shown.isVisible()
     # joined, as two windows start (554): beside the window it's a column of
@@ -665,7 +973,6 @@ def test_show_in_transcript_resolves_the_caption_after_join_and_own_speech(
     both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
-    windows.transcript_wanted.connect(transcripts.show)
     # Only the transcript hears this own-speech caption. Its next line key
     # therefore differs from the caption window's key.
     transcripts.transcripts["Discord.exe"].set_show_mic(True)
@@ -695,15 +1002,19 @@ def test_show_in_transcript_resolves_the_caption_after_join_and_own_speech(
     assert shown.list.focused_line != target_key
     QTest.keyClick(caption, Qt.Key.Key_T)
     qapp.processEvents()
-    assert shown.list.focused_line == target_key
-    assert shown.transcript.lines[-1].caption_id == joined.caption_id
+    panel = caption.window().findChild(SidePanel)
+    assert panel is not None and panel.isVisible()
+    (focused,) = [
+        row for row in panel.canvas.lines if row.key == panel.canvas.focused_line
+    ]
+    assert focused.caption_id == joined.caption_id
+    assert shown.list.focused_line != target_key
 
 
 def test_show_in_transcript_resolves_an_ordinary_caption_and_ignores_an_absent_identity(
     both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
-    windows.transcript_wanted.connect(transcripts.show)
     transcripts.transcripts["Discord.exe"].set_show_mic(True)
     transcripts.apply(finished_updates(1, MIC)[0])
     update = finished_updates(1)[0]
@@ -714,11 +1025,12 @@ def test_show_in_transcript_resolves_an_ordinary_caption_and_ignores_an_absent_i
     caption._set_hovered_line(line.key)
     QTest.keyClick(caption, Qt.Key.Key_T)
     qapp.processEvents()
-    shown = transcripts.shown["Discord.exe"]
-    assert shown.list.focused_line == shown.transcript.lines[-1].key
-    focused = shown.list.focused_line
-    assert not shown.show_caption(CaptionId("never-in-this-transcript"))
-    assert shown.list.focused_line == focused
+    panel = caption.window().findChild(SidePanel)
+    assert panel is not None and panel.isVisible()
+    assert panel.canvas.focused_line == panel.model.lines[-1].key
+    focused = panel.canvas.focused_line
+    caption.transcript_line_wanted.emit(CaptionId("never-in-this-transcript"))
+    assert panel.canvas.focused_line == focused
 
 
 def test_saved_sentence_row_still_opens_its_line_in_transcript(
@@ -730,7 +1042,6 @@ def test_saved_sentence_row_still_opens_its_line_in_transcript(
         (SentencePart("A public practice sentence.", "", (), "Discord"),),
         "A public practice sentence.",
         "",
-        "saved",
         "en",
         session_id,
         keys[1],
@@ -746,7 +1057,16 @@ def test_saved_sentence_row_still_opens_its_line_in_transcript(
         # `main` hands Words (no signal), still by the saved line's key
         saved.use_transcript_opener(show_saved_line)
         saved.refresh()
-        saved._row_list[0].show_in_transcript.click()
+        saved.show()
+        QApplication.processEvents()
+        row = saved._row_list[0]
+        QTest.mouseClick(row.more, Qt.MouseButton.LeftButton)
+        assert row.menu.isVisible()
+        QTest.mouseClick(
+            row.menu,
+            Qt.MouseButton.LeftButton,
+            pos=row.menu.actionGeometry(row.show_in_transcript).center(),
+        )
         assert window.list.focused_line == keys[1]
     finally:
         saved.close()
@@ -760,6 +1080,7 @@ def test_on_a_small_screen_each_transcript_is_centred(
     over the one before."""
     store = Store()
     areas = [Rect(0, 0, 1280, 672)]
+    store.values["transcript_attached"] = True
     windows = CaptionWindows(store, MIC, lambda: areas)
     windows.set_labels({APP: DISCORD, OTHER_APP: SourceLabel("Zoom", "#a5d66f")}, "You")
     transcripts = Transcripts(windows, store, areas=lambda: areas)

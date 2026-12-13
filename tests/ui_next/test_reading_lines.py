@@ -13,12 +13,12 @@ from PySide6.QtGui import QFont, QFontMetricsF
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN
 from tests.ui_next.test_flow import PAIRED, ROWS, Pitch, one
+from tools.recorded_captions import APP, CONTROLS, GAME, finished
 
 from polyglotic_desktop.core.lexicon.chinese import is_han
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui.recorded_captions import APP, CONTROLS, GAME, finished
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_layout import (
     CaptionLayout,

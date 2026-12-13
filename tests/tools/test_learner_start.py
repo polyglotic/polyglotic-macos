@@ -60,7 +60,7 @@ def test_the_made_up_learner_has_met_the_commonest_words(tmp_path: Path) -> None
     assert heard["cedict:0001"] == 4000  # 20 * 200 / 1 ** 1.15
     assert heard["cedict:0200"] == 9  # 20 * 200 / 200 ** 1.15, rounded
     assert "cedict:0201" not in heard
-    assert by_hand.count("learning") == 200 // 40
+    assert by_hand.count("new") == 200 // 40
     assert by_hand.count("known") == 200 // 25
     assert saved == 200 // 50
 

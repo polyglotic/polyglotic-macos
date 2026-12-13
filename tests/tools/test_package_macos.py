@@ -11,7 +11,7 @@ import struct
 from pathlib import Path
 
 import pytest
-from tools.package import build
+from tools.package import build, lazy_imports
 
 from polyglotic_desktop.main import beside_the_app
 
@@ -47,7 +47,9 @@ def test_a_whole_app_bundle_has_no_problems_and_a_missing_part_is_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(
-        build, "archive_modules", lambda exe: ["polyglotic_desktop.main"]
+        build,
+        "archive_modules",
+        lambda exe: ["polyglotic_desktop.main", *lazy_imports.hidden_imports()],
     )
     folder = packed_app(tmp_path)
     assert build.problems(folder, build.MACOS) == []

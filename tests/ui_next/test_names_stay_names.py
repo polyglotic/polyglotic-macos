@@ -5,6 +5,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
 from tests.lexicon.test_chinese_names import NAMES, RANKS
 from tests.ui.fakes import tools_for
+from tools.recorded_captions import APP, MIC, Pair, clause, finished
 
 from polyglotic_desktop.core.learning import levels
 from polyglotic_desktop.core.learning.curriculum import ChosenWords
@@ -14,7 +15,6 @@ from polyglotic_desktop.core.listening.display import DisplayOptions, WordLinks
 from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, Pair, clause, finished
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 

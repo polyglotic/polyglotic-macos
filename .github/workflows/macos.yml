@@ -200,9 +200,13 @@ jobs:
       - name: The interface's translations (.qm)
         run: uv run --no-sync python -m tools.i18n build
 
+      - name: Verify the previous settings writers
+        if: ${{ !cancelled() && inputs.tests }}
+        run: uv run --no-sync python -m tools.settings_corpus provision --remote https://github.com/polyglotic/polyglotic-linux-spike.git
+
       - name: Tests (pytest; Windows-only ones skipped)
         if: ${{ !cancelled() && inputs.tests }}
-        run: uv run --no-sync pytest -p no:cacheprovider
+        run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=45
 
       # As tools.mypy_platforms says: only Windows' own modules may fail here
       - name: Types as macOS sees them (mypy --platform darwin)
@@ -411,10 +415,17 @@ jobs:
           if [ -d dist/Polyglotic.app ]; then app=(--app dist/Polyglotic.app); fi
           uv run --no-sync python -m tools.macos_parity_checks "$OUT/parity" "${app[@]}"
 
-      - name: The temporary keychain, deleted
+      - name: The temporary keychains, deleted
         if: ${{ always() }}
         run: |
-          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then security delete-keychain "$SIGNING_KEYCHAIN" && echo deleted; fi
+          status=0
+          if [ -f "$RUNNER_TEMP/polyglotic-test-keychain-state.json" ]; then
+            uv run --no-sync python -m tools.package.macos_test_keychain --restore || status=$?
+          fi
+          if [ -n "${SIGNING_KEYCHAIN:-}" ]; then
+            security delete-keychain "$SIGNING_KEYCHAIN" || status=$?
+          fi
+          exit "$status"
 
       - name: Say what ran
         if: ${{ !cancelled() }}

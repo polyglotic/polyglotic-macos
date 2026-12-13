@@ -3,22 +3,16 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Callable
-from dataclasses import replace
-from datetime import datetime
+from collections.abc import Iterator
+from datetime import UTC, datetime
 from functools import lru_cache
-from math import ceil
 
-from PySide6.QtCore import QModelIndex, QPersistentModelIndex, QPointF, QRect, QSize, Qt
-from PySide6.QtGui import QColor, QPainter
-from PySide6.QtWidgets import (
-    QListWidget,
-    QStyle,
-    QStyledItemDelegate,
-    QStyleOptionViewItem,
-)
+from PySide6.QtCore import QDateTime, QLocale, Qt, QTimeZone
+from PySide6.QtGui import QColor
 
+from polyglotic_desktop.app.transcript_player import TimedLine, WordSpan, current_word
 from polyglotic_desktop.core.learning.levels import LinkChoice
+from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
     CaptionRow,
@@ -28,20 +22,63 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ports.history import SessionLine
-from polyglotic_desktop.ui_next import reading_lines, style
-from polyglotic_desktop.ui_next.caption_layout import (
-    LINK_GAP_PX,
-    LINK_PX,
-    CaptionLayout,
-    Ink,
-    LaidLine,
-)
+from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ui_next import reading_lines
+from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
+from polyglotic_desktop.ui_next.heard_card import duration
+from polyglotic_desktop.ui_next.languages import language_name
+from polyglotic_desktop.ui_next.line_actions import edited_mark
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors, _style_for
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.lookup import Learner
+from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
+
+
+def _on_clock(at: str, zone: QTimeZone) -> QDateTime:
+    moment = datetime.fromisoformat(at).astimezone(UTC)
+    return QDateTime.fromSecsSinceEpoch(int(moment.timestamp()), zone)
+
+
+def session_header_summary(header: SessionHeader, zone: QTimeZone) -> str:
+    """The session header meta line: date · time span · duration · sources · languages."""
+    locale = QLocale()
+    started = _on_clock(header.started_at, zone)
+    day = locale.toString(started.date(), QLocale.FormatType.LongFormat)
+    start_time = locale.toString(started.time(), QLocale.FormatType.ShortFormat)
+    ended = _on_clock(header.ended_at, zone) if header.ended_at else None
+    end_time = (
+        locale.toString(ended.time(), QLocale.FormatType.ShortFormat)
+        if ended is not None and ended > started
+        else ""
+    )
+    time_range = (
+        f"{start_time}-{end_time}"
+        if end_time and end_time != start_time
+        else start_time
+    )
+    minutes = header.duration_minutes
+    if not minutes and ended is not None and ended >= started:
+        minutes = max(1, round(started.secsTo(ended) / 60))
+    length = duration(minutes * 60) if minutes > 0 else ""
+    spoken = ", ".join(
+        language_name(code)
+        for raw in header.languages.split(",")
+        if (code := raw.strip())
+    )
+    return " · ".join(
+        filter(None, (day, time_range, length, header.source_id.strip(), spoken))
+    )
+
+
+def archive_line_text(row: SessionLine, prefix: str, *, as_heard: bool = False) -> str:
+    """The list text for selection, accessibility and rows without rich layout."""
+    fixed = row.edited_original or row.edited
+    shown = row.original if as_heard else fixed or row.original
+    mark = f" · {edited_mark()}" if row.has_edit else ""
+    translation = row.translation if as_heard else row.corrected_translation
+    return f"{prefix}{shown}{mark}\n        {translation}"
 
 
 def _span(value: object, limit: int) -> tuple[int, int] | None:
@@ -52,35 +89,59 @@ def _span(value: object, limit: int) -> tuple[int, int] | None:
     return None
 
 
+def _entries(raw: str) -> Iterator[tuple[int, dict[str, object]]]:
+    try:
+        entries = json.loads(raw)
+    except (TypeError, ValueError, RecursionError):
+        return
+    if isinstance(entries, list):
+        for index, entry in enumerate(entries):
+            if isinstance(entry, dict):
+                yield index, entry
+
+
+def _timed_line(row: SessionLine) -> TimedLine | None:
+    if (
+        row.has_edit
+        or row.start_ms is None
+        or row.end_ms is None
+        or row.start_ms >= row.end_ms
+    ):
+        return None
+    words: list[WordSpan] = []
+    for _, entry in _entries(row.words_json):
+        span = _span(entry.get("original"), len(row.original))
+        start, end = entry.get("start_ms"), entry.get("end_ms")
+        if span and type(start) is int and type(end) is int and start < end:
+            words.append(WordSpan(span, start, end))
+    if not words:
+        return None
+    words.sort(key=lambda word: word.start_ms)
+    return TimedLine((0, len(row.original)), row.start_ms, row.end_ms, tuple(words))
+
+
 def _links(
     row: SessionLine, detail: LinkDetail
 ) -> tuple[tuple[LinkedWords, ...], tuple[LinkedWords, ...]]:
-    try:
-        entries = json.loads(row.links_json)
-    except (TypeError, ValueError, RecursionError):
-        return (), ()
-    if not isinstance(entries, list):
-        return (), ()
-    original, translation = [], []
-    for index, entry in enumerate(entries):
-        if not isinstance(entry, dict):
-            continue
-        a = _span(entry.get("original"), len(row.original))
-        b = _span(entry.get("translation"), len(row.translation))
-        key = entry.get("key", True)
-        if a is None or b is None or type(key) is not bool:
-            continue
-        if key or detail is LinkDetail.MOST:
-            original.append(LinkedWords(*a, index, key))
-            translation.append(LinkedWords(*b, index, key))
-    return tuple(original), tuple(translation)
+    return json_link_spans(row.original, row.translation, row.links_json, detail)
 
 
 class ArchivePresentation:
     def __init__(
-        self, look: CaptionLook, learner: Learner | None, colors: TranscriptColors
+        self,
+        look: CaptionLook,
+        learner: Learner | None,
+        colors: TranscriptColors,
+        *,
+        timed_playback: bool = False,
     ) -> None:
         self.detail = look.link_detail
+        self.timed_playback = timed_playback
+        self.timed_line = lru_cache(maxsize=160)(_timed_line)
+        self._link_playback = (
+            look.word_links is not WordLinks.OFF
+            and look.word_link_coverage is not LinkChoice.OFF
+        )
         self.links = look.word_links in (WordLinks.COLOURS, WordLinks.ARROWS) and (
             look.word_link_coverage is not LinkChoice.OFF
         )
@@ -93,13 +154,7 @@ class ArchivePresentation:
             else None
         )
         self.layout = CaptionLayout(
-            replace(
-                _style_for(look),
-                link_room=self.links,
-                arrows=self.links and look.word_links is WordLinks.ARROWS,
-                link_px=LINK_PX[look.link_line],
-                link_gap=LINK_GAP_PX[look.link_gap],
-            ),
+            _style_for(look),
             lines_kept=120,
             readings=readings,
         )
@@ -120,14 +175,18 @@ class ArchivePresentation:
         self.line = lru_cache(maxsize=160)(self._line)
 
     def _line(self, row: SessionLine, clock: str, as_heard: bool) -> Line | None:
-        if not as_heard and (
-            row.edited_original or row.edited or row.edited_translation
-        ):
+        if not as_heard and row.has_edit:
             return None
-        original, translation = _links(row, self.detail) if self.links else ((), ())
+        timed = self.timed_playback and self.timed_line(row) is not None
+        original, translation = (
+            _links(row, self.detail)
+            if self.links or (timed and self._link_playback)
+            else ((), ())
+        )
         language = Language(row.spoken_language) if row.spoken_language else None
         if (
             not original
+            and not timed
             and reading_lines.language_of(language) not in self.read_languages
         ):
             return None
@@ -150,88 +209,35 @@ class ArchivePresentation:
             heard=(language,) if language is not None else (),
         )
 
+    def playing_span(self, row: SessionLine, position: int) -> tuple[int, int] | None:
+        timed = self.timed_line(row)
+        if timed is None:
+            return None
+        match = current_word((timed,), position)
+        return match.span if match is not None else None
+
+    def playing_words(self, line: Line, span: tuple[int, int]) -> list[Words]:
+        heard = Words(RowKind.ORIGINAL, 0, *span)
+        if len(line.rows) < 2 or not line.rows[0].links:
+            return [heard]
+        hidden = self.marks.hidden_links(line)
+        matched = {
+            link.link
+            for link in line.rows[0].links
+            if link.start < heard.end
+            and heard.start < link.end
+            and (0, link.link) not in hidden
+        }
+        return [
+            heard,
+            *(
+                Words(RowKind.TRANSLATION, 0, link.start, link.end)
+                for link in line.rows[1].links
+                if link.link in matched
+            ),
+        ]
+
 
 PLAYING_LINE_ROLE = Qt.ItemDataRole.UserRole + 2
 EDITED_COPY_ROLE = Qt.ItemDataRole.UserRole + 3
-
-
-class ArchiveLineDelegate(QStyledItemDelegate):
-    """Paint a kept row, retaining the list's selection and navigation."""
-
-    def __init__(
-        self,
-        view: QListWidget,
-        row_at: Callable[[int], tuple[SessionLine, str, bool] | None],
-        presentation: ArchivePresentation | None,
-    ) -> None:
-        super().__init__(view)
-        self.view = view
-        self.row_at = row_at
-        self.presentation = presentation
-
-    def _laid(
-        self, index: QModelIndex | QPersistentModelIndex
-    ) -> tuple[Line, LaidLine] | None:
-        if self.presentation is None or index.data(EDITED_COPY_ROLE):
-            return None
-        row = self.row_at(index.row())
-        if row is None:
-            return None
-        line = self.presentation.line(*row)
-        if line is None:
-            return None
-        width = max(1, self.view.viewport().width() - 32)
-        return line, self.presentation.layout.laid(line, width, style.text_scale())
-
-    def sizeHint(
-        self, option: QStyleOptionViewItem, index: QModelIndex | QPersistentModelIndex
-    ) -> QSize:
-        found = self._laid(index)
-        if found is None:
-            return super().sizeHint(option, index)
-        return QSize(1, ceil(found[1].height) + 10)
-
-    def paint(
-        self,
-        painter: QPainter,
-        option: QStyleOptionViewItem,
-        index: QModelIndex | QPersistentModelIndex,
-    ) -> None:
-        if index.data(PLAYING_LINE_ROLE):
-            marker = QColor(style.current()["NAV_HOME"])
-            fill = QColor(marker)
-            fill.setAlphaF(style.SIDEBAR_PILL_ALPHA)
-            painter.fillRect(option.rect, fill)
-            painter.fillRect(
-                QRect(option.rect.x(), option.rect.y(), 3, option.rect.height()), marker
-            )
-        found = self._laid(index)
-        if found is None:
-            super().paint(painter, option, index)
-        else:
-            assert self.presentation is not None
-            base = QStyleOptionViewItem(option)
-            self.initStyleOption(base, index)
-            base.text = ""
-            self.view.style().drawControl(
-                QStyle.ControlElement.CE_ItemViewItem, base, painter, self.view
-            )
-            painter.save()
-            painter.setClipRect(option.rect, Qt.ClipOperation.IntersectClip)
-            self.presentation.layout.paint(
-                painter,
-                *found,
-                QPointF(option.rect.x() + 8, option.rect.y() + 5),
-                self.presentation.ink,
-                self.presentation.marks,
-            )
-            painter.restore()
-        if not index.data(Qt.ItemDataRole.UserRole + 1):
-            return
-        painter.save()
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(option.palette.text())
-        painter.drawEllipse(
-            option.rect.right() - 12, option.rect.center().y() - 3, 6, 6
-        )
-        painter.restore()
+PLAYING_WORD_ROLE = Qt.ItemDataRole.UserRole + 4

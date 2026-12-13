@@ -40,14 +40,11 @@ DIALOG_MARGIN_Y_PX = 20
 """Vertical margin in px (range 12-32): matches sibling dialogs."""
 DIALOG_SPACING_PX = 12
 """Vertical spacing between dialog sections in px (range 8-20, 4 px grid)."""
-LIST_MIN_HEIGHT_PX = 160
-"""Minimum list height in px (range 120-280).
-
-Several rows remain visible on short screens while Continue stays above the
-taskbar.
-"""
 LIST_IDEAL_HEIGHT_PX = 280
 """Preferred list height in px at text factor 1.0 (range 200-420).
+
+On short screens the list fits the available work area so Continue stays
+above the taskbar.
 
 About eight languages remain visible while the dialog still fits a laptop at
 150% display and text scaling.
@@ -214,12 +211,7 @@ class LanguagePicker(TextDialog):
                 rest = layout.totalSizeHint().height()
             room = screen.availableGeometry().height() - WINDOW_FRAME - rest
             ideal = self.at_text_size(LIST_IDEAL_HEIGHT_PX)
-            height = (
-                min(ideal, room)
-                if room < LIST_MIN_HEIGHT_PX
-                else min(ideal, max(LIST_MIN_HEIGHT_PX, room))
-            )
-            self.languages.setFixedHeight(max(1, height))
+            self.languages.setFixedHeight(max(1, min(ideal, room)))
             layout.invalidate()
             total = layout.totalHeightForWidth(self.width())
             if total < 0:

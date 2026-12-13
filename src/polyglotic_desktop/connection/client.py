@@ -191,6 +191,7 @@ class Connection:
             self._cancel_timer()
             sync, self._sync = self._sync, None
             listener = _ListeningListener(self, self._listener)
+            pipeline = getattr(self._listener, "pipeline", None)
             session = ListeningSession(
                 self._server,
                 self._credentials,
@@ -205,6 +206,7 @@ class Connection:
                 capture=self._capture,
                 maintenance=self.maintenance,
                 capture_restarts=self._capture_restarts,
+                pipeline=pipeline,
                 time_zone=self._time_zone,
                 count_words=self._count_words,
             )

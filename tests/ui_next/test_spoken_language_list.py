@@ -8,6 +8,7 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.dictation import DICTATION_LANGUAGES
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
@@ -16,7 +17,6 @@ from polyglotic_desktop.core.listening.spoken import (
     SPOKEN_LANGUAGES,
     with_recent,
 )
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.languages import (

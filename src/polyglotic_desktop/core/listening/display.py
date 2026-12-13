@@ -88,6 +88,14 @@ class LongLines(StrEnum):
     DISPLAY_NEW_LINES = "display_new_lines"
 
 
+class LanguageLabel(StrEnum):
+    """When each caption names the language spoken (PARITY row 57)."""
+
+    ON_CHANGE = "on_change"
+    ALWAYS = "always"
+    NEVER = "never"
+
+
 class WordLinks(StrEnum):
     """How word links are shown (a setting)."""
 

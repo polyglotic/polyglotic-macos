@@ -6,6 +6,7 @@ from PySide6.QtWidgets import QApplication
 from tests.shell.test_shell_net import record_in_subprocess
 from tests.test_speech_pipeline import FakeCapture, LoudnessDetector, drain, pattern
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.sources import Source, SourceId
@@ -17,7 +18,6 @@ from polyglotic_desktop.core.listening.timing import (
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.capture import SourceCategory
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished
 
 APP_NAME = "Web Browser"
 MIC = Source(SourceId("mic"), SourceCategory.MIC)

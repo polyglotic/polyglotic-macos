@@ -116,10 +116,10 @@ from PySide6.QtGui import (
     QEnterEvent,
     QFont,
     QFontMetrics,
+    QFontMetricsF,
     QGuiApplication,
     QHideEvent,
     QKeyEvent,
-    QKeySequence,
     QMouseEvent,
     QPainter,
     QPaintEvent,
@@ -152,6 +152,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.display import (
     LIVE_TRAIL,
     DisplayOptions,
+    LanguageLabel,
     LongLines,
     RowKind,
     WordLinks,
@@ -174,14 +175,18 @@ from polyglotic_desktop.ui_next.above_all import (
     CAPTION_TASKBAR,
     PASSIVE_TOOL_FLAGS,
     CaptionTopLevel,
+    ScreenWorkArea,  # noqa: F401
+    screen_work_areas,  # noqa: F401
     set_click_through,
     to_qrect,
-    to_rect,
+    to_rect,  # noqa: F401
+    work_areas,
 )
 from polyglotic_desktop.ui_next.above_all import (
     CAPTION_WINDOW_FLAGS as WINDOW_FLAGS,
 )
 from polyglotic_desktop.ui_next.caption import canvas as _caption_canvas
+from polyglotic_desktop.ui_next.views.caption_window import NOTICE_EDGE
 
 ACCENT = _caption_canvas.ACCENT
 AROUND = _caption_canvas.AROUND
@@ -222,6 +227,7 @@ _row_letters = _caption_canvas._row_letters
 band_alpha = _caption_canvas.band_alpha
 band_height = _caption_canvas.band_height
 bar_ink = _caption_canvas.bar_ink
+bookmark_reserve = _caption_canvas.bookmark_reserve
 copies_exactly = _caption_canvas.copies_exactly
 dot_inks = _caption_canvas.dot_inks
 draw_panel = _caption_canvas.draw_panel
@@ -236,6 +242,8 @@ shown_links = _caption_canvas.shown_links
 whose_captions = _caption_canvas.whose_captions
 
 
+from polyglotic_desktop.core.listening.line_keys import LineKey
+from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.ui_next.caption_copy import (
     activate_caption_window,
     caption_line_text,
@@ -259,11 +267,12 @@ from polyglotic_desktop.ui_next.caption_selection import (
     held_rects,
     lookup_span,
     place_at,
+    visible_line_rects,
 )
 from polyglotic_desktop.ui_next.caption_set_up import CaptionSetUp
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.copying import (
-    copy_key_is_ours,
+    copy_focus_is_ours,
     saved_feedback,
 )
 from polyglotic_desktop.ui_next.follow_trace import record_window, watch_window
@@ -276,14 +285,19 @@ from polyglotic_desktop.ui_next.languages import (
     spoken_names,
 )
 from polyglotic_desktop.ui_next.line_actions import (
+    UNDO_TOAST_SEC,
     LineAction,
     LineActionKey,
     LineSpeaker,
+    LocalKeys,
+    SavedOccurrences,
     UndoUnsave,
     actions,
     by_key,
+    key_tooltip,
     listen_action,
 )
+from polyglotic_desktop.ui_next.line_karaoke import CanvasLineKaraoke
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.os_words import (
     hotkeys_here,
@@ -302,7 +316,11 @@ from polyglotic_desktop.ui_next.settings_popover import (
     KeyState,
     SettingsPopover,
 )
-from polyglotic_desktop.ui_next.strip_tips import StripTips
+from polyglotic_desktop.ui_next.strip_tips import (
+    KeptNoticeBar,
+    NoticeLabel,
+    StripTips,
+)
 from polyglotic_desktop.ui_next.system_move import SystemMoveMixin
 from polyglotic_desktop.ui_next.toast import show_toast
 from polyglotic_desktop.ui_next.unlock_spot import UnlockSpot
@@ -333,7 +351,7 @@ from polyglotic_desktop.ui_next.views.captions import (
     Labels,
     Line,
     LineDisplay,
-    original_utterance,
+    line_time,
 )
 from polyglotic_desktop.ui_next.views.card_window_defaults import (
     CARD_BAR_PX,
@@ -357,12 +375,14 @@ from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt
 from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect, Size
 from polyglotic_desktop.ui_next.views.respeaking import MIC_METER_WIDTH
 from polyglotic_desktop.ui_next.views.scroll import Anchor
+from polyglotic_desktop.ui_next.views.sentence_playback import target_for_line
 from polyglotic_desktop.ui_next.views.sentences import (
-    SavedLines,
+    SavedKey,
     SentenceVocabulary,
     forget_unsaved,
     line_sentence,
     save_occurrence,
+    saved_key,
 )
 from polyglotic_desktop.ui_next.views.tone import (
     EDGE_PASSES,
@@ -414,7 +434,7 @@ STRIP = ("links", "lock", "report", "settings") + (
 """The hover strip's buttons at its right.
 Word links opens its class legend on hover (polyglotic-hq 731).
 Report a problem is shown for alpha testers (275)."""
-DESTINATIONS = ("transcript",)
+DESTINATIONS = ("transcript", "saved_sentences")
 """The strip's single way out, after Word links: never folded
 away, so the window's least width has room for it. A joined window shows it
 once, on its first column: its last holds the window's own lock and settings,
@@ -699,7 +719,6 @@ def caption_style(
     `mine_only`: the window captions the mic alone - your speech on the right
     there would be every line, like a chat with no one, so it stays on the
     left."""
-    lab = look.lab
     links = shown_links(look)
     style = CaptionStyle(
         family=look.font,
@@ -711,8 +730,8 @@ def caption_style(
         link_room=look.show_original and links in (WordLinks.COLOURS, WordLinks.ARROWS),
         arrows=look.show_original and links is WordLinks.ARROWS,
         translation_size=translation_size,
-        own_right=lab.own_right and not mine_only,
-        own_bar=lab.own_bar,
+        own_right=not mine_only,
+        own_bar=True,
         flow=one_layout(look, long_lines),
         reading_lines=frozenset(look.reading_lines),
         reading_share=reading_lines.SHARES[look.reading_size],
@@ -760,6 +779,7 @@ def look_ink(ink: Ink, look: CaptionLook) -> Ink:
             reading=QColor(look.reading_custom),
             said_in_link_colours=look.said_in_link_colours,
             translation_in_link_colours=look.translation_in_link_colours,
+            readings_in_link_colours=look.readings_in_link_colours,
             panel=look.background,
             panel_opacity=look.opacity,
         ),
@@ -835,6 +855,14 @@ def word_hint() -> str:
     learner's first lookup (polyglotic-hq 160: people didn't find that the
     words are clickable; 176)."""
     return _tr("Click any word to look it up")
+
+
+def save_hint() -> str:
+    return _tr("Hover a caption and click the bookmark to save it")
+
+
+def panel_hint() -> str:
+    return _tr("Saved. Open the side panel to see it.")
 
 
 def notice_text(notice: Notice, retry_in: int | None) -> str:
@@ -949,8 +977,8 @@ def lock_tip(keys: str) -> str:
     window's): its hotkey, Ctrl+Alt+L, while that works; without it, how
     to unlock again - read before locking (polyglotic-hq 398)."""
     if keys:
-        return hotkeys_here(
-            _tr("Lock - clicks pass through to what's underneath, Ctrl+Alt+L")
+        return _tr("Lock - clicks pass through to what's underneath, {keys}").format(
+            keys=hotkeys_here(keys)
         )
     return pc_mac_or_linux(
         _tr(
@@ -996,47 +1024,12 @@ def restore_minimised(window: QWidget) -> Callable[[], None]:
 
 
 @dataclass(frozen=True, slots=True)
-class ScreenWorkArea:
-    """A screen's work area at the platform boundary.
-
-    Qt normally supplies logical coordinates.  Platform adapters which only
-    have native pixels say so explicitly, so callers never mistake a 150%
-    screen's physical width for logical window coordinates.
-    """
-
-    geometry: Rect
-    device_pixel_ratio: float = 1.0
-    physical_coordinates: bool = False
-
-    def logical_geometry(self) -> Rect:
-        if not self.physical_coordinates:
-            return self.geometry
-        scale = self.device_pixel_ratio
-        if scale <= 0:
-            raise ValueError("a screen's device pixel ratio must be positive")
-        area = self.geometry
-        return Rect(
-            round(area.x / scale),
-            round(area.y / scale),
-            round(area.width / scale),
-            round(area.height / scale),
-        )
-
-
-def screen_work_areas() -> list[ScreenWorkArea]:
-    """Each QScreen's logical work area and scale, primary first."""
-    primary = QGuiApplication.primaryScreen()
-    screens = QGuiApplication.screens()
-    ordered = [primary, *(s for s in screens if s is not primary)] if primary else []
-    return [
-        ScreenWorkArea(to_rect(screen.availableGeometry()), screen.devicePixelRatio())
-        for screen in ordered
-    ]
-
-
-def work_areas() -> list[Rect]:
-    """Each screen's work area (the taskbar excluded), the primary first."""
-    return [screen.logical_geometry() for screen in screen_work_areas()]
+class _PointerHit:
+    canvas_pos: QPointF
+    divider: int | None
+    edges: Edge
+    over_band: bool
+    character: _caption_canvas.CharacterHit | None
 
 
 @dataclass
@@ -1294,6 +1287,27 @@ def notice_style() -> str:
     )
 
 
+def fit_notice(notice: QLabel, width: int) -> None:
+    """`notice` sized for a window `width` px wide: on one line where that
+    keeps NOTICE_EDGE free each side, else wrapped to that room (1893: a
+    dated reset ran Get Plus past a narrow window's edge). Measured only
+    when its words, font or room change: it's placed at every caption."""
+    room = max(1, width - 2 * style.px(NOTICE_EDGE.value))
+    key = notice.key() if isinstance(notice, NoticeLabel) else ""
+    fitted = f"{room}|{notice.styleSheet()}|{notice.font().key()}|{notice.text()}|{key}"
+    if notice.property("fitted") == fitted:
+        return
+    notice.setProperty("fitted", fitted)
+    if notice.wordWrap():
+        notice.setWordWrap(False)  # its one line, measured again
+    size = notice.sizeHint()
+    if size.width() > room:
+        notice.setWordWrap(True)
+        size = QSize(room, max(notice.heightForWidth(room), size.height()))
+    if notice.size() != size:
+        notice.resize(size)
+
+
 def laid_width(widget: QWidget) -> int:
     """How wide the strip's layout makes `widget`: its size hint, or its
     least width where that's more (`fit_glyph`'s buttons: 10 px more at
@@ -1423,12 +1437,14 @@ def band_style(ink: BarInk | None = None) -> str:
 QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;
   border-radius: {MARK_RADIUS}px; padding: 0 6px; font-size: {style.px(12)}px;
   min-height: {style.px(20)}px; }}
-QToolButton:hover {{ background: rgba({shade},0.16); }}
+QToolButton:hover:enabled {{ background: rgba({shade},0.16); }}
+QToolButton:pressed:enabled {{ background: rgba({shade},0.28); }}
+QToolButton:focus {{ border-color: {ink.text}; }}
 QToolButton:checked {{ background: rgba({shade},0.24); }}
 QToolButton[mic="true"]:checked {{ background: rgba({shade},0.12); }}
-QToolButton[mic="true"]:checked:hover {{ background: rgba({shade},0.20); }}
+QToolButton[mic="true"]:checked:hover:enabled {{ background: rgba({shade},0.20); }}
+QToolButton[mic="true"]:checked:pressed:enabled {{ background: rgba({shade},0.28); }}
 QToolButton:checked:disabled {{ background: rgba({shade},0.08); }}
-QToolButton[chip="true"] {{ border: 1px solid rgba({shade},0.35); }}
 QToolButton::menu-indicator {{ image: none; width: 0; }}
 """
 
@@ -1572,6 +1588,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     saved_sentence_wanted = Signal(str, str)
     """The Saved toast's "Open in Polyglotic" (1744): Words at that sentence
     (the language it was spoken in, its id)."""
+    line_saved = Signal()
     geometry_changed = Signal(QRect)
     hidden = Signal()
     all_settings_wanted = Signal()
@@ -1603,6 +1620,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     with "Use as my default" chosen in it, or not (478)."""
     long_lines_wanted = Signal(str)
     """The settings popover's long lines choice (a `LongLines`' value)."""
+    upgrade_wanted = Signal()
+    """Get Plus on the notice line (1893)."""
 
     def __init__(
         self,
@@ -1619,6 +1638,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         card: LookupCard | None = None,
         *,
         recording_available: bool = False,
+        saved_occurrences: SavedOccurrences | None = None,
+        local_keys: LocalKeys | None = None,
     ) -> None:
         """`keys`: whether Esc or a mouse button is held anywhere (from
         `platform`, by way of `main`), for closing the settings popover;
@@ -1658,15 +1679,27 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         # visual noise.  The explicit show-language switch still controls
         # whether it is present at all.
         self.labels = Labels(language_once=True)
-        self._saved_occurrences: SavedLines = {}
+        self.local_keys = local_keys or LocalKeys()
+        self._bookmarks = saved_occurrences or SavedOccurrences()
+        self._saved_occurrences = self._bookmarks.entries
+        self._panel_word_count = 0
+        self._bookmarks.changed.connect(self._bookmarks_changed)
         self._unsaved_occurrences: set[tuple[int, str, int]] = set()
         """Durable caption references checked since Learning last changed."""
         self._undo_unsave = UndoUnsave()
-        self.line_speaker: LineSpeaker | None = None
+        self._line_speaker: LineSpeaker | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
+        self._line_karaoke = CanvasLineKaraoke(
+            self,
+            lines=lambda: self.view.lines,
+            saved=self._saved_occurrences,
+            line_for=lambda: self.line_for,
+            links_active=lambda: self.look.word_links is not WordLinks.OFF,
+            apply_words=self._set_karaoke_words,
+        )
         self.sentence_vocabulary: SentenceVocabulary | None = None
-        self._saving_lines: set[int] = set()
-        """Its lines in Saved sentences (`SavedLines`): a line heard is one
+        self._saving_lines = self._bookmarks.pending
+        """In-flight saves: a line heard is one
         bookmark; kept up to date by `learning_changed`."""
         self.windows = 1  # caption windows there are (for Join windows)
         self.host: JoinedWindow | None = None
@@ -1831,35 +1864,33 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._bar_fade_start: float | None = None
         self._bar_idle_timer = QTimer(self, singleShot=True)
         self._bar_idle_timer.timeout.connect(self._on_bar_idle)
-        self.notice = QLabel(self)
+        self.notice = NoticeLabel(self)
         self.notice.setObjectName("caption_window.notice")
         self.notice.setStyleSheet(notice_style())
         self.notice.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         self.notice.hide()
-        self.kept_notice = QWidget(self)
-        self.kept_notice.setObjectName("caption_window.kept_notice")
-        self.kept_notice.setStyleSheet(notice_style())
-        kept_row = QHBoxLayout(self.kept_notice)
-        kept_row.setContentsMargins(8, 4, 8, 4)
-        kept_text = QLabel(
+        self.kept_notice = KeptNoticeBar(
+            self,
+            "caption_window",
             pc_or_mac(
-                _tr("Sessions are kept on this PC until you delete them."),
-                _tr("Sessions are kept on this Mac until you delete them."),
-            )
+                _tr(
+                    "Sessions and their audio are kept on this PC until you delete them."
+                ),
+                _tr(
+                    "Sessions and their audio are kept on this Mac until you delete them."
+                ),
+            ),
+            _tr("Change"),
+            _tr("OK"),
+            notice_style(),
+            self._answer_kept_notice,
         )
-        kept_text.setWordWrap(True)
-        kept_row.addWidget(kept_text, 1)
-        self.kept_change = QPushButton(_tr("Change"))
-        self.kept_change.setObjectName("caption_window.kept_notice.change")
-        self.kept_discard = QPushButton(_tr("Don't keep"))
-        self.kept_discard.setObjectName("caption_window.kept_notice.discard")
-        kept_row.addWidget(self.kept_change)
-        kept_row.addWidget(self.kept_discard)
-        self.kept_change.clicked.connect(lambda: self._answer_kept_notice(True))
-        self.kept_discard.clicked.connect(lambda: self._answer_kept_notice(False))
-        self.kept_notice.hide()
+        self.kept_change = self.kept_notice.change
+        self.kept_ok = self.kept_notice.ok
         self._kept_notice_answer: Callable[[bool], None] | None = None
         self._band_was_shown_before_kept_notice = False
+        self.hint_reserved = False
+        self._hint_measurement: tuple[int, str, str, str, int] | None = None
         self._notice_foot = 0.0
         """Where the captions were last told to start, under the notice."""
         self._band_in = QTimer(self, singleShot=True, interval=BAND_IN_MS)
@@ -1987,8 +2018,12 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
                 you=readable(labels.you),
                 own_source=self.source,
                 show_source=self.look.show_source,
-                show_language=self.look.show_language,
-                show_time=self.look.show_source or self.look.show_language,
+                show_language=(
+                    self.look.show_language
+                    and self.look.language_label != LanguageLabel.NEVER
+                ),
+                language_once=self.look.language_label == LanguageLabel.ON_CHANGE,
+                show_time=False,
                 spoken=spoken_in,
                 delay=delay_text if self.look.show_delay else None,
                 #: on a caption the learner said again for the other person (567)
@@ -2018,6 +2053,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         """A caption update: into the window now - never kept for the
         mouse; while it's on the words the view holds instead (`_hold`).
         True if it changed what shows now."""
+        if update.source_id not in self.view.sources:
+            return False
         with self._atomic_caption_paint():
             if not self._into_view(update):
                 return False
@@ -2142,8 +2179,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             not self.locked
             and self._drag is None
             and self._selecting is None
-            and pos.x() >= self.width() - SCROLL_BAR_EDGE_PX.value
-            and 0.0 <= pos.y() <= self.height()
+            and pos.x() >= self.caption_rect().right() + 1 - SCROLL_BAR_EDGE_PX.value
+            and self.caption_rect().top() <= pos.y() <= self.caption_rect().bottom()
         )
         if in_edge != self._bar_edge_hovered:
             self._bar_edge_hovered = in_edge
@@ -2197,17 +2234,18 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def _place_bar(self) -> None:
         top = band_height() + 2 if self.band_shown else 4
         bar_w = max(2, round(CARD_BAR_PX.value))
+        caption = self.caption_rect()
         self.scroll_bar.setGeometry(
-            self.width() - bar_w - 2,
-            top,
+            caption.right() - bar_w - 1,
+            caption.y() + top,
             bar_w,
-            max(0, self.height() - top - 4),
+            max(0, caption.height() - top - 4),
         )
         if self.scroll_bar.isVisible():
             self.scroll_bar.raise_()
 
-    def _hold_on_words(self, pos: QPointF) -> None:
-        """The mouse moved to `pos`: on a caption's words - or selecting
+    def _hold_on_words(self, on_words: bool) -> None:
+        """The mouse moved: on a caption's words - or selecting
         some - new captions wait (`_hold`); anywhere else they come in at
         once (polyglotic-hq 554, DECISIONS #242's C). The panel around the
         text, the hover band and the edges never held them: a mouse
@@ -2216,7 +2254,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         if self._drag is not None or (self.host is not None and self.host.dragging):
             on_words = False  # the window moves with the mouse: nothing to aim at
         else:
-            on_words = self._selecting is not None or self._over_words(pos)
+            on_words = self._selecting is not None or on_words
         if not on_words:
             self._mouse_hold_needs_reentry = False
             if self._holding:
@@ -2224,14 +2262,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             return
         self._hold()
 
-    def _over_words(self, pos: QPointF) -> bool:
-        """Whether `pos` is on a caption's text - not on the hover band, an
-        edge or a column's divider, nor the panel around the text."""
-        if self.band.isVisible() and self.band.geometry().contains(pos.toPoint()):
-            return False
-        if self._divider(pos) is not None or self._edges(pos):
-            return False
-        return self.canvas.hit(self._canvas_position(pos)) is not None
+    def _over_band(self, pos: QPointF) -> bool:
+        return self.band.isVisible() and self.band.geometry().contains(pos.toPoint())
 
     def _canvas_position(self, pos: QPointF) -> QPointF:
         """Map a window event position to the shifted caption canvas."""
@@ -2318,6 +2350,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def _note_corrections(self) -> None:
         """The lines whose words a quiet correction recolours, and since
         when: from when their caption's update came, once each."""
+        if not self._corrections and not self.view.has_corrected:
+            return
         now = self.clock()
         noted: dict[int, tuple[object, float]] = {}
         for line in self.view.lines:
@@ -2560,8 +2594,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         bookmark empty again."""
         if what == Changed.SENTENCES.value:
             self._unsaved_occurrences.clear()
-        if what == Changed.SENTENCES.value and forget_unsaved(self._saved_occurrences):
-            self._draw_line_action_glyphs()
+            if forget_unsaved(self._saved_occurrences):
+                self._bookmarks.changed.emit()
         if self.marks.learning_changed(what):
             style = self.canvas.engine.style
             if style.follows_known:
@@ -2626,12 +2660,16 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self.notices.retry_at = now + retry_in if retry_in is not None else None
         self._wake()
 
-    def set_hint(self, text: str | None) -> None:
+    def set_hint(self, text: str | None, key: str = "") -> None:
         """A hint on its notice line while nothing else is said there
         (`Notices.hint`); None: gone."""
-        if text == self.notices.hint:
+        hint_key = key if text is not None else ""
+        if text == self.notices.hint and hint_key == self.notices.hint_key:
             return
+        if text is not None:
+            self.hint_reserved = True
         self.notices.hint = text
+        self.notices.hint_key = hint_key
         self._show_notice(time.monotonic())
         self._wake()
 
@@ -2645,6 +2683,15 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._show_notice(now)
         self._wake()
 
+    def show_notice_in_window(self, text: str, seconds: float) -> bool:
+        """Show a notice and report whether the learner can see it."""
+        # a column's notices are said on the joined window's one line
+        host = self.host
+        notice_window = host.columns[0] if host is not None and host.columns else self
+        notice_window.show_notice(text, seconds)
+        line = notice_window._notice_line()
+        return line is not None and line.isVisible() and line.text() == text
+
     def show_kept_notice(self, answer: Callable[[bool], None]) -> None:
         """Use the bar's line for the first-kept notice, without moving captions."""
         self._kept_notice_answer = answer
@@ -2655,18 +2702,10 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         # of this line and no caption rectangle is re-laid out.
         self.band.hide()
         self.kept_notice.show()
-        self._place_kept_notice()
+        self._show_notice(time.monotonic())
 
     def _place_kept_notice(self) -> None:
-        notice = self.kept_notice
-        layout = notice.layout()
-        assert layout is not None
-        width = min(notice.sizeHint().width(), max(1, self.width() - 8))
-        height = max(
-            layout.totalHeightForWidth(width), notice.minimumSizeHint().height()
-        )
-        notice.setGeometry((self.width() - width) // 2, 4, width, height)
-        notice.raise_()
+        self.kept_notice.place_in(self.caption_rect())
 
     def dismiss_kept_notice(self) -> None:
         if self._kept_notice_answer is None:
@@ -2677,6 +2716,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             self.band.show()
         else:
             self._show_band(False)
+        self._show_notice(time.monotonic())
 
     def _answer_kept_notice(self, change: bool) -> None:
         answer = self._kept_notice_answer
@@ -2905,7 +2945,10 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self.view.show_sources(self._sources())
         self._sync_controls()
         if self.host is not None:
+            self.host.columns[0]._count_side_panel()
             self.host.strips_changed()
+        else:
+            self._count_side_panel()
         self.changed.emit()
         self.mic_changed.emit()
         self._trace_follow("source_filter_changed")
@@ -2913,7 +2956,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def set_preset(self, preset: Preset) -> None:
         """At a preset's place; the size kept."""
         area = self._area()
-        size = Size(self.width(), self.height())
+        caption = self.caption_rect()
+        size = Size(caption.width(), caption.height())
         rect = placement.slot(preset, area, size)
         self.choices = replace(self.choices, preset=preset, geometry=rect)
         self._set_place(rect)
@@ -3044,17 +3088,18 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
 
     def _fit_live_pill(self) -> None:
         self.pill.setText(self._live_text, self._live_short)
-        self.pill.fit(self.width() - 12)
+        self.pill.fit(self.caption_rect().width() - 12)
 
     # -- in a joined window -------------------------------------------------------------
 
-    def set_host(self, host: "JoinedWindow | None") -> None:
+    def set_host(self, host: "JoinedWindow | None", *, notify: bool = True) -> None:
         """A column of `host` - a child widget, with no window of its own -
         or a window of its own again, at its own place, in its own mode. Not
         shown: the caller shows it. Its captions, scroll-back and layouts
         are the same either way."""
         if host is self.host:
             return
+        self.leave_study()
         self.close_settings()
         self._let_go_of_word()
         if self.popover is not None:  # its rows differ: made again when next opened
@@ -3065,6 +3110,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._show_band(False)
         self.hovered = False
         self.let_in()
+        self.close_side_panel()
         self.host = host
         if host is not None:
             self.setParent(host)
@@ -3075,12 +3121,14 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             self.setParent(None, flags)
             self.setWindowOpacity(self._alpha)
             self.setGeometry(to_qrect(self._start_place()))
-        self.host_changed()
+        if notify:
+            self.host_changed()
         self.introduce()  # joined, or back at its own place: shown there
 
     def host_changed(self) -> None:
         """Its joined window's columns or mode changed: its strip fitted
         again, and drawn; its notices where they now show."""
+        self._count_side_panel()
         self._fit_band()
         self._refresh()
         self._wake()
@@ -3197,7 +3245,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._action(
             "settings",
             _tr("Settings"),
-            _tr("This window's settings: its translation, timing and more"),
+            _tr("Settings"),
             self.toggle_settings,
             glyph=Glyph.SETTINGS,
         )
@@ -3211,10 +3259,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._action(
             "report",
             _tr("Report a problem"),
-            _tr(
-                "Report a problem - with what was shown and heard, which you check "
-                "first"
-            ),
+            _tr("Report a problem"),
             self.report_wanted.emit,
             glyph=Glyph.REPORT,
         )
@@ -3256,8 +3301,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             "all_settings",
             _tr("All caption settings…"),
             _tr(
-                "Colours, font, word links, timing and the rest - for every "
-                "window, in Settings"
+                "Colours, font, word links and the rest - for every window, in Settings"
             ),
             self.all_settings_wanted.emit,
         )
@@ -3269,17 +3313,23 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         )
         self._action(
             "transcript",
-            _tr("Open transcript"),
-            _tr("Everything said in this app, to read back, search and save"),
+            _tr("Side panel"),
+            key_tooltip(
+                _tr("Side panel"),
+                self.local_keys.window_key_label(WindowAction.SIDE_PANEL),
+            ),
             self.transcript_wanted.emit,
-            glyph=Glyph.TRANSCRIPTS,
+            glyph=Glyph.SIDE_PANEL,
         )
         self._action(
             "saved_sentences",
-            _tr("Saved sentences"),
-            _tr("Open Saved sentences on the Words page"),
+            _tr("Open in Polyglotic"),
+            key_tooltip(
+                _tr("Open in Polyglotic"),
+                self.local_keys.window_key_label(WindowAction.OPEN),
+            ),
             (self.saved_sentences_wanted.emit),
-            glyph=Glyph.WORDS,
+            glyph=Glyph.SHOW_IN_TRANSCRIPT,
         )
         self._action(
             "join",
@@ -3311,7 +3361,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         chip.clicked.connect(self.toggle_languages)
         row.addWidget(chip)
         self.record_button = audio_clips.RecordButton(band)
-        self.record_button.menu_changed.connect(self._fit_band)
+        self.record_button.label_changed.connect(self._fit_band)
         self.record_button.toggled.connect(lambda _: self.canvas.update())
         self.record_button.toggled.connect(self._wake)
         row.addWidget(self.record_button)
@@ -3365,6 +3415,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
                 action.setIcon(icon(glyph, ink.text, side, disabled=ink.disabled))
                 if action.button is not None:
                     fit_glyph(action.button, side)
+        self._count_side_panel()
         self.chip.setIcon(icon(Glyph.LANGUAGES, ink.text, side, disabled=ink.disabled))
         self.chip.setIconSize(QSize(side, side))
         probe = self._chip_probe
@@ -3385,9 +3436,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             self._draw_line_action_glyphs()
 
     def _build_line_actions(self) -> None:
-        """Overlay Listen, Copy and Save on a hovered caption's margin
-        (polyglotic-hq 950): never take focus and never shift layout. Each
-        tooltip names its bound key."""
+        """Overlay Save, Listen and Copy on a hovered caption's margin
+        (polyglotic-hq 950, 1017): never take focus and never shift layout.
+        Each tooltip names its bound key."""
         box = self.line_actions = QWidget(self)
         box.setObjectName("caption_window.line_actions")
         box.setAccessibleName(_tr("Caption actions"))
@@ -3396,27 +3447,24 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         row = QHBoxLayout(box)
         row.setContentsMargins(*(LINE_ACTION_MARGIN,) * 4)
         row.setSpacing(2)
-        declared = actions()
         buttons: list[QToolButton] = []
         for key, invoke in (
+            (LineActionKey.SAVE, self._save_hovered_line),
             (LineActionKey.LISTEN, self._listen_hovered_line),
             (LineActionKey.COPY, self._copy_hovered_line),
-            (LineActionKey.SAVE, self._save_hovered_line),
         ):
-            action = by_key(declared, key)
             button = QToolButton(box)
             button.setObjectName(f"caption_window.line_actions.{key.value}")
-            if key is not LineActionKey.LISTEN:
-                button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-                button.setMouseTracking(True)
+            button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            button.setMouseTracking(True)
             button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.setToolTip(action.tooltip)
-            button.setAccessibleName(action.name)
             button.clicked.connect(invoke)
             row.addWidget(button)
             buttons.append(button)
-        self.line_listen_button, self.line_copy_button, self.line_save_button = buttons
+        self.line_save_button, self.line_listen_button, self.line_copy_button = buttons
+        self.line_listen_button.setEnabled(self.line_speaker is not None)
         self.tips.watch(self.line_save_button, near=True)
+        self.tips.watch(self.line_listen_button, near=True)
         self.tips.watch(self.line_copy_button, near=True)
         self._style_line_actions()
         self._draw_line_action_glyphs()
@@ -3438,30 +3486,112 @@ QWidget#caption_window\\.line_actions {{
   border-radius: {MARK_RADIUS}px;
 }}
 QToolButton {{
-  background: transparent; color: {ink.text}; border: none;
+  background: transparent; color: {ink.text}; border: 1px solid transparent;
   border-radius: {line_action_radius()}px; padding: 0;
   min-width: {button_side}px; min-height: {button_side}px;
   max-width: {button_side}px; max-height: {button_side}px;
 }}
-QToolButton:hover {{ background: rgba({ink.shade},0.18); }}
-QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
+QToolButton:hover:enabled {{ background: rgba({ink.shade},0.18); }}
+QToolButton:pressed:enabled {{ background: rgba({ink.shade},0.28); }}
+QToolButton:focus {{ border-color: {ink.text}; }}
 """
         if self.line_actions.styleSheet() != sheet:
             self.line_actions.setStyleSheet(sheet)
+
+    def _bookmarks_changed(self) -> None:
+        self._count_side_panel()
+        self._draw_line_action_glyphs()
+        self.canvas.update()
+
+    def _count_side_panel(self) -> None:
+        columns = self.host.columns if self.host is not None else (self,)
+        sources = {source for column in columns for source in column._sources()}
+        count = sum(source in sources for source, _ in self._saved_occurrences)
+        count += self._panel_word_count
+        button = self._strip_button("transcript")
+        count_text = str(count) if count else ""
+        changed = button.text() != count_text
+        button.setText(count_text)
+        button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+            if count
+            else Qt.ToolButtonStyle.ToolButtonIconOnly
+        )
+        if count:
+            button.setFixedWidth(button.sizeHint().width())
+        else:
+            fit_glyph(button, style.px(GLYPH_PX))
+        if changed and hasattr(self, "_icon_chip_width"):
+            self._fit_band()
+
+    def set_panel_word_count(self, count: int) -> None:
+        if count != self._panel_word_count:
+            self._panel_word_count = count
+            self._count_side_panel()
 
     def _draw_line_action_glyphs(self) -> None:
         side = style.px(GLYPH_PX)
         ink = self.bar
         button_side = style.px(LINE_ACTION_SIDE)
-        for button, glyph in (
-            (self.line_save_button, self._line_save_glyph()),
-            (self.line_copy_button, Glyph.COPY),
-            (self.line_listen_button, self._line_listen_action().icon),
-        ):
-            button.setIcon(icon(glyph, ink.text, side, disabled=ink.disabled))
+        for button, action in self._sync_line_action_labels():
+            button.setIcon(icon(action.icon, ink.text, side, disabled=ink.disabled))
             button.setIconSize(QSize(side, side))
             button.setFixedSize(button_side, button_side)
         self.line_actions.adjustSize()
+        if layout := self.line_actions.layout():
+            layout.activate()
+
+    def _sync_line_action_labels(self) -> list[tuple[QToolButton, LineAction]]:
+        labelled = []
+        for button, key, action in (
+            (self.line_save_button, LineKey.SAVE, self._line_save_action()),
+            (self.line_listen_button, LineKey.LISTEN, self._line_listen_action()),
+            (
+                self.line_copy_button,
+                LineKey.COPY,
+                by_key(actions(), LineActionKey.COPY),
+            ),
+        ):
+            button.setToolTip(action.tooltip_for(self.local_keys.line_key_label(key)))
+            button.setAccessibleName(action.name)
+            labelled.append((button, action))
+        return labelled
+
+    def sync_line_shortcuts(self) -> None:
+        self._sync_line_action_labels()
+        self.controls["transcript"].setToolTip(
+            key_tooltip(
+                self.controls["transcript"].text(),
+                self.local_keys.window_key_label(WindowAction.SIDE_PANEL),
+            )
+        )
+        self.controls["saved_sentences"].setToolTip(
+            key_tooltip(
+                self.controls["saved_sentences"].text(),
+                self.local_keys.window_key_label(WindowAction.OPEN),
+            )
+        )
+
+    def _line_save_action(self) -> LineAction:
+        key = getattr(self, "_hovered_line", None)
+        saved = key is not None and self._saved_line(key)
+        return by_key(actions(saved=saved), LineActionKey.SAVE)
+
+    @property
+    def line_speaker(self) -> LineSpeaker | None:
+        return self._line_speaker
+
+    @line_speaker.setter
+    def line_speaker(self, speaker: LineSpeaker | None) -> None:
+        self._line_speaker = speaker
+        self._line_karaoke.bind(speaker, self.sync_line_listen)
+        if hasattr(self, "line_listen_button"):
+            self.sync_line_listen()
+
+    def _set_karaoke_words(self, words: dict[int, list[Words]]) -> None:
+        if words != self.canvas.said_now:
+            self.canvas.said_now = words
+            self.canvas.update()
 
     def _line_listen_action(self) -> LineAction:
         line = (
@@ -3469,27 +3599,25 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             if self._hovered_line is not None
             else None
         )
-        utterance = original_utterance(line) if line is not None else None
-        saved = (
-            self._saved_occurrences.get(self._hovered_line)
-            if self._hovered_line is not None
+        target = (
+            target_for_line(line, self._saved_occurrences, self.line_for)
+            if line is not None
             else None
         )
-        return listen_action(
-            bool(
-                utterance is not None
-                and self.line_speaker is not None
-                and self.line_speaker.playing(
-                    *utterance,
-                    str(saved[1]) if saved is not None else None,
-                )
-            )
+        playing = bool(
+            target is not None
+            and self.line_speaker is not None
+            and self.line_speaker.playing_target(target)
         )
+        recording = bool(
+            target is not None
+            and self.line_speaker is not None
+            and self.line_speaker.has_recording(target)
+        )
+        return listen_action(playing, recording=recording)
 
     def sync_line_listen(self) -> None:
-        action = self._line_listen_action()
-        self.line_listen_button.setToolTip(action.tooltip)
-        self.line_listen_button.setAccessibleName(action.name)
+        self.line_listen_button.setEnabled(self.line_speaker is not None)
         self._draw_line_action_glyphs()
 
     def _line_save_glyph(self) -> Glyph:
@@ -3515,6 +3643,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         stop = _tr("Stop captioning {app}").format(app=self.label.name)
         self.controls["stop"].setText(style.button_text(stop))
         self.controls["stop"].setToolTip(stop)
+        self.record_button.set_source(self.label.name)
         # A screen reader says the action's words for each of the strip's
         # buttons, including the icons.
         for name, button in self._strip_buttons():
@@ -3567,6 +3696,17 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         }
 
     def _fit_band(self) -> None:
+        action = self.controls["saved_sentences"]
+        if (self.host or self).in_study:
+            from polyglotic_desktop.ui_next.study_page import study_text
+
+            destination = study_text("Pop out captions")
+        else:
+            destination = _tr("Open in Polyglotic")
+        if action.text() != destination:
+            action.setText(destination)
+            self._strip_button("saved_sentences").setAccessibleName(destination)
+            self.sync_line_shortcuts()
         for name, visible in self._strip_visibility().items():
             self._strip_button(name).setVisible(visible)
         room = self.host.controls_width(self) if self.host is not None else 0
@@ -3633,7 +3773,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         # inside the corner zones, so every edge still resizes
         self.band.setGeometry(
             self.canvas.x() + placement.CORNER_ZONE,
-            placement.EDGE_ZONE - 1,
+            self.canvas.y() + placement.EDGE_ZONE - 1,
             width,
             band_height() - placement.EDGE_ZONE,
         )
@@ -3886,7 +4026,9 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         if shown:
             self._fit_band()  # the theme as it is now
         self.band.setVisible(shown)
-        if self.kept_notice.isVisible():
+        if self.kept_notice.isVisible() or (
+            self.host is not None and self.host.kept_notice.isVisible()
+        ):
             self.band.hide()
         if shown:
             self.band.raise_()
@@ -3895,9 +4037,9 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             self.close_settings()
         self._place_overlays()
         if self.band.isVisible() and not self._pressed():
-            point = self.mapFromGlobal(self.pointer())
-            if self.band.geometry().contains(point):
-                self._hover(QPointF(point))
+            point = QPointF(self.mapFromGlobal(self.pointer()))
+            if self._over_band(point):
+                self._hover(point)
         self.canvas.update()
         self._wake()
 
@@ -3985,7 +4127,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
 
     def _keep_wide_enough(self) -> None:
         """Widened to its least width, if a new text size made it narrower."""
-        if self.host is None and self.width() < self._minimum().width:
+        if self.host is None and self.caption_rect().width() < self._minimum().width:
             self._set_place(self._place())
 
     def _minimum(self) -> Size:
@@ -4010,11 +4152,14 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return
         pill_was_visible = self.pill.isVisible()
         lines = self.view.lines
-        retained = {line.key for line in lines}
-        self._link_fades = {
-            key: since for key, since in self._link_fades.items() if key[0] in retained
-        }
-        self._link_fades_pending.intersection_update(self._link_fades)
+        if self._link_fades:
+            retained = {line.key for line in lines}
+            self._link_fades = {
+                key: since
+                for key, since in self._link_fades.items()
+                if key[0] in retained
+            }
+            self._link_fades_pending.intersection_update(self._link_fades)
         if self.view.scroll.following or not lines:
             self._seen = lines[-1].key if lines else -1
             self.pill.hide()
@@ -4026,7 +4171,8 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
                 else _tr("Back to live")
             )
             self.pill.show()
-        self._live_short = _tr("Back to live")  # after the count's: the .ts order
+        if not self._live_short:
+            self._live_short = _tr("Back to live")  # after the count's: the .ts order
         self._place_overlays()
         self._sync_bar()
         self.canvas.update()
@@ -4038,19 +4184,20 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
 
     def _place_overlays(self) -> None:
         self._place_bar()
+        caption = self.caption_rect()
         if self.pill.isVisible():
             self._fit_live_pill()
             self.pill.adjustSize()
             self.pill.move(
-                (self.width() - self.pill.width()) // 2,
-                self.height() - self.pill.height() - 6,
+                caption.x() + (caption.width() - self.pill.width()) // 2,
+                caption.bottom() - self.pill.height() - 5,
             )
             self.pill.raise_()
         if self.host is not None:
             self.host.place_notice()
         else:
             if self.notice.isVisible():
-                self.notice.adjustSize()
+                fit_notice(self.notice, caption.width())
                 at = self._notice_place()
                 if at != self.notice.pos():
                     self.notice.move(at)
@@ -4066,13 +4213,19 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         hover (109). If the gap cannot hold it, keep it centred and show it
         below the strip while the strip is visible (376, 403)."""
         notice = self.notice
-        left = (self.width() - notice.width()) // 2
+        caption = self.caption_rect()
+        left = caption.x() + (caption.width() - notice.width()) // 2
+        if self.hint_showing():
+            return QPoint(left, caption.y() + band_height() + NOTICE_GAP // 2)
         band = self.band.geometry()
-        top = max(2, band.center().y() - notice.height() // 2)
+        top = max(caption.y() + 2, band.center().y() - notice.height() // 2)
         free_from, free_to = self._band_gap()
-        if free_from + notice.width() <= free_to:
+        if (
+            free_from + notice.width() <= free_to
+            and top + notice.height() <= caption.y() + band_height()
+        ):
             return QPoint(min(max(left, free_from), free_to - notice.width()), top)
-        return QPoint(left, band_height() + 4 if self.band_shown else top)
+        return QPoint(left, caption.y() + band_height() + 4 if self.band_shown else top)
 
     def _band_gap(self) -> tuple[int, int]:
         """Horizontal space between the source/language and the right-hand controls."""
@@ -4104,15 +4257,63 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             self._notice_foot = foot
             self.canvas.update()
 
+    def hint_showing(self) -> bool:
+        line = self._notice_line()
+        return (
+            line is not None
+            and self.notices.hint is not None
+            and line.text() == self.notices.hint
+        )
+
+    def _hint_height(self, width: int) -> int:
+        """Reserve enough room for all three hints, including wrapped drafts."""
+        sheet = notice_style()
+        save_key = self.local_keys.line_key_label(LineKey.SAVE)
+        panel_key = self.local_keys.window_key_label(WindowAction.SIDE_PANEL)
+        cached = self._hint_measurement
+        if cached is not None and cached[:4] == (width, sheet, save_key, panel_key):
+            return cached[4]
+        measure = NoticeLabel()
+        measure.setFont(self.notice.font())
+        measure.setStyleSheet(sheet)
+        measure.ensurePolished()
+        height = 0
+        for text, key in (
+            (word_hint(), ""),
+            (save_hint(), save_key),
+            (panel_hint(), panel_key),
+        ):
+            measure.setText(text)
+            measure.set_key(key)
+            fit_notice(measure, width)
+            height = max(height, measure.height())
+        measure.deleteLater()
+        self._hint_measurement = (width, sheet, save_key, panel_key, height)
+        return height
+
     def notice_foot(self) -> float:
         """Where captions start below a notice over this column."""
-        notice = self.host.notice if self.host is not None else self.notice
+        host = self.host
+        notice = host.notice if host is not None else self.notice
+        owner = host.columns[0] if host is not None and host.columns else self
+        top = self.y() if host is not None else self.canvas.y()
+        reserved = 0.0
+        if owner.hint_reserved:
+            caption = host.caption_rect() if host is not None else self.caption_rect()
+            reserved = (
+                caption.y()
+                - top
+                + band_height()
+                + NOTICE_GAP // 2
+                + owner._hint_height(caption.width())
+                + NOTICE_GAP / 2
+            )
         if not notice.isVisible():
-            return 0.0
+            return reserved
         area = notice.geometry()
-        if self.host is not None and not area.intersects(self.geometry()):
-            return 0.0
-        return float(area.bottom() + 1 + NOTICE_GAP / 2)
+        if host is not None and not area.intersects(self.geometry()):
+            return reserved
+        return max(reserved, area.bottom() - top + 1 + NOTICE_GAP / 2)
 
     def _notice_line(self) -> QLabel | None:
         """Where its notices show: its own line - or, in a joined window,
@@ -4127,6 +4328,11 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         notice, text = self.notices.showing(now)
         if notice is not None:
             text = notice_text(notice, self.notices.retry_in(now))
+        if text == self.notices.hint and (
+            self.kept_notice.isVisible()
+            or (self.host is not None and self.host.kept_notice.isVisible())
+        ):
+            text = None
         line = self._notice_line()
         if line is not self.notice:
             self.notice.hide()
@@ -4136,12 +4342,31 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             line.hide()
             self._place_overlays()  # its rows come back
             return
+        key = (
+            self.notices.hint_key
+            if notice is None and text == self.notices.hint
+            else ""
+        )
         if text != line.text():
             line.setText(text)
-        # a notice lets the mouse through to the captions under it
-        line.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        if isinstance(line, NoticeLabel):
+            line.set_key(key)
+        line.setAccessibleName(key_tooltip(text, key) if key else text)
+        # a notice with a link in it - Get Plus (1893) - takes the click
+        # on its link; every other lets the mouse through to the captions under it
+        linked = 'href="' in text
+        line.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, not linked)
+        if linked and not line.property("steps"):
+            line.setProperty("steps", True)
+            line.setCursor(Qt.CursorShape.PointingHandCursor)
+            line.linkActivated.connect(self._notice_link)
         line.show()
         self._place_overlays()
+
+    def _notice_link(self, href: str) -> None:
+        """A link on the notice line: Get Plus asks for Upgrade (1893)."""
+        if href == "upgrade":
+            self.upgrade_wanted.emit()
 
     def _wake(self) -> None:
         if not self._tick_timer.isActive():
@@ -4322,17 +4547,21 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
     # -- events -------------------------------------------------------------------------
 
     def resizeEvent(self, event: QResizeEvent) -> None:
-        self.canvas.setGeometry(self.rect())
+        self.canvas.setGeometry(self.caption_rect())
         self._fit_band()
         self._place_overlays()
         if self.set_up is not None:
             self.set_up.follow()
-        self.geometry_changed.emit(self.frameGeometry())
+        self.geometry_changed.emit(
+            to_qrect(self._place()) if self.isWindow() else self.frameGeometry()
+        )
 
     def moveEvent(self, event: object) -> None:
         if self.set_up is not None:
             self.set_up.follow()
-        self.geometry_changed.emit(self.frameGeometry())
+        self.geometry_changed.emit(
+            to_qrect(self._place()) if self.isWindow() else self.frameGeometry()
+        )
 
     def _caption_place(self) -> Rect:
         return self._place()
@@ -4340,10 +4569,12 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
     def enterEvent(self, event: QEnterEvent) -> None:
         self._last_pointer_at = event.globalPosition().toPoint()
         self.came_over()
-        self._hover(event.position())
-        self._update_bar_edge_hover(event.position())
+        pos = event.position()
+        hit = self._pointer_hit(pos)
+        self._hover(pos, hit)
+        self._update_bar_edge_hover(pos)
         if self.hovered or self.host is not None:
-            self._hold_on_words(event.position())
+            self._hold_on_words(hit.character is not None)
 
     def came_over(self) -> None:
         """The mouse came over it: its band shows after BAND_IN_MS (new
@@ -4372,7 +4603,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return
         at = self.pointer()
         local = self.mapFromGlobal(at)
-        if not self.rect().contains(local):
+        if not self.caption_rect().contains(local):
             self.leaveEvent(None)
             return
         if at == self._last_pointer_at:
@@ -4389,9 +4620,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             self._unhover_word()
             self._hold()
         else:
-            pos = QPointF(local)
-            self._hold_on_words(pos)
-            self._track_passive_pointer(pos)
+            self._track_passive_pointer(QPointF(local))
 
     def leaveEvent(self, event: object) -> None:
         self._last_pointer_at = None
@@ -4412,8 +4641,30 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
     def _edges(self, pos: QPointF) -> Edge:
         if self.host is not None:  # a column: the joined window's edges
             return self.host.edges_at(pos + QPointF(self.x(), self.y()))
+        if self.in_study:
+            return Edge.NONE
         zone = GRIP if QApplication.platformName() == "cocoa" else placement.EDGE_ZONE
-        return placement.edges_at(pos.x(), pos.y(), self.width(), self.height(), zone)
+        caption = self.caption_rect()
+        return placement.edges_at(
+            pos.x() - caption.x(),
+            pos.y() - caption.y(),
+            caption.width(),
+            caption.height(),
+            zone,
+        )
+
+    def _pointer_hit(self, pos: QPointF) -> _PointerHit:
+        """Classify the chrome before querying the last painted glyphs."""
+        if self.locked:
+            return _PointerHit(pos, None, Edge.NONE, False, None)
+        divider = self._divider(pos)
+        edges = self._edges(pos)
+        band = self._over_band(pos)
+        canvas_pos = self._canvas_position(pos)
+        character = None
+        if divider is None and not edges and not band:
+            character = self.canvas.hit(canvas_pos)
+        return _PointerHit(canvas_pos, divider, edges, band, character)
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.RightButton and not self.locked:
@@ -4430,44 +4681,40 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return
         if event.button() != Qt.MouseButton.LeftButton or self.locked:
             return
+        self._press_left(event)
+
+    def _press_left(self, event: QMouseEvent, hit: _PointerHit | None = None) -> None:
         activate_caption_window(self)
         self.held.clear()  # a click elsewhere, or a drag of its own
         pos = event.position()
-        clicked = self._hoverable_line_at(pos)
+        hit = self._pointer_hit(pos) if hit is None else hit
+        clicked = self._hoverable_line_at(hit)
         self._clicked_line = clicked.key if clicked is not None else None
         self._set_hovered_line(None)
-        divider = self._divider(pos)
-        if divider is not None and self.host is not None:  # a column's width
-            self.host.press_divider(divider, event.globalPosition())
+        if hit.divider is not None and self.host is not None:
+            self.host.press_divider(hit.divider, event.globalPosition())
             return
-        edges = self._edges(pos)
-        hit = self.canvas.hit(self._canvas_position(pos)) if not edges else None
-        word = self._marked_at(pos) if hit is not None else None
-        lookup = word is not None
-        # A drag may begin on punctuation even though punctuation has no lookup
-        # word.  Keep that exact character as its anchor; otherwise a reverse
-        # drag from a sentence's final full stop becomes a window move.
-        if word is None and hit is not None:
-            line, row, _, index = hit
-            text = line.rows[row.index].text
-            if 0 <= index < len(text):
+        if hit.character is not None:
+            line, row, _, index = hit.character
+            word = self._marked(hit.character)
+            lookup = word is not None
+            # Punctuation has no lookup but can anchor a reversed selection.
+            if word is None and 0 <= index < len(line.rows[row.index].text):
                 word = Marked(line.key, row.index, index, index + 1)
-        if word is not None:  # a word click looks it up; any text may start a drag
-            self._selecting = _Selecting(
-                word,
-                hit[3] if hit is not None else word.start,
-                QPointF(pos),
-                lookup=lookup,
-            )
-            self._hold()  # pressed on its words: they stay put (554)
-            self._unhover()
+            if word is not None:
+                self._selecting = _Selecting(word, index, QPointF(pos), lookup=lookup)
+                self._hold()  # pressed on its words: they stay put (554)
+                self._unhover()
+                return
+        if self.in_study or (self.host is not None and self.host.in_study):
             return
-        if not edges:
+        if not hit.edges:
             self.setCursor(Qt.CursorShape.SizeAllCursor)
         if self.host is not None:  # a column: the joined window moves or resizes
-            self.host.press(edges, event.globalPosition())
+            self.host.press(hit.edges, event.globalPosition())
             return
-        self._drag = _Drag(edges, event.globalPosition(), self._place())
+        self._system_move.reset(capture=not hit.edges)
+        self._drag = _Drag(hit.edges, event.globalPosition(), self._place())
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         self._last_pointer_at = event.globalPosition().toPoint()
@@ -4476,15 +4723,17 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             # Mac, polyglotic-hq 515): ended as its release would end it,
             # never resized or moved by a move with no button held (the
             # pointer watch's, while the app is in the background)
-            self.mouseReleaseEvent(event)
+            move = self.__dict__.get("_native_system_move")
+            if move is None or not move.finish_if_released():
+                self.mouseReleaseEvent(event)
             return
         if not self.hovered and self._drag is None:  # its arrival lost (272)
             if self.host is None:
                 self.came_over()
             elif not self.host.dragging:
                 self.host.came_over()
-        if self.hovered or self.host is not None:
-            self._hold_on_words(event.position())
+        if self._pressed() and (self.hovered or self.host is not None):
+            self._hold_on_words(False)
         if self._selecting is not None:
             self._select_to(event.position())
             return
@@ -4499,10 +4748,13 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         self._system_move.drag_to(event.globalPosition())
 
     def _track_passive_pointer(self, pos: QPointF) -> None:
+        hit = self._pointer_hit(pos)
+        if self.hovered or self.host is not None:
+            self._hold_on_words(hit.character is not None)
         self._update_bar_edge_hover(pos)
-        self._hover(pos)
+        self._hover(pos, hit)
         if self.resize_hint is not None and not self.locked:
-            self.resize_hint.follow(pos, self._edges(pos))
+            self.resize_hint.follow(pos, hit.edges)
 
     def _pressed(self) -> bool:
         """A press of its own under way: a drag (resizing or moving), a
@@ -4521,11 +4773,13 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         did, and its release pinned the word twice - two lookups, the second
         turning a word assumed known new (polyglotic-hq 397, 400). Anywhere
         else: a press, as before."""
-        word = None
-        if event.button() == Qt.MouseButton.LeftButton and not self.locked:
-            word = self._marked_at(event.position())
-        if word is None:
+        if event.button() != Qt.MouseButton.LeftButton or self.locked:
             self.mousePressEvent(event)
+            return
+        hit = self._pointer_hit(event.position())
+        word = self._marked(hit.character)
+        if word is None:
+            self._press_left(event, hit)
             return
         activate_caption_window(self)
         shown = self.canvas.shown_row(word.key, word.row, (word.start, word.end))
@@ -4578,7 +4832,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         resize cursor and cleared word hover are gesture state, not the state at
         the release point.  A release may also arrive outside the window.
         """
-        if self.rect().contains(pos.toPoint()):
+        if self.caption_rect().contains(pos.toPoint()):
             if not self._still_over.isActive():
                 self.came_over()
             self._hover(pos)
@@ -4601,25 +4855,15 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         """Whether this caption window holds selected caption text."""
         return bool(self.held.text())
 
-    def _hoverable_line_at(self, pos: QPointF) -> Line | None:
-        """The caption block under `pos`, eligible for the soft hover tint
-        and Save/Copy side buttons (never over locked windows, edges,
-        dividers, or the hover strip)."""
-        if self.locked:
+    def _hoverable_line_at(self, hit: _PointerHit) -> Line | None:
+        """The padded caption block eligible for the tint and side buttons."""
+        if self.locked or hit.over_band or hit.divider is not None or hit.edges:
             return None
-        if self.band.isVisible() and self.band.geometry().contains(pos.toPoint()):
+        y = hit.canvas_pos.y()
+        if y < self.canvas.clear_top:
             return None
-        if self._divider(pos) is not None or self._edges(pos):
-            return None
-        pos = self._canvas_position(pos)
         for line, _, rect in self.placed():
-            if pos.y() < self.canvas.clear_top:
-                continue
-            if (
-                rect.top() - HOVER_BLOCK_PAD_Y
-                <= pos.y()
-                < rect.bottom() + HOVER_BLOCK_PAD_Y
-            ):
+            if rect.top() - HOVER_BLOCK_PAD_Y <= y < rect.bottom() + HOVER_BLOCK_PAD_Y:
                 return line
         return None
 
@@ -4660,30 +4904,9 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             if box.isVisible():
                 box.hide()
             return
-        hovered_line, found = hovered
-        found = found.translated(QPointF(self.canvas.pos()))
-        # Your own speech sits on the right (`own_right`) with its header
-        # there: the pill goes on the left so it never covers the text.
-        on_left = hovered_line.by_you and self.canvas.engine.style.own_right
-        size = box.sizeHint()
-        min_top = max(
-            float(band_height() + 2) if self.band_shown else 2.0,
-            self.canvas.clear_top,
-        )
-        y = round(max(min_top, found.top() + 2.0))
-        if y + size.height() > self.height() - 2:
-            y = max(2, self.height() - size.height() - 2)
-        right = min(
-            self.width() - placement.EDGE_ZONE - 2,
-            round(found.right() + HOVER_BLOCK_PAD_X) - 2,
-        )
-        if self.scroll_bar.isVisible():
-            right = min(right, self.scroll_bar.x() - 2)
-        x = max(PAD, right - size.width())
-        if on_left:
-            x = max(PAD, round(found.left() - HOVER_BLOCK_PAD_X) + 2)
+        target = self._line_actions_rect(*hovered)
         self.line_save_button.setEnabled(self.learner is not None)
-        target = QRect(x, y, size.width(), size.height())
+        self.line_listen_button.setEnabled(self.line_speaker is not None)
         if box.geometry() != target:
             box.setGeometry(target)
         if not box.isVisible():
@@ -4696,6 +4919,92 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
                 self.pill.raise_()
             if self.notice.isVisible():
                 self.notice.raise_()
+
+    def _line_actions_rect(self, line: Line, found: QRectF) -> QRect:
+        found = found.translated(QPointF(self.canvas.pos()))
+        # Your own speech sits on the right (`own_right`) with its header
+        # there: the pill goes on the left so it never covers the text.
+        on_left = line.by_you and self.canvas.engine.style.own_right
+        size = self.line_actions.sizeHint()
+        caption = self.caption_rect()
+        min_top = caption.y() + max(
+            float(band_height() + 2) if self.band_shown else 2.0,
+            self.canvas.clear_top,
+        )
+        y = round(max(min_top, found.top() + 2.0))
+        if y + size.height() > caption.bottom() - 1:
+            y = max(caption.y() + 2, caption.bottom() - size.height() - 1)
+        right = min(
+            caption.right() - placement.EDGE_ZONE - 1,
+            round(found.right() + bookmark_reserve() + HOVER_BLOCK_PAD_X) - 2,
+        )
+        if self.scroll_bar.isVisible():
+            right = min(right, self.scroll_bar.x() - 2)
+        x = max(caption.x() + PAD, right - size.width())
+        if on_left:
+            x = caption.x() + PAD
+        return QRect(x, y, size.width(), size.height())
+
+    def paint_saved_marks(
+        self,
+        painter: QPainter,
+        placed: Sequence[tuple[Line, LaidLine, QRectF]],
+        is_saved: Callable[[Line], bool],
+    ) -> None:
+        """Paint each saved caption's resting filled bookmark in its reserved
+        trailing gutter (or leading gutter for right-aligned own speech)."""
+        if not self._saved_occurrences:
+            return
+        side = style.px(GLYPH_PX)
+        button = self.line_save_button.geometry()
+        btn_w = button.width() or style.px(LINE_ACTION_SIDE)
+        btn_h = button.height() or style.px(LINE_ACTION_SIDE)
+        inset = LINE_ACTION_BORDER + LINE_ACTION_MARGIN
+        colour = QColor(self.bar.text)
+        for line, _, rect in placed:
+            if not is_saved(line) or (
+                line.key == self._hovered_line and self.line_actions.isVisible()
+            ):
+                continue
+            bar = self._line_actions_rect(line, rect).translated(-self.canvas.pos())
+            on_left = line.by_you and self.canvas.engine.style.own_right
+            slot_x = bar.left() + inset if on_left else bar.right() + 1 - inset - btn_w
+            box = QRectF(
+                slot_x + (btn_w - side) / 2,
+                bar.top() + inset + (btn_h - side) / 2,
+                side,
+                side,
+            )
+            paint(painter, Glyph.SAVE_FILLED, box, colour)
+
+    def paint_hover_time(
+        self,
+        painter: QPainter,
+        placed: Sequence[tuple[Line, LaidLine, QRectF]],
+        ink: Ink,
+    ) -> tuple[QRectF | None, str]:
+        """Paint the hovered caption's HH:MM beside its action pill (1017 Rule 1)."""
+        if self._hovered_line is None or self.locked:
+            return None, ""
+        found = next(
+            ((ln, r) for ln, _, r in placed if ln.key == self._hovered_line), None
+        )
+        if found is None:
+            return None, ""
+        line, rect = found
+        text = line_time(line)
+        font = style.ui_font()
+        font.setPixelSize(style.px(12))
+        width = QFontMetricsF(font).horizontalAdvance(text) + 12.0
+        bar = self._line_actions_rect(line, rect).translated(-self.canvas.pos())
+        on_left = line.by_you and self.canvas.engine.style.own_right
+        x = (bar.right() + 5.0) if on_left else (bar.left() - 4.0 - width)
+        x = max(float(PAD), min(x, self.canvas.width() - PAD - width))
+        box = QRectF(x, float(bar.top()), width, float(bar.height()))
+        painter.save()
+        ink.paint_time(painter, text, font, box)
+        painter.restore()
+        return box, text
 
     def _sync_line_actions(self) -> None:
         """Keep the Save/Copy pill aligned if the hovered caption moved on paint."""
@@ -4716,28 +5025,25 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             else:
                 app.removeEventFilter(self)
 
-    def _hover(self, pos: QPointF) -> None:
+    def _hover(self, pos: QPointF, hit: _PointerHit | None = None) -> None:
         if self.locked:
             return
-        if self._divider(pos) is not None:  # the divider beside: drag it
+        hit = self._pointer_hit(pos) if hit is None else hit
+        if hit.divider is not None:
             self.setCursor(Qt.CursorShape.SplitHCursor)
             self._unhover()
             return
-        edges = self._edges(pos)
-        if edges:
-            self.setCursor(CURSORS.get(edges, Qt.CursorShape.SizeAllCursor))
+        if hit.edges:
+            self.setCursor(CURSORS.get(hit.edges, Qt.CursorShape.SizeAllCursor))
             self._unhover()
             return
-        block = self._hoverable_line_at(pos)
+        block = self._hoverable_line_at(hit)
         self._set_hovered_line(block.key if block is not None else None)
-        over_band = self.band.isVisible() and self.band.geometry().contains(
-            pos.toPoint()
-        )
-        word = None if over_band else self._marked_at(pos)
+        word = self._marked(hit.character)
         if word is None:
             self.setCursor(
                 Qt.CursorShape.SizeAllCursor
-                if over_band
+                if hit.over_band
                 else Qt.CursorShape.ArrowCursor
             )
             self._unhover_word()
@@ -4758,7 +5064,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
     def _line_at(self, pos: QPointF) -> Line | None:
         """The caption drawn at `pos` - not under the hover strip, which is
         drawn over the captions."""
-        if self.band.isVisible() and self.band.geometry().contains(pos.toPoint()):
+        if self._over_band(pos):
             return None
         for line, _, rect in self.placed():
             if rect.top() <= pos.y() < rect.bottom():
@@ -4862,7 +5168,9 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return
         line = self._line_by_key(self._hovered_line)
         if line is not None and self.line_speaker is not None:
-            self.line_speaker.listen_line(line, self._saved_occurrences)
+            self.line_speaker.listen_line(
+                line, self._saved_occurrences, over=self, line_for=self.line_for
+            )
 
     def save_line(self, key: int, *, at: QPoint | None = None) -> bool:
         """Toggle caption `key` in Saved sentences, updating its bookmark now."""
@@ -4872,43 +5180,54 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         line = self._line_by_key(key)
         if line is None:
             return False
+        occurrence_key = saved_key(line)
+        self._saved_line(key)
         found = line_sentence(line, self._speaker, self.view.caption)
         if found is None:
             return False
-        if key in self._saving_lines:
+        if occurrence_key in self._saving_lines:
             return False
         # taken out first: unsaving publishes the change `learning_changed`
         # follows, while this runs
-        already = self._saved_occurrences.pop(key, None)
+        already = self._saved_occurrences.pop(occurrence_key, None)
         if already is not None:
             saved_vocabulary, sentence_id = already
             saved = saved_vocabulary.sentence(sentence_id)
-            saved_vocabulary.unsave_sentence(sentence_id)
+            saved_vocabulary.unsave_sentence(sentence_id, keep_clip=True)
             if saved is not None:
                 self._undo_unsave.offer(
-                    lambda: self._restore_unsaved(key, saved_vocabulary, saved)
+                    lambda: self._restore_unsaved(
+                        occurrence_key, saved_vocabulary, saved
+                    ),
+                    lambda: saved_vocabulary.delete_sentence_clip(sentence_id),
                 )
                 show_toast(
                     _tr("Caption unsaved — Undo"),
                     self,
                     at,
+                    duration=UNDO_TOAST_SEC.value,
                     action=self.undo_unsave,
                     expired=self._undo_unsave.clear,
                 )
-            self._draw_line_action_glyphs()
+            else:
+                saved_vocabulary.delete_sentence_clip(sentence_id)
+            self._bookmarks.changed.emit()
             return True
 
         def start() -> None:
-            if key in self._saving_lines or key in self._saved_occurrences:
+            if (
+                occurrence_key in self._saving_lines
+                or occurrence_key in self._saved_occurrences
+            ):
                 return
-            self._saving_lines.add(key)
+            self._saving_lines.add(occurrence_key)
             if self.sentence_vocabulary is None:
                 keep(learner.of(found.language).vocabulary)
             else:
                 self.sentence_vocabulary(found.language, keep)
 
         def keep(vocabulary: Vocabulary | None) -> None:
-            self._saving_lines.discard(key)
+            self._saving_lines.discard(occurrence_key)
             try:
                 occurrence = (
                     save_occurrence(vocabulary, found, line, self.line_for, clip=True)
@@ -4921,9 +5240,11 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
                 retry_sentence_save(self, at, start)
                 return
             assert vocabulary is not None
-            sentence_id, _ = occurrence
-            self._saved_occurrences[key] = (vocabulary, sentence_id)
+            sentence_id = occurrence
+            self._saved_occurrences[occurrence_key] = (vocabulary, sentence_id)
+            self._bookmarks.changed.emit()
             if isValid(self):
+                self.line_saved.emit()
                 show_toast(
                     "{saved} — {open}".format(
                         saved=saved_feedback(),
@@ -4937,15 +5258,17 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
                         found.language, sentence_id
                     ),
                 )
-                self._draw_line_action_glyphs()
 
         start()
-        return key in self._saving_lines or key in self._saved_occurrences
+        return (
+            occurrence_key in self._saving_lines
+            or occurrence_key in self._saved_occurrences
+        )
 
-    def _restore_unsaved(self, key: int, vocabulary, sentence) -> None:
+    def _restore_unsaved(self, occurrence_key: SavedKey, vocabulary, sentence) -> None:
         vocabulary.restore_sentence(sentence)
-        self._saved_occurrences[key] = (vocabulary, sentence.id)
-        self._draw_line_action_glyphs()
+        self._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
+        self._bookmarks.changed.emit()
 
     def undo_unsave(self) -> bool:
         """Restore the most recently unsaved caption occurrence once."""
@@ -4958,11 +5281,12 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         saved earlier, or by an older version, is recovered once from its
         durable History reference, then kept in that same map.
         """
-        if key in self._saved_occurrences:
-            return True
         line = self._line_by_key(key)
         if line is None or self.learner is None:
             return False
+        occurrence_key = saved_key(line)
+        if occurrence_key in self._saved_occurrences:
+            return True
         original = next(
             (row for row in line.rows if row.kind is RowKind.ORIGINAL), None
         )
@@ -4981,7 +5305,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         if sentence is None:
             self._unsaved_occurrences.add(occurrence)
             return False
-        self._saved_occurrences[key] = (vocabulary, sentence.id)
+        self._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
         return True
 
     def _save_hovered_line(self) -> None:
@@ -4994,21 +5318,22 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         nothing to copy yet (no caption finished)."""
         self.close_settings()
         text = self.copy_text(lines) if lines else ""
-        # a column's notices are said on the joined window's one line
-        host = self.host
-        says = host.columns[0] if host is not None and host.columns else self
         if not text:
-            says.show_notice(_tr("Nothing to copy yet"), COPIED_SEC)
+            self.show_notice_in_window(_tr("Nothing to copy yet"), COPIED_SEC)
             return
         QGuiApplication.clipboard().setText(text)
-        says.show_notice(_trn("Copied %Ln caption(s)", len(lines)), COPIED_SEC)
+        self.show_notice_in_window(
+            _trn("Copied %Ln caption(s)", len(lines)), COPIED_SEC
+        )
 
     # -- the lookup ---------------------------------------------------------------------
 
     def _marked_at(self, pos: QPointF) -> Marked | None:
         """The word under `pos`, by the word split - None for none."""
+        return self._marked(self.canvas.hit(self._canvas_position(pos)))
+
+    def _marked(self, hit: _caption_canvas.CharacterHit | None) -> Marked | None:
         learner = self.learner
-        hit = self.canvas.hit(self._canvas_position(pos))
         if learner is None or hit is None:
             return None
         line, row, _, index = hit
@@ -5031,6 +5356,16 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return None
         word, reading = anchors
         area = self.area_at(to_qrect(word))
+        top = self.canvas.clear_top
+        viewport = QRectF(
+            0.0,
+            top,
+            float(self.canvas.width()),
+            max(0.0, PAD + self.canvas._view_height() - top),
+        )
+        lines = visible_line_rects(
+            self.placed(), viewport, self.canvas.mapToGlobal(QPoint(0, 0))
+        )
         return marked.lookup_word(
             line.rows[row.index].text,
             line,
@@ -5038,6 +5373,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             self.view.caption(line.key),
             (word, reading, area),
             self.view.fallbacks,
+            lines,
         )
 
     def _repaint_line_keys(self, *keys: int | None) -> None:
@@ -5111,7 +5447,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         chosen = self.held.selection
         if chosen is None or pos.y() < self.canvas.clear_top:
             return False
-        if self.band.isVisible() and self.band.geometry().contains(pos.toPoint()):
+        if self._over_band(pos):
             return False
         rects = held_rects(self.placed(), chosen)
         canvas_pos = self._canvas_position(pos)
@@ -5228,24 +5564,26 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         return True
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        if self._save_key(event):
-            event.accept()
-            return
-        if (
-            self._hovered_line is not None
-            and not self.locked
-            and not event.isAutoRepeat()
-            and QKeySequence(event.keyCombination())
-            == by_key(actions(), LineActionKey.SHOW_IN_TRANSCRIPT).shortcut
-        ):
-            self._show_hovered_line_in_transcript()
-            event.accept()
-            return
+        line_action = self.local_keys.line_action(self, event)
+        if not self.locked:
+            window_action = self.local_keys.window_action(self, event)
+            if window_action is WindowAction.SIDE_PANEL:
+                self.transcript_wanted.emit()
+                event.accept()
+                return
+            if window_action is WindowAction.OPEN:
+                self.saved_sentences_wanted.emit()
+                event.accept()
+                return
+            if self._perform_line_key(line_action):
+                event.accept()
+                return
         if handle_caption_copy_key(
             self,
             event,
             has_selection=self.held.selection is not None,
             copy_selection=lambda: self.held.copy(None),
+            copy_line=line_action is LineKey.COPY and not self.locked,
             view=self.view,
             hovered_line=self._hovered_line,
             clicked_line=self._clicked_line,
@@ -5258,20 +5596,35 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             return
         super().keyPressEvent(event)
 
-    def _save_key(self, event: QKeyEvent) -> bool:
-        """Save's declared key (`line_actions.actions`, S today) saves the
-        hovered caption - or else the clicked one - and a second press
-        unsaves it, with Undo (0.2.0 row 4). With neither, it does nothing."""
-        bound = by_key(actions(), LineActionKey.SAVE).shortcut
-        if event.isAutoRepeat() or QKeySequence(event.keyCombination()) != bound:
+    def _perform_line_key(self, action: LineKey | None) -> bool:
+        if action is LineKey.SAVE:
+            key = (
+                self._hovered_line
+                if self._hovered_line is not None
+                else self._clicked_line
+            )
+            if key is None:
+                return False
+            self.save_line(key)
+            self._repaint_line_keys(key)
+        elif action is LineKey.SHOW_IN_TRANSCRIPT and self._hovered_line is not None:
+            self._show_hovered_line_in_transcript()
+        elif action is LineKey.LISTEN:
+            key = (
+                self._hovered_line
+                if self._hovered_line is not None
+                else self._clicked_line
+            )
+            if key is None or self.line_speaker is None:
+                return False
+            line = self._line_by_key(key)
+            if line is None:
+                return False
+            self.line_speaker.listen_line(
+                line, self._saved_occurrences, over=self, line_for=self.line_for
+            )
+        else:
             return False
-        key = (
-            self._hovered_line if self._hovered_line is not None else self._clicked_line
-        )
-        if key is None:
-            return False
-        self.save_line(key)
-        self._repaint_line_keys(key)  # its bookmark at rest, when it isn't hovered
         return True
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
@@ -5295,6 +5648,7 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
         ):
             self._unhover_word()
             self._hold()
+            self._sync_line_action_labels()
             return False
         if (
             event.type() == QEvent.Type.KeyPress
@@ -5302,7 +5656,8 @@ QToolButton:pressed {{ background: rgba({ink.shade},0.28); }}
             and self.held.selection is None
             and self._hovered_line is not None
             and not self.locked
-            and copy_key_is_ours(event)
+            and self.local_keys.line_action(self, event) is LineKey.COPY
+            and copy_focus_is_ours()
             and not (self.card is not None and self.card.pinned)
         ):
             return self.copy_hovered_line()

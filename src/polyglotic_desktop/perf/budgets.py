@@ -22,6 +22,12 @@ class Budget:
     ms: float
     what: str
 
+    def scaled(self, factor: float) -> "Budget":
+        """This budget scaled by a machine's timing factor (`machines.toml`)."""
+        if factor == 1.0:
+            return self
+        return Budget(self.name, round(self.ms * factor, 2), self.what)
+
 
 @dataclass(frozen=True, slots=True)
 class MemoryBudget:

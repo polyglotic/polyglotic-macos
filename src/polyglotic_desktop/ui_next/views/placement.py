@@ -25,6 +25,7 @@ The Qt window finds the work area (the screen holding the window's centre,
 the taskbar excluded) and hands it in; nothing here knows about screens.
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import IntFlag, StrEnum
 
@@ -352,3 +353,51 @@ def area_for(rect: Rect, areas: list[Rect]) -> Rect | None:
         if area.holds(*rect.centre):
             return area
     return None
+
+
+def _shift_clean(
+    start: int, limit: int, height: int, lines: Sequence[Rect], *, up: bool
+) -> int | None:
+    y = start
+    while (y >= limit) if up else (y <= limit):
+        nxt = y
+        for line in lines:
+            if line.y < y < line.bottom:
+                nxt = min(nxt, line.y) if up else max(nxt, line.bottom)
+            if line.y < y + height < line.bottom:
+                nxt = (
+                    min(nxt, line.y - height) if up else max(nxt, line.bottom - height)
+                )
+        if nxt == y:
+            return y
+        y = nxt
+    return None
+
+
+def fit_card_side(
+    row: Rect, height: int, gap: int, limit: int, lines: Sequence[Rect], *, above: bool
+) -> tuple[int, int] | None:
+    """`(y, card_height)` on one side of `row` with no part-line showing past it."""
+    if above:
+        y1, y0 = row.y - gap, row.y - gap - height
+        if y0 < limit:
+            return None
+        top = y0
+        while top >= limit:
+            nxt = min((r.y for r in lines if r.y < top < r.bottom), default=top)
+            if nxt == top:
+                return top, y1 - top
+            top = nxt
+        shifted = _shift_clean(y0, limit, height, lines, up=True)
+        return (shifted, height) if shifted is not None else None
+    y0, y1 = row.bottom + gap, row.bottom + gap + height
+    if y1 > limit:
+        return None
+    bot = y1
+    while bot <= limit:
+        nxt = max((r.bottom for r in lines if r.y < bot < r.bottom), default=bot)
+        if nxt == bot:
+            return y0, bot - y0
+        bot = nxt
+    shifted = _shift_clean(y0, limit - height, height, lines, up=False)
+    return (shifted, height) if shifted is not None else None

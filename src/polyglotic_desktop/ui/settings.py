@@ -25,13 +25,19 @@ from typing import Any
 
 from PySide6.QtCore import QObject, Signal
 
-from polyglotic_desktop.app.settings import SettingsSection
-from polyglotic_desktop.core.learning.curriculum import DEFAULT_SIZE as CURRICULUM_SIZE
-from polyglotic_desktop.core.learning.curriculum import MAX_SIZE as CURRICULUM_MAX
-from polyglotic_desktop.core.learning.curriculum import MIN_SIZE as CURRICULUM_MIN
+from polyglotic_desktop.app.history_rollout import confirm_history_choice
+from polyglotic_desktop.app.settings import (
+    HISTORY_ASK_ENABLED,
+    SETTINGS_VERSION,
+    SETTINGS_VERSION_KEY,
+    SettingsSection,
+    rollback_history_availability,
+)
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.first_known import Before
 from polyglotic_desktop.core.learning.languages import FULL, LearningLanguages
 from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
+from polyglotic_desktop.core.listening.clip_limits import CLIPPING_DEFAULT
 from polyglotic_desktop.core.listening.dictation_keys import (
     DEFAULT_KEY,
     DIGITS,
@@ -46,12 +52,9 @@ from polyglotic_desktop.core.listening.dictation_keys import (
 from polyglotic_desktop.core.listening.display import (
     READING_LANGUAGES,
     JapaneseReading,
-    LinkDetail,
-    LinkGap,
-    LinkLine,
+    LanguageLabel,
     LongLines,
     ReadingColour,
-    ReadingSize,
     ReadingSystem,
     WordLinks,
 )
@@ -75,7 +78,6 @@ from polyglotic_desktop.core.listening.timing import (
     MAX_WAIT_RANGE,
 )
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ui.languages import NOT_OFFERED
 from polyglotic_desktop.ui.theme import (
@@ -130,8 +132,8 @@ MANDARIN_SCRIPTS = ("simplified", "traditional")
 """How Mandarin's captions are written (`mandarin_script`)."""
 TRANSCRIPT_LENGTHS = ("newest", "three_hours", "session")
 """How far back a transcript's list may go: `TranscriptLength`'s values."""
-MARKS_IN = ("learned", "both", "said")
-"""Which line the learner's words are marked in (`marks_in`)."""
+SIDE_PANEL_TABS = ("saved", "words", "transcript")
+"""Which tab the caption side panel opens on (default: "saved"; 3 tabs)."""
 FIRST_RUN_STEPS = ("consent", "done")
 """Where first-run set-up resumes after step 1's language relaunch, or done
 once set-up finishes (polyglotic-hq 658)."""
@@ -142,15 +144,11 @@ OLD_LIVE_DEFAULT = 1.5  # the interval before there were caption modes
 # `hotkeys` or hold keys.
 HOTKEYS_V2 = "hotkeys_v2"
 DICTATION_V2 = "dictation_key_v2"
-SETTINGS_VERSION_KEY = "settings_version"
-SETTINGS_VERSION = 1
-"""Written by 0.2.0 and later (add-only, RULES #8): a file with it was
-saved after the presets went, so the timing migration that the presets'
-`built_ins` (7) used to mark done is done (`_before_built_ins_7`)."""
 _STORED_ONLY_KEYS = frozenset(
     {
         HOTKEYS_V2,
         DICTATION_V2,
+        HISTORY_ASK_ENABLED,
         SETTINGS_VERSION_KEY,
     }
 )
@@ -168,9 +166,22 @@ RETIRED_VIDEO_KEYS = frozenset(
 DORMANT_RETIRED_KEYS = frozenset(
     {
         "caption_arrival",
+        # Live translation follows the visible rows. Keep the old switch for rollback.
+        "translate_live",
+        # Old recognition-only hints stay for rollback and are never sent (1871).
+        "spelling_hints",
+        # The caption and Transcript renderers use the fixed technical values.
+        "link_detail",
+        "link_line",  # underline thickness (F14)
+        "link_gap",  # space below the text
+        "reading_size",
         "show_hidden_on_speech",
         "reading_custom_color",
         "quiet_view",
+        # Quiet view's selected word groups, row placement and active set size.
+        "quiet_words",
+        "marks_in",
+        "curriculum_size",
         "caption_vibrance",
         "caption_weight",
         "caption_edge",
@@ -225,6 +236,9 @@ RETIRED = frozenset(
         "steady_words_ahead",
         "caption_path",
         "translation_after",
+        # the recording-mode chooser, replaced by Clipping and Record (2875):
+        # every older file opens with Clipping on (#350)
+        "audio_clip_mode",
         *RETIRED_VIDEO_KEYS,
         *DORMANT_RETIRED_KEYS,
     }
@@ -283,7 +297,6 @@ FOLLOW_DEFAULT = (
     "word_links",
     "reading_past",
     "whole_system",
-    "quiet_words",
     "live_update_interval",
     "max_wait_for_text",
     "text_settles_after",
@@ -296,9 +309,8 @@ FOLLOW_DEFAULT = (
 (`AppSettings.changed`) - turned on for a new learner by polyglotic-hq 478
 (the user, 2026-11-18: "Default all functional features as on") and 484
 (everything the PC plays: "Make the first time launch easier, everything
-the PC plays should be [the default]"); the quiet view's blue words, words
-at your edge ticked for a new learner (496, 503); the live-update
-interval, 1.0 s since polyglotic-hq 494 (DECISIONS.md #211; 1.5 before:
+the PC plays should be [the default]"); the live-update interval, 1.0 s
+since polyglotic-hq 494 (DECISIONS.md #211; 1.5 before:
 `OLD_LIVE_DEFAULT`, never counted as changed); and the reading lines, on
 over every language but the learner's own (the user, 2026-11-18: "default
 pinyin/script assistance on for next release"; polyglotic-hq 511) - in a
@@ -320,7 +332,12 @@ class AppSettings:
     kept_session_notice_shown: bool = False
     history_keep_for: int = -1
     history_never_keep_from: tuple[str, ...] = ()
-    audio_clip_mode: str = ClipMode.SENTENCE.value
+    # Which tab the caption window's side panel opens on first (SIDE_PANEL_TABS;
+    # UI preference only, never changes what data is kept).
+    side_panel_tab: str = "saved"
+    # Clipping (#349, #350): a live Save keeps that sentence's clip. Record,
+    # which keeps the session's audio in History, is separate.
+    audio_clipping: bool = CLIPPING_DEFAULT.value == "on"
     audio_clip_notice_seen: bool = False
     # the language being learned, whose learning data runs: "zh" or "en"
     # (core.learning.languages' FULL); None until chosen on Learning - the
@@ -351,8 +368,6 @@ class AppSettings:
     # converted on this PC (polyglotic-hq 375); None: like this PC -
     # Traditional on a Taiwan or Hong Kong Windows (`shows_traditional`)
     mandarin_script: str | None = None
-    translate_live: bool = True
-    spelling_hints: tuple[str, ...] = ()  # names and slang, for recognition only
     # the Lyrics switch (polyglotic-hq 595, DECISIONS.md #248; decision
     # 0287): a known music player heard on Detect is heard in songs mode -
     # singing sent even where speech detection hears only music
@@ -370,13 +385,16 @@ class AppSettings:
     # on for a new learner (polyglotic-hq 478): the links with their lines,
     # as a caption window's word links button turns them on (446)
     word_links: str = WordLinks.ARROWS.value
+    colour_original_links: bool = True
+    colour_translation_links: bool = True
+    # readings (pinyin, furigana) in their word link's colour: on, as they
+    # were before the switch, so a file without it reads as on (2866)
+    colour_reading_links: bool = True
     word_link_coverage: str = LinkChoice.EVERY.value
-    link_detail: str = LinkDetail.MOST.value
-    link_line: str = LinkLine.MEDIUM.value  # a word link's underline (F14)
-    link_gap: str = LinkGap.MEDIUM.value  # and how far below the text
     text_scale: float = 1.0
     opacity: float = OPACITY  # the panel's: follows the default until changed
     show_language: bool = True
+    language_label: str = LanguageLabel.ON_CHANGE.value
     fade_after: float | None = None  # seconds of quiet; None: never (the default, F15)
     # how a new caption arrives: "step_and_slide" (the default) or "step"
     # (ui_next.views.arrivals; polyglotic-hq DECISIONS.md #104)
@@ -389,7 +407,6 @@ class AppSettings:
     # learner's own (`main.readings_by_default`; polyglotic-hq 511): () here
     # is "not chosen", not "none"
     reading_lines: tuple[str, ...] = ()
-    reading_size: str = ReadingSize.SMALL.value
     # only over the words past what the learner knows: off - readings over
     # every word, as the user's picture shows (2026-11-18, DECISIONS #206)
     reading_past: bool = False
@@ -403,18 +420,6 @@ class AppSettings:
     # grey, its word link's where one joins it (532; the link's, else its
     # line's, since 446); follows the default until changed (`FOLLOW_DEFAULT`)
     reading_colour: str = ReadingColour.GREY.value
-    # the quiet view (polyglotic-hq 477): on or off, which words it shows in
-    # blue (core.learning.curriculum.ChosenWords' values: "curriculum",
-    # "edge", "load", "saved") and how many words our curriculum's set
-    # holds. Words at your edge are on for a new learner (496); the words
-    # follow the default until changed (`FOLLOW_DEFAULT`, 503), and a file
-    # from before the record that holds the key keeps its choice
-    quiet_words: tuple[str, ...] = ("curriculum", "edge")
-    # which line of a clause the learner's words are marked in: "learned"
-    # (the line in the language being learned), "both", or "said"
-    # (`views.caption_window.MarksIn`, which ui can't import; 526)
-    marks_in: str = "learned"
-    curriculum_size: int = CURRICULUM_SIZE
     # how strongly captions stand out, soft to crisp, and how vivid their
     # colours are, muted to vivid: -100 to 100 each, 0 the look as it was
     # (ui_next.views.tone; polyglotic-hq 481)
@@ -665,9 +670,6 @@ class AppSettings:
 
     def to_stored(self) -> dict[str, object]:
         values = asdict(self)
-        # Kept readable in `AppSettings` for old files, but live translation
-        # is no longer a choice and a false value must never be written.
-        values.pop("translate_live")
         for name in _LIST_FIELDS:
             values[name] = list(getattr(self, name))
         # Keep legacy key fields strictly 0.1.12-valid so a rollback never makes
@@ -684,6 +686,12 @@ class AppSettings:
         else:
             values["dictation_key"] = str(DEFAULT_KEY)
             values[DICTATION_V2] = self.dictation_key
+        if self.history_keep_for == KeepFor.ASK.value:
+            # Older releases reject Ask and fall back to Auto-save. Their
+            # Never can also sweep old sessions, so keep their archive closed.
+            values["history_keep_for"] = KeepFor.NEVER.value
+            values["history_enabled"] = False
+            values[HISTORY_ASK_ENABLED] = self.history_enabled
         values[SETTINGS_VERSION_KEY] = SETTINGS_VERSION
         return values
 
@@ -706,6 +714,18 @@ class AppSettings:
                     if f.name in _TUPLES and isinstance(value, list | tuple)
                     else value
                 )
+        if "history_never_keep_from" in found:
+            found["history_never_keep_from"] = tuple(
+                name
+                for name in found["history_never_keep_from"]
+                if name not in (SOURCE_KEY_SYSTEM, SOURCE_KEY_EVERYTHING_ELSE)
+            )
+        ask_enabled = rollback_history_availability(as_filed)
+        if ask_enabled is not None and "history_keep_for" in found:
+            found["history_enabled"] = ask_enabled
+            # A different valid retention value can be a choice from 0.1.x.
+            if found["history_keep_for"] == KeepFor.NEVER.value:
+                found["history_keep_for"] = KeepFor.ASK.value
         # Overlay 0.1.13's add-only key fields over the legacy ones (977).
         hotkeys_v2 = stored.get(HOTKEYS_V2)
         if _hotkeys(hotkeys_v2):
@@ -723,9 +743,6 @@ class AppSettings:
         ):
             if name in found:
                 found[name] = _kept_keys(found[name], known)
-        # The retired switch remains a readable dataclass field for callers
-        # opening old files, but its stored value has no effect.
-        found.pop("translate_live", None)
         # Languages that were offered once and aren't now (DECISIONS.md #40):
         # off the choices, and the default if that leaves none
         if removed_targets(stored):
@@ -816,6 +833,8 @@ class AppSettings:
                     )
                 ),
             )
+        if "language_label" not in as_filed and as_filed.get("show_language") is False:
+            value = replace(value, language_label=LanguageLabel.NEVER.value)
         return value
 
     @property
@@ -928,14 +947,12 @@ def removed_targets(stored: Mapping[str, object]) -> tuple[str, ...]:
 _INVALID = object()
 _LIST_FIELDS = (
     "targets",
-    "spelling_hints",
     "apps",
     "also_learning",
     "not_now_learning",
     "better_voice_quiet",
     "no_second_language",
     "reading_lines",
-    "quiet_words",
     "changed",
 )
 # stored as lists
@@ -1011,8 +1028,11 @@ def _on_everyday(found: dict[str, object]) -> None:
     polyglotic-hq 2301, the founder, 2026-12-06)."""
     preset = found.get("preset")
     own = found.get("own_presets")
-    had = {*OTHER_BUILT_INS, *(own if isinstance(own, list | tuple) else ())}
-    if not isinstance(preset, str) or preset == EVERYDAY or preset not in had:
+    if not isinstance(preset, str) or preset == EVERYDAY:
+        return
+    if preset not in OTHER_BUILT_INS and not (
+        isinstance(own, list | tuple) and preset in own
+    ):
         return
     maps = found.get("preset_values")
     saved = maps.get(EVERYDAY) if isinstance(maps, Mapping) else None
@@ -1027,7 +1047,7 @@ def _on_everyday(found: dict[str, object]) -> None:
         else:
             found.pop(name, None)
     changed = found.get("changed")
-    if isinstance(changed, list | tuple):
+    if isinstance(changed, list | tuple) and _languages(changed):
         following = {
             name
             for name in PRESET_HELD
@@ -1049,11 +1069,23 @@ def _valid(name: str, value: object, default: object) -> object:
     return _INVALID
 
 
-def _whole_in(value: object, low: int, high: int) -> bool:
-    """A whole number from `low` to `high` (not True or False)."""
-    return (
-        isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
-    )
+def _number_in(
+    low: float, high: float, optional: bool = False, *, whole: bool = False
+) -> Callable[[object], bool]:
+    def check(value: object) -> bool:
+        if value is None:
+            return optional
+        return (
+            isinstance(value, int | float)
+            and not isinstance(value, bool)
+            and (not whole or isinstance(value, int))
+            and low <= value <= high
+        )
+
+    return check
+
+
+_window_dimension = _number_in(1, 16_384, whole=True)
 
 
 def _window_size(value: object) -> bool:
@@ -1062,23 +1094,22 @@ def _window_size(value: object) -> bool:
     return (
         isinstance(value, list | tuple)
         and len(value) == 2
-        and all(_whole_in(n, 1, 16384) for n in value)
+        and all(map(_window_dimension, value))
     )
 
 
-def _number_in(
-    low: float, high: float, optional: bool = False
+def _text_choice(
+    choices: Iterable[str], *, optional: bool = False
 ) -> Callable[[object], bool]:
-    def check(value: object) -> bool:
-        if value is None:
-            return optional
-        return (
-            isinstance(value, int | float)
-            and not isinstance(value, bool)
-            and low <= value <= high
-        )
+    allowed = frozenset(choices)
 
-    return check
+    return lambda value: (
+        optional if value is None else isinstance(value, str) and value in allowed
+    )
+
+
+def _listed(check: Callable[[object], bool]) -> Callable[[object], bool]:
+    return lambda value: isinstance(value, list | tuple) and all(map(check, value))
 
 
 def _text_or_none(value: object) -> bool:
@@ -1143,9 +1174,13 @@ def _hotkey_scopes(value: object) -> bool:
     to "app" or "everywhere"."""
     if not isinstance(value, dict):
         return False
-    names = _HOTKEY_NAMES
-    valid_scopes = {s.value for s in HotkeyScope}
-    return all(name in names and scope in valid_scopes for name, scope in value.items())
+    return all(
+        name in _HOTKEY_NAMES and _is_hotkey_scope(scope)
+        for name, scope in value.items()
+    )
+
+
+_is_hotkey_scope = _text_choice(HotkeyScope)
 
 
 _WINDOW_KEY_NAMES = frozenset(a.value for a in WindowAction)
@@ -1170,37 +1205,29 @@ def _kept_keys(value: Mapping[str, object], names: frozenset[str]) -> dict[str, 
     return kept
 
 
-def _languages(value: object) -> bool:
-    return isinstance(value, list | tuple) and all(isinstance(v, str) for v in value)
+def _learned_code(value: object) -> bool:
+    """A language code such as `ja`, `zh` or `yue`."""
+    return isinstance(value, str) and bool(_LEARNED_CODE.fullmatch(value))
 
 
-def _codes(value: object) -> bool:
-    """A list of languages' codes (`ja`, `zh`, `yue`)."""
-    return isinstance(value, list | tuple) and all(
-        isinstance(v, str) and bool(_LEARNED_CODE.fullmatch(v)) for v in value
-    )
-
-
-def _language_map(value: object) -> bool:
-    return isinstance(value, dict) and all(
-        isinstance(k, str) and isinstance(v, str) for k, v in value.items()
-    )
+_languages = _listed(lambda value: isinstance(value, str))
+_codes = _listed(_learned_code)
 
 
 def _preset_languages(value: object) -> bool:
     return isinstance(value, dict) and all(
         isinstance(key, str)
-        and isinstance(choices, dict)
+        and _text_map(choices)
         and choices.keys() <= {"spoken_language", "translate_into"}
-        and all(isinstance(code, str) for code in choices.values())
         for key, choices in value.items()
     )
 
 
-def _text_map(value: object, valid: Callable[[str], bool]) -> bool:
-    """A map of strings to strings, each value `valid`."""
+def _text_map(value: object, valid: Callable[[str], bool] | None = None) -> bool:
+    """A map of strings to strings, each value passing any supplied check."""
     return isinstance(value, dict) and all(
-        isinstance(k, str) and isinstance(v, str) and valid(v) for k, v in value.items()
+        isinstance(k, str) and isinstance(v, str) and (valid is None or valid(v))
+        for k, v in value.items()
     )
 
 
@@ -1208,8 +1235,7 @@ def _choices_map(value: object) -> bool:
     """Languages' codes, each to a map of its choices (read leniently by
     `LanguageChoices.from_stored`: one value not valid loses only itself)."""
     return isinstance(value, dict) and all(
-        isinstance(k, str)
-        and bool(_LEARNED_CODE.fullmatch(k))
+        _learned_code(k)
         and isinstance(v, dict)
         and all(isinstance(name, str) for name in v)
         for k, v in value.items()
@@ -1231,24 +1257,21 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
     "history_keep_for": lambda v: (
         isinstance(v, int) and not isinstance(v, bool) and v in {-2, -1, 0, 7, 30}
     ),
-    "history_never_keep_from": lambda v: (
-        isinstance(v, list | tuple) and all(isinstance(name, str) for name in v)
-    ),
-    "audio_clip_mode": lambda v: isinstance(v, str) and v in tuple(ClipMode),
-    "audio_clip_notice_seen": lambda v: isinstance(v, bool),
-    "learning": lambda v: v is None or v in FULL,
-    "also_learning": lambda v: _codes(v),
-    "not_now_learning": lambda v: _codes(v),
-    "better_voice_quiet": lambda v: _codes(v),
+    "history_never_keep_from": _languages,
+    "side_panel_tab": _text_choice(SIDE_PANEL_TABS),
+    "learning": _text_choice(FULL, optional=True),
+    "also_learning": _codes,
+    "not_now_learning": _codes,
+    "better_voice_quiet": _codes,
     "interface_language": lambda v: (
         v is None or (isinstance(v, str) and bool(_LANGUAGE_CODE.fullmatch(v)))
     ),
-    "first_run_step": lambda v: v is None or v in FIRST_RUN_STEPS,
+    "first_run_step": _text_choice(FIRST_RUN_STEPS, optional=True),
     "targets": _languages,
-    "second_languages": _language_map,
+    "second_languages": _text_map,
     "no_second_language": _languages,
     "spoken_language": _text_or_none,
-    "mandarin_script": lambda v: v is None or v in MANDARIN_SCRIPTS,
+    "mandarin_script": _text_choice(MANDARIN_SCRIPTS, optional=True),
     "speaker_device": _text_or_none,
     "mic_device": _text_or_none,
     "dictation_key": lambda v: _hold_key(v, typing_in_app=True),
@@ -1257,16 +1280,13 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
     # a map, read entry by entry in `from_stored` (`_kept_keys`)
     "window_keys": lambda v: isinstance(v, dict),
     "line_keys": lambda v: isinstance(v, dict),
-    "line_keys_on": lambda v: isinstance(v, bool),
     "preset_languages": _preset_languages,
-    "preset_second_languages": _language_map,
+    "preset_second_languages": _text_map,
     "cohort": _text_or_none,
     "whats_new_seen": _text_or_none,
-    "word_links": lambda v: v in {w.value for w in WordLinks},
-    "word_link_coverage": lambda v: isinstance(v, str) and v in LinkChoice,
-    "link_detail": lambda v: v in {d.value for d in LinkDetail},
-    "link_line": lambda v: v in {w.value for w in LinkLine},
-    "link_gap": lambda v: v in {g.value for g in LinkGap},
+    "word_links": _text_choice(WordLinks),
+    "language_label": _text_choice(LanguageLabel),
+    "word_link_coverage": _text_choice(LinkChoice),
     "text_scale": _number_in(*TEXT_SCALES),
     "opacity": _number_in(0.0, 1.0),
     "fade_after": _number_in(1.0, 600.0, optional=True),
@@ -1274,42 +1294,29 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
         v is None
         or (isinstance(v, int) and not isinstance(v, bool) and v in PAUSE_CHOICES)
     ),
-    "reading_lines": lambda v: (
-        isinstance(v, list | tuple) and all(x in READING_LANGUAGES for x in v)
-    ),
-    "reading_size": lambda v: v in {s.value for s in ReadingSize},
-    "quiet_words": lambda v: (
-        isinstance(v, list | tuple) and all(isinstance(x, str) for x in v)
-    ),  # what this app doesn't know is left out where it's read (`chosen_from`)
-    "marks_in": lambda v: v in MARKS_IN,
-    "caption_contrast": lambda v: _whole_in(v, -100, 100),
-    "curriculum_size": lambda v: (
-        isinstance(v, int)
-        and not isinstance(v, bool)
-        and CURRICULUM_MIN <= v <= CURRICULUM_MAX
-    ),
-    "reading_colour": lambda v: v in {c.value for c in ReadingColour},
-    "reading_system": lambda v: v in {s.value for s in ReadingSystem},
-    "japanese_reading": lambda v: v in {s.value for s in JapaneseReading},
-    "language_choices": lambda v: _choices_map(v),
-    "known_reset": lambda v: _choices_map(v),
-    "long_lines": lambda v: isinstance(v, str) and v in LongLines,
+    "reading_lines": _listed(_text_choice(READING_LANGUAGES)),
+    "caption_contrast": _number_in(-100, 100, whole=True),
+    "reading_colour": _text_choice(ReadingColour),
+    "reading_system": _text_choice(ReadingSystem),
+    "japanese_reading": _text_choice(JapaneseReading),
+    "language_choices": _choices_map,
+    "known_reset": _choices_map,
+    "long_lines": _text_choice(LongLines),
     "live_update_interval": _number_in(*LIVE_INTERVALS),
     "max_wait_for_text": _number_in(*MAX_WAIT_RANGE),
     "text_settles_after": _number_in(*SETTLE_RANGE),
     "overlay_geometry": _geometry,
     "main_window_size": lambda v: v is None or _window_size(v),
-    "overlay_position": lambda v: v in POSITIONS,
-    "window_theme": lambda v: v in WINDOW_THEMES,
-    "theme": lambda v: v in THEMES,
-    "interface_text_size": lambda v: v in APP_TEXT_SIZES,
+    "overlay_position": _text_choice(POSITIONS),
+    "window_theme": _text_choice(WINDOW_THEMES),
+    "theme": _text_choice(THEMES),
+    "interface_text_size": _text_choice(APP_TEXT_SIZES),
     "overlay_width": _number_in(*WIDTH_SHARES, optional=True),
     "apps": _languages,  # a list of strings
     "source_names": lambda v: _text_map(
         v, lambda name: 0 < len(name) <= MAX_SOURCE_NAME
     ),
     "source_colors": lambda v: _text_map(v, lambda c: bool(_COLOR.fullmatch(c))),
-    "spelling_hints": _languages,  # a list of strings
     "app_capture_fell_back": lambda v: _text_map(v, lambda text: len(text) <= 100),
     # read whole by core.listening.maintenance.from_stored, which refuses the rest
     "maintenance": lambda v: isinstance(v, dict) and len(v) <= 3,
@@ -1331,16 +1338,28 @@ def with_changed(before: AppSettings, after: AppSettings) -> AppSettings:
     return replace(after, changed=(*after.changed, *moved)) if moved else after
 
 
-def saved_file(unknown: Mapping[str, object], value: AppSettings) -> dict[str, object]:
+_TYPED_STORAGE_KEYS = {f.name for f in fields(AppSettings)} | _STORED_ONLY_KEYS
+
+
+def foreign_settings(stored: Mapping[str, object]) -> dict[str, object]:
+    """Old, future and side-section values owned outside this settings codec."""
+    return {
+        key: value for key, value in stored.items() if key not in _TYPED_STORAGE_KEYS
+    }
+
+
+def saved_file(stored: Mapping[str, object], value: AppSettings) -> dict[str, object]:
     """What a save writes: the keys this version doesn't know as they were
     (`RETIRED`, a newer version's), over `ROLLBACK_MARKERS`, under today's
     settings. Its preset is always Everyday, the one 0.2.0 has, whose
     values the flat settings are (`_on_everyday`): a rollback opens on it,
     every other preset still in the maps as filed."""
-    return {**ROLLBACK_MARKERS, **unknown, "preset": EVERYDAY, **value.to_stored()}
-
-
-_TYPED_STORAGE_KEYS = {f.name for f in fields(AppSettings)} | _STORED_ONLY_KEYS
+    return {
+        **ROLLBACK_MARKERS,
+        **foreign_settings(stored),
+        "preset": EVERYDAY,
+        **value.to_stored(),
+    }
 
 
 class Settings(QObject):
@@ -1352,8 +1371,7 @@ class Settings(QObject):
         self, store: SettingsStore | None, parent: QObject | None = None
     ) -> None:
         super().__init__(parent)
-        self._store = store
-        self._profile = SettingsSection(self._store)
+        self._profile = SettingsSection(store)
         self.value = AppSettings.from_stored(self._profile.values)
 
     def update(self, **changes: object) -> None:
@@ -1362,20 +1380,25 @@ class Settings(QObject):
         if new != self.value:
             self.change(with_changed(self.value, new))
 
-    def change(self, new: AppSettings) -> None:
+    def choose_held_history(self, choice: KeepFor) -> None:
+        """Remember a learner's explicit choice even when it is already displayed."""
+        new = replace(self.value, history_keep_for=choice.value)
+        self.change(with_changed(self.value, new), confirm_history=True)
+
+    def change(self, new: AppSettings, *, confirm_history: bool = False) -> None:
         """The settings become `new`, saved in the file and announced:
         `update` for a few settings, or the whole value."""
-        if new == self.value:
+        if new == self.value and not confirm_history:
             return
         self.value = new
+
         # keys this version doesn't know - a newer version's, after a
         # rollback, or a retired setting's (`RETIRED`: the presets' maps
         # among them, whole) - are kept on every save, so going back and
         # forth loses nothing (polyglotic-hq project 107, 104's G11; 1663)
-        self._profile.save_document(
-            lambda stored: saved_file(
-                {k: v for k, v in stored.items() if k not in _TYPED_STORAGE_KEYS}, new
-            ),
-            honor_empty=True,
-        )
+        def encode(stored: Mapping[str, object]) -> dict[str, object]:
+            written = saved_file(stored, new)
+            return confirm_history_choice(written) if confirm_history else written
+
+        self._profile.save_document(encode, honor_empty=True)
         self.changed.emit()

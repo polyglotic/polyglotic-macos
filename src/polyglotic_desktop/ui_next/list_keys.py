@@ -32,8 +32,10 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
+from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next.copying import TYPING, copied_to_clipboard
+from polyglotic_desktop.ui_next.line_actions import LocalKeys
 from polyglotic_desktop.ui_next.os_words import on_a_mac
 from polyglotic_desktop.ui_next.toast import show_toast
 from polyglotic_desktop.ui_next.views.list_selection import (
@@ -285,6 +287,7 @@ def handle_sentence_list_key(
     on_remove: Callable[[list[int]], None],
     on_play: Callable[[int], None],
     columns: int = 1,
+    copy_key: bool | None = None,
 ) -> bool:
     """Handle keyboard actions for a selectable sentence list or tile grid."""
     if focus_is_typing():
@@ -309,7 +312,9 @@ def handle_sentence_list_key(
             owner, rows, selection, selection.select_all(len(rows)), set_selected
         )
         return True
-    if is_copy_key(event) and not _label_has_selection():
+    if (
+        is_copy_key(event) if copy_key is None else copy_key
+    ) and not _label_has_selection():
         return on_copy()
     if is_delete_key(event) and selection.has_selection:
         indices = [i for i in selection.ordered() if i < len(rows)]
@@ -439,10 +444,11 @@ def handle_word_table_key(
     on_copy: Callable[[], bool],
     on_remove: Callable[[], None],
     on_edit: Callable[[], None] | None = None,
+    rename_key: bool | None = None,
     on_activate: Callable[[], None] | None = None,
     on_clear: Callable[[], None] | None = None,
 ) -> tuple[bool, int | None]:
-    """Handle table shortcuts (Ctrl+Space, Copy, Delete, F2, jumps, Enter, Esc)."""
+    """Handle table shortcuts (Ctrl+Space, Copy, Delete, Rename, jumps, Enter, Esc)."""
     held = event.modifiers()
     if event.key() == Qt.Key.Key_Space and held & Qt.KeyboardModifier.ControlModifier:
         current = table.currentIndex()
@@ -455,12 +461,10 @@ def handle_word_table_key(
     if removable and is_delete_key(event):
         on_remove()
         return True, anchor_row
-    if (
-        on_edit is not None
-        and event.key() == Qt.Key.Key_F2
-        and not event.isAutoRepeat()
-        and (held & ~Qt.KeyboardModifier.KeypadModifier)
-        == Qt.KeyboardModifier.NoModifier
+    if on_edit is not None and (
+        rename_key
+        if rename_key is not None
+        else LocalKeys().window_action(table, event) is WindowAction.RENAME
     ):
         on_edit()
         return True, anchor_row
@@ -654,6 +658,29 @@ def copy_table_entries(
     return copy_words_to_clipboard(table, [text_of(e) for e in entries])
 
 
+def show_removal_undo(
+    owner: QWidget,
+    undo: UndoStack,
+    text: str,
+    restore: Callable[[], None],
+    finalize: Callable[[], None] | None = None,
+    *,
+    duration: float | None = None,
+) -> None:
+    entry = undo.push(restore, finalize)
+
+    def expire() -> None:
+        undo.finalize_through(entry)
+
+    show_toast(
+        text,
+        owner,
+        duration=UNDO_TOAST_SEC.value if duration is None else duration,
+        action=lambda: undo.undo_entry(entry),
+        expired=expire,
+    )
+
+
 def remove_saved_words_with_undo(
     owner: QWidget,
     table: QTableView,
@@ -697,15 +724,4 @@ def remove_saved_words_with_undo(
         if after_restore is not None:
             after_restore()
 
-    entry = undo.push(restore)
-
-    def expire() -> None:
-        undo.finalize_through(entry)
-
-    show_toast(
-        toast_text(len(removed)),
-        owner,
-        duration=UNDO_TOAST_SEC.value,
-        action=lambda: undo.undo_entry(entry),
-        expired=expire,
-    )
+    show_removal_undo(owner, undo, toast_text(len(removed)), restore)

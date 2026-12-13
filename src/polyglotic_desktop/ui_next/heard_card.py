@@ -12,7 +12,7 @@
   days (`core.learning.listening_time`), as "12 h 40 min".
 - **Words met:** words heard in at least one finished caption, how many
   of them were new in the last 7 days (`first_heard`), and the bands (`word_bands`): by frequency or HSK level, known / in the deck /
-  new / not heard yet.
+  unknown / not heard yet.
 
 Words' summary line, under its title, says the three in one line:
 "1,243 met · coverage 91% · 12 h 40 min" (`summary_line`).
@@ -79,15 +79,16 @@ def coverage_lines(coverage: Coverage) -> tuple[str, str, str]:
         )
     one_in = coverage.one_new_in
     if one_in is None:
-        new = _tr("Every word you heard, you knew.")
+        share_note = _tr("Every word you heard, you knew.")
     elif coverage.known == 0:
-        new = _tr("Every word you heard was new to you.")
-    elif one_in < 2:  # more than half new: "1 in 1" would say nothing
-        new = _tr("Most words you heard were new to you.")
+        share_note = _tr("You didn't know any of the words you heard.")
+    elif one_in < 2:  # more than half weren't known: "1 in 1" would say nothing
+        share_note = _tr("You didn't know most of the words you heard.")
     else:
-        #: "1 word in 11 was new to you": the share of words not known, as one in so many
-        new = _trn("%Ln word(s) in {total} was new to you.", 1).format(
-            total=QLocale().toString(one_in)
+        #: The share of words not known, including words in the deck.
+        number = QLocale().toString
+        share_note = _tr("You didn't know {one} word in {total}.").format(
+            one=number(1), total=number(one_in)
         )
     reference = _tr(
         '{follow} is "can follow, with effort"; {comfortable} "comfortable, '
@@ -96,7 +97,7 @@ def coverage_lines(coverage: Coverage) -> tuple[str, str, str]:
     return (
         percent(share),
         _tr("of the words you heard, you knew"),
-        f"{new} {reference}",
+        f"{share_note} {reference}",
     )
 
 

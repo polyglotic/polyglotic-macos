@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QEvent, QObject, QPointF, Qt, QTimer
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton
 from tests.shell import recorder
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
@@ -37,9 +37,30 @@ TARGET = "Synthetic recording.exe"
 OLD = "older-synthetic-history"
 OLDER_TEXT = "The older synthetic transcript remains readable."
 CONTINUED = "Synthetic caption after recording has stopped."
-RETRY_CASES = {"discard-precommit", "discard-keep", "discard-settings", "discard-undo"}
-RETAINED_CASES = {"discard-keep", "discard-undo"}
+QUIT_CASES = {"discard-quit-anyway", "discard-quit-recovered"}
+RETRY_CASES = {
+    "discard-precommit",
+    "discard-keep",
+    "discard-settings",
+    "discard-undo",
+    *QUIT_CASES,
+}
+RETAINED_CASES = {"discard-keep", "discard-undo", "discard-quit-anyway"}
+END_CARD_UNDO_CASES = {"undo-before-card-closes", "undo-after-card-closes"}
+ROW_CASES = {
+    "row-delete-undo",
+    "row-delete-timeout",
+    "row-delete-restart",
+    "row-delete-prior",
+    *END_CARD_UNDO_CASES,
+}
 SIGNAL = PCM.astype(np.float32) / 32768
+
+
+LOW_SPACE_NOTICE = (
+    "Recording stopped. Free up disk space, then press Record again. "
+    "Any saved audio is still there."
+)
 
 
 def probe(work: Path, case: str, *, reopening: bool) -> None:
@@ -55,6 +76,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     captures: list[ClipRecorder] = []
     servers: list[recorder.FakeServer] = []
     errors: list[Exception] = []
+    quit_choices: list[str] = []
     clock = [time.perf_counter()]
     target_source = [""]
     target_session = work / "confirmed-discard-id"
@@ -72,8 +94,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 **(settings or {}),
                 "history_enabled": True,
                 "kept_session_notice_shown": case not in {"discard", *RETRY_CASES},
-                "audio_clip_mode": ClipMode.SESSION.value,
-                "audio_clip_notice_seen": True,
+                "audio_clip_notice_seen": case != "joined-notice",
                 "source_chosen": True,
                 "whole_system": False,
                 "apps": [NEIGHBOUR, TARGET],
@@ -113,13 +134,13 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
     def immediate_failure(self, *args, **kwargs) -> None:
         real_start(self, *args, **kwargs)
-        if case == "open" and failing[0]:
+        if case in {"open", "floor-open"} and failing[0]:
             self.drain()
 
     def available_space(self) -> float:
         if failing[0] and case == "disk-query":
             raise PermissionError("Synthetic recording directory unavailable")
-        if failing[0] and case == "floor":
+        if failing[0] and case in {"floor", "floor-open", "joined-notice"}:
             return MIN_FREE_GIB.value - 0.1
         return MIN_FREE_GIB.value + 1
 
@@ -138,7 +159,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
     def delete_with_fault(self, session_id: str) -> None:
         if (
-            case == "discard"
+            case in {"discard", "row-delete-restart"}
             and not reopening
             and target_session.is_file()
             and session_id == target_session.read_text(encoding="utf-8")
@@ -159,12 +180,83 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         assert on_exec is not None
 
         def exercise(app: QApplication) -> None:
+            prompts = 0
+            expected_prompts = 1
+
+            class ObserveQuitPrompts(QObject):
+                def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+                    nonlocal prompts
+                    if (
+                        event.type() == QEvent.Type.Show
+                        and isinstance(watched, QMessageBox)
+                        and watched.objectName() == "history.unresolved_discard_on_quit"
+                    ):
+                        prompts += 1
+                        if prompts > expected_prompts:
+                            QTimer.singleShot(0, watched.reject)
+                    return False
+
+            observer = ObserveQuitPrompts(app)
+            app.installEventFilter(observer)
+
+            def answer_quit(*, cancel: bool) -> None:
+                deadline = time.monotonic() + 5
+
+                def answer() -> None:
+                    dialog = app.activeModalWidget()
+                    if dialog is None:
+                        if time.monotonic() < deadline:
+                            QTimer.singleShot(10, answer)
+                        return
+                    try:
+                        assert isinstance(dialog, QMessageBox)
+                        assert (
+                            dialog.objectName() == "history.unresolved_discard_on_quit"
+                        )
+                        assert "may still be in History" in dialog.text()
+                        assert dialog.defaultButton().text() == "Cancel"
+                        if cancel:
+                            quit_choices.append("cancel")
+                            QTest.keyClick(dialog, Qt.Key.Key_Escape)
+                        else:
+                            quit_choices.append("anyway")
+                            anyway = next(
+                                button
+                                for button in dialog.buttons()
+                                if button.text() == "Quit anyway"
+                            )
+                            QTest.mouseClick(anyway, Qt.MouseButton.LeftButton)
+                    except Exception as error:  # noqa: BLE001 - report after actual Quit
+                        errors.append(error)
+                        if isinstance(dialog, QDialog):
+                            dialog.reject()
+                        else:
+                            dialog.close()
+
+                QTimer.singleShot(10, answer)
+
             try:
                 interface = state["interface"]
                 archive = interface.history_archive
                 assert archive is not None
                 assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                 if reopening:
+                    if case == "joined-notice":
+                        assert state["desktop"].settings.value.audio_clip_notice_seen
+                        return
+                    if case in ROW_CASES:
+                        identity = target_session.read_text(encoding="utf-8")
+                        retained = case in {
+                            "row-delete-undo",
+                            "row-delete-prior",
+                            *END_CARD_UNDO_CASES,
+                        }
+                        assert (archive.get_session(identity) is not None) == retained
+                        assert (data / "session-recordings" / identity).exists() == (
+                            case in {"row-delete-undo", *END_CARD_UNDO_CASES}
+                        )
+                        assert not archive.pending_audio_deletions()
+                        return
                     if case in {"discard", *RETRY_CASES}:
                         identity = target_session.read_text(encoding="utf-8")
                         assert archive.pending_audio_deletions() == ()
@@ -192,15 +284,69 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 )
                 interface.hub.show(picker=False)
                 interface.hub.window.go_to("home")
+                if case == "joined-notice":
+                    joined = interface.windows.joined_window
+                    assert joined is not None and joined.isVisible()
+                    first, second = joined.columns
+                    local = QPointF(joined.width() // 2, 25)
+                    global_point = QPointF(joined.mapToGlobal(local.toPoint()))
+                    QApplication.sendEvent(
+                        joined, QEnterEvent(local, local, global_point)
+                    )
+                    _wait_for(
+                        second.record_button.isVisible,
+                        "the joined secondary Record control was hidden",
+                    )
+                    settings = state["desktop"].settings
+                    assert not settings.value.audio_clip_notice_seen
+                    if second.record_button.isChecked():
+                        QTest.mouseClick(
+                            second.record_button, Qt.MouseButton.LeftButton
+                        )
+                    QTest.mouseClick(second.record_button, Qt.MouseButton.LeftButton)
+                    assert capture.mode(second.source) is ClipMode.SESSION
+                    _wait_for(
+                        lambda: (
+                            joined.notice.isVisible()
+                            and joined.notice.text()
+                            in {
+                                "Recordings stay on this PC.",
+                                "Recordings stay on this Mac.",
+                            }
+                        ),
+                        "the first local recording notice did not reach the joined window",
+                    )
+                    assert settings.value.audio_clip_notice_seen
+                    assert first.record_button.isVisible()
+                    if not first.record_button.isChecked():
+                        QTest.mouseClick(first.record_button, Qt.MouseButton.LeftButton)
+                    assert first.record_button.isChecked()
+                    capture.drain()
+                    clock[0] += 61
+                    failing[0] = True
+                    capture.frame(second.source, clock[0], SIGNAL)
+                    _wait_for(
+                        lambda: (
+                            joined.notice.isVisible()
+                            and joined.notice.text() == LOW_SPACE_NOTICE
+                        ),
+                        "the secondary recording failure did not reach the joined window",
+                    )
+                    assert joined.rect().contains(joined.notice.geometry())
+                    assert not second.record_button.isChecked()
+                    assert first.record_button.isChecked()
+                    assert capture.mode(first.source) is ClipMode.SESSION
+                    return
                 separate = interface.hub.home.join
                 assert separate.isVisible() and separate.text() == "Separate windows"
                 QTest.mouseClick(separate, Qt.MouseButton.LeftButton)
                 assert interface.windows.joined_window is None
                 neighbour = interface.windows.windows[NEIGHBOUR]
                 target = interface.windows.windows[TARGET]
-                target_source[0] = target.source
+                target_source_id = target.source
+                target_source[0] = target_source_id
 
-                def start(window) -> None:
+                def start(window, *, want: bool | None = None) -> None:
                     local = QPointF(window.width() // 2, 25)
                     global_point = QPointF(window.mapToGlobal(local.toPoint()))
                     QApplication.sendEvent(
@@ -208,54 +354,181 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     )
                     button = window.record_button
                     _wait_for(button.isVisible, "the Caption Record button is hidden")
-                    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                    if want is None or button.isChecked() != want:
+                        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
 
-                def publish() -> None:
+                def publish(
+                    key: str = "synthetic-after-storage-error", text: str = CONTINUED
+                ) -> None:
                     server.send_to_all(
                         {
                             "type": "caption_update",
-                            "caption_id": "synthetic-after-storage-error",
+                            "caption_id": key,
                             "source_id": str(target.source),
                             "kind": "finished",
                             "language": "en",
                             "languages_heard": ["en"],
-                            "clauses": [{"original": CONTINUED}],
+                            "clauses": [{"original": text}],
                         }
                     )
                     _wait_for(
-                        lambda: (
-                            history.line_for("synthetic-after-storage-error")
-                            is not None
-                        ),
+                        lambda: history.line_for(key) is not None,
                         "the next caption did not reach History",
                     )
 
-                start(neighbour)
+                def choose_end_discard() -> None:
+                    state["connection"].stop_listening()
+
+                    def discard_button() -> QPushButton | None:
+                        return target.findChild(
+                            QPushButton, "caption.end_session.dont_keep"
+                        )
+
+                    _wait_for(
+                        lambda: (
+                            (button := discard_button()) is not None
+                            and button.isVisible()
+                        ),
+                        "no end card",
+                    )
+                    button = discard_button()
+                    assert button is not None
+                    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+
+                start(neighbour, want=True)
                 assert neighbour.record_button.isChecked()
                 capture.frame(neighbour.source, clock[0], SIGNAL)
                 capture.drain()
+                if case in {"open", "floor-open"}:
+                    start(target, want=False)
+                    capture.drain()
+                failing[0] = case in {"open", "floor-open"}
+                start(target, want=True)
                 if case in {"floor", "disk-query"}:
+                    capture.drain()
                     clock[0] += 61
-                failing[0] = case == "open"
-                start(target)
                 target_id = history.session_id_for(target.source)
+                if case in ROW_CASES:
+                    target_session.write_text(target_id, encoding="utf-8")
+                    capture.frame(target.source, clock[0], SIGNAL)
+                    capture.drain()
+                    publish()
+                    assert history.recorder.flush()
+                    if case == "row-delete-prior":
+                        assert archive.request_audio_deletion(target_id)
+                    if case in END_CARD_UNDO_CASES:
+                        choose_end_discard()
+
+                    page = interface.history_page
+                    interface.hub.window.go_to("history")
+                    QTest.keyClicks(page.search, "Synthetic caption")
+
+                    def select_original() -> None:
+                        row = next(
+                            item
+                            for index in range(page.list.count())
+                            if (item := page.list.item(index)).data(
+                                Qt.ItemDataRole.UserRole
+                            )
+                            == target_id
+                        )
+                        page.list.setCurrentItem(row)
+
+                    select_original()
+                    assert page.tile_actions.delete_button.isVisible()
+                    QTest.mouseClick(
+                        page.tile_actions.delete_button, Qt.MouseButton.LeftButton
+                    )
+                    assert archive.get_session(target_id) is None
+                    assert archive.pending_audio_deletions() == (target_id,)
+                    if case in END_CARD_UNDO_CASES:
+                        if case == "undo-after-card-closes":
+                            interface.windows.set_captioned([])
+                            assert history.recorder.flush()
+                            capture.drain()
+                        toast = current_toast()
+                        assert toast is not None and "Undo" in toast.text()
+                        QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+                        interface.windows.set_captioned([])
+                        assert history.recorder.flush()
+                        capture.drain()
+                        assert archive.get_session(target_id) is not None, (
+                            "end card erased restored row"
+                        )
+                        audio = capture.session_audio
+                        assert audio is not None
+                        assert audio.recorded_session(target_id) is not None, (
+                            "end card erased Undo-held audio"
+                        )
+                        return
+                    assert not target.record_button.isChecked()
+                    assert neighbour.record_button.isChecked()
+                    assert capture.mode(neighbour.source) is ClipMode.SESSION
+                    capture.drain()
+                    audio = capture.session_audio
+                    assert (
+                        audio is not None
+                        and audio.recorded_session(target_id) is not None
+                    )
+                    if case == "row-delete-timeout":
+                        _wait_for(
+                            lambda: not (audio.root / target_id).exists(),
+                            "the recording remained after Undo expired",
+                        )
+                    if case in {"row-delete-undo", "row-delete-prior"}:
+                        new_key = "synthetic-fresh-after-row-delete"
+                        publish(
+                            new_key,
+                            "Another synthetic caption starts fresh after Delete.",
+                        )
+                        assert history.recorder.flush()
+                        fresh = history.line_for(new_key)
+                        assert fresh is not None and fresh.session_id != target_id
+                        assert archive.get_session(target_id) is None
+
+                        toast = current_toast()
+                        assert toast is not None and "Undo" in toast.text()
+                        QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+                        assert archive.open_at(target_id, 1)[0].original == CONTINUED
+                        assert archive.pending_audio_deletions() == (
+                            (target_id,) if case == "row-delete-prior" else ()
+                        )
+                        select_original()
+                        QTest.keyClick(page.list, Qt.Key.Key_Return)
+                        assert page.session is not None
+                        assert (page.session.playback is not None) == (
+                            case == "row-delete-undo"
+                        )
+                    return
                 if case in {"discard", *RETRY_CASES}:
                     target_session.write_text(target_id, encoding="utf-8")
                     capture.frame(target.source, clock[0], SIGNAL)
                     capture.drain()
                     publish()
-                    _wait_for(
-                        target.kept_discard.isVisible, "first-kept button is hidden"
-                    )
                     notices: list[str] = []
-                    state["desktop"].home_notice.connect(notices.append)
+                    desktop = state["desktop"]
+                    desktop.home_notice.connect(notices.append)
                     if case in RETRY_CASES:
                         archive._db.execute(
                             "CREATE TRIGGER synthetic_block_discard BEFORE DELETE ON sessions "
                             f"WHEN OLD.id = '{target_id}' "
                             "BEGIN SELECT RAISE(ABORT, 'synthetic deletion failure'); END;"
                         )
-                    QTest.mouseClick(target.kept_discard, Qt.MouseButton.LeftButton)
+                    choose_end_discard()
+                    # 2895 puts OK and Change in the first-kept banner. 2894
+                    # confirms Don't keep when the listening end card closes.
+                    # Restart just the neighbour so the retry still has to
+                    # leave an active, unrelated recording alone.
+                    desktop.settings.update(apps=[])
+                    desktop.settings.update(apps=[NEIGHBOUR])
+                    _wait_for(
+                        lambda: state["connection"].listening is not None,
+                        "the neighbouring capture did not restart",
+                    )
+                    neighbour = interface.windows.windows[NEIGHBOUR]
+                    start(neighbour, want=True)
+                    assert capture.mode(neighbour.source) is ClipMode.SESSION
+                    capture.frame(neighbour.source, clock[0], SIGNAL)
                     assert history.recorder.flush()
                     capture.drain()
                     if case in RETRY_CASES:
@@ -270,6 +543,41 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         )
                         assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                         assert capture.store.has("saved")
+                        if case in QUIT_CASES:
+                            answer_quit(cancel=True)
+                            if case == "discard-quit-recovered":
+                                interface.hub.open_caption_settings("app_language")
+                                settings = interface.hub.settings
+                                settings.language_picker.setCurrentIndex(
+                                    settings.language_picker.findData("de")
+                                )
+                                assert settings.language_restart.isVisible()
+                                QTest.mouseClick(
+                                    settings.language_restart, Qt.MouseButton.LeftButton
+                                )
+                            else:
+                                on_exec(app)
+                            on_exec(app)
+                            _wait_for(
+                                lambda: quit_choices == ["cancel"],
+                                "normal Quit hid an unresolved confirmed discard",
+                            )
+                            assert prompts == 1, (
+                                "repeated Quit showed another failure prompt"
+                            )
+                            assert state["connection"].listening is not None
+                            assert neighbour.record_button.isChecked()
+                            assert capture.mode(neighbour.source) is ClipMode.SESSION
+                            assert archive.get_session(target_id) is not None
+                            assert not archive.pending_audio_deletions()
+                            if case == "discard-quit-recovered":
+                                archive._db.execute(
+                                    "DROP TRIGGER synthetic_block_discard"
+                                )
+                            else:
+                                expected_prompts = 2
+                                answer_quit(cancel=False)
+                            return
                         if case in {"discard-keep", "discard-settings"}:
                             interface.hub.open_caption_settings("keep_sessions")
                             setting = interface.hub.settings.keep_for
@@ -313,8 +621,11 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                                 ):
                                     page.list.setCurrentRow(row)
                                     break
-                            assert page.delete.isVisible()
-                            QTest.mouseClick(page.delete, Qt.MouseButton.LeftButton)
+                            assert page.tile_actions.delete_button.isVisible()
+                            QTest.mouseClick(
+                                page.tile_actions.delete_button,
+                                Qt.MouseButton.LeftButton,
+                            )
                             assert archive.get_session(target_id) is None
                             toast = current_toast()
                             assert toast is not None and toast.isVisible()
@@ -335,8 +646,8 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                             QTest.qWait(20)
                         assert history.recorder.flush()
                         capture.drain()
-                    assert not target.record_button.isChecked()
-                    assert capture.mode(target.source) is None
+                    assert TARGET not in interface.windows.windows
+                    assert capture.mode(target_source_id) is None
                     assert capture.mode(neighbour.source) is ClipMode.SESSION, (
                         "a locked file stopped the neighbouring recording"
                     )
@@ -347,7 +658,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         case == "discard"
                     )
                     return
-                if case != "open":
+                if case not in {"open", "floor-open"}:
                     assert target.record_button.isChecked()
                     if case == "write":
                         capture.frame(target.source, clock[0], SIGNAL)
@@ -356,10 +667,15 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     failing[0] = True
                     capture.frame(target.source, clock[0], SIGNAL)
                 capture.drain()
+                expected_notice = (
+                    LOW_SPACE_NOTICE
+                    if case in {"floor", "floor-open", "open", "write"}
+                    else "Recording stopped."
+                )
                 _wait_for(
                     lambda: (
                         target.notice.isVisible()
-                        and target.notice.text() == "Recording stopped."
+                        and target.notice.text() == expected_notice
                     ),
                     "a failed Record action did not tell the learner recording stopped",
                 )
@@ -374,6 +690,23 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     assert partial is not None and partial.duration_ms > 0
                 else:
                     assert not (audio.root / target_id).exists()
+
+                if case == "floor-open":
+                    target.resize(320, target.height())
+                    app.processEvents()
+                    assert target.rect().contains(target.notice.geometry())
+                    assert target.notice.height() > target.notice.fontMetrics().height()
+                    failing[0] = False
+                    start(target)
+                    capture.frame(target.source, clock[0], SIGNAL)
+                    capture.drain()
+                    assert target.record_button.isChecked()
+                    start(target)  # Stop from the same control after retry.
+                    capture.drain()
+                    retried = audio.recorded_session(target_id)
+                    assert retried is not None
+                    (retry_stretch,) = retried.stretches
+                    assert retry_stretch.frame_count == len(SIGNAL)
 
                 publish()
                 assert state["connection"].listening is not None
@@ -401,13 +734,31 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         print(f"Recording storage fixture: {errors[0]}", file=sys.stderr)
         raise errors[0]
     assert receipt["exit_code"] == 0
+    if not reopening and case in QUIT_CASES:
+        assert "relaunch_app" not in receipt["stop"], (
+            "Cancel left a later relaunch armed"
+        )
+        assert quit_choices == (
+            ["cancel", "anyway"] if case == "discard-quit-anyway" else ["cancel"]
+        )
     store = ClipStore(data / "audio-clips.sqlite")
     assert list(store.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
 
 
 @pytest.mark.parametrize(
-    "case", ["floor", "disk-query", "open", "write", "discard", *sorted(RETRY_CASES)]
+    "case",
+    [
+        "floor",
+        "floor-open",
+        "disk-query",
+        "open",
+        "write",
+        "discard",
+        "joined-notice",
+        *sorted(RETRY_CASES | ROW_CASES),
+    ],
 )
+@pytest.mark.row(119)
 def test_caption_record_failure_keeps_listening_and_preserves_saved_history(
     tmp_path: Path, case: str
 ) -> None:

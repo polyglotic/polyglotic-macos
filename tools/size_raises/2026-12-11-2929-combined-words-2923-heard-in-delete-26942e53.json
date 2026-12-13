@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-11",
+  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
+  "new_ceiling": 1371,
+  "reason": "2929: combined Words (2923) heard_in delete and Retention (2921) sqlite_history changes"
+}

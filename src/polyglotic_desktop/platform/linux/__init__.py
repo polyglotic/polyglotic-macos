@@ -1,7 +1,6 @@
-"""Linux's adapters (decision 0038; polyglotic-hq 546, 547, 550), picked by
-`main.os_adapters` for `linux` - `platform/windows/`'s and
-`platform/macos/`'s counterpart. The app runs as an X11 program (XWayland
-on Wayland desktops).
+"""Linux's adapters (decision 0038; polyglotic-hq 546, 547, 550).
+
+The app runs as an X11 program, through XWayland on Wayland desktops.
 
 - `system.py` - the kernel's major version (protocol.md's `os`), the
   distribution, desktop and session (feedback's version), the XDG
@@ -27,15 +26,10 @@ on Wayland desktops).
   AppImage at each start (Velopack installs none);
 - `on_top.py` - the caption windows, popovers and card above everything
   as override-redirect windows, their order kept by hand;
-- `not_yet.py` - what the first Linux build doesn't have yet, each saying
-  so through its port: hotkeys, dictation, Esc and
-  clicks elsewhere read, the sample played aloud. The word card's voice is
-  None in `main.linux_adapters`: the card never offers it;
+- `hotkeys.py` and `shortcut_portal.py` - X11 keyboard grabs and the
+  Wayland shortcut for the speaker hold key;
 - `startup.py` - starting at sign-in: an XDG autostart entry for the
   AppImage, off until the learner turns it on (571).
 
-Every module imports on any OS (libpulse and D-Bus load on first use), so
-the logic is tested on Windows and macOS with fakes; what needs Linux
-itself - a sound server, a session bus - is run on GitHub's Ubuntu runners
-(`.github/workflows/linux.yml`).
+Native libraries and the session bus load on first use.
 """

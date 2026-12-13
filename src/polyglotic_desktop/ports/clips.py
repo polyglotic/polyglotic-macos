@@ -47,23 +47,3 @@ class SentenceClips(Protocol):
     def mark_sentence_removed(self, key: str) -> None: ...
     def restore_sentence_clip(self, key: str) -> None: ...
     def delete_sentence(self, key: str) -> None: ...
-
-
-class SessionAudio(Protocol):
-    """A listening session's recording files, kept by the audio adapter
-    (`platform.session_audio.SessionAudio`): what core's recording lifetime
-    (`core.history.audio_lifetime`) deletes when a session isn't kept. The
-    session's id is passed by position, as the adapter names it `session`."""
-
-    def delete(self, session: str, /) -> None: ...
-
-
-class SessionClips(Protocol):
-    """The part of the clip store a discarded session needs: its clips,
-    to delete all but the saved sentences'."""
-
-    def recordings(self) -> list[Recording]: ...
-
-    def delete(
-        self, *, sentence: str | None = None, session: str | None = None
-    ) -> None: ...

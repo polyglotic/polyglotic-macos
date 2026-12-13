@@ -23,6 +23,7 @@ from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
 from tests.ui.test_main_wiring import ChangingAppList
 from tests.ui_next.test_lookup_card import click, find
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -37,7 +38,6 @@ from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui_next.caption_layout import Mark
 
 RANKS = {"人": 5, "这个": 20, "电脑": 1200, "游戏": 1300, "研究": 1400, "足球": 1500}
@@ -113,7 +113,6 @@ def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
         football.traditional,
         football.reading,
         "football",
-        "saved",
         LookupContext(LINE),
     )
     before.set_status(entry_of(words, "研究"), WordStatus.KNOWN)

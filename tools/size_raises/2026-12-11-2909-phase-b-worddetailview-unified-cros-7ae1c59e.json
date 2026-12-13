@@ -1,0 +1,8 @@
+{
+  "by": 376,
+  "date": "2026-12-11",
+  "dimension": "physical_lines",
+  "new_ceiling": 155221,
+  "prior_ceiling": 154845,
+  "reason": "2909 Phase B: WordDetailView, unified cross-language Words list, and saved_sentence_history split"
+}

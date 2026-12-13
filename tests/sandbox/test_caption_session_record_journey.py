@@ -3,10 +3,12 @@
 import threading
 from collections.abc import Sequence
 from dataclasses import replace
+from typing import Any
 
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
+from tools.recorded_captions import clause, finished, live
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.captions import SpeechTimes
@@ -14,7 +16,6 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared import WordInLine
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished, live
 
 SOURCE = SourceId("made-up-player")
 APP_NAME = "Video Player"
@@ -110,9 +111,10 @@ def test_provisional_finish_and_correction_update_one_session_row(
             by_you: bool,
             source: str = "",
             forms: Sequence[str] = (),
+            **count_options: Any,
         ) -> None:
             boundary.append(("exposure", desktop.feed.history.version))
-            count_finished(caption_id, words, by_you, source, forms)
+            count_finished(caption_id, words, by_you, source, forms, **count_options)
 
         monkeypatch.setattr(tools.vocabulary, "caption_finished", observe_count)
         version = desktop.feed.history.version

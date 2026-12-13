@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import sqlite3
 import sys
 import threading
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 from itertools import chain
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
+from polyglotic_desktop.app.sessions import NewSession
 from polyglotic_desktop.core.history import (
     Retention,
     may_write_lines,
@@ -26,6 +28,7 @@ from polyglotic_desktop.ports.history import (
     HistoryDeleteError,
     HistoryRestoreError,
     HistoryWriteError,
+    LineRef,
     SessionHeader,
     SessionLine,
     SessionMark,
@@ -43,9 +46,66 @@ def _history_write_errors() -> Iterator[None]:
 
 SCHEMA_VERSION = 5
 SEARCH_INDEX_CHUNK_LINES = 1_000
+HEARD_IN_MOST = 10
+"""Most kept lines remembered per saved word for Words' "Heard in": 10
+(range 1-50), newest kept (DECISIONS #348), so the table stays small however
+long History keeps sessions."""
 """Lines indexed in one idle transaction: 1,000 (range 100-10,000), bounding
 each background turn while amortising SQLite commit overhead."""
-_SCHEMA = """
+_LINE_EDIT_TABLE = """CREATE TABLE line_edits (session_id TEXT NOT NULL, line INTEGER NOT NULL,
+ original TEXT NOT NULL, translation TEXT NOT NULL, edited_at TEXT NOT NULL,
+ PRIMARY KEY(session_id, line),
+ FOREIGN KEY(session_id, line) REFERENCES lines(session_id, number) ON DELETE CASCADE);
+"""
+
+_LINE_SEARCH_TABLE = """CREATE VIRTUAL TABLE lines_search USING fts5(original, translation, edited,
+ content=lines, content_rowid=rowid, tokenize='trigram case_sensitive 0',
+ detail=none, columnsize=0);
+"""
+
+_LINE_EDIT_SEARCH = """CREATE VIRTUAL TABLE line_edits_search USING fts5(original, translation,
+ content=line_edits, content_rowid=rowid, tokenize='trigram case_sensitive 0',
+ detail=none, columnsize=0);
+CREATE TRIGGER line_edits_search_insert AFTER INSERT ON line_edits BEGIN
+ INSERT INTO line_edits_search(rowid, original, translation)
+ VALUES (new.rowid, new.original, new.translation);
+END;
+CREATE TRIGGER line_edits_search_delete AFTER DELETE ON line_edits BEGIN
+ INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
+ VALUES ('delete', old.rowid, old.original, old.translation);
+END;
+CREATE TRIGGER line_edits_search_update AFTER UPDATE ON line_edits BEGIN
+ INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
+ VALUES ('delete', old.rowid, old.original, old.translation);
+ INSERT INTO line_edits_search(rowid, original, translation)
+ VALUES (new.rowid, new.original, new.translation);
+END;
+"""
+
+_LINE_SEARCH_TRIGGERS = """-- New lines wait for the idle indexer: nothing runs on insert. SQLite gives
+-- a new row the highest rowid + 1, so when the newest indexed lines are
+-- deleted the watermark comes down to the highest left: a later line's
+-- reused rowid then lies above it, in the scanned tail, until indexed.
+CREATE TRIGGER lines_search_delete AFTER DELETE ON lines BEGIN
+ INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
+ SELECT 'delete', old.rowid, old.original, old.translation, old.edited
+ WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
+ UPDATE state SET value = (SELECT coalesce(max(rowid), 0) FROM lines)
+ WHERE key='search_indexed_through' AND value > (SELECT coalesce(max(rowid), 0) FROM lines);
+END;
+CREATE TRIGGER lines_search_update AFTER UPDATE ON lines BEGIN
+ INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
+ SELECT 'delete', old.rowid, old.original, old.translation, old.edited
+ WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
+ INSERT INTO lines_search(rowid, original, translation, edited)
+ SELECT new.rowid, new.original, new.translation, new.edited
+ WHERE new.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
+END;
+INSERT INTO state VALUES ('search_indexed_through', 0);
+"""
+
+_SCHEMA = (
+    """
 BEGIN;
 CREATE TABLE sessions (id TEXT PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT,
  app_category TEXT NOT NULL, source_id TEXT NOT NULL, languages TEXT NOT NULL,
@@ -65,58 +125,23 @@ CREATE TABLE heard_in (word_id TEXT NOT NULL,
  session_id TEXT NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
  line INTEGER NOT NULL, heard_at TEXT NOT NULL,
  PRIMARY KEY(word_id, session_id, line));
-CREATE TABLE line_edits (session_id TEXT NOT NULL, line INTEGER NOT NULL,
- original TEXT NOT NULL, translation TEXT NOT NULL, edited_at TEXT NOT NULL,
- PRIMARY KEY(session_id, line),
- FOREIGN KEY(session_id, line) REFERENCES lines(session_id, number) ON DELETE CASCADE);
-CREATE TABLE state (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
+"""
+    + _LINE_EDIT_TABLE
+    + """CREATE TABLE state (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
 CREATE TABLE session_key_words (session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,
  value TEXT NOT NULL);
 CREATE INDEX sessions_newest ON sessions(started_at DESC);
 CREATE INDEX heard_in_newest ON heard_in(word_id, heard_at DESC);
-CREATE VIRTUAL TABLE lines_search USING fts5(original, translation, edited,
- content=lines, content_rowid=rowid, tokenize='trigram case_sensitive 0',
- detail=none, columnsize=0);
-CREATE VIRTUAL TABLE line_edits_search USING fts5(original, translation,
- content=line_edits, content_rowid=rowid, tokenize='trigram case_sensitive 0',
- detail=none, columnsize=0);
-CREATE TRIGGER line_edits_search_insert AFTER INSERT ON line_edits BEGIN
- INSERT INTO line_edits_search(rowid, original, translation)
- VALUES (new.rowid, new.original, new.translation);
-END;
-CREATE TRIGGER line_edits_search_delete AFTER DELETE ON line_edits BEGIN
- INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
- VALUES ('delete', old.rowid, old.original, old.translation);
-END;
-CREATE TRIGGER line_edits_search_update AFTER UPDATE ON line_edits BEGIN
- INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
- VALUES ('delete', old.rowid, old.original, old.translation);
- INSERT INTO line_edits_search(rowid, original, translation)
- VALUES (new.rowid, new.original, new.translation);
-END;
--- New lines wait for the idle indexer: nothing runs on insert. SQLite gives
--- a new row the highest rowid + 1, so when the newest indexed lines are
--- deleted the watermark comes down to the highest left: a later line's
--- reused rowid then lies above it, in the scanned tail, until indexed.
-CREATE TRIGGER lines_search_delete AFTER DELETE ON lines BEGIN
- INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
- SELECT 'delete', old.rowid, old.original, old.translation, old.edited
- WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
- UPDATE state SET value = (SELECT coalesce(max(rowid), 0) FROM lines)
- WHERE key='search_indexed_through' AND value > (SELECT coalesce(max(rowid), 0) FROM lines);
-END;
-CREATE TRIGGER lines_search_update AFTER UPDATE ON lines BEGIN
- INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
- SELECT 'delete', old.rowid, old.original, old.translation, old.edited
- WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
- INSERT INTO lines_search(rowid, original, translation, edited)
- SELECT new.rowid, new.original, new.translation, new.edited
- WHERE new.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
-END;
-INSERT INTO state VALUES ('search_indexed_through', 0);
-PRAGMA user_version=5;
+"""
+    + _LINE_SEARCH_TABLE
+    + """"""
+    + _LINE_EDIT_SEARCH
+    + """"""
+    + _LINE_SEARCH_TRIGGERS
+    + """PRAGMA user_version=5;
 COMMIT;
 """
+)
 
 _OPENING = threading.Lock()
 """Held while a store reads the file's version and makes or migrates its
@@ -126,61 +151,29 @@ tables, and failed ("table sessions already exists"; the train's Linux
 checks, 2026-12-01). The new file's tables are one transaction, so a stop
 part-way leaves none."""
 
-_MIGRATE_V1_TO_V2 = """
+_MIGRATE_V1_TO_V2 = (
+    """
 BEGIN;
-CREATE VIRTUAL TABLE lines_search USING fts5(original, translation, edited,
- content=lines, content_rowid=rowid, tokenize='trigram case_sensitive 0',
- detail=none, columnsize=0);
--- New lines wait for the idle indexer: nothing runs on insert. SQLite gives
--- a new row the highest rowid + 1, so when the newest indexed lines are
--- deleted the watermark comes down to the highest left: a later line's
--- reused rowid then lies above it, in the scanned tail, until indexed.
-CREATE TRIGGER lines_search_delete AFTER DELETE ON lines BEGIN
- INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
- SELECT 'delete', old.rowid, old.original, old.translation, old.edited
- WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
- UPDATE state SET value = (SELECT coalesce(max(rowid), 0) FROM lines)
- WHERE key='search_indexed_through' AND value > (SELECT coalesce(max(rowid), 0) FROM lines);
-END;
-CREATE TRIGGER lines_search_update AFTER UPDATE ON lines BEGIN
- INSERT INTO lines_search(lines_search, rowid, original, translation, edited)
- SELECT 'delete', old.rowid, old.original, old.translation, old.edited
- WHERE old.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
- INSERT INTO lines_search(rowid, original, translation, edited)
- SELECT new.rowid, new.original, new.translation, new.edited
- WHERE new.rowid <= (SELECT value FROM state WHERE key='search_indexed_through');
-END;
-INSERT INTO state VALUES ('search_indexed_through', 0);
-PRAGMA user_version=2;
+"""
+    + _LINE_SEARCH_TABLE
+    + """"""
+    + _LINE_SEARCH_TRIGGERS
+    + """PRAGMA user_version=2;
 COMMIT;
 """
+)
 
-_MIGRATE_V2_TO_V3 = """
+_MIGRATE_V2_TO_V3 = (
+    """
 BEGIN;
-CREATE TABLE line_edits (session_id TEXT NOT NULL, line INTEGER NOT NULL,
- original TEXT NOT NULL, translation TEXT NOT NULL, edited_at TEXT NOT NULL,
- PRIMARY KEY(session_id, line),
- FOREIGN KEY(session_id, line) REFERENCES lines(session_id, number) ON DELETE CASCADE);
-CREATE VIRTUAL TABLE line_edits_search USING fts5(original, translation,
- content=line_edits, content_rowid=rowid, tokenize='trigram case_sensitive 0',
- detail=none, columnsize=0);
-CREATE TRIGGER line_edits_search_insert AFTER INSERT ON line_edits BEGIN
- INSERT INTO line_edits_search(rowid, original, translation)
- VALUES (new.rowid, new.original, new.translation);
-END;
-CREATE TRIGGER line_edits_search_delete AFTER DELETE ON line_edits BEGIN
- INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
- VALUES ('delete', old.rowid, old.original, old.translation);
-END;
-CREATE TRIGGER line_edits_search_update AFTER UPDATE ON line_edits BEGIN
- INSERT INTO line_edits_search(line_edits_search, rowid, original, translation)
- VALUES ('delete', old.rowid, old.original, old.translation);
- INSERT INTO line_edits_search(rowid, original, translation)
- VALUES (new.rowid, new.original, new.translation);
-END;
-PRAGMA user_version=3;
+"""
+    + _LINE_EDIT_TABLE
+    + """"""
+    + _LINE_EDIT_SEARCH
+    + """PRAGMA user_version=3;
 COMMIT;
 """
+)
 
 _MIGRATE_V3_TO_V4 = """
 BEGIN;
@@ -203,6 +196,9 @@ ALTER TABLE lines ADD COLUMN links_json TEXT NOT NULL DEFAULT '[]';
 PRAGMA user_version=5;
 COMMIT;
 """
+
+
+_UPGRADES = (_MIGRATE_V1_TO_V2, _MIGRATE_V2_TO_V3, _MIGRATE_V3_TO_V4, _MIGRATE_V4_TO_V5)
 
 
 class HistoryIntegrityError(RuntimeError):
@@ -251,6 +247,13 @@ class UnsupportedHistorySchema(RuntimeError):
     """An archive's schema version cannot be opened by this build."""
 
 
+@dataclass(frozen=True, slots=True)
+class _NumberedDeletion(DeletedSession):
+    """Undo restores the group's original number, even after a rename."""
+
+    number: int = 0
+
+
 class SqliteHistory:
     """Version-one store, owned by the thread which constructs it."""
 
@@ -271,29 +274,26 @@ class SqliteHistory:
                 version = self._db.execute("PRAGMA user_version").fetchone()[0]
                 if version == 0:
                     self._db.executescript(_SCHEMA)
-                elif version == 1:
+                elif 1 <= version <= SCHEMA_VERSION:
                     # Only metadata is added here. The worker fills the index in
                     # bounded idle turns, while searches scan this unindexed
                     # backlog exactly.
-                    self._db.executescript(_MIGRATE_V1_TO_V2)
-                    self._db.executescript(_MIGRATE_V2_TO_V3)
-                    self._db.executescript(_MIGRATE_V3_TO_V4)
-                    self._db.executescript(_MIGRATE_V4_TO_V5)
-                elif version == 2:
-                    self._db.executescript(_MIGRATE_V2_TO_V3)
-                    self._db.executescript(_MIGRATE_V3_TO_V4)
-                    self._db.executescript(_MIGRATE_V4_TO_V5)
-                elif version == 3:
-                    self._db.executescript(_MIGRATE_V3_TO_V4)
-                    self._db.executescript(_MIGRATE_V4_TO_V5)
-                elif version == 4:
-                    self._db.executescript(_MIGRATE_V4_TO_V5)
-                elif version != SCHEMA_VERSION:
+                    for upgrade in _UPGRADES[version - 1 :]:
+                        self._db.executescript(upgrade)
+                else:
                     raise UnsupportedHistorySchema(
                         "history database is from an unsupported version"
                     )
                 self._db.execute(
                     "CREATE TABLE IF NOT EXISTS pending_audio_deletions (session_id TEXT PRIMARY KEY)"
+                )
+                self._db.execute(
+                    "CREATE TABLE IF NOT EXISTS pending_live_discards (session_id TEXT PRIMARY KEY)"
+                )
+                self._db.execute(
+                    "CREATE TABLE IF NOT EXISTS session_title_numbers ("
+                    "session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,"
+                    "highest INTEGER NOT NULL)"
                 )
         except BaseException:
             self._db.close()
@@ -328,9 +328,33 @@ class SqliteHistory:
             with _history_write_errors(), self._db:
                 self._insert_session(header)
 
-    def _insert_session(self, header: SessionHeader) -> None:
+    def _default_title(self, header: NewSession) -> str:
+        # Read the first member's current title, including any live rename.
+        if header.title_from:
+            first = self._db.execute(
+                "SELECT title FROM sessions WHERE id=?", (header.title_from,)
+            ).fetchone()
+            if first is not None:
+                return str(first[0])
+
+        # Keep the existing column name. Each leader's highest at creation
+        # is its own number, independent of later sessions and title edits.
+        highest = self._db.execute(
+            "SELECT COALESCE(MAX(n.highest), 0) FROM sessions s "
+            "JOIN session_title_numbers n ON n.session_id=s.id WHERE s.source_id=?",
+            (header.source_id,),
+        ).fetchone()[0]
+        number, title = header.numbered_title(highest)
         self._db.execute(
-            "INSERT OR IGNORE INTO sessions (id, started_at, ended_at, app_category, source_id, languages, title, notes, keep, digest, clock_origin_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO session_title_numbers VALUES (?, ?)", (header.id, number)
+        )
+        return title
+
+    def _insert_session(self, header: SessionHeader) -> None:
+        inserted = self._db.execute(
+            "INSERT OR IGNORE INTO sessions (id, started_at, ended_at, app_category, source_id, languages, title, notes, keep, digest, clock_origin_at) "
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS "
+            "(SELECT 1 FROM pending_audio_deletions WHERE session_id=?)",
             (
                 header.id,
                 header.started_at,
@@ -343,20 +367,32 @@ class SqliteHistory:
                 header.keep,
                 _digest(()),
                 header.clock_origin_at,
+                header.id,
             ),
         )
+        if inserted.rowcount and isinstance(header, NewSession) and header.title_source:
+            self._db.execute(
+                "UPDATE sessions SET title=? WHERE id=?",
+                (self._default_title(header), header.id),
+            )
         if header.key_words:
             self._db.execute(
-                "INSERT OR REPLACE INTO session_key_words(session_id,value) VALUES (?,?)",
-                (header.id, header.key_words),
+                "INSERT OR REPLACE INTO session_key_words(session_id,value) "
+                "SELECT ?, ? WHERE EXISTS (SELECT 1 FROM sessions WHERE id=?)",
+                (header.id, header.key_words, header.id),
             )
 
     def add_lines(
         self,
         header: SessionHeader,
         lines: Iterable[SessionLine],
+        heard: Iterable[tuple[str, int]] = (),
     ) -> bool:
-        """Commit the finished lines and their header together when allowed."""
+        """Commit the finished lines and their header together when allowed.
+
+        `heard`: (saved word, line number) pairs for Words' "Heard in",
+        written in the same transaction and only for lines this session
+        holds, so nothing is written when History may not keep the lines."""
         self._thread()
         if not may_write_lines(
             header.source_id,
@@ -369,11 +405,16 @@ class SqliteHistory:
             return False
         with _history_write_errors(), self._db:
             self._insert_session(header)
-            last, stored = self._db.execute(
+            previous = self._db.execute(
                 "SELECT (SELECT max(number) FROM lines WHERE session_id=?), digest"
                 " FROM sessions WHERE id=?",
                 (header.id, header.id),
             ).fetchone()
+            if previous is None:
+                return (
+                    False  # an earlier queued write cannot recreate an erased session
+                )
+            last, stored = previous
             self._db.executemany(
                 _INSERT_LINE + " ON CONFLICT(session_id, number) DO NOTHING",
                 map(_line_values, ready),
@@ -386,9 +427,49 @@ class SqliteHistory:
             else:  # duplicates are ignored; preserve the digest over stored bytes
                 digest = _digest(self._rows(header.id))
             self._db.execute(
-                "UPDATE sessions SET digest=? WHERE id=?", (digest, header.id)
+                "UPDATE sessions SET digest=?, languages=COALESCE(NULLIF(languages, ''), ?)"
+                " WHERE id=?",
+                (digest, header.languages, header.id),
             )
+            self._insert_heard(header.id, heard)
         return True
+
+    def add_heard(self, session_id: str, heard: Iterable[tuple[str, int]]) -> None:
+        """Link saved words to lines already kept in `session_id`."""
+        self._thread()
+        rows = list(dict.fromkeys(heard))
+        if not rows:
+            return
+        row = self._db.execute(
+            "SELECT source_id, keep FROM sessions WHERE id=?", (session_id,)
+        ).fetchone()
+        if row is None or not may_write_lines(
+            row[0], kept=bool(row[1]), rules=self.rules
+        ):
+            return
+        with _history_write_errors(), self._db:
+            self._insert_heard(session_id, rows)
+
+    def _insert_heard(self, session_id: str, heard: Iterable[tuple[str, int]]) -> None:
+        """Link saved words to stored lines, keeping each word's newest
+        `HEARD_IN_MOST`; the caller holds the transaction."""
+        rows = list(dict.fromkeys(heard))
+        if not rows:
+            return
+        self._db.executemany(
+            "INSERT OR REPLACE INTO heard_in (word_id, session_id, line, heard_at)"
+            " SELECT ?, session_id, number, at FROM lines"
+            " WHERE session_id=? AND number=?",
+            ((word_id, session_id, number) for word_id, number in rows),
+        )
+        self._trim_heard({word_id for word_id, _ in rows})
+
+    def _trim_heard(self, word_ids: Iterable[str]) -> None:
+        self._db.executemany(
+            "DELETE FROM heard_in WHERE word_id=? AND rowid NOT IN (SELECT rowid"
+            " FROM heard_in WHERE word_id=? ORDER BY heard_at DESC LIMIT ?)",
+            ((word_id, word_id, HEARD_IN_MOST) for word_id in word_ids),
+        )
 
     def end_session(self, session_id: str, ended_at: str) -> None:
         """Record a session's end time."""
@@ -488,9 +569,24 @@ class SqliteHistory:
             ).fetchone()[0]
         )
 
-    _HEADER_COLUMNS = "sessions.id, sessions.started_at, ended_at, app_category, source_id, languages, title, notes, keep, coalesce(session_key_words.value, ''), count(marks.saved_id), count(DISTINCT CASE WHEN marks.kind='word' THEN marks.saved_id END), CASE WHEN ended_at IS NULL THEN 0 ELSE max(1, cast(round((julianday(ended_at)-julianday(sessions.started_at))*1440) AS INTEGER)) END, sessions.clock_origin_at"
+    _HEADER_COLUMNS = "sessions.id, sessions.started_at, ended_at, app_category, source_id, languages, title, notes, keep, coalesce(session_key_words.value, ''), count(CASE WHEN marks.kind<>'word' THEN marks.saved_id END), count(DISTINCT CASE WHEN marks.kind='word' THEN marks.saved_id END), CASE WHEN ended_at IS NULL THEN 0 ELSE max(1, cast(round((julianday(ended_at)-julianday(sessions.started_at))*1440) AS INTEGER)) END, sessions.clock_origin_at"
     _HEADER_JOINS = " LEFT JOIN session_key_words ON session_key_words.session_id=sessions.id LEFT JOIN marks ON marks.session_id=sessions.id"
     _HEADER_GROUP = " GROUP BY sessions.id"
+
+    def session_intervals(self) -> list[tuple[str, str, str | None]]:
+        return self._db.execute(
+            "SELECT id, started_at, ended_at FROM sessions"
+        ).fetchall()
+
+    def caption_language_counts(
+        self, session_ids: tuple[str, ...]
+    ) -> list[tuple[str, str, int]]:
+        return self._db.execute(
+            "SELECT lines.session_id, spoken_language, count(*)"
+            " FROM json_each(?) AS ids JOIN lines ON lines.session_id=ids.value"
+            " WHERE spoken_language<>'' GROUP BY lines.session_id, spoken_language",
+            (json.dumps(session_ids),),
+        ).fetchall()
 
     def list_sessions(
         self, *, limit: int = 100, before: tuple[str, str] | None = None
@@ -517,6 +613,12 @@ class SqliteHistory:
         return " AND ".join('"' + token.replace('"', '""') + '"' for token in tokens)
 
     def _matching_line_keys(self, query: str, pattern: str) -> tuple[str, list[object]]:
+        """Find literal matches in indexed, pending and corrected lines.
+
+        FTS5 trigrams require at least three characters. The detail-less index
+        stores no positions or column sizes, so a literal predicate still rejects
+        non-contiguous and cross-column matches.
+        """
         if len(query) < 3:
             lines = "SELECT session_id, number FROM lines WHERE casefold(original) LIKE ? ESCAPE '\\' OR casefold(translation) LIKE ? ESCAPE '\\' OR casefold(coalesce(edited, '')) LIKE ? ESCAPE '\\'"
             edits = "SELECT session_id, line FROM line_edits WHERE casefold(original) LIKE ? ESCAPE '\\' OR casefold(translation) LIKE ? ESCAPE '\\'"
@@ -637,14 +739,7 @@ class SqliteHistory:
         self, session_id: str, line: int, *, limit: int = 100
     ) -> list[SessionLine]:
         self.check(session_id)
-        rows = self._db.execute(
-            "SELECT " + self._LINE_COLUMNS + " FROM lines"
-            " LEFT JOIN line_edits ON line_edits.session_id=lines.session_id"
-            " AND line_edits.line=lines.number WHERE lines.session_id=?"
-            " AND lines.number>=? ORDER BY lines.number LIMIT ?",
-            (session_id, line, limit),
-        ).fetchall()
-        return [SessionLine(*row) for row in rows]
+        return self._line_page(session_id, line, limit, ">=")
 
     _LINE_COLUMNS = (
         "lines.session_id, lines.number, lines.at, lines.original,"
@@ -654,36 +749,97 @@ class SqliteHistory:
         " lines.end_ms, lines.words_json, lines.links_json"
     )
 
+    def group_line_refs(self, session_ids: tuple[str, ...]) -> list[LineRef]:
+        rows = self._db.execute(
+            "SELECT session_id, number FROM lines"
+            " WHERE session_id IN (SELECT value FROM json_each(?))"
+            " ORDER BY julianday(at), at, session_id, number",
+            (json.dumps(session_ids),),
+        )
+        return [LineRef(session_id, number) for session_id, number in rows]
+
+    def lines_for_refs(self, refs: list[LineRef]) -> list[SessionLine]:
+        if not refs:
+            return []
+        by_session: dict[str, list[int]] = {}
+        for ref in refs:
+            by_session.setdefault(ref.session_id, []).append(ref.line_number)
+        if all(
+            len(n) >= 32 and (max(n) - min(n) + 1) <= len(n) * 2
+            for n in by_session.values()
+        ):
+            return self._lines_for_dense_refs(refs, by_session)
+        rows = self._db.execute(
+            f"SELECT {self._LINE_COLUMNS} FROM json_each(?) AS requested"
+            " JOIN lines ON lines.session_id=json_extract(requested.value, '$[0]')"
+            " AND lines.number=json_extract(requested.value, '$[1]')"
+            " LEFT JOIN line_edits ON line_edits.session_id=lines.session_id"
+            " AND line_edits.line=lines.number ORDER BY requested.key",
+            (json.dumps([(ref.session_id, ref.line_number) for ref in refs]),),
+        )
+        return [SessionLine(*row) for row in rows]
+
+    def _lines_for_dense_refs(
+        self, refs: list[LineRef], by_session: dict[str, list[int]]
+    ) -> list[SessionLine]:
+        wanted = {(ref.session_id, ref.line_number) for ref in refs}
+        found: dict[tuple[str, int], SessionLine] = {}
+        sql = (
+            f"SELECT {self._LINE_COLUMNS} FROM lines LEFT JOIN line_edits"
+            " ON line_edits.session_id=lines.session_id AND line_edits.line=lines.number"
+            " WHERE lines.session_id=? AND lines.number BETWEEN ? AND ?"
+        )
+        for sid, nums in by_session.items():
+            for row in self._db.execute(sql, (sid, min(nums), max(nums))):
+                if (key := (row[0], row[1])) in wanted:
+                    found[key] = SessionLine(*row)
+        return [found[k] for r in refs if (k := (r.session_id, r.line_number)) in found]
+
+    def matching_line_refs(
+        self, session_ids: tuple[str, ...], query: str
+    ) -> list[LineRef]:
+        rows = self._db.execute(
+            "SELECT lines.session_id, lines.number FROM lines LEFT JOIN line_edits"
+            " ON line_edits.session_id=lines.session_id"
+            " AND line_edits.line=lines.number"
+            " WHERE lines.session_id IN (SELECT value FROM json_each(:sessions)) AND "
+            + self._session_match_predicate(),
+            {"sessions": json.dumps(session_ids), "needle": query.casefold()},
+        )
+        return [LineRef(session_id, number) for session_id, number in rows]
+
     def lines_after(
         self, session_id: str, line: int | None, *, limit: int
     ) -> list[SessionLine]:
         """Read the first or next bounded durable-key page."""
-        boundary = "" if line is None else " AND lines.number>?"
-        parameters: tuple[object, ...] = (
-            (session_id, limit) if line is None else (session_id, line, limit)
-        )
-        rows = self._db.execute(
-            "SELECT " + self._LINE_COLUMNS + " FROM lines LEFT JOIN line_edits"
-            " ON line_edits.session_id=lines.session_id"
-            " AND line_edits.line=lines.number WHERE lines.session_id=?"
-            + boundary
-            + " ORDER BY lines.number LIMIT ?",
-            parameters,
-        ).fetchall()
-        return [SessionLine(*row) for row in rows]
+        return self._line_page(session_id, line, limit, ">")
 
     def lines_before(
         self, session_id: str, line: int, *, limit: int
     ) -> list[SessionLine]:
         """Read a bounded preceding page and return it in display order."""
+        return self._line_page(session_id, line, limit, "<")
+
+    def _line_page(
+        self,
+        session_id: str,
+        line: int | None,
+        limit: int,
+        bound: Literal[">=", ">", "<"],
+    ) -> list[SessionLine]:
+        boundary = "" if line is None else f" AND lines.number{bound}?"
+        parameters = (session_id, limit) if line is None else (session_id, line, limit)
+        order = " DESC" if bound == "<" else ""
         rows = self._db.execute(
-            "SELECT " + self._LINE_COLUMNS + " FROM lines LEFT JOIN line_edits"
+            f"SELECT {self._LINE_COLUMNS} FROM lines LEFT JOIN line_edits"
             " ON line_edits.session_id=lines.session_id"
             " AND line_edits.line=lines.number WHERE lines.session_id=?"
-            " AND lines.number<? ORDER BY lines.number DESC LIMIT ?",
-            (session_id, line, limit),
+            f"{boundary} ORDER BY lines.number{order} LIMIT ?",
+            parameters,
         ).fetchall()
-        return [SessionLine(*row) for row in reversed(rows)]
+        if bound == "<":
+            rows.reverse()
+        return [SessionLine(*row) for row in rows]
 
     def line_count(self, session_id: str) -> int:
         return int(
@@ -752,151 +908,81 @@ class SqliteHistory:
     ) -> None:
         """Put the learner's correction beside the immutable heard line."""
         self._thread()
-        self._db.execute(
-            "INSERT INTO line_edits(session_id, line, original, translation, edited_at)"
-            " VALUES (?, ?, ?, ?, ?) ON CONFLICT(session_id, line) DO UPDATE SET"
-            " original=excluded.original, translation=excluded.translation,"
-            " edited_at=excluded.edited_at",
-            (session_id, line, original, translation, edited_at),
-        )
-        self._db.commit()
+        with _history_write_errors(), self._db:
+            self._db.execute(
+                "INSERT INTO line_edits(session_id, line, original, translation, edited_at)"
+                " SELECT session_id, number, ?, ?, ? FROM lines"
+                " WHERE session_id=? AND number=? ON CONFLICT(session_id, line) DO UPDATE SET"
+                " original=excluded.original, translation=excluded.translation,"
+                " edited_at=excluded.edited_at",
+                (original, translation, edited_at, session_id, line),
+            )
 
     def restore_line(self, session_id: str, line: int) -> None:
         """Return a line to as heard by removing only its correction."""
         self._thread()
-        self._db.execute(
-            "DELETE FROM line_edits WHERE session_id=? AND line=?", (session_id, line)
-        )
-        self._db.commit()
+        with _history_write_errors(), self._db:
+            self._db.execute(
+                "DELETE FROM line_edits WHERE session_id=? AND line=?",
+                (session_id, line),
+            )
 
     def search_lines(self, query: str, *, limit: int = 50) -> list[SessionLine]:
-        escaped = query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-        pattern = f"%{escaped}%"
-        if len(query) < 3:
-            # FTS5's trigram tokenizer cannot match one- or two-character
-            # queries. Keep the previous literal substring behaviour for them.
-            rows = self._db.execute(
-                "SELECT session_id, number, at, original, translation, edited"
-                " FROM lines WHERE original LIKE ? ESCAPE '\\'"
-                " OR translation LIKE ? ESCAPE '\\' OR edited LIKE ? ESCAPE '\\'"
-                " ORDER BY at DESC LIMIT ?",
-                (pattern, pattern, pattern, limit),
-            ).fetchall()
-        else:
-            # A detail-less index stores no positions or column sizes, keeping
-            # its disk cost bounded. Intersect its trigrams, then apply the old
-            # literal predicate to reject non-contiguous and cross-column hits.
-            trigrams = sorted({query[n : n + 3] for n in range(len(query) - 2)})
-            match = " AND ".join(
-                '"' + token.replace('"', '""') + '"' for token in trigrams
-            )
-            watermark = self._search_watermark()
-            rows = self._db.execute(
-                "SELECT session_id, number, at, original, translation, edited FROM ("
-                " SELECT lines.session_id, lines.number, lines.at, lines.original,"
-                " lines.translation, lines.edited FROM lines_search"
-                " JOIN lines ON lines.rowid=lines_search.rowid"
-                " WHERE lines.rowid<=? AND lines_search MATCH ?"
-                " AND (lines.original LIKE ? ESCAPE '\\'"
-                " OR lines.translation LIKE ? ESCAPE '\\'"
-                " OR lines.edited LIKE ? ESCAPE '\\') UNION ALL"
-                " SELECT session_id, number, at, original, translation, edited"
-                " FROM lines WHERE rowid>? AND (original LIKE ? ESCAPE '\\'"
-                " OR translation LIKE ? ESCAPE '\\' OR edited LIKE ? ESCAPE '\\'))"
-                " ORDER BY at DESC LIMIT ?",
-                (
-                    watermark,
-                    match,
-                    pattern,
-                    pattern,
-                    pattern,
-                    watermark,
-                    pattern,
-                    pattern,
-                    pattern,
-                    limit,
-                ),
-            ).fetchall()
-        found = {(row[0], row[1]): row for row in rows}
-        if len(query) < 3:
-            edited_rows = self._db.execute(
-                "SELECT lines.session_id, lines.number, lines.at, lines.original,"
-                " lines.translation, lines.edited FROM line_edits"
-                " JOIN lines ON lines.session_id=line_edits.session_id"
-                " AND lines.number=line_edits.line WHERE line_edits.original LIKE ?"
-                " ESCAPE '\\' OR line_edits.translation LIKE ? ESCAPE '\\'"
-                " ORDER BY lines.at DESC LIMIT ?",
-                (pattern, pattern, limit),
-            ).fetchall()
-        else:
-            edited_rows = self._db.execute(
-                "SELECT lines.session_id, lines.number, lines.at, lines.original,"
-                " lines.translation, lines.edited FROM line_edits_search"
-                " JOIN line_edits ON line_edits.rowid=line_edits_search.rowid"
-                " JOIN lines ON lines.session_id=line_edits.session_id"
-                " AND lines.number=line_edits.line WHERE line_edits_search MATCH ?"
-                " AND (line_edits.original LIKE ? ESCAPE '\\'"
-                " OR line_edits.translation LIKE ? ESCAPE '\\')"
-                " ORDER BY lines.at DESC LIMIT ?",
-                (match, pattern, pattern, limit),
-            ).fetchall()
-        found.update({(row[0], row[1]): row for row in edited_rows})
-        ordered = sorted(found.values(), key=lambda row: row[2], reverse=True)[:limit]
-        return [self._search_result(row, query) for row in ordered]
-
-    def _search_result(
-        self, row: tuple[str, int, str, str, str, str | None], query: str
-    ) -> SessionLine:
-        edit = self._db.execute(
-            "SELECT original, translation, edited_at FROM line_edits"
-            " WHERE session_id=? AND line=?",
-            (row[0], row[1]),
-        ).fetchone()
-        item = self._with_metadata(SessionLine(*row, *(edit or (None, None, None))))
+        """Read matching rows using the same literal search as the History list."""
         needle = query.casefold()
-        fields = (
-            ("original", item.original),
-            ("translation", item.translation),
-            ("edited", item.edited or ""),
-            ("edited_original", item.edited_original or ""),
-            ("edited_translation", item.edited_translation or ""),
+        matches, parameters = self._matching_line_keys(
+            query, self._search_pattern(needle)
         )
-        matched = next(name for name, text in fields if needle in text.casefold())
-        return replace(item, matched=matched)
-
-    def _with_metadata(self, item: SessionLine) -> SessionLine:
-        row = self._db.execute(
-            "SELECT spoken_language, by_you, source_id, start_ms, end_ms,"
-            " words_json, links_json FROM lines WHERE session_id=? AND number=?",
-            (item.session_id, item.number),
-        ).fetchone()
-        if row is None:
-            return item
-        return replace(
-            item,
-            spoken_language=row[0],
-            by_you=bool(row[1]),
-            source_id=row[2],
-            start_ms=row[3],
-            end_ms=row[4],
-            words_json=row[5],
-            links_json=row[6],
+        rows = self._db.execute(
+            "WITH matching_keys(session_id, number) AS (" + matches + "),"
+            " matches AS (SELECT DISTINCT session_id, number FROM matching_keys)"
+            f" SELECT {self._LINE_COLUMNS} FROM matches"
+            " JOIN lines ON (lines.session_id, lines.number)="
+            " (matches.session_id, matches.number)"
+            " LEFT JOIN line_edits ON (line_edits.session_id, line_edits.line)="
+            " (lines.session_id, lines.number)"
+            " ORDER BY lines.at DESC, lines.session_id, lines.number LIMIT ?",
+            (*parameters, limit),
         )
+        result: list[SessionLine] = []
+        for row in rows:
+            item = SessionLine(*row)
+            fields = (
+                ("original", item.original),
+                ("translation", item.translation),
+                ("edited", item.edited or ""),
+                ("edited_original", item.edited_original or ""),
+                ("edited_translation", item.edited_translation or ""),
+            )
+            matched = next(name for name, text in fields if needle in text.casefold())
+            result.append(replace(item, matched=matched, by_you=bool(item.by_you)))
+        return result
 
     def add_mark(self, mark: SessionMark) -> None:
         self._thread()
-        self._db.execute(
-            "INSERT OR REPLACE INTO marks (session_id, line, kind, saved_id, span_start, span_end) VALUES (?, ?, ?, ?, ?, ?)",
-            (
-                mark.session_id,
-                mark.line,
-                mark.kind,
-                mark.saved_id,
-                mark.span_start,
-                mark.span_end,
-            ),
-        )
-        self._db.commit()
+        with _history_write_errors(), self._db:
+            self._db.execute(
+                "INSERT OR REPLACE INTO marks (session_id, line, kind, saved_id, span_start, span_end) "
+                "SELECT ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM sessions WHERE id=?)",
+                (
+                    mark.session_id,
+                    mark.line,
+                    mark.kind,
+                    mark.saved_id,
+                    mark.span_start,
+                    mark.span_end,
+                    mark.session_id,
+                ),
+            )
+
+    def remove_mark(self, kind: str, saved_id: str) -> bool:
+        self._thread()
+        with _history_write_errors(), self._db:
+            cursor = self._db.execute(
+                "DELETE FROM marks WHERE kind=? AND saved_id=?",
+                (kind, saved_id),
+            )
+            return cursor.rowcount > 0
 
     def marks(self, session_id: str) -> list[SessionMark]:
         rows = self._db.execute(
@@ -907,17 +993,23 @@ class SqliteHistory:
 
     def heard_in(self, word_id: str, *, limit: int = 200) -> list[HeardLine]:
         rows = self._db.execute(
-            "SELECT h.word_id, l.session_id, l.number, l.at, l.original, "
-            "l.translation, l.edited, e.original, e.translation, e.edited_at, "
-            "h.heard_at FROM heard_in h JOIN lines l ON "
-            "(l.session_id, l.number)=(h.session_id, h.line) LEFT JOIN line_edits e "
-            "ON (e.session_id, e.line)=(l.session_id, l.number) "
-            "WHERE h.word_id=? ORDER BY h.heard_at DESC LIMIT ?",
+            f"SELECT h.heard_at, s.title, s.source_id, {self._LINE_COLUMNS} FROM heard_in h"
+            " JOIN sessions s ON s.id=h.session_id"
+            " JOIN lines ON (lines.session_id, lines.number)=(h.session_id, h.line)"
+            " LEFT JOIN line_edits ON (line_edits.session_id, line_edits.line)="
+            " (lines.session_id, lines.number)"
+            " WHERE h.word_id=? ORDER BY h.heard_at DESC LIMIT ?",
             (word_id, limit),
-        ).fetchall()
+        )
         return [
-            HeardLine(row[0], self._with_metadata(SessionLine(*row[1:10])), row[10])
-            for row in rows
+            HeardLine(
+                word_id,
+                replace(line := SessionLine(*cols), by_you=bool(line.by_you)),
+                at,
+                title or "",
+                source or "",
+            )
+            for at, title, source, *cols in rows
         ]
 
     @property
@@ -946,7 +1038,14 @@ class SqliteHistory:
     def request_audio_deletion(self, session_id: str) -> bool:
         self._thread()
         with self._db:
-            return self._record_audio_deletion(session_id)
+            self._record_audio_deletion(session_id)
+            # A stale open player cannot confirm Delete audio during a row Undo.
+            return (
+                self._db.execute(
+                    "SELECT 1 FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+                is not None
+            )
 
     def _record_audio_deletion(self, session_id: str) -> bool:
         added = self._db.execute(
@@ -954,7 +1053,7 @@ class SqliteHistory:
             "SELECT id FROM sessions WHERE id=?",
             (session_id,),
         )
-        return added.rowcount > 0 or self.audio_deletion_pending(session_id)
+        return added.rowcount > 0
 
     def audio_deletion_pending(self, session_id: str) -> bool:
         return (
@@ -988,6 +1087,67 @@ class SqliteHistory:
     def delete_session(self, session_id: str, *, discard_audio: bool = False) -> None:
         self.discard_session(session_id, discard_audio=discard_audio)
 
+    def set_live_discard(self, session_id: str, pending: bool) -> None:
+        """Journal the live choice even before a recording has a History row."""
+        self._thread()
+        with _history_write_errors(), self._db:
+            if pending:
+                self._db.execute(
+                    "INSERT OR IGNORE INTO pending_live_discards VALUES (?)",
+                    (session_id,),
+                )
+            else:
+                self._db.execute(
+                    "DELETE FROM pending_live_discards WHERE session_id=?",
+                    (session_id,),
+                )
+
+    def finish_pending_live_discards(self) -> None:
+        """Resolve interrupted Undo windows before recovering recordings."""
+        self._thread()
+        sessions = self._db.execute("SELECT session_id FROM pending_live_discards")
+        for (session_id,) in sessions.fetchall():
+            self.discard_session(session_id, discard_audio=True)
+
+    def close_orphaned_sessions(
+        self, *, exclude: Iterable[str] = ()
+    ) -> tuple[str, ...]:
+        """Close sessions left open by an earlier process.
+
+        Unkept sessions from an excluded app are discarded (with pending audio
+        cleanup). Every other unowned open session ends at its last line's
+        timestamp, or at its start time when it has no lines.
+        """
+        self._thread()
+        owned = frozenset(exclude)
+        rows = [
+            (session_id, source_id, bool(keep))
+            for session_id, source_id, keep in self._db.execute(
+                "SELECT id, source_id, keep FROM sessions WHERE ended_at IS NULL"
+            ).fetchall()
+            if session_id not in owned
+        ]
+        if not rows:
+            return ()
+        closed: list[str] = []
+        to_close: list[tuple[str]] = []
+        for session_id, source_id, keep in rows:
+            if not keep and self.rules.never_from((source_id,)):
+                self.discard_session(session_id, discard_audio=True)
+            else:
+                to_close.append((session_id,))
+                closed.append(session_id)
+        if to_close:
+            with _history_write_errors(), self._db:
+                self._db.executemany(
+                    "UPDATE sessions SET ended_at = COALESCE("
+                    "(SELECT at FROM lines WHERE lines.session_id = sessions.id"
+                    " ORDER BY julianday(at) DESC, number DESC LIMIT 1),"
+                    " started_at) WHERE id = ? AND ended_at IS NULL",
+                    to_close,
+                )
+        return tuple(closed)
+
     def discard_session(
         self,
         session_id: str,
@@ -995,6 +1155,7 @@ class SqliteHistory:
         discard_audio: bool,
         still_requested: Callable[[], bool] = lambda: True,
         require_session: bool = False,
+        only_unkept: bool = False,
     ) -> bool:
         """Erase the session while this specific request still owns its deletion."""
         self._thread()
@@ -1004,16 +1165,24 @@ class SqliteHistory:
                 self._db.execute("BEGIN IMMEDIATE")
                 if not still_requested():
                     return False
-                if (
-                    require_session
-                    and not self._db.execute(
-                        "SELECT 1 FROM sessions WHERE id=?", (session_id,)
-                    ).fetchone()
-                ):
+                row = self._db.execute(
+                    "SELECT keep FROM sessions WHERE id=?", (session_id,)
+                ).fetchone()
+                if row is None:
+                    if require_session:
+                        return False
+                elif only_unkept and row[0]:
                     return False
                 if discard_audio:
-                    self._record_audio_deletion(session_id)
+                    self._db.execute(
+                        "INSERT OR IGNORE INTO pending_audio_deletions VALUES (?)",
+                        (session_id,),
+                    )
                 self._db.execute("DELETE FROM sessions WHERE id=?", (session_id,))
+                self._db.execute(
+                    "DELETE FROM pending_live_discards WHERE session_id=?",
+                    (session_id,),
+                )
         except (OSError, sqlite3.Error) as error:
             raise HistoryDeleteError("could not discard History session") from error
         return True
@@ -1028,6 +1197,10 @@ class SqliteHistory:
             if header is None:
                 self._db.rollback()
                 return None
+            number = self._db.execute(
+                "SELECT highest FROM session_title_numbers WHERE session_id=?",
+                (session_id,),
+            ).fetchone()
             lines = tuple(self.open_at(session_id, 0, limit=-1))
             marks = tuple(self.marks(session_id))
             links = tuple(
@@ -1037,6 +1210,7 @@ class SqliteHistory:
                     (session_id,),
                 ).fetchall()
             )
+            owns_audio_deletion = self._record_audio_deletion(session_id)
             self._db.execute("DELETE FROM sessions WHERE id=?", (session_id,))
             self._db.commit()
         except (sqlite3.DatabaseError, HistoryIntegrityError) as error:
@@ -1045,13 +1219,29 @@ class SqliteHistory:
         except BaseException:
             self._db.rollback()
             raise
-        return DeletedSession(header, lines, marks, links)
+        if number is not None:
+            return _NumberedDeletion(
+                header, lines, marks, links, owns_audio_deletion, number[0]
+            )
+        return DeletedSession(header, lines, marks, links, owns_audio_deletion)
 
-    def delete_unkept_sessions(self) -> None:
+    def delete_unkept_sessions(self, *, discard_audio: bool = True) -> tuple[str, ...]:
         """Delete every automatically retained session in one transaction."""
         self._thread()
         self._db.execute("PRAGMA secure_delete=ON")
         try:
+            self._db.execute("BEGIN IMMEDIATE")
+            deleted = tuple(
+                row[0]
+                for row in self._db.execute(
+                    "SELECT id FROM sessions WHERE keep=0"
+                ).fetchall()
+            )
+            if discard_audio and deleted:
+                self._db.execute(
+                    "INSERT OR IGNORE INTO pending_audio_deletions "
+                    "SELECT id FROM sessions WHERE keep=0"
+                )
             self._db.execute("DELETE FROM sessions WHERE keep=0")
             self._db.commit()
         except Exception:
@@ -1060,6 +1250,7 @@ class SqliteHistory:
             # failure so the learner can repair the archive and retry.
             self._db.rollback()
             raise
+        return deleted
 
     def update_session(
         self,
@@ -1087,11 +1278,14 @@ class SqliteHistory:
             )
         self._db.commit()
 
-    def set_session_kept(self, session_id: str) -> None:
-        """Keep a header which was recorded without its transcript."""
+    def set_session_kept(self, session_id: str, kept: bool = True) -> bool:
+        """Keep or unpin a session independently of automatic retention."""
         self._thread()
-        self._db.execute("UPDATE sessions SET keep=1 WHERE id=?", (session_id,))
-        self._db.commit()
+        with _history_write_errors(), self._db:
+            updated = self._db.execute(
+                "UPDATE sessions SET keep=? WHERE id=?", (int(kept), session_id)
+            )
+        return updated.rowcount > 0
 
     def set_all_sessions_kept(self) -> bool:
         """Keep every session already in the archive in one transaction."""
@@ -1128,6 +1322,11 @@ class SqliteHistory:
                     header.clock_origin_at,
                 ),
             )
+            if isinstance(deleted, _NumberedDeletion):
+                self._db.execute(
+                    "INSERT INTO session_title_numbers VALUES (?, ?)",
+                    (header.id, deleted.number),
+                )
             if header.key_words:
                 self._db.execute(
                     "INSERT INTO session_key_words(session_id,value) VALUES (?,?)",
@@ -1162,6 +1361,11 @@ class SqliteHistory:
                     for x in deleted.heard_links
                 ],
             )
+            if deleted.owns_audio_deletion:
+                self._db.execute(
+                    "DELETE FROM pending_audio_deletions WHERE session_id=?",
+                    (header.id,),
+                )
             self._db.commit()
         except sqlite3.DatabaseError as error:
             self._db.rollback()
@@ -1183,6 +1387,9 @@ class SqliteHistory:
         self._db.execute("DELETE FROM lines WHERE session_id=?", (session_id,))
         self._db.execute(
             "DELETE FROM session_key_words WHERE session_id=?", (session_id,)
+        )
+        self._db.execute(
+            "DELETE FROM session_title_numbers WHERE session_id=?", (session_id,)
         )
         self._db.execute(
             "UPDATE sessions SET source_id='', languages='', title='', notes='',"
@@ -1221,17 +1428,46 @@ class SqliteHistory:
             )
         return self.pending_audio_deletions() if recording_ids is not None else ()
 
+    def delete_heard(self, word_id: str) -> None:
+        self._thread()
+        with _history_write_errors(), self._db:
+            self._db.execute("DELETE FROM heard_in WHERE word_id=?", (word_id,))
+
+    def delete_heard_many(self, word_ids: Iterable[str]) -> None:
+        self._thread()
+        rows = [(wid,) for wid in word_ids]
+        if not rows:
+            return
+        with _history_write_errors(), self._db:
+            self._db.executemany("DELETE FROM heard_in WHERE word_id=?", rows)
+
     def mark_heard(self, word_id: str, session_id: str, line: int, at: str) -> None:
         self._thread()
         self._db.execute(
             "INSERT OR REPLACE INTO heard_in (word_id, session_id, line, heard_at) VALUES (?, ?, ?, ?)",
             (word_id, session_id, line, at),
         )
-        self._db.execute(
-            "DELETE FROM heard_in WHERE word_id=? AND rowid NOT IN (SELECT rowid FROM heard_in WHERE word_id=? ORDER BY heard_at DESC LIMIT 10)",
-            (word_id, word_id),
-        )
+        self._trim_heard((word_id,))
         self._db.commit()
+
+
+def forget_heard_if_exists(
+    path: Path, rules: Retention, word_ids: Iterable[str], *, now: datetime
+) -> None:
+    """Delete `heard_in` links from an existing archive without creating one."""
+    ids = tuple(word_ids)
+    if not ids or not path.is_file():
+        return
+    try:
+        existing = SqliteHistory(path, rules=rules, now=now, existing=True)
+    except (OSError, sqlite3.Error, UnsupportedHistorySchema):
+        return
+    try:
+        existing.delete_heard_many(ids)
+    except (OSError, sqlite3.Error):
+        return
+    finally:
+        existing.close()
 
 
 def history_path(

@@ -61,6 +61,58 @@ class NativeMessage(ctypes.Structure):
     ]
 
 
+class _NativePoint(ctypes.Structure):
+    """Win32 POINT, whose LONG members are 32-bit on every Python host."""
+
+    _fields_ = [("x", ctypes.c_int32), ("y", ctypes.c_int32)]
+
+
+@dataclass(frozen=True)
+class NativeMoveAnchor:
+    """Physical window origin and pointer position when a native drag began.
+
+    Windows computes each ``WM_MOVING`` rectangle incrementally from the window's
+    current rectangle. When a handler snaps that rectangle back onto a preset,
+    Windows anchors the next mouse report to the snapped position, so small
+    mouse movements (< ``SNAP_DISTANCE``) snap back forever and trap the window
+    (polyglotic-hq 2863). Computing the unsnapped rectangle from the drag's
+    initial window origin and cumulative physical pointer travel lets a smooth
+    drag escape any preset cleanly.
+    """
+
+    window_x: int
+    window_y: int
+    cursor_x: int
+    cursor_y: int
+
+
+def _native_cursor_pos() -> tuple[int, int] | None:
+    """Physical cursor position on the active Windows desktop, or None."""
+    if sys.platform != "win32":
+        return None
+    point = _NativePoint()
+    if not ctypes.windll.user32.GetCursorPos(ctypes.byref(point)):
+        return None
+    return int(point.x), int(point.y)
+
+
+def _native_window_rect(hwnd: int) -> Rect | None:
+    """Physical outer window rectangle for `hwnd`, or None."""
+    if sys.platform != "win32" or not hwnd:
+        return None
+    rect = NativeRect()
+    if not ctypes.windll.user32.GetWindowRect(
+        ctypes.c_void_p(hwnd), ctypes.byref(rect)
+    ):
+        return None
+    return Rect(
+        int(rect.left),
+        int(rect.top),
+        int(rect.right - rect.left),
+        int(rect.bottom - rect.top),
+    )
+
+
 @dataclass(frozen=True)
 class NativeScreen:
     """A screen's Qt geometry and scale for translating Win32 coordinates."""
@@ -140,10 +192,15 @@ def handle_native_move(
     screens: Any,
     snapped: Any,
     finished: Any,
+    anchor: NativeMoveAnchor | None = None,
+    cursor: Callable[[], tuple[int, int] | None] | None = None,
 ) -> bool:
     """Adjust a ``WM_MOVING`` RECT or finish its system move.
 
-    `message` is the MSG's address: an int, or Qt's shiboken ``VoidPtr``."""
+    `message` is the MSG's address: an int, or Qt's shiboken ``VoidPtr``.
+    When `anchor` and `cursor` are given, the unsnapped rectangle is computed
+    from the drag's cumulative physical pointer displacement so preset snapping
+    cannot trap incremental Win32 ``WM_MOVING`` updates (polyglotic-hq 2863)."""
     native = NativeMessage.from_address(int(message))  # type: ignore[arg-type]  # VoidPtr has __int__; its stub omits it
     if native.message == WM_EXITSIZEMOVE:
         finished()
@@ -151,12 +208,18 @@ def handle_native_move(
     if native.message != WM_MOVING or not native.lParam:
         return False
     proposed = NativeRect.from_address(native.lParam)
-    rect = Rect(
-        proposed.left,
-        proposed.top,
-        proposed.right - proposed.left,
-        proposed.bottom - proposed.top,
-    )
+    width = proposed.right - proposed.left
+    height = proposed.bottom - proposed.top
+    pos = cursor() if (anchor is not None and cursor is not None) else None
+    if anchor is not None and pos is not None:
+        rect = Rect(
+            anchor.window_x + (pos[0] - anchor.cursor_x),
+            anchor.window_y + (pos[1] - anchor.cursor_y),
+            width,
+            height,
+        )
+    else:
+        rect = Rect(proposed.left, proposed.top, width, height)
     adjusted, preset = native_adjusted_move(rect, screens())
     proposed.left, proposed.top = adjusted.x, adjusted.y
     proposed.right, proposed.bottom = adjusted.right, adjusted.bottom
@@ -179,20 +242,46 @@ class SystemMove:
     joined: bool = False
     moving: bool = field(default=False, init=False)
     tried: bool = field(default=False, init=False)
+    anchor: NativeMoveAnchor | None = field(default=None, init=False)
 
     @property
     def window(self) -> Any:
         return self.window_ref()
 
-    def reset(self) -> None:
+    def _capture_anchor(self) -> NativeMoveAnchor | None:
+        if not WINDOWS_SYSTEM_MOVE:
+            return None
+        window = self.window
+        win_id = getattr(window, "winId", None)
+        if not callable(win_id):
+            return None
+        rect = _native_window_rect(int(win_id()))
+        pos = _native_cursor_pos()
+        if rect is None or pos is None:
+            return None
+        return NativeMoveAnchor(rect.x, rect.y, pos[0], pos[1])
+
+    def reset(self, *, capture: bool = False) -> None:
         self.tried = False
+        self.moving = False
+        self.anchor = self._capture_anchor() if capture else None
+
+    def finish_if_released(self) -> bool:
+        """End a native move if a non-button move arrives after a lost exit."""
+        if not self.moving:
+            return False
+        self._finished()
+        return True
 
     def begin(self) -> bool:
         if not WINDOWS_SYSTEM_MOVE or self.moving or self.tried:
             return self.moving
         self.tried = True
+        if self.anchor is None:
+            self.anchor = self._capture_anchor()
         handle = self.window.windowHandle()
         if handle is None or not handle.startSystemMove():
+            self.anchor = None
             return False
         self.moving = True
         if self.joined:
@@ -259,15 +348,19 @@ class SystemMove:
         if not self.moving:
             return False
         try:
-            handled = handle_native_move(
-                message, native_screens, self._snapped, self._finished
+            return handle_native_move(
+                message,
+                native_screens,
+                self._snapped,
+                self._finished,
+                self.anchor,
+                _native_cursor_pos,
             )
         except Exception:
             # Never raise on every message of a move: end it where it is.
             log.exception("A native move message failed; the move ends there")
             self._finished()
             return False
-        return handled or not self.moving
 
     def _snapped(self, preset: Preset) -> None:
         drag = self.window._drag
@@ -287,12 +380,17 @@ class SystemMove:
     def _finished(self) -> None:
         if self.moving:
             self.moving = False
+            self.anchor = None
             if self.joined:
                 self.window.release()
                 return
             drag, self.window._drag = self.window._drag, None
             if drag is not None:
                 self.window._save_drag(drag)
+            pointer = getattr(self.window, "pointer", None)
+            restore = getattr(self.window, "_restore_pointer_after_gesture", None)
+            if callable(pointer) and callable(restore):
+                restore(QPointF(self.window.mapFromGlobal(pointer())))
 
 
 class SystemMoveMixin:
@@ -324,4 +422,9 @@ class SystemMoveMixin:
         move = self.__dict__.get("_native_system_move")
         if move is not None and move.native(message):
             return True, 1
-        return super().nativeEvent(event_type, message)  # type: ignore[misc]
+        forwarded: NativeAddress = (
+            shiboken6.VoidPtr(message)
+            if isinstance(message, int) and message
+            else message
+        )
+        return super().nativeEvent(event_type, forwarded)  # type: ignore[misc]

@@ -21,10 +21,10 @@ from PySide6.QtWidgets import QApplication
 from tests import budget_judge
 from tests.budget_judge import sampled, within
 from tests.ui_next.made_up import EN, arriving, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.transcript_window import (
     LINES_LAID_OUT,

@@ -9,13 +9,17 @@ lookup only, as before. Made-up text, a fake pack; offscreen."""
 from pathlib import Path
 from typing import Self
 
+import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit, record
-from tests.ui.fakes import tools_beside, tools_for
+from tests.ui.fakes import Built, MemorySettingsStore, tools_beside, tools_for
 from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
+from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
 from polyglotic_desktop.core.learning.languages import (
     LearningLanguages,
     packs_beside,
@@ -24,8 +28,10 @@ from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.entries import ENGLISH_FREQUENCY
+from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, InstalledPack
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
 CASA = EntryId("wiktes:casa")
@@ -110,7 +116,7 @@ def test_a_pack_language_not_learned_is_a_lookup_only(qapp: QApplication) -> Non
     card = lookup.card()
     assert card.shows is Shows.ENTRY and card.basic
     assert card.status is None and not card.actions
-    assert lookup.entry() is None and lookup.save_to("x") is None
+    assert lookup.entry() is None and lookup.save() is None
     assert tools.vocabulary.lookups(CASA).pinned == 0  # nothing kept
 
 
@@ -129,7 +135,6 @@ def test_a_learned_pack_languages_word_has_a_status_and_the_actions(
         # casa is within the line the learner is assumed to know: one click
         # alone keeps it known (#752, DECISIONS #187)
         assert card.status is WordStatus.KNOWN and card.actions
-        assert [c.name for c in card.categories]  # somewhere to save it
         assert card.context == LINE and card.found_at is None
         # the lookup is kept in Spanish's data, not English's
         assert spanish.vocabulary.lookups(CASA).pinned == 1
@@ -148,35 +153,98 @@ def test_a_pack_word_is_saved_in_its_own_languages_learning_data(
         tools, spanish = opened.tools, opened.spanish
         lookup = Lookup(tools)
         lookup.show("casa", LINE, pinned=True, language="es")
-        category = spanish.vocabulary.categories[0]
-        assert lookup.save_to(category.id) is not None
+        assert lookup.save() is not None
         saved = spanish.vocabulary.saved_word(CASA)
         assert saved is not None
         assert (saved.headword, saved.meaning) == ("casa", "house")
         assert saved.source_sentence == "vengo a casa"
         assert tools.vocabulary.saved_word(CASA) is None  # not English's
-        assert lookup.card().saved_in == category
+        assert lookup.card().saved
         # known already (assumed by the line, #752): Known turns it new, again known
         assert lookup.known() is not None
         assert lookup.card().status is WordStatus.NEW
         assert lookup.known() is not None
         assert lookup.card().status is WordStatus.KNOWN
-        assert lookup.add_to_deck() is not None
-        assert lookup.card().status is WordStatus.LEARNING
+        assert lookup.add_to_deck() is not None  # toggles Saved off (2909)
+        assert not lookup.card().saved
+        assert lookup.add_to_deck() is not None  # toggles Saved back on
+        assert lookup.card().saved
+        assert lookup.card().status is WordStatus.KNOWN
         # Reopening through the public lookup action projects the same saved
         # learner details and source line as a built-in dictionary card.
         lookup.show("casa", LINE, pinned=True, language="es")
         reopened = lookup.card()
-        assert reopened.saved_in == category
-        assert reopened.status is WordStatus.LEARNING
+        assert reopened.saved
+        assert reopened.status is WordStatus.KNOWN
         assert reopened.context == LINE
     # kept on this PC, in Spanish's own file: there at the next start
     assert (tmp_path / "learning-es.sqlite").exists()
     with Opened(tmp_path, basic) as again:
         vocabulary = again.spanish.vocabulary
         assert vocabulary.saved_word(CASA) is not None
-        assert vocabulary.status_of_entry(CASA).status is WordStatus.LEARNING
+        assert vocabulary.status_of_entry(CASA).status is WordStatus.KNOWN
         assert vocabulary.lookups(CASA).pinned == 2
+
+
+@pytest.mark.row(71)
+def test_languages_remove_and_undo_keep_the_pack_words_and_relative_slot(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    folder = tmp_path / "packs"
+    folder.mkdir()
+    package = folder / "wiktes-en-2026.11.30.sqlite"
+    write_dictionary(
+        package,
+        {"dictionary": "wiktes", "language": "es", "tier": "basic"},
+        [record("wiktes:casa", "casa", "house", 300)],
+        {"casa": ["wiktes:casa"]},
+    )
+    basic = {"es": spanish_pack()}
+    with Opened(tmp_path, basic) as opened:
+        lookup = Lookup(opened.tools)
+        lookup.show("casa", LINE, pinned=True, language="es")
+        assert lookup.save() is not None
+
+    store = MemorySettingsStore({"learning": "en", "also_learning": ["ja", "es", "fr"]})
+    built = Built(store)
+    packs = main.PackDelivery(folder, basic, "en", main.pack_reader(FROM_SOURCE))
+    packs.here["es"] = (
+        InstalledPack(
+            "es", "en", "wiktes", "2026.11.30", package.name, package.stat().st_size
+        ),
+        package,
+    )
+    try:
+        built.hub.use_packs(packs)
+        built.hub.window.go_to("learning")
+        built.hub.window.show()
+        qapp.processEvents()
+        page = built.hub.learning
+        primary, spanish = page.card("en"), page.card("es")
+        assert primary is not None and primary.stop is None
+        assert spanish is not None and spanish.stop is not None
+        QTest.mouseClick(spanish.stop, Qt.MouseButton.LeftButton)
+        assert [card.code for card in page.cards] == ["en", "ja", "fr"]
+        toast = current_toast()
+        assert toast is not None
+        assert toast.text() == "Spanish removed. Its words are kept. · Undo"
+        assert package.exists() and packs.line("es").installed_version
+        assert [p.code for p in packs.installed_lines()] == ["es"]
+        with Opened(tmp_path, basic) as reopened:
+            assert reopened.spanish.vocabulary.saved_word(CASA) is not None
+
+        page.choices.setCurrentIndex(page.choices.findData("th"))
+        QTest.mouseClick(page.add, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+        assert [card.code for card in page.cards] == ["en", "ja", "es", "fr", "th"]
+        restarted = main.Settings(store).value.learning_languages
+        assert restarted.also == ("ja", "es", "fr", "th")
+        restored = page.card("es")
+        assert restored is not None and restored.remove_dictionary is not None
+        assert current_toast() is None
+    finally:
+        packs.close()
+        built.close()
 
 
 def test_an_inflected_form_is_saved_as_its_entry(
@@ -186,7 +254,7 @@ def test_an_inflected_form_is_saved_as_its_entry(
         lookup = Lookup(opened.tools)
         lookup.show("supe", LookupContext("lo supe"), pinned=True, language="es")
         vocabulary = opened.spanish.vocabulary
-        lookup.save_to(vocabulary.categories[0].id)
+        lookup.save()
         saved = vocabulary.saved_word(EntryId("wiktes:saber"))
         assert saved is not None and saved.headword == "saber"
 
@@ -240,7 +308,7 @@ def test_a_pack_removed_leaves_the_saved_words_and_finds_nothing(
         tools, spanish = opened.tools, opened.spanish
         lookup = Lookup(tools)
         lookup.show("casa", LINE, pinned=True, language="es")
-        lookup.save_to(spanish.vocabulary.categories[0].id)
+        lookup.save()
         del basic["es"]  # removed on Learning
         assert spanish.lookup("casa") == [] and spanish.entry(CASA) is None
         assert spanish.words_in("vengo a casa") == []

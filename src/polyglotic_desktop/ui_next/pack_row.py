@@ -1,6 +1,6 @@
 """A language's dictionary pack on its Learning card (decision 0122): what
 it is doing in plain words, a bar, and the way on - Download, Cancel,
-Retry, Download anyway, Get it now.
+Retry, Download anyway, Update.
 
 Nothing ever just spins: the line names what the download waits for -
 another download, a connection, the next try (in how many seconds, which
@@ -158,7 +158,7 @@ ACTIONS = {
     "cancel": QT_TRANSLATE_NOOP("Learning", "Cancel"),
     "retry": QT_TRANSLATE_NOOP("Learning", "Retry"),
     "anyway": QT_TRANSLATE_NOOP("Learning", "Download anyway"),
-    "update": QT_TRANSLATE_NOOP("Learning", "Get it now"),
+    "update": QT_TRANSLATE_NOOP("Learning", "Update"),
 }
 
 
@@ -182,18 +182,18 @@ def shown(code: str, line: PackLine) -> tuple[str, tuple[str, ...], float | None
         newer = PackProgress(code, Step.LIST, problem=Problem.NEEDS_NEWER_APP)
         return progress_text(code, newer), (), None
     if line.installed:
-        said = pc_or_mac(
-            _tr("On this PC: version {version}, {size}."),
-            _tr("On this Mac: version {version}, {size}."),
-        ).format(version=line.installed_version, size=size_text(line.installed_size))
+        state = (
+            _tr("{size} · Up to date") if line.up_to_date else _tr("Installed · {size}")
+        )
+        said = state.format(size=size_text(line.installed_size))
         if line.recorded_size:
-            said += " " + _tr("Its commonest words are recorded ({size}).").format(
+            said += ". " + _tr("Its commonest words are recorded ({size}).").format(
                 size=size_text(line.recorded_size)
             )
             if line.recorded_generated:
                 said += " " + _tr("AI voice")
         if line.update_size:
-            said += " " + _tr(
+            said += (" " if line.recorded_size else ". ") + _tr(
                 "A newer version ({size}) waits for a connection that isn't metered."
             ).format(size=size_text(line.update_size))
             return said, ("update",), None
@@ -285,7 +285,7 @@ class PackRow(QWidget):
             button.setObjectName(f"learning.{code}.pack_{key}")
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             if key == "cancel":
-                button.setProperty("kind", "ghost")
+                button.setProperty("kind", "quiet")
             button.clicked.connect(
                 lambda _=False, k=key: self.wanted.emit(self.code, k)
             )
@@ -325,29 +325,4 @@ def failed_notice(code: str) -> str:
     return in_sentence(
         _tr("The {language} dictionary couldn't be downloaded: see Learning."),
         language=learned_name(code),
-    )
-
-
-def remove_question(code: str, size: int) -> tuple[str, str, str, str]:
-    """Stopping a language with a pack on this PC: the question's title, its
-    words, and its two answers."""
-    name = learned_name(code)
-    return (
-        in_sentence(_tr("Remove the {language} dictionary too?"), language=name),
-        in_sentence(
-            pc_or_mac(
-                _tr(
-                    "It frees {size} on this PC. It downloads again if you learn "
-                    "{language} later."
-                ),
-                _tr(
-                    "It frees {size} on this Mac. It downloads again if you learn "
-                    "{language} later."
-                ),
-            ),
-            size=size_text(size),
-            language=name,
-        ),
-        _tr("Remove it"),
-        _tr("Keep it"),
     )

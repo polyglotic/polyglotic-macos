@@ -1,14 +1,18 @@
+from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from inspect import signature
 from pathlib import Path
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import numpy as np
+import pytest
 from PySide6.QtCore import QObject, QPoint, QRect, Qt
 from PySide6.QtWidgets import QApplication, QBoxLayout, QLabel, QPushButton, QWidget
+from tests.ui.fakes import chinese_tools
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import (
     CaptionArchiveSubscription,
     SessionRecorder,
@@ -27,16 +31,22 @@ from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
 )
-from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.listening.history import CaptionHistory
+from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import show_history_session_end
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
+from polyglotic_desktop.ui_next.session_review import SessionReview
+from polyglotic_desktop.ui_next.transcripts import Transcripts
 
 NOW = datetime(2026, 11, 29, tzinfo=UTC)
+VIDEO = SourceId("video")
 
 
 class EndWindows(QObject):
@@ -44,22 +54,37 @@ class EndWindows(QObject):
         super().__init__(parent)
         self.host = parent
         self.card: EndSessionCard | None = None
+        self.session_review: SessionReview | None = None
+        self.source = "video"
 
     def show_session_end(
-        self, captions: int, *, kept: bool, delete: object, **options: object
+        self,
+        *,
+        kept: dict[str, tuple[int, Callable[[], None]]],
+        excluded_sources: frozenset[str] = frozenset(),
+        saved: int = 0,
+        new_words: int = 0,
+        review: Callable[[str, SourceId], None] | None = None,
+        **_options: object,
     ) -> None:
-        assert callable(delete)
+        assert self.source in kept or self.source in excluded_sources
+        count, delete = kept.get(self.source, (None, lambda: None))
         self.card = EndSessionCard(
             self.host,
-            captions,
-            kept=kept,
+            count,
+            kept=self.source in kept,
             delete=delete,
-            **options,
+            saved=saved,
+            new_words=new_words,
+            review=(lambda: review("video", SourceId("video")))
+            if review is not None
+            else None,
         )
 
 
 def finish_for_card(history: CaptionArchiveSubscription, windows: EndWindows) -> None:
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)  # type: ignore[arg-type]
+    windows.card = None
+    show_history_session_end(history, windows)  # type: ignore[arg-type]
     assert history.recorder.flush()
     QApplication.processEvents()
 
@@ -105,6 +130,71 @@ def archive_counts(path: Path) -> tuple[int, int]:
         )
     finally:
         archive.close()
+
+
+def test_end_card_counts_saved_items_and_first_encounters_this_session(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    history = real_history(tmp_path / "history.db")
+    windows = EndWindows(QWidget())
+    learner = chinese_tools()
+    record = CaptionSessionRecord(CaptionHistory(your_sources=(MIC,)), learner)
+    transcripts = Transcripts(CaptionWindows(None, MIC, list), None)
+    windows.session_review = SessionReview(record, transcripts, learner)
+
+    def caption(key: str, text: str, source: SourceId = VIDEO) -> CaptionUpdate:
+        return CaptionUpdate(
+            CaptionId(key),
+            source,
+            CaptionKind.FINISHED,
+            (Clause(text, {}),),
+            Language("zh"),
+            (Language("zh"),),
+        )
+
+    record.apply(caption("old", "电脑"))
+    assert record.take_new_word_count() == 1
+    record.apply(caption("heard", "电脑 游戏"))
+    record.apply(caption("repeated", "游戏"))
+    record.apply(caption("mic", "我", MIC))
+    withdrawn = caption("wrong", "我")
+    record.apply(withdrawn)
+    record.apply(replace(withdrawn, kind=CaptionKind.WITHDRAWN))
+    line = history.line_for("line-1")
+    assert line is not None
+    learner.vocabulary.save_sentence(
+        (),
+        "saved line",
+        "",
+        session_id=line.session_id,
+        line_number=line.line_number,
+    )
+    try:
+        finish_for_card(history, windows)
+        assert windows.card is not None
+        totals = windows.card.findChild(QLabel, "caption.end_session.totals")
+        assert totals is not None and totals.text() == "1 saved · 1 new word"
+        assert record.take_new_word_count() == 0
+    finally:
+        history.close()
+
+
+def test_empty_end_card_has_review_without_a_count_line(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    history = real_history(tmp_path / "history.db")
+    windows = EndWindows(QWidget())
+    record = CaptionSessionRecord(CaptionHistory(), None)
+    transcripts = Transcripts(CaptionWindows(None, MIC, list), None)
+    windows.session_review = SessionReview(record, transcripts, None)
+    try:
+        finish_for_card(history, windows)
+        assert windows.card is not None
+        assert windows.card.findChild(QLabel, "caption.end_session.totals") is None
+        review = windows.card.findChild(QPushButton, "caption.end_session.review")
+        assert review is not None and review.isVisibleTo(windows.card)
+    finally:
+        history.close()
 
 
 def test_end_card_takes_no_focus_or_geometry_and_undoes(qapp: QApplication) -> None:
@@ -198,6 +288,7 @@ def test_first_game_notice_declines_and_is_not_shown_again(
     history = real_history(path, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     for category in (AppCategory.GAME, AppCategory.GAME, AppCategory.VIDEO):
+        windows.source = category.value
 
         def describe(_source: str, category: AppCategory = category) -> SourceFacts:
             return SourceFacts(AppFacts(category, ("player.exe",)))
@@ -234,7 +325,6 @@ def test_a_game_session_ends_with_the_generic_keep_or_discard(
     # The app wires the end path with History and the windows alone: it can
     # no longer be handed the stored `history_game_notice_seen`.
     assert list(signature(show_history_session_end).parameters) == [
-        "summary",
         "history",
         "windows",
     ]
@@ -418,21 +508,18 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
 ) -> None:
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
-        StoredCategory,
         StoredSentence,
         StoredSentencePart,
     )
 
     learning_path = tmp_path / "learning.sqlite"
     learning = SqliteLearningStore(learning_path)
-    learning.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     saved = StoredSentence(
         "saved-line-1",
         "learner's made-up line",
         "invented translation",
         (StoredSentencePart("learner's made-up line", "invented translation", (), ""),),
         "en",
-        "saved",
         NOW,
     )
     learning.save_sentence(saved)
@@ -469,7 +556,7 @@ def test_never_keep_file_is_empty_and_card_explains_why(
 
 def test_history_off_shows_no_card_and_creates_no_file(tmp_path: Path) -> None:
     windows = Mock()
-    show_history_session_end(SimpleNamespace(captions=1), None, windows)
+    show_history_session_end(None, windows)
     windows.show_session_end.assert_not_called()
     assert not (tmp_path / "history.db").exists()
 
@@ -483,3 +570,75 @@ def test_listening_end_ends_the_real_recorder_once(
     finish_for_card(history, windows)
     assert history.recorder.end.call_count == 1
     history.close()
+
+
+@pytest.mark.parametrize("how", ["keep", "keep_all", "keep_direct_recording"])
+def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open(
+    qapp: QApplication, tmp_path: Path, how: str
+) -> None:
+    history_path = tmp_path / "history.db"
+    clip_path = tmp_path / "clips.db"
+    audio_root = tmp_path / "session-recordings"
+    history = real_history(history_path)
+    line = history.line_for("line-1")
+    assert line is not None
+    session_audio = SessionAudio(audio_root)
+    clips = ClipRecorder(ClipStore(clip_path), session_audio=session_audio)
+    pcm = np.array([8192, -8192] * 128, dtype=np.int16)
+    clips.store.append(
+        Recording("session-clip", line.session_id, 0, ClipMode.SESSION, "synthetic", 0),
+        [(0, flac(pcm))],
+    )
+    writer = session_audio.open(line.session_id, "video", "Video", 0)
+    writer.write(pcm.astype(np.float32) / 32768)
+    writer.close()
+
+    if how == "keep_direct_recording":
+        history.recording = clips
+    else:
+
+        def discard_recording(session_id: str, only_unkept: bool) -> None:
+            def remove_audio() -> None:
+                session_audio.prevent_playback(session_id)
+                clips.discard_session(session_id)
+
+            history.recorder.delete(
+                session_id, discard_audio=remove_audio, only_unkept=only_unkept
+            )
+
+        history.discard_recording = discard_recording
+
+    try:
+        windows = EndWindows(QWidget())
+        finish_for_card(history, windows)
+        assert windows.card is not None
+        action = windows.card.findChild(QPushButton, "caption.end_session.dont_keep")
+        assert action is not None
+        action.click()
+        if how == "keep_all":
+            assert history.recorder.keep_existing().result(5)
+        else:
+            archive = SqliteHistory(
+                history_path, rules=Retention(KeepFor.FOREVER), now=NOW
+            )
+            try:
+                archive.set_session_kept(line.session_id)
+            finally:
+                archive.close()
+        windows.card.finish()
+        assert history.recorder.flush()
+    finally:
+        history.close()
+        clips.close()
+
+    assert archive_counts(history_path) == (1, 1)
+    reopened = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    try:
+        stored = reopened.get_session(line.session_id)
+        assert stored is not None and stored.keep
+        assert reopened.pending_audio_deletions() == ()
+    finally:
+        reopened.close()
+    assert (audio_root / line.session_id).is_dir()
+    assert SessionAudio(audio_root).recorded_session(line.session_id) is not None
+    assert ClipStore(clip_path).has("session-clip")

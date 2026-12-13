@@ -50,4 +50,4 @@ def test_hover_say_it_reads_only_the_spoken_language(
     shown.line_listen_button.click()
     assert speaker.stops >= 2
     assert not shown.line_speaker.playing(whole, str(original.language or ""))
-    assert shown.line_listen_button.accessibleName() == "Listen"
+    assert shown.line_listen_button.accessibleName() == "Read aloud"

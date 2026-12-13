@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-12",
+  "file": "src/polyglotic_desktop/ui_next/saved_sentences.py",
+  "new_ceiling": 1314,
+  "reason": "2967: route SavedSentences Play and tooltips through unified LineSpeaker decision"
+}

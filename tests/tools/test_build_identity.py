@@ -65,6 +65,7 @@ def test_the_release_keeps_its_feed_keys_hotkeys_and_velopacks_own_shortcuts() -
     assert RELEASE.updates == "https://updates.polyglotic.io/"
     assert RELEASE.feed_keys == (REAL_KEY,)
     assert RELEASE.global_hotkeys is True
+    assert RELEASE.history_notice is None
     assert (
         RELEASE.shortcuts is None
     )  # vpk's default: the desktop's and the Start menu's
@@ -79,10 +80,21 @@ def test_no_real_value_leaks_into_a_flavour(name: str, tmp_path: Path) -> None:
     feed = tmp_path / "feed"
     feed.mkdir()
     built = identity.flavour(name)
-    stamped = identity.from_stamp({"flavour": name, "feed": str(feed)})
-    for selected in (built, stamped):
+    fields_for_flavour = {"flavour": name, "feed": str(feed)}
+    stamped = identity.from_stamp(
+        {**fields_for_flavour, "history_notice": identity.HISTORY_NOTICE_REVISION}
+    )
+    unknown = identity.from_stamp({**fields_for_flavour, "history_notice": "unknown"})
+    for selected in (built, stamped, unknown):
+        expected_notice = (
+            identity.HISTORY_NOTICE_REVISION if name == "preview" else None
+        )
+        assert selected.history_notice == expected_notice
         for field in fields(identity.BuildFlavour):
-            if field.name in SHARED_WITH_THE_RELEASE[name]:
+            if (
+                field.name == "history_notice"
+                or field.name in SHARED_WITH_THE_RELEASE[name]
+            ):
                 continue
             mine, real = getattr(selected, field.name), getattr(RELEASE, field.name)
             assert mine != real, f"{name}'s {field.name} is the release's: {real!r}"

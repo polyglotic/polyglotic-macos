@@ -3,13 +3,13 @@ words, the ring on a caption window's bar at every compression step, the
 tray's line, and the warnings - none of it on an unlimited plan."""
 
 from collections.abc import Iterator
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
-from PySide6.QtCore import QDate, QLocale, QRect, QTimeZone
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import QDate, QLocale, QRect, QTime, QTimeZone
+from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
-from tests.ui_next.test_caption_window import MIC, window_of
+from tests.ui_next.test_caption_window import MIC, shown_words, spaced, window_of
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared.open_beta import (
@@ -20,15 +20,16 @@ from polyglotic_desktop.core.shared.open_beta import (
 )
 from polyglotic_desktop.main import show_usage_meter
 from polyglotic_desktop.ui.app import TIP_MAX, DesktopApp, _units
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import maintenance, style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, StripLabels
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.maintenance import clock_time
-from polyglotic_desktop.ui_next.usage import meter_text, tray_line
+from polyglotic_desktop.ui_next.usage import exhausted_text, meter_text, tray_line
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 APP_1, APP_2 = SourceId("app-1"), SourceId("app-2")
 MELBOURNE = QTimeZone(b"Australia/Melbourne")
+UTC_ZONE = QTimeZone.utc()
 MIDNIGHT = datetime(2026, 11, 22, 13, tzinfo=UTC)  # Melbourne's, 23 November
 DECEMBER = datetime(2026, 11, 30, 13, tzinfo=UTC)  # Melbourne's 1 December
 FREE = UsageMeter("beta_free", 62, MIDNIGHT)
@@ -234,4 +235,110 @@ def test_the_trays_tooltip_drops_the_usage_line_before_cutting_what_to_do(
     assert "this month" not in tip  # the middle line went first
     assert tip.split("\n")[-1] == (
         "Hidden windows paused after 15 minutes - show them to resume"
+    )
+
+
+# -- the cap moment (1893) ------------------------------------------------------------
+
+
+def test_both_low_allowance_notices_link_to_upgrade(
+    shown: tuple[DesktopApp, CaptionWindows, list[str], list[str]],
+    qapp: QApplication,
+) -> None:
+    """1893 (1718's): each warning level's notice, on the real windows,
+    ends with Get Plus; a refresh at the same level says nothing again, and
+    an unlimited plan gets none."""
+    desktop, windows, home, _captions = shown
+    window = windows.windows["Browser"]
+    window.show()
+    qapp.processEvents()
+    notice = window.findChild(QLabel, "caption_window.notice")
+    assert notice is not None
+    warnings = UsageWarnings()
+    show_usage_meter(account("beta_free", 62), warnings, windows, desktop)
+    for left in (20, 5):
+        assert show_usage_meter(account("beta_free", left), warnings, windows, desktop)
+        assert notice.isVisible()
+        assert notice.text().startswith(f"{left}% of today’s free captions left")
+        assert 'href="upgrade"' in notice.text() and "Get Plus" in notice.text()
+        window.show_notice("Copied the newest caption")  # another notice since
+        show_usage_meter(account("beta_free", left - 1), warnings, windows, desktop)
+        assert notice.text() == "Copied the newest caption"  # not said again
+    assert len(home) == 2
+    unlimited = UsageWarnings()
+    for plan in (account("plus", None), account("premium", None), None):
+        show_usage_meter(plan, unlimited, windows, desktop)
+        assert "Get Plus" not in notice.text()
+    assert len(home) == 2
+
+
+def test_exhausted_allowance_uses_the_local_reset_instant() -> None:
+    """1893 (1718's): the used-up words say when captions come back on this
+    PC's clock - an instant away from its midnight said as that time, the
+    date too when it isn't today there; with no reset, no "back at"."""
+    reset = datetime(2026, 11, 22, 20, 30, tzinfo=UTC)  # Melbourne's 23rd, 7:30
+    spent = UsageMeter("beta_free", 0, reset)
+    that_morning = datetime(2026, 11, 22, 15, tzinfo=UTC)  # Melbourne's 23rd, 2:00
+    time = clock_time(reset, MELBOURNE)
+    assert time == clock_time(datetime(2026, 11, 22, 7, 30, tzinfo=UTC), UTC_ZONE)
+    assert exhausted_text(spent, MELBOURNE, that_morning) == (
+        f"Today’s free captions are used up. They’re back at {time}."
+    )
+    the_day_before = datetime(2026, 11, 22, 9, tzinfo=UTC)  # Melbourne's 22nd
+    words = exhausted_text(spent, MELBOURNE, the_day_before)
+    assert f"back at {time} on " in words
+    assert QLocale().toString(QDate(2026, 11, 23), QLocale.FormatType.LongFormat) in (
+        words
+    )
+    # Melbourne's coming midnight is another day there: its date too (#1652)
+    tonight = UsageMeter("beta_free", 0, MIDNIGHT)
+    midnight = QLocale().toString(QTime(0, 0), QLocale.FormatType.ShortFormat)
+    assert exhausted_text(tonight, MELBOURNE, the_day_before) == (
+        f"Today’s free captions are used up. They’re back at {midnight} on "
+        + QLocale().toString(QDate(2026, 11, 23), QLocale.FormatType.LongFormat)
+        + "."
+    )
+    assert exhausted_text(UsageMeter("beta_free", 0, None)) == (
+        "Today’s free captions are used up."
+    )
+    assert exhausted_text(UsageMeter("lite", 0, DECEMBER), MELBOURNE) == (
+        "This month’s hours are used up. They’re back on "
+        + QLocale().toString(QDate(2026, 12, 1), QLocale.FormatType.LongFormat)
+        + "."
+    )
+    assert "back" not in exhausted_text(UsageMeter("lite", 0, None))
+
+
+def test_the_coming_midnight_is_said_with_its_day_on_the_notice(
+    shown: tuple[DesktopApp, CaptionWindows, list[str], list[str]],
+    qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """1893 (#1652, desk codex-d2218's FIX 3 on #1658): on a fixed clock a
+    minute before Melbourne's midnight, a reset at that midnight is another
+    day there, so the used-up notice and Home name the day with the time; a
+    reset a minute before it is today's, said as its time alone."""
+    desktop, windows, home, _captions = shown
+    monkeypatch.setattr(maintenance, "pc_zone", lambda: MELBOURNE)
+    a_minute_before = MIDNIGHT - timedelta(minutes=1)  # Melbourne's 22nd, 23:59
+    monkeypatch.setattr(maintenance, "wall_clock", lambda: a_minute_before)
+    window = windows.windows["Browser"]
+    window.show()
+    qapp.processEvents()
+    warnings = UsageWarnings()
+    show_usage_meter(account("beta_free", 30), warnings, windows, desktop)
+    assert show_usage_meter(account("beta_free", 0), warnings, windows, desktop) == 0
+    midnight = QLocale().toString(QTime(0, 0), QLocale.FormatType.ShortFormat)
+    day = QLocale().toString(QDate(2026, 11, 23), QLocale.FormatType.LongFormat)
+    said = f"Today’s free captions are used up. They’re back at {midnight} on {day}."
+    assert home[-1] == said
+    notice = window.findChild(QLabel, "caption_window.notice")
+    assert notice is not None and notice.isVisible()
+    assert shown_words(notice) == spaced(f"{said} Get Plus")
+    before_midnight = UsageMeter(
+        "beta_free", 0, a_minute_before + timedelta(seconds=30)
+    )
+    late = QLocale().toString(QTime(23, 59), QLocale.FormatType.ShortFormat)
+    assert exhausted_text(before_midnight) == (
+        f"Today’s free captions are used up. They’re back at {late}."
     )

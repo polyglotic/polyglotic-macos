@@ -157,19 +157,14 @@ class Toast(QWidget):
         self._action = action
         self._expired = expired
         clickable = action is not None
-        # The attribute first: Qt's window-flag step (QWidgetPrivate::
-        # adjustFlags) adds WindowTransparentForInput back to any window
-        # whose WA_TransparentForMouseEvents is still set, so clearing the
-        # flag before the attribute leaves an Undo pill clicks pass through.
+        # Set the attribute first. Otherwise Qt's adjustFlags restores
+        # WindowTransparentForInput and clicks pass through the Undo pill.
         self.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, not clickable
         )
         set_click_through(self, not clickable, show=False)
-        self.setCursor(
-            Qt.CursorShape.PointingHandCursor
-            if clickable
-            else Qt.CursorShape.ArrowCursor
-        )
+        cursor = Qt.CursorShape
+        self.setCursor(cursor.PointingHandCursor if clickable else cursor.ArrowCursor)
         self.setAccessibleName(text)
         size = self.sizeHint()
         self.resize(size)
@@ -181,6 +176,11 @@ class Toast(QWidget):
         self.show()
         self.update()
         hold_sec = total if _reduced_motion() or fade_sec <= 0.0 else total - fade_sec
+        # A coarse hold can shorten Undo or delay cleanup by hundreds of ms.
+        timer = Qt.TimerType
+        self._hold.setTimerType(
+            timer.CoarseTimer if expired is None else timer.PreciseTimer
+        )
         self._hold.start(max(1, round(hold_sec * 1000)))
 
     def dismiss(self) -> None:

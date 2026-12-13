@@ -1,7 +1,7 @@
 """Learning: lookups, saved words, word statuses and exposures - the pitch.
 
 Owns lookups (hover or pinned) and lookup context, saved words with their
-category and source sentence, word statuses (new, learning, known,
+source sentence, word statuses (new, learning, known,
 ignored) and the learner's level they're estimated from, exposures and "words you keep hearing".
 The server holds learning data as entry IDs and times; a saved word's
 source sentence and the exposure counts stay on this PC (DOMAIN.md: Data

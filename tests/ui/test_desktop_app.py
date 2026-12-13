@@ -13,6 +13,7 @@ import pytest
 from PySide6.QtCore import QPoint, QRect, QSize, Qt
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 from tests.ui.fakes import MemorySettingsStore, RecordingTray, make_app
+from tools.recorded_captions import clause, finished, live
 
 from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui import app as ui_app
@@ -23,7 +24,6 @@ from polyglotic_desktop.ui.app import (
     tray_menu_place,
 )
 from polyglotic_desktop.ui.icons import TrayState
-from polyglotic_desktop.ui.recorded_captions import clause, finished, live
 from polyglotic_desktop.ui.settings import AppSettings
 
 # -- settings ------------------------------------------------------------------------------

@@ -5,14 +5,6 @@
     <name>AudioClips</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
-        <source>Clip the last %n minute(s)</source>
-        <translation>
-            <numerusform>Clip the last %n minute</numerusform>
-            <numerusform>Clip the last %n minutes</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
         <source>Last %n minute(s)</source>
         <translation>
             <numerusform>Last %n minute</numerusform>
@@ -69,6 +61,22 @@
         <translation>
             <numerusform>%n caption</numerusform>
             <numerusform>%n captions</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>%n saved</source>
+        <translation>
+            <numerusform>%n saved</numerusform>
+            <numerusform>%n saved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>%n new word(s)</source>
+        <translation>
+            <numerusform>%n new word</numerusform>
+            <numerusform>%n new words</numerusform>
         </translation>
     </message>
 </context>
@@ -135,6 +143,22 @@
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete %n sessions?</source>
+        <translation>
+            <numerusform>Delete %n session?</numerusform>
+            <numerusform>Delete %n sessions?</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>%n sessions deleted — Undo</source>
+        <translation>
+            <numerusform>%n session deleted — Undo</numerusform>
+            <numerusform>%n sessions deleted — Undo</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>%n saved</source>
         <translation>
             <numerusform>%n saved</numerusform>
@@ -143,10 +167,11 @@
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n new word(s)</source>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
         <translation>
-            <numerusform>%n new word</numerusform>
-            <numerusform>%n new words</numerusform>
+            <numerusform>%n saved word</numerusform>
+            <numerusform>%n saved words</numerusform>
         </translation>
     </message>
 </context>
@@ -166,6 +191,31 @@
         <translation>
             <numerusform>paused after %n minute hidden - show it to carry on</numerusform>
             <numerusform>paused after %n minutes hidden - show it to carry on</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n saved</source>
+        <translation>
+            <numerusform>%n saved</numerusform>
+            <numerusform>%n saved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n new word(s)</source>
+        <translation>
+            <numerusform>%n new word</numerusform>
+            <numerusform>%n new words</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
+        <translation>
+            <numerusform>%n saved word</numerusform>
+            <numerusform>%n saved words</numerusform>
         </translation>
     </message>
 </context>
@@ -193,10 +243,10 @@
     <name>Learning</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>About %Ln word(s) you marked known in bulk will count as new again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</source>
+        <source>About %Ln word(s) you marked known in bulk will count as unknown again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</source>
         <translation>
-            <numerusform>About %Ln word you marked known in bulk will count as new again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</numerusform>
-            <numerusform>About %Ln words you marked known in bulk will count as new again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</numerusform>
+            <numerusform>About %Ln word you marked known in bulk will count as unknown again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</numerusform>
+            <numerusform>About %Ln words you marked known in bulk will count as unknown again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -310,23 +360,85 @@
             <numerusform>%Ln saved sentences</numerusform>
         </translation>
     </message>
+</context>
+<context>
+    <name>SessionPage</name>
     <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>%Ln sentence(s) removed — Undo</source>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>%Ln line(s)</source>
         <translation>
-            <numerusform>Sentence removed — Undo</numerusform>
-            <numerusform>%Ln sentences removed — Undo</numerusform>
+            <numerusform>%Ln line</numerusform>
+            <numerusform>%Ln lines</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>%n saved</source>
+        <translation>
+            <numerusform>%n saved</numerusform>
+            <numerusform>%n saved</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>%n new word(s)</source>
+        <translation>
+            <numerusform>%n new word</numerusform>
+            <numerusform>%n new words</numerusform>
         </translation>
     </message>
 </context>
 <context>
     <name>Settings</name>
     <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>%n found</source>
+        <translation>
+            <numerusform>%n found</numerusform>
+            <numerusform>%n found</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Past %Ln word(s)</source>
+        <translation>
+            <numerusform>Past %Ln word</numerusform>
+            <numerusform>Past %Ln words</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Skips the %Ln commonest word(s) and links rarer words.</source>
+        <translation>
+            <numerusform>Skips the %Ln commonest word and links rarer words.</numerusform>
+            <numerusform>Skips the %Ln commonest words and links rarer words.</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>%n reading script(s) on</source>
+        <translation>
+            <numerusform>%n reading script on</numerusform>
+            <numerusform>%n reading scripts on</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>%n kept session(s)</source>
         <translation>
             <numerusform>%n kept session</numerusform>
             <numerusform>%n kept sessions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
+    <name>SidePanel</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>%Ln match(es)</source>
+        <translation>
+            <numerusform>%Ln match</numerusform>
+            <numerusform>%Ln matches</numerusform>
         </translation>
     </message>
 </context>
@@ -384,15 +496,6 @@
         <translation>
             <numerusform>in %Ln day</numerusform>
             <numerusform>in %Ln days</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>%Ln word(s) in {total} was new to you.</source>
-        <extracomment>&quot;1 word in 11 was new to you&quot;: the share of words not known, as one in so many</extracomment>
-        <translation>
-            <numerusform>%Ln word in {total} was new to you.</numerusform>
-            <numerusform>%Ln words in {total} were new to you.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
@@ -478,6 +581,14 @@
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{language} · %Ln word(s) met</source>
+        <translation>
+            <numerusform>{language} · %Ln word met</numerusform>
+            <numerusform>{language} · %Ln words met</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>%Ln word(s) removed — Undo</source>
         <translation>
             <numerusform>Word removed — Undo</numerusform>
@@ -490,14 +601,6 @@
         <translation>
             <numerusform>Remove %Ln saved word? The lines they were saved from go with them.</numerusform>
             <numerusform>Remove %Ln saved words? The lines they were saved from go with them.</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>{language} · %Ln word(s) met</source>
-        <translation>
-            <numerusform>{language} · %Ln word met</numerusform>
-            <numerusform>{language} · %Ln words met</numerusform>
         </translation>
     </message>
 </context>

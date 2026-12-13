@@ -657,52 +657,53 @@ class PulseServer:
             raise OSError("The sound server said nothing about itself")
         return found[0]
 
-    def sinks(self) -> list[Device]:
-        found: list[Device] = []
+    def _list_info(
+        self, callback_type: Any, request: Any, visit: Callable[[Any], None]
+    ) -> None:
+        """Visit each entry while Pulse owns it. Keep the callback alive
+        until the operation finishes or is cancelled by `_answer`.
+        """
 
         def listed(_context: Any, info: Any, last: int, _data: Any) -> None:
-            if last or not info:
-                return
-            i = info.contents
+            if not last and info:
+                visit(info.contents)
+
+        callback = callback_type(listed)
+        self._answer(request(self._context, callback, None))
+
+    def _devices(self, *, outputs: bool) -> list[Device]:
+        found: list[Device] = []
+
+        def device(info: Any) -> None:
+            name = _text(info.name) or ""
+            if outputs:
+                monitor, monitor_of = _text(info.monitor_source_name), None
+            else:
+                monitor, monitor_of = None, int(info.monitor_of_sink)
             found.append(
                 Device(
-                    _text(i.name) or "",
-                    _text(i.description) or _text(i.name) or "",
-                    int(i.index),
-                    i.state == STATE_RUNNING,
-                    monitor=_text(i.monitor_source_name),
+                    name,
+                    _text(info.description) or name,
+                    int(info.index),
+                    info.state == STATE_RUNNING,
+                    monitor=monitor,
+                    monitor_of=None if monitor_of == INVALID_INDEX else monitor_of,
                 )
             )
 
-        callback = _SINK_CB(listed)
-        self._answer(
-            self._lib.pa_context_get_sink_info_list(self._context, callback, None)
-        )
+        if outputs:
+            self._list_info(_SINK_CB, self._lib.pa_context_get_sink_info_list, device)
+        else:
+            self._list_info(
+                _SOURCE_CB, self._lib.pa_context_get_source_info_list, device
+            )
         return found
+
+    def sinks(self) -> list[Device]:
+        return self._devices(outputs=True)
 
     def sources(self) -> list[Device]:
-        found: list[Device] = []
-
-        def listed(_context: Any, info: Any, last: int, _data: Any) -> None:
-            if last or not info:
-                return
-            i = info.contents
-            of = int(i.monitor_of_sink)
-            found.append(
-                Device(
-                    _text(i.name) or "",
-                    _text(i.description) or _text(i.name) or "",
-                    int(i.index),
-                    i.state == STATE_RUNNING,
-                    monitor_of=None if of == INVALID_INDEX else of,
-                )
-            )
-
-        callback = _SOURCE_CB(listed)
-        self._answer(
-            self._lib.pa_context_get_source_info_list(self._context, callback, None)
-        )
-        return found
+        return self._devices(outputs=False)
 
     def watch(self, what: int = DEVICES) -> None:
         """Counts the server's changes from now on (`changes`): by default a
@@ -762,29 +763,20 @@ class PulseServer:
         own properties, else its client's (`PlayingStream`)."""
         clients: dict[int, dict[str, str]] = {}
 
-        def client(_context: Any, info: Any, last: int, _data: Any) -> None:
-            if not last and info:
-                i = info.contents
-                clients[int(i.index)] = self._properties(i.proplist)
+        def client(info: Any) -> None:
+            clients[int(info.index)] = self._properties(info.proplist)
 
         listed: list[tuple[int, int, int, bool, dict[str, str]]] = []
 
-        def stream(_context: Any, info: Any, last: int, _data: Any) -> None:
-            if not last and info:
-                i = info.contents
-                listed.append(
-                    (int(i.index), int(i.sink), int(i.client), bool(i.corked),
-                     self._properties(i.proplist))
-                )  # fmt: skip
+        def stream(info: Any) -> None:
+            listed.append(
+                (int(info.index), int(info.sink), int(info.client), bool(info.corked),
+                 self._properties(info.proplist))
+            )  # fmt: skip
 
-        on_client, on_stream = _CLIENT_CB(client), _SINK_INPUT_CB(stream)
-        self._answer(
-            self._lib.pa_context_get_client_info_list(self._context, on_client, None)
-        )
-        self._answer(
-            self._lib.pa_context_get_sink_input_info_list(
-                self._context, on_stream, None
-            )
+        self._list_info(_CLIENT_CB, self._lib.pa_context_get_client_info_list, client)
+        self._list_info(
+            _SINK_INPUT_CB, self._lib.pa_context_get_sink_input_info_list, stream
         )
         return [
             playing_stream(index, sink, corked, own, clients.get(client_index, {}))

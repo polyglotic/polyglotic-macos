@@ -12,9 +12,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
     QAction,
+    QCursor,
     QFont,
     QFontDatabase,
     QPainter,
@@ -86,6 +87,109 @@ def test_a_page_that_fits_has_no_findings(page: QWidget) -> None:
     assert result.findings == []
     assert "Captions appear here" in result.words and "Start" in result.words
     assert any(note.startswith("tab order:") for note in result.notes)
+
+
+def test_the_lab_finds_an_unshaped_text_button(page: QWidget) -> None:
+    rows = QVBoxLayout(page)
+    shaped = QPushButton("Continue", page)
+    floating = QPushButton("Skip", page)
+    floating.setObjectName("page.skip")
+    shaped.setStyleSheet("background: #eeeeee; border: 1px solid #666666;")
+    floating.setStyleSheet("background: transparent; border: none;")
+    rows.addWidget(shaped)
+    rows.addWidget(floating)
+
+    assert [item.where for item in found(page, "unshaped_button")] == [
+        "page.skip (QPushButton)"
+    ]
+
+
+def test_the_lab_enforces_plain_clickable_content_and_real_action_faces(
+    page: QWidget,
+) -> None:
+    """2934: real actions must keep a visible face, while plain clickable
+    content (links, chips, list rows, headings) must stay plain at rest."""
+    rows = QVBoxLayout(page)
+    page.setStyleSheet("background: #ffffff;")
+
+    action = QPushButton("Delete", page)
+    action.setObjectName("page.delete")
+    action.setStyleSheet("background: #eeeeee; border: 1px solid #666666;")
+
+    plain_link = QPushButton("Check status", page)
+    plain_link.setObjectName("page.status")
+    plain_link.setProperty("kind", "ghost")
+    plain_link.setStyleSheet("background: transparent; border: 1px solid transparent;")
+
+    boxed_heading = QPushButton("Section title", page)
+    boxed_heading.setObjectName("page.heading")
+    boxed_heading.setProperty("kind", "name")
+    boxed_heading.setStyleSheet("background: #eeeeee; border: 1px solid #666666;")
+
+    boxed_chip = QToolButton(page)
+    boxed_chip.setText("EN ▾")
+    boxed_chip.setObjectName("page.lang_chip")
+    boxed_chip.setProperty("chip", True)
+    boxed_chip.setStyleSheet("background: #eeeeee; border: 1px solid #666666;")
+
+    for widget in (action, plain_link, boxed_heading, boxed_chip):
+        rows.addWidget(widget)
+
+    assert [item.where for item in found(page, "unshaped_button")] == [
+        "page.heading (QPushButton)",
+        "page.lang_chip (QToolButton)",
+    ]
+
+
+def test_the_lab_requires_caption_bar_icons_to_be_plain(page: QWidget) -> None:
+    """2937: every icon on the caption bar and joined window bar stays plain at rest."""
+    rows = QVBoxLayout(page)
+    page.setStyleSheet("background: #ffffff;")
+
+    band = QWidget(page)
+    band.setObjectName("caption_window.band")
+    band_row = QHBoxLayout(band)
+
+    plain_lock = QToolButton(band)
+    plain_lock.setObjectName("caption_window.band.lock")
+    plain_lock.setAccessibleName("Lock")
+    plain_lock.setStyleSheet("background: transparent; border: 1px solid transparent;")
+
+    boxed_close = QToolButton(band)
+    boxed_close.setObjectName("caption_window.band.stop")
+    boxed_close.setAccessibleName("Close")
+    boxed_close.setStyleSheet("background: #eeeeee; border: 1px solid #666666;")
+
+    band_row.addWidget(plain_lock)
+    band_row.addWidget(boxed_close)
+    rows.addWidget(band)
+
+    joined_bar = QWidget(page)
+    joined_bar.setObjectName("joined_window.controls")
+    joined_row = QHBoxLayout(joined_bar)
+
+    plain_joined_lock = QToolButton(joined_bar)
+    plain_joined_lock.setObjectName("joined_window.band.lock")
+    plain_joined_lock.setAccessibleName("Lock all windows")
+    plain_joined_lock.setStyleSheet(
+        "background: transparent; border: 1px solid transparent;"
+    )
+
+    boxed_joined_settings = QToolButton(joined_bar)
+    boxed_joined_settings.setObjectName("joined_window.band.settings")
+    boxed_joined_settings.setAccessibleName("This window")
+    boxed_joined_settings.setStyleSheet(
+        "background: #eeeeee; border: 1px solid #666666;"
+    )
+
+    joined_row.addWidget(plain_joined_lock)
+    joined_row.addWidget(boxed_joined_settings)
+    rows.addWidget(joined_bar)
+
+    assert [item.where for item in found(page, "unshaped_button")] == [
+        "caption_window.band.stop (QToolButton)",
+        "joined_window.band.settings (QToolButton)",
+    ]
 
 
 def test_text_covered_by_a_pinned_preview_is_not_checked_for_contrast(
@@ -272,7 +376,15 @@ def test_a_caption_surfaces_words_are_never_written_down(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     state = next(s for s in new_parts.STATES if s.name == "ui_next.caption_window_1000")
-    (result,) = lab.run([state], tmp_path)
+    # A previous test may have left the pointer over the caption controls.
+    screen = qapp.primaryScreen()
+    assert screen is not None
+    before = QCursor.pos()
+    QCursor.setPos(screen.geometry().topRight())
+    try:
+        (result,) = lab.run([state], tmp_path)
+    finally:
+        QCursor.setPos(before)
     shown = [
         text
         for update in new_parts.finished(1_000)[-20:]
@@ -487,6 +599,34 @@ def test_caption_glyph_run_placeholder_counts_as_readable_content(
     qapp.processEvents()
     content = checks._content_text(page, checks.record_text(page))
     assert len(content) == 1
+    assert checks._empty_content(page, content) == []
+
+
+def test_caption_draw_glyph_run_counts_as_readable_content(
+    page: QWidget, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2977: Qt 6.12 delivers empty QTextItem metadata for QPainter.drawGlyphRun;
+    caption surfaces painted with drawGlyphRun (e.g. w1_selected) are not empty."""
+
+    class GlyphContent(QWidget):
+        def paintEvent(self, event: QPaintEvent) -> None:
+            layout = QTextLayout("Captions appear here", self.font())
+            layout.beginLayout()
+            layout.createLine()
+            layout.endLayout()
+            painter = QPainter(self)
+            for run in layout.glyphRuns():
+                painter.drawGlyphRun(QPointF(10, 20), run)
+            painter.end()
+
+    monkeypatch.setattr(checks, "CONTENT", (*checks.CONTENT, GlyphContent))
+    GlyphContent(page).setGeometry(0, 0, 220, 50)
+    page.show()
+    qapp = QApplication.instance()
+    assert qapp is not None
+    qapp.processEvents()
+    content = checks._content_text(page, checks.record_text(page))
+    assert len(content) >= 1
     assert checks._empty_content(page, content) == []
 
 

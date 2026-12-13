@@ -5,9 +5,11 @@ import logging
 import sqlite3
 import threading
 from collections.abc import Iterable
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from types import MappingProxyType
 
 import numpy as np
 import pytest
@@ -23,6 +25,7 @@ from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
 from polyglotic_desktop.app.sessions import (
     CaptionArchiveSubscription,
     SessionRecorder,
+    caption_archive,
     history_enabled,
 )
 from polyglotic_desktop.connection import listening
@@ -50,7 +53,12 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import submit_report_dialog
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import SourceCategory
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
+from polyglotic_desktop.ports.history import (
+    LineRef,
+    SessionHeader,
+    SessionLine,
+    SessionMark,
+)
 
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
@@ -110,7 +118,7 @@ def test_catalogue_reads_share_complete_header_metadata(tmp_path: Path) -> None:
         title="Invented catalogue title",
         notes="Invented learner note",
         key_words="invented keyword",
-        saved_count=2,
+        saved_count=1,
         new_word_count=1,
         duration_minutes=7,
     )
@@ -306,13 +314,14 @@ def test_recorder_snapshots_caption_text_before_the_worker_reads_it() -> None:
     archive = CaptionArchiveSubscription(recorder, lambda: NOW, Retention())
     language = Language("en")
     translations = {language: "first translation"}
+    links = {language: (WordLink((0, 5), (0, 5), True, 0.75),)}
 
     def update(caption: str, source: str, original: str) -> CaptionUpdate:
         return CaptionUpdate(
             CaptionId(caption),
             SourceId(source),
             CaptionKind.FINISHED,
-            (Clause(original, translations),),
+            (Clause(original, translations, links),),
             language,
             (language,),
         )
@@ -324,6 +333,7 @@ def test_recorder_snapshots_caption_text_before_the_worker_reads_it() -> None:
     second_ref = archive.line_for("two")
     assert first_ref is not None and second_ref is not None
     translations[language] = "changed after submission"
+    links.clear()
     release_worker.set()
     assert recorder.flush()
     recorder.close()
@@ -342,6 +352,9 @@ def test_recorder_snapshots_caption_text_before_the_worker_reads_it() -> None:
     assert saved[(second_ref.session_id, second_ref.line_number)].translation == (
         "first translation"
     )
+    assert json.loads(
+        saved[(second_ref.session_id, second_ref.line_number)].links_json
+    ) == [{"original": [0, 5], "translation": [0, 5], "key": True, "confidence": 0.75}]
 
 
 def test_a_finished_caption_saves_its_word_times_and_links_with_the_line() -> None:
@@ -365,7 +378,7 @@ def test_a_finished_caption_saves_its_word_times_and_links_with_the_line() -> No
                 Clause(
                     "hello",
                     {en: "hola"},
-                    {en: (WordLink((0, 5), (0, 4), True, 0.75),)},
+                    MappingProxyType({en: (WordLink((0, 5), (0, 4), True, 0.75),)}),
                     words=(WordTime((0, 5), 101.25, 101.75),),
                 ),
             ),
@@ -1204,13 +1217,11 @@ def test_idle_sweep_retention_change_and_saved_copy_survives(tmp_path: Path) -> 
 
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
-        StoredCategory,
         StoredSentence,
         StoredSentencePart,
     )
 
     learning = SqliteLearningStore(tmp_path / "learning.sqlite")
-    learning.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     saved = StoredSentence(
         "saved-1",
         "learner's made-up saved copy",
@@ -1221,7 +1232,6 @@ def test_idle_sweep_retention_change_and_saved_copy_survives(tmp_path: Path) -> 
             ),
         ),
         "en",
-        "saved",
         NOW,
     )
     learning.save_sentence(saved)
@@ -1254,10 +1264,15 @@ def test_timed_out_keep_leaves_existing_rows_unmarked(tmp_path: Path) -> None:
         def __init__(self) -> None:
             self.archive = store(path, keep_for=KeepFor.FOREVER)
 
-        def add_lines(self, item: SessionHeader, lines: Iterable[SessionLine]) -> bool:
+        def add_lines(
+            self,
+            item: SessionHeader,
+            lines: Iterable[SessionLine],
+            heard: Iterable[tuple[str, int]] = (),
+        ) -> bool:
             entered.set()
             assert release.wait(5)
-            return self.archive.add_lines(item, lines)
+            return self.archive.add_lines(item, lines, heard)
 
         def __getattr__(self, name: str) -> object:
             return getattr(self.archive, name)
@@ -1270,8 +1285,12 @@ def test_timed_out_keep_leaves_existing_rows_unmarked(tmp_path: Path) -> None:
     )
     recorder.finished(header(), line())
     assert entered.wait(5)
-    timed_out = recorder.keep_existing()
-    assert timed_out.cancel()
+    timed_out = (
+        recorder.keep_existing(),
+        recorder.delete_existing(),
+        recorder.delete_all((), lambda _ids: pytest.fail("Cancelled audio cleanup")),
+    )
+    assert all(command.cancel() for command in timed_out)
     release.set()
     assert recorder.flush()
 
@@ -1285,6 +1304,70 @@ def test_timed_out_keep_leaves_existing_rows_unmarked(tmp_path: Path) -> None:
     archive = store(path, keep_for=KeepFor.FOREVER)
     assert [row.keep for row in archive.list_sessions()] == [True]
     archive.close()
+
+
+@pytest.mark.parametrize("cleanup_succeeds", [True, False], ids=["committed", "retry"])
+def test_bulk_worker_acknowledges_delete_all_after_durable_audio_cleanup(
+    tmp_path: Path, cleanup_succeeds: bool
+) -> None:
+    path = tmp_path / "history.db"
+    entered = threading.Event()
+    release = threading.Event()
+    requested: list[tuple[str, ...]] = []
+    first = header()
+    unmarked = replace(first, id="unmarked")
+    next_session = replace(first, id="later")
+
+    def discard_audio(ids: tuple[str, ...]) -> None:
+        requested.append(ids)
+        entered.set()
+        assert release.wait(5)
+        if not cleanup_succeeds:
+            raise OSError("synthetic audio cleanup failure")
+
+    recorder = SessionRecorder(
+        lambda _header, _lines: None,
+        enabled=True,
+        store_factory=lambda: store(path),
+        clock=lambda: NOW,
+    )
+    try:
+        recorder.finished(first, line())
+        assert recorder.keep_existing().result(5)
+        recorder.finished(unmarked, replace(line(), session_id=unmarked.id))
+        assert recorder.delete_existing().result(5)
+
+        with closing(store(path)) as archive:
+            (kept,) = archive.list_sessions()
+            assert kept.id == first.id and kept.keep
+        ids = (first.id, "audio-only")
+        finished = recorder.delete_all(("audio-only",), discard_audio)
+        assert entered.wait(5)
+        assert not finished.done()
+        assert not finished.cancel()
+
+        # A second connection sees the archive deletion and journal before
+        # the worker can acknowledge cleanup or handle the next caption.
+        with closing(store(path)) as archive:
+            assert archive.list_sessions() == []
+            assert archive.pending_audio_deletions() == ids
+        recorder.finished(next_session, replace(line(), session_id=next_session.id))
+        release.set()
+
+        if cleanup_succeeds:
+            assert finished.result(5)
+        else:
+            with pytest.raises(OSError, match="synthetic audio cleanup failure"):
+                finished.result(5)
+        assert recorder.flush()
+    finally:
+        release.set()
+        recorder.close()
+
+    assert requested == [ids]
+    with closing(store(path)) as archive:
+        assert [row.id for row in archive.list_sessions()] == [next_session.id]
+        assert archive.pending_audio_deletions() == (() if cleanup_succeeds else ids)
 
 
 def test_delete_all_scrubs_database_wal_and_journal(tmp_path: Path) -> None:
@@ -1328,3 +1411,191 @@ def test_marks_heard_cap_and_discard_cascade(tmp_path: Path) -> None:
     archive.delete_session("session-1")
     assert archive._db.execute("SELECT count(*) FROM marks").fetchone() == (0,)
     assert archive._db.execute("SELECT count(*) FROM heard_in").fetchone() == (0,)
+
+
+def test_delete_unkept_sessions_queues_pending_audio_deletions_atomically(
+    tmp_path: Path,
+) -> None:
+    archive = store(tmp_path / "history.db", keep_for=KeepFor.FOREVER)
+    unkept = replace(header(), id="unkept", keep=False)
+    kept = replace(header(), id="kept", keep=True)
+    archive.add_session(unkept)
+    archive.add_session(kept)
+    archive._db.execute(
+        "CREATE TRIGGER fail_unkept_delete AFTER DELETE ON sessions "
+        "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+    )
+    archive._db.commit()
+
+    with pytest.raises(sqlite3.IntegrityError, match="synthetic failure"):
+        archive.delete_unkept_sessions()
+
+    assert not archive._db.in_transaction
+    assert archive.pending_audio_deletions() == ()
+    assert {row.id for row in archive.list_sessions()} == {"unkept", "kept"}
+
+    archive._db.execute("DROP TRIGGER fail_unkept_delete")
+    archive._db.commit()
+    deleted = archive.delete_unkept_sessions()
+    assert deleted == ("unkept",)
+    assert archive.pending_audio_deletions() == ("unkept",)
+    assert [row.id for row in archive.list_sessions()] == ["kept"]
+    archive.close()
+
+
+def test_close_orphaned_sessions_uses_last_line_or_start_and_respects_rules(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "history.db"
+    first = NOW - timedelta(hours=2)
+    last_line_at = first + timedelta(minutes=3, seconds=42)
+    ended_at = first + timedelta(minutes=10)
+    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    try:
+        with_lines = replace(header(started=first), id="with-lines")
+        archive.add_lines(
+            with_lines,
+            [
+                SessionLine("with-lines", 1, first.isoformat(), "first", ""),
+                SessionLine("with-lines", 2, last_line_at.isoformat(), "last", ""),
+            ],
+        )
+        empty = replace(header(started=first), id="empty")
+        archive.add_session(empty)
+        owned = replace(header(started=NOW), id="owned")
+        archive.add_session(owned)
+        already = replace(
+            header(started=first), id="already-ended", ended_at=ended_at.isoformat()
+        )
+        archive.add_session(already)
+        excluded_unkept = replace(
+            header(started=first, keep=False),
+            id="excluded-unkept",
+            source_id="Private.exe",
+        )
+        archive.add_lines(
+            excluded_unkept,
+            [SessionLine("excluded-unkept", 1, first.isoformat(), "secret", "")],
+        )
+        excluded_kept = replace(
+            header(started=first, keep=True),
+            id="excluded-kept",
+            source_id="Private.exe",
+        )
+        archive.add_session(excluded_kept)
+    finally:
+        archive.close()
+
+    reopened = SqliteHistory(
+        path,
+        rules=Retention(KeepFor.FOREVER, frozenset({"Private.exe"})),
+        now=NOW,
+    )
+    try:
+        closed = reopened.close_orphaned_sessions(exclude=("owned",))
+        assert set(closed) == {"with-lines", "empty", "excluded-kept"}
+        assert reopened.get_session("with-lines").ended_at == last_line_at.isoformat()  # type: ignore[union-attr]
+        assert reopened.get_session("empty").ended_at == first.isoformat()  # type: ignore[union-attr]
+        assert reopened.get_session("owned").ended_at is None  # type: ignore[union-attr]
+        assert reopened.get_session("already-ended").ended_at == ended_at.isoformat()  # type: ignore[union-attr]
+        assert reopened.get_session("excluded-unkept") is None
+        assert "excluded-unkept" in reopened.pending_audio_deletions()
+        assert reopened.get_session("excluded-kept").ended_at == first.isoformat()  # type: ignore[union-attr]
+        reopened.check("with-lines")
+        reopened.check("empty")
+    finally:
+        reopened.close()
+
+
+def test_lines_for_refs_dense_range_preserves_order_edits_and_missing_refs(
+    tmp_path: Path,
+) -> None:
+    archive = store(tmp_path / "history.db", keep_for=KeepFor.FOREVER)
+    first = replace(header(), id="session-a", source_id="app-a")
+    second = replace(header(), id="session-b", source_id="app-b")
+    try:
+        archive.add_lines(
+            first,
+            [
+                SessionLine(
+                    first.id,
+                    n,
+                    (NOW + timedelta(seconds=n * 2)).isoformat(),
+                    f"a-{n}",
+                    f"ta-{n}",
+                )
+                for n in range(40)
+            ],
+        )
+        archive.add_lines(
+            second,
+            [
+                SessionLine(
+                    second.id,
+                    n,
+                    (NOW + timedelta(seconds=n * 2 + 1)).isoformat(),
+                    f"b-{n}",
+                    f"tb-{n}",
+                )
+                for n in range(40)
+            ],
+        )
+        archive.edit_line(
+            first.id,
+            5,
+            "a-5-fixed",
+            "ta-5-fixed",
+            (NOW + timedelta(minutes=1)).isoformat(),
+        )
+        refs = [
+            ref
+            for n in range(40)
+            for ref in (LineRef(first.id, n), LineRef(second.id, n))
+        ]
+        refs.append(LineRef(first.id, 999))
+        loaded = archive.lines_for_refs(refs)
+        assert len(loaded) == 80
+        assert [(row.session_id, row.number) for row in loaded] == [
+            (ref.session_id, ref.line_number) for ref in refs[:-1]
+        ]
+        assert loaded[10].edited_original == "a-5-fixed"
+        assert loaded[10].edited_translation == "ta-5-fixed"
+        assert archive.lines_for_refs([]) == []
+    finally:
+        archive.close()
+
+
+def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
+    tmp_path: Path,
+) -> None:
+    archive_path = tmp_path / "history.db"
+    subscription = caption_archive(
+        lambda: SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW),
+        rules=Retention(KeepFor.FOREVER),
+        now=lambda: NOW,
+        enabled=True,
+    )
+    assert subscription is not None
+    try:
+        for n in range(1, 6):
+            subscription(
+                CaptionUpdate(
+                    CaptionId(f"c-{n}"),
+                    SourceId("app"),
+                    CaptionKind.FINISHED,
+                    (Clause(f"Line {n}", {Language("es"): f"Linea {n}"}),),
+                    Language("en"),
+                    (Language("en"),),
+                )
+            )
+        assert subscription.recorder.flush(5)
+        latest = subscription.recorder.latest_session().result(timeout=5)
+        assert latest is not None
+    finally:
+        subscription.close()
+    reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    try:
+        loaded = reopened.lines_after(latest.id, None, limit=10)
+        assert [row.original for row in loaded] == [f"Line {n}" for n in range(1, 6)]
+    finally:
+        reopened.close()

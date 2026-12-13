@@ -83,6 +83,26 @@ def test_scrolled_back_transcript_is_the_standalone_state() -> None:
     )
 
 
+def test_the_thousand_line_transcript_times_loading_its_rail(tmp_path: Path) -> None:
+    assert cli.main(["--out", str(tmp_path), "--only", "ui_next.w2_1000"]) == 0
+    result = json.loads((tmp_path / "ui_next.w2_1000.json").read_text("utf-8"))
+    assert result["actions"]["rail_prepare_step"]["n"] == 3
+
+
+@pytest.mark.parametrize(
+    "state", ["transcript_1000", "transcript_scrolled_back", "joined_three"]
+)
+def test_caption_scenes_have_readable_content_in_every_window(
+    tmp_path: Path, state: str
+) -> None:
+    key = f"ui_next.{state}"
+    assert cli.main(["--out", str(tmp_path), "--only", key]) == 0
+    result = json.loads((tmp_path / f"{key}.json").read_text("utf-8"))
+    assert not any(
+        finding["check"] == "empty_content" for finding in result["findings"]
+    )
+
+
 def test_home_state_does_not_picture_its_joined_caption_window(tmp_path: Path) -> None:
     app = lab.application()
     state_lab = lab.Lab(app, tmp_path)
@@ -139,10 +159,10 @@ def test_words_full_finishes_on_progress_without_a_word_filter(tmp_path: Path) -
         assert isinstance(window, MainWindow)
         page = window.pages["words"]
         assert isinstance(page, WordsPage)
-        assert page.tabs.currentIndex() == 3
-        assert not page.first.reading.isVisible()
-        assert page.first.sentences._opened_word is None
-        title = page.first.sentences.title
+        assert page.tabs.currentIndex() == 2
+        assert not page.first_progress.reading.isVisible()
+        assert page.sentences._opened_word is None
+        title = page.sentences.title
         assert title is not None
         assert title.text() == "Saved sentences"
     finally:
@@ -160,7 +180,7 @@ def test_words_tab_saved_returns_once_export_is_shown(tmp_path: Path) -> None:
     page = window.pages["words"]
     assert isinstance(page, WordsPage)
     try:
-        assert page.first.export_card.isVisible()
+        assert page.export_anki.isVisible()
     finally:
         lab._close(app, state_lab, window)
 
@@ -200,8 +220,8 @@ def test_words_minimum_waits_for_cold_progress_detail(tmp_path: Path) -> None:
     page = window.pages["words"]
     assert isinstance(page, WordsPage)
     try:
-        assert page.first.heard.isVisible()
-        assert page.first.words_card.isVisible()
+        assert page.first_progress.heard.isVisible()
+        assert page.first_progress.level_card.isVisible()
     finally:
         lab._close(app, state_lab, window)
 
@@ -218,8 +238,8 @@ def test_word_note_states_open_saved_words_on_the_named_row(
         page = window.pages["words"]
         assert isinstance(page, WordsPage)
         assert page.tabs.currentIndex() == 1
-        first = page.first.saved.words.items[0]
-        text = page.first.rows.text(first.entry_id)
+        first = page.words.words.items[0]
+        text = page.rows.text(first.entry_id)
         assert text is not None and text.headword == "日月"
         if shown:
             assert first.note.startswith(shown)
@@ -239,11 +259,11 @@ def test_word_note_scroll_range_stays_settled_for_500_ms(tmp_path: Path) -> None
         page = window.pages["words"]
         assert isinstance(page, WordsPage)
         lab.layout_settled(state_lab, window)
-        settled_maximum = page.first.saved.verticalScrollBar().maximum()
+        settled_maximum = page.words.verticalScrollBar().maximum()
         deadline = time.monotonic() + 0.5
         while time.monotonic() < deadline:
             state_lab.pump()
-        assert page.first.saved.verticalScrollBar().maximum() == settled_maximum
+        assert page.words.verticalScrollBar().maximum() == settled_maximum
     finally:
         lab._close(app, state_lab, window)
 
@@ -602,6 +622,7 @@ def test_words_first_show_slow_every_time_is_a_budgets_verdict(
     assertion GitHub's machines can't tell from a broken test."""
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
     monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
     with pytest.raises(AssertionError, match=r"over its [\d.]+ ms \(any one run"):
         _words_first_show(tmp_path, monkeypatch, every_page=True)
 
@@ -753,11 +774,16 @@ def test_a_pull_request_over_budget_fails_only_if_slower_than_main(
     click at 60 ms (its budget: 30) on a pull request: as main's record has
     it, over its budget as main is - said, not failed; main's at 30 ms, the
     change made it twice as slow - failed."""
+    from tools.ui_lab import machines
+
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
+    current = machines.detect()
+    record_machine = current.timing_record if current is not None else None
     timing_record.save(
         MAIN,
         {"ui_next.clicks: click": timing_record.Timing(main_ms, main_ms)},
         "1234abcd",
+        machine=record_machine,
     )
     code, said = gate(tmp_path, monkeypatch, clicks_taking(60), "pull_request", capsys)
     assert code == fails, said
@@ -773,13 +799,20 @@ def test_main_is_held_to_the_budget_alone_and_keeps_its_record(
 ) -> None:
     """Main's runs are never excused: main going over is seen there. Its
     timings become the record pull requests are compared with."""
+    from tools.ui_lab import machines
+
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
+    current = machines.detect()
+    record_machine = current.timing_record if current is not None else None
     timing_record.save(
-        MAIN, {"ui_next.clicks: click": timing_record.Timing(60.0, 60.0)}, "1234abcd"
+        MAIN,
+        {"ui_next.clicks: click": timing_record.Timing(60.0, 60.0)},
+        "1234abcd",
+        machine=record_machine,
     )
     code, said = gate(tmp_path, monkeypatch, clicks_taking(60), "push", capsys)
     assert code == 1 and "over budget - ui_next.clicks: click" in said
-    record = timing_record.load(MAIN)
+    record = timing_record.load(MAIN, machine=record_machine)
     assert record is not None and record.commit == "abcdef1234567890"
     kept = record.timings["ui_next.clicks: click"]
     assert 60 <= kept.median_ms < 120 and kept.longest_ms >= kept.median_ms

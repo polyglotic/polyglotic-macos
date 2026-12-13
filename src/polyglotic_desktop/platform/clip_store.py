@@ -179,7 +179,8 @@ class ClipStore:
         try:
             with closing(self._read()) as db:
                 rows = db.execute(
-                    "SELECT b.recording, b.position, r.history_origin_frame, substr(b.audio,1,26)"
+                    "SELECT b.recording, b.position, r.history_origin_frame,"
+                    " substr(b.audio,1,26), length(b.audio)"
                     " FROM recordings r JOIN blocks b ON b.recording=r.id"
                     " WHERE r.session=? AND r.mode=? AND r.removed_at IS NULL"
                     " ORDER BY b.position, b.recording",
@@ -204,7 +205,8 @@ class ClipStore:
             return cache.pcm[offset : offset + count]
 
         indexed: list[tuple[str, int, int | None, int]] = []
-        for key, position, origin, header in rows:
+        encoded_bytes = 0
+        for key, position, origin, header, size in rows:
             # FLAC STREAMINFO packs sample rate, channels, sample size and
             # total frame count into the eight bytes starting at offset 18.
             if len(header) != 26 or header[:4] != b"fLaC" or header[4] & 127:
@@ -214,6 +216,7 @@ class ClipStore:
             if rate != VAD_SAMPLE_RATE or (streaminfo >> 41) & 7 or not frames:
                 continue
             indexed.append((key, position, origin, frames))
+            encoded_bytes += size
         if not indexed:
             return None
         _, first_position, history_origin, _ = indexed[0]
@@ -237,7 +240,12 @@ class ClipStore:
             )
             for key, position, _, frames in indexed
         )
-        return RecordedSession(stretches, VAD_SAMPLE_RATE, has_history_timing=aligned)
+        return RecordedSession(
+            stretches,
+            VAD_SAMPLE_RATE,
+            has_history_timing=aligned,
+            encoded_bytes=encoded_bytes,
+        )
 
     def mark_removed(self, key: str, *, at: float | None = None) -> None:
         """Hide a recording while Undo can still restore it (polyglotic-hq 1424)."""

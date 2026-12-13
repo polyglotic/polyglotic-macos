@@ -38,6 +38,7 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
 )
 from polyglotic_desktop.core.listening.display import LongLines, RowKind, WordLinks
+from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.maintenance import Maintenance
 from polyglotic_desktop.core.listening.selection import Place, Selection
 from polyglotic_desktop.core.listening.sources import (
@@ -47,7 +48,7 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause
+from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.caption_window import (
@@ -56,9 +57,13 @@ from polyglotic_desktop.ui_next.caption_window import (
     _Drag,
     least_size,
     notice_text,
+    panel_hint,
+    save_hint,
+    word_hint,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
+from polyglotic_desktop.ui_next.line_actions import LineSpeaker
 from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice, AppState
 from polyglotic_desktop.ui_next.views.caption_window import (
@@ -69,6 +74,7 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     WindowChoices,
 )
 from polyglotic_desktop.ui_next.views.placement import Edge, Rect
+from tools.recorded_captions import APP, MIC, clause
 from tools.ui_lab.lab import Lab, State
 from tools.ui_lab.new_parts import CAPTIONS, finished
 
@@ -283,6 +289,161 @@ def arriving(lab: Lab) -> QWidget:
     return shown
 
 
+class _LabSpeaker:
+    """Silent speaker stub so UI lab states render Listen as enabled."""
+
+    def say(self, text, voice, rate, sounding, ended) -> None:
+        del text, voice, rate, sounding, ended
+
+    def voices(self) -> tuple[Voice, ...]:
+        return (Voice("lab", "Lab", "zh"), Voice("lab-en", "Lab", "en"))
+
+    def stop(self) -> None:
+        pass
+
+
+def rest(lab: Lab) -> QWidget:
+    """Captions only, at rest (PARITY row 1): no pace readout, change-only
+    language labels, and readings where the language has one."""
+    shown = CaptionWindow(
+        "lab",
+        APP,
+        WindowChoices(),
+        LABELS[APP],
+        CaptionLook(reading_lines=("zh",)),
+        mic=MIC,
+        areas=_areas,
+        learner=chinese_tools(),
+    )
+    shown.set_labels(LABELS, "You")
+    shown.always_shown = True
+    for index, (lang, said, meant) in enumerate(
+        (
+            ("es", "Hola a todos.", "Hello everyone."),
+            ("es", "Vamos a empezar ahora.", "Let's get started now."),
+            ("zh", "我的电脑又卡了。", "My computer froze again."),
+            ("zh", "我得重新启动。", "I have to restart it."),
+        )
+    ):
+        shown.view.apply(
+            CaptionUpdate(
+                CaptionId(f"rest-{index}"),
+                APP,
+                CaptionKind.FINISHED,
+                (clause(said, meant),),
+                Language(lang),
+            )
+        )
+    shown.apply_changed(new_caption=True)
+    shown.resize(shown.width(), 320)
+    shown.show()
+    shown.leaveEvent(None)
+    lab.pump()
+    shown.canvas.repaint()
+    assert shown.hovered_line is None and not shown.line_actions.isVisible()
+    lab.closing.append(shown.close)
+    return shown
+
+
+def line_hover(lab: Lab) -> QWidget:
+    """Caption hovered (PARITY row 2): Save, Listen and Copy over the line in
+    order, each naming its key (S, L, C), with zero layout shift."""
+    shown = CaptionWindow(
+        "lab",
+        APP,
+        WindowChoices(),
+        LABELS[APP],
+        None,
+        mic=MIC,
+        areas=_areas,
+        learner=chinese_tools(),
+    )
+    shown.set_labels(LABELS, "You")
+    shown.always_shown = True
+    shown.line_speaker = LineSpeaker(
+        _LabSpeaker(), lambda lang: Voice("lab", "Lab", lang)
+    )
+    for update in finished(CAPTIONS, APP):
+        shown.view.apply(update)
+    shown.apply_changed(new_caption=True)
+    shown.show()
+    lab.pump()
+    shown.canvas.repaint()
+    before = [(line.key, rect) for line, _, rect in shown.canvas.placed]
+    target = shown.canvas.placed[-1][2].center()
+    shown._hover(target)
+    lab.pump()
+    shown.canvas.repaint()
+    assert [(line.key, rect) for line, _, rect in shown.canvas.placed] == before
+    assert shown.hovered_line is not None and shown.line_actions.isVisible()
+    template = QApplication.translate("LineActions", "{name} ({key})")
+    for button, action, key in (
+        (shown.line_save_button, LineKey.SAVE, "S"),
+        (shown.line_listen_button, LineKey.LISTEN, "L"),
+        (shown.line_copy_button, LineKey.COPY, "C"),
+    ):
+        assert button.isVisible() and button.isEnabled()
+        assert shown.local_keys.line_key_label(action) == key
+        assert button.toolTip() == template.format(
+            name=button.accessibleName(), key=key
+        )
+    lab.closing.append(shown.close)
+    return shown
+
+
+def _hint_state(lab: Lab, text: str, key: str = "", *, saved: bool = False) -> QWidget:
+    shown = CaptionWindow(
+        "lab",
+        APP,
+        WindowChoices(),
+        LABELS[APP],
+        None,
+        mic=MIC,
+        areas=_areas,
+        learner=chinese_tools(),
+    )
+    shown.set_labels(LABELS, "You")
+    shown.always_shown = True
+    shown.hint_reserved = True
+    for update in finished(6, APP):
+        shown.view.apply(update)
+    shown.apply_changed(new_caption=True)
+    shown.show()
+    lab.pump()
+    shown.canvas.repaint()
+    if saved:
+        # Keep the penultimate caption when the hint leaves room for two.
+        visible = shown.canvas.placed
+        assert visible
+        target_line = visible[-2 if len(visible) > 1 else -1][0]
+        assert shown.save_line(target_line.key)
+        toast = current_toast()
+        if toast is not None:
+            toast.dismiss()
+        shown.leaveEvent(None)
+    shown.set_hint(text, key)
+    lab.pump()
+    shown.canvas.repaint()
+    assert shown.notice.isVisible() and shown.notice.text() == text
+    lab.closing.append(shown.close)
+    return shown
+
+
+def hint_word(lab: Lab) -> QWidget:
+    """First-run hint 1 (PARITY row 85): click any word to look it up."""
+    return _hint_state(lab, word_hint())
+
+
+def hint_save(lab: Lab) -> QWidget:
+    """First-run hint 2 (PARITY row 85): save a caption with S keycap."""
+    return _hint_state(lab, save_hint(), "S")
+
+
+def hint_panel(lab: Lab) -> QWidget:
+    """First-run hint 3 (PARITY row 85): open the side panel with P keycap."""
+    return _hint_state(lab, panel_hint(), "P", saved=True)
+
+
 def caption_hovered(lab: Lab) -> QWidget:
     """Pointer hovering a caption block (polyglotic-hq 950): soft theme-matched
     tint over that caption alone and floating Save/Copy icon buttons on its
@@ -310,6 +471,40 @@ def caption_hovered(lab: Lab) -> QWidget:
     lab.pump()
     shown.canvas.repaint()
     assert shown.hovered_line is not None and shown.line_actions.isVisible()
+    lab.closing.append(shown.close)
+    return shown
+
+
+def caption_saved(lab: Lab) -> QWidget:
+    """A saved caption at rest (polyglotic-hq 1017 / 2854): resting filled
+    bookmark in the reserved trailing gutter, no hover pill, no HH:MM."""
+    shown = CaptionWindow(
+        "lab",
+        APP,
+        WindowChoices(),
+        LABELS[APP],
+        None,
+        mic=MIC,
+        areas=_areas,
+        learner=chinese_tools(),
+    )
+    shown.set_labels(LABELS, "You")
+    shown.always_shown = True
+    for update in finished(CAPTIONS, APP):
+        shown.view.apply(update)
+    shown.apply_changed(new_caption=True)
+    shown.show()
+    lab.pump()
+    shown.canvas.repaint()
+    target_line = shown.canvas.placed[-2][0]
+    assert shown.save_line(target_line.key)
+    toast = current_toast()
+    if toast is not None:
+        toast.dismiss()
+    shown.leaveEvent(None)
+    lab.pump()
+    shown.canvas.repaint()
+    assert shown.hovered_line is None and not shown.line_actions.isVisible()
     lab.closing.append(shown.close)
     return shown
 
@@ -1078,7 +1273,7 @@ def bar(lab: Lab) -> CaptionWindow:
 
 def end_kept(lab: Lab) -> QWidget:
     shown = window(lab)
-    card = EndSessionCard(shown, 12, kept=True, delete=lambda: None)
+    card = _end_card(shown)
     card.show()
     card.raise_()
     lab.pump()
@@ -1087,7 +1282,7 @@ def end_kept(lab: Lab) -> QWidget:
 
 def end_not_kept(lab: Lab) -> QWidget:
     shown = window(lab)
-    card = EndSessionCard(shown, 12, kept=True, delete=lambda: None)
+    card = _end_card(shown)
     card.dont_keep()
     card.show()
     card.raise_()
@@ -1095,15 +1290,33 @@ def end_not_kept(lab: Lab) -> QWidget:
     return shown
 
 
+def _end_card(shown: CaptionWindow) -> EndSessionCard:
+    return EndSessionCard(
+        shown,
+        12,
+        kept=True,
+        delete=lambda: None,
+        saved=2,
+        new_words=5,
+        review=lambda: None,
+    )
+
+
 STATES = [
     State(f"ui_next.w1_{name}", run, gated=True, scene=scene)
     for name, run, scene in (
         ("idle", idle, True),
+        ("rest", rest, True),
         ("bar", bar, True),
         ("arriving", arriving, True),
         ("hovered", hovered_state, True),
+        ("line_hover", line_hover, True),
         ("caption_hovered", caption_hovered, True),
+        ("caption_saved", caption_saved, True),
         ("copied_toast", copied_toast, True),
+        ("hint_word", hint_word, True),
+        ("hint_save", hint_save, True),
+        ("hint_panel", hint_panel, True),
         ("narrow", narrow, True),
         ("caption_info_off", caption_info_off, True),
         ("settings_popover", settings_popover, False),

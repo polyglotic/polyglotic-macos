@@ -39,9 +39,16 @@ from datetime import datetime
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
 from polyglotic_desktop.core.listening.delays import CaptionDelay
+from polyglotic_desktop.core.listening.display import (
+    CaptionRow,
+    DisplayOptions,
+    RowKind,
+    WordLinks,
+)
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.selection import row_span
 from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next.views.captions import (
     SESSION_LINES,
     TEXT_SIZES,
@@ -52,7 +59,7 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.placement import Rect, Size
 from polyglotic_desktop.ui_next.views.scroll import Scroll
-from polyglotic_desktop.ui_next.views.sentences import Piece
+from polyglotic_desktop.ui_next.views.sentences import Piece, SavedKey, saved_key
 
 STORED_KEY = "transcripts"
 """The setting the transcripts' own choices are stored under, by app."""
@@ -76,6 +83,21 @@ GAP = 12
 CASCADE = 32
 """How far down and right a transcript opens from another one already at
 its place (`clear_of`)."""
+
+FOCUSED_LINE_ALPHA = tunable(
+    "transcript_focused_line_alpha",
+    0.16,
+    "ratio",
+    (0.08, 0.30),
+    source="933 actions-1: visible focus tint without obscuring caption text",
+)
+SAVED_LINE_ANCHOR = tunable(
+    "transcript.saved_line_anchor",
+    1 / 3,
+    "fraction",
+    (0.0, 1.0),
+    source="1017 §5: leave the preceding conversation visible above the saved line",
+)
 
 
 @dataclass(frozen=True)
@@ -230,6 +252,22 @@ def _matches(line: Line, search: re.Pattern[str]) -> bool:
     return any(search.search(row.text) for row in line.rows)
 
 
+def match_edit(
+    line: Line, edit: "TranscriptEdit | None", search: re.Pattern[str]
+) -> tuple[bool, bool, bool]:
+    """Match ``search`` against a line as heard and its optional edit.
+
+    Returns ``(matched, heard_only, edited_only)``. Unedited lines and words
+    unchanged between the as-heard and edited texts never raise a heard-only
+    or edited-only qualifier.
+    """
+    heard = _matches(line, search)
+    if edit is None:
+        return heard, False, False
+    edited = bool(search.search(edit.original) or search.search(edit.translation))
+    return heard or edited, heard and not edited, edited and not heard
+
+
 Spot = tuple[int, int, int]
 """A place in a transcript's text: a line's key, a row of it (what was
 said, its translation), and a place in that row's text - in reading order
@@ -293,6 +331,28 @@ class Foot:
     new: int
     earlier: int = 0
     listed: int = 0
+    heard_match: bool = False
+    edited_match: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class TranscriptEdit:
+    original: str
+    translation: str
+    applied: bool
+
+    def shown(self, line: Line, target: Language | None) -> Line:
+        by_kind = {row.kind: row.language for row in reversed(line.rows)}
+        rows = tuple(
+            CaptionRow(text, kind, by_kind.get(kind, target), 0, not rows_before)
+            for kind, text, rows_before in (
+                (RowKind.ORIGINAL, self.original, False),
+                (RowKind.TRANSLATION, self.translation, bool(self.original)),
+            )
+            if text
+            and (kind is RowKind.ORIGINAL or target is not None or not self.original)
+        )
+        return replace(line, rows=rows, model=None)
 
 
 class Transcript:
@@ -323,6 +383,7 @@ class Transcript:
             keep=TRANSCRIPT_LINES,
             keep_earlier=SESSION_LINES,
             second=second,
+            options=DisplayOptions(word_links=WordLinks.ARROWS),
             yours=(mic,) if mic else (),
             text_size=text_size,
             labels=_Unlabelled(),
@@ -336,6 +397,9 @@ class Transcript:
         self.search_pattern: re.Pattern[str] | None = None
         self._searches = 0  # searches made: what shows changed
         self._matching: tuple[int, tuple[Line, ...]] | None = None
+        self.edits: dict[SavedKey, TranscriptEdit] = {}
+        self.showing_heard: set[SavedKey] = set()
+        self._heard_match = self._edited_match = False
         self._seen = -1  # the newest line's key when last following
 
     # -- what shows -----------------------------------------------------------------
@@ -371,13 +435,39 @@ class Transcript:
         """The lines that show: every line, or while searching the ones that
         match - oldest first."""
         search = self.search_pattern
-        if search is None:
+        if search is None and not self.edits:
             return self.captions.lines
-        revision = self.captions.revision
+        revision = self.revision
         if self._matching is None or self._matching[0] != revision:
-            found = tuple(ln for ln in self.captions.lines if _matches(ln, search))
-            self._matching = (revision, found)
+            self._matching = (revision, self._edited_lines(search))
         return self._matching[1]
+
+    def _edited_lines(self, search: re.Pattern[str] | None) -> tuple[Line, ...]:
+        found = []
+        self._heard_match = self._edited_match = False
+        if not self.edits:
+            return tuple(
+                line
+                for line in self.captions.lines
+                if search is None or _matches(line, search)
+            )
+        for line in self.captions.lines:
+            key = saved_key(line)
+            edit = self.edits.get(key)
+            if search is not None:
+                matched, heard_only, edited_only = match_edit(line, edit, search)
+                if not matched:
+                    continue
+                self._heard_match |= heard_only
+                self._edited_match |= edited_only
+            if edit is not None and edit.applied and key not in self.showing_heard:
+                line = edit.shown(line, self.target)
+            found.append(line)
+        return tuple(found)
+
+    def edits_changed(self) -> None:
+        self._matching = None
+        self._searches += 1
 
     def captions_kept(self) -> list[Caption]:
         """What Copy all and Save write out: the whole session - the lines
@@ -424,6 +514,8 @@ class Transcript:
             new,
             earlier=len(self.captions.earlier),
             listed=len(self.captions.lines),
+            heard_match=self.search_pattern is not None and self._heard_match,
+            edited_match=self.search_pattern is not None and self._edited_match,
         )
 
     # -- from the session ----------------------------------------------------------
@@ -437,6 +529,10 @@ class Transcript:
     def set_language(self, target: Language | None, second: Language | None) -> None:
         self.second = second
         self.captions.set_language(target, second)
+
+    def set_word_links(self, word_links: WordLinks) -> None:
+        """Keep clause links projected at the technical default; visibility toggles in paint."""
+        _ = word_links
 
     def set_show_mic(self, on: bool) -> None:
         """My speech shown here from now on, or not (lines kept stay)."""

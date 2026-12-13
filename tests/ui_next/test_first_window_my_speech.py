@@ -9,11 +9,11 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.made_up import SEPARATE
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SAMPLE, SourceId
 from polyglotic_desktop.main import MicAsked, mic_refused_text, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import (

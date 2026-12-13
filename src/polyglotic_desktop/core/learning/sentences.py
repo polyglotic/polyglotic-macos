@@ -3,10 +3,7 @@ design, 2026-11-14; decision 0216).
 
 A saved sentence is what the learner selected in captions or a transcript
 - one clause or many, across lines, captions and speakers - kept with the
-translation and the word links it had when it was saved, in a category
-shared with saved words. It is kept in the learning data of the language
-it was spoken in, on this PC only: like a saved word's line, none of its
-text is sent anywhere.
+translation and the word links it had when it was saved.
 
 - `SentencePart`: each clause the selection held - what was said (as much
   of it as was selected), its translation, the links between the two, and
@@ -16,7 +13,7 @@ text is sent anywhere.
 - `SentenceSearch`: the sentences found by a query - "most words matched
   in the text. characters matched for chinese or words matched in english"
   (the user, 2026-11-14) - over what was said and the translation
-  together, best first; or by a saved word, or a category. A scan of text
+  together, best first; or by a saved word. A scan of text
   prepared once per sentence: a search takes about 7 ms (median; 13 ms at
   the 95th percentile) at 5,000 sentences (`tools/bench_sentences.py`).
 
@@ -29,7 +26,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from polyglotic_desktop.core.learning.saved_words import CategoryId, SavedWord
+from polyglotic_desktop.core.learning.saved_words import SavedWord
 
 SentenceId = str
 
@@ -61,18 +58,21 @@ class SentencePart:
 @dataclass(frozen=True)
 class SavedSentence:
     """A saved sentence: its parts, the text of each side joined
-    (`original`, `translation`), the category, when it was saved, and the
+    (`original`, `translation`), when it was saved, and the
     language the translation is in ("" for none)."""
 
     id: SentenceId
     original: str
     translation: str
     parts: tuple[SentencePart, ...]
-    category_id: CategoryId
     saved_at: datetime
     translation_language: str = ""
     session_id: str | None = None
     line_number: int | None = None
+    export_revised_at: datetime | None = None
+    """The last correction or restore, for updating the same Anki note."""
+    spoken_language: str = ""
+    """Short spoken language code of the line (DECISIONS #348), or ''."""
 
     @property
     def speakers(self) -> tuple[str, ...]:
@@ -224,6 +224,20 @@ class SentenceSearch:
     def __len__(self) -> int:
         return len(self._all)
 
+    def has_line_refs(self) -> bool:
+        """A saved sentence records an exact archive occurrence."""
+        return any(
+            s.session_id is not None and s.line_number is not None
+            for s in self._all.values()
+        )
+
+    def has_spoken_languages(self) -> bool:
+        """A saved sentence carries its own stored spoken language."""
+        return any(bool(s.spoken_language) for s in self._all.values())
+
+    def newest_saved_at(self) -> datetime | None:
+        return max((s.saved_at for s in self._all.values()), default=None)
+
     def get(self, sentence_id: SentenceId) -> SavedSentence | None:
         return self._all.get(sentence_id)
 
@@ -249,26 +263,25 @@ class SentenceSearch:
     def search(
         self,
         query: str = "",
-        category: CategoryId | None = None,
         word: SavedWord | None = None,
     ) -> list[Found]:
         """The sentences `query` finds, best first: those with at least half
         of its words (`query_words`) in what was said or the translation
         - the most of them first, then those with the query as it was
         typed, then the newest. No query: every sentence, newest first.
-        `category`: only that category's; `word`: only those whose
+        `word`: only those whose
         original has the saved word in it (`_has_word`)."""
+        phrase = normalized(query)
+        if not phrase and word is None:
+            return [Found(sentence, 0, 0) for sentence in self.sentences()]
         if self._prepared is None:
             self._prepared = {s.id: _prepare(s) for s in self._all.values()}
         words = query_words(query)
-        phrase = normalized(query)
         needed = (len(words) + 1) // 2
         forms = _forms(word) if word is not None else ()
         found: list[tuple[int, bool, datetime, SentenceId, Found]] = []
         for each in self._prepared.values():
             sentence = each.sentence
-            if category is not None and sentence.category_id != category:
-                continue
             if forms and not _has_word(forms, each.original):
                 continue
             text = each.text

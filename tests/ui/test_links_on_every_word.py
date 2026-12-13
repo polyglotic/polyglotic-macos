@@ -22,6 +22,7 @@ from tests.ui.fakes import MemorySettingsStore
 
 from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
 from polyglotic_desktop.core.listening.display import LinkDetail, WordLinks
+from polyglotic_desktop.main.settings_projection import caption_look
 from polyglotic_desktop.ui.settings import (
     AppSettings,
     Settings,
@@ -41,7 +42,9 @@ def test_a_new_learner_links_every_word() -> None:
     new = AppSettings()
     assert new.word_links == WordLinks.ARROWS.value
     assert new.word_link_coverage == LinkChoice.EVERY.value
-    assert new.link_detail == LinkDetail.MOST.value  # every word the server links
+    assert (
+        caption_look(new).link_detail is LinkDetail.MOST
+    )  # every word the server links
     added = learning_changes(new.learning_languages.added("zh"))
     after = AppSettings.from_stored({**new.to_stored(), **added})
     assert after.choices_for("zh").links is LinkChoice.EVERY

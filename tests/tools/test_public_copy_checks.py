@@ -11,6 +11,7 @@ import itertools
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import urllib.error
@@ -23,6 +24,11 @@ from typing import Any
 import pytest
 
 from tools import public_copy_checks as checks
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_public_repo(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(checks, "PUBLIC", "example/public-copy")
 
 
 def git(root: Path, *args: str) -> str:
@@ -298,13 +304,20 @@ def test_a_gitleaks_finding_stops_the_push(tmp_path: Path) -> None:
 
 
 def test_no_secret_no_check(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Fails closed: without the owner's patterns nothing is pushed."""
+    """Fails closed: without a target repo or the owner's patterns nothing is pushed."""
     monkeypatch.setenv("PUBLIC_COPY_TOKEN", "t")
     monkeypatch.setenv("GITLEAKS", "g")
     monkeypatch.delenv("PUBLIC_COPY_SCAN", raising=False)
     with pytest.raises(checks.CheckError, match="PUBLIC_COPY_SCAN not set"):
         checks.settings()
     monkeypatch.setenv("PUBLIC_COPY_SCAN", "a|b")
+    assert checks.settings()[0] == "t"
+    monkeypatch.setattr(checks, "PUBLIC", "")
+    monkeypatch.delenv("PUBLIC_COPY_REPO", raising=False)
+    with pytest.raises(checks.CheckError, match="PUBLIC_COPY_REPO not set"):
+        checks.settings()
+    monkeypatch.setenv("PUBLIC_COPY_REPO", "example/other")
+    assert checks.public_repo() == "example/other"
     assert checks.settings()[0] == "t"
 
 
@@ -916,6 +929,7 @@ def copy_run(
         tmp_path / "r",
         {"src/a.py": "a = 1\n", "tests/test_a.py": "def test_a() -> None:\n    pass\n"},
     )
+    monkeypatch.setattr(checks, "PUBLIC", "example/public-copy")
     monkeypatch.setattr(checks, "ROOT", root)
     monkeypatch.setattr(checks, "STATE", tmp_path / "state")
     event = tmp_path / "event.json"
@@ -1156,3 +1170,164 @@ def test_the_base_is_fetched_whole_and_a_changed_one_is_not_used(
     assert not any(arg.startswith("--depth") for arg in fetch)
     fetched["sha"] = "c" * 40
     assert checks.fetch_base(github, Path(".")) is None
+
+
+def run_linux_checks(
+    tmp_path: Path, mark: str, *, with_time: bool = False
+) -> subprocess.CompletedProcess[str]:
+    project = Path(__file__).resolve().parents[2]
+    return subprocess.run(
+        [sys.executable, "-m", "tools.linux_ci", mark],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "PATH": os.environ["PATH"] if with_time else str(tmp_path),
+            "PYTHONPATH": str(project),
+        },
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        check=False,
+    )
+
+
+@pytest.mark.parametrize(("condition", "exit_code"), [("True", 0), ("False", 1)])
+def test_batched_linux_checks_run_without_gnu_time(
+    tmp_path: Path, condition: str, exit_code: int
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_example.py").write_text(
+        f"def test_example():\n    assert {condition}\n", encoding="utf-8"
+    )
+    result = run_linux_checks(tmp_path, "functional")
+    assert result.returncode == exit_code, result.stdout + result.stderr
+    assert "GNU time unavailable" in result.stdout
+    assert "NO REPORT" not in result.stdout
+    expected = "1 failed, 0 passed" if exit_code else "1 passed"
+    assert result.stdout.rstrip().endswith(expected)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux signals and core limits")
+@pytest.mark.parametrize("with_time", [False, True])
+def test_linux_crash_names_the_test(tmp_path: Path, with_time: bool) -> None:
+    if with_time and not shutil.which("time"):
+        pytest.skip("GNU time unavailable")
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_native_failure.py").write_text(
+        "import os, resource, sys\n"
+        "def test_abort_during_lookup(capsys):\n"
+        "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
+        "    with capsys.disabled():\n"
+        "        sys.stderr.buffer.write(b'prelude' * 40000 + b'\\xff lookup started\\n')\n"
+        "        sys.stderr.flush()\n"
+        "    os.abort()\n",
+        encoding="utf-8",
+    )
+    (tests / "test_next.py").write_text("def test_next(): pass\n", encoding="utf-8")
+    result = run_linux_checks(tmp_path, "functional", with_time=with_time)
+    assert result.returncode == 1
+    code = 134 if with_time else -6
+    before, missing, tail = result.stdout.partition(
+        f"NO REPORT functional batch 1 (exit {code})"
+    )
+    assert missing
+    assert before.index("functional batch 1/2") < before.index("functional batch 2/2")
+    assert tail.endswith("1 passed, 1 reports missing\n")
+    assert "Fatal Python error: Aborted" in tail
+    assert re.search(
+        r'test_native_failure\.py", line \d+ in test_abort_during_lookup', tail
+    )
+    assert "\ufffd lookup started" in tail
+    assert len(tail) + len(result.stderr) < 70_000
+    if with_time:
+        assert "peak_process_KiB=" in tail
+        assert "peak_process_KiB=" in result.stderr
+    else:
+        assert "GNU time unavailable" in before
+
+
+def test_linux_missing_xml_even_on_zero_exit(tmp_path: Path) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_no_xml.py").write_text(
+        "import os, pytest\n@pytest.mark.timing\ndef test_no_xml(): os._exit(0)\n",
+        encoding="utf-8",
+    )
+    result = run_linux_checks(tmp_path, "timing")
+    assert result.returncode == 1
+    assert "NO REPORT timing batch 1 (exit 0)" in result.stdout
+    assert result.stdout.endswith("0 passed, 1 reports missing\n")
+
+
+@pytest.fixture(scope="module", params=[False, True])
+def redirected_batches(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> tuple[str, str]:
+    if sys.platform != "linux":
+        pytest.skip("Linux signals and core limits")
+    if request.param and not shutil.which("time"):
+        pytest.skip("GNU time unavailable")
+    root = tmp_path_factory.mktemp("redirected")
+    tests = root / "tests"
+    tests.mkdir()
+    log = root / "build/faulthandler.log"
+    log.parent.mkdir()
+    log.write_bytes(b"stale-3011\n")
+    (tests / "conftest.py").write_text(
+        "pytest_plugins = ('tests.faulthandler_kept',)\n", encoding="utf-8"
+    )
+    (tests / "test_first.py").write_text(
+        "import os, resource, sys\n"
+        "def test_before_redirect():\n"
+        "    with open('build/faulthandler.log', 'ab') as log:\n"
+        "        log.write(b'prelude' * 40000 + b'\\xff ready\\n')\n"
+        "def test_abort_after_redirect(capsys):\n"
+        "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
+        "    with capsys.disabled():\n"
+        "        print('redirected-3011', file=sys.stderr, flush=True)\n"
+        "    os.abort()\n",
+        encoding="utf-8",
+    )
+    # The planner balances by file size. Give each file its own batch.
+    size = (tests / "test_first.py").stat().st_size
+    (tests / "test_second.py").write_bytes(
+        b"import os\ndef test_no_report(): os._exit(0)\n".ljust(size)
+    )
+    (tests / "test_third.py").write_bytes(b"def test_next(): pass\n".ljust(size))
+    result = run_linux_checks(root, "functional", with_time=request.param)
+    assert result.returncode == 1
+    trace = log.read_bytes()
+    assert trace.startswith(b"stale-3011\nprelude")
+    assert b"Fatal Python error: Aborted" in trace
+    assert b"test_abort_after_redirect" in trace
+    code = 134 if request.param else -6
+    _, first, second = result.stdout.split("NO REPORT ")
+    assert first.startswith(f"functional batch 1 (exit {code})")
+    assert second.startswith("functional batch 2 (exit 0)")
+    assert second.endswith("1 passed, 2 reports missing\n")
+    return first, second
+
+
+def test_linux_crash_after_plugin_redirect_names_the_test(
+    redirected_batches: tuple[str, str],
+) -> None:
+    first, _ = redirected_batches
+    assert "redirected-3011" in first
+    assert "Fatal Python error: Aborted" in first
+    assert re.search(r'test_first\.py", line \d+ in test_abort_after_redirect', first)
+    assert "\ufffd ready" in first
+    assert "stale-3011" not in first
+    assert len(first) < 70_000
+
+
+def test_missing_report_without_new_fault_omits_old_trace(
+    redirected_batches: tuple[str, str],
+) -> None:
+    _, second = redirected_batches
+    assert "test_abort_after_redirect" not in second
+    assert "Fatal Python error" not in second
+    assert "stale-3011" not in second
+    assert "redirected-3011" not in second

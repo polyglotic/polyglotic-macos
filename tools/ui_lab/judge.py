@@ -32,7 +32,7 @@ from pathlib import Path
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen
 
-from tools.ui_lab import design, goldens, lab
+from tools.ui_lab import design, goldens, lab, machines
 from tools.ui_lab.checks import Finding
 from tools.ui_lab.lab import Result, State
 
@@ -157,14 +157,25 @@ def surface_of(state: str) -> Surface:
     return SURFACES.get(key) or Surface(key, key)
 
 
-def run(states: list[State], out: Path) -> list[Result]:
+def run(
+    states: list[State],
+    out: Path,
+    golden_store: Path | None = None,
+    machine: machines.Machine | None = None,
+) -> list[Result]:
     """Every state run into `out`, then the judge's files beside them."""
-    results = lab.run(states, out, goldens.GOLDENS)
-    write(results, out)
+    store = goldens.GOLDENS if golden_store is None else golden_store
+    results = lab.run(states, out, store, machine=machine)
+    write(results, out, golden_store=store, machine=machine)
     return results
 
 
-def write(results: list[Result], out: Path) -> None:
+def write(
+    results: list[Result],
+    out: Path,
+    golden_store: Path | None = None,
+    machine: machines.Machine | None = None,
+) -> None:
     groups: dict[str, list[Result]] = {}
     for result in results:
         groups.setdefault(surface_of(result.state).key, []).append(result)
@@ -184,19 +195,26 @@ def write(results: list[Result], out: Path) -> None:
         picture = annotated(result)
         if picture is not None:
             picture.save(str(pictures / f"{result.state}.png"))
+    baseline_path = machine.design_baseline_path if machine is not None else None
     (out / "findings.md").write_text(lab.findings_markdown(results), encoding="utf-8")
-    (out / "design.md").write_text(design_markdown(results), encoding="utf-8")
-    (out / "timings.md").write_text(lab.timings_markdown(results), encoding="utf-8")
+    (out / "design.md").write_text(
+        design_markdown(results, baseline_path=baseline_path), encoding="utf-8"
+    )
+    (out / "timings.md").write_text(
+        lab.timings_markdown(results, machine=machine), encoding="utf-8"
+    )
     (out / "goldens.md").write_text(
-        lab.goldens_markdown(results) or "No goldens compared.\n", encoding="utf-8"
+        lab.goldens_markdown(results, golden_store=golden_store, machine=machine)
+        or "No goldens compared.\n",
+        encoding="utf-8",
     )
     (out / "judge.md").write_text(index(groups), encoding="utf-8")
 
 
-def design_markdown(results: list[Result]) -> str:
+def design_markdown(results: list[Result], baseline_path: Path | None = None) -> str:
     """The design detector's findings on the gated states, new ones marked."""
     found = [(r.state, f) for r in results if r.gated for f in r.design]
-    return design.markdown(found, design.baseline())
+    return design.markdown(found, design.baseline(baseline_path))
 
 
 # -- a state's picture with its findings drawn on it ----------------------------------

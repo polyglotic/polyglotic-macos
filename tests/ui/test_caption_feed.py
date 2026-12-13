@@ -11,6 +11,13 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, chinese_sample, english_sample
 from tests.ui.fakes import chinese_tools, tools_for
+from tools.recorded_captions import (
+    MIC,
+    clause,
+    finished,
+    live,
+    withdrawn,
+)
 
 from polyglotic_desktop.app.listening.caption_feed import UNCOUNTED_MOST
 from polyglotic_desktop.core.learning.exposures import in_learned_language
@@ -25,13 +32,6 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.timing import CaptionId, WithdrawalReason
 from polyglotic_desktop.ui.captions import CaptionFeed
-from polyglotic_desktop.ui.recorded_captions import (
-    MIC,
-    clause,
-    finished,
-    live,
-    withdrawn,
-)
 
 
 def test_finished_captions_count_exposures_once_joins_included(

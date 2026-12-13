@@ -9,10 +9,10 @@ import pytest
 from tools.parity_evidence import InputError, check, main, matrix_rows
 
 SHA = "abc123"
-# Crosswalk 1787 (signed 2026-12-04): row 42 is the nine-row Settings page.
-ROW_42_TEST_STATE = "w4_settings_nine_rows"
+# Row 42 now follows the collapsible Settings page and shared Word links.
+ROW_42_TEST_STATE = "w4_settings"
 ROW_42_TEST_CHECKS = {
-    "nine_rows_in_order",
+    "eight_collapsible_rows_in_order",
     "no_search_field",
     "no_preset_band",
     "no_more_list",
@@ -580,8 +580,11 @@ def test_settings_obligations_are_owned_by_the_checker(tmp_path: Path) -> None:
         ("capture_dark_largest", "missing capture dark largest"),
         ("capture_light_smallest", "missing capture light smallest"),
         ("capture_light_largest", "missing capture light largest"),
-        ("state", "settings require state w4_settings_nine_rows"),
-        ("nine_rows_in_order", "missing release check nine_rows_in_order"),
+        ("state", "settings require state w4_settings"),
+        (
+            "eight_collapsible_rows_in_order",
+            "missing release check eight_collapsible_rows_in_order",
+        ),
         ("no_search_field", "missing release check no_search_field"),
         ("no_preset_band", "missing release check no_preset_band"),
         ("no_more_list", "missing release check no_more_list"),
@@ -591,7 +594,7 @@ def test_settings_obligations_are_owned_by_the_checker(tmp_path: Path) -> None:
 def test_row_42_each_owner_obligation_is_independently_required(
     tmp_path: Path, removed: str, reason: str
 ) -> None:
-    matrix, evidence, index = write_case(tmp_path, [(42, "Nine-row Settings")])
+    matrix, evidence, index = write_case(tmp_path, [(42, "Collapsible Settings")])
     checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
     state = "w4_settings_first" if removed == "state" else ROW_42_TEST_STATE
     binding = index["rows"]["42"]
@@ -649,10 +652,10 @@ def test_row_42_each_owner_obligation_is_independently_required(
     assert any(reason in message for message in messages)
 
 
-def nine_row_settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
-    """Row 42 bound to ``state`` with the four nine-row checks, 37.5 ms timing."""
+def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
+    """Row 42 bound to ``state`` with the four current Settings checks, 37.5 ms timing."""
     tmp_path.mkdir()
-    matrix, evidence, index = write_case(tmp_path, [(42, "Nine-row Settings")])
+    matrix, evidence, index = write_case(tmp_path, [(42, "Collapsible Settings")])
     checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
     index["rows"]["42"].update(
         {
@@ -690,20 +693,19 @@ def nine_row_settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
 def test_row_42_reads_the_nine_rows_state_and_its_four_checks(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Crosswalk 1787 row 42: `#settings` is the nine rows, no search field, no
-    # preset band, no More list; first show within 37.5 ms; lab state
-    # w4_settings_nine_rows replaces the first-show state.
-    matrix, evidence = nine_row_settings_case(tmp_path / "nine", ROW_42_TEST_STATE)
+    # The current Settings scene has eight collapsible rows with recording available.
+    # Keep the removed controls absent and the 37.5 ms first-show requirement.
+    matrix, evidence = settings_case(tmp_path / "nine", ROW_42_TEST_STATE)
     arguments = ["--matrix", str(matrix), "--evidence", str(evidence), "--commit", SHA]
 
     assert main(arguments) == 0, capsys.readouterr().out
     assert "row 42" not in capsys.readouterr().out
 
-    matrix, evidence = nine_row_settings_case(tmp_path / "old", "w4_settings_first")
+    matrix, evidence = settings_case(tmp_path / "old", "w4_settings_first")
     arguments = ["--matrix", str(matrix), "--evidence", str(evidence), "--commit", SHA]
 
     assert main(arguments) == 1
-    assert "row 42: settings require state w4_settings_nine_rows" in (
+    assert "row 42: settings require state w4_settings" in (
         capsys.readouterr().out.splitlines()
     )
 
@@ -1291,13 +1293,13 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
     for row, states in {
         50: ["w4_settings_sessions_delete", "w4_settings_sessions_deleted"],
         66: [
-            "w4_languages_pack_offer",
-            "w4_languages_pack_downloading",
-            "w4_languages_pack_failed",
-            "w4_languages_pack_installed",
-            "w4_languages_pack_none_yet",
-            "w4_languages_pack_unchecked",
-            "w4_languages_pack_recorded",
+            "w4_learning_pack_offer",
+            "w4_learning_pack_downloading",
+            "w4_learning_pack_failed",
+            "w4_learning_pack_installed",
+            "w4_learning_pack_none_yet",
+            "w4_learning_pack_unchecked",
+            "w4_learning_pack_recorded",
         ],
     }.items():
         old_state = f"state_{row}"

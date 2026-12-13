@@ -8,7 +8,7 @@ Python as well as through Qt widgets in `ui_next/list_keys.py`.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from enum import StrEnum
 
 from polyglotic_desktop.core.learning.saved_words import SavedWord
@@ -82,21 +82,13 @@ def words_copy_text(texts: Sequence[WordText | None]) -> str:
 
 def restore_sentence(vocabulary: Vocabulary, sentence: SavedSentence) -> bool:
     """Restore a removed sentence with 1124/1138's `Vocabulary.restore_sentence`,
-    keeping its id, category, parts and timestamp."""
-    if vocabulary.category(sentence.category_id) is None:
-        if not vocabulary.categories:
-            return False
-        sentence = replace(sentence, category_id=vocabulary.categories[0].id)
+    keeping its id, parts and timestamp."""
     vocabulary.restore_sentence(sentence)
     return True
 
 
 def restore_word(vocabulary: Vocabulary, word: SavedWord) -> bool:
-    """Restore a removed saved word with the same id, category, timestamp and note."""
-    if vocabulary.category(word.category_id) is None:
-        if not vocabulary.categories:
-            return False
-        word = replace(word, category_id=vocabulary.categories[0].id)
+    """Restore a removed saved word with the same id, timestamp and note."""
     vocabulary.restore_word(word)
     return True
 

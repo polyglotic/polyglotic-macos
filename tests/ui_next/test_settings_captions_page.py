@@ -89,7 +89,7 @@ def test_saved_audio_stays_deletable_while_recording_is_hidden(
 
     assert page.audio_clips.isVisible()
     assert page.audio_clips.manage.isVisible()
-    assert page.audio_clips.mode.isHidden()
+    assert page.audio_clips.clipping.isHidden()
     page.audio_clips._fill()
     first_session = page.audio_clips.menu.actions()[1].menu()
     assert isinstance(first_session, QMenu)
@@ -121,7 +121,7 @@ def test_no_audio_card_without_saved_audio_while_recording_is_hidden(
     qapp.processEvents()
 
     assert page.audio_clips.isHidden()
-    assert page.audio_clips.mode.isHidden()
+    assert page.audio_clips.clipping.isHidden()
 
 
 def test_slow_audio_deletion_keeps_settings_responsive(
@@ -223,7 +223,7 @@ def test_the_respelling_description_says_how_many_words_are_covered(
     page.show_section("readings")
     switch = page.findChild(QWidget, "look.reading_en")
     assert switch is not None
-    assert "42 commonest words" in switch.toolTip()
+    assert "42 commonest words" in switch.accessibleDescription()
 
 
 def test_readings_and_links_open_from_all_caption_settings_and_back(
@@ -299,13 +299,15 @@ def test_settings_points_to_the_learning_page_and_holds_nothing_of_it(
     assert page.findChild(QWidget, "look.common_words_only") is None
 
 
-def test_the_word_links_say_what_they_do_on_hover(qapp: QApplication) -> None:
-    """F18: a line under every setting that isn't obvious, and the same on
-    hover - 248's section 2.4's copy."""
+def test_the_word_links_say_what_they_do_under_their_name(qapp: QApplication) -> None:
+    """F18: a line under every setting that isn't obvious, read to a screen
+    reader too, not repeated on hover (1013; 2890) - 248's section 2.4's
+    copy."""
     page = page_with()
     page.show_section("links")
     assert page.word_links is not None
-    assert page.word_links.word_links.toolTip() == (
+    assert page.word_links.word_links.toolTip() == ""
+    assert page.word_links.word_links.accessibleDescription() == (
         "Word links connect matching words in the original and translation. "
         "They appear on hover, with underlines or with arrows."
     )
@@ -317,6 +319,7 @@ def test_a_machine_drafted_language_says_so_and_asks(qapp: QApplication) -> None
     row, with "Tell us what reads wrong" - the feedback form."""
     page = page_with(languages=(("de", "Deutsch"), ("en", "English")))
     page.show()
+    page.show_section("app_language")
     qapp.processEvents()
     assert not page.language_draft.isVisible()  # English: not a draft
     page.show_draft(True)

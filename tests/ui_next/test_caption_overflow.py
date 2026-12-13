@@ -8,6 +8,7 @@ from PySide6.QtGui import QTextOption
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.hand_clock import Clock
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.captions import (
@@ -24,7 +25,6 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_layout import char_under
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 

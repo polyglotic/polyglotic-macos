@@ -23,6 +23,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QCoreApplication, QRect, Qt, QTimeZone
 from PySide6.QtGui import QAction
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractScrollArea,
     QLineEdit,
@@ -34,6 +35,7 @@ from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.lexicon.sample import chinese_sample, english_sample
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import KnownLine
@@ -45,6 +47,7 @@ from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem
 from polyglotic_desktop.core.lexicon.pack_download import Step as PackStep
 from polyglotic_desktop.core.listening.check import Facts, SourceActivity, Ticked
+from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level, WordStatus
 from polyglotic_desktop.perf import budgets
@@ -67,6 +70,7 @@ from polyglotic_desktop.ui_next.main_window import (
     MainWindow,
     roomy_size,
 )
+from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.settings_page import SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.learning import (
@@ -77,11 +81,12 @@ from polyglotic_desktop.ui_next.views.learning import cards as learning_cards
 from polyglotic_desktop.ui_next.views.panels import (
     JapaneseReadings,
     JapaneseReadingsView,
+    LanguagesView,
     LookView,
+    SessionLanguages,
 )
 from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL
 from polyglotic_desktop.ui_next.words_page import (
-    BELOW_FOLD_DELAY_MS,
     WordsPage,
     word_note_editor,
 )
@@ -96,7 +101,7 @@ from tools.ui_lab.heard import (
 )
 from tools.ui_lab.heard import dictionary as heard_dictionary
 from tools.ui_lab.home import SET_ASIDE, hub, scaled
-from tools.ui_lab.lab import Lab, State, layout_settled
+from tools.ui_lab.lab import LAYOUT_SETTLE_LIMIT_MS, Lab, State, layout_settled
 
 NORMAL = (1000, 740)
 CHARACTERS = {
@@ -156,7 +161,7 @@ def full_tools() -> LearningTools:
     for days_on, minutes, category in [
         (0, 150, "video"),
         (6, 125, "game"),
-        (8, 90, "call"),
+        (8, 90, "browser"),
         (7, 60, "video"),
         (4, 75, "video"),
     ]:
@@ -175,14 +180,11 @@ def full_tools() -> LearningTools:
     for n, word in enumerate(heard):
         for k in range(1 + (12 * (len(heard) - n)) // len(heard)):
             vocabulary.caption_finished(f"{n}.{k}", tools.words_in(word), k == 3)
-    vocabulary.add_category("Food")
-    categories = [c.id for c in vocabulary.categories]
     for n, word in enumerate(heard[100:140]):
         entry = tools.lookup(word)[0]
         vocabulary.save(
             entry.entry_id, entry.headword, entry.traditional, entry.reading,
-            "", categories[n % len(categories)],
-            LookupContext(f"{word}{heard[n]}" if n % 2 else word),
+            "", LookupContext(f"{word}{heard[n]}" if n % 2 else word),
         )  # fmt: skip
     return tools
 
@@ -223,7 +225,9 @@ def window_with(
     home.setObjectName("Page")
     window.add_page("home", _window("Home"), home)
     place = "top" if key in ("words", "learning", "history", "account") else "foot"
-    window.add_page(key, _window(key.title()), page, place)
+    window.add_page(
+        key, _window("Languages" if key == "learning" else key.title()), page, place
+    )
     window.resize(*(size or scaled(NORMAL)))
     window.show()
     window.go_to("home")
@@ -276,66 +280,52 @@ def _full_words(lab: Lab, size: tuple[int, int]) -> tuple[MainWindow, WordsPage]
     return window, page
 
 
+def _wait_for_words_detail(visible: Callable[[], bool]) -> None:
+    deadline = time.monotonic() + LAYOUT_SETTLE_LIMIT_MS / 1000
+    while not visible() and time.monotonic() < deadline:
+        QTest.qWait(1)
+    assert visible(), "the deferred Words detail did not appear"
+
+
 def words_full(lab: Lab) -> QWidget:
+    from polyglotic_desktop.ui_next.views.words import WordShow, WordSort
+
     window, page = _full_words(lab, scaled(NORMAL))
-    page.select_tab(3)
-    time.sleep(BELOW_FOLD_DELAY_MS / 1000)
-    lab.pump()
-    table = page.select_tab(3).words
+    page.select_tab(1)
+    page.show_filter.choose(WordShow.ALL)
+    table = page.words
     first = table.words.items[0].entry_id
     statuses = [WordStatus.KNOWN, WordStatus.NEW]
 
     def change_status() -> None:
-        page.first.learner.vocabulary.set_status(first, statuses[0])
+        page.learners[0].vocabulary.set_status(first, statuses[0])
         statuses.reverse()
 
     lab.time("status_change", change_status, repeat=6, budget=budgets.CLICK)
     terms = ["sky", "", "tian", ""]
 
     def search() -> None:
-        page.select_tab(3).search.setText(terms[0])
-        page.select_tab(3)._searching.stop()
-        page.first._refresh_words()  # what the search's pause runs
+        page.search.setText(terms[0])
+        page._searching.stop()
+        page._refresh_words()
         terms.append(terms.pop(0))
 
     lab.time("search", search, repeat=4, budget=budgets.CLICK)
-    assert page.select_tab(3).words_all.isVisible()  # a few rows, then "Show all (360)"
-    # Show all (300 rows) and Show fewer, in turn (polyglotic-hq 250)
-    lab.time(
-        "show_all", page.select_tab(3).words_all.click, repeat=4, budget=budgets.CLICK
-    )
-    assert (
-        not page.select_tab(3).all_words
-        and not page.select_tab(3).words_note.isVisible()
-    )
-    # Words you keep hearing: Show more and Show fewer, in turn (250)
-    page.select_tab(2)
-    steps = [page.select_tab(2).hearing_more, page.select_tab(2).hearing_fewer]
-
-    def more_or_fewer() -> None:
-        steps[0].click()
-        steps.reverse()
-
-    lab.time("keep_hearing_more", more_or_fewer, repeat=4, budget=budgets.CLICK)
-    assert (
-        page.select_tab(2).hearing_more.isVisible()
-        and not page.select_tab(2).hearing_fewer.isVisible()
-    )
-    page.select_tab(3)
+    assert page.words_all.isVisible()
+    lab.time("show_all", page.words_all.click, repeat=4, budget=budgets.CLICK)
+    assert not page.words_all.isChecked() and not page.words_note.isVisible()
+    # Unknown sorted by Most heard replaces the Repeated tab
+    page.show_filter.choose(WordShow.UNKNOWN)
+    page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
+    page.show_filter.choose(WordShow.ALL)
     cell = table.visualRect(table.words.index(0, 0))
-    if page.first.card is not None:
-        lab.time(
-            "lookup_pinned",
-            partial(page.first._acted, "word", str(first), cell),
-            budget=budgets.LOOKUP_PINNED,
-        )
-        page.first.card.close_card()
-        # The timed lookup deliberately follows the real word-row action, which
-        # opens that word's Sentences filter.  It is only an interaction probe:
-        # do not let it change the state that this fixture is named for (or the
-        # text-size variants that wrap this same fixture).
-        page.first.sentences.close_word()
-        page.select_tab(3)
+    lab.time(
+        "word_detail",
+        partial(page._word_acted, "word", str(first), cell),
+        budget=budgets.LOOKUP_PINNED,
+    )
+    page.close_word()
+    page.select_tab(2)
     layout_settled(lab, window)
     return window
 
@@ -343,13 +333,13 @@ def words_full(lab: Lab) -> QWidget:
 def word_note(lab: Lab, *, note: bool, editing: bool = False) -> QWidget:
     """A saved word with its note, its editor, or no note (1141)."""
     window, page = _full_words(lab, scaled(NORMAL))
-    word = page.first.learner.vocabulary.saved_words[0]
+    word = page.learners[0].vocabulary.saved_words[0]
     if note:
-        page.first.learner.vocabulary.edit_saved_word_note(
+        page.learners[0].vocabulary.edit_saved_word_note(
             word.entry_id, "Use this for things that hold water."
         )
     page.select_tab(1)
-    page.select_tab(1).saved.scrollToTop()
+    page.words.scrollToTop()
     layout_settled(lab, window)
     if editing:
         dialog, editor = word_note_editor(
@@ -400,20 +390,18 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
     language (polyglotic-hq 459): "天 game" finds two, the one with both
     first."""
     window, page = _full_words(lab, scaled(NORMAL))
-    vocabulary = page.first.learner.vocabulary
-    for original, translation, category in SENTENCES:
+    vocabulary = page.learners[0].vocabulary
+    for original, translation, _category in SENTENCES:
         part = SentencePart(original, translation, (), "Discord")
-        vocabulary.save_sentence((part,), original, translation, category, "en")
+        vocabulary.save_sentence((part,), original, translation, "en")
     if word_open and vocabulary.saved_words:
         opened = vocabulary.saved_words[0]
         original = f"{opened.headword}如梭,时间过得真快。"
         translation = "Time flies; it passes so quickly."
         part = SentencePart(original, translation, (), "Discord")
-        vocabulary.save_sentence(
-            (part,), original, translation, opened.category_id, "en"
-        )
+        vocabulary.save_sentence((part,), original, translation, "en")
     lab.pump()
-    card = page.first.sentences
+    card = page.sentences
     terms = ["天 game", "", "fruit", ""]
 
     def search() -> None:
@@ -430,8 +418,34 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
         card.search.clear()
         card._searching.stop()
         # This state demonstrates the word filter's real use: open a kept
-        # word that occurs in the sample sentences rather than an empty list.
-        card.open_word(vocabulary.saved_words[0].entry_id)
+        # word that occurs in the sample sentences rather than an empty list,
+        # with two kept session lines History linked to it (2874).
+        opened = vocabulary.saved_words[0]
+        archive, kept = _history_archive(lab, 1)
+        heard_at = datetime(2026, 11, 29, 12, 1, tzinfo=UTC)
+        archive.add_lines(
+            kept,
+            [
+                SessionLine(
+                    kept.id,
+                    1,
+                    heard_at.isoformat(),
+                    f"老师说{opened.headword}最宝贵。",
+                    "",
+                ),
+                SessionLine(
+                    kept.id,
+                    2,
+                    (heard_at + timedelta(seconds=5)).isoformat(),
+                    f"{opened.headword}一去不复返。",
+                    "",
+                ),
+            ],
+            [(opened.entry_id, 1), (opened.entry_id, 2)],
+        )
+        page.use_history_lines(archive)
+        page.use_transcript_opener(lambda _session, _line: True)
+        card.open_word(opened.entry_id)
     settled = time.monotonic() + SEARCH_CLEAR_FADE_S  # its clear button fades in
     while time.monotonic() < settled:
         lab.pump()
@@ -439,34 +453,75 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
     return window
 
 
+def words_sentences_word_links(lab: Lab) -> QWidget:
+    """Words' Sentences tab with the word-links toggle enabled (2942)."""
+    from polyglotic_desktop.core.learning.sentences import SentenceLink
+    from polyglotic_desktop.core.listening.display import WordLinks
+
+    window, page = _full_words(lab, scaled(NORMAL))
+    vocabulary = page.learners[0].vocabulary
+    samples = (
+        (
+            "我们明天下午去图书馆看书。",
+            "We are going to the library tomorrow afternoon to read.",
+            (
+                SentenceLink((0, 2), (0, 2), key=True),
+                SentenceLink((2, 4), (28, 36), key=True),
+                SentenceLink((7, 10), (20, 27), key=True),
+                SentenceLink((10, 12), (50, 54), key=True),
+            ),
+        ),
+        (
+            "请把蓝色的笔记本带过来。",
+            "Please bring the blue notebook over.",
+            (
+                SentenceLink((0, 1), (0, 6), key=True),
+                SentenceLink((2, 4), (17, 21), key=True),
+                SentenceLink((5, 8), (22, 30), key=True),
+                SentenceLink((8, 11), (7, 12), key=True),
+            ),
+        ),
+    )
+    for original, translation, links in samples:
+        part = SentencePart(original, translation, links, "Discord")
+        vocabulary.save_sentence(
+            (part,), original, translation, "en", spoken_language="zh"
+        )
+    page.follow_look(
+        CaptionLook(
+            word_links=WordLinks.ARROWS,
+            said_in_link_colours=True,
+            translation_in_link_colours=True,
+        )
+    )
+    page.sentences.refresh()
+    lab.pump()
+    return window
+
+
 def words_tab_saved(lab: Lab) -> QWidget:
-    """Words with the saved-word categories, rows and export surface open."""
+    """Words with the unified Words tab open."""
     window, page = _full_words(lab, scaled(NORMAL))
     page.select_tab(1)
-    # Export is shown a turn after the tab (`BELOW_FOLD_DELAY_MS`): wait it
-    # out, as `words_minimum` does, or the picture depends on how long one
-    # pump took (the train's lab at 53356cdca: the scroll bar's length).
-    time.sleep(BELOW_FOLD_DELAY_MS / 1000)
     layout_settled(lab, window)
-    assert page.select_tab(1).export_card.isVisible()
     return window
 
 
 def words_two_languages(lab: Lab) -> QWidget:
-    """Words for a learner of two languages (polyglotic-hq 250, the user's
-    F23): a section each, under a heading with its count, the first open -
-    as polyglotic-hq 248's model will have it (today's app has one, and no
-    heading). Opening and closing the second is a click."""
+    """Words for a learner of two languages: one unified list with language filter."""
     chinese = full_tools()
     english = english_tools()
     page = WordsPage([chinese, english], None)
-    for tools, words in zip((chinese, english), page.languages, strict=True):
-        tools.changed.connect(words.learning_changed)
+    for tools in (chinese, english):
+        tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page)
     switches(lab, window, "words")
+    page.select_tab(1)
     lab.time(
-        "open_or_close",
-        page.sections[1].heading.click,
+        "filter_language",
+        lambda: page.language_filter.setCurrentIndex(
+            1 if page.language_filter.currentIndex() == 0 else 0
+        ),
         repeat=4,
         budget=budgets.CLICK,
     )
@@ -560,13 +615,8 @@ def at_floor(lab: Lab) -> QWidget:
 
 def words_minimum(lab: Lab) -> QWidget:
     window, page = _full_words(lab, roomy_size())
-    page.select_tab(3)
-    time.sleep(BELOW_FOLD_DELAY_MS / 1000)
-    lab.pump()
-    assert (
-        page.select_tab(3).heard.isVisible()
-        and page.select_tab(3).words_card.isVisible()
-    )
+    page.select_tab(2)
+    _wait_for_words_detail(page.first_progress.heard.isVisible)
     assert (window.width(), window.height()) == roomy_size()
     return window
 
@@ -588,10 +638,9 @@ def learning(
 
     def run(lab: Lab) -> QWidget:
         tools = full_tools()  # Chinese, the level picked
-        delete = QAction(QCoreApplication.translate("Account", "Delete learning data…"))
-        delete.setObjectName("account.delete_learning")
-        page = LearningPage(delete)
-        page.keep = delete  # type: ignore[attr-defined]
+        page = LearningPage(
+            look=LookView(CaptionLook(reading_lines=("zh", "ru", "yue")))
+        )
 
         def level_of(code: str) -> KnownLine | None:  # Chinese's picked; none else
             return tools.vocabulary.line if code == "zh" and code in running else None
@@ -611,6 +660,8 @@ def learning(
         )
         page.show_installed(installed)
         window = window_with(lab, "learning", page)
+        window.add_page("account", _window("Account"), AccountPage())
+        page.account_wanted.connect(lambda: window.go_to("account"))
         switches(lab, window, "learning")
         return window
 
@@ -650,24 +701,41 @@ def settings(
     japanese_readings: JapaneseReadings | None = None,
     *,
     hotkeys_conflict: bool = False,
+    language_limits: Sequence[tuple[str, int | None]] = (),
+    search_query: str = "",
+    open_search_result: bool = False,
+    open_language_menu: bool = False,
+    recording_available: bool = False,
 ) -> Callable[[Lab], QWidget]:
-    """Settings' eight rows (decision 0306) - at `size` if given (the
-    window's minimum) - the views made up as a learner might have them.
-    `section`: "" the rows from the top; a row's key (`ROW_ORDER`) or an
-    old section's that a row holds, scrolled to it; "captions" a caption
-    window's readings and links."""
+    """Settings' grouped rows - at `size` if given (the window's minimum) -
+    the views made up as a learner might have them. `section`: "" the rows
+    from the top; a row's key (`ROW_ORDER`) or group name."""
 
     def run(lab: Lab) -> QWidget:
-        look = LookView(CaptionLook())
+        look = LookView(
+            CaptionLook(
+                word_links=WordLinks.ARROWS
+                if section == "words"
+                else CaptionLook().word_links
+            )
+        )
         page = SettingsPage(
             interface_language.picker(),
             look=look,
             japanese_readings=JapaneseReadingsView(japanese_readings),
+            session_languages=LanguagesView(SessionLanguages()),
         )
         defaults = AppSettings()
         page.show_dictation(defaults.dictation, defaults.dictation_key)
         page.show_window_theme("dark")
         page.show_keep_for(defaults.history_keep_for)
+        page.show_side_panel_tab(defaults.side_panel_tab)
+        if language_limits:
+            page.show_language_link_limits(language_limits)
+        if recording_available:
+            page.audio_clips.recording_available = True
+            page.audio_clips.clipping.switch.set_quietly(defaults.audio_clipping)
+            page.audio_clips.refresh_visibility()
         page.show_running_language(
             interface_language.in_use(lab.app), interface_language.ENGLISH
         )
@@ -711,6 +779,20 @@ def settings(
                 )
                 page.hotkeys_card.lines["bigger"].box.pressed_key.emit("right_ctrl")
             lab.pump()
+        if search_query:
+            field = page.findChild(QLineEdit, "settings.search")
+            assert field is not None
+            field.setText(search_query)
+            lab.pump()
+            if open_search_result:
+                QTest.keyClick(field, Qt.Key.Key_Return)
+                lab.pump()
+        if open_language_menu:
+            page.language_picker.showPopup()
+            lab.closing.append(page.language_picker.hidePopup)
+            lab.pump()
+            no_horizontal_scrollbar(window)
+            return page.language_picker.note
         no_horizontal_scrollbar(window)
         return window
 
@@ -772,26 +854,28 @@ def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWi
     def run(lab: Lab) -> QWidget:
         tools = learner_tools(learner, heard_dictionary())
         page = WordsPage(tools, None)
-        page.select_tab(3)
+        page.select_tab(2)
         tools.changed.connect(page.learning_changed)
         window = window_with(lab, "words", page)
         lab.time("page_switch_cold", partial(window.go_to, "words"))
-        for each in ("home", "words"):
-            lab.time(
-                "page_switch_warm",
-                partial(window.go_to, each),
-                budget=budgets.PAGE_SWITCH_WARM,
-            )
+        _wait_for_words_detail(page.first_progress.heard.isVisible)
+        for _ in range(3):
+            for each in ("home", "words"):
+                lab.time(
+                    "page_switch_warm",
+                    partial(window.go_to, each),
+                    budget=budgets.PAGE_SWITCH_WARM,
+                )
         no_horizontal_scrollbar(window)
         views = [BY_LEVEL, BY_FREQUENCY]
 
         def switch_bands() -> None:
-            page.select_tab(3).heard.bands.view.choose(views[0])
+            page.first_progress.heard.bands.view.choose(views[0])
             views.reverse()
 
         lab.time("bands_switch", switch_bands, repeat=4, budget=budgets.CLICK)
         if by_level:
-            page.select_tab(3).heard.bands.view.choose(BY_LEVEL)
+            page.first_progress.heard.bands.view.choose(BY_LEVEL)
         lab.pump()
         return window
 
@@ -834,7 +918,7 @@ def words_met(met: int) -> Callable[[Lab], QWidget]:
                 tools.changed.disconnect(last.learning_changed)
                 window.close()
             page = WordsPage(tools, None)
-            page.select_tab(3)
+            page.select_tab(1)
             tools.changed.connect(page.learning_changed)
             shown.append((page, window_with(lab, "words", page)))
             return partial(shown[-1][1].go_to, "words")
@@ -844,37 +928,38 @@ def words_met(met: int) -> Callable[[Lab], QWidget]:
 
         lab.time_fresh("page_switch_cold", fresh, budget=held(budgets.PAGE_SWITCH_COLD))
         page, window = shown[-1]
-        for each in ("home", "words"):
-            lab.time(
-                "page_switch_warm",
-                partial(window.go_to, each),
-                budget=held(budgets.PAGE_SWITCH_WARM),
-            )
+        from polyglotic_desktop.ui_next.views.words import WordShow
+
+        page.show_filter.choose(WordShow.ALL)
+        for _ in range(3):
+            for each in ("home", "words"):
+                lab.time(
+                    "page_switch_warm",
+                    partial(window.go_to, each),
+                    budget=held(budgets.PAGE_SWITCH_WARM),
+                )
         no_horizontal_scrollbar(window)
         lab.time("heard_refresh", page.refresh, repeat=4, budget=held(budgets.SLOT))
         terms = ["sky", "tian", "", "sky"]
 
         def search() -> None:
-            page.select_tab(3).search.setText(terms[0])
-            page.select_tab(3)._searching.stop()
-            page.first._refresh_words()  # what the search's pause runs
+            page.search.setText(terms[0])
+            page._searching.stop()
+            page._refresh_words()
             terms.append(terms.pop(0))
 
         lab.time("first_search", search, budget=held(budgets.CLICK))
         lab.time("search", search, repeat=4, budget=held(budgets.CLICK))
-        page.select_tab(3).search.setText("")
-        page.select_tab(3)._searching.stop()
-        page.first._refresh_words()
-        # Show all (300 rows) and Show fewer, in turn (polyglotic-hq 250)
+        page.search.setText("")
+        page._searching.stop()
+        page._refresh_words()
         lab.time(
             "show_all",
-            page.select_tab(3).words_all.click,
+            page.words_all.click,
             repeat=4,
             budget=held(budgets.CLICK),
         )
-        # The search cleared above: its clear button fades out, and the
-        # picture caught it part-way (the train's lab at 6bce61fac: 36 pixels).
-        clear_button_settled(lab, page.select_tab(3).search)
+        clear_button_settled(lab, page.search)
         lab.pump()
         return window
 
@@ -882,12 +967,7 @@ def words_met(met: int) -> Callable[[Lab], QWidget]:
 
 
 def words_reading(lab: Lab) -> QWidget:
-    """Words opened as the app starts, before the read ahead is back
-    (polyglotic-hq 220's #338, 229): "Reading your words…" in place of
-    the lists, which show when it's back. Its first show is held to a cold
-    switch's budget: it reads nothing itself. The read ahead is held on
-    its thread until the picture is taken, then let go - so the picture
-    is the same every run."""
+    """Words opened as the app starts, before the read ahead is back."""
     met = 1_000
     zh = met_dictionary(met)
     tools = met_learner_tools(met, zh)
@@ -896,14 +976,14 @@ def words_reading(lab: Lab) -> QWidget:
     ranks = zh.words_in_ranks
 
     def held(runs: Sequence[tuple[int, int]]) -> list[int]:
-        go.wait(30)  # on the dictionary's thread: the read ahead's first read
+        go.wait(30)
         return ranks(runs)
 
     zh.words_in_ranks = held  # type: ignore[method-assign]
     page = WordsPage(tools, None)
-    tools.read_ahead_done.connect(page.learning_changed)  # as main wires it
+    tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
-    page.select_tab(3)
+    page.select_tab(2)
     window = window_with(lab, "words", page)
     lab.time(
         "page_switch_cold",
@@ -912,8 +992,8 @@ def words_reading(lab: Lab) -> QWidget:
     )
     no_horizontal_scrollbar(window)
     assert (
-        page.select_tab(3).reading.isVisible()
-        and not page.select_tab(3).words.isVisible()
+        page.first_progress.reading.isVisible()
+        and not page.first_progress.heard.isVisible()
     ), "Words didn't say it's reading"
     assert tools.reading_ahead, "the read ahead came back before the picture"
     return window
@@ -946,7 +1026,12 @@ def help_learning_set_aside(lab: Lab) -> QWidget:
 
 
 def _history_archive(
-    lab: Lab, sessions: int, lines: int = 0, *, overlap: bool = False
+    lab: Lab,
+    sessions: int,
+    lines: int = 0,
+    *,
+    overlap: bool = False,
+    spoken_language: str = "",
 ) -> tuple[SqliteHistory, SessionHeader]:
     """Made-up History data owned for one lab state."""
     temporary = tempfile.TemporaryDirectory(prefix="polyglotic-1140-")
@@ -963,8 +1048,8 @@ def _history_archive(
             f"session-{number}",
             at.isoformat(),
             (at + timedelta(minutes=4)).isoformat(),
-            "video",
-            "Video Player",
+            ("Discord.exe", "system", "mic")[number % 3] if overlap else "video",
+            "microphone" if overlap and number % 3 == 2 else "Video Player",
             "es, en",
             f"Spanish lesson {number + 1}",
             "A note about greetings" if number == 0 else "",
@@ -972,7 +1057,7 @@ def _history_archive(
             "hola",
         )
         archive.add_session(latest)
-        if number == 0 and lines:
+        if (number == 0 or overlap) and lines:
             archive.add_lines(
                 latest,
                 [
@@ -982,6 +1067,11 @@ def _history_archive(
                         (at + timedelta(seconds=n * 3)).isoformat(),
                         f"Invented transcript line {n + 1}",
                         f"Translation {n + 1}",
+                        spoken_language=("es" if number != 1 else "en")
+                        if overlap
+                        else spoken_language,
+                        source_id=latest.source_id if overlap else "",
+                        by_you=overlap and latest.source_id == "mic",
                     )
                     for n in range(lines)
                 ],
@@ -995,7 +1085,12 @@ def _history_archive(
 
 def history_state(lab: Lab, state: str) -> QWidget:
     sessions = 0 if state == "empty" else 1_000 if state == "1000" else 8
-    archive, _ = _history_archive(lab, max(1, sessions), overlap=state == "together")
+    archive, _ = _history_archive(
+        lab,
+        max(1, sessions),
+        lines=12 if state == "together" else 0,
+        overlap=state == "together",
+    )
     if sessions == 0:
         archive.delete_all()
     page = HistoryPage(archive, now=LAB_NOW, zone=LAB_ZONE)
@@ -1018,18 +1113,131 @@ def history_state(lab: Lab, state: str) -> QWidget:
     return window
 
 
+def session_word_links_state(lab: Lab) -> QWidget:
+    """History SessionPage with the word-links toggle enabled (2942)."""
+    import json
+
+    from polyglotic_desktop.core.listening.display import WordLinks
+
+    archive, header = _history_archive(lab, 1, 0, spoken_language="zh")
+    links_a = json.dumps(
+        [
+            {"original": [0, 2], "translation": [0, 2], "key": True},
+            {"original": [2, 4], "translation": [28, 36], "key": True},
+            {"original": [7, 10], "translation": [20, 27], "key": True},
+            {"original": [10, 12], "translation": [50, 54], "key": True},
+        ]
+    )
+    links_b = json.dumps(
+        [
+            {"original": [0, 1], "translation": [0, 6], "key": True},
+            {"original": [2, 4], "translation": [17, 21], "key": True},
+            {"original": [5, 8], "translation": [22, 30], "key": True},
+            {"original": [8, 11], "translation": [7, 12], "key": True},
+        ]
+    )
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                header.id,
+                1,
+                datetime(2026, 11, 29, 12, 0, 5, tzinfo=UTC).isoformat(),
+                "我们明天下午去图书馆看书。",
+                "We are going to the library tomorrow afternoon to read.",
+                spoken_language="zh",
+                links_json=links_a,
+            ),
+            SessionLine(
+                header.id,
+                2,
+                datetime(2026, 11, 29, 12, 0, 10, tzinfo=UTC).isoformat(),
+                "请把蓝色的笔记本带过来。",
+                "Please bring the blue notebook over.",
+                spoken_language="zh",
+                links_json=links_b,
+            ),
+        ],
+    )
+    look = CaptionLook(
+        word_links=WordLinks.ARROWS,
+        said_in_link_colours=True,
+        translation_in_link_colours=True,
+    )
+    history = HistoryPage(
+        archive,
+        now=LAB_NOW,
+        zone=LAB_ZONE,
+        caption_look=lambda: look,
+    )
+    window = window_with(lab, "history", history)
+    _complete_history_sidebar(window)
+    window.go_to("history")
+    history.open_session(header.id)
+    lab.pump()
+    assert history.session is not None
+    return history.session
+
+
+class _LabSilentSpeaker:
+    def voices(self):
+        return ()
+
+    def say(self, text, voice, rate, sounding, ended):
+        ended(False)
+
+    def play_clip(self, load, sounding, ended, fallback=None):
+        pass
+
+    def stop(self):
+        pass
+
+
+def _lab_recorded_playback() -> SessionPlayback:
+    import numpy as np
+
+    rate = 8_000
+    chunk = np.zeros(rate * 12, dtype=np.float32)
+    stretches = (
+        Stretch("system", 0.0, rate, len(chunk), lambda off, n: chunk[off : off + n]),
+        Stretch(
+            "system", 18_000.0, rate, len(chunk), lambda off, n: chunk[off : off + n]
+        ),
+    )
+    recorded = RecordedSession(
+        stretches, rate, has_history_timing=True, encoded_bytes=4_600_000
+    )
+    return SessionPlayback(recorded, _LabSilentSpeaker(), lambda *_: None)
+
+
 def session_state(lab: Lab, state: str) -> QWidget:
     lines = 4_000 if state == "4000" else 24
-    archive, header = _history_archive(lab, 1, lines)
-    if state in {"saved_marks", "at_line"}:
-        for line in (2, 8, 16):
-            archive.add_mark(
-                SessionMark(header.id, line, "sentence", f"saved-{line}", 0, 4)
-            )
+    edited_copy = state == "line_edited_copy"
+    together = state == "saved_marks"
+    recorded = state in {"recorded", "wide"}
+    archive, header = _history_archive(
+        lab,
+        3 if together else 1,
+        12 if together else lines,
+        overlap=together,
+        spoken_language="en" if edited_copy else "",
+    )
+    if together or recorded or state == "at_line":
+        members = archive.list_sessions() if together else [header]
+        for member in members:
+            for line in (2, 8, 9 if together else 16):
+                archive.add_mark(
+                    SessionMark(member.id, line, "sentence", f"saved-{line}", 0, 4)
+                )
+    if recorded:
+        archive.update_session(
+            header.id,
+            key_words="greeting, market, station",
+            notes="Check the polite forms around the middle.",
+        )
     if state in {
         "line_fixed",
         "line_as_heard",
-        "line_edited_copy",
         "find_as_heard",
         "edit_line",
     }:
@@ -1040,7 +1248,14 @@ def session_state(lab: Lab, state: str) -> QWidget:
             "Fixed translation",
             datetime(2026, 11, 29, 12, 1, tzinfo=UTC).isoformat(),
         )
-    history = HistoryPage(archive, now=LAB_NOW, zone=LAB_ZONE)
+    history = HistoryPage(
+        archive,
+        now=LAB_NOW,
+        zone=LAB_ZONE,
+        learner=english_tools() if edited_copy else None,
+    )
+    if recorded:
+        history.playback_for = lambda _sid: _lab_recorded_playback()
     window = window_with(lab, "history", history)
     _complete_history_sidebar(window)
     lab.time(
@@ -1079,6 +1294,8 @@ def session_state(lab: Lab, state: str) -> QWidget:
     assert page.transcript.visualItemRect(wanted_item).intersects(
         page.transcript.viewport().rect()
     )
+    if together:
+        assert page.transcript.count() == 36
     if state in {"default", "at_line"}:
         assert (
             f"Invented transcript line {wanted + 1}"
@@ -1087,23 +1304,38 @@ def session_state(lab: Lab, state: str) -> QWidget:
     if state == "notes":
         page.saved_tab.click()
         page.notes.setPlainText("Remember the greeting near the end.")
+        lab.pump()
+        page._saved_rail.scroll_area.ensureWidgetVisible(page.notes)
     elif state == "find":
         page._show_find()
         page.find_box.setText("line 2")
     elif state == "line_as_heard":
         page.transcript.setCurrentRow(0)
         page.show_as_heard.click()
-    elif state == "line_edited_copy":
+    elif edited_copy:
         page.transcript.setCurrentRow(0)
-        page._open_editor()
+        page.edit_line.click()
+        edited = "Fixed invented transcript line"
+        page.editor_original.setText(edited)
+        assert page.fix_transcript.isEnabled()
         page.fix_transcript.setChecked(False)
-        page._save_edit()
+        page.save_edit.click()
+        page.saved_tab.click()
+        lab.pump()
+        assert page.saved.isVisible()
+        (saved,) = page.saved.findItems(edited + "\n", Qt.MatchFlag.MatchStartsWith)
+        page.saved.scrollToItem(saved)
+        lab.pump()
+        assert page.saved.viewport().rect().contains(page.saved.visualItemRect(saved))
     elif state == "find_as_heard":
         page._show_find()
         page.find_box.setText("Invented transcript")
     elif state == "edit_line":
         page.transcript.setCurrentRow(0)
         page._open_editor()
+    elif state == "wide":
+        page.resize(1220, 760)
+        lab.pump()
     return page
 
 
@@ -1141,6 +1373,7 @@ STATES = [
         ("words_empty", words_empty),
         ("words_full", words_full),
         ("words_sentences", words_sentences),
+        ("words_sentences_word_links", words_sentences_word_links),
         ("words_word_open", partial(words_sentences, word_open=True)),
         ("words_tab_saved", words_tab_saved),
         ("words_minimum", words_minimum),
@@ -1351,6 +1584,18 @@ STATES = [
             settings("app", pick_language="de"),
         ),
         ("settings_minimum", settings("", roomy_size())),
+        ("settings_everyday_menu", settings("", open_language_menu=True)),
+        ("settings_sessions", settings("sessions", recording_available=True)),
+        (
+            "settings_words",
+            settings("words", language_limits=(("zh", 2000), ("ja", None))),
+        ),
+        ("settings_listening", settings("listening")),
+        ("settings_finder_empty", settings("", search_query="not-a-setting")),
+        (
+            "settings_finder_lit",
+            settings("", search_query="side panel tab", open_search_result=True),
+        ),
         ("help", help_page),
         ("help_learning_set_aside", help_learning_set_aside),
     )
@@ -1386,8 +1631,13 @@ STATES += [
         ("_line_edited_copy", "line_edited_copy"),
         ("_find_as_heard", "find_as_heard"),
         ("_edit_line", "edit_line"),
+        ("_recorded", "recorded"),
+        ("_wide", "wide"),
     )
 ]
+STATES.append(
+    State("ui_next.w4_session_word_links", session_word_links_state, gated=True)
+)
 STATES.append(State("ui_next.sidebar_selected_history", sidebar_history, gated=True))
 STATES.extend(
     [

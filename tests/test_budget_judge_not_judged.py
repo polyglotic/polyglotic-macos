@@ -28,6 +28,7 @@ def test_a_missed_budget_still_fails_without_the_switch(
 ) -> None:
     monkeypatch.delenv("POLYGLOTIC_BUDGETS_NOT_JUDGED", raising=False)
     monkeypatch.setattr(budget_judge, "JUDGED", [])
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
 
     with pytest.raises(AssertionError, match="start_from_source over its"):
         within(budgets.START_FROM_SOURCE, lambda: Sampled((430.0,), busy=0.0))

@@ -6,6 +6,7 @@ from typing import Protocol
 from PySide6.QtCore import QLocale, Qt, QTimer
 from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QApplication,
     QButtonGroup,
     QDialogButtonBox,
     QFrame,
@@ -18,6 +19,7 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.dialog_widgets import TextDialog
 from polyglotic_desktop.ui_next.consent import WINDOW_FRAME
+from polyglotic_desktop.ui_next.languages import in_sentence
 
 LEAST_CHOICES = 120
 """The least the choices get on the tiniest screen: a few, scrolling."""
@@ -36,6 +38,25 @@ class Choice(Protocol):
 
     @property
     def or_more(self) -> bool: ...
+
+
+def _tr(text: str) -> str:
+    return QApplication.translate("LevelPicker", text)
+
+
+def choice_text(choice: Choice) -> str:
+    """A choice in words, the same in the picker and in a language card's
+    level list (polyglotic-hq 1032 §2)."""
+    if choice.known == 0:
+        return _tr("I'm just starting")
+    count = QLocale().toString(choice.known)
+    if choice.level:
+        return _tr("About {count} - HSK {level}").format(
+            count=count, level=choice.level
+        )
+    if choice.or_more:
+        return _tr("{count} or more").format(count=count)
+    return _tr("About {count}").format(count=count)
 
 
 class LevelPicker(TextDialog):
@@ -59,8 +80,9 @@ class LevelPicker(TextDialog):
         layout.setContentsMargins(24, 16, 24, 16)
         layout.setSpacing(8)
         title = QLabel(
-            self.tr("About how many {language} words do you know?").format(
-                language=language
+            in_sentence(
+                self.tr("About how many {language} words do you know?"),
+                language=language,
             )
         )
         title.setObjectName("PageTitle")
@@ -68,7 +90,8 @@ class LevelPicker(TextDialog):
         layout.addWidget(title)
         intro = QLabel(
             self.tr(
-                "The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it."
+                "The most common words up to your chosen level count as known. "
+                "Nothing is tested. You can change your level at any time."
             )
         )
         intro.setObjectName("Dim")
@@ -92,7 +115,7 @@ class LevelPicker(TextDialog):
         layout.addWidget(self.choices)
         self._group = QButtonGroup(self)
         for n, choice in enumerate(self._choices):
-            button = QRadioButton(self._label(choice))
+            button = QRadioButton(choice_text(choice))
             button.setObjectName(f"level.{choice.known}")
             self._group.addButton(button, n)
             column.addWidget(button)
@@ -155,18 +178,6 @@ class LevelPicker(TextDialog):
         finally:
             self._fitting = False
         self.keep_on_screen()
-
-    def _label(self, choice: Choice) -> str:
-        if choice.known == 0:
-            return self.tr("I'm just starting")
-        count = QLocale().toString(choice.known)
-        if choice.level:
-            return self.tr("About {count} - HSK {level}").format(
-                count=count, level=choice.level
-            )
-        if choice.or_more:
-            return self.tr("{count} or more").format(count=count)
-        return self.tr("About {count}").format(count=count)
 
     def choose(self, index: int | None) -> None:
         """Checks the choice at `index` (None: "Not sure")."""

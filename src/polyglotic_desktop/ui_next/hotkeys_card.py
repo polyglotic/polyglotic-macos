@@ -15,9 +15,8 @@ section". Three cards:
   `main` keeps it and takes the keys again.
 - **Held while you speak** - dictation's key, named, with the way to
   change it (Settings > Dictation, where it's set: `dictation_wanted`).
-- **In a window** - the keys a transcript and the lookup card answer while
-  they have the keyboard: Windows' own (Ctrl+F, Ctrl+C, End, Esc), named
-  here so every key is in one place, not changed (decision 0273).
+- **In a window** - editable window bindings and a reference for Home, End,
+  copying selected text and closing search or lookup (decision 0273).
 
 1801 (rows 51-54, 59): under the hotkeys, the window keys ("In a window")
 and the seven line keys under one switch ("On a line"), each a `LocalKeyLine`.
@@ -73,6 +72,7 @@ from polyglotic_desktop.ui_next.controls import (
 )
 from polyglotic_desktop.ui_next.dictation_key import KeyBox, key_words
 from polyglotic_desktop.ui_next.dictation_key import refusal_words as key_refusal_words
+from polyglotic_desktop.ui_next.explain import tip_control
 
 
 def _tr(text: str) -> str:
@@ -119,6 +119,40 @@ def local_key_names() -> dict[str, str]:
     }
 
 
+def fixed_window_shortcut_rows() -> tuple[tuple[str, str], ...]:
+    """Fixed in-window reference shortcuts shown in Hotkeys and Settings search."""
+
+    def native(key: str | QKeySequence.StandardKey) -> str:
+        return QKeySequence(key).toString(QKeySequence.SequenceFormat.NativeText)
+
+    return (
+        (_tr("Jump to the first caption"), f"{native('Home')} / {native('Ctrl+Home')}"),
+        (
+            _tr("Back to live in a caption or transcript window"),
+            f"{native('End')} / {native('Ctrl+End')}",
+        ),
+        (_tr("Copy what's selected"), native(QKeySequence.StandardKey.Copy)),
+        (_tr("Close the search or the lookup"), native("Esc")),
+    )
+
+
+def _fixed_window_shortcuts() -> QWidget:
+    shortcuts = fixed_window_shortcut_rows()
+    widget = QWidget()
+    widget.setObjectName("hotkeys.fixed_window_keys")
+    widget.setProperty("settingsRow", True)
+    widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+    grid = QGridLayout(widget)
+    grid.setContentsMargins(0, 0, 0, 0)
+    grid.setHorizontalSpacing(12)
+    grid.setVerticalSpacing(6)
+    grid.setColumnStretch(0, 1)
+    for row, (what, key) in enumerate(shortcuts):
+        grid.addWidget(label(what, wrap=True), row, 0)
+        grid.addWidget(label(key, "Dim"), row, 1)
+    return widget
+
+
 def refusal_words(refusal: Refusal | None) -> str:
     """Why a key can't be a hotkey's, plainly: dictation's words where they
     fit (`dictation_key.refusal_words`), a hotkey's own where they don't."""
@@ -135,13 +169,6 @@ def refusal_words(refusal: Refusal | None) -> str:
     return key_refusal_words(refusal)
 
 
-def shortcut_words(sequence: QKeySequence.StandardKey | str) -> str:
-    """A window's key as this OS writes it, in the app's language
-    ("Ctrl+F", "Strg+F", "⌘F")."""
-    found = QKeySequence(sequence)
-    return found.toString(QKeySequence.SequenceFormat.NativeText)
-
-
 class HotkeyLine(QWidget):
     """One hotkey: what it does, its key (click to change), Clear, its scope
     (In Polyglotic's windows / Everywhere), a note when there's something to
@@ -154,6 +181,8 @@ class HotkeyLine(QWidget):
     def __init__(self, name: str, title: str) -> None:
         super().__init__()
         self.setObjectName(f"hotkeys.{name}")
+        self.setProperty("settingsRow", True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         grid = QGridLayout(self)
         grid.setContentsMargins(0, 0, 0, 0)
         grid.setHorizontalSpacing(8)
@@ -166,7 +195,7 @@ class HotkeyLine(QWidget):
         self.clear = QPushButton(_tr("Clear"))
         self.clear.setObjectName(f"hotkeys.{name}.clear")
         self.clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.clear.setToolTip(_tr("No key: the hotkey does nothing"))
+        tip_control(self.clear, _tr("No key: the hotkey does nothing"))
         self.clear.setAccessibleName(_tr("Clear {name}'s key").format(name=title))
         grid.addWidget(self.clear, 0, 2)
         self._scope: Segmented | None = None
@@ -339,18 +368,22 @@ class HotkeysCard(Card):
         self.reset = QPushButton(_tr("Reset all"))
         self.reset.setObjectName("hotkeys.reset")
         self.reset.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.reset.setToolTip(_tr("Every hotkey back to its own key"))
+        tip_control(self.reset, _tr("Every hotkey back to its own key"))
         self.reset.clicked.connect(self._reset)
         self.add(right_row(self.reset))
         self.local_names = local_key_names()
         self.local: dict[str, LocalKeyLine] = {}
         """The window keys' and line keys' rows, out of `lines` (hotkeys')."""
         self.line_switch = SwitchRow(_tr("Line keys"), "", "hotkeys.line_keys")
+        self.line_switch.setProperty("settingsRow", True)
+        self.line_switch.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.line_switch.switch.toggled.connect(self._line_keys_on)
+        self.fixed_shortcuts = _fixed_window_shortcuts()
         for name, title in self.local_names.items():
             if name == "window.find":
                 self.add(label(_tr("In a window"), "Dim"))
             elif name == "line.save":
+                self.add(self.fixed_shortcuts)
                 self.add(label(_tr("On a line"), "Dim"))
                 self.add(self.line_switch)
             row = self.local[name] = LocalKeyLine(name, title)
@@ -361,9 +394,9 @@ class HotkeysCard(Card):
             row.instead.clicked.connect(lambda _c=False, n=name: self._instead(n))
             self.add(row)
         self._local: dict[str, DictationKey | None] = {}
+        self._local_on = True
         self._held: dict[str, tuple[str, str]] = {}
         """A clash's holder and the key pressed, until Use it here instead."""
-        self.show_local_keys({}, {}, True)
         self._keys: dict[str, DictationKey | None] = {}
         """Each hotkey's key now, and dictation's (`DICTATE`), by name."""
         self._scopes: dict[str, HotkeyScope] = {}
@@ -374,6 +407,7 @@ class HotkeysCard(Card):
         self._command = "polyglotic"
         self._said: dict[str, str] = {}
         """A refusal said on a hotkey's line until its key next changes."""
+        self.show_local_keys({}, {}, True)
         self.show_keys({}, ())
 
     @property
@@ -466,16 +500,30 @@ class HotkeysCard(Card):
         self._unavailable = unavailable
         self._update_subtitle()
         self._show_rows()
-        self.reset.setEnabled(
-            any(
-                found[h.value] != defaults[h]
-                or (
-                    defaults[h] is not None
-                    and resolved_scopes[h.value] != default_scope(defaults[h])  # type: ignore[arg-type]
-                )
-                for h in ORDER
+        self._sync_reset_enabled()
+
+    def _sync_reset_enabled(self) -> None:
+        platform = os_words.platform()
+        defaults = hotkey_defaults(platform)
+        hotkeys_changed = bool(self._keys) and any(
+            self._keys.get(h.value) != defaults[h]
+            or (
+                defaults[h] is not None
+                and self._scopes.get(h.value) != default_scope(defaults[h])  # type: ignore[arg-type]
             )
+            for h in ORDER
         )
+        local_defaults: dict[str, DictationKey | None] = {
+            f"window.{a.value}": k
+            for a, k in registry.window_keys({}, platform).items()
+        }
+        local_defaults |= {
+            f"line.{n.value}": k for n, k in registry.line_keys({}).items()
+        }
+        local_changed = (not self._local_on) or any(
+            self._local.get(name) != key for name, key in local_defaults.items()
+        )
+        self.reset.setEnabled(hotkeys_changed or local_changed)
 
     def show_dictation(self, key: str | None) -> None:
         """Refresh conflicts when only the active dictation key changes."""
@@ -557,7 +605,7 @@ class HotkeysCard(Card):
         assigned = registry.window_keys(window, os_words.platform()).items()
         found = {f"window.{a.value}": k for a, k in assigned}
         found |= {f"line.{n.value}": k for n, k in registry.line_keys(line).items()}
-        self._local, self._held = found, {}
+        self._local, self._local_on, self._held = found, on, {}
         self.line_switch.switch.set_quietly(on)
         for name, row in self.local.items():
             row.box.show_key(str(found[name]) if found[name] else "")
@@ -565,6 +613,7 @@ class HotkeysCard(Card):
             row.show_note("")
             row.show_alternatives(())
         self._grey(on)
+        self._sync_reset_enabled()
 
     def _grey(self, on: bool) -> None:
         for name, row in self.local.items():
@@ -664,6 +713,7 @@ class HotkeysCard(Card):
 
     def _reset(self) -> None:
         self._said.clear()
+        self._held.clear()
         self.reset_wanted.emit()
 
     def _say(self, name: str, text: str) -> None:
@@ -699,41 +749,3 @@ class HoldKeysCard(Card):
             if on
             else _tr("Dictate: off. Turn it on in Dictation.")
         )
-
-
-def window_keys() -> list[tuple[str, str]]:
-    """The keys a window answers while it has the keyboard, as they're
-    listed: what each does, and its key as this OS writes it."""
-    find = shortcut_words(QKeySequence.StandardKey.Find)
-    copy = shortcut_words(QKeySequence.StandardKey.Copy)
-    home = f"{shortcut_words('Home')} / {shortcut_words('Ctrl+Home')}"
-    end = f"{shortcut_words('End')} / {shortcut_words('Ctrl+End')}"
-    return [
-        (_tr("Search a transcript"), find),
-        (_tr("Jump to the first caption"), home),
-        (_tr("Back to live in a caption or transcript window"), end),
-        (_tr("Copy what's selected"), copy),
-        (_tr("Close the search or the lookup"), shortcut_words("Esc")),
-    ]
-
-
-class WindowKeysCard(Card):
-    """The keys windows answer while they have the keyboard - named, not
-    changed (decision 0273)."""
-
-    def __init__(self, control_name: str = "hotkeys.respeak") -> None:
-        super().__init__(
-            _tr("In a window"),
-            _tr(
-                "While a caption window, a transcript or a word's card is the active window."
-            ),
-        )
-        self.setObjectName("settings.window_keys")
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(12)
-        grid.setVerticalSpacing(6)
-        for row, (what, key) in enumerate(window_keys()):
-            grid.addWidget(label(what, wrap=True), row, 0)
-            grid.addWidget(label(key, "Dim"), row, 1)
-        grid.setColumnStretch(0, 1)
-        self.add(grid)

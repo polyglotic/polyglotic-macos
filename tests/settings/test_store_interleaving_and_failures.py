@@ -248,7 +248,7 @@ def test_failed_replace_keeps_latest_values_and_recovers_on_next_save(
     monkeypatch.setattr(json_settings.os, "replace", guarded_replace)
     try:
         settings = Settings(store)
-        settings.update(theme="margin", opacity=0.88)
+        settings.update(theme="margin", opacity=0.88, window_theme="dark")
         _side_owner_put(store, "save_folder", "/tmp/polyglotic-before")
         _side_owner_put(store, "drop_me", True)
         store.flush()

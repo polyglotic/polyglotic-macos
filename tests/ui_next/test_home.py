@@ -1,17 +1,19 @@
 """Home and the new main window as widgets, offscreen (project 109's
 sections 5, 7 and 10.5)."""
 
+import gc
 from dataclasses import asdict, replace
+from datetime import UTC, datetime
 
 import pytest
-from PySide6.QtCore import QPoint, QRect, Qt
-from PySide6.QtGui import QAction, QColor, QImage, QKeySequence
+from PySide6.QtCore import QByteArray, QPoint, QRect, Qt, QTimeZone
+from PySide6.QtGui import QAction, QColor, QGuiApplication, QImage, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget, QWidgetAction
 
 from polyglotic_desktop.core.listening.hidden import Sight
-from polyglotic_desktop.core.listening.summary import ListeningSessionEnded
 from polyglotic_desktop.core.releases.updates import UpdateNow
+from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import label
@@ -28,13 +30,16 @@ from polyglotic_desktop.ui_next.views.home import (
     Detail,
     HomeState,
     ListeningState,
+    LiveSessionStats,
     Picker,
     PickerView,
+    Sample,
     Title,
     Tone,
     every_window_paused,
     state_line,
 )
+from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
 
 
 class Commands:
@@ -81,58 +86,81 @@ def home(picker: Picker) -> tuple[HomePage, Commands]:
 
 
 def test_home_shows_the_last_sessions_mean_and_peak(qapp: QApplication) -> None:
+    """2855: retired pace-only Last session card replaced by clickable History row."""
     page, _ = home(Picker())
-    summary = ListeningSessionEnded(
-        1.0,
-        2,
-        None,
-        "steady",
-        None,
-        None,
-        0.0,
-        0.0,
-        0,
-        0,
-        None,
-        pace_them_mean=135,
-        pace_them_peak=188,
-        pace_you_mean=110,
-        pace_you_peak=142,
+    opened: list[str] = []
+    page.open_last_session.connect(opened.append)
+    header = SessionHeader(
+        id="session-42",
+        started_at="2026-11-29T19:15:00+00:00",
+        ended_at="2026-11-29T19:42:00+00:00",
+        app_category="video",
+        source_id="Video Player",
+        languages="ja, en",
+        title="Evening lecture",
+        notes="",
+        keep=True,
+        saved_count=4,
+        new_word_count=12,
+        duration_minutes=27,
     )
 
-    page.show_last_session(summary)
+    page.show_last_session(
+        header,
+        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
+        zone=QTimeZone(QByteArray(b"UTC")),
+    )
 
     assert page.last_session.isVisibleTo(page)
-    assert page.last_session_pace.text() == (
-        "Them 135 avg · 188 peak\nYou 110 avg · 142 peak"
-    )
+    assert page.last_session_title.text() == "Evening lecture"
+    meta = page.last_session_meta.text()
+    assert "Yesterday" in meta
+    assert "Video Player" in meta
+    assert "4 saved" in meta
+    assert "12 saved words" in meta
+    assert "avg" not in meta and "peak" not in meta
+
+    page.last_session_button.click()
+    assert opened == ["session-42"]
+
+    page.show_last_session(None)
+    assert not page.last_session.isVisibleTo(page)
 
 
 def test_home_keeps_both_speakers_in_a_saved_session_with_no_own_speech(
     qapp: QApplication,
 ) -> None:
+    """2855: an untitled History session with zero counts still renders cleanly."""
     page, _ = home(Picker())
-    summary = ListeningSessionEnded(
-        1.0,
-        2,
-        None,
-        "steady",
-        None,
-        None,
-        0.0,
-        0.0,
-        0,
-        0,
-        None,
-        pace_them_mean=135,
-        pace_them_peak=188,
+    opened: list[str] = []
+    page.open_last_session.connect(opened.append)
+    header = SessionHeader(
+        id="session-untitled",
+        started_at="2026-11-30T09:05:00+00:00",
+        ended_at="2026-11-30T09:20:00+00:00",
+        app_category="other",
+        source_id="Discord",
+        languages="zh",
+        title="",
+        notes="",
+        keep=False,
     )
 
-    page.show_last_session(summary)
-
-    assert page.last_session_pace.text() == (
-        "Them 135 avg · 188 peak\nYou 0 avg · 0 peak"
+    page.show_last_session(
+        header,
+        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
+        zone=QTimeZone(QByteArray(b"UTC")),
     )
+
+    assert page.last_session.isVisibleTo(page)
+    assert page.last_session_title.text() == "Untitled"
+    meta = page.last_session_meta.text()
+    assert "Today" in meta
+    assert "Discord" in meta
+    assert "saved" not in meta and "new word" not in meta
+    assert "avg" not in meta and "peak" not in meta
+    page.last_session_button.click()
+    assert opened == ["session-untitled"]
 
 
 def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
@@ -154,6 +182,8 @@ def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
     qapp.processEvents()
     assert card.adding.geometry().bottom() < card.own_speech.geometry().top()
     assert list(card.rows) == ["discord", "player"]
+    assert card.rows["discord"].transcript.text() == "Open session"
+    assert card.rows["player"].transcript.text() == "Open session"
     assert card.rows["player"].status.text() == "not open - captioned when it opens"
     assert card.count.text() == "2 of 3"
     card.add_rows["Spotify"].add.click()
@@ -614,29 +644,34 @@ def test_the_shell(qapp: QApplication) -> None:
 
 
 def test_every_sidebar_item_has_its_own_decorative_glyph(qapp: QApplication) -> None:
-    """838: labels stay the buttons' names; marks cover both nav groups and Quit."""
+    """838, 1017: labels stay the buttons' names; marks cover both nav groups and Quit,
+    with History using its own distinct clock glyph."""
     from polyglotic_desktop.ui_next.glyphs import Glyph
-    from polyglotic_desktop.ui_next.main_window import SidebarButton
+    from polyglotic_desktop.ui_next.main_window import SIDEBAR_GLYPHS, SidebarButton
 
     window = MainWindow(QAction("Quit"))
     for key, title, place in (
         ("home", "Home", "top"),
         ("words", "Words", "top"),
         ("learning", "Learning", "top"),
+        ("history", "History", "top"),
         ("account", "Account", "top"),
         ("settings", "Settings", "foot"),
         ("help", "Help", "foot"),
     ):
         window.add_page(key, title, label(title), place)
 
+    assert SIDEBAR_GLYPHS["history"] is Glyph.HISTORY
+    assert SIDEBAR_GLYPHS["history"] != SIDEBAR_GLYPHS["learning"]
     buttons = list(window.nav_buttons.values())
     assert all(isinstance(button, SidebarButton) for button in buttons)
-    assert [
-        button.glyph for button in buttons if isinstance(button, SidebarButton)
-    ] == [
+    glyphs = [button.glyph for button in buttons if isinstance(button, SidebarButton)]
+    assert len(set(glyphs)) == len(glyphs)
+    assert glyphs == [
         Glyph.HOME,
         Glyph.WORDS,
         Glyph.LEARNING,
+        Glyph.HISTORY,
         Glyph.ACCOUNT,
         Glyph.SETTINGS,
         Glyph.HELP,
@@ -645,6 +680,7 @@ def test_every_sidebar_item_has_its_own_decorative_glyph(qapp: QApplication) -> 
         "Home",
         "Words",
         "Learning",
+        "History",
         "Account",
         "Settings",
         "Help",
@@ -715,6 +751,7 @@ def test_sidebar_grab_shows_section_hues_hover_lift_tinted_pill_and_brighter_act
                 ("home", "Home", "top"),
                 ("words", "Words", "top"),
                 ("learning", "Learning", "top"),
+                ("history", "History", "top"),
                 ("account", "Account", "top"),
                 ("settings", "Settings", "foot"),
                 ("help", "Help", "foot"),
@@ -897,8 +934,7 @@ def test_the_machine_made_line_is_the_sidebars_quietest(qapp: QApplication) -> N
 
 
 def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -> None:
-    """Home, Words, Account, Settings, Help, Quit, then the page's controls
-    - not Quit, the page, and the buttons last (131)."""
+    """Home, Words, Account, Settings, Help, Quit, then the page's controls."""
     from tests.ui_next.made_up import tab_stops
 
     window = MainWindow(QAction("Quit"))
@@ -907,16 +943,32 @@ def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -
     window.add_page("words", "Words", label("words"), "top", 720)
     window.add_page("settings", "Settings", label("settings"), "foot", 720)
     window.add_page("account", "Account", label("account"), "top", 720)
-    window.show()
-    window.go_to("home")
-    qapp.processEvents()
-    sidebar = [
-        window.nav_buttons[key] for key in ("home", "words", "account", "settings")
-    ] + [window.quit_button]
-    stops = tab_stops(window)
-    assert stops[: len(sidebar)] == sidebar
-    assert page.picker_card.add_rows["Spotify"].add in stops[len(sidebar) :]
-    window.close()
+    window.add_page("help", "Help", label("help"), "foot", 720)
+    try:
+        window.show()
+        window.go_to("home")
+        window.activateWindow()
+        qapp.processEvents()
+        sidebar = [
+            window.nav_buttons[key]
+            for key in ("home", "words", "account", "settings", "help")
+        ] + [window.quit_button]
+        add_spotify = page.picker_card.add_rows["Spotify"].add
+        focus = qapp.focusWidget()
+        visited: list[QWidget] = []
+        while focus is not None and focus not in visited:
+            visited.append(focus)
+            QTest.keyClick(focus, Qt.Key.Key_Tab)
+            focus = qapp.focusWidget()
+        assert focus is sidebar[0]
+        assert visited[: len(sidebar)] == sidebar
+        assert add_spotify in visited[len(sidebar) :]
+
+        stops = tab_stops(window)
+        assert stops[: len(sidebar)] == sidebar
+        assert add_spotify in stops[len(sidebar) :]
+    finally:
+        window.close()
 
 
 def test_enter_on_a_sidebar_button_goes_there_as_space_does(
@@ -1135,18 +1187,22 @@ def test_start_follows_the_last_app_to_begin_playing(qapp: QApplication) -> None
         page.show()
         card = page.picker_card
         assert card.nothing.isVisible() and card.property("captionIdle")
-        assert card.start.text() == "▶ Caption Discord"
+        assert card.start.text() == "▶ " + pc_or_mac(
+            "Caption everything the PC plays", "Caption everything the Mac plays"
+        )
         assert card.add_rows[discord.name].suggestion.isVisible()
         assert card.add_rows[discord.name].add.property("kind") == "primary"
         assert not card.add_rows[player.name].suggestion.isVisible()
         card.view.follow(Picker(available=(discord, replace(player, playing=True))))
         qapp.processEvents()  # the new rows have been laid out
-        assert card.start.accessibleName() == "Caption Video Player"
+        assert card.start.accessibleName() == pc_or_mac(
+            "Caption everything the PC plays", "Caption everything the Mac plays"
+        )
         assert card.add_rows[player.name].suggestion.isVisible()
         card.start.click()
-        assert commands.asked == [("start_captioning", (player.name,))]
+        assert commands.asked == [("start_captioning", (None,))]
         card.view.follow(Picker(captioned=(_row("discord"),)))
-        assert card.nothing.isHidden() and card.start.isHidden()
+        assert card.nothing.isHidden() and card.start.isVisible()
         assert not card.property("captionIdle")
         assert (
             card.active.isVisible()
@@ -1194,4 +1250,365 @@ def test_caption_badges_meet_text_contrast_in_every_window_theme(
                     ink = badge.palette().color(badge.foregroundRole()).name()
                     assert contrast(ink, background) >= AA_TEXT, (ink, background)
     finally:
+        page.deleteLater()
+
+
+def test_addable_rows_are_reused_when_available_apps_change(
+    qapp: QApplication,
+) -> None:
+    """Changing the available app list reuses AddRow widgets instead of rebuilding them."""
+    spotify = AddableApp("Spotify", "Spotify", True)
+    zoom = AddableApp("Zoom", "Zoom", False)
+    page, commands = home(Picker(available=(spotify, zoom)))
+    try:
+        card = page.picker_card
+        first_slot = card.add_rows["Spotify"]
+        second_slot = card.add_rows["Zoom"]
+        assert first_slot.add.property("kind") == "primary"
+        assert second_slot.add.property("kind") == "small"
+
+        card.view.follow(Picker(captioned=(_row("Spotify"),), available=(zoom,)))
+        assert list(card.add_rows) == ["Zoom"]
+        assert card.add_rows["Zoom"] is first_slot
+        assert first_slot.title.text() == "Zoom"
+        assert first_slot.add.property("kind") == "small"
+        assert first_slot.add.objectName() == "picker.add.Zoom"
+        assert second_slot.isHidden()
+
+        card.add_rows["Zoom"].add.click()
+        assert commands.asked == [("add", ("Zoom",))]
+
+        card.view.follow(Picker(available=(spotify, zoom)))
+        assert card.add_rows["Spotify"] is first_slot
+        assert card.add_rows["Zoom"] is second_slot
+        assert first_slot.add.property("kind") == "primary"
+        assert not second_slot.isHidden()
+    finally:
+        page.deleteLater()
+
+
+def test_home_live_row_shows_duration_saved_and_new_words_with_stable_geometry(
+    qapp: QApplication,
+) -> None:
+    """2888: active rows show elapsed duration, saved and new-word counts without jumping."""
+    live0 = replace(_row("discord"), live=LiveSessionStats(0, 0, 0))
+    page, _ = home(Picker(captioned=(live0,)))
+    try:
+        page.resize(1000, 740)
+        page.show()
+        qapp.processEvents()
+        row = page.picker_card.rows["discord"]
+        assert row.live_meta is not None
+        assert row.live_meta.isVisibleTo(page)
+        assert row.live_meta.text() == "0 min · 0 saved · 0 new words"
+
+        before_row_height = row.height()
+        before_card_height = page.picker_card.height()
+        before_captions_x = row.captions.geometry().x()
+        before_stop_x = row.stop.geometry().x()
+
+        live_later = replace(_row("discord"), live=LiveSessionStats(840, 3, 7))
+        page.picker_card.view.follow(Picker(captioned=(live_later,)))
+        qapp.processEvents()
+
+        assert row.live_meta.text() == "14 min · 3 saved · 7 new words"
+        assert row.height() == before_row_height
+        assert page.picker_card.height() == before_card_height
+        assert row.captions.geometry().x() == before_captions_x
+        assert row.stop.geometry().x() == before_stop_x
+
+        page.picker_card.view.follow(Picker(captioned=(_row("discord"),)))
+        qapp.processEvents()
+        assert not row.live_meta.isVisibleTo(page)
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
+    qapp: QApplication,
+) -> None:
+    """2888: Recent shows the newest three sessions, All of History, and updates without jumping."""
+    page, _ = home(Picker())
+    opened: list[str] = []
+    history_clicks: list[bool] = []
+    page.open_last_session.connect(opened.append)
+    page.open_history_wanted.connect(lambda: history_clicks.append(True))
+    now = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    utc = QTimeZone(QByteArray(b"UTC"))
+
+    def make_header(idx: int, *, saved: int = 0, new_words: int = 0) -> SessionHeader:
+        return SessionHeader(
+            id=f"recent-{idx}",
+            started_at=f"2026-11-{29 - idx:02d}T19:15:00+00:00",
+            ended_at=f"2026-11-{29 - idx:02d}T19:42:00+00:00",
+            app_category="video",
+            source_id="Video Player",
+            languages="ja, en",
+            title=f"Session {idx + 1}",
+            notes="",
+            keep=True,
+            saved_count=saved,
+            new_word_count=new_words,
+            duration_minutes=27,
+        )
+
+    try:
+        page.resize(1000, 740)
+        page.show()
+        assert len(page.recent_rows) == 1
+        headers = tuple(make_header(i) for i in range(4))
+        page.show_recent_sessions(headers, now=now, zone=utc)
+        qapp.processEvents()
+
+        assert page.last_session.isVisibleTo(page)
+        assert page.recent_title.text() == "Recent"
+        assert page.all_history.isVisibleTo(page)
+        assert page.all_history.text() == "All of History"
+        visible = [slot for slot in page.recent_rows if slot.isVisibleTo(page)]
+        assert len(visible) == 3
+        assert [slot.title_label.text() for slot in visible] == [
+            "Session 1",
+            "Session 2",
+            "Session 3",
+        ]
+        assert "27 min" in visible[0].meta_label.text()
+
+        before_card_height = page.last_session.height()
+        before_heights = [slot.height() for slot in visible]
+
+        updated = (make_header(0, saved=4, new_words=12), *headers[1:])
+        page.show_recent_sessions(updated, now=now, zone=utc)
+        qapp.processEvents()
+
+        assert "4 saved" in visible[0].meta_label.text()
+        assert "12 saved words" in visible[0].meta_label.text()
+        assert page.last_session.height() == before_card_height
+        assert [slot.height() for slot in visible] == before_heights
+
+        visible[1].click()
+        assert opened == ["recent-1"]
+        page.all_history.click()
+        assert history_clicks == [True]
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+@pytest.mark.row(78)
+def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_and_shows_language_tags(
+    qapp: QApplication,
+) -> None:
+    """Row 78: Recent arrives below Sound & Caption windows with 0 px shift and shows language pills."""
+
+    class _SoundCommands:
+        def set_speaker_device(self, device: str | None) -> None:
+            return None
+
+        def set_mic_device(self, device: str | None) -> None:
+            return None
+
+        def set_my_speech(self, on: bool) -> None:
+            return None
+
+        def look_for_devices(self, found: object) -> None:
+            return None
+
+        def mic_peak(self) -> float | None:
+            return None
+
+    actions = [QAction(t) for t in ("Pause captions", "Lock all", "Hide all")]
+    pause, lock, hide = actions
+    page = HomePage(
+        PickerView(Picker(), Commands()),  # type: ignore[arg-type]
+        pause,
+        lock,
+        hide,
+        colours=("#4dd0e1", "#a5d66f"),
+        sound=SoundView(Sound(), _SoundCommands()),
+    )
+    now = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    utc = QTimeZone(QByteArray(b"UTC"))
+    headers = (
+        SessionHeader(
+            id="recent-ja",
+            started_at="2026-11-29T19:15:00+00:00",
+            ended_at="2026-11-29T19:42:00+00:00",
+            app_category="video",
+            source_id="Video Player",
+            languages="ja, en",
+            title="Evening lecture",
+            notes="",
+            keep=True,
+            saved_count=2,
+            new_word_count=5,
+            duration_minutes=27,
+        ),
+        SessionHeader(
+            id="recent-es",
+            started_at="2026-11-28T19:15:00+00:00",
+            ended_at="2026-11-28T19:30:00+00:00",
+            app_category="browser",
+            source_id="Web Browser",
+            languages="es",
+            title="News clip",
+            notes="",
+            keep=True,
+            saved_count=0,
+            new_word_count=3,
+            duration_minutes=15,
+        ),
+    )
+    try:
+        page.resize(1000, 900)
+        page.show()
+        qapp.processEvents()
+        assert page.sound is not None
+        assert not page.last_session.isVisibleTo(page)
+
+        sound_y_before = page.sound.mapTo(page, QPoint(0, 0)).y()
+        lock_y_before = page.lock.mapTo(page, QPoint(0, 0)).y()
+
+        page.show_recent_sessions(headers, now=now, zone=utc)
+        qapp.processEvents()
+
+        sound_y_after = page.sound.mapTo(page, QPoint(0, 0)).y()
+        lock_y_after = page.lock.mapTo(page, QPoint(0, 0)).y()
+        recent_y = page.last_session.mapTo(page, QPoint(0, 0)).y()
+
+        assert sound_y_after == sound_y_before
+        assert lock_y_after == lock_y_before
+        assert recent_y >= sound_y_after + page.sound.height()
+
+        visible = [slot for slot in page.recent_rows if slot.isVisibleTo(page)]
+        assert len(visible) == 2
+        assert [tag.text() for tag in visible[0].language_tags] == [
+            "Japanese",
+            "English",
+        ]
+        assert [tag.text() for tag in visible[1].language_tags] == ["Spanish"]
+        assert all(tag.isVisibleTo(page) for tag in visible[0].language_tags)
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+def test_home_recent_card_has_panel_border_matching_other_cards(
+    qapp: QApplication,
+) -> None:
+    """2910 nit 2: Recent draws the same homePanel card border as other Home cards."""
+    page, _ = home(Picker())
+    now = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    utc = QTimeZone(QByteArray(b"UTC"))
+    header = SessionHeader(
+        id="recent-border-1",
+        started_at="2026-11-29T19:15:00+00:00",
+        ended_at="2026-11-29T19:42:00+00:00",
+        app_category="video",
+        source_id="Video Player",
+        languages="ja, en",
+        title="Evening lecture on idioms",
+        notes="",
+        keep=True,
+        saved_count=1,
+        new_word_count=2,
+        duration_minutes=27,
+    )
+    try:
+        palette = theme.MARGIN.light
+        page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette), dark=False)))
+        page.resize(1000, 740)
+        page.show()
+        page.show_recent_sessions((header,), now=now, zone=utc)
+        qapp.processEvents()
+
+        assert page.last_session.property("homePanel") is True
+        for panel in (page.picker_card.captioning, page.last_session):
+            image = panel.grab().toImage()
+            border_pixel = image.pixelColor(image.width() // 2, 0).name()
+            assert border_pixel == palette.BORDER.lower()
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+def test_home_keeps_one_primary_button_before_and_after_first_session(
+    qapp: QApplication,
+) -> None:
+    """2910 nit 4: Try it on a sample leads only before the first session."""
+    page, _ = home(Picker(sample=Sample.OFFERED, had_session=False))
+    try:
+        card = page.picker_card
+        assert card.sample_button.property("kind") == "startCaptioning"
+        assert card.start.property("kind") != "startCaptioning"
+
+        card.view.follow(Picker(sample=Sample.ENDED, had_session=False))
+        assert card.start.property("kind") == "startCaptioning"
+        assert card.sample_button.property("kind") != "startCaptioning"
+
+        card.view.follow(Picker(sample=Sample.OFFERED, had_session=True))
+        assert card.start.property("kind") == "startCaptioning"
+        assert card.sample_button.property("kind") != "startCaptioning"
+
+        # Showing Recent sessions on Home also marks a prior session.
+        card.view.follow(Picker(sample=Sample.OFFERED, had_session=False))
+        assert card.sample_button.property("kind") == "startCaptioning"
+        page.show_recent_sessions(
+            (
+                SessionHeader(
+                    id="recent-cta-1",
+                    started_at="2026-11-29T19:15:00+00:00",
+                    ended_at="2026-11-29T19:42:00+00:00",
+                    app_category="video",
+                    source_id="Video Player",
+                    languages="zh, en",
+                    title="First session",
+                    notes="",
+                    keep=True,
+                ),
+            )
+        )
+        assert card.start.property("kind") == "startCaptioning"
+        assert card.sample_button.property("kind") != "startCaptioning"
+    finally:
+        page.close()
+        page.deleteLater()
+
+
+def test_playing_wave_show_event_reads_motion_preference_under_gc(
+    qapp: QApplication,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """2935: showing Home's PlayingWave reads QStyleHints.accessibility() without
+    dropping the temporary QStyleHints wrapper mid-chain under GC pressure."""
+    spotify = AddableApp("Spotify", "Spotify", True)
+    page, _ = home(Picker(available=(spotify,)))
+    try:
+        gc.collect()
+        page.show()
+        qapp.processEvents()
+        captured = capsys.readouterr()
+        assert "already deleted" not in captured.err
+        wave = page.picker_card.add_rows["Spotify"]._wave
+        assert wave is not None
+        assert wave.isVisible()
+        hints = QGuiApplication.styleHints()
+        reduced = (
+            hints.accessibility().motionPreference()
+            is Qt.MotionPreference.ReducedMotion
+        )
+        assert wave.timer.isActive() is (not reduced)
+
+        page.hide()
+        qapp.processEvents()
+        assert not wave.timer.isActive()
+        del hints
+        gc.collect()
+        page.show()
+        qapp.processEvents()
+        captured = capsys.readouterr()
+        assert "already deleted" not in captured.err
+        assert wave.timer.isActive() is (not reduced)
+    finally:
+        page.close()
         page.deleteLater()

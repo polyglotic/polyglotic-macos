@@ -29,9 +29,7 @@ project 119).
   shows before and after.
 """
 
-import hashlib
 import json
-import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -42,7 +40,11 @@ import PySide6
 from PySide6.QtCore import qVersion
 from PySide6.QtGui import QImage
 
-GOLDENS = Path(__file__).resolve().parent / "goldens"
+from tools.ui_lab import machines
+
+GOLDENS_ROOT = Path(__file__).resolve().parent / "goldens"
+DEFAULT_GOLDENS = machines.ci_machine().goldens_path
+GOLDENS = DEFAULT_GOLDENS
 MADE_WITH = "goldens.json"
 APPROVALS = "APPROVALS.md"
 """The approval log, beside the goldens: each approval's day, why, and the
@@ -89,20 +91,10 @@ class Golden:
 def fingerprint() -> dict[str, str]:
     """What draws the pictures here: PySide6, Qt, and the fonts folder
     (its files' names and sizes, hashed)."""
-    folder = os.environ.get("QT_QPA_FONTDIR", "")
-    listing: list[tuple[str, int]] = []
-    if folder and os.path.isdir(folder):
-        with os.scandir(folder) as found:
-            listing = sorted(
-                (entry.name.lower(), entry.stat().st_size)
-                for entry in found
-                if entry.is_file()
-            )
-    digest = hashlib.sha256(repr(listing).encode()).hexdigest()[:16]
     return {
         "pyside6": PySide6.__version__,
         "qt": qVersion(),
-        "fonts": f"{len(listing)} files, {digest}",
+        "fonts": machines.fonts_fingerprint(),
     }
 
 
@@ -129,7 +121,7 @@ def machine_note(store: Path | None = None) -> str:
     return (
         "this machine differs from the one that made the goldens ("
         + "; ".join(differ)
-        + "): every picture may differ - approve on the user's PC"
+        + "): every picture may differ - approve on that reference machine"
     )
 
 
@@ -210,7 +202,12 @@ def approve(pictures: dict[str, QImage], store: Path | None = None) -> list[str]
 
 
 def record(
-    changes: list[str], reason: str, store: Path | None = None, day: date | None = None
+    changes: list[str],
+    reason: str,
+    store: Path | None = None,
+    day: date | None = None,
+    *,
+    pending: bool = False,
 ) -> None:
     """`changes` (`approve`'s lines) and why, added to the approval log
     under the day (UTC's, as written)."""
@@ -223,7 +220,11 @@ def record(
         else "# Approved goldens\n\nEach approval: the day (UTC), why, and what"
         " it changed (`python -m tools.ui_lab approve --reason`).\n"
     )
-    entry = [f"\n## {day.isoformat()}: {len(changes)} golden(s)\n", reason.strip()]
+    tag = " (PENDING batch approval)" if pending else ""
+    entry = [
+        f"\n## {day.isoformat()}{tag}: {len(changes)} golden(s)\n",
+        reason.strip(),
+    ]
     entry += ["", *(f"- {line}" for line in changes)]
     with path.open("a", encoding="utf-8", newline="\n") as log:
         log.write(head + "\n".join(entry) + "\n")

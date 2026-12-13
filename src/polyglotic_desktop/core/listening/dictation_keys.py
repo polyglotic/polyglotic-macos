@@ -34,6 +34,20 @@ HOLD_RELEASE_POLLS = tunable(
     (1, 10),
     source="651: consecutive up-polls (15 ms each) to confirm a registered hold key is released, absorbing key bounce and auto-repeat gaps",
 )
+HOLD_REPEAT_SEC = tunable(
+    "linux_hotkeys.x11_repeat_wait",
+    0.02,
+    "seconds",
+    (0.005, 0.1),
+    source="2584: wait briefly for the matching press in an X11 auto-repeat pair",
+)
+PORTAL_POLL_SEC = tunable(
+    "shortcut_portal.stop_poll",
+    0.1,
+    "seconds",
+    (0.05, 0.5),
+    source="2584: let a pending portal dialog or hold be cancelled on rebinding",
+)
 
 
 class Modifier(StrEnum):

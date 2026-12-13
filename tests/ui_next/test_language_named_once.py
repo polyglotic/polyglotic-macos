@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import window_of
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -17,7 +18,6 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import caption_look
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.captions import (
@@ -96,16 +96,15 @@ def heard_in(shown: CaptionWindow, languages: Sequence[str]) -> list[str]:
 def test_a_caption_window_names_it_only_on_a_change_with_the_time_shown(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 1010: a caption window puts the time on every header,
-    and the rule above was skipped there - "Japanese · 21:26" headed every
-    caption of a one-language stream (a tester, 2026-11-28). The time stays
-    on each; the language is named on the first and at each switch."""
+    """polyglotic-hq 1010 & 1017: a caption window hides line time at rest
+    (shown on hover only) and names the language only on the first caption
+    and at each language change."""
     shown = window_of(qapp, captions=0)
     try:
         labels = heard_in(shown, ("zh", "zh", "en", "en"))
         assert ["Mandarin" in label for label in labels] == [True, False, False, False]
         assert ["English" in label for label in labels] == [False, False, True, False]
-        assert all(re.search(r"\d\d:\d\d", label) for label in labels), labels
+        assert not any(re.search(r"\d\d:\d\d", label) for label in labels), labels
     finally:
         shown.close()
 

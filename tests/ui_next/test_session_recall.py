@@ -127,7 +127,7 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
     assert recall.result.text() == "It was 苹果."
     QTest.mouseClick(recall.source, Qt.MouseButton.LeftButton)
     current = session.transcript.currentItem()
-    assert current is not None and current.data(Qt.ItemDataRole.UserRole)[2] == 1
+    assert current is not None and current.data(Qt.ItemDataRole.UserRole) == 1
 
     QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
     assert recall.advance.text() == "Next"

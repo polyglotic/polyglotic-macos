@@ -13,10 +13,10 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.test_caption_window import Clock, window_of
 from tests.ui_next.test_joined_window import THREE
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import not_working, shortcut_text, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_window import LOCKED_SEC, lock_tip, locked_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows

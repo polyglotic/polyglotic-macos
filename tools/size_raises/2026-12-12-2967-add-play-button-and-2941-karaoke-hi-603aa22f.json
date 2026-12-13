@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-12",
+  "file": "src/polyglotic_desktop/ui_next/panel_cards.py",
+  "new_ceiling": 802,
+  "reason": "2967: add Play button and 2941 karaoke highlight support to SavedCard"
+}

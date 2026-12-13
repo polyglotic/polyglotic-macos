@@ -49,6 +49,7 @@ from typing import Any
 import pytest
 from tests.budget_judge import NOTES, OVER_ON_A_BUSY_PC, Sampled, within
 from tools.learner_start import made_up_learner, returning_learner, timed_start
+from tools.ui_lab import machines
 
 from polyglotic_desktop.perf.budgets import START_FROM_SOURCE
 from tools import busy_pc, start_record
@@ -74,10 +75,15 @@ starts while it waits, so the runs going on end. At most about 3 + 3 x 1
 minutes of waiting, inside the UI lab job's limit."""
 
 
+def _record_machine() -> str | None:
+    machine = machines.current()
+    return machine.timing_record if machine is not None else None
+
+
 def what_the_parts_say(parts: dict[str, float]) -> str:
     """For a failure on a busy PC: the parts against main's record on this
-    PC - none grew (the whole start slowed, as a busy PC does) or which."""
-    record = start_record.load()
+    machine - none grew (the whole start slowed, as a busy PC does) or which."""
+    record = start_record.load(machine=_record_machine())
     if record is None:
         return "no record of main's start here to compare its parts with"
     grown = start_record.grew(parts, record.parts)
@@ -143,20 +149,29 @@ def test_the_window_is_shown_within_its_budget_with_30000_words_met(
         raise
     finally:  # pass or fail: in pytest's summary and on the run's page
         if taken:
-            NOTES.append(start_record.table(taken[1], start_record.load()))
+            NOTES.append(
+                start_record.table(
+                    taken[1], start_record.load(machine=_record_machine())
+                )
+            )
     if start_record.on_main():  # within its budget, on main: main's record
-        start_record.save(taken[1], taken[0], os.environ.get("GITHUB_SHA", ""))
+        start_record.save(
+            taken[1],
+            taken[0],
+            os.environ.get("GITHUB_SHA", ""),
+            machine=_record_machine(),
+        )
 
 
 def test_a_failure_on_a_busy_pc_says_what_the_parts_say(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Against main's record on this PC: a start slower all round says no
+    """Against main's record on this machine: a start slower all round says no
     part grew (a busy PC's look, and a re-run's cue); one part slower, which."""
     monkeypatch.setenv("POLYGLOTIC_START_RECORD", str(tmp_path))
     assert "no record of main's" in what_the_parts_say({"learner": 100.0})
     main = {"learner": 150.0, "page_home": 100.0, "first_paint": 50.0}
-    assert start_record.save(main, 300.0, "abcdef1234")
+    assert start_record.save(main, 300.0, "abcdef1234", machine=_record_machine())
     busier = {name: ms * 1.4 for name, ms in main.items()}  # all round
     assert "no part grew" in what_the_parts_say(busier)
     grown = dict(main, page_home=160.0)  # one part, 60 ms

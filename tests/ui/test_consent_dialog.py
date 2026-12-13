@@ -369,18 +369,26 @@ def test_first_run_data_has_the_kept_block_while_history_is_on(
         for label in dialog.body.findChildren(QLabel)
         if label.accessibleName() == "kept_here"
     )
-    assert kept.text() == KEPT_HERE
+    assert kept.text() == (KEPT_HERE_MAC if is_mac else KEPT_HERE_PC)
     dialog.close()
 
 
-KEPT_HERE = (
-    "Your words and transcripts, until you delete them. Recordings only of "
-    "sessions and lines you keep. Change in Settings."
+KEPT_HERE_PC = (
+    "Your words and kept sessions, with their audio, stay on this PC until you "
+    "delete them. Change how long sessions are kept, or turn keeping off, in "
+    "Settings."
 )
-"""2103: the first run's "Kept on this PC" words, Claude's (RULES #28, #60)."""
+KEPT_HERE_MAC = KEPT_HERE_PC.replace("on this PC", "on this Mac")
 OLD_KEPT_HERE = (
-    "Your sessions' captions and translations, until you delete them. "
-    "Audio only from clips you record. You can change this in Settings."
+    (
+        "Your words and kept captions stay here until you delete them. "
+        "Session audio is kept when you press Record. "
+        "Saved captions keep an audio clip by default. Change these in Settings."
+    ),
+    (
+        "Your sessions' captions and translations, until you delete them. "
+        "Audio only from clips you record. You can change this in Settings."
+    ),
 )
 TRANSLATIONS = Path(__file__).resolve().parents[2] / "translations"
 
@@ -403,7 +411,27 @@ def test_kept_here_says_words_and_transcripts_until_deleted_and_recordings_only_
             for label in dialog.body.findChildren(QLabel)
             if label.accessibleName() == "kept_here"
         )
-        assert kept.text() == KEPT_HERE
+        assert kept.text() == (KEPT_HERE_MAC if is_mac else KEPT_HERE_PC)
+    finally:
+        dialog.close()
+
+
+@pytest.mark.parametrize("is_mac", [False, True], ids=["pc", "mac"])
+def test_consent_says_kept_sessions_keep_their_audio_and_not_press_record(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, is_mac: bool
+) -> None:
+    monkeypatch.setattr("polyglotic_desktop.os_words.on_a_mac", lambda: is_mac)
+    dialog = ConsentDialog(country="US", history_enabled=True)
+    try:
+        kept = next(
+            label
+            for label in dialog.body.findChildren(QLabel)
+            if label.accessibleName() == "kept_here"
+        )
+        text = kept.text()
+        assert "press Record" not in text
+        assert "kept sessions, with their audio" in text
+        assert text == (KEPT_HERE_MAC if is_mac else KEPT_HERE_PC)
     finally:
         dialog.close()
 
@@ -422,8 +450,10 @@ def test_kept_here_text_is_translated_in_every_catalogue() -> None:
             "".join(source.itertext())
             for source in ElementTree.parse(catalogue).iter("source")
         }
-        assert KEPT_HERE in sources, catalogue.name
-        assert OLD_KEPT_HERE not in sources, catalogue.name
+        assert KEPT_HERE_PC in sources, catalogue.name
+        assert KEPT_HERE_MAC in sources, catalogue.name
+        for old in OLD_KEPT_HERE:
+            assert old not in sources, catalogue.name
 
 
 def test_first_run_data_next_answers_within_one_interface_slot(

@@ -9,8 +9,8 @@ import screen starts with. Nothing here opens a learner's own Anki: no
 profile folder is read or written.
 
 The words go through the app's own path: `Vocabulary.learn` / `save`, then
-`export_deck` and `export_csv`, the functions the Words page writes its
-files with. What this proves on every change to the export:
+the same snapshots, writers and revision markers as the Words page.
+What this proves on every change to the export:
 - the note types, their fields and cards, the decks and tags, as Anki reads
   them; each card's faces as Anki renders them, never blank;
 - Chinese and English text, escaped, arriving as it was written;
@@ -57,10 +57,16 @@ from polyglotic_desktop.adapters import anki_package
 from polyglotic_desktop.adapters.anki_package import FIELDS, GenankiDeckWriter
 from polyglotic_desktop.core.learning.anki import COLUMNS, guid
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.vocabulary import EntryText, Vocabulary
+from polyglotic_desktop.core.learning.vocabulary import (
+    AnkiFormat,
+    EntryText,
+    Vocabulary,
+)
 from polyglotic_desktop.core.lexicon.entries import DictionaryEntry
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
-from polyglotic_desktop.ui_next.words_page import export_csv, export_deck
+from polyglotic_desktop.ports.dictionary import Example
+from polyglotic_desktop.ui_next.words_page import write_csv as write_polyglotic_csv
+from polyglotic_desktop.ui_next.words_page import write_deck
 
 HANG = EntryId("cedict:行-háng")
 XING = EntryId("cedict:行-xíng")
@@ -95,11 +101,20 @@ class Learner:
     def describe(self, entry_id: EntryId) -> EntryText | None:
         return TEXTS.get(entry_id)
 
+    def examples(self, entry_id: EntryId) -> tuple[Example, ...]:
+        return ()
+
     def band_sizes(self) -> tuple[list[int], dict[int, int]]:
         return [0, 0, 0, 0], {}
 
     def learn(self, entry_id: EntryId, sentence: str, translation: str = "") -> None:
         self.clock.advance(minutes=1)
+        existing = self.vocabulary.saved_word(entry_id)
+        if existing is not None and (
+            existing.source_sentence != sentence
+            or existing.source_translation != translation
+        ):
+            self.vocabulary.unsave(entry_id)
         self.vocabulary.learn(
             entry_id, TEXTS[entry_id], LookupContext(sentence, translation)
         )
@@ -109,8 +124,7 @@ class Learner:
         self.clock.advance(minutes=1)
         t = TEXTS[entry_id]
         self.vocabulary.save(
-            entry_id, t.headword, t.traditional, t.reading, t.meaning, "tricky",
-            LookupContext(sentence),
+            entry_id, t.headword, t.traditional, t.reading, t.meaning, LookupContext(sentence),
         )  # fmt: skip
 
 
@@ -156,6 +170,14 @@ def files(tmp_path: Path) -> Files:
     return Files(tmp_path)
 
 
+def _write_export(learner: Learner, path: Path, kind: AnkiFormat) -> None:
+    vocabulary = learner.vocabulary
+    snapshot = vocabulary.anki_words(False, kind)
+    write = write_deck if kind is AnkiFormat.DECK else write_polyglotic_csv
+    written = write(snapshot, learner, path)
+    vocabulary.mark_exported(written, kind, snapshot=snapshot)
+
+
 def import_deck(
     anki: Collection, learner: Learner, files: Files, **cards: bool
 ) -> ImportResponse.Log:
@@ -169,7 +191,7 @@ def import_deck(
         built = learner.deck_writer.build(export.notes, listen=listen, recall=recall)
         path.write_bytes(built)
     else:
-        export_deck(learner, path)
+        _write_export(learner, path, AnkiFormat.DECK)
     options = anki._backend.get_import_anki_package_presets()
     request = ImportAnkiPackageRequest(package_path=str(path), options=options)
     return anki.import_anki_package(request).log
@@ -177,7 +199,7 @@ def import_deck(
 
 def write_csv(learner: Learner, files: Files) -> Path:
     path = files.path(".csv")
-    export_csv(learner, path)
+    _write_export(learner, path, AnkiFormat.CSV)
     return path
 
 
@@ -315,7 +337,7 @@ def test_the_deck_file_brings_our_note_types_decks_fields_and_tags(
     assert (run["Word"], run["Reading"], run["Traditional"]) == ("run", "/rʌn/", "")
     assert run["Sentence"] == "I <b>run</b> daily."
     assert durian.tags == ["polyglotic"]
-    assert run.tags == ["polyglotic", "polyglotic::Tricky"]  # under ours
+    assert run.tags == ["polyglotic"]  # under ours
     assert set(anki.find_notes("tag:polyglotic")) == set(anki.find_notes(""))
     assert not anki.find_notes("tag:Tricky")  # not the learner's own "Tricky"
     # 行 háng and 行 xíng: one headword, two words, two notes

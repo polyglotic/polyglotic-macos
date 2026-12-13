@@ -1,34 +1,30 @@
-# Linux, proved on GitHub's own Ubuntu runners (polyglotic-hq 546, 550):
-# only on the public Linux copy (a snapshot of a branch, pushed to a
-# `linux-copy` branch of hughnhugh/polyglotic-linux-spike by 550's
-# mirror550.sh), where GitHub's runners are free - never in this private
-# repo, whose runners are the PC's: every job checks the repo is public.
+# Linux desktop checks that GPUbox's `Checks (Linux)` (`ci.yml`) does not run
+# (polyglotic-hq 546, 550, 2845; DECISIONS #346, 2026-12-10). Triggered by hand
+# only (`workflow_dispatch`) on GitHub's hosted `ubuntu-24.04` runners in this
+# private repository: each run uses metered minutes.
 #
-# One job on `ubuntu-24.04` (PipeWire 1.0.5 and WirePlumber 0.4.17, as
-# Ubuntu 24.04 ships them), in a desktop session made for it
-# (tools/linux_session.sh: the sound server with a default output and a
-# default mic, gnome-keyring's Secret Service unlocked, an X screen):
-# - tests: the whole suite (Windows' and the Mac's own skipped), the
-#   `linux_desktop` tests among them - libpulse and the Secret Service for
-#   real; mypy as Linux sees the code; the import rule;
-# - the voice (591): Ubuntu's own speech-dispatcher and espeak-ng, started
-#   by the app as on a desktop without systemd; a word said, stopped, a
-#   recording and Home's sample played, each heard at the output's monitor
-#   and measured (`voice-heard.jsonl`);
-# - tour: the app from source on X11 (xcb), signed in to a stand-in server
-#   on the machine with its token in the keyring, captioning a FLEURS
-#   recording played through the sound server - everything the PC plays,
-#   and a second one into the mic (tools/app_tour.py --real-capture);
-#   pictures by each window's own grab() and checks.json.
+# - desktop (`ubuntu-24.04`, PipeWire 1.0.5, WirePlumber, gnome-keyring, Xvfb,
+#   speech-dispatcher + espeak-ng, `tools/linux_session.sh`):
+#   - `linux_desktop` tests (libpulse on PipeWire, gnome-keyring Secret Service
+#     unlocked and locked);
+#   - History's 10,000-session slow search budget (`POLYGLOTIC_SLOW_BUDGETS=1`);
+#   - the voice (591): Ubuntu's speech-dispatcher + espeak-ng heard at the
+#     PipeWire output monitor and measured (`voice-heard.jsonl`);
+#   - X11 source tours (`tools/app_tour.py --real-capture` and `--unlocking`,
+#     plus `tools/linux_keyring_probe.py`);
+# - desktops (Ubuntu 24.04 GNOME, Fedora 45 GNOME and KDE Plasma 6): source
+#   tours over a focused full-screen Wayland window (`--real-capture`,
+#   `--one-app`, `--unlocking`) and KDE's `ksecretd`/`kwalletd6` keyring probe.
 #
-# Nothing here reaches the live server: no invite, no token, no secret
-# (polyglotic-hq 550's brief). The artifact `linux-<run id>` is kept 1 day.
+# Lint, format, mypy, import-linter and the main pytest suite run on GPUbox in
+# `ci.yml`'s `Checks (Linux)` and are not repeated here.
+#
+# Nothing here reaches the live server: no invite, no token, no secret.
+# Artifacts are kept 1 day.
 name: Linux
 
 on:
   workflow_dispatch:
-  push:
-    branches: ["linux-copy"]
 
 permissions:
   contents: read
@@ -40,7 +36,6 @@ concurrency:
 jobs:
   desktop:
     name: A Linux desktop (Ubuntu 24.04)
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -52,7 +47,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0  # tags and main, for tests/test_schema_versions.py
 
       - name: A desktop's parts (the sound server, the keyring, X and Qt's libraries)
         run: |
@@ -81,13 +75,6 @@ jobs:
       - name: The interface's translations (.qm)
         run: uv run --no-sync python -m tools.i18n build
 
-      - name: Types as Linux sees them (mypy --platform linux)
-        run: uv run --no-sync python -m tools.mypy_platforms linux
-
-      - name: Import rule (import-linter)
-        if: ${{ !cancelled() }}
-        run: uv run --no-sync lint-imports
-
       # Linux's own tests, the `linux_desktop` ones among them: libpulse on
       # PipeWire and the Secret Service on gnome-keyring, for real
       - name: Linux's tests in a desktop session
@@ -97,8 +84,7 @@ jobs:
         run: >-
           dbus-run-session -- bash tools/linux_session.sh "$OUT/session-tests" --
           uv run --no-sync pytest -p no:cacheprovider -q -rs
-          tests/test_linux_adapters.py tests/test_linux_capture.py tests/test_tls_linux_roots.py
-          tests/test_os_in_one_place.py tests/ui_next/test_locked_by_remapping.py
+          tests/test_linux_adapters.py tests/test_linux_capture.py
           tests/ui/test_apps_one_by_one.py
 
       - name: History's 10,000-session search budget
@@ -120,25 +106,6 @@ jobs:
           dbus-run-session -- bash tools/linux_session.sh "$OUT/session-voice" --
           uv run --no-sync pytest -p no:cacheprovider -q -rs -s
           tests/test_linux_voices.py tests/test_linux_sound.py tests/test_linux_voices_heard.py
-
-      # The whole suite in that session too, as a canary: the gate for it is
-      # this repo's own Checks (Linux). Not here: the schema check, which
-      # reads the private repo's tags and main (the public copy has neither);
-      # and what this VM's fonts and speed decide rather than the code (the
-      # UI lab's gate texts, a link's colour, the budgets' few ms)
-      - name: The whole suite in a desktop session (a canary)
-        if: ${{ !cancelled() }}
-        continue-on-error: true
-        env:
-          QT_QPA_PLATFORM: offscreen
-        run: >-
-          dbus-run-session -- bash tools/linux_session.sh "$OUT/session-suite" --
-          uv run --no-sync pytest -p no:cacheprovider -q
-          --deselect tests/test_schema_versions.py
-
-      - name: Native crash trace
-        if: failure()
-        run: cat build/faulthandler.log
 
       # A locked keyring (561, decision 0269): gnome-keyring's login
       # collection locked and nobody to answer its box - asked once, within
@@ -225,7 +192,6 @@ jobs:
   # the runner; Fedora 45's GNOME and KDE Plasma 6 in containers.
   desktops:
     name: On ${{ matrix.name }}
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:

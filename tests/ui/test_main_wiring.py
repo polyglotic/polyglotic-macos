@@ -13,8 +13,10 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
+from polyglotic_desktop.connection import listening
 from polyglotic_desktop.connection.reconnect import StopReason
 from polyglotic_desktop.connection.session import SessionState, Status
 from polyglotic_desktop.core.listening.captions import (
@@ -54,7 +56,6 @@ from polyglotic_desktop.ports.capture import (
     SourceCategory,
 )
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.views.plan import PlanLine, PlanWords
 
@@ -87,6 +88,7 @@ class FakePipeline:
         self.pace: float | None = None
         self.references: dict[int, str] = {}
         self.sources: list[Source] = []
+        self.buffers: dict[str, AudioBuffer] = {}
         self.hear_the_app: dict[str, bool] = {}
         self.holding = True  # speech kept to send (False: a planned window, 319)
 
@@ -105,7 +107,9 @@ class FakePipeline:
         )
         self.sources.append(source)
         self.hear_the_app[source.id] = hears_the_app
-        return AudioBuffer()
+        buffer = AudioBuffer()
+        self.buffers[source.id] = buffer
+        return buffer
 
     def add_reference(self, capture: FakeCapture) -> AudioBuffer:
         self.calls.append(f"reference:{capture.name}")
@@ -115,6 +119,7 @@ class FakePipeline:
 
     def remove_source(self, source_id: str) -> None:
         self.calls.append(f"remove:{source_id}")
+        self.buffers.pop(source_id, None)
 
     def remove_reference(self, buffer: AudioBuffer) -> None:
         self.calls.append(f"remove reference:{self.references.pop(id(buffer))}")
@@ -127,11 +132,13 @@ class FakePipeline:
 
 
 def test_the_settings_become_the_servers_settings() -> None:
-    value = AppSettings(
-        targets=("en", "zh"),
-        second_languages={"en": "zh"},
-        spoken_language="zh",
-        spelling_hints=("Caleb",),
+    value = AppSettings.from_stored(
+        {
+            "targets": ["en", "zh"],
+            "second_languages": {"en": "zh"},
+            "spoken_language": "zh",
+            "spelling_hints": ["Caleb"],
+        }
     )
     settings = listening_settings(value)
     assert settings.targets == (Language("en"), Language("zh"))
@@ -141,7 +148,7 @@ def test_the_settings_become_the_servers_settings() -> None:
         Language("zh"): Language("en"),
     }
     assert settings.spoken_language == Language("zh") and settings.translate_live
-    assert settings.spelling_hints == ()  # retired (1871): never sent
+    assert listening.settings(settings, 2).spelling_hints == ()  # retired (1871)
     assert listening_settings(AppSettings()).spoken_language is None
 
 
@@ -423,8 +430,8 @@ def sources_with(pipeline: FakePipeline, apps: AppList) -> Sources:
         apps,
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
     )
 
@@ -582,8 +589,8 @@ def test_everything_else_leaves_its_app_out_so_nothing_is_heard_twice() -> None:
         apps,
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         on_capture=told.append,
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
     )
@@ -672,8 +679,8 @@ def test_sources_say_which_app_each_source_is_for_its_label() -> None:
         apps,
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         lambda found: shown.append(dict(found)),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
     )
@@ -881,8 +888,8 @@ def test_a_chat_app_starts_capture_with_no_notice(
                 ChangingAppList(app),
                 True,
                 lambda pid, name: FakeCapture(f"app {pid}"),
-                lambda: FakeCapture("system"),
-                lambda: FakeCapture("mic"),
+                lambda _device: FakeCapture("system"),
+                lambda _device: FakeCapture("mic"),
                 everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
             )
             sources.follow(

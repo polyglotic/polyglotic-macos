@@ -53,6 +53,7 @@ from typing import TYPE_CHECKING
 
 from tests import budget_debts
 from tools.pytest_budgets_not_judged import budgets_not_judged
+from tools.ui_lab import machines
 
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.perf.budgets import Budget
@@ -166,6 +167,7 @@ start_record.py`, polyglotic-hq 314). Names and numbers only."""
 
 
 FIRST_TIME_CACHES = (
+    ("polyglotic_desktop.ui_next.caption.large_glyphs", "_GLYPHS"),
     ("polyglotic_desktop.ui_next.reading_lines", "_DRAWN"),
     ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
     ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
@@ -211,10 +213,29 @@ def sampled(
             gc.enable()
 
 
+def machine_for_budgets() -> machines.Machine | None:
+    """The detected reference machine on self-hosted/local Windows
+    (`tools/ui_lab/machines.toml`), or None on other platforms, GitHub-hosted
+    runners, or an unknown machine."""
+    if (
+        sys.platform != "win32"
+        or os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+    ):
+        return None
+    return machines.current()
+
+
+def effective_budget(budget: Budget) -> Budget:
+    """`budget` scaled by the current machine's timing factor (and any per-part
+    override), or unchanged when no machine entry applies."""
+    machine = machine_for_budgets()
+    return machine.budget_for(budget) if machine is not None else budget
+
+
 def longest_allowed(budget: Budget) -> float:
     """What any one run may take: the slot budget, or the budget itself
-    where that's longer (a theme change, a start)."""
-    return max(budget.ms, budgets.SLOT.ms)
+    where that's longer (a theme change, a start), scaled to this machine."""
+    return max(effective_budget(budget).ms, effective_budget(budgets.SLOT).ms)
 
 
 GITHUB_MAC_TIMES = 2.0
@@ -234,9 +255,9 @@ def on_githubs_mac() -> bool:
 
 
 def median_allowed(budget: Budget) -> float:
-    """What the median may take: the budget, or `GITHUB_MAC_TIMES` it on
-    GitHub's Mac."""
-    return budget.ms * (GITHUB_MAC_TIMES if on_githubs_mac() else 1.0)
+    """What the median may take: this machine's budget, or `GITHUB_MAC_TIMES`
+    it on GitHub's Mac."""
+    return effective_budget(budget).ms * (GITHUB_MAC_TIMES if on_githubs_mac() else 1.0)
 
 
 def fits(budget: Budget, sample: Sampled) -> bool:
@@ -403,7 +424,9 @@ def beside_main(test: str, budget: Budget, last: Sampled) -> str:
         or budget in NOT_BESIDE_MAIN
     ):
         return ""
-    record = timing_record.load(RECORD_KIND)
+    machine = machine_for_budgets()
+    record_machine = machine.timing_record if machine is not None else None
+    record = timing_record.load(RECORD_KIND, machine=record_machine)
     main = record.timings.get(test) if record else None
     if record is None or main is None:
         return ""
@@ -417,7 +440,7 @@ def beside_main(test: str, budget: Budget, last: Sampled) -> str:
 
 def keep_mains_record() -> bool:
     """On CI's run of main, on Windows or Linux: every judgement's last try
-    kept as main's record (decision 0136). False if not kept."""
+    kept as main's record for this machine (decision 0136). False if not kept."""
     if sys.platform not in BESIDE_MAIN_ON or not start_record.on_main() or not JUDGED:
         return False
     new = {
@@ -428,12 +451,14 @@ def keep_mains_record() -> bool:
     if not new:  # only the starts: nothing to keep (and nothing hidden)
         return False
     sha = os.environ.get("GITHUB_SHA", "")
-    record = timing_record.load(RECORD_KIND)
+    machine = machine_for_budgets()
+    record_machine = machine.timing_record if machine is not None else None
+    record = timing_record.load(RECORD_KIND, machine=record_machine)
     # added to what main's other sessions kept of this commit (the UI lab
     # job runs some budget tests by themselves)
     kept = dict(record.timings) if record and record.commit == sha else {}
     kept.update(new)
-    return timing_record.save(RECORD_KIND, kept, sha)
+    return timing_record.save(RECORD_KIND, kept, sha, machine=record_machine)
 
 
 def _ordered() -> list[Judged]:

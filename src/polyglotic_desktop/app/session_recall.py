@@ -4,7 +4,7 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field, replace
 
-from polyglotic_desktop.ports.history import SessionIndex, SessionLine
+from polyglotic_desktop.ports.history import SessionLine, SessionLines
 
 _QUESTION_COUNT = 3
 """Maximum recall lines per session (1–3 available), as agreed in decision 272."""
@@ -87,7 +87,7 @@ class _Language:
 
 
 def session_recall(
-    archive: SessionIndex, session_id: str
+    archive: SessionLines, session_id: str
 ) -> Iterator[tuple[RecallQuestion, ...] | None]:
     """Yield one page's progress, then deterministic questions for one language.
 

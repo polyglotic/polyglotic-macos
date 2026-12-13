@@ -13,10 +13,18 @@ parsed (a wheel is opened as a zip archive for its data files).
 from __future__ import annotations
 
 import hashlib
+import re
+import socket
 import urllib.parse
 import urllib.request
+from contextlib import suppress
 from dataclasses import dataclass, replace
+from http.client import HTTPException, IncompleteRead
 from pathlib import Path
+from queue import Empty, Full, Queue
+from threading import Event, Thread
+from time import monotonic
+from urllib.error import HTTPError, URLError
 
 MIT = (
     "Permission is hereby granted, free of charge, to any person obtaining a copy of "
@@ -901,12 +909,163 @@ class ChecksumError(Exception):
     pass
 
 
+_SOCKET_SECONDS = 30  # 10-60 s without traffic; tolerate a busy mirror.
+_WINDOW_SECONDS = 60  # 30-120 s; also bounds a blocked open or filling read.
+_PROGRESS_BYTES = 64 << 10  # 16-256 KiB per window; reject token traffic.
+_SOURCE_SECONDS = 20 * 60  # 18-30 min; 234 MB at 231 kB/s plus retry time.
+_ATTEMPTS = 2  # 1-2 requests; one fresh connection after a transient failure.
+_BLOCK_BYTES = 1 << 20  # 64 KiB-1 MiB; stream even the largest dumps.
+
+
 def sha256_of(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as f:
-        for block in iter(lambda: f.read(1 << 20), b""):
+        for block in iter(lambda: f.read(_BLOCK_BYTES), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+class _DownloadTimeout(TimeoutError):
+    """Only contains a locally selected reason, safe for the build log."""
+
+
+def _resume_length(offset: int, content_range: str) -> int:
+    match = re.fullmatch(
+        r"bytes ([0-9]+)-([0-9]+)/([0-9]+|\*)", content_range, re.IGNORECASE
+    )
+    if not offset or not match:
+        raise HTTPException("Unexpected partial response")
+    start, end, total = match.groups()
+    stop = int(end) + 1
+    if int(start) != offset or stop <= offset or (total != "*" and int(total) != stop):
+        raise HTTPException("Mismatched partial response")
+    return stop - offset
+
+
+@dataclass
+class _Transfer:
+    part: Path
+    deadline: float
+    offset: int = 0  # Only bytes written here from a range-capable response.
+
+
+def _download(
+    request: urllib.request.Request, transfer: _Transfer, started: float
+) -> None:
+    """Only the caller owns the file. A blocked opener or HTTP parser cannot
+    keep it open past the deadline or write into the next attempt.
+    """
+    offset = transfer.offset
+    if offset:
+        request.add_header("Range", f"bytes={offset}-")
+    # Before any body bytes, send (append, supports byte ranges).
+    blocks: Queue[tuple[bool, bool] | bytes | Exception] = Queue(maxsize=1)
+    stopped = Event()
+    stall_at = started + _WINDOW_SECONDS
+
+    def remaining() -> float:
+        return max(0.0, min(transfer.deadline, stall_at) - monotonic())
+
+    def receive() -> None:
+        nonlocal stall_at
+        result: bytes | Exception = b""
+        try:
+            with urllib.request.urlopen(request, timeout=_SOCKET_SECONDS) as response:
+                if stopped.is_set():
+                    return
+                append = response.status == 206
+                expected = None
+                if append:
+                    expected = _resume_length(
+                        offset, response.headers.get("Content-Range", "")
+                    )
+                elif response.status not in (None, 200):
+                    raise HTTPException("Unexpected status")
+                ranges = response.headers.get("Accept-Ranges", "").lower().split(",")
+                supports = any(unit.strip() == "bytes" for unit in ranges)
+                blocks.put((append, supports), timeout=remaining())
+                received = checkpoint = 0
+                while not stopped.is_set() and remaining():
+                    # read(n) may keep filling forever if each socket wait succeeds.
+                    block = response.read1(_BLOCK_BYTES)
+                    now = monotonic()
+                    if stopped.is_set() or now >= min(stall_at, transfer.deadline):
+                        break
+                    if not block:
+                        if getattr(response, "length", None):
+                            raise IncompleteRead(b"", response.length)
+                        if expected is not None and received != expected:
+                            raise IncompleteRead(b"", expected - received)
+                        break
+                    received += len(block)
+                    if expected is not None and received > expected:
+                        raise HTTPException("Oversized partial response")
+                    # Each minimum-sized increment earns a fresh window. A
+                    # fast burst cannot bank time for a subsequent trickle.
+                    if received - checkpoint >= _PROGRESS_BYTES:
+                        checkpoint = received
+                        stall_at = now + _WINDOW_SECONDS
+                    blocks.put(block, timeout=remaining())
+        except Full:
+            return  # the caller has stopped consuming
+        except Exception as error:  # noqa: BLE001 - re-raised by the caller
+            result = error
+        if not stopped.is_set():
+            with suppress(Full):
+                blocks.put(result, timeout=remaining())
+
+    try:
+        with transfer.part.open("ab" if offset else "wb") as out:
+            Thread(target=receive, daemon=True).start()
+            supports = False
+            while left := remaining():
+                try:
+                    item = blocks.get(timeout=left)
+                except Empty:
+                    continue  # the reader may have extended the progress window
+                if not remaining():
+                    break
+                if isinstance(item, Exception):
+                    raise item
+                if isinstance(item, tuple):
+                    append, supports = item
+                    if offset and not append:
+                        out.truncate(0)
+                        transfer.offset = 0
+                elif not item:
+                    return
+                else:
+                    out.write(item)
+                    if supports:
+                        transfer.offset += len(item)
+    finally:
+        stopped.set()
+    if monotonic() >= transfer.deadline:
+        raise _DownloadTimeout("source budget exhausted")
+    raise _DownloadTimeout(
+        f"download stalled, below {_PROGRESS_BYTES} bytes in {_WINDOW_SECONDS}s"
+    )
+
+
+def _transient(error: object) -> bool:
+    if isinstance(error, HTTPError):
+        return error.code in {408, 429, 500, 502, 503, 504}
+    if isinstance(error, URLError):
+        error = error.reason
+    if isinstance(error, socket.gaierror):
+        return error.errno == socket.EAI_AGAIN
+    return isinstance(error, (ConnectionError, TimeoutError, IncompleteRead))
+
+
+def _verify(source: Source, path: Path) -> None:
+    actual = sha256_of(path)
+    if actual != source.sha256:
+        bad = path.with_name(source.filename + ".bad")
+        path.replace(bad)
+        raise ChecksumError(
+            f"{source.name}: checksum {actual} isn't the pinned {source.sha256}; "
+            f"moved aside to {bad.name}"
+        )
 
 
 def fetch(source: Source, folder: Path) -> Path:
@@ -914,24 +1073,53 @@ def fetch(source: Source, folder: Path) -> Path:
     and checked against its pinned checksum either way."""
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / source.filename
-    if not path.exists():
-        part = path.with_name(path.name + ".part")
-        request = urllib.request.Request(
-            source.url, headers={"User-Agent": "polyglotic-build"}
-        )
-        with (
-            urllib.request.urlopen(request, timeout=120) as response,
-            part.open("wb") as out,
-        ):
-            while block := response.read(1 << 20):
-                out.write(block)
-        part.replace(path)
-    actual = sha256_of(path)
-    if actual != source.sha256:
-        bad = path.with_name(path.name + ".bad")
-        path.replace(bad)
-        raise ChecksumError(
-            f"{source.name}: checksum {actual} isn't the pinned {source.sha256}; "
-            f"moved aside to {bad.name}"
-        )
+    if path.exists():
+        _verify(source, path)
+        return path
+
+    part = path.with_name(path.name + ".part")
+    transfer = _Transfer(part, monotonic() + _SOURCE_SECONDS)
+    try:
+        for attempt in range(1, _ATTEMPTS + 1):
+            label = f"{source.name} attempt {attempt}/{_ATTEMPTS}"
+            started = monotonic()
+            print(f"{label} downloading", flush=True)
+            try:
+                if started >= transfer.deadline:
+                    raise _DownloadTimeout("source budget exhausted")
+                request = urllib.request.Request(
+                    source.url, headers={"User-Agent": "polyglotic-build"}
+                )
+                _download(request, transfer, started)
+                _verify(source, part)
+                part.replace(path)
+            except Exception as error:
+                # Never expose raw transport errors.
+                reason = type(error).__name__
+                if isinstance(error, HTTPError):
+                    reason = f"HTTP {error.code}"
+                    error.close()
+                elif isinstance(error, _DownloadTimeout):
+                    reason = str(error)
+                now = monotonic()
+                message = f"{label} failed after {now - started:.1f}s ({reason})"
+                print(message, flush=True)
+                if isinstance(error, ChecksumError):
+                    raise
+                if (
+                    attempt == _ATTEMPTS
+                    or now >= transfer.deadline
+                    or not _transient(error)
+                ):
+                    failure = (
+                        TimeoutError if isinstance(error, TimeoutError) else OSError
+                    )
+                    raise failure(message) from None
+            else:
+                print(
+                    f"{label} completed after {monotonic() - started:.1f}s", flush=True
+                )
+                break
+    finally:
+        part.unlink(missing_ok=True)
     return path

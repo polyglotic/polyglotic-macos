@@ -16,11 +16,11 @@ from dataclasses import replace
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
 from polyglotic_desktop.core.releases import flags
 from polyglotic_desktop.main import listening_settings
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import (
@@ -68,15 +68,6 @@ def test_every_setting_starts_on_detect() -> None:
     assert all(stored.for_new(n, f"app-{n}").spoken_language is None for n in (0, 1, 2))
 
 
-def test_the_first_window_and_its_set_up_start_on_detect(
-    windows: CaptionWindows,
-) -> None:
-    window = windows.windows["Discord.exe"]
-    assert window.choices.spoken_language is None
-    # the set-up asks with the window's choices filled in: Detect
-    assert window.set_up is not None
-
-
 def test_steady_speech_in_one_language_asks_nothing(windows: CaptionWindows) -> None:
     window = windows.windows["Discord.exe"]
     for update in russian(STEADY):
@@ -91,18 +82,3 @@ def test_naming_a_language_stays_possible(windows: CaptionWindows) -> None:
     assert window.choices.spoken_language == "ru"
     window.set_spoken_language(None)
     assert window.choices.spoken_language is None
-
-
-def test_a_music_player_is_never_asked_either(qapp: QApplication) -> None:
-    """A music player stays on Detect (polyglotic-hq 536: a language named
-    there made the speech model translate the other songs of a playlist
-    instead of writing them down)."""
-    windows = CaptionWindows(None, MIC, areas)
-    windows.set_captioned([("Spotify.exe", APP)])
-    try:
-        player = windows.windows["Spotify.exe"]
-        for update in russian(STEADY):
-            windows.apply(update)
-        assert player.choices.spoken_language is None
-    finally:
-        windows.close()

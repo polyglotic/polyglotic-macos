@@ -1,5 +1,6 @@
 """A fixed scrollback anchor survives the Caption Window's hover band."""
 
+from collections.abc import Callable
 from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -9,13 +10,21 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.made_up import EN, ZH, at_one_moment, finished_updates
 from tests.ui_next.paint_detector import RowObservation, RowTrackKey, capture_frame
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.main import new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.caption_window import band_height
+
+
+def _until(done: Callable[[], bool], timeout_ms: int = 2000) -> bool:
+    for _ in range(timeout_ms // 10):
+        if done():
+            return True
+        QTest.qWait(10)
+    return done()
 
 
 def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
@@ -40,6 +49,7 @@ def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
         "\u4f60\u77e5\u9053\u5427\uff0c\u7576\u6642\u7684\u60c5\u6cc1\u771f\u7684\u5f88\u5371\u96aa\u3002"
     ) * 3
     try:
+        window.pointer = lambda: QPoint(-10_000, -10_000)
         window.resize(410, 360)
         window.show()
         for index, update in enumerate(updates):
@@ -57,8 +67,7 @@ def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
 
         qapp.processEvents()
         QApplication.sendEvent(window, QEvent(QEvent.Type.Leave))
-        QTest.qWait(340)
-        assert not window.band_shown
+        assert _until(lambda: not window.band_shown)
         target = next(
             line.key
             for line in window.view.lines
@@ -113,12 +122,11 @@ def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
 
         window.pointer = global_pos.toPoint
         QApplication.sendEvent(window, QEnterEvent(pos, pos, global_pos))
-        QTest.qWait(110)
-        assert window.band_shown
+        assert _until(lambda: window.band_shown)
         during = painted()
+        window.pointer = lambda: QPoint(-10_000, -10_000)
         QApplication.sendEvent(window, QEvent(QEvent.Type.Leave))
-        QTest.qWait(340)
-        assert not window.band_shown
+        assert _until(lambda: not window.band_shown)
         assert window.view.scroll.anchor == held
         after = painted()
         translations = {key for key in before if key[2] is RowKind.TRANSLATION}

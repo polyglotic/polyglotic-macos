@@ -50,11 +50,18 @@ SETTINGS_SECTION_KEYS = {"word links": "links"}
 
 
 def _assert_known_settings_sections(text: str) -> None:
-    from polyglotic_desktop.ui_next.settings_page import DETAILS, IN_ROWS, ROW_ORDER
+    from polyglotic_desktop.ui_next.settings_page import (
+        DETAILS,
+        GROUPS,
+        IN_ROWS,
+        ROW_ORDER,
+    )
 
     # a row by its title's first word ("Keyboard shortcuts": keyboard), or
     # a way in the page still takes (`show_section`)
-    known = {key.split("_")[0] for key in ROW_ORDER} | DETAILS | set(IN_ROWS)
+    known = (
+        {key.split("_")[0] for key in ROW_ORDER} | DETAILS | set(GROUPS) | set(IN_ROWS)
+    )
     named = SETTINGS_SECTION_PATTERN.findall(text)
     unknown = [
         name

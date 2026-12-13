@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-11",
+  "file": "src/polyglotic_desktop/main/__init__.py",
+  "new_ceiling": 10082,
+  "reason": "Project 2941: auto-start session recording when sessions are kept, play saved-sentence clips with session-audio slice fallback, and emit clip_started for karaoke."
+}

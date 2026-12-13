@@ -10,7 +10,9 @@ the font's em box, a stroke one unit wide (at least a pixel), round ends,
 so the band looks as it did on Windows.
 """
 
+import atexit
 import math
+from collections import OrderedDict
 from enum import StrEnum
 from functools import cache
 
@@ -20,6 +22,7 @@ from PySide6.QtGui import (
     QFont,
     QFontInfo,
     QFontMetrics,
+    QGuiApplication,
     QIcon,
     QPainter,
     QPainterPath,
@@ -51,10 +54,14 @@ class Glyph(StrEnum):
     """The main window's Words: an open book."""
     LEARNING = "learning"
     """The main window's Learning: a sprout."""
+    HISTORY = "history"
+    """The main window's History: a clock with a counter-clockwise arrow."""
     ACCOUNT = "account"
     """The main window's Account: a person."""
     HELP = "help"
     """The main window's Help: a question mark in a circle."""
+    SEARCH = "search"
+    CHEVRON_RIGHT = "chevron_right"
     LOCK = "lock"
     SETTINGS = "settings"
     CLOSE = "close"
@@ -70,6 +77,28 @@ class Glyph(StrEnum):
     """A caption's Save button (polyglotic-hq 950): a bookmark ribbon."""
     SAVE_FILLED = "save_filled"
     """A caption already in Saved sentences: the filled bookmark ribbon."""
+    CHECK = "check"
+    """A word's Known toggle tick (2909)."""
+    PLAY = "play"
+    """Line action Listen (polyglotic-hq 1017): a right-pointing play triangle."""
+    PAUSE = "pause"
+    """Session player Pause (2970): two vertical bars."""
+    PREVIOUS = "previous"
+    """Session player Previous caption (2970): a bar and left-pointing triangle."""
+    NEXT = "next"
+    """Session player Next caption (2970): a right-pointing triangle and bar."""
+    STOP = "stop"
+    """Line action Stop while speaking (polyglotic-hq 1017): a rounded square."""
+    EDIT = "edit"
+    """Line action Edit (polyglotic-hq 1017): a diagonal pencil."""
+    SHOW_IN_TRANSCRIPT = "show_in_transcript"
+    """Line action Show in transcript (polyglotic-hq 1017): an arrow out of a box."""
+    SIDE_PANEL = "side_panel"
+    """The caption bar's Side panel button: a window with a right-hand panel."""
+    DELETE = "delete"
+    """A History tile's Delete (polyglotic-hq 2882): a bin with a lid."""
+    PIN = "pin"
+    """A History tile's Keep (polyglotic-hq 2882): a push pin, as 1017's mock."""
     SPEAKER = "speaker"
     """The lookup card's "say it" (polyglotic-hq 286): a speaker, one wave."""
     SPEAKING = "speaking"
@@ -173,6 +202,18 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.cubicTo(5.75, 1.75, 7.75, 3.25, 8, 6)
         lines.cubicTo(8.25, 3.25, 10.25, 1.75, 13.5, 2)
         lines.cubicTo(12.75, 4.5, 10.5, 6, 8, 6)
+    elif glyph is Glyph.HISTORY:
+        # Clock arc with a counter-clockwise arrowhead at top-left, distinct
+        # from TIMING's plain clock and LEARNING's sprout at 15 px.
+        ring = QRectF(2.25, 2.25, 11.5, 11.5)
+        lines.arcMoveTo(ring, 150)
+        lines.arcTo(ring, 150, -300)
+        lines.moveTo(2.25, 2.5)
+        lines.lineTo(3.0, 5.15)
+        lines.lineTo(5.65, 4.6)
+        lines.moveTo(8, 4.75)
+        lines.lineTo(8, 8)
+        lines.lineTo(10.5, 9.75)
     elif glyph is Glyph.ACCOUNT:
         lines.addEllipse(QPointF(8, 4.5), 3, 3)
         lines.moveTo(2.25, 14.5)
@@ -184,6 +225,14 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.cubicTo(6, 3.25, 10.5, 3.25, 10.5, 6)
         lines.cubicTo(10.5, 7.75, 8, 7.75, 8, 10)
         dots.addEllipse(QPointF(8, 12.25), 0.75, 0.75)
+    elif glyph is Glyph.SEARCH:
+        lines.addEllipse(QPointF(6.75, 6.75), 4.5, 4.5)
+        lines.moveTo(10, 10)
+        lines.lineTo(14, 14)
+    elif glyph is Glyph.CHEVRON_RIGHT:
+        lines.moveTo(6, 3.5)
+        lines.lineTo(10.5, 8)
+        lines.lineTo(6, 12.5)
     elif glyph is Glyph.LANGUAGES:
         lines.addEllipse(QRectF(1.5, 1.5, 13, 13))
         lines.addEllipse(QRectF(5, 1.5, 6, 13))
@@ -250,6 +299,87 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         if glyph is Glyph.SAVE_FILLED:
             dots.addPath(lines)
             lines = QPainterPath()
+    elif glyph is Glyph.PLAY:  # a right-pointing play triangle (1017)
+        lines.moveTo(4.5, 2.75)
+        lines.lineTo(13.0, 8.0)
+        lines.lineTo(4.5, 13.25)
+        lines.closeSubpath()
+    elif glyph is Glyph.PAUSE:  # two vertical bars (2970)
+        lines.moveTo(5.25, 2.75)
+        lines.lineTo(5.25, 13.25)
+        lines.moveTo(10.75, 2.75)
+        lines.lineTo(10.75, 13.25)
+    elif glyph is Glyph.PREVIOUS:  # vertical bar + left triangle (2970)
+        lines.moveTo(3.25, 3.0)
+        lines.lineTo(3.25, 13.0)
+        lines.moveTo(12.75, 3.25)
+        lines.lineTo(5.5, 8.0)
+        lines.lineTo(12.75, 12.75)
+        lines.closeSubpath()
+    elif glyph is Glyph.NEXT:  # right triangle + vertical bar (2970)
+        lines.moveTo(3.25, 3.25)
+        lines.lineTo(10.5, 8.0)
+        lines.lineTo(3.25, 12.75)
+        lines.closeSubpath()
+        lines.moveTo(12.75, 3.0)
+        lines.lineTo(12.75, 13.0)
+    elif glyph is Glyph.STOP:  # a rounded square (1017)
+        lines.addRoundedRect(QRectF(3.5, 3.5, 9.0, 9.0), 1.5, 1.5)
+    elif glyph is Glyph.EDIT:  # a diagonal pencil (1017)
+        lines.moveTo(2.25, 13.75)
+        lines.lineTo(3.25, 10.25)
+        lines.lineTo(10.75, 2.75)
+        lines.lineTo(13.25, 5.25)
+        lines.lineTo(5.75, 12.75)
+        lines.closeSubpath()
+        lines.moveTo(9.25, 4.25)
+        lines.lineTo(11.75, 6.75)
+    elif glyph is Glyph.SHOW_IN_TRANSCRIPT:  # an arrow out of a box (1017)
+        lines.moveTo(8.5, 3.0)
+        lines.lineTo(3.5, 3.0)
+        lines.quadTo(2.25, 3.0, 2.25, 4.25)
+        lines.lineTo(2.25, 12.5)
+        lines.quadTo(2.25, 13.75, 3.5, 13.75)
+        lines.lineTo(11.75, 13.75)
+        lines.quadTo(13.0, 13.75, 13.0, 12.5)
+        lines.lineTo(13.0, 7.5)
+        lines.moveTo(7.5, 8.5)
+        lines.lineTo(13.75, 2.25)
+        lines.moveTo(10.0, 2.25)
+        lines.lineTo(13.75, 2.25)
+        lines.lineTo(13.75, 6.0)
+    elif glyph is Glyph.DELETE:  # a bin: its lid, handle and body (2882)
+        lines.moveTo(2.25, 4.0)
+        lines.lineTo(13.75, 4.0)
+        lines.moveTo(6.0, 4.0)
+        lines.lineTo(6.0, 2.0)
+        lines.lineTo(10.0, 2.0)
+        lines.lineTo(10.0, 4.0)
+        lines.moveTo(3.75, 4.0)
+        lines.lineTo(4.5, 13.25)
+        lines.quadTo(4.6, 14.25, 5.6, 14.25)
+        lines.lineTo(10.4, 14.25)
+        lines.quadTo(11.4, 14.25, 11.5, 13.25)
+        lines.lineTo(12.25, 4.0)
+        lines.moveTo(6.75, 6.75)
+        lines.lineTo(6.75, 11.5)
+        lines.moveTo(9.25, 6.75)
+        lines.lineTo(9.25, 11.5)
+    elif glyph is Glyph.PIN:  # a push pin: its cap, body and point (2882)
+        lines.moveTo(5.0, 1.75)
+        lines.lineTo(11.0, 1.75)
+        lines.moveTo(6.25, 1.75)
+        lines.lineTo(6.25, 6.25)
+        lines.lineTo(3.75, 9.5)
+        lines.lineTo(12.25, 9.5)
+        lines.lineTo(9.75, 6.25)
+        lines.lineTo(9.75, 1.75)
+        lines.moveTo(8.0, 9.5)
+        lines.lineTo(8.0, 14.5)
+    elif glyph is Glyph.SIDE_PANEL:  # a window with a right-hand side panel
+        lines.addRoundedRect(QRectF(1.75, 2.75, 12.5, 10.5), 1.75, 1.75)
+        lines.moveTo(10.25, 2.75)
+        lines.lineTo(10.25, 13.25)
     elif glyph is Glyph.FILL:  # four lines edge to edge: text filling its width
         for y in (2.5, 6.0, 10.0, 13.5):
             lines.moveTo(1.75, y)
@@ -407,6 +537,10 @@ def _settings_outline(glyph: Glyph, lines: QPainterPath, dots: QPainterPath) -> 
         lines.moveTo(8, 7.25)
         lines.lineTo(8, 11.25)
         dots.addEllipse(QPointF(8, 4.9), 0.85, 0.85)
+    elif glyph is Glyph.CHECK:
+        lines.moveTo(3.0, 8.5)
+        lines.lineTo(6.6, 12.1)
+        lines.lineTo(13.2, 4.3)
 
 
 def paint(painter: QPainter, glyph: Glyph, box: QRectF, color: QColor) -> None:
@@ -442,6 +576,22 @@ def text_width(px: int) -> int:
     return px + 2 * space
 
 
+_ICON_CACHE_LIMIT = 512
+_ICON_CACHE_APP: int | None = None
+_ICON_CACHE: OrderedDict[tuple[Glyph, str, int, str | None, str | None], QIcon] = (
+    OrderedDict()
+)
+
+
+def _clear_icon_cache() -> None:
+    global _ICON_CACHE_APP
+    _ICON_CACHE.clear()
+    _ICON_CACHE_APP = None
+
+
+atexit.register(_clear_icon_cache)
+
+
 def icon(
     glyph: Glyph,
     color: str,
@@ -453,6 +603,19 @@ def icon(
     in `disabled`'s colour while its button is off to clicks (Qt's own
     greying leaves a near-white glyph near white, 258); in `on`'s while its
     button is checked (Settings' chosen section, polyglotic-hq 470)."""
+    global _ICON_CACHE_APP
+    app = QGuiApplication.instance()
+    app_id = id(app) if app is not None else None
+    if app_id != _ICON_CACHE_APP:
+        _clear_icon_cache()
+        _ICON_CACHE_APP = app_id
+        if app is not None:
+            app.aboutToQuit.connect(_clear_icon_cache)
+    key = (glyph, color, size, disabled, on)
+    cached = _ICON_CACHE.get(key)
+    if cached is not None:
+        _ICON_CACHE.move_to_end(key)
+        return QIcon(cached)
     found = QIcon()
     modes = [(QIcon.Mode.Normal, QIcon.State.Off, color)]
     if disabled is not None:
@@ -461,9 +624,9 @@ def icon(
         modes.append((QIcon.Mode.Normal, QIcon.State.On, on))
     for mode, state, ink in modes:
         for scale in SCALES:
-            key = f"polyglotic.glyph:{glyph.value}:{ink}:{size}:{scale}"
+            pixmap_key = f"polyglotic.glyph:{glyph.value}:{ink}:{size}:{scale}"
             pixmap = QPixmap()
-            if not QPixmapCache.find(key, pixmap):
+            if not QPixmapCache.find(pixmap_key, pixmap):
                 side = round(size * scale)
                 pixmap = QPixmap(QSize(side, side))
                 pixmap.setDevicePixelRatio(scale)
@@ -476,6 +639,10 @@ def icon(
                     QColor(ink),
                 )
                 painter.end()
-                QPixmapCache.insert(key, pixmap)
+                QPixmapCache.insert(pixmap_key, pixmap)
             found.addPixmap(pixmap, mode, state)
-    return found
+    if app_id is not None:
+        _ICON_CACHE[key] = found
+        if len(_ICON_CACHE) > _ICON_CACHE_LIMIT:
+            _ICON_CACHE.popitem(last=False)
+    return QIcon(found)

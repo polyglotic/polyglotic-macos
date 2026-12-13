@@ -103,10 +103,7 @@ COLUMNS = (  # the columns in order - named in Help, not in the file (237)
     "GUID",
 )
 TAG = "polyglotic"
-"""Every note's tag. A saved word's category goes under it, as Anki's
-hierarchical tag `polyglotic::Tricky`: ours stay together in Anki's
-browser, never clash with a learner's own top-level "Tricky", and
-searching `tag:polyglotic` finds them all (polyglotic-hq project 162)."""
+"""Every note gets this tag."""
 FORMULA_STARTS = frozenset("=+-@\t\r\n＝＋－＠")
 """What makes a spreadsheet read a cell as a formula, the full-width forms
 in some locales (OWASP, "CSV Injection", read 2026-11-07)."""
@@ -116,7 +113,7 @@ in some locales (OWASP, "CSV Injection", read 2026-11-07)."""
 class AnkiNote:
     """A word to export: its dictionary entry's text, the line it was met in
     (empty if none was kept) and that line's translation, the saved-word
-    category it's in (empty if none), when the learner added it and when
+    date the learner added it and when
     the word last changed in the app (its text or its line)."""
 
     entry_id: str
@@ -126,7 +123,6 @@ class AnkiNote:
     meaning: str
     sentence: str
     translation: str
-    category: str
     added: datetime
     changed: datetime
     note: str = ""
@@ -211,7 +207,7 @@ def deck_note(note: AnkiNote, pack_language: str | None = None) -> DeckNote:
         marked_sentence(note),
         escape(note.translation, quote=False),
         note.entry_id,
-        tuple(_tags(note).split()),
+        (TAG,),
         note.changed,
     )
 
@@ -225,13 +221,6 @@ def deck_notes(
         deck_note(n, pack_language)
         for n in sorted(notes, key=lambda n: (n.added, n.entry_id))
     )
-
-
-def _tags(note: AnkiNote) -> str:
-    tags = [TAG]
-    if note.category:
-        tags.append(f"{TAG}::" + "_".join(note.category.split()))
-    return " ".join(tags)
 
 
 def _meaning(note: AnkiNote) -> str:
@@ -296,7 +285,7 @@ def anki_csv(
 # -- saved sentences (polyglotic-hq 459) ---------------------------------------------
 
 SENTENCE_TAG = f"{TAG}::sentence"
-"""A saved sentence's tag, besides `TAG` and its category's: Anki's browser
+"""A saved sentence's tag, besides `TAG`: Anki's browser
 finds every sentence with `tag:polyglotic::sentence`."""
 LINK_COLOURS = ("#e0559a", "#2f9e8f", "#d98a1c", "#6a7fdb", "#8e5bd8", "#3f9e4d")
 """The underlines of linked words, by link, in turn: a word and what it
@@ -315,20 +304,18 @@ class SentenceNote:
     """A saved sentence as a note: `front` - what was said, its saved words
     in `<b>` - `original` and `translation` with their linked words
     underlined in the link's colour (all three HTML, escaped), the
-    speakers' labels, its category's name, when it was saved."""
+    speakers' labels, when it was saved."""
 
     sentence_id: str
     front: str
     original: str
     translation: str
     speakers: str
-    category: str
     saved_at: datetime
+    changed: datetime
 
 
-def sentence_note(
-    sentence: SavedSentence, words: Sequence[SavedWord], category: str
-) -> SentenceNote:
+def sentence_note(sentence: SavedSentence, words: Sequence[SavedWord]) -> SentenceNote:
     """`sentence` as a note: its saved `words` (those of its learning data)
     marked on the front, its key links underlined on the back."""
     originals: list[tuple[str, list[tuple[int, int, str]]]] = []
@@ -352,8 +339,8 @@ def sentence_note(
         _rendered(sentence.original, originals),
         _rendered(sentence.translation, translations),
         " · ".join(html.escape(s, quote=False) for s in sentence.speakers),
-        category,
         sentence.saved_at,
+        sentence.export_revised_at or sentence.saved_at,
     )
 
 
@@ -420,13 +407,6 @@ def _rendered(
     return "".join(out)
 
 
-def _sentence_tags(note: SentenceNote) -> str:
-    tags = [TAG, SENTENCE_TAG]
-    if note.category:
-        tags.append(f"{TAG}::" + "_".join(note.category.split()))
-    return " ".join(tags)
-
-
 def sentence_csv_rows(notes: Iterable[SentenceNote]) -> list[tuple[str, ...]]:
     """The sentences as rows of the CSV (`COLUMNS`), oldest first: Basic's
     front is what was said, its saved words in bold; the back the same with
@@ -441,7 +421,7 @@ def sentence_csv_rows(notes: Iterable[SentenceNote]) -> list[tuple[str, ...]]:
             (
                 _cell(note.front),
                 _cell(back),
-                _sentence_tags(note),
+                f"{TAG} {SENTENCE_TAG}",
                 "",
                 "",
                 _cell(note.original),
@@ -467,8 +447,8 @@ def deck_sentences(
             note.translation,
             note.speakers,
             note.sentence_id,
-            tuple(_sentence_tags(note).split()),
-            note.saved_at,
+            (TAG, SENTENCE_TAG),
+            note.changed,
         )
         for note in sorted(notes, key=lambda n: (n.saved_at, n.sentence_id))
     )

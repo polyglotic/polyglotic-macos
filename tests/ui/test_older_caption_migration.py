@@ -9,7 +9,7 @@ from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next.views.arrivals import OLDER_ALPHA
 from polyglotic_desktop.ui_next.views.contrast import _mix, contrast, contrast_alpha
-from polyglotic_desktop.ui_next.views.lab import CaptionLab, by_place, ink_between
+from polyglotic_desktop.ui_next.views.lab import by_place, ink_between
 
 
 def loaded(stored: dict[str, object]):
@@ -19,7 +19,7 @@ def loaded(stored: dict[str, object]):
 def test_an_untouched_0_1_10_profile_gets_the_lighter_default() -> None:
     value = loaded({"caption_lab": {}, "changed": []})
     assert not hasattr(value, "caption_lab")
-    assert caption_look(value).lab == CaptionLab()
+    assert caption_look(value) == caption_look(loaded({}))
     assert OLDER_ALPHA == 0.85
 
 
@@ -38,7 +38,7 @@ def test_each_chosen_age_value_stays_in_the_file_and_changes_nothing(
         }
     )
     assert not hasattr(value, "caption_lab")
-    assert caption_look(value).lab == CaptionLab()
+    assert caption_look(value) == caption_look(loaded({}))
 
 
 def test_a_chosen_old_ink_value_keeps_the_original_row_looking_the_same() -> None:
@@ -52,7 +52,10 @@ def test_a_chosen_old_ink_value_keeps_the_original_row_looking_the_same() -> Non
     )
     settings = Settings(store)
     assert not hasattr(settings.value, "caption_lab")
-    assert caption_look(settings.value).lab == CaptionLab()
+    without_lab = {
+        key: value for key, value in store.values.items() if key != "caption_lab"
+    }
+    assert caption_look(settings.value) == caption_look(loaded(without_lab))
     settings.update(whole_system=True)
     assert store.values["caption_lab"] == {
         "older": 0.75,
@@ -72,7 +75,7 @@ def test_a_preset_carried_choice_is_migrated_as_the_flat_choice() -> None:
         }
     )
     assert not hasattr(value, "caption_lab")
-    assert caption_look(value).lab == CaptionLab()  # kept, not read (2405)
+    assert caption_look(value) == caption_look(loaded({}))  # kept for rollback (2405)
 
 
 def test_over_five_captions_never_steps_below_the_85_percent_floor() -> None:

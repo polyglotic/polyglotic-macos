@@ -15,8 +15,8 @@ import pytest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_joined_window import THREE, joined
+from tools.recorded_captions import MIC
 
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.placement import CORNER_ZONE, Rect
 

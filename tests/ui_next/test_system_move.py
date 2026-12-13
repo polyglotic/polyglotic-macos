@@ -7,7 +7,10 @@ from typing import Any
 
 import pytest
 import shiboken6
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPointF, Qt
+from PySide6.QtGui import QMouseEvent
+from PySide6.QtWidgets import QApplication
+from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.ui_next import system_move
 from polyglotic_desktop.ui_next.above_all import CAPTION_WINDOW_FLAGS
@@ -15,6 +18,7 @@ from polyglotic_desktop.ui_next.system_move import (
     WM_EXITSIZEMOVE,
     WM_MOVING,
     NativeMessage,
+    NativeMoveAnchor,
     NativeRect,
     NativeScreen,
     SystemMove,
@@ -22,7 +26,7 @@ from polyglotic_desktop.ui_next.system_move import (
     handle_native_move,
     native_adjusted_move,
 )
-from polyglotic_desktop.ui_next.views.placement import Preset, Rect
+from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect
 
 
 def test_caption_window_styles_disable_windows_edge_maximise_and_tile() -> None:
@@ -195,3 +199,107 @@ def test_native_move_coordinate_round_trip_is_within_one_pixel(dpr: float) -> No
     assert abs(converted.y - proposed.y) <= 1
     assert abs(converted.width - proposed.width) <= 1
     assert abs(converted.height - proposed.height) <= 1
+
+
+def test_wm_moving_escapes_preset_snap_when_anchored_to_drag_origin() -> None:
+    """Windows computes each WM_MOVING rect incrementally from the last
+    snapped rect. Anchoring to the drag's initial window origin and cumulative
+    cursor travel lets a smooth drag escape a preset cleanly (polyglotic-hq 2863)."""
+    area = Rect(0, 0, 1920, 1040)
+
+    def screens() -> list[NativeScreen]:
+        return [NativeScreen(Rect(0, 0, 1920, 1080), area, 1.0)]
+
+    anchor = NativeMoveAnchor(window_x=480, window_y=650, cursor_x=960, cursor_y=668)
+    presets: list[Preset] = []
+
+    # Step 1: 10 px move stays snapped to BOTTOM_CENTRE.
+    proposed = NativeRect(490, 640, 1450, 940)
+    message = NativeMessage(None, WM_MOVING, 0, ctypes.addressof(proposed))
+    assert handle_native_move(
+        ctypes.addressof(message),
+        screens,
+        presets.append,
+        lambda: None,
+        anchor=anchor,
+        cursor=lambda: (970, 658),
+    )
+    assert (proposed.left, proposed.top) == (480, 650)
+    assert presets[-1] is Preset.BOTTOM_CENTRE
+
+    # Step 2: Windows sends another small +10/-10 delta from the snapped rect,
+    # while the pointer has actually travelled +30/-30 px from cursor_origin.
+    proposed2 = NativeRect(490, 640, 1450, 940)
+    message2 = NativeMessage(None, WM_MOVING, 0, ctypes.addressof(proposed2))
+    assert handle_native_move(
+        ctypes.addressof(message2),
+        screens,
+        presets.append,
+        lambda: None,
+        anchor=anchor,
+        cursor=lambda: (990, 638),
+    )
+    assert (proposed2.left, proposed2.top, proposed2.right, proposed2.bottom) == (
+        510,
+        620,
+        1470,
+        920,
+    )
+    assert presets[-1] is Preset.CUSTOM
+
+
+def test_native_event_finishes_without_consuming_wm_exitsizemove() -> None:
+    """WM_EXITSIZEMOVE ends our move state and still reaches Qt's nativeEvent."""
+    ended = NativeMessage(None, WM_EXITSIZEMOVE, 0, 0)
+    window = _Window()
+    move = window._system_move
+    move.moving = True
+    assert window.nativeEvent(b"windows_generic_MSG", ctypes.addressof(ended)) == (
+        False,
+        0,
+    )
+    assert not move.moving
+    assert window.released == 1
+
+
+def test_reset_and_finish_if_released_clear_stale_native_move_state() -> None:
+    window = _Window()
+    move = window._system_move
+    move.tried = True
+    move.moving = True
+    assert move.finish_if_released()
+    assert not move.moving
+    assert window.released == 1
+    assert not move.finish_if_released()
+
+    move.tried = True
+    move.moving = True
+    move.reset()
+    assert not move.tried
+    assert not move.moving
+
+
+def test_caption_window_press_resets_system_move_for_next_drag(
+    qapp: QApplication,
+) -> None:
+    """Every new drag press resets `tried` so subsequent drags can still use
+    Windows' native move loop instead of silently falling back (2863)."""
+    window = window_of(qapp)
+    try:
+        window._system_move.tried = True
+        pos = QPointF(window.width() / 2, 18.0)
+        gpos = QPointF(window.mapToGlobal(pos.toPoint()))
+        press = QMouseEvent(
+            QMouseEvent.Type.MouseButtonPress,
+            pos,
+            gpos,
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        )
+        window.mousePressEvent(press)
+        assert not window._system_move.tried
+        assert window._drag is not None and window._drag.edges is Edge.NONE
+    finally:
+        window.close()
+        shiboken6.delete(window)

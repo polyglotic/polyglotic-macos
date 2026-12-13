@@ -12,7 +12,7 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMenu, QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 from tests.ui_next.test_words import settle, windows_deleted
@@ -28,14 +28,13 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.main_window import FLOOR, MainWindow
 from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL, WordBands
-from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 __all__ = ["windows_deleted"]
 
 MET = 1_000
 """Words met: the smallest of the budgets file's learners (row 38)."""
-SENTENCES, SAVED, REPEATED, PROGRESS = range(4)
+SENTENCES, WORDS, PROGRESS = range(3)
 
 
 def settled(until: Callable[[], bool], seconds: float = 2.0) -> None:
@@ -89,58 +88,44 @@ def test_row38_progress_opens_on_its_cards_and_a_warm_reopen_reads_nothing(
     met_tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     page = shown(met_tools)
-    click_tab(page, PROGRESS)
-    settled(lambda: all(w.heard.isVisible() for w in page.languages))
-    for words in page.languages:
-        assert words.level_card.isVisible()
-        assert words.heard.isVisible()
-        assert not words.sentences.isVisible()
+    progress_tab = 2
+    click_tab(page, progress_tab)
+    settled(lambda: all(s.heard.isVisible() for s in page._progress_sections))
+    for section in page._progress_sections:
+        assert section.level_card.isVisible()
+        assert section.heard.isVisible()
+    assert not page.sentences.isVisible()
 
-    bands = page.first.heard.bands
+    bands = page.first_progress.heard.bands
     assert _first_band(bands) == (
         "Top 1,000",
-        "805 known · 0 in deck · 0 new · 195 not heard",
+        "805 known · 0 unknown · 195 not heard",
     )
     bands.view.choose(BY_LEVEL)
     assert _first_band(bands) == (
         "HSK 1",
-        "300 known · 0 in deck · 0 new · 0 not heard",
+        "300 known · 0 unknown · 0 not heard",
     )
 
-    table = page.first.words
+    from polyglotic_desktop.core.shared import EntryId
+
+    # Mark a word unknown on Words tab, verify Progress bands update
+    click_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All words
+    settle()
+    table = page.words
     assert table.words.items
-    first_entry = table.words.items[0].entry_id
-    assert first_entry == "lab:1"
-    page.ensureWidgetVisible(table)
-    settle()
-    status_column = table.words.columns.index(Column.STATUS)
-    cell = table.visualRect(table.words.index(0, status_column))
-    assert not cell.isEmpty()
-    QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=cell.center())
-    settle()
-    menu = page.findChild(QMenu, "words.status_menu")
-    assert menu is not None
-    in_deck = next(
-        action
-        for action in menu.actions()
-        if action.objectName() == "words.status.learning"
-    )
-    in_deck.trigger()
-    menu.close()
-    settled(
-        lambda: (
-            (item := table.item(first_entry)) is not None
-            and item.status is WordStatus.LEARNING
-        )
-    )
+    met_tools.vocabulary.set_status(EntryId("lab:1"), WordStatus.NEW)
+    click_tab(page, progress_tab)
+    settled(lambda: page.first_progress.heard.isVisible())
     assert _first_band(bands) == (
         "HSK 1",
-        "299 known · 1 in deck · 0 new · 0 not heard",
+        "299 known · 1 unknown · 0 not heard",
     )
     bands.view.choose(BY_FREQUENCY)
     assert _first_band(bands) == (
         "Top 1,000",
-        "804 known · 1 in deck · 0 new · 195 not heard",
+        "804 known · 1 unknown · 195 not heard",
     )
     settle()
 
@@ -155,19 +140,19 @@ def test_row38_progress_opens_on_its_cards_and_a_warm_reopen_reads_nothing(
 
     monkeypatch.setattr(Vocabulary, "__getattribute__", counted)
     click_tab(page, SENTENCES)
-    settled(lambda: page.first.sentences.isVisible())
-    assert page.first.sentences.isVisible()
+    settled(lambda: page.sentences.isVisible())
+    assert page.sentences.isVisible()
     reads.clear()  # Sentences' own reads, if any, aren't Progress's
-    click_tab(page, PROGRESS)
-    settled(lambda: all(w.heard.isVisible() for w in page.languages))
+    click_tab(page, progress_tab)
+    settled(lambda: all(s.heard.isVisible() for s in page._progress_sections))
     QTest.qWait(50)  # anything a reopen queues has run
     monkeypatch.undo()
-    for words in page.languages:
-        assert words.level_card.isVisible() and words.heard.isVisible()
-        assert not words.sentences.isVisible()
+    for section in page._progress_sections:
+        assert section.level_card.isVisible() and section.heard.isVisible()
+    assert not page.sentences.isVisible()
     assert _first_band(bands) == (
         "Top 1,000",
-        "804 known · 1 in deck · 0 new · 195 not heard",
+        "804 known · 1 unknown · 195 not heard",
     )
     assert reads == []
     page.close()
@@ -178,22 +163,14 @@ def test_row39_each_tab_says_what_to_do_when_there_is_nothing(
     qapp: QApplication,
 ) -> None:
     page = shown(tools_for(ChineseDictionary(chinese_sample()), "hsk-2025"))
-    words = page.first
-    for tab in (SAVED, REPEATED, SENTENCES):
+    for tab in (1, SENTENCES):
         click_tab(page, tab)
-        if tab == SENTENCES:
-            empty = words.sentences.empty
-        elif tab == SAVED:
-            empty = words.saved_empty
-        else:
-            empty = words.hearing_empty
+        empty = page.sentences.empty if tab == SENTENCES else page.words_note
         assert empty.isVisible()
         assert empty.text()
         assert rows(page) == []
-        if tab == SAVED:
-            assert words.saved.words.rowCount() == 0
-        elif tab == REPEATED:
-            assert words.hearing.words.rowCount() == 0
+        if tab == 1:
+            assert page.words.words.rowCount() == 0
     page.close()
 
 
@@ -217,7 +194,7 @@ def every_tab_whole(window: MainWindow, page: WordsPage) -> None:
     """Click each tab: no horizontal scroll range, each tab's text within
     its tab and every tab within the bar's visible width."""
     bar = page.tabs
-    for tab in (SAVED, REPEATED, PROGRESS, SENTENCES):
+    for tab in (WORDS, PROGRESS, SENTENCES):
         click_tab(page, tab)
         settled(lambda: False, 0.05)
         assert page.horizontalScrollBar().maximum() == 0, bar.tabText(tab)

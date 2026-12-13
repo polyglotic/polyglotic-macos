@@ -228,6 +228,7 @@ SEEDS: dict[str, tuple[dict[str, object], ...]] = {
             "translation_language": "en",
             "category_id": "food",
             "saved_at": _LATER,
+            "spoken_language": "zh",
         },
     ),
     "saved_sentence_lines": (

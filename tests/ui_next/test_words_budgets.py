@@ -26,10 +26,9 @@ from tests.budget_judge import Sampled, longest_allowed, median_allowed, within
 from tools.ui_lab.pages import WORDS_MET_GATED
 from tools.words_timing import FRESH, Learner
 
-from polyglotic_desktop.core.learning.saved_words import CategoryId, SavedWord
-from polyglotic_desktop.core.learning.sentences import Found
+from polyglotic_desktop.core.learning.saved_words import SavedWord
+from polyglotic_desktop.core.learning.sentences import SavedSentence, SentencePart
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
-from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.perf import budgets
 from tools import busy_pc
 
@@ -107,26 +106,27 @@ def test_a_planted_slow_path_fails_the_first_show(
 ) -> None:
     """The judge catches a slow saved-sentence read used by the first show."""
     _calm_judge(monkeypatch)
-    real = Vocabulary.find_sentences
+    descriptor = inspect.getattr_static(Vocabulary, "sentences")
+    assert isinstance(descriptor, property)
+    real = descriptor.fget
+    assert real is not None
 
-    def slow(
-        self: Vocabulary,
-        query: str = "",
-        category_id: CategoryId | None = None,
-        word: EntryId | None = None,
-    ) -> list[Found]:
+    def slow(self: Vocabulary) -> list[SavedSentence]:
         time.sleep(PLANTED_SECONDS)
-        return real(self, query, category_id, word)
+        return real(self)
 
-    monkeypatch.setattr(Vocabulary, "find_sentences", slow)
+    monkeypatch.setattr(Vocabulary, "sentences", property(slow))
 
     def planted_first_show() -> Sampled:
         runs = []
         for _ in range(FRESH):
             show = learner.fresh()
-            page = learner.shown[-1][0]
-            page.first._dirty = True  # type: ignore[attr-defined]
-            page.first._sentences_dirty = True  # type: ignore[attr-defined]
+            learner.tools.vocabulary.save_sentence(
+                (SentencePart("A sentence heard before opening Words."),),
+                "A sentence heard before opening Words.",
+                "",
+                "en",
+            )
             runs.append(learner.timed(show))
         return Sampled((statistics.median(runs),))
 
@@ -158,7 +158,7 @@ def test_a_planted_slow_path_fails_the_saved_tab_cold_open(
 
 
 @pytest.mark.row(38)
-@pytest.mark.parametrize("tab", [1, 2, 3], ids=["saved", "repeated", "progress"])
+@pytest.mark.parametrize("tab", [1, 2], ids=["words", "progress"])
 @pytest.mark.timing
 def test_each_other_tab_cold_open_within_its_budget(learner: Learner, tab: int) -> None:
     within(
@@ -169,8 +169,128 @@ def test_each_other_tab_cold_open_within_its_budget(learner: Learner, tab: int) 
 
 @pytest.mark.row(38)
 @pytest.mark.timing
-@pytest.mark.parametrize(
-    "tab", range(4), ids=["sentences", "saved", "repeated", "progress"]
-)
+@pytest.mark.parametrize("tab", range(3), ids=["sentences", "words", "progress"])
 def test_each_tab_warm_open_within_its_budget(learner: Learner, tab: int) -> None:
     within(budgets.WORDS_TAB_WARM, lambda: Sampled((learner.tab_open(tab, warm=True),)))
+
+
+@pytest.mark.timing
+def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
+    qapp: QApplication,
+    retained_module_windows: list[Callable[[], Iterable[QWidget]]],
+) -> None:
+    """F1: 30,000 met words across two languages (15k zh + 15k en) stay within
+    CLICK (30 ms) and SLOT (50 ms) for Show All, Refresh, Search, and Sort."""
+    import gc
+
+    from tools.ui_lab import heard as lab_heard
+
+    from polyglotic_desktop.ui.learning import LearningTools
+    from polyglotic_desktop.ui_next.views.words import WordShow, WordSort
+    from polyglotic_desktop.ui_next.words_page import WordsPage
+
+    n_each = 15_000
+    zh_tools = lab_heard.met_learner_tools(n_each, lab_heard.met_dictionary(n_each))
+    en_tools_raw = lab_heard.met_learner_tools(n_each, lab_heard.met_dictionary(n_each))
+
+    class _SecondLanguage:
+        def __init__(self, inner: LearningTools) -> None:
+            self._inner = inner
+
+        def __getattr__(self, name: str) -> object:
+            return getattr(self._inner, name)
+
+        @property
+        def language(self) -> str:
+            return "en"
+
+        @property
+        def is_chinese(self) -> bool:
+            return False
+
+    for t in (zh_tools, en_tools_raw):
+        t.prepare()
+        deadline = time.monotonic() + 60
+        while not t.texts_read_ahead and time.monotonic() < deadline:
+            qapp.processEvents()
+            time.sleep(0.005)
+        assert t.texts_read_ahead, "the read ahead never came back"
+
+    page = WordsPage([zh_tools, _SecondLanguage(en_tools_raw)], None)  # type: ignore[list-item]
+    retained_module_windows.append(lambda: (page,))
+    page.resize(960, 740)
+    page.show()
+    qapp.processEvents()
+
+    def timed(do: Callable[[], object], runs: int = FRESH) -> Sampled:
+        samples = []
+        collecting = gc.isenabled()
+        gc.disable()
+        try:
+            for _ in range(runs):
+                start = time.perf_counter()
+                do()
+                qapp.processEvents()
+                samples.append((time.perf_counter() - start) * 1000.0)
+        finally:
+            if collecting:
+                gc.enable()
+        return Sampled((statistics.median(samples),))
+
+    try:
+        page.select_tab(1)
+        qapp.processEvents()
+
+        # Show All + Sort Recent
+        within(
+            budgets.CLICK,
+            lambda: timed(lambda: page.show_filter.choose(WordShow.ALL)),
+        )
+
+        # Refresh on Show All + Recent
+        page.show_filter.choose(WordShow.ALL)
+        page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.RECENT))
+        qapp.processEvents()
+        within(budgets.CLICK, lambda: timed(page._refresh_words))
+
+        # Sort Most heard on Unknown and Refresh on All
+        def unknown_most_heard() -> None:
+            page.show_filter.choose(WordShow.UNKNOWN)
+            page.sort_filter.setCurrentIndex(
+                page.sort_filter.findData(WordSort.MOST_HEARD)
+            )
+
+        within(budgets.CLICK, lambda: timed(unknown_most_heard))
+
+        page.show_filter.choose(WordShow.ALL)
+        page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
+        qapp.processEvents()
+        within(budgets.CLICK, lambda: timed(page._refresh_words))
+
+        # Sort A–Z on All
+        def sort_az() -> None:
+            page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.AZ))
+            page._refresh_words()
+
+        within(budgets.CLICK, lambda: timed(sort_az, runs=3))
+
+        # Search ("sky") and clear ("") on All + Recent
+        page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.RECENT))
+        qapp.processEvents()
+
+        def search_sky() -> None:
+            page.search.setText("sky")
+            page._searching.stop()
+            page._refresh_words()
+
+        def search_clear() -> None:
+            page.search.setText("")
+            page._searching.stop()
+            page._refresh_words()
+
+        within(budgets.CLICK, lambda: timed(search_sky))
+        within(budgets.CLICK, lambda: timed(search_clear))
+    finally:
+        page.close()
+        page.deleteLater()
+        qapp.processEvents()

@@ -49,7 +49,7 @@ import tempfile
 import threading
 import time
 import uuid
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
@@ -133,7 +133,6 @@ def made_up_learner(cedict: Path, words: int, out: Path) -> None:
             vocabulary.set_status(entry_id, WordStatus.LEARNING)
         for entry_id in new[deck : deck + by_hand]:
             vocabulary.set_status(entry_id, WordStatus.KNOWN)
-        category = vocabulary.categories[0].id
         for entry_id in new[deck + by_hand : deck + by_hand + saved]:
             entry = dictionary.entry(entry_id)
             if entry is None:
@@ -144,7 +143,6 @@ def made_up_learner(cedict: Path, words: int, out: Path) -> None:
                 entry.traditional,
                 entry.reading,
                 short_meaning([entry]),
-                category,
                 LookupContext(entry.headword),
             )
     finally:
@@ -487,9 +485,12 @@ def _child(
                 )
             return learner
 
-        def packs_starting(packs: m.PackDelivery) -> None:
+        def packs_starting(
+            packs: m.PackDelivery,
+            dictionaries_started: Callable[[], None] = lambda: None,
+        ) -> None:
             packs_opened.append(datetime.now())  # local, as the log's times
-            packs_start(packs)
+            packs_start(packs, dictionaries_started)
 
         def opened(hub: m.Hub, other: m.LearningTools) -> None:
             language_opened(hub, other)

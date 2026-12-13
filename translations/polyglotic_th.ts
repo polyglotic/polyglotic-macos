@@ -178,25 +178,58 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Recording stopped. Free up disk space, then press Record again. Any saved audio is still there.</source>
+        <translation type="unfinished">การบันทึกหยุดแล้ว เพิ่มพื้นที่ว่างในดิสก์ แล้วกดบันทึกอีกครั้ง เสียงที่บันทึกไว้ยังอยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
         <source>Recording stopped.</source>
         <translation type="unfinished">หยุดบันทึกเสียงแล้ว</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
-        <source>Record audio</source>
+        <source>Stop</source>
+        <translation type="unfinished">หยุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Record</source>
         <translation type="unfinished">บันทึกเสียง</translation>
     </message>
-    <message numerus="yes">
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
-        <source>Clip the last %n minute(s)</source>
-        <translation type="unfinished">
-            <numerusform>เก็บเสียง %n นาทีล่าสุด</numerusform>
-        </translation>
+        <source>Stop recording {source}</source>
+        <translation type="unfinished">หยุดบันทึกเสียง {source}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Record {source} to History</source>
+        <translation type="unfinished">บันทึกเสียง {source} ลงในประวัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Stop recording</source>
+        <translation type="unfinished">หยุดบันทึกเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Record to History</source>
+        <translation type="unfinished">บันทึกเสียงลงในประวัติ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
         <source>Audio clips</source>
         <translation type="unfinished">คลิปเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>Clipping</source>
+        <translation type="unfinished">คลิป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
+        <source>A sentence you save keeps its audio.</source>
+        <translation type="unfinished">ประโยคที่บันทึกไว้จะเก็บเสียงไว้ด้วย</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/audio_clips.py"/>
@@ -358,6 +391,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Click any word to look it up</source>
         <translation>คลิกคำใดก็ได้เพื่อค้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>Hover a caption and click the bookmark to save it</source>
+        <translation type="unfinished">เลื่อนตัวชี้ไปที่คำบรรยายแล้วคลิกบุ๊กมาร์กเพื่อบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>Saved. Open the side panel to see it.</source>
+        <translation type="unfinished">บันทึกแล้ว เปิดแผงด้านข้างเพื่อดู</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -556,8 +599,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Lock - clicks pass through to what&apos;s underneath, Ctrl+Alt+L</source>
-        <translation>ล็อก - การคลิกทะลุไปข้างใต้ Ctrl+Alt+L</translation>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">ล็อก - การคลิกทะลุไปข้างใต้ {keys}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -622,13 +665,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Sessions are kept on this PC until you delete them.</source>
-        <translation type="unfinished">เซสชันจะเก็บไว้ในพีซีเครื่องนี้จนกว่าคุณจะลบ</translation>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ในพีซีเครื่องนี้จนกว่าคุณจะลบ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Sessions are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">เซสชันจะเก็บไว้ใน Mac เครื่องนี้จนกว่าคุณจะลบ</translation>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ใน Mac เครื่องนี้จนกว่าคุณจะลบ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -637,8 +680,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Don&apos;t keep</source>
-        <translation>ไม่เก็บ</translation>
+        <source>OK</source>
+        <translation type="unfinished">ตกลง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -693,11 +736,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>This window&apos;s settings: its translation, timing and more</source>
-        <translation>การตั้งค่าหน้าต่างนี้: คำแปล จังหวะ และอื่นๆ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Minimise</source>
         <translation>ย่อหน้าต่าง</translation>
     </message>
@@ -705,11 +743,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Report a problem</source>
         <translation>รายงานปัญหา</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Report a problem - with what was shown and heard, which you check first</source>
-        <translation>รายงานปัญหา - พร้อมสิ่งที่แสดงและได้ยิน ซึ่งคุณตรวจก่อนได้</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -758,8 +791,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Colours, font, word links, timing and the rest - for every window, in Settings</source>
-        <translation>สี ฟอนต์ จับคู่คำ จังหวะ และอื่นๆ - สำหรับทุกหน้าต่าง ในการตั้งค่า</translation>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">สี ฟอนต์ จับคู่คำ และอื่นๆ - สำหรับทุกหน้าต่าง ในการตั้งค่า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -773,23 +806,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Open transcript</source>
-        <translation>เปิดบันทึกคำบรรยาย</translation>
+        <source>Side panel</source>
+        <translation type="unfinished">แผงด้านข้าง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Everything said in this app, to read back, search and save</source>
-        <translation>ทุกอย่างที่พูดในแอปนี้ ไว้อ่านย้อน ค้นหา และบันทึก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Saved sentences</source>
-        <translation type="unfinished">ประโยคที่บันทึกไว้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Open Saved sentences on the Words page</source>
-        <translation type="unfinished">เปิดประโยคที่บันทึกไว้ในหน้าคำศัพท์</translation>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">เปิดใน Polyglotic</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -885,6 +908,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
         <source>Undo</source>
         <translation>เลิกทำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
+        <source>Get Plus</source>
+        <translation type="unfinished">รับ Plus</translation>
     </message>
 </context>
 <context>
@@ -999,8 +1027,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
-        <source>Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.</source>
-        <translation type="unfinished">คำศัพท์และบทถอดความของคุณ จนกว่าคุณจะลบ บันทึกเสียงเฉพาะเซสชันและบรรทัดที่คุณเก็บไว้ เปลี่ยนได้ในการตั้งค่า</translation>
+        <source>Your words and kept sessions, with their audio, stay on this PC until you delete them. Change how long sessions are kept, or turn keeping off, in Settings.</source>
+        <translation type="unfinished">คำศัพท์และเซสชันที่เก็บไว้ พร้อมไฟล์เสียงของเซสชัน จะอยู่ในพีซีเครื่องนี้จนกว่าคุณจะลบ คุณเปลี่ยนระยะเวลาการเก็บเซสชันหรือปิดการเก็บได้ในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
+        <source>Your words and kept sessions, with their audio, stay on this Mac until you delete them. Change how long sessions are kept, or turn keeping off, in Settings.</source>
+        <translation type="unfinished">คำศัพท์และเซสชันที่เก็บไว้ พร้อมไฟล์เสียงของเซสชัน จะอยู่ใน Mac เครื่องนี้จนกว่าคุณจะลบ คุณเปลี่ยนระยะเวลาการเก็บเซสชันหรือปิดการเก็บได้ในการตั้งค่า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/consent.py"/>
@@ -1915,6 +1948,31 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>{saved} · {new_words}</source>
+        <extracomment>Two counts for the just-ended session, separated by a middle dot.</extracomment>
+        <translation type="unfinished">{saved} · {new_words}</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>บันทึกแล้ว %n รายการ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>คำใหม่ %n คำ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
+        <source>Review</source>
+        <translation type="unfinished">ทบทวน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Not kept: this app is on your never-keep list</source>
         <translation>ไม่ได้เก็บ: แอปนี้อยู่ในรายการไม่เก็บของคุณ</translation>
     </message>
@@ -1937,6 +1995,14 @@
         <location filename="../src/polyglotic_desktop/ui_next/end_session.py"/>
         <source>Undo</source>
         <translation>เลิกทำ</translation>
+    </message>
+</context>
+<context>
+    <name>Explain</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/explain.py"/>
+        <source>More about this</source>
+        <translation type="unfinished">ข้อมูลเพิ่มเติม</translation>
     </message>
 </context>
 <context>
@@ -2546,6 +2612,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Kept</source>
+        <translation type="unfinished">เก็บไว้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>History</source>
         <translation type="unfinished">ประวัติ</translation>
     </message>
@@ -2556,18 +2627,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Search history</source>
-        <translation type="unfinished">ค้นหาประวัติ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Search names, notes, key words and transcript</source>
-        <translation type="unfinished">ค้นชื่อ บันทึกย่อ คำสำคัญ และบันทึกคำบรรยาย</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Until you delete them</source>
         <translation type="unfinished">จนกว่าคุณจะลบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it.</source>
+        <translation type="unfinished">ไม่มีวันหมดอายุ: ทุกเซสชันพร้อมเสียงของเซสชันจะอยู่ในประวัติจนกว่าคุณจะลบออก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2576,8 +2642,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะถูกเก็บไว้ระหว่างที่ Polyglotic เปิดอยู่ เมื่อปิดโปรแกรม คุณจะเลือกได้ว่าจะให้ประวัติเก็บไว้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Don&apos;t keep</source>
         <translation type="unfinished">ไม่เก็บ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">เซสชันใหม่และเสียงของเซสชันจะไม่ถูกเก็บไว้ เว้นแต่คุณกดเก็บไว้ ระบบจะถามเกี่ยวกับเซสชันที่เก็บไว้แล้ว</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2596,23 +2672,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">เปลี่ยนชื่อ</translation>
+        <source>Search history</source>
+        <translation type="unfinished">ค้นหาประวัติ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Delete</source>
-        <translation type="unfinished">ลบ</translation>
+        <source>Search names, notes, key words and transcript</source>
+        <translation type="unfinished">ค้นชื่อ บันทึกย่อ คำสำคัญ และบันทึกคำบรรยาย</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Keep</source>
-        <translation type="unfinished">เก็บ</translation>
+        <source>Has saved</source>
+        <translation type="unfinished">มีรายการที่บันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Sessions</source>
         <translation type="unfinished">เซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>No matching sessions.</source>
+        <translation type="unfinished">ไม่มีเซสชันที่ตรงกัน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2623,6 +2704,26 @@
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Start captioning</source>
         <translation type="unfinished">เริ่มคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Recording</source>
+        <translation type="unfinished">กำลังบันทึกเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Recorded audio</source>
+        <translation type="unfinished">เสียงที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>On this PC only</source>
+        <translation type="unfinished">เฉพาะบนพีซีนี้เท่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>On this Mac only</source>
+        <translation type="unfinished">เฉพาะบน Mac นี้เท่านั้น</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2643,18 +2744,57 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>On this PC only · {policy}</source>
+        <translation type="unfinished">เฉพาะบนพีซีนี้เท่านั้น · {policy}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>On this Mac only · {policy}</source>
+        <translation type="unfinished">เฉพาะบน Mac นี้เท่านั้น · {policy}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Keep these sessions in History?</source>
         <translation type="unfinished">เก็บเซสชันเหล่านี้ไว้ในประวัติหรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>The session could not be deleted and may still be in History after you quit.</source>
+        <translation type="unfinished">ลบเซสชันไม่ได้ และเซสชันอาจยังอยู่ในประวัติหลังจากออกจากแอป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished">ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Quit anyway</source>
+        <translation type="unfinished">ออกจากแอปต่อไป</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Session name</source>
         <translation type="unfinished">ชื่อเซสชัน</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete %n sessions?</source>
+        <translation type="unfinished">
+            <numerusform>ลบ %n เซสชันหรือไม่?</numerusform>
+        </translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Session deleted — Undo</source>
         <translation type="unfinished">ลบเซสชันแล้ว — เลิกทำ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>%n sessions deleted — Undo</source>
+        <translation type="unfinished">
+            <numerusform>ลบ %n เซสชันแล้ว — เลิกทำ</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2683,8 +2823,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>{minutes} min</source>
-        <translation type="unfinished">{minutes} นาที</translation>
+        <source>Live now</source>
+        <translation type="unfinished">กำลังถ่ายทอดสด</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2700,25 +2840,51 @@
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>%n new word(s)</source>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
         <translation type="unfinished">
-            <numerusform>คำใหม่ %n คำ</numerusform>
+            <numerusform>บันทึกไว้ %n คำ</numerusform>
         </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Today</source>
-        <translation type="unfinished">วันนี้</translation>
+        <source>Today · {date}</source>
+        <translation type="unfinished">วันนี้ · {date}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>Yesterday</source>
-        <translation type="unfinished">เมื่อวาน</translation>
+        <source>Yesterday · {date}</source>
+        <translation type="unfinished">เมื่อวาน · {date}</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
-        <source>At the same time</source>
-        <translation type="unfinished">ในเวลาเดียวกัน</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Open</source>
+        <translation type="unfinished">เปิด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">เปลี่ยนชื่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Keep</source>
+        <translation type="unfinished">เก็บ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Delete</source>
+        <translation type="unfinished">ลบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Kept — click to unpin</source>
+        <translation type="unfinished">เก็บไว้แล้ว — คลิกเพื่อเลิกปักหมุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
+        <source>Unpin</source>
+        <translation type="unfinished">เลิกปักหมุด</translation>
     </message>
 </context>
 <context>
@@ -3222,6 +3388,20 @@
             <numerusform>หยุดชั่วคราวหลังจากซ่อนไว้ %n นาที - แสดงเพื่อทำต่อ</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>บันทึกแล้ว %n รายการ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>คำใหม่ %n คำ</numerusform>
+        </translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Original only</source>
@@ -3254,8 +3434,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Transcript</source>
-        <translation>บันทึกคำบรรยาย</translation>
+        <source>Open session</source>
+        <translation type="unfinished">เปิดรอบ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3324,8 +3504,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Open {app}&apos;s transcript</source>
-        <translation>เปิดบันทึกคำบรรยายของ {app}</translation>
+        <source>Open {app}&apos;s session</source>
+        <translation type="unfinished">เปิดรอบของ {app}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3399,31 +3579,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Pick apps</source>
-        <translation>เลือกแอป</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Everything the PC plays</source>
-        <translation>ทุกเสียงที่พีซีเล่น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Everything the Mac plays</source>
-        <translation>ทุกเสียงที่ Mac เล่น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Only the apps you choose, each in its own window.</source>
-        <translation>ทำคำบรรยายเฉพาะแอปที่เลือก แยกหน้าต่างละแอป</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>All apps&apos; sound together, in one window.</source>
-        <translation>รวมเสียงทุกแอปไว้ในหน้าต่างเดียว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Try apps one by one again</source>
         <translation>ลองแยกทีละแอปอีกครั้ง</translation>
     </message>
@@ -3466,6 +3621,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Caption everything the Mac plays</source>
         <translation>สร้างคำบรรยายให้ทุกเสียงที่เล่นบน Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>All apps&apos; sound together, in one window.</source>
+        <translation>รวมเสียงทุกแอปไว้ในหน้าต่างเดียว</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3569,8 +3729,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Last session</source>
-        <translation>รอบล่าสุด</translation>
+        <source>Recent</source>
+        <translation type="unfinished">ล่าสุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>All of History</source>
+        <translation type="unfinished">ประวัติทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Review</source>
+        <translation type="unfinished">ทบทวน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3581,6 +3751,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Set your level</source>
         <translation>ตั้งระดับของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Add a language</source>
+        <translation type="unfinished">เพิ่มภาษา</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3669,6 +3844,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Add a language for lookups and unknown-word marks.</source>
+        <translation type="unfinished">เพิ่มภาษาเพื่อค้นความหมายและทำเครื่องหมายคำศัพท์ที่ยังไม่รู้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
         <source>Or later: it applies when you quit Polyglotic.</source>
         <translation>หรือไว้ทีหลัง: จะนำไปใช้เมื่อคุณออกจาก Polyglotic</translation>
     </message>
@@ -3729,13 +3909,37 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>Them {average} avg · {peak} peak</source>
-        <translation>คนอื่น เฉลี่ย {average} · สูงสุด {peak}</translation>
+        <source>Just ended · {saved} · {new_words}</source>
+        <extracomment>Summary at the top of Home&apos;s Recent after a session ends on window close or Stop.</extracomment>
+        <translation type="unfinished">เพิ่งจบลง · {saved} · {new_words}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
-        <source>You {average} avg · {peak} peak</source>
-        <translation>คุณ เฉลี่ย {average} · สูงสุด {peak}</translation>
+        <source>Untitled</source>
+        <translation type="unfinished">ไม่มีชื่อ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>%n saved word(s)</source>
+        <extracomment>Words saved during the session. Each grouped session counts separately.</extracomment>
+        <translation type="unfinished">
+            <numerusform>บันทึกไว้ %n คำ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Open recent session: {title}</source>
+        <translation type="unfinished">เปิดรอบล่าสุด: {title}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Today · {time}</source>
+        <translation type="unfinished">วันนี้ · {time}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
+        <source>Yesterday · {time}</source>
+        <translation type="unfinished">เมื่อวาน · {time}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -3879,6 +4083,26 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Next saved line</source>
         <translation type="unfinished">บรรทัดที่บันทึกไว้ถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Jump to the first caption</source>
+        <translation>ไปที่คำบรรยายแรก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Back to live in a caption or transcript window</source>
+        <translation>กลับไปยังคำบรรยายสดในหน้าต่างคำบรรยายหรือบันทึกคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Copy what&apos;s selected</source>
+        <translation>คัดลอกส่วนที่เลือก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
+        <source>Close the search or the lookup</source>
+        <translation>ปิดการค้นหรือค้นคำ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
@@ -4039,36 +4263,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
         <source>Dictate: off. Turn it on in Dictation.</source>
         <translation>พิมพ์ด้วยเสียง: ปิด เปิดได้ใน พิมพ์ด้วยเสียง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Search a transcript</source>
-        <translation>ค้นในบันทึกคำบรรยาย</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Jump to the first caption</source>
-        <translation>ไปที่คำบรรยายแรก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Back to live in a caption or transcript window</source>
-        <translation>กลับไปยังคำบรรยายสดในหน้าต่างคำบรรยายหรือบันทึกคำบรรยาย</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Copy what&apos;s selected</source>
-        <translation>คัดลอกส่วนที่เลือก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>Close the search or the lookup</source>
-        <translation>ปิดการค้นหรือค้นคำ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/hotkeys_card.py"/>
-        <source>While a caption window, a transcript or a word&apos;s card is the active window.</source>
-        <translation>ใช้ได้ขณะหน้าต่างคำบรรยาย บันทึกคำบรรยาย หรือการ์ดคำศัพท์กำลังใช้งานอยู่</translation>
     </message>
 </context>
 <context>
@@ -4402,6 +4596,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Full dictionary · CC-CEDICT</source>
+        <translation type="unfinished">พจนานุกรมเต็ม · CC-CEDICT</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Full dictionary · ECDICT</source>
+        <translation type="unfinished">พจนานุกรมเต็ม · ECDICT</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>CC-CEDICT, with pinyin. Lookups, your level, the words you hear and save, and an Anki deck.</source>
         <translation type="unfinished">CC-CEDICT พร้อมพินอิน การค้นคำ ระดับของคุณ คำที่ได้ยินและบันทึก และสำรับ Anki</translation>
     </message>
@@ -4462,9 +4666,9 @@
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>About %Ln word(s) you marked known in bulk will count as new again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</source>
-        <translation>
-            <numerusform>คำประมาณ %Ln คำที่คุณทำเครื่องหมายว่ารู้แล้วพร้อมกันจะกลับเป็นคำใหม่ และระดับของคุณจะกลับไปที่ {level} คำที่คุณทำเครื่องหมายเองยังคงเหมือนเดิม</numerusform>
+        <source>About %Ln word(s) you marked known in bulk will count as unknown again, and your level goes back to: {level}. Words you marked yourself stay as you set them.</source>
+        <translation type="unfinished">
+            <numerusform>คำประมาณ %Ln คำที่คุณทำเครื่องหมายว่ารู้แล้วพร้อมกันจะกลับเป็นคำที่ยังไม่รู้ และระดับของคุณจะกลับไปที่ {level} คำที่คุณทำเครื่องหมายเองยังคงเหมือนเดิม</numerusform>
         </translation>
     </message>
     <message>
@@ -4474,13 +4678,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Its commonest words are recorded ({size}).</source>
-        <translation>คำที่ใช้บ่อยที่สุดมีเสียงบันทึกไว้ ({size})</translation>
+        <source>Change</source>
+        <translation type="unfinished">เปลี่ยน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Your level</source>
-        <translation>ระดับของคุณ</translation>
+        <source>Set it</source>
+        <translation type="unfinished">ตั้งค่า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -4489,8 +4693,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: you can mark any word yourself.</source>
+        <translation type="unfinished">คำที่อยู่ในระดับของคุณหรือต่ำกว่าจะถือว่ารู้แล้ว และจะชี้คำถัดไปให้เห็น ไม่มีการทดสอบ คุณทำเครื่องหมายคำใดก็ได้เอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>More about this</source>
+        <translation type="unfinished">ดูเพิ่มเติม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>You can change it while {language} is in use.</source>
         <translation>เปลี่ยนได้ขณะใช้{language}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Its commonest words are recorded ({size}).</source>
+        <translation>คำที่ใช้บ่อยที่สุดมีเสียงบันทึกไว้ ({size})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Readings for {language}</source>
+        <translation type="unfinished">คำอ่านสำหรับ{language}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -4529,6 +4753,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Reading options…</source>
+        <translation type="unfinished">ตัวเลือกคำอ่าน…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>About this dictionary</source>
         <translation type="unfinished">เกี่ยวกับพจนานุกรมนี้</translation>
     </message>
@@ -4536,6 +4765,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Remove only its dictionary</source>
         <translation type="unfinished">นำเฉพาะพจนานุกรมออก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Mark the first … words as known</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ารู้แล้ว … คำแรก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
+        <source>Version {version}</source>
+        <translation type="unfinished">เวอร์ชัน {version}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -4591,53 +4830,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Choose what you&apos;re learning and set your level. Your level estimates the words you know. Captions and translation work in every language without these choices.</source>
-        <translation type="unfinished">เลือกสิ่งที่คุณกำลังเรียนและตั้งค่าระดับของคุณ ระดับจะใช้ประมาณคำที่คุณรู้ คำบรรยายและคำแปลทำงานได้ในทุกภาษาโดยไม่ต้องเลือกตัวเลือกเหล่านี้</translation>
+        <source>Captions and translation work in every language without adding it.</source>
+        <translation type="unfinished">คำบรรยายและคำแปลทำงานได้ในทุกภาษาโดยไม่ต้องเพิ่มภาษา</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Languages you&apos;re learning</source>
-        <translation>ภาษาที่คุณเรียน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>None yet. Pick one above for lookups and your level.</source>
-        <translation type="unfinished">ยังไม่ได้เลือกภาษา เลือกด้านบนเพื่อค้นคำและตั้งระดับ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Learn another language</source>
-        <translation>เรียนภาษาอื่น</translation>
+        <source>Add a language</source>
+        <translation type="unfinished">เพิ่มภาษา</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Choose a language</source>
         <translation>เลือกภาษา</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Add language</source>
-        <translation>เพิ่มภาษา</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Words</source>
-        <translation>คำศัพท์</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Open Words to manage your deck, saved words and Repeated words. Each language has its own Anki export.</source>
-        <translation>เปิดหน้าคำศัพท์เพื่อจัดการสำรับ คำที่บันทึก และคำที่ได้ยินซ้ำ แต่ละภาษาส่งออกไป Anki แยกกัน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Open Words</source>
-        <translation>เปิดคำศัพท์</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>How to import into Anki</source>
-        <translation>วิธีนำเข้า Anki</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -4651,28 +4855,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>These dictionaries are stored on this device. Removing one frees space and disables its lookups until you download it again.</source>
-        <translation>พจนานุกรมเหล่านี้เก็บในเครื่อง ลบเพื่อเพิ่มพื้นที่ได้ แต่จะค้นคำในพจนานุกรมนั้นไม่ได้จนกว่าจะดาวน์โหลดใหม่</translation>
+        <source>{language} removed. Its words are kept. · Undo</source>
+        <translation type="unfinished">นำ{language}ออกแล้ว คำที่บันทึกไว้จะยังอยู่ · เลิกทำ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>Your learning data</source>
-        <translation>ข้อมูลการเรียนของคุณ</translation>
+        <source>{language} dictionary left on this PC ({size})</source>
+        <translation type="unfinished">พจนานุกรม{language}ที่ยังอยู่ในพีซีเครื่องนี้ ({size})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>The words you look up, save and mark are kept on this PC, and on our server as dictionary words and times. You can delete them, in every language you learn - the same as on Account.</source>
-        <translation>คำที่คุณค้น บันทึก และทำเครื่องหมายเก็บบนพีซีเครื่องนี้ และบนเซิร์ฟเวอร์ของเราเป็นคำในพจนานุกรมและเวลา ลบได้ในทุกภาษาที่เรียน - เหมือนที่บัญชี</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>The words you look up, save and mark are kept on this Mac, and on our server as dictionary words and times. You can delete them, in every language you learn - the same as on Account.</source>
-        <translation>คำที่คุณค้น บันทึก และทำเครื่องหมายเก็บบน Mac เครื่องนี้ และบนเซิร์ฟเวอร์ของเราเป็นคำในพจนานุกรมและเวลา ลบได้ในทุกภาษาที่เรียน - เหมือนที่บัญชี</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
-        <source>{language}: version {version}, {size}</source>
-        <translation>{language}: เวอร์ชัน {version}, {size}</translation>
+        <source>{language} dictionary left on this Mac ({size})</source>
+        <translation type="unfinished">พจนานุกรม{language}ที่ยังอยู่ใน Mac เครื่องนี้ ({size})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
@@ -4813,18 +5007,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>Get it now</source>
-        <translation>รับตอนนี้</translation>
+        <source>Update</source>
+        <translation type="unfinished">อัปเดต</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>On this PC: version {version}, {size}.</source>
-        <translation>ในพีซีเครื่องนี้: เวอร์ชัน {version}, {size}</translation>
+        <source>{size} · Up to date</source>
+        <translation type="unfinished">{size} · เป็นเวอร์ชันล่าสุด</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>On this Mac: version {version}, {size}.</source>
-        <translation>ใน Mac เครื่องนี้: เวอร์ชัน {version}, {size}</translation>
+        <source>Installed · {size}</source>
+        <translation type="unfinished">ติดตั้งแล้ว · {size}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
@@ -4866,31 +5060,6 @@
         <source>The {language} dictionary couldn&apos;t be downloaded: see Learning.</source>
         <translation>ดาวน์โหลดพจนานุกรมภาษา{language}ไม่ได้: ดูที่หน้าการเรียน</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>Remove the {language} dictionary too?</source>
-        <translation>ลบพจนานุกรมภาษา{language}ด้วยไหม</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>It frees {size} on this PC. It downloads again if you learn {language} later.</source>
-        <translation>จะคืนพื้นที่ {size} ในพีซีเครื่องนี้ และจะดาวน์โหลดใหม่ถ้าคุณเรียนภาษา{language}ภายหลัง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>It frees {size} on this Mac. It downloads again if you learn {language} later.</source>
-        <translation>จะคืนพื้นที่ {size} ใน Mac เครื่องนี้ และจะดาวน์โหลดใหม่ถ้าคุณเรียนภาษา{language}ภายหลัง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>Remove it</source>
-        <translation>ลบ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/pack_row.py"/>
-        <source>Keep it</source>
-        <translation>เก็บไว้</translation>
-    </message>
 </context>
 <context>
     <name>LearningLanguage</name>
@@ -4907,26 +5076,6 @@
 </context>
 <context>
     <name>LevelPicker</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
-        <source>Words you know</source>
-        <translation>คำที่คุณรู้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
-        <source>About how many {language} words do you know?</source>
-        <translation>{language}: คุณรู้คำศัพท์ประมาณกี่คำ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
-        <source>The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it.</source>
-        <translation>คำที่พบบ่อยที่สุดจนถึงตรงนี้ถือว่ารู้แล้ว คำถัดไปจะถูกชี้ให้เห็น และคำที่พบน้อยกว่าจะปล่อยไว้ ไม่มีการทดสอบ: เปลี่ยนได้ทุกเมื่อ และคลิกคำใดก็แก้ได้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
-        <source>Not sure - start at about {count}</source>
-        <translation>ไม่แน่ใจ - เริ่มที่ประมาณ {count} คำ</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
         <source>I&apos;m just starting</source>
@@ -4947,13 +5096,68 @@
         <source>About {count}</source>
         <translation>ประมาณ {count} คำ</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
+        <source>Words you know</source>
+        <translation>คำที่คุณรู้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
+        <source>About how many {language} words do you know?</source>
+        <translation>{language}: คุณรู้คำศัพท์ประมาณกี่คำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
+        <source>The most common words up to your chosen level count as known. Nothing is tested. You can change your level at any time.</source>
+        <translation type="unfinished">คำที่พบบ่อยที่สุดจนถึงระดับที่คุณเลือกจะถือว่ารู้แล้ว ไม่มีการทดสอบ คุณเปลี่ยนระดับได้ทุกเมื่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/level_picker.py"/>
+        <source>Not sure - start at about {count}</source>
+        <translation>ไม่แน่ใจ - เริ่มที่ประมาณ {count} คำ</translation>
+    </message>
 </context>
 <context>
     <name>LineActions</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">แสดงในข้อความถอดเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Listen</source>
+        <translation type="unfinished">ฟัง</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>{name} ({key})</source>
         <translation type="unfinished">{name} ({key})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>Read by a voice on this PC</source>
+        <translation type="unfinished">อ่านด้วยเสียงบนพีซีเครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>Read by a voice on this Mac</source>
+        <translation type="unfinished">อ่านด้วยเสียงบน Mac เครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>Stop</source>
+        <translation type="unfinished">หยุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>Play the recording</source>
+        <translation type="unfinished">เล่นเสียงที่บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>Read aloud</source>
+        <translation type="unfinished">อ่านออกเสียง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
@@ -4967,11 +5171,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Listen</source>
-        <translation type="unfinished">ฟัง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Copy</source>
         <translation>คัดลอก</translation>
     </message>
@@ -4979,11 +5178,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Edit</source>
         <translation type="unfinished">แก้ไข</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Show in transcript</source>
-        <translation type="unfinished">แสดงในข้อความถอดเสียง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
@@ -4997,18 +5191,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Saved before transcripts were kept</source>
-        <translation type="unfinished">บันทึกไว้ก่อนเริ่มเก็บบันทึกคำบรรยาย</translation>
+        <source>No saved transcript for this sentence</source>
+        <translation type="unfinished">ไม่มีบันทึกข้อความถอดเสียงสำหรับประโยคนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
+        <source>More actions</source>
+        <translation type="unfinished">การดำเนินการเพิ่มเติม</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
         <source>Edited</source>
         <translation type="unfinished">แก้ไขแล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/line_actions.py"/>
-        <source>Stop</source>
-        <translation type="unfinished">หยุด</translation>
     </message>
 </context>
 <context>
@@ -5163,13 +5357,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>new</source>
-        <translation>ใหม่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>in your deck</source>
-        <translation>ในสำรับ</translation>
+        <source>unknown</source>
+        <translation type="unfinished">ยังไม่รู้</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5253,6 +5442,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Saved</source>
+        <translation type="unfinished">บันทึกแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>chengyu</source>
         <translation>สำนวนจีน</translation>
     </message>
@@ -5278,23 +5472,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>Add to deck</source>
-        <translation>เพิ่มลงสำรับ</translation>
+        <source>Save</source>
+        <translation type="unfinished">บันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Known</source>
         <translation>รู้แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>Save to</source>
-        <translation>บันทึกไปที่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>Remove</source>
-        <translation>นำออก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5305,11 +5489,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Copy</source>
         <translation>คัดลอก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>New category</source>
-        <translation>หมวดใหม่</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5353,23 +5532,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ายังไม่รู้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Mark known</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ารู้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Look up {word}</source>
         <translation>ค้น {word}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>Save to {category}</source>
-        <translation>บันทึกไปที่ {category}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>Put it in the words you&apos;re learning</source>
-        <translation>ใส่ในคำที่กำลังเรียน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
-        <source>I know this word - don&apos;t highlight it</source>
-        <translation>รู้คำนี้แล้ว - ไม่ต้องเน้น</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5453,6 +5627,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
         <source>History</source>
         <translation type="unfinished">ประวัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
+        <source>Live · {name} · {app}</source>
+        <translation type="unfinished">สด · {name} · {app}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
+        <source>Live · {name}</source>
+        <translation type="unfinished">สด · {name}</translation>
     </message>
 </context>
 <context>
@@ -5782,6 +5966,12 @@
         <source>Enter the six-digit code from your email.</source>
         <translation>กรอกรหัส 6 หลักจากอีเมลของคุณ</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui/open_beta.py"/>
+        <source>Polyglotic couldn&apos;t read your sign-in from the Mac keychain. Select Sign in and choose Always Allow when macOS asks.</source>
+        <extracomment>In-app notice shown once when macOS refuses keychain access. &quot;Sign in&quot; is the app&apos;s button; &quot;Always Allow&quot; is macOS&apos;s keychain dialog button.</extracomment>
+        <translation type="unfinished">Polyglotic ไม่สามารถอ่านข้อมูลการลงชื่อเข้าใช้จากพวงกุญแจของ Mac ได้ เลือกลงชื่อเข้าใช้แล้วเลือกอนุญาตเสมอเมื่อ macOS ถาม</translation>
+    </message>
 </context>
 <context>
     <name>Pages</name>
@@ -5945,6 +6135,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Default: Every word with Arrows (on by default). Choose Words beyond your level to link only unfamiliar words, or Off.</source>
+        <translation type="unfinished">ค่าเริ่มต้น: ทุกคำพร้อมลูกศร (เปิดไว้เป็นค่าเริ่มต้น) เลือกคำที่เกินระดับของคุณเพื่อเชื่อมเฉพาะคำที่ไม่คุ้นเคย หรือปิด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Every word</source>
         <translation>ทุกคำ</translation>
     </message>
@@ -5987,6 +6182,22 @@
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
         <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
         <translation type="unfinished">การจับคู่คำแสดงว่าคำใดในต้นฉบับและคำแปลตรงกัน โดยจะแสดงเมื่อชี้ที่คำ เป็นเส้นใต้ หรือเป็นลูกศร</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Colour original text</source>
+        <translation type="unfinished">ใส่สีให้ข้อความต้นฉบับ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Colour translations</source>
+        <translation type="unfinished">ใส่สีให้คำแปล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Colour readings</source>
+        <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
+        <translation type="unfinished">ใส่สีคำอ่าน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
@@ -6337,14 +6548,64 @@
 <context>
     <name>SavedSentences</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>{author} · Tatoeba #{number} · {licence}</source>
+        <translation type="unfinished">{author} · Tatoeba หมายเลข {number} · {licence}</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
-        <source>Move to…</source>
-        <translation>ย้ายไปที่…</translation>
+        <source>Delete</source>
+        <translation type="unfinished">ลบ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>As heard: {sentence}</source>
         <translation type="unfinished">ตามที่ได้ยิน: {sentence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Text-to-speech</source>
+        <translation type="unfinished">อ่านออกเสียงข้อความ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">ประโยค</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Translation</source>
+        <translation type="unfinished">คำแปล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Save</source>
+        <translation>บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Cancel</source>
+        <translation>ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">คืนค่าตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Sentence deleted</source>
+        <translation type="unfinished">ลบประโยคแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">เลิกทำ</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -6382,11 +6643,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Filter by category</source>
-        <translation>กรองตามหมวด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>Filter by spoken language</source>
         <translation type="unfinished">กรองตามภาษาที่พูด</translation>
     </message>
@@ -6417,28 +6673,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Heard in: {word}</source>
-        <translation type="unfinished">ได้ยินใน: {word}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Examples</source>
-        <translation type="unfinished">ตัวอย่าง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>{author} · Tatoeba #{number} · {licence}</source>
-        <translation type="unfinished">{author} · Tatoeba หมายเลข {number} · {licence}</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>All categories</source>
-        <translation>ทุกหมวดหมู่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
         <source>All saved words</source>
         <translation>คำที่บันทึกทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
+        <source>Heard in: {word}</source>
+        <translation type="unfinished">ได้ยินใน: {word}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
@@ -6452,49 +6693,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>No saved sentences yet. Select several words in the caption window, then choose a category.</source>
-        <translation>ยังไม่มีประโยคที่บันทึก เลือกหลายคำในหน้าต่างคำบรรยาย แล้วเลือกหมวด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Sentence</source>
-        <translation type="unfinished">ประโยค</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Translation</source>
-        <translation type="unfinished">คำแปล</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">คืนค่าตามที่ได้ยิน</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>
-        <source>%Ln sentence(s) removed — Undo</source>
-        <translation type="unfinished">
-            <numerusform>ลบ %Ln ประโยคแล้ว — เลิกทำ</numerusform>
-        </translation>
+        <source>No saved sentences yet. Select several words in the caption window, then choose Save sentence.</source>
+        <translation type="unfinished">ยังไม่มีประโยคที่บันทึกไว้ เลือกหลายคำในหน้าต่างคำบรรยาย แล้วเลือกบันทึกประโยค</translation>
     </message>
 </context>
 <context>
     <name>SentenceCard</name>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sentence_card.py"/>
-        <source>Save sentence to</source>
-        <translation>บันทึกประโยคไปที่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sentence_card.py"/>
-        <source>Saved to {category}</source>
-        <translation>บันทึกไปที่ {category} แล้ว</translation>
-    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sentence_card.py"/>
         <source>Look it up</source>
@@ -6528,6 +6732,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sentence_card.py"/>
+        <source>Save sentence</source>
+        <translation type="unfinished">บันทึกประโยค</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/sentence_card.py"/>
         <source>Couldn&apos;t save it</source>
         <translation>บันทึกไม่ได้</translation>
     </message>
@@ -6535,14 +6744,84 @@
 <context>
     <name>SessionPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Delete audio ({size})</source>
+        <translation type="unfinished">ลบเสียง ({size})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Delete audio</source>
+        <translation type="unfinished">ลบเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Delete session</source>
+        <translation type="unfinished">ลบเซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Delete this session from History?</source>
+        <translation type="unfinished">ลบเซสชันนี้ออกจากประวัติหรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Export</source>
+        <translation type="unfinished">ส่งออก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>More actions</source>
+        <translation type="unfinished">การดำเนินการเพิ่มเติม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Session name</source>
         <translation type="unfinished">ชื่อเซสชัน</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Untitled</source>
+        <translation type="unfinished">ไม่มีชื่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>All</source>
+        <translation type="unfinished">ทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Find in transcript</source>
         <translation type="unfinished">ค้นในบันทึกคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">บรรทัดที่แก้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">คำแปลที่แก้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Save edit</source>
+        <translation type="unfinished">บันทึกการแก้ไข</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished">ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">คืนค่าตามที่ได้ยิน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
@@ -6561,56 +6840,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Saved from this session</source>
-        <translation type="unfinished">ที่บันทึกจากเซสชันนี้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>New words from this session</source>
-        <translation type="unfinished">คำใหม่จากเซสชันนี้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Fixed line</source>
-        <translation type="unfinished">บรรทัดที่แก้แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Fixed translation</source>
-        <translation type="unfinished">คำแปลที่แก้แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Save edit</source>
-        <translation type="unfinished">บันทึกการแก้ไข</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Session note</source>
-        <translation type="unfinished">บันทึกย่อของเซสชัน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Add a note</source>
-        <translation type="unfinished">เพิ่มบันทึกย่อ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Key words</source>
-        <translation type="unfinished">คำสำคัญ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Keep key word</source>
-        <translation type="unfinished">เก็บคำสำคัญ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Line as heard: {line}</source>
         <translation type="unfinished">บรรทัดตามที่ได้ยิน: {line}</translation>
     </message>
@@ -6618,6 +6847,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source> · edited copy</source>
         <translation type="unfinished"> · สำเนาที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">แสดงสำเนาที่แก้ไขแล้ว</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
@@ -6639,23 +6873,150 @@
         <source>The saved copy was edited; the transcript stays as heard.</source>
         <translation type="unfinished">สำเนาที่บันทึกไว้ถูกแก้ไขแล้ว บันทึกคำบรรยายยังคงตามที่ได้ยิน</translation>
     </message>
-    <message>
+    <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{count} lines · in the line as heard</source>
-        <translation type="unfinished">{count} บรรทัด · ในบรรทัดตามที่ได้ยิน</translation>
+        <source>%Ln line(s)</source>
+        <translation type="unfinished">
+            <numerusform>%Ln บรรทัด</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{count} lines</source>
-        <translation type="unfinished">{count} บรรทัด</translation>
+        <source>in the line as heard</source>
+        <translation type="unfinished">ในบรรทัดตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Add a key word</source>
+        <translation type="unfinished">เพิ่มคำสำคัญ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Add</source>
+        <translation type="unfinished">เพิ่ม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Remove {word}</source>
+        <translation type="unfinished">ลบ {word}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Saved</source>
+        <translation type="unfinished">บันทึกแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Saved from this session</source>
+        <translation type="unfinished">ที่บันทึกจากเซสชันนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>New words</source>
+        <translation type="unfinished">คำใหม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Key words</source>
+        <translation type="unfinished">คำสำคัญ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Note</source>
+        <translation type="unfinished">บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Session note</source>
+        <translation type="unfinished">บันทึกย่อของเซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Add a note</source>
+        <translation type="unfinished">เพิ่มบันทึกย่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Review</source>
+        <translation type="unfinished">ทบทวน</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>%n saved</source>
+        <translation type="unfinished">
+            <numerusform>บันทึกแล้ว %n รายการ</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>%n new word(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n คำใหม่</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
+        <source>{word} · {count}</source>
+        <extracomment>One unfamiliar word and how many times it was heard in the session.</extracomment>
+        <translation type="unfinished">{word} · {count}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
+        <source>Known</source>
+        <translation type="unfinished">รู้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
+        <source>Save</source>
+        <translation type="unfinished">บันทึก</translation>
     </message>
 </context>
 <context>
     <name>SessionPlayback</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Half speed, for fast or dense speech.</source>
+        <translation type="unfinished">ความเร็วครึ่งหนึ่ง สำหรับเสียงพูดที่เร็วหรือแน่น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Slower, to catch every word.</source>
+        <translation type="unfinished">ช้าลง เพื่อให้ฟังทันทุกคำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Normal speed, as recorded.</source>
+        <translation type="unfinished">ความเร็วปกติ ตามที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Slightly faster than recorded.</source>
+        <translation type="unfinished">เร็วขึ้นเล็กน้อยจากที่บันทึกไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Faster, for reviewing a session.</source>
+        <translation type="unfinished">เร็วขึ้น สำหรับทบทวนเซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Double speed, for skimming.</source>
+        <translation type="unfinished">ความเร็วสองเท่า สำหรับไล่ดูเร็วๆ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
         <source>Audio position</source>
         <translation type="unfinished">ตำแหน่งการเล่นเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">เส้นประแสดงช่วงที่ไม่ได้บันทึกเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Previous caption</source>
+        <translation type="unfinished">คำบรรยายก่อนหน้า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
@@ -6664,13 +7025,23 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
-        <source>Playback speed</source>
-        <translation type="unfinished">ความเร็วในการเล่น</translation>
+        <source>Next caption</source>
+        <translation type="unfinished">คำบรรยายถัดไป</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
-        <source>Gaps not recorded</source>
-        <translation type="unfinished">ช่วงที่ไม่ได้บันทึก</translation>
+        <source>Skip silences</source>
+        <translation type="unfinished">ข้ามช่วงเงียบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Skip stretches with no captions</source>
+        <translation type="unfinished">ข้ามช่วงที่ไม่มีคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Playback speed</source>
+        <translation type="unfinished">ความเร็วในการเล่น</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
@@ -6697,8 +7068,8 @@
     <name>SessionRecall</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
-        <source>Quick recall</source>
-        <translation type="unfinished">ทบทวนแบบเร็ว</translation>
+        <source>Review these</source>
+        <translation type="unfinished">ทบทวนรายการนี้</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_recall.py"/>
@@ -6752,6 +7123,69 @@
     </message>
 </context>
 <context>
+    <name>SessionRetention</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Kept</source>
+        <translation type="unfinished">เก็บไว้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Ask before quitting</source>
+        <translation type="unfinished">ถามก่อนออก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Not kept</source>
+        <translation type="unfinished">ไม่ได้เก็บไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Undo</source>
+        <translation type="unfinished">เลิกทำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Keep it until I delete it</source>
+        <translation type="unfinished">เก็บไว้จนกว่าฉันจะลบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Don&apos;t keep this session</source>
+        <translation type="unfinished">ไม่เก็บเซสชันนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Never keep sessions from {app}</source>
+        <translation type="unfinished">ไม่เก็บเซสชันจาก {app} เลย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Never keep sessions from</source>
+        <translation type="unfinished">ไม่เก็บเซสชันจากแอปเหล่านี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>These apps are still captioned.</source>
+        <translation type="unfinished">แอปเหล่านี้ยังแสดงคำบรรยายได้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Add an app</source>
+        <translation type="unfinished">เพิ่มแอป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>No recent apps</source>
+        <translation type="unfinished">ไม่มีแอปล่าสุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_retention.py"/>
+        <source>Keep sessions from {app} again</source>
+        <translation type="unfinished">กลับมาเก็บเซสชันจาก {app}</translation>
+    </message>
+</context>
+<context>
     <name>Settings</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/home.py"/>
@@ -6779,19 +7213,703 @@
         <translation>ปุ่มลัด</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>interface menus language translation</source>
+        <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
+        <translation type="unfinished">อินเทอร์เฟซ เมนู ภาษา คำแปล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>theme appearance dark mode light mode</source>
+        <extracomment>Search words, never shown: for Light or dark, space-separated.</extracomment>
+        <translation type="unfinished">ธีม รูปลักษณ์ โหมดมืด โหมดสว่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>font size bigger smaller zoom</source>
+        <extracomment>Search words, never shown: for the app&apos;s text size, space-separated.</extracomment>
+        <translation type="unfinished">ฟอนต์ ขนาด ใหญ่ขึ้น เล็กลง ซูม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>readable background outline shadow</source>
+        <extracomment>Search words, never shown: for Caption contrast, space-separated.</extracomment>
+        <translation type="unfinished">อ่านง่าย พื้นหลัง เส้นขอบ เงา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>language label tag show language</source>
+        <extracomment>Search words, never shown: for Its language (caption language label).</extracomment>
+        <translation type="unfinished">ภาษา ป้าย แท็ก แสดงภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>mandarin chinese simplified traditional characters script</source>
+        <extracomment>Search words, never shown: for Mandarin Simplified/Traditional script.</extracomment>
+        <translation type="unfinished">จีนกลาง ภาษาจีน ตัวย่อ ตัวเต็ม อักษร</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>panel position left right width side</source>
+        <extracomment>Search words, never shown: for the side panel&apos;s side and width.</extracomment>
+        <translation type="unfinished">แผง ตำแหน่ง ซ้าย ขวา ความกว้าง ด้าน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>arrows underline lines between words</source>
+        <extracomment>Search words, never shown: for Word links, space-separated.</extracomment>
+        <translation type="unfinished">ลูกศร ขีดเส้นใต้ เส้นระหว่างคำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>hotkeys keys keyboard dictation</source>
+        <extracomment>Search words, never shown: for Keyboard shortcuts, space-separated.</extracomment>
+        <translation type="unfinished">ทางลัด ปุ่ม แป้นพิมพ์ การพิมพ์ด้วยเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>history retention delete transcripts saved</source>
+        <extracomment>Search words, never shown: for Keep sessions, space-separated.</extracomment>
+        <translation type="unfinished">ประวัติ การเก็บรักษา ลบ บทถอดความ บันทึกไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>record recording sound audio</source>
+        <extracomment>Search words, never shown: for Audio clips, space-separated.</extracomment>
+        <translation type="unfinished">บันทึก การบันทึก เสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>kana romaji furigana pinyin zhuyin bopomofo jyutping romanization pronunciation respelling</source>
+        <extracomment>Search words, never shown: for Readings (reading lines over captions), space-separated. Your language&apos;s words for them.</extracomment>
+        <translation type="unfinished">คำอ่าน การออกเสียง การถอดเป็นอักษรโรมัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>startup login boot</source>
+        <extracomment>Search words, never shown: for starting with the computer.</extracomment>
+        <translation type="unfinished">เริ่มต้นระบบ ลงชื่อเข้าใช้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>licences licenses open source credits</source>
+        <extracomment>Search words, never shown: for the third-party notices.</extracomment>
+        <translation type="unfinished">สัญญาอนุญาต โอเพนซอร์ส เครดิต</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>clear erase space disk storage</source>
+        <extracomment>Search words, never shown: for deleting all of History.</extracomment>
+        <translation type="unfinished">ล้าง ลบ พื้นที่ ดิสก์ ที่เก็บข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>output headphones device audio</source>
+        <extracomment>Search words, never shown: for the speakers on Home&apos;s Sound card.</extracomment>
+        <translation type="unfinished">เอาต์พุต หูฟัง ลำโพง อุปกรณ์ เสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>input mic device</source>
+        <extracomment>Search words, never shown: for the microphone on Home&apos;s Sound card.</extracomment>
+        <translation type="unfinished">อินพุต ไมโครโฟน อุปกรณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>my speech mic you</source>
+        <extracomment>Search words, never shown: for captioning what the learner says.</extracomment>
+        <translation type="unfinished">เสียงพูดของฉัน ไมค์ ฉัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>erase privacy data</source>
+        <extracomment>Search words, never shown: for deleting learning data on Account.</extracomment>
+        <translation type="unfinished">ลบ ความเป็นส่วนตัว ข้อมูล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>font text bigger smaller</source>
+        <extracomment>Search words, never shown: for a caption window&apos;s text sizes.</extracomment>
+        <translation type="unfinished">ฟอนต์ ข้อความ ใหญ่ขึ้น เล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>opacity transparent background see-through</source>
+        <extracomment>Search words, never shown: for a caption window&apos;s panel opacity.</extracomment>
+        <translation type="unfinished">ความทึบ โปร่งใส พื้นหลัง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>translation target language</source>
+        <extracomment>Search words, never shown: for a caption window&apos;s translation language, on its language chip.</extracomment>
+        <translation type="unfinished">คำแปล ภาษาปลายทาง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>they speak detect source language heard</source>
+        <extracomment>Search words, never shown: for the language a caption window hears, on its language chip.</extracomment>
+        <translation type="unfinished">พวกเขาพูด ตรวจหา ภาษาต้นทาง ที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>second language also translate</source>
+        <extracomment>Search words, never shown: for lines already in the window&apos;s language (its second language), on its language chip.</extracomment>
+        <translation type="unfinished">ภาษาที่สอง แปลด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>lyrics songs singing music</source>
+        <extracomment>Search words, never shown: for captioning song lyrics in a music player, on a caption window&apos;s language chip.</extracomment>
+        <translation type="unfinished">เนื้อเพลง เพลง การร้อง ดนตรี</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>level hsk jlpt dictionary download pack</source>
+        <extracomment>Search words, never shown: for the learner&apos;s level and dictionaries, on the Languages page.</extracomment>
+        <translation type="unfinished">ระดับ พจนานุกรม ดาวน์โหลด แพ็ก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>pace wpm words per minute speed rate</source>
+        <extracomment>Search words, never shown: for Speaking pace (words per minute).</extracomment>
+        <translation type="unfinished">ความเร็วการพูด คำต่อนาที จังหวะ อัตราการพูด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>new words unfamiliar unknown highlight introductions</source>
+        <extracomment>Search words, never shown: for New words in captions.</extracomment>
+        <translation type="unfinished">คำใหม่ คำที่ไม่คุ้นเคย เน้นคำ แนะนำคำ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>link limit per language common words beyond level</source>
+        <extracomment>Search words, never shown: for per-language word-link limits.</extracomment>
+        <translation type="unfinished">ขีดจำกัดลิงก์แต่ละภาษา คำที่ใช้บ่อย ระดับ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>side panel tab saved words transcript default</source>
+        <extracomment>Search words, never shown: for the side panel&apos;s default tab.</extracomment>
+        <translation type="unfinished">แผงด้านข้าง แท็บ บันทึกไว้ คำศัพท์ บทถอดความ ค่าเริ่มต้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>own speech my speech microphone history sessions</source>
+        <extracomment>Search words, never shown: for own speech in Sessions and History.</extracomment>
+        <translation type="unfinished">เสียงพูดของคุณ เสียงของฉัน ไมโครโฟน ประวัติ เซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Search settings</source>
+        <translation type="unfinished">ค้นหาการตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Search Help for it</source>
+        <translation type="unfinished">ค้นหาในวิธีใช้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Browse all settings</source>
+        <translation type="unfinished">ดูการตั้งค่าทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Settings</source>
+        <translation>การตั้งค่า</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>%n found</source>
+        <translation type="unfinished">
+            <numerusform>พบ %n รายการ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>No setting matches “{query}”.</source>
+        <translation type="unfinished">ไม่มีการตั้งค่าที่ตรงกับ “{query}”</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>On each caption window&apos;s settings menu</source>
+        <translation type="unfinished">ในเมนูการตั้งค่าของหน้าต่างคำบรรยายแต่ละหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>On each caption window&apos;s language chip</source>
+        <translation type="unfinished">ในชิปภาษาของหน้าต่างคำบรรยายแต่ละหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Your level and dictionaries</source>
+        <translation type="unfinished">ระดับของคุณและพจนานุกรม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>The side panel&apos;s side and width</source>
+        <translation type="unfinished">ด้านและความกว้างของแผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Drag it: each caption window keeps its own</source>
+        <translation type="unfinished">ลากเพื่อปรับ: หน้าต่างคำบรรยายแต่ละบานจำค่าของตัวเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Follows this PC&apos;s language for menus, buttons and help. Changes at the next start.</source>
+        <translation type="unfinished">ใช้ภาษาเดียวกับพีซีเครื่องนี้สำหรับเมนู ปุ่ม และวิธีใช้ จะเปลี่ยนเมื่อเปิดครั้งถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Follows this Mac&apos;s language for menus, buttons and help. Changes at the next start.</source>
+        <translation type="unfinished">ใช้ภาษาเดียวกับ Mac เครื่องนี้สำหรับเมนู ปุ่ม และวิธีใช้ จะเปลี่ยนเมื่อเปิดครั้งถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Shows menus, buttons and help in English from the next start. Captions keep their own.</source>
+        <translation type="unfinished">แสดงเมนู ปุ่ม และวิธีใช้เป็นภาษาอังกฤษตั้งแต่การเปิดครั้งถัดไป คำบรรยายยังคงใช้ภาษาเดิม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Shows menus, buttons and help in this language from the next start. Captions keep their own.</source>
+        <translation type="unfinished">แสดงเมนู ปุ่ม และวิธีใช้เป็นภาษานี้ตั้งแต่การเปิดครั้งถัดไป คำบรรยายยังคงใช้ภาษาเดิม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Saved</source>
+        <translation type="unfinished">บันทึกไว้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Words</source>
+        <translation type="unfinished">คำศัพท์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">บทถอดความ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Opens on the lines you saved in this session (default).</source>
+        <translation type="unfinished">เปิดที่บรรทัดที่คุณบันทึกไว้ในเซสชันนี้ (ค่าเริ่มต้น)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Opens on the unfamiliar words heard in this session.</source>
+        <translation type="unfinished">เปิดที่คำที่ไม่คุ้นเคยซึ่งได้ยินในเซสชันนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Opens on the live transcript of this session.</source>
+        <translation type="unfinished">เปิดที่บทถอดความสดของเซสชันนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>On a change</source>
+        <translation type="unfinished">เมื่อเปลี่ยนภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Always</source>
+        <translation type="unfinished">เสมอ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Never</source>
+        <translation type="unfinished">ไม่แสดง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>A label on the first caption and whenever the language changes.</source>
+        <translation type="unfinished">แสดงป้ายที่คำบรรยายแรกและทุกครั้งที่ภาษาเปลี่ยน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>A label on every caption.</source>
+        <translation type="unfinished">แสดงป้ายบนคำบรรยายทุกบรรทัด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>No language label.</source>
+        <translation type="unfinished">ไม่แสดงป้ายภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Language label on a change</source>
+        <translation type="unfinished">ป้ายภาษาเมื่อเปลี่ยนภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Language label always</source>
+        <translation type="unfinished">ป้ายภาษาเสมอ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Language label never</source>
+        <translation type="unfinished">ไม่แสดงป้ายภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Its language</source>
+        <translation type="unfinished">ภาษาของคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Default: On a change (choices: On a change, Always, Never). Controls when each caption shows its spoken language tag.</source>
+        <translation type="unfinished">ค่าเริ่มต้น: เมื่อภาษาเปลี่ยน (ตัวเลือก: เมื่อภาษาเปลี่ยน, แสดงเสมอ, ไม่แสดง) กำหนดเวลาที่คำบรรยายจะแสดงป้ายภาษาพูด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">เสียงและคำพูด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">เปิดเสียงที่หน้าแรก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">ลำโพง ไมโครโฟน และเสียงพูดของคุณเองอยู่ที่หน้าแรก ในการ์ดเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Simplified ({sample})</source>
+        <translation type="unfinished">ตัวย่อ ({sample})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Traditional ({sample})</source>
+        <translation type="unfinished">ตัวเต็ม ({sample})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">แสดงภาษาจีนกลางแบบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">อักษรที่ใช้แสดงคำบรรยายภาษาจีนกลาง รวมถึงตอนตรวจจับอัตโนมัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Speaking pace</source>
+        <translation type="unfinished">ความเร็วการพูด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Measured in words per minute (wpm; default on for session summaries). Live caption pace display is kept on hold pending confirmation.</source>
+        <translation type="unfinished">วัดเป็นคำต่อนาที (เปิดไว้เป็นค่าเริ่มต้นสำหรับสรุปเซสชัน) การแสดงผลสดบนคำบรรยายถูกพักไว้รอการยืนยัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Tracked in words per minute (wpm) for session summaries; live caption pace display is held while its format is confirmed.</source>
+        <translation type="unfinished">ติดตามเป็นคำต่อนาทีสำหรับสรุปเซสชัน การแสดงผลสดบนคำบรรยายถูกพักไว้ระหว่างยืนยันรูปแบบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Traditional</source>
+        <translation type="unfinished">ตัวเต็ม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Simplified</source>
+        <translation type="unfinished">ตัวย่อ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Sound on Home</source>
+        <translation type="unfinished">เสียงที่หน้าแรก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Side panel</source>
+        <translation type="unfinished">แผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Side panel tab</source>
+        <translation type="unfinished">แท็บแผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Opens beside a caption window (default tab: Saved; choices: Saved, Words, Transcript). Drag its edge to resize; each caption window keeps its own side and width.</source>
+        <translation type="unfinished">เปิดข้างหน้าต่างคำบรรยาย (แท็บเริ่มต้น: บันทึกไว้; ตัวเลือก: บันทึกไว้, คำศัพท์, บทถอดความ) ลากขอบเพื่อปรับความกว้าง แต่ละหน้าต่างจะจำด้านและความกว้างของตัวเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Drag a caption window&apos;s side panel edge to set its side and width; each window remembers its own.</source>
+        <translation type="unfinished">ลากขอบแผงด้านข้างของหน้าต่างคำบรรยายเพื่อตั้งด้านและความกว้าง แต่ละหน้าต่างจะจำค่าของตัวเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Your own speech</source>
+        <translation type="unfinished">เสียงพูดของคุณเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>When you caption your own speech, those lines are labelled You and follow Keep sessions on this PC only. Turning it off stops sending your microphone.</source>
+        <translation type="unfinished">เมื่อเปิดคำบรรยายเสียงพูดของคุณ บรรทัดเหล่านั้นจะติดป้ายว่า คุณ และเป็นไปตามการตั้งค่าเก็บเซสชันบนพีซีนี้เท่านั้น การปิดจะหยุดส่งเสียงไมโครโฟน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>When you caption your own speech, those lines are labelled You and follow Keep sessions on this Mac only. Turning it off stops sending your microphone.</source>
+        <translation type="unfinished">เมื่อเปิดคำบรรยายเสียงพูดของคุณ บรรทัดเหล่านั้นจะติดป้ายว่า คุณ และเป็นไปตามการตั้งค่าเก็บเซสชันบน Mac นี้เท่านั้น การปิดจะหยุดส่งเสียงไมโครโฟน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Lines you speak are kept in History only while Show my speech is on, under the same Keep sessions choice.</source>
+        <translation type="unfinished">บรรทัดที่คุณพูดจะถูกเก็บไว้ในประวัติเฉพาะเมื่อเปิดแสดงเสียงพูดของฉัน ภายใต้ตัวเลือกเก็บเซสชันเดียวกัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">ขีดจำกัดลิงก์แต่ละภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
+        <translation type="unfinished">เมื่อเชื่อมคำที่เกินระดับของคุณ ให้กำหนดจุดเริ่มต้นของแต่ละภาษา: ระดับของคุณ (ค่าเริ่มต้น) หรือ {low} ถึง {high} คำที่พบบ่อยที่สุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Readings</source>
+        <translation type="unfinished">คำอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Reading lines above captions (default on for learned scripts). Each language&apos;s quick Readings switch also lives on Languages.</source>
+        <translation type="unfinished">บรรทัดคำอ่านเหนือคำบรรยาย (เปิดไว้เป็นค่าเริ่มต้นสำหรับอักษรที่กำลังเรียน) สวิตช์ด่วนของแต่ละภาษาอยู่ในหน้าภาษาด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Reading options…</source>
+        <translation type="unfinished">ตัวเลือกคำอ่าน…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>New words</source>
+        <translation type="unfinished">คำใหม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Tracks unfamiliar words against your level (default: on via Words beyond your level). Older profiles&apos; saved choice is kept on disk pending confirmation.</source>
+        <translation type="unfinished">ติดตามคำที่ไม่คุ้นเคยเทียบกับระดับของคุณ (ค่าเริ่มต้น: เปิดผ่านคำที่เกินระดับของคุณ) ตัวเลือกที่บันทึกไว้ในโปรไฟล์เก่ายังคงเก็บไว้บนดิสก์รอการยืนยัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Unfamiliar words appear in the side panel&apos;s Words tab and in History; choose Words beyond your level to focus links on them.</source>
+        <translation type="unfinished">คำที่ไม่คุ้นเคยจะปรากฏในแท็บคำศัพท์ของแผงด้านข้างและในประวัติ เลือกคำที่เกินระดับของคุณเพื่อเน้นลิงก์ที่คำเหล่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Each language you add on Languages uses its own level until you pick a word limit here.</source>
+        <translation type="unfinished">แต่ละภาษาที่คุณเพิ่มในหน้าภาษาจะใช้ระดับของตัวเองจนกว่าคุณจะเลือกขีดจำกัดคำที่นี่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Link limit for {language}</source>
+        <translation type="unfinished">ขีดจำกัดลิงก์สำหรับ{language}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Your level</source>
+        <translation type="unfinished">ระดับของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Starts linking past the level set on Languages (default).</source>
+        <translation type="unfinished">เริ่มเชื่อมคำตั้งแต่ระดับที่ตั้งไว้ในหน้าภาษาเป็นต้นไป (ค่าเริ่มต้น)</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Past %Ln word(s)</source>
+        <translation type="unfinished">
+            <numerusform>เกิน %Ln คำแรก</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Skips the %Ln commonest word(s) and links rarer words.</source>
+        <translation type="unfinished">
+            <numerusform>ข้าม %Ln คำที่พบบ่อยที่สุดและเชื่อมคำที่พบได้น้อยกว่า</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>%n reading script(s) on</source>
+        <translation type="unfinished">
+            <numerusform>เปิดคำอ่าน %n รูปแบบ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>All readings off</source>
+        <translation type="unfinished">ปิดคำอ่านทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.</source>
+        <translation type="unfinished">ไม่มีวันหมดอายุ: ทุกเซสชันพร้อมเสียงของเซสชันจะอยู่ในประวัติจนกว่าคุณจะลบ แถวนี้แสดงพื้นที่ที่ใช้อยู่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะถูกเก็บไว้ขณะที่ Polyglotic ทำงาน เมื่อออก คุณเลือกได้ว่าจะให้ประวัติเก็บไว้หรือไม่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>New sessions and their audio aren&apos;t kept unless you press Keep on one. You&apos;re asked about the ones already kept.</source>
+        <translation type="unfinished">เซสชันใหม่และเสียงของเซสชันจะไม่ถูกเก็บ เว้นแต่คุณกด เก็บ ที่เซสชันนั้น ระบบจะถามคุณเกี่ยวกับเซสชันที่เก็บไว้แล้ว</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Third-party notices</source>
         <translation>ประกาศของบุคคลที่สาม</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Settings</source>
-        <translation>การตั้งค่า</translation>
+        <source>App</source>
+        <translation type="unfinished">แอป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Look</source>
+        <translation type="unfinished">รูปลักษณ์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Words in captions</source>
+        <translation type="unfinished">คำในคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Listening</source>
+        <translation type="unfinished">การฟัง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Keys and dictation</source>
+        <translation type="unfinished">ปุ่มและการพิมพ์ด้วยเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Sessions</source>
+        <translation type="unfinished">เซสชัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>More settings</source>
+        <translation type="unfinished">การตั้งค่าเพิ่มเติม</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Back to Settings</source>
         <translation type="unfinished">กลับไปที่การตั้งค่า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Softer contrast</source>
+        <translation type="unfinished">ความคมชัดต่ำลง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Crisper contrast</source>
+        <translation type="unfinished">ความคมชัดสูงขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Standard contrast</source>
+        <translation type="unfinished">ความคมชัดมาตรฐาน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Theme like this PC</source>
+        <translation type="unfinished">ธีมตามพีซีเครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Theme like this Mac</source>
+        <translation type="unfinished">ธีมตาม Mac เครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Smaller text</source>
+        <translation type="unfinished">ข้อความเล็กลง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Normal text</source>
+        <translation type="unfinished">ข้อความปกติ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Larger text</source>
+        <translation type="unfinished">ข้อความใหญ่ขึ้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Largest text</source>
+        <translation type="unfinished">ข้อความใหญ่ที่สุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">ภาษาตามพีซีเครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">ภาษาตาม Mac เครื่องนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Word links · Off</source>
+        <translation type="unfinished">ลิงก์คำ · ปิด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Word links · {value} · Beyond your level</source>
+        <translation type="unfinished">ลิงก์คำ · {value} · เกินระดับของคุณ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Word links · {value}</source>
+        <translation type="unfinished">ลิงก์คำ · {value}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Dictation on</source>
+        <translation type="unfinished">เปิดการป้อนตามคำบอก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Dictation off</source>
+        <translation type="unfinished">ปิดการป้อนตามคำบอก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Readings on</source>
+        <translation type="unfinished">เปิดคำอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Readings off</source>
+        <translation type="unfinished">ปิดคำอ่าน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Clipping on</source>
+        <translation type="unfinished">เปิดคลิปเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Clipping off</source>
+        <translation type="unfinished">ปิดคลิปเสียง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -6812,6 +7930,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Start Polyglotic when you sign in to your computer</source>
         <translation>เริ่ม Polyglotic เมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>About</source>
+        <translation type="unfinished">เกี่ยวกับแอป</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -6895,6 +8018,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Adjusts how strongly captions stand out, from {low} (softer) to {high} (crisper). Default: Standard ({default}).</source>
+        <translation type="unfinished">ปรับความเด่นชัดของคำบรรยายตั้งแต่ {low} (นุ่มนวล) ถึง {high} (คมชัด) ค่าเริ่มต้น: มาตรฐาน ({default})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Keyboard shortcuts</source>
         <translation type="unfinished">ปุ่มลัดแป้นพิมพ์</translation>
     </message>
@@ -6951,6 +8079,21 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Kept sessions and their audio stay on this PC only. Nothing in History is sent to us or anyone else.</source>
+        <translation type="unfinished">เซสชันที่เก็บไว้และเสียงของเซสชันจะอยู่ในพีซีเครื่องนี้เท่านั้น ไม่มีสิ่งใดในประวัติถูกส่งถึงเราหรือผู้อื่น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Kept sessions and their audio stay on this Mac only. Nothing in History is sent to us or anyone else.</source>
+        <translation type="unfinished">เซสชันที่เก็บไว้และเสียงของเซสชันจะอยู่ใน Mac เครื่องนี้เท่านั้น ไม่มีสิ่งใดในประวัติถูกส่งถึงเราหรือผู้อื่น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>From the next start</source>
+        <translation>ตั้งแต่เริ่มครั้งหน้า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Delete all history…</source>
         <translation type="unfinished">ลบประวัติทั้งหมด…</translation>
     </message>
@@ -6998,11 +8141,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>Recording mode</source>
-        <translation type="unfinished">โหมดบันทึก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>The app&apos;s language</source>
         <translation>ภาษาของแอป</translation>
     </message>
@@ -7010,11 +8148,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Menus, buttons and help - not your captions. It changes the next time Polyglotic starts.</source>
         <translation>เมนู ปุ่ม และความช่วยเหลือ - ไม่ใช่คำบรรยายของคุณ เปลี่ยนเมื่อ Polyglotic เริ่มครั้งหน้า</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
-        <source>From the next start</source>
-        <translation>ตั้งแต่เริ่มครั้งหน้า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -7065,21 +8198,39 @@
 <context>
     <name>SettingsPopover</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Long lines</source>
-        <translation>บรรทัดยาว</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Caption size</source>
+        <translation>ขนาดคำบรรยาย</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Display new lines</source>
-        <extracomment>Each original row is followed by its translation.</extracomment>
-        <translation type="unfinished">แปลสลับทีละบรรทัด</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Translation size</source>
+        <translation>ขนาดคำแปล</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Grouped</source>
-        <extracomment>All original rows together, then their translation.</extracomment>
-        <translation type="unfinished">แยกกลุ่มตามภาษา</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Panel: how solid</source>
+        <translation>แผง: ความทึบ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Translate into</source>
+        <translation>แปลเป็น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Spoken language</source>
+        <translation>ภาษาที่พูด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Lines already in this window&apos;s language</source>
+        <translation>บรรทัดที่ตรงกับภาษาของหน้าต่างนี้อยู่แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Caption singing too: the music is sent while it plays</source>
+        <translation>ทำคำบรรยายเสียงร้องด้วย: ส่งเสียงเพลงขณะเล่น</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -7124,11 +8275,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Translate into</source>
-        <translation>แปลเป็น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>The language this window&apos;s captions are translated into</source>
         <translation>ภาษาที่คำบรรยายของหน้าต่างนี้แปลเป็น</translation>
     </message>
@@ -7136,11 +8282,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only (no translation)</source>
         <translation>ต้นฉบับเท่านั้น (ไม่แปล)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Spoken language</source>
-        <translation>ภาษาที่พูด</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -7159,16 +8300,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Caption singing too: the music is sent while it plays</source>
-        <translation>ทำคำบรรยายเสียงร้องด้วย: ส่งเสียงเพลงขณะเล่น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Lines already in this window&apos;s language</source>
-        <translation>บรรทัดที่ตรงกับภาษาของหน้าต่างนี้อยู่แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Source</source>
         <translation>แหล่งเสียง</translation>
     </message>
@@ -7181,11 +8312,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Don&apos;t see your app? Play some sound in it.</source>
         <translation>ไม่เห็นแอปที่ต้องการใช่ไหม ลองเปิดเสียงในแอปนั้น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Caption size</source>
-        <translation>ขนาดคำบรรยาย</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -7204,11 +8330,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Translation size</source>
-        <translation>ขนาดคำแปล</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Smaller translation size</source>
         <translation>คำแปลเล็กลง</translation>
     </message>
@@ -7216,11 +8337,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Bigger translation size</source>
         <translation>คำแปลใหญ่ขึ้น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
-        <source>Panel: how solid</source>
-        <translation>แผง: ความทึบ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -7239,6 +8355,198 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">เปิดใน Polyglotic</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Edited copy</source>
+        <translation type="unfinished">สำเนาที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Show in transcript</source>
+        <translation type="unfinished">แสดงในข้อความถอดเสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Edit</source>
+        <translation type="unfinished">แก้ไข</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Copy</source>
+        <translation type="unfinished">คัดลอก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Unsave caption</source>
+        <translation type="unfinished">เลิกบันทึกคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Fixed line</source>
+        <translation type="unfinished">บรรทัดที่แก้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Fixed translation</source>
+        <translation type="unfinished">คำแปลที่แก้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">ตามที่ได้ยิน: {sentence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Save edit</source>
+        <translation type="unfinished">บันทึกการแก้ไข</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished">ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">คืนค่าตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Looked up</source>
+        <translation type="unfinished">ค้นดูแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Saved</source>
+        <translation type="unfinished">บันทึกแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
+        <source>Save</source>
+        <translation type="unfinished">บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_saved.py"/>
+        <source>All</source>
+        <translation type="unfinished">ทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panel_saved.py"/>
+        <source>Saved words</source>
+        <translation type="unfinished">คำที่บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Side panel</source>
+        <translation type="unfinished">แผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Back to live</source>
+        <translation type="unfinished">กลับไปสด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Words</source>
+        <translation type="unfinished">คำศัพท์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Transcript</source>
+        <translation type="unfinished">บันทึกคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Close side panel</source>
+        <translation type="unfinished">ปิดแผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Find in transcript</source>
+        <translation type="unfinished">ค้นในบันทึกคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>No new words this session yet</source>
+        <translation type="unfinished">ยังไม่มีคำศัพท์ใหม่ในเซสชันนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Back</source>
+        <translation type="unfinished">ย้อนกลับ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Saved ({count})</source>
+        <translation type="unfinished">ที่บันทึกไว้ ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Words ({count})</source>
+        <translation type="unfinished">คำศัพท์ ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Saved line marks: {count}</source>
+        <translation type="unfinished">เครื่องหมายบรรทัดที่บันทึกไว้: {count}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>{position} of {total}</source>
+        <translation type="unfinished">{position} จาก {total}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>{position} of {total} saved</source>
+        <translation type="unfinished">{position} จาก {total} รายการที่บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Previous occurrence</source>
+        <translation type="unfinished">ตำแหน่งก่อนหน้า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Previous saved line</source>
+        <translation type="unfinished">บรรทัดที่บันทึกไว้ก่อนหน้า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Next occurrence</source>
+        <translation type="unfinished">ตำแหน่งถัดไป</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Next saved line</source>
+        <translation type="unfinished">บรรทัดที่บันทึกไว้ถัดไป</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>%Ln match(es)</source>
+        <translation type="unfinished">
+            <numerusform>ตรงกัน %Ln รายการ</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Back to live · {n} new</source>
+        <translation type="unfinished">กลับไปสด · ใหม่ {n}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Nothing saved yet - press {key} on a caption to save it.</source>
+        <translation type="unfinished">ยังไม่มีรายการที่บันทึกไว้ - กด {key} ที่คำบรรยายเพื่อบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
+        <source>Nothing saved yet - click Save on a caption to save it.</source>
+        <translation type="unfinished">ยังไม่ได้บันทึกอะไรเลย - คลิกบันทึกบนคำบรรยายเพื่อบันทึก</translation>
     </message>
 </context>
 <context>
@@ -7412,6 +8720,21 @@
         <translation>สิ่งที่คุณพูด</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Sound</source>
+        <translation>เสียง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Speakers</source>
+        <translation>ลำโพง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Microphone</source>
+        <translation>ไมโครโฟน</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>This PC&apos;s default</source>
         <translation>ค่าเริ่มต้นของพีซีเครื่องนี้</translation>
@@ -7438,18 +8761,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>Sound</source>
-        <translation>เสียง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>What you hear</source>
         <translation>สิ่งที่คุณได้ยิน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>Speakers</source>
-        <translation>ลำโพง</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
@@ -7470,11 +8783,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
         <source>Your mic is sent for your captions only while this is on.</source>
         <translation>ระบบส่งเสียงจากไมค์ไปทำคำบรรยายของคุณ เฉพาะตอนที่เปิดตัวเลือกนี้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
-        <source>Microphone</source>
-        <translation>ไมโครโฟน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/sound_card.py"/>
@@ -7506,21 +8814,177 @@
     </message>
 </context>
 <context>
-    <name>TranscriptWindow</name>
+    <name>StudyPage</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>{app} - Transcript</source>
-        <translation>{app} - บันทึกคำบรรยาย</translation>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Live</source>
+        <translation type="unfinished">สด</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Captions</source>
+        <translation type="unfinished">คำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Captions are floating in their own window</source>
+        <translation type="unfinished">คำบรรยายลอยอยู่ในหน้าต่างของตัวเอง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Pop out captions</source>
+        <translation type="unfinished">แยกคำบรรยายออกเป็นอีกหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Float captions in their own window while the panel stays here</source>
+        <translation type="unfinished">ให้คำบรรยายลอยอยู่ในหน้าต่างของตัวเองขณะที่แผงด้านข้างยังคงอยู่ที่นี่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Swap sides</source>
+        <translation type="unfinished">สลับด้าน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Switch captions and Side panel left and right</source>
+        <translation type="unfinished">สลับตำแหน่งซ้ายและขวาของคำบรรยายและแผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Return captions</source>
+        <translation type="unfinished">นำคำบรรยายกลับมา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Bring the floating captions back into Polyglotic</source>
+        <translation type="unfinished">นำคำบรรยายที่ลอยอยู่กลับมาใน Polyglotic</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Show both</source>
+        <translation type="unfinished">แสดงทั้งคู่</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Captions only</source>
+        <translation type="unfinished">เฉพาะคำบรรยาย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Panel only</source>
+        <translation type="unfinished">เฉพาะแผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Show captions and Side panel together</source>
+        <translation type="unfinished">แสดงคำบรรยายและแผงด้านข้างพร้อมกัน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Expand captions to fill the window</source>
+        <translation type="unfinished">ขยายคำบรรยายให้เต็มหน้าต่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Expand Side panel to fill the window</source>
+        <translation type="unfinished">ขยายแผงด้านข้างให้เต็มหน้าต่าง</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptEditing</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>in the as-heard and edited texts</source>
+        <translation type="unfinished">ในข้อความตามที่ได้ยินและข้อความที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>in the line as heard</source>
+        <translation type="unfinished">ในบรรทัดตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>in the edited text</source>
+        <translation type="unfinished">ในข้อความที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Show the fix</source>
+        <translation type="unfinished">แสดงฉบับแก้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Show as heard</source>
+        <translation type="unfinished">แสดงตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Edited copy</source>
+        <translation type="unfinished">สำเนาที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">ตามที่ได้ยิน: {sentence}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>The saved copy was edited; the transcript stays as heard.</source>
+        <translation type="unfinished">สำเนาที่บันทึกไว้ถูกแก้ไขแล้ว บันทึกคำบรรยายยังคงตามที่ได้ยิน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Show edited copy</source>
+        <translation type="unfinished">แสดงสำเนาที่แก้ไขแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">ประโยค</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Translation</source>
+        <translation type="unfinished">คำแปล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Also fix it in the transcript</source>
+        <translation type="unfinished">แก้ในบันทึกคำบรรยายด้วย</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Save</source>
+        <translation type="unfinished">บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Cancel</source>
+        <translation type="unfinished">ยกเลิก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_editing.py"/>
+        <source>Back to as heard</source>
+        <translation type="unfinished">คืนค่าตามที่ได้ยิน</translation>
+    </message>
+</context>
+<context>
+    <name>TranscriptWindow</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
         <source>Back</source>
         <translation type="unfinished">ย้อนกลับ</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Save transcript as…</source>
         <translation>บันทึกเป็นไฟล์…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>{app} - Transcript</source>
+        <translation>{app} - บันทึกคำบรรยาย</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
@@ -7546,6 +9010,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Nothing saved yet - press {key} on a caption to save it.</source>
         <translation type="unfinished">ยังไม่มีรายการที่บันทึกไว้ - กด {key} ที่คำบรรยายเพื่อบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Nothing saved yet - click Save on a caption to save it.</source>
+        <translation type="unfinished">ยังไม่ได้บันทึกอะไรเลย - คลิกบันทึกบนคำบรรยายเพื่อบันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -7601,6 +9070,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
         <source>Saved line marks: {count}</source>
         <translation type="unfinished">เครื่องหมายบรรทัดที่บันทึกไว้: {count}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>{position} of {total} saved</source>
+        <translation type="unfinished">{position} จาก {total} รายการที่บันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
@@ -8297,18 +9771,28 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
-        <source>{percent}% of today’s free captions left. Upgrade for more listening.</source>
-        <translation>เหลือคำบรรยายฟรีของวันนี้ {percent}% อัปเกรดเพื่อฟังได้มากขึ้น</translation>
+        <source>This month’s hours are used up.</source>
+        <translation type="unfinished">ชั่วโมงของเดือนนี้หมดแล้ว</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
-        <source>Today’s free captions are used up. Upgrade in Polyglotic to keep listening.</source>
-        <translation>คำบรรยายฟรีของวันนี้หมดแล้ว อัปเกรดใน Polyglotic เพื่อฟังต่อ</translation>
+        <source>This month’s hours are used up. They’re back on {date}.</source>
+        <translation type="unfinished">ชั่วโมงของเดือนนี้หมดแล้ว จะกลับมาวันที่ {date}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
-        <source>This month’s hours are used up. Upgrade in Polyglotic to keep listening.</source>
-        <translation>ชั่วโมงของเดือนนี้หมดแล้ว อัปเกรดใน Polyglotic เพื่อฟังต่อ</translation>
+        <source>Today’s free captions are used up.</source>
+        <translation type="unfinished">คำบรรยายฟรีของวันนี้หมดแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
+        <source>Today’s free captions are used up. They’re back at {time}.</source>
+        <translation type="unfinished">คำบรรยายฟรีของวันนี้หมดแล้ว จะกลับมาเวลา {time}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
+        <source>Today’s free captions are used up. They’re back at {time} on {date}.</source>
+        <translation type="unfinished">คำบรรยายฟรีของวันนี้หมดแล้ว จะกลับมาวันที่ {date} เวลา {time}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/usage.py"/>
@@ -8392,21 +9876,18 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>Every word you heard was new to you.</source>
-        <translation>ทุกคำที่ได้ยินเป็นคำใหม่สำหรับคุณ</translation>
+        <source>You didn&apos;t know any of the words you heard.</source>
+        <translation type="unfinished">คุณไม่รู้จักคำที่ได้ยินเลยสักคำ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>Most words you heard were new to you.</source>
-        <translation>คำที่ได้ยินส่วนใหญ่เป็นคำใหม่สำหรับคุณ</translation>
+        <source>You didn&apos;t know most of the words you heard.</source>
+        <translation type="unfinished">คุณไม่รู้จักคำส่วนใหญ่ที่ได้ยิน</translation>
     </message>
-    <message numerus="yes">
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
-        <source>%Ln word(s) in {total} was new to you.</source>
-        <extracomment>&quot;1 word in 11 was new to you&quot;: the share of words not known, as one in so many</extracomment>
-        <translation>
-            <numerusform>%Ln คำจาก {total} คำเป็นคำใหม่สำหรับคุณ</numerusform>
-        </translation>
+        <source>You didn&apos;t know {one} word in {total}.</source>
+        <translation type="unfinished">คุณไม่รู้จัก {one} คำจากทุก {total} คำ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_card.py"/>
@@ -8512,6 +9993,57 @@
         <translation>การฟัง</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Saved</source>
+        <translation type="unfinished">บันทึกแล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Heard in</source>
+        <translation type="unfinished">ได้ยินใน</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Examples</source>
+        <translation type="unfinished">ตัวอย่าง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Edit note</source>
+        <translation type="unfinished">แก้ไขบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Save</source>
+        <translation type="unfinished">บันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Known</source>
+        <comment>a button: mark the word known</comment>
+        <translation>รู้แล้ว</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Find in History</source>
+        <translation type="unfinished">ค้นหาในประวัติ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Mark unknown</source>
+        <translation type="unfinished">ทำเครื่องหมายว่ายังไม่รู้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Ignore</source>
+        <translation>ข้าม</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
+        <source>Add your note</source>
+        <translation type="unfinished">เพิ่มบันทึกของคุณ</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/learning_page.py"/>
         <source>Not set yet - words count as known up to a middle level.</source>
         <translation>ยังไม่ได้ตั้ง - ถือว่ารู้คำถึงระดับกลาง</translation>
@@ -8537,6 +10069,31 @@
         <translation>{scheme}: {level}</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
+        <source>Export to Anki</source>
+        <translation>ส่งออกไป Anki</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
+        <source>Export an Anki deck</source>
+        <translation>ส่งออกสำรับ Anki</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
+        <source>Anki deck files (*.apkg)</source>
+        <translation>ไฟล์สำรับ Anki (*.apkg)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review.py"/>
+        <source>Saving {name}…</source>
+        <translation>กำลังบันทึก {name}…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Clear search</source>
+        <translation>ล้างการค้นหา</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
         <source>HSK {level}</source>
         <translation>HSK {level}</translation>
@@ -8553,13 +10110,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>{known} known · {deck} in deck · {new} new</source>
-        <translation>รู้แล้ว {known} · ในสำรับ {deck} · ใหม่ {new}</translation>
+        <source>{known} known · {new} unknown</source>
+        <translation type="unfinished">รู้แล้ว {known} · ยังไม่รู้ {new}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>{known} known · {deck} in deck · {new} new · {unheard} not heard</source>
-        <translation>รู้แล้ว {known} · ในสำรับ {deck} · ใหม่ {new} · ยังไม่เคยได้ยิน {unheard}</translation>
+        <source>{known} known · {new} unknown · {unheard} not heard</source>
+        <translation type="unfinished">รู้แล้ว {known} · ยังไม่รู้ {new} · ยังไม่เคยได้ยิน {unheard}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
@@ -8573,13 +10130,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>in deck</source>
-        <translation>ในสำรับ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
-        <source>new</source>
-        <translation>ใหม่</translation>
+        <source>unknown</source>
+        <translation type="unfinished">ยังไม่รู้</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_bands.py"/>
@@ -8618,19 +10170,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Known</source>
-        <comment>a button: mark the word known</comment>
-        <translation>รู้แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>New</source>
-        <translation>ใหม่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>In deck</source>
-        <translation>ในสำรับ</translation>
+        <source>Unknown</source>
+        <translation type="unfinished">ยังไม่รู้</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -8644,13 +10185,14 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Add your note</source>
-        <translation type="unfinished">เพิ่มบันทึกของคุณ</translation>
+        <source>note</source>
+        <extracomment>Short indicator pill on a closed Words row showing the word has a learner note</extracomment>
+        <translation type="unfinished">บันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Add to deck</source>
-        <translation>เพิ่มลงสำรับ</translation>
+        <source>Remove</source>
+        <translation>นำออก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -8661,41 +10203,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
         <source>Play</source>
         <translation type="unfinished">เล่น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Remove</source>
-        <translation>นำออก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Open dictionary</source>
-        <translation>เปิดพจนานุกรม</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Change status</source>
-        <translation>เปลี่ยนสถานะ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Estimated from your level. Choose a status to change it.</source>
-        <translation>ประเมินจากระดับของคุณ เลือกสถานะเพื่อเปลี่ยน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Move to another category</source>
-        <translation>ย้ายไปหมวดอื่น</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Play aloud</source>
-        <translation type="unfinished">เล่นเสียง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
-        <source>Remove from saved words</source>
-        <translation>เอาออกจากคำที่บันทึก</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/word_table.py"/>
@@ -8753,8 +10260,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>No words to export. Save a word or add one to your deck first. {name} is empty.</source>
-        <translation>ไม่มีคำให้ส่งออก บันทึกคำหรือเพิ่มลงสำรับก่อน ไฟล์ {name} ยังว่าง</translation>
+        <source>No words to export. Save a word first. {name} is empty.</source>
+        <translation type="unfinished">ไม่มีคำให้ส่งออก บันทึกคำก่อน ไฟล์ {name} ยังว่าง</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -8783,11 +10290,6 @@
         <source>not heard yet</source>
         <translation>ยังไม่ได้ยิน</translation>
     </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>{n} since added to your deck</source>
-        <translation>ได้ยิน {n} ครั้งหลังเพิ่มลงสำรับ</translation>
-    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>you said it %Ln time(s)</source>
@@ -8802,33 +10304,25 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Choose colour</source>
-        <translation>เลือกสี</translation>
+        <source>Chinese</source>
+        <translation>จีน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Colour for {name}</source>
-        <translation>สีของ {name}</translation>
+        <source>English</source>
+        <translation>อังกฤษ</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{language} · %Ln word(s) met</source>
+        <translation>
+            <numerusform>{language} · พบ %Ln คำ</numerusform>
+        </translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Category name</source>
-        <translation>ชื่อหมวด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Delete</source>
-        <translation>ลบ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Delete this category and remove its saved words</source>
-        <translation>ลบหมวดนี้และนำคำในหมวดออกจากรายการที่บันทึก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Your level</source>
-        <translation>ระดับของคุณ</translation>
+        <source>Change</source>
+        <translation type="unfinished">เปลี่ยน</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -8842,23 +10336,73 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Your words</source>
-        <translation>คำของคุณ</translation>
+        <source>Your level: {level}</source>
+        <translation type="unfinished">ระดับของคุณ: {level}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Every word you have heard, saved or given a status.</source>
-        <translation>คำทั้งหมดที่คุณเคยได้ยิน บันทึก หรือกำหนดสถานะ</translation>
+        <source>Words</source>
+        <translation>คำศัพท์</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Filter by status</source>
-        <translation>กรองตามสถานะ</translation>
+        <source>Words sections</source>
+        <translation type="unfinished">ส่วนคำศัพท์</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Any status</source>
-        <translation>ทุกสถานะ</translation>
+        <source>Sentences</source>
+        <translation type="unfinished">ประโยค</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Progress</source>
+        <translation type="unfinished">ความคืบหน้า</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Filter by language</source>
+        <translation type="unfinished">กรองตามภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Export to Anki…</source>
+        <translation type="unfinished">ส่งออกไป Anki…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>All languages</source>
+        <translation type="unfinished">ทุกภาษา</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>All</source>
+        <translation type="unfinished">ทั้งหมด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Show words</source>
+        <translation type="unfinished">แสดงคำศัพท์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Sort words</source>
+        <translation type="unfinished">เรียงลำดับคำศัพท์</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Recent</source>
+        <translation type="unfinished">ล่าสุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Most heard</source>
+        <translation type="unfinished">ได้ยินบ่อยที่สุด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>A–Z</source>
+        <translation type="unfinished">A–Z</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -8872,43 +10416,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Clear search</source>
-        <translation>ล้างการค้นหา</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>Mark known</source>
         <translation>ทำเครื่องหมายว่ารู้แล้ว</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Mark new</source>
-        <translation>ทำเครื่องหมายว่าเป็นคำใหม่</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Ignore</source>
-        <translation>ข้าม</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Repeated words</source>
-        <translation>คำที่ได้ยินซ้ำ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>New words you hear often, most frequent first. Add useful ones to your deck.</source>
-        <translation>คำใหม่ที่ได้ยินบ่อย เรียงจากบ่อยที่สุด เพิ่มคำที่มีประโยชน์ลงสำรับได้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>No repeated words yet. New words appear here after you hear them a few times.</source>
-        <translation>ยังไม่มีคำที่ได้ยินซ้ำ คำใหม่จะขึ้นที่นี่เมื่อคุณได้ยินคำนั้นหลายครั้ง</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Show more</source>
-        <translation>แสดงเพิ่ม</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -8917,58 +10426,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Saved words</source>
-        <translation>คำที่บันทึก</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Saved words use their category colour in captions. Avoid yellow and white because captions use them for translations and speech.</source>
-        <translation>ในคำบรรยาย คำที่บันทึกจะใช้สีตามหมวด เลี่ยงสีเหลืองและสีขาว เพราะใช้กับคำแปลและเสียงพูด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Add</source>
-        <translation>เพิ่ม</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Move to…</source>
-        <translation>ย้ายไปที่…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>No saved words yet. Select a word in a caption, then choose a category.</source>
-        <translation>ยังไม่มีคำที่บันทึก เลือกคำในคำบรรยาย แล้วเลือกหมวด</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Export to Anki</source>
-        <translation>ส่งออกไป Anki</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Save your saved words, deck words and their sentences as a CSV to import into Anki, or as an Anki deck to open in Anki.</source>
-        <translation>บันทึกคำที่เก็บไว้ คำในสำรับ และประโยคที่เกี่ยวข้องเป็นไฟล์ CSV เพื่อนำเข้า Anki หรือเป็นไฟล์สำรับที่เปิดใน Anki ได้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Only words not yet exported in this format</source>
-        <translation>เฉพาะคำที่ยังไม่เคยส่งออกในรูปแบบนี้</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>CSV</source>
-        <translation>CSV</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Anki deck (.apkg)</source>
-        <translation>สำรับ Anki (.apkg)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Anki import help</source>
-        <translation>วิธีนำเข้า Anki</translation>
+        <source>Show all ({count})</source>
+        <translation>แสดงทั้งหมด ({count})</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -8982,18 +10441,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>No saved words yet. Select a word in a caption, then choose Save.</source>
+        <translation type="unfinished">ยังไม่มีคำที่บันทึกไว้ เลือกคำในคำบรรยาย แล้วเลือกบันทึก</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No words yet. Words appear here after you hear them.</source>
         <translation>ยังไม่มีคำศัพท์ คำจะขึ้นที่นี่หลังจากที่คุณได้ยิน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Show all ({count})</source>
-        <translation>แสดงทั้งหมด ({count})</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Heard in: {sentence}</source>
-        <translation>ได้ยินใน: {sentence}</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -9016,6 +10470,26 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Anki deck (.apkg)</source>
+        <translation>สำรับ Anki (.apkg)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Only words not yet exported in this format</source>
+        <translation>เฉพาะคำที่ยังไม่เคยส่งออกในรูปแบบนี้</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Anki import help</source>
+        <translation>วิธีนำเข้า Anki</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>Export words to Anki</source>
         <translation>ส่งออกคำศัพท์ไป Anki</translation>
     </message>
@@ -9023,63 +10497,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>CSVs (*.csv)</source>
         <translation>ไฟล์ CSV (*.csv)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Export an Anki deck</source>
-        <translation>ส่งออกสำรับ Anki</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Anki deck files (*.apkg)</source>
-        <translation>ไฟล์สำรับ Anki (*.apkg)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Saving {name}…</source>
-        <translation>กำลังบันทึก {name}…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Chinese</source>
-        <translation>จีน</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>English</source>
-        <translation>อังกฤษ</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>{language} · %Ln word(s) met</source>
-        <translation>
-            <numerusform>{language} · พบ %Ln คำ</numerusform>
-        </translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Words</source>
-        <translation>คำศัพท์</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Words sections</source>
-        <translation type="unfinished">ส่วนคำศัพท์</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Sentences</source>
-        <translation type="unfinished">ประโยค</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Repeated</source>
-        <translation type="unfinished">คำที่ได้ยินซ้ำ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>Progress</source>
-        <translation type="unfinished">ความคืบหน้า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>

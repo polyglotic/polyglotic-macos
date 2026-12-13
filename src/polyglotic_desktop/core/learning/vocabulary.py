@@ -33,7 +33,7 @@ thread (the UI's).
 
 import uuid
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
 
@@ -84,10 +84,6 @@ from polyglotic_desktop.core.learning.lookups import (
     LookupCount,
 )
 from polyglotic_desktop.core.learning.saved_words import (
-    DEFAULT_CATEGORIES,
-    NEW_CATEGORY_COLORS,
-    Category,
-    CategoryId,
     SavedSpan,
     SavedWord,
     SavedWordMatcher,
@@ -121,12 +117,11 @@ from polyglotic_desktop.core.shared import (
 )
 from polyglotic_desktop.ports.anki_deck import DeckNote, DeckSentence
 from polyglotic_desktop.ports.clips import CaptionRefs, SentenceClips
+from polyglotic_desktop.ports.history import SessionMark, SessionMarks
 from polyglotic_desktop.ports.learning import (
     LearningStore,
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
-    StoredDeckWord,
     StoredExposures,
     StoredLevel,
     StoredLineChange,
@@ -145,8 +140,6 @@ KEEP_DAILY_WEEKS = 8
 (decision 0041; polyglotic-hq DECISIONS.md #64 may change it)."""
 
 QUIET_SET = "quiet"
-"""The named word set the quiet view's chosen words are kept as (474's
-store hooks): what a later learning mode reads."""
 
 FROM_SERVER = "server"
 """A status change's source in the history when it came from the server
@@ -196,7 +189,7 @@ Describe = Callable[[EntryId], EntryText | None]
 class Changed(StrEnum):
     LEVEL = "level"
     STATUSES = "statuses"
-    SAVED_WORDS = "saved_words"  # saved words or categories
+    SAVED_WORDS = "saved_words"
     EXPOSURES = "exposures"  # exposures, or the days' coverage or listening
     SENTENCES = "sentences"  # saved sentences (459)
     CURRICULUM = "curriculum"  # our curriculum's set, or the chosen words (477)
@@ -207,6 +200,7 @@ class VocabularyChanged:
     """Something views show has changed; not sent anywhere."""
 
     what: Changed
+    unsaved: tuple[EntryId, ...] = field(default=(), compare=False)
 
 
 Listener = Callable[[LearningEvent | VocabularyChanged], None]
@@ -291,12 +285,11 @@ _NEVER = datetime.min.replace(tzinfo=UTC)
 @dataclass(frozen=True)
 class AnkiWords:
     """What an Anki export is made from, copied from the vocabulary
-    (`Vocabulary.anki_words`): the categories' names, the statuses, the
+    (`Vocabulary.anki_words`): the statuses, the
     saved words, the words in the deck, and those to leave out (exported
     already, if only new ones are wanted). Its own copies: made into the
     file on another thread while the vocabulary changes."""
 
-    category_names: Mapping[CategoryId, str]
     statuses: Mapping[EntryId, StatusRecord]
     saved: Mapping[EntryId, SavedWord]
     deck: Mapping[EntryId, DeckWord]
@@ -321,8 +314,7 @@ class AnkiWords:
         from `describe` (this PC's dictionary); one `describe` doesn't know
         is left out. A note's `changed` is the latest time of what it's
         made from: the deck word's, the saved word's, or the status's for
-        text from `describe`. (A category change isn't counted: the note's
-        tags then change only with its word.)"""
+        text from `describe`."""
         learning = {
             e for e, s in self.statuses.items() if s.status is WordStatus.LEARNING
         }
@@ -343,8 +335,12 @@ class AnkiWords:
                 changes.append(saved.saved_at)
             else:
                 sentence = translation = ""
-            text = saved or deck or (describe(entry_id) if describe else None)
-            if text is None:
+            text = (
+                (saved if saved is not None and saved.headword else None)
+                or (deck if deck is not None and deck.headword else None)
+                or (describe(entry_id) if describe else None)
+            )
+            if text is None or not text.headword:
                 continue
             changes.append(
                 saved.saved_at if saved else deck.learned_at if deck else status_at
@@ -364,7 +360,6 @@ class AnkiWords:
                     text.meaning,
                     sentence,
                     translation,
-                    self.category_names.get(saved.category_id, "") if saved else "",
                     added or status_at,
                     max(changes),
                     note,
@@ -372,12 +367,7 @@ class AnkiWords:
             )
         saved_words = list(self.saved.values())
         sentences = [
-            sentence_note(
-                s,
-                saved_words_in(s, saved_words),
-                self.category_names.get(s.category_id, ""),
-            )
-            for s in self.sentences
+            sentence_note(s, saved_words_in(s, saved_words)) for s in self.sentences
         ]
         return AnkiExport(
             anki_csv(notes, sentences),
@@ -401,6 +391,7 @@ class Vocabulary:
         day_of: Callable[[datetime], date] = _local_day,
         level_words: LevelWords | None = None,
         starting: KnownLine | None = None,
+        describe: Describe | None = None,
     ) -> None:
         """`default_scheme` is the level scheme for this learner until they
         pick a level (`hsk-2025` for Chinese learners, `en-frequency` for
@@ -414,6 +405,7 @@ class Vocabulary:
         theirs (None: the scheme's middle level, `KnownLine.starting`) - a
         number of words for a language with no levels (decision 0175)."""
         self.sentence_clips: SentenceClips | None = None
+        self.session_marks: SessionMarks | None = None
         self._store = store
         self._day_of = day_of
         self._starting = starting or KnownLine.starting(default_scheme)
@@ -436,23 +428,16 @@ class Vocabulary:
         )
         self._touched = Touched()
         """What changed in the three maps Words reads (`words_index`)."""
-        self._statuses = Watched(
-            self._touched,
-            {
-                EntryId(s.entry_id): StatusRecord(
-                    WordStatus(s.status), StatusSource(s.source), s.at
-                )
-                for s in data.statuses
-            },
-        )
-        self._categories = [
-            Category(c.id, c.name, c.color)
-            for c in sorted(data.categories, key=lambda c: c.position)
-        ]
-        if not self._categories:
-            for category in DEFAULT_CATEGORIES:
-                self._categories.append(category)
-                self._store_category(category)
+        had_learning: dict[EntryId, datetime] = {}
+        loaded_statuses: dict[EntryId, StatusRecord] = {}
+        for s in data.statuses:
+            eid = EntryId(s.entry_id)
+            raw = WordStatus(s.status)
+            if raw is WordStatus.LEARNING:
+                had_learning[eid] = s.at or self._clock()
+                raw = WordStatus.NEW
+            loaded_statuses[eid] = StatusRecord(raw, StatusSource(s.source), s.at)
+        self._statuses = Watched(self._touched, loaded_statuses)
         self._saved = Watched(
             self._touched,
             {
@@ -462,7 +447,6 @@ class Vocabulary:
                     w.traditional,
                     w.reading,
                     w.meaning,
-                    w.category_id,
                     w.source_sentence,
                     w.source_translation,
                     w.saved_at,
@@ -499,6 +483,64 @@ class Vocabulary:
             )
             for w in data.deck_words
         }
+        deck_merged = any(w.name == "deck_merged" for w in data.set_words)
+        if not deck_merged and (self._deck or had_learning):
+            for eid, dw in self._deck.items():
+                existing = self._saved.get(eid)
+                if existing is None:
+                    self._keep_saved_word(
+                        SavedWord(
+                            eid,
+                            dw.headword,
+                            dw.traditional,
+                            dw.reading,
+                            dw.meaning,
+                            dw.sentence,
+                            dw.translation,
+                            dw.learned_at,
+                        )
+                    )
+                elif (not existing.source_sentence and dw.sentence) or (
+                    not existing.headword and dw.headword
+                ):
+                    self._keep_saved_word(
+                        SavedWord(
+                            eid,
+                            existing.headword or dw.headword,
+                            existing.traditional or dw.traditional,
+                            existing.reading or dw.reading,
+                            existing.meaning or dw.meaning,
+                            existing.source_sentence or dw.sentence,
+                            existing.source_translation or dw.translation,
+                            existing.saved_at,
+                            existing.note,
+                            existing.note_edited_at,
+                        )
+                    )
+            for eid, at in had_learning.items():
+                if eid not in self._saved:
+                    if describe is not None:
+                        text = describe(eid)
+                        if text is not None and text.headword:
+                            self._keep_saved_word(
+                                SavedWord(
+                                    eid,
+                                    text.headword,
+                                    text.traditional,
+                                    text.reading,
+                                    text.meaning,
+                                    "",
+                                    "",
+                                    at,
+                                )
+                            )
+                    else:
+                        self._keep_saved_word(
+                            SavedWord(eid, "", "", "", "", "", "", at)
+                        )
+            self._store.save_set_words(
+                [StoredSetWord("deck_merged", "*", (), self._clock())]
+            )
         self._exported: dict[AnkiFormat, dict[EntryId, datetime]] = {
             file: {} for file in AnkiFormat
         }
@@ -558,7 +600,8 @@ class Vocabulary:
         quiet view's chosen words include it (`set_chosen`); the
         conversation's words light in it (491), and retire once known
         (496)."""
-        self._chosen: frozenset[ChosenWords] = frozenset()
+        self._chosen: frozenset[ChosenWords] | None = None
+        """The quiet view's explicit replay choice. None keeps old rows passive."""
         self._quiet_set: dict[EntryId, StoredSetWord] = {
             EntryId(w.entry_id): w for w in data.set_words if w.name == QUIET_SET
         }
@@ -601,8 +644,12 @@ class Vocabulary:
     def words_first_saved_between(
         self, started_at: datetime, ended_at: datetime
     ) -> list[SavedWord]:
-        """Words first saved during a session, newest first."""
-        return [w for w in self.saved_words if started_at <= w.saved_at <= ended_at]
+        """Words first saved in this time range, newest first."""
+        return sorted(
+            (w for w in self._saved.values() if started_at <= w.saved_at <= ended_at),
+            key=lambda w: w.saved_at,
+            reverse=True,
+        )
 
     def _publish(self, event: LearningEvent | VocabularyChanged) -> None:
         for listener in self._listeners:
@@ -680,7 +727,7 @@ class Vocabulary:
                 now,
             )
         )
-        if self.curriculum.line_moved(now):
+        if self._chosen is not None and self.curriculum.line_moved(now):
             self._curriculum_changed()
         self._publish(VocabularyChanged(Changed.LEVEL))
 
@@ -733,7 +780,8 @@ class Vocabulary:
         history: list[StoredStatusChange] = []
         for entry_id in dict.fromkeys(entry_ids):
             history.append(self._set_one(entry_id, status, source, at))
-            gone = self.curriculum.status_set(entry_id, _leaves(status)) or gone
+            if self._chosen is not None:
+                gone = self.curriculum.status_set(entry_id, _leaves(status)) or gone
         self._store.add_status_changes(history)
         self._publish(VocabularyChanged(Changed.STATUSES))
         if gone:
@@ -742,16 +790,11 @@ class Vocabulary:
     def _set_one(
         self, entry_id: EntryId, status: WordStatus, source: StatusSource, at: datetime
     ) -> StoredStatusChange:
-        """Sets one word's status; what it changed, for the history."""
+        if status is WordStatus.LEARNING:
+            status = WordStatus.NEW
         before = self.status_of_entry(entry_id).status
         self._statuses[entry_id] = StatusRecord(status, source, at)
         self._store.save_status(StoredStatus(entry_id, status.value, source.value, at))
-        if status is WordStatus.LEARNING and before is not WordStatus.LEARNING:
-            count = self._exposures.get(entry_id)
-            if count is not None and count.heard_in_deck:
-                self._save_counts({entry_id: count._replace(heard_in_deck=0)}, [])
-        if status is not WordStatus.LEARNING:
-            self._leave_deck(entry_id)
         looked = self._lookups.get(entry_id)
         if source is StatusSource.LEARNER and looked and looked.pinned_since_known:
             self._keep_lookups(entry_id, looked.said())  # the check starts again
@@ -769,8 +812,8 @@ class Vocabulary:
         """Which words the quiet view shows in blue - our curriculum's set,
         saved words - and the set's size. Our curriculum is kept up only
         while it is chosen. `fill` False: a set turned on
-        here fills at `fill_curriculum` - the app's start leaves that until
-        its window is up (polyglotic-hq 509)."""
+        here fills at `fill_curriculum`. The 0.1.x app waited until its
+        window was up (polyglotic-hq 509)."""
         size = curriculum_size if ChosenWords.CURRICULUM in chosen else None
         moved = self.curriculum.set_size(size, self._clock(), fill)
         if chosen == self._chosen and not moved:
@@ -782,8 +825,8 @@ class Vocabulary:
         """Our curriculum's set brought up to its size now, if it's on: the
         words heard most first, then by their places (`Curriculum.fill`).
         It looks through every word heard - 30,000 met took 31 ms on the
-        main PC at the start (polyglotic-hq 509) - so the app does this
-        after its window is up, not as it starts."""
+        main PC at the start (polyglotic-hq 509). The 0.1.x app waited
+        until its window was up."""
         if self.curriculum.fill(self._clock()):
             self._curriculum_changed()
 
@@ -792,6 +835,8 @@ class Vocabulary:
         chosen of our curriculum's set, saved words and words at
         your edge (saved words are found in a line by `saved_spans`, by
         their forms too). A caption shows them as `lit` says."""
+        if not self._chosen:
+            return False
         return self._chosen_set(word) or (
             ChosenWords.EDGE in self._chosen and self.at_edge(word)
         )
@@ -809,6 +854,8 @@ class Vocabulary:
         of the Central Intelligence Agency) such a word is part of a name,
         never lit as at your edge. A word said as a name here (`is_name`:
         万里 of 黄万里) is never blue, whatever set holds the word."""
+        if not self._chosen:
+            return set()
         blue = {
             n
             for n, word in enumerate(words)
@@ -836,6 +883,7 @@ class Vocabulary:
         """In what's chosen of the two sets: our curriculum's and saved
         words."""
         chosen = self._chosen
+        assert chosen is not None
         entry_id = word.entry_id
         return (
             ChosenWords.CURRICULUM in chosen and self.curriculum.active(entry_id)
@@ -859,13 +907,15 @@ class Vocabulary:
         return self.knowledge.known(word).ink is Ink.MASTERED
 
     def _curriculum_changed(self) -> None:
-        self._publish(VocabularyChanged(Changed.CURRICULUM))
-        self._keep_chosen()
+        if self._chosen is not None:
+            self._publish(VocabularyChanged(Changed.CURRICULUM))
+            self._keep_chosen()
 
-    def _chosen_now(self) -> dict[EntryId, tuple[str, ...]]:
+    def _chosen_now(
+        self, chosen: frozenset[ChosenWords]
+    ) -> dict[EntryId, tuple[str, ...]]:
         """The chosen words now, each with where it came from."""
         found: dict[EntryId, list[str]] = {}
-        chosen = self._chosen
         if ChosenWords.CURRICULUM in chosen and self.curriculum.on:
             for word in self.curriculum.members():
                 found.setdefault(word.entry_id, []).append(ChosenWords.CURRICULUM)
@@ -877,7 +927,9 @@ class Vocabulary:
     def _keep_chosen(self) -> None:
         """The named word set `QUIET_SET` brought into step with the chosen
         words: only what changed is written."""
-        now_ = self._chosen_now()
+        if self._chosen is None:
+            return
+        now_ = self._chosen_now(self._chosen)
         kept = self._quiet_set
         gone = [e for e in kept if e not in now_]
         at = self._clock()
@@ -903,44 +955,17 @@ class Vocabulary:
         return self.status(facts).status in (WordStatus.NEW, WordStatus.LEARNING)
 
     def learn(self, entry_id: EntryId, text: EntryText, context: LookupContext) -> None:
-        """Puts a word in the deck from a caption or a lookup ("Learn"),
-        keeping the line it was in, that line's translation and the time,
-        on this PC (`DeckWord`). The word on its own is no line: Words
-        hands its lookup the headword as its context when it has no line,
-        and the card would show the word twice. A word put in the deck
-        again keeps the line it has unless this time brings one; a word
-        taken out of the deck loses it (`set_status`). Its time is when it
-        last changed: put in again with the same line and text, it keeps
-        the time it has, so its Anki note isn't updated over the learner's
-        own edits (`export_anki`)."""
-        self.set_status(entry_id, WordStatus.LEARNING)
+        """Merged into Save (2909): saves the word, writes nothing to deck_words."""
         alone = context.sentence.strip() in {text.headword, text.traditional}
-        sentence = "" if alone else context.sentence
-        translation = "" if alone else context.translation
-        old = self._deck.get(entry_id)
-        if old is not None and not sentence:
-            return
-        word = DeckWord(
-            entry_id,
-            text.headword,
-            text.traditional,
-            text.reading,
-            text.meaning,
-            sentence,
-            translation,
-            self._clock(),
+        ctx = LookupContext(
+            "" if alone else context.sentence, "" if alone else context.translation
         )
-        if old is not None and replace(word, learned_at=old.learned_at) == old:
-            return
-        self._deck[entry_id] = word
-        self._store.save_deck_word(_stored_deck_word(word))
+        self.save(
+            entry_id, text.headword, text.traditional, text.reading, text.meaning, ctx
+        )
 
     def deck_word(self, entry_id: EntryId) -> DeckWord | None:
         return self._deck.get(entry_id)
-
-    def _leave_deck(self, entry_id: EntryId) -> None:
-        if self._deck.pop(entry_id, None) is not None:
-            self._store.delete_deck_word(entry_id)
 
     # -- lookups ----------------------------------------------------------------------
 
@@ -1022,18 +1047,15 @@ class Vocabulary:
                 )
             )
 
-    # -- saved words and categories ------------------------------------------------------
-
-    @property
-    def categories(self) -> list[Category]:
-        return list(self._categories)
-
-    def category(self, category_id: CategoryId) -> Category | None:
-        return next((c for c in self._categories if c.id == category_id), None)
+    # -- saved words -------------------------------------------------------------------
 
     @property
     def has_saved_words(self) -> bool:
         return bool(self._saved)
+
+    @property
+    def saved_word_count(self) -> int:
+        return len(self._saved)
 
     @property
     def saved_words(self) -> list[SavedWord]:
@@ -1050,34 +1072,37 @@ class Vocabulary:
         traditional: str,
         reading: str,
         meaning: str,
-        category_id: CategoryId,
         context: LookupContext,
     ) -> None:
-        """Saves a word into a category - or moves it there if it's saved
-        already, keeping when it was first saved and its source sentence."""
-        if self.category(category_id) is None:
-            raise ValueError(f"no category {category_id!r}")
-        old = self._saved.get(entry_id)
-        if old is not None:
-            word = replace(old, category_id=category_id)
-        else:
-            word = SavedWord(
-                entry_id,
+        """Save a word once, keeping its first source and date."""
+        if entry_id in self._saved:
+            return
+        word = SavedWord(
+            entry_id,
+            headword,
+            traditional,
+            reading,
+            meaning,
+            context.sentence,
+            context.translation,
+            self._clock(),
+        )
+        self._keep_saved_word(word)
+        if self.session_marks is not None:
+            self.session_marks.word_saved(
+                str(entry_id),
                 headword,
-                traditional,
-                reading,
-                meaning,
-                category_id,
                 context.sentence,
-                context.translation,
-                self._clock(),
+                session_id=context.session_id,
+                line_number=context.line_number,
             )
-        self._saved[entry_id] = word
-        self._store.save_word(_stored_word(word))
         self._matcher = SavedWordMatcher(self._saved.values())
-        if old is None:
-            self._publish(WordSaved(entry_id, word.saved_at))
+        self._publish(WordSaved(entry_id, word.saved_at))
         self._publish(VocabularyChanged(Changed.SAVED_WORDS))
+
+    def _keep_saved_word(self, word: SavedWord) -> None:
+        self._store.save_word(_stored_word(word))
+        self._saved[word.entry_id] = word
 
     def edit_saved_word_note(self, entry_id: EntryId, note: str) -> SavedWord | None:
         """Keep the learner's note apart from the dictionary meaning."""
@@ -1088,8 +1113,7 @@ class Vocabulary:
         if note == old.note:
             return old
         word = replace(old, note=note, note_edited_at=self._clock())
-        self._saved[entry_id] = word
-        self._store.save_word(_stored_word(word))
+        self._keep_saved_word(word)
         self._publish(VocabularyChanged(Changed.SAVED_WORDS))
         return word
 
@@ -1097,74 +1121,22 @@ class Vocabulary:
         if self._saved.pop(entry_id, None) is None:
             return
         self._store.delete_word(entry_id)
+        if self.session_marks is not None:
+            self.session_marks.remove_mark("word", str(entry_id))
         self._matcher = SavedWordMatcher(self._saved.values())
         self._publish(WordUnsaved(entry_id, self._clock()))
         self._publish(VocabularyChanged(Changed.SAVED_WORDS))
 
     def restore_word(self, word: SavedWord) -> None:
-        """Restore an unsaved word unchanged (same id, category, time and note) for Undo."""
-        if self.category(word.category_id) is None:
-            raise ValueError(f"no category {word.category_id!r}")
-        self._saved[word.entry_id] = word
-        self._store.save_word(_stored_word(word))
+        """Restore an unsaved word unchanged (same id, time and note) for Undo."""
+        self._keep_saved_word(word)
+        if self.session_marks is not None:
+            self.session_marks.word_saved(
+                str(word.entry_id), word.headword, word.source_sentence
+            )
         self._matcher = SavedWordMatcher(self._saved.values())
         self._publish(WordSaved(word.entry_id, self._clock()))
         self._publish(VocabularyChanged(Changed.SAVED_WORDS))
-
-    def add_category(self, name: str, color: str | None = None) -> Category:
-        used = {c.color for c in self._categories}
-        color = color or next(
-            (c for c in NEW_CATEGORY_COLORS if c not in used), NEW_CATEGORY_COLORS[0]
-        )
-        category = Category(uuid.uuid4().hex[:8], name, color)
-        self._categories.append(category)
-        self._store_category(category)
-        self._publish(VocabularyChanged(Changed.SAVED_WORDS))
-        return category
-
-    def change_category(
-        self, category_id: CategoryId, name: str | None = None, color: str | None = None
-    ) -> None:
-        """Renames or recolours a category."""
-        for i, category in enumerate(self._categories):
-            if category.id == category_id:
-                self._categories[i] = Category(
-                    category.id, name or category.name, color or category.color
-                )
-                self._store_category(self._categories[i])
-                self._publish(VocabularyChanged(Changed.SAVED_WORDS))
-                return
-
-    def remove_category(self, category_id: CategoryId) -> None:
-        """Deletes a category and the words saved in it. The last category
-        can't be deleted."""
-        if len(self._categories) <= 1 or self.category(category_id) is None:
-            return
-        self._categories = [c for c in self._categories if c.id != category_id]
-        gone = [
-            w.entry_id for w in self._saved.values() if w.category_id == category_id
-        ]
-        kept = (
-            self._sentences()
-            if self.sentence_clips is not None
-            else self._saved_sentences
-        )
-        self._store.delete_category(category_id)
-        at = self._clock()
-        for entry_id in gone:
-            del self._saved[entry_id]
-            self._publish(WordUnsaved(entry_id, at))
-        self._matcher = SavedWordMatcher(self._saved.values())
-        gone_too: list[SentenceId] = []
-        if kept is not None:  # not read yet: they went from the store with it
-            gone_too = [s.id for s in kept.sentences() if s.category_id == category_id]
-            for sentence_id in gone_too:
-                kept.remove(sentence_id)
-                if self.sentence_clips is not None:
-                    self.sentence_clips.delete_sentence(sentence_id)
-        self._publish(VocabularyChanged(Changed.SAVED_WORDS))
-        if gone_too:
-            self._publish(VocabularyChanged(Changed.SENTENCES))
 
     # -- saved sentences (polyglotic-hq 459) -------------------------------------------
 
@@ -1182,6 +1154,16 @@ class Vocabulary:
         """Newest first."""
         return self._sentences().sentences()
 
+    @property
+    def saved_sentence_count(self) -> int:
+        return len(self._sentences())
+
+    def has_saved_sentence_links(self) -> bool:
+        return self._sentences().has_line_refs()
+
+    def has_spoken_languages(self) -> bool:
+        return self._sentences().has_spoken_languages()
+
     def sentence(self, sentence_id: SentenceId) -> SavedSentence | None:
         return self._sentences().get(sentence_id)
 
@@ -1190,25 +1172,20 @@ class Vocabulary:
         parts: Sequence[SentencePart],
         original: str,
         translation: str,
-        category_id: CategoryId,
         translation_language: str = "",
         session_id: str | None = None,
         line_number: int | None = None,
+        spoken_language: str = "",
         *,
         captions: CaptionRefs = (),
     ) -> SavedSentence:
         """Saves what the learner selected - `parts`, each a clause, and the
-        text of each side joined - into a category. Kept on this PC only:
+        text of each side joined. Kept on this PC only:
         nothing is published to the server."""
-        if self.category(category_id) is None:
-            raise ValueError(f"no category {category_id!r}")
         if not original.strip() and not translation.strip():
             raise ValueError("an empty sentence")
         saved_at = self._clock()
-        newest = max(
-            (sentence.saved_at for sentence in self._sentences().sentences()),
-            default=None,
-        )
+        newest = self._sentences().newest_saved_at()
         if newest is not None and saved_at <= newest:
             saved_at = newest + timedelta(microseconds=1)
         sentence = SavedSentence(
@@ -1216,25 +1193,36 @@ class Vocabulary:
             original,
             translation,
             tuple(parts),
-            category_id,
             saved_at,
             translation_language,
             session_id,
             line_number,
+            spoken_language=spoken_language.strip(),
         )
         self._keep_sentence(sentence)
+        self._mark_sentence(sentence)
         if self.sentence_clips is not None and captions:
             self.sentence_clips.save_sentence(sentence.id, captions)
         return sentence
 
-    def move_sentence(self, sentence_id: SentenceId, category_id: CategoryId) -> None:
-        """Moves a saved sentence into another category."""
-        old = self._sentences().get(sentence_id)
-        if old is None or old.category_id == category_id:
-            return
-        if self.category(category_id) is None:
-            raise ValueError(f"no category {category_id!r}")
-        self._keep_sentence(replace(old, category_id=category_id))
+    def set_sentence_spoken_languages(self, languages: Mapping[SentenceId, str]) -> int:
+        """One-time backfill of `spoken_language` on older sentences (DECISIONS #348).
+
+        Never overwrites an existing code and never bumps Anki revision state."""
+        sentences = self._sentences()
+        updated = 0
+        for sentence_id, raw in languages.items():
+            code = raw.strip()
+            if not code:
+                continue
+            old = sentences.get(sentence_id)
+            if old is None or old.spoken_language:
+                continue
+            filled = replace(old, spoken_language=code)
+            self._store.save_sentence(_stored_sentence(filled))
+            sentences.add(filled)
+            updated += 1
+        return updated
 
     def edit_sentence(
         self, sentence_id: SentenceId, original: str, translation: str
@@ -1243,21 +1231,38 @@ class Vocabulary:
         old = self._sentences().get(sentence_id)
         if old is None:
             raise ValueError(f"no sentence {sentence_id!r}")
-        if not original.strip() and not translation.strip():
+        original, translation = original.strip(), translation.strip()
+        if not original and not translation:
             raise ValueError("an empty sentence")
-        edited = replace(
-            old, original=original.strip(), translation=translation.strip()
+        if (original, translation) == (old.original, old.translation):
+            return old
+        return self._keep_sentence(
+            replace(old, original=original, translation=translation)
         )
-        self._keep_sentence(edited)
-        return edited
 
     def restore_sentence(self, sentence: SavedSentence) -> None:
         """Restore an unsaved sentence unchanged for Undo."""
-        if self.category(sentence.category_id) is None:
-            raise ValueError(f"no category {sentence.category_id!r}")
         if self.sentence_clips is not None:
             self.sentence_clips.restore_sentence_clip(sentence.id)
         self._keep_sentence(sentence)
+        self._mark_sentence(sentence)
+
+    def _mark_sentence(self, sentence: SavedSentence) -> None:
+        if (
+            self.session_marks is not None
+            and sentence.session_id is not None
+            and sentence.line_number is not None
+        ):
+            self.session_marks.add_mark(
+                SessionMark(
+                    sentence.session_id,
+                    sentence.line_number,
+                    "sentence",
+                    sentence.id,
+                    0,
+                    len(sentence.original),
+                )
+            )
 
     def restore_as_heard(self, sentence_id: SentenceId) -> SavedSentence:
         """Restore the displayed text from its immutable saved parts.
@@ -1273,13 +1278,33 @@ class Vocabulary:
             original=old.heard_original,
             translation=old.heard_translation,
         )
-        self._keep_sentence(restored)
-        return restored
+        return self._keep_sentence(restored)
 
-    def _keep_sentence(self, sentence: SavedSentence) -> None:
-        self._sentences().add(sentence)
-        self._store.save_sentence(_stored_sentence(sentence))
+    def _keep_sentence(self, sentence: SavedSentence) -> SavedSentence:
+        sentences = self._sentences()
+        old = sentences.get(sentence.id)
+        clear_export = None
+        if old is not None and (old.original, old.translation) != (
+            sentence.original,
+            sentence.translation,
+        ):
+            previous = (old.export_revised_at or old.saved_at).astimezone(UTC)
+            # Anki compares whole seconds, even with rapid edits or an adjusted clock.
+            next_second = previous.replace(microsecond=0) + timedelta(seconds=1)
+            sentence = replace(
+                sentence,
+                export_revised_at=max(self._clock().astimezone(UTC), next_second),
+            )
+            key = sentence_key(sentence.id)
+            if self.is_exported(key):
+                clear_export = key
+        self._store.save_sentence(_stored_sentence(sentence), clear_export)
+        sentences.add(sentence)
+        if clear_export is not None:
+            for exports in self._exported.values():
+                exports.pop(clear_export, None)
         self._publish(VocabularyChanged(Changed.SENTENCES))
+        return sentence
 
     def unsave_sentence(
         self, sentence_id: SentenceId, *, keep_clip: bool = False
@@ -1289,6 +1314,8 @@ class Vocabulary:
             return
         sentences.remove(sentence_id)
         self._store.delete_sentence(sentence_id)
+        if self.session_marks is not None:
+            self.session_marks.remove_mark("sentence", sentence_id)
         if self.sentence_clips is not None:
             if keep_clip:
                 self.sentence_clips.mark_sentence_removed(sentence_id)
@@ -1306,23 +1333,15 @@ class Vocabulary:
     def find_sentences(
         self,
         query: str = "",
-        category_id: CategoryId | None = None,
         word: EntryId | None = None,
     ) -> list[Found]:
         """The saved sentences `query` finds, best first - with at least half
         of its words (each Chinese character a word) in what was said or
-        its translation (`SentenceSearch.search`); only a category's, or
-        only those with the saved `word` in them, if given."""
+        its translation (`SentenceSearch.search`); optionally only those with the saved `word` in them, if given."""
         saved = self._saved.get(word) if word is not None else None
         if word is not None and saved is None:
             return []
-        return self._sentences().search(query, category_id, saved)
-
-    def _store_category(self, category: Category) -> None:
-        position = self._categories.index(category)
-        self._store.save_category(
-            StoredCategory(category.id, category.name, category.color, position)
-        )
+        return self._sentences().search(query, saved)
 
     # -- dictionary updates -------------------------------------------------------
 
@@ -1370,9 +1389,7 @@ class Vocabulary:
         if deck is not None:
             current_deck = self._deck.get(new_id)
             if current_deck is None or current_deck.learned_at < deck.learned_at:
-                moved_deck = replace(deck, entry_id=new_id)
-                self._deck[new_id] = moved_deck
-                self._store.save_deck_word(_stored_deck_word(moved_deck))
+                self._deck[new_id] = replace(deck, entry_id=new_id)
         for file, exports in self._exported.items():
             exported = exports.pop(old_id, None)
             if exported is not None:
@@ -1417,7 +1434,15 @@ class Vocabulary:
         if looked is not None:
             self._keep_lookups(new_id, looked.joined(self.lookups(new_id)))
         self.curriculum.moved(old_id, new_id)
-        self._quiet_set.pop(old_id, None)  # brought into step below
+        quiet_word = self._quiet_set.pop(old_id, None)
+        if (
+            self._chosen is None
+            and quiet_word is not None
+            and new_id not in self._quiet_set
+        ):
+            moved_quiet = replace(quiet_word, entry_id=new_id)
+            self._quiet_set[new_id] = moved_quiet
+            self._store.save_set_words([moved_quiet])
         self._store.forget_entry(old_id)
 
     # -- learning data from the server, and deleting it --------------------------------
@@ -1429,36 +1454,54 @@ class Vocabulary:
         PC, or this one - applied by protocol.md's rule (the latest `at`
         wins) and **not published again**. A status from the server is the
         learner's own, so it also wins over one Learning only estimated. A
-        word saved elsewhere is saved here into the first category, with
+        word saved elsewhere is saved here, with
         its text from this PC's dictionary (`describe`) and no source
         sentence (that stays on the PC it was saved on); one this
         dictionary hasn't got is left out. Returns how many entries
         changed."""
         changed: set[Changed] = set()
+        unsaved: list[EntryId] = []
         count = 0
         for event in events:
             if isinstance(event, WordStatusChanged):
                 applied = self._status_from_server(event)
                 what = Changed.STATUSES
+                if (
+                    applied
+                    and event.status is WordStatus.LEARNING
+                    and self._saved_from_server(
+                        WordSaved(event.entry_id, event.at), describe
+                    )
+                ):
+                    changed.add(Changed.SAVED_WORDS)
             elif isinstance(event, WordSaved):
                 applied = self._saved_from_server(event, describe)
                 what = Changed.SAVED_WORDS
             elif isinstance(event, WordUnsaved):
                 applied = self._unsaved_from_server(event)
                 what = Changed.SAVED_WORDS
+                if applied:
+                    unsaved.append(event.entry_id)
             else:
                 continue
             if applied:
                 changed.add(what)
                 count += 1
-                if isinstance(event, WordStatusChanged) and self.curriculum.status_set(
-                    event.entry_id, _leaves(event.status)
+                if (
+                    self._chosen is not None
+                    and isinstance(event, WordStatusChanged)
+                    and self.curriculum.status_set(
+                        event.entry_id, _leaves(event.status)
+                    )
                 ):
                     changed.add(Changed.CURRICULUM)
         if Changed.SAVED_WORDS in changed:
             self._matcher = SavedWordMatcher(self._saved.values())
         for what in sorted(changed - {Changed.CURRICULUM}):
-            self._publish(VocabularyChanged(what))
+            if what is Changed.SAVED_WORDS and unsaved:
+                self._publish(VocabularyChanged(what, unsaved=tuple(unsaved)))
+            else:
+                self._publish(VocabularyChanged(what))
         if Changed.CURRICULUM in changed:
             self._curriculum_changed()
         elif Changed.SAVED_WORDS in changed:
@@ -1475,27 +1518,26 @@ class Vocabulary:
             return False
         source = StatusSource.LEARNER
         before = self.status_of_entry(event.entry_id).status
+        status = WordStatus.NEW if event.status is WordStatus.LEARNING else event.status
         self._store.add_status_changes(
             [
                 StoredStatusChange(
                     event.entry_id,
                     before.value,
-                    event.status.value,
+                    status.value,
                     FROM_SERVER,
                     event.at,
                 )
             ]
         )
-        self._statuses[event.entry_id] = StatusRecord(event.status, source, event.at)
-        if event.status is not WordStatus.LEARNING:
-            self._leave_deck(event.entry_id)
+        self._statuses[event.entry_id] = StatusRecord(status, source, event.at)
         self._store.save_status(
-            StoredStatus(event.entry_id, event.status.value, source.value, event.at)
+            StoredStatus(event.entry_id, status.value, source.value, event.at)
         )
         return True
 
     def _saved_from_server(self, event: WordSaved, describe: Describe) -> bool:
-        if event.entry_id in self._saved or not self._categories:
+        if event.entry_id in self._saved:
             return False
         text = describe(event.entry_id)
         if text is None:
@@ -1506,7 +1548,6 @@ class Vocabulary:
             text.traditional,
             text.reading,
             text.meaning,
-            self._categories[0].id,
             "",
             "",
             event.at,
@@ -1549,7 +1590,8 @@ class Vocabulary:
         words and sentences, exposure counts, lookups, the days' coverage and listening, and any
         copy of it set aside after damage - once they've confirmed; nothing
         is published (the server's copy goes by its own request). The level
-        and the categories stay."""
+        stays."""
+        unsaved = tuple(self._saved)
         self._store.delete_learning_data()
         self._statuses.clear()
         self._saved.clear()
@@ -1573,7 +1615,10 @@ class Vocabulary:
             Changed.SENTENCES,
             Changed.EXPOSURES,
         ):
-            self._publish(VocabularyChanged(what))
+            if what is Changed.SAVED_WORDS and unsaved:
+                self._publish(VocabularyChanged(what, unsaved=unsaved))
+            else:
+                self._publish(VocabularyChanged(what))
         self._curriculum_changed()
 
     def take_finished_exposure_days(self, today: date) -> dict[date, Mapping[str, int]]:
@@ -1623,7 +1668,6 @@ class Vocabulary:
             else frozenset()
         )
         return AnkiWords(
-            {c.id: c.name for c in self._categories},
             dict(self._statuses),
             dict(self._saved),
             dict(self._deck),
@@ -1676,6 +1720,11 @@ class Vocabulary:
 
     # -- finished captions ------------------------------------------------------------
 
+    @property
+    def saved_word_matcher(self) -> SavedWordMatcher:
+        """The current immutable matcher for this vocabulary's saved words."""
+        return self._matcher
+
     def saved_spans(self, line: str, words: Sequence[WordInLine]) -> list[SavedSpan]:
         """The saved words in any line - a live update's too."""
         return self._matcher.spans(line, words)
@@ -1687,6 +1736,8 @@ class Vocabulary:
         by_you: bool,
         source: str = "",
         forms: Sequence[str] = (),
+        *,
+        session_words: set[EntryId] | None = None,
     ) -> None:
         """Counts a finished caption's words as exposures and towards the
         day's coverage (by their statuses now), once per caption (a join
@@ -1700,23 +1751,34 @@ class Vocabulary:
         self._counted(
             self._covering.finished(caption_id, covered, day),
             self._counter.finished(caption_id, words, by_you, day),
+            session_words,
         )
-        if not by_you and self.curriculum.caption_finished(
-            words, now, caption_id, source, forms
+        if (
+            not by_you
+            and self._chosen is not None
+            and self.curriculum.caption_finished(words, now, caption_id, source, forms)
         ):
             self._curriculum_changed()
 
-    def caption_withdrawn(self, caption_id: str) -> None:
-        self.curriculum.caption_withdrawn(caption_id)
+    def caption_withdrawn(
+        self, caption_id: str, *, session_words: set[EntryId] | None = None
+    ) -> None:
+        if self._chosen is not None:
+            self.curriculum.caption_withdrawn(caption_id)
         self._counted(
-            self._covering.withdrawn(caption_id), self._counter.withdrawn(caption_id)
+            self._covering.withdrawn(caption_id),
+            self._counter.withdrawn(caption_id),
+            session_words,
         )
 
     def _counted(
-        self, coverage: Mapping[date, Coverage], exposures: Sequence[ExposureChange]
+        self,
+        coverage: Mapping[date, Coverage],
+        exposures: Sequence[ExposureChange],
+        session_words: set[EntryId] | None,
     ) -> None:
         self._cover(coverage)
-        self._count(exposures)
+        self._count(exposures, session_words)
         if coverage or exposures:
             self._publish(VocabularyChanged(Changed.EXPOSURES))
 
@@ -1764,19 +1826,23 @@ class Vocabulary:
         first = date.min if days is None else today - timedelta(days=days - 1)
         return sum(s for (day, _), s in self._listening.items() if first <= day)
 
-    def _count(self, changes: Sequence[ExposureChange]) -> None:
+    def _count(
+        self, changes: Sequence[ExposureChange], session_words: set[EntryId] | None
+    ) -> None:
         if not changes:
             return
         counts: dict[EntryId, ExposureCount] = {}
         today = self._day_of(self._clock())
         for change in changes:
+            self._facts_of(change.entry_id)
             count = counts.get(change.entry_id) or self.exposures(change.entry_id)
-            in_deck = (
-                self.status_of_entry(change.entry_id).status is WordStatus.LEARNING
-            )
-            counts[change.entry_id] = exposure_rules.apply(
-                count, change, in_deck, today
-            )
+            counts[change.entry_id] = exposure_rules.apply(count, change, False, today)
+        if session_words is not None:
+            for entry_id, updated in counts.items():
+                if not updated.heard:
+                    session_words.discard(entry_id)
+                elif not self.exposures(entry_id).heard:
+                    session_words.add(entry_id)
         self._save_counts(counts, [c for c in changes if not c.by_you])
 
     def _save_counts(
@@ -1820,10 +1886,12 @@ class Vocabulary:
     def exposures(self, entry_id: EntryId) -> ExposureCount:
         return self._exposures.get(entry_id, ExposureCount())
 
+    @property
+    def keep_hearing_count(self) -> int:
+        return self.words_index.keep_hearing_count()
+
     def keep_hearing(self, limit: int = 50) -> list[tuple[EntryId, ExposureCount]]:
-        """Words you keep hearing: unfamiliar words heard in at least
-        `KEEP_HEARING_MIN` captions, most heard first - to add to the deck.
-        Names never; the user's own mic doesn't count."""
+        """Unfamiliar words heard at least `KEEP_HEARING_MIN` times, most heard first."""
         return self.words_index.keep_hearing(limit)
 
     def _facts_of(self, entry_id: EntryId) -> EntryFacts | None:
@@ -1898,6 +1966,14 @@ class Vocabulary:
         (polyglotic-hq project 212)."""
         return self.words_index.met_entries(status)
 
+    def most_heard_keys(self) -> Mapping[EntryId, tuple[int, int, EntryId]]:
+        """Cached per-word Most heard sort keys from Words' read model."""
+        return self.words_index.most_heard_keys()
+
+    def recent_keys(self) -> Mapping[EntryId, tuple[float, int]]:
+        """Cached per-word Recent sort keys from Words' read model."""
+        return self.words_index.recent_keys()
+
     def vocabulary_row(self, entry_id: EntryId) -> VocabularyRow:
         """A word met, as `vocabulary_list` has it."""
         return VocabularyRow(
@@ -1918,19 +1994,6 @@ def _latest_first(found: tuple[datetime | None, EntryId]) -> tuple[float, str]:
     return (-(at.timestamp() if at else 0.0), entry_id)
 
 
-def _stored_deck_word(word: DeckWord) -> StoredDeckWord:
-    return StoredDeckWord(
-        word.entry_id,
-        word.headword,
-        word.traditional,
-        word.reading,
-        word.meaning,
-        word.sentence,
-        word.translation,
-        word.learned_at,
-    )
-
-
 def _stored_word(word: SavedWord) -> StoredSavedWord:
     return StoredSavedWord(
         word.entry_id,
@@ -1938,7 +2001,6 @@ def _stored_word(word: SavedWord) -> StoredSavedWord:
         word.traditional,
         word.reading,
         word.meaning,
-        word.category_id,
         word.source_sentence,
         word.source_translation,
         word.saved_at,
@@ -1962,10 +2024,11 @@ def _stored_sentence(sentence: SavedSentence) -> StoredSentence:
             for p in sentence.parts
         ),
         sentence.translation_language,
-        sentence.category_id,
         sentence.saved_at,
         sentence.session_id,
         sentence.line_number,
+        sentence.export_revised_at,
+        sentence.spoken_language,
     )
 
 
@@ -1983,9 +2046,10 @@ def _sentence(stored: StoredSentence) -> SavedSentence:
             )
             for p in stored.parts
         ),
-        stored.category_id,
         stored.saved_at,
         stored.translation_language,
         stored.session_id,
         stored.line_number,
+        stored.export_revised_at,
+        stored.spoken_language,
     )

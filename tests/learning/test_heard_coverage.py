@@ -93,12 +93,12 @@ def test_vocabulary_counts_each_finished_caption_by_the_statuses_then() -> None:
     s.vocab.set_status(eid("我"), WordStatus.KNOWN)
     _finish(s, "c1")  # 我 known; 张伟 a name; 8 new
     s.vocab.set_status(eid("和"), WordStatus.KNOWN)
-    s.vocab.set_status(eid("水果"), WordStatus.LEARNING)
-    _finish(s, "c2")  # 我 和 和 张伟 known; 水果 in the deck
-    assert s.vocab.coverage() == Coverage(known=2 + 4, deck=1, new=8 + 5)
+    s.vocab.set_status(eid("水果"), WordStatus.LEARNING)  # 2909: reads as Unknown
+    _finish(s, "c2")  # 我 和 张伟 known; 水果 unknown
+    assert s.vocab.coverage() == Coverage(known=2 + 4, deck=0, new=8 + 6)
     # marking a word known later doesn't change what was counted
     s.vocab.set_status(eid("酸奶"), WordStatus.KNOWN)
-    assert s.vocab.coverage() == Coverage(known=6, deck=1, new=13)
+    assert s.vocab.coverage() == Coverage(known=6, deck=0, new=14)
 
 
 def test_the_users_own_mic_counts_no_coverage() -> None:

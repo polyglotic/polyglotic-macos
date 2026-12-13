@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit
 from tests.ui.fakes import tools_for
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -25,7 +26,6 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui_next.caption_layout import LINK_MARK
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
@@ -207,11 +207,15 @@ def test_chinese_every_word_doesnt_link_every_word_of_english(
 
 
 def test_where_links_start_can_be_moved_from_the_line(qapp: QApplication) -> None:
-    """The learner's current level determines which words get links."""
+    """Per-language `links_from` overrides the learner's known line while set;
+    returning to None (`Your level`) restores the learner's own level."""
     tools = english_tools(LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=200))
     marks, line = marks_for(tools), line_of()
-    assert linked(marks, line) == ["awkward"]
+    assert linked(marks, line) == ["keep", "running", "awkward"]
     tools.set_choices(LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=3000))
+    marks.learning_changed("level")
+    assert linked(marks, line) == []
+    tools.set_choices(LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=None))
     marks.learning_changed("level")
     assert linked(marks, line) == ["awkward"]
     tools.vocabulary.set_known_words(3000)
@@ -274,7 +278,7 @@ def test_a_language_with_its_pack_links_past_the_packs_ranks(
         {"es": LanguageChoices(links=LinkChoice.PAST_KNOWN, links_from=5000)},
     )
     marks.learning_changed("level")
-    assert linked(marks, line) == ["casar", "Darwin"]
+    assert linked(marks, line) == ["Darwin"]
     del tools.basic["es"]  # no pack on this PC: key links, as before
     marks.learning_changed("level")
     assert linked(marks, line) == ["supe", "casa", "casar", "Darwin"]

@@ -101,12 +101,12 @@ def _everything(context: LookupContext) -> tuple[str, str, str]:
     lookup.known()
     lookup.known()
     lookup.add_to_deck()
-    lookup.save_to("saved")
-    lookup.save_to("tricky")  # moved
+    lookup.save()
+    lookup.save()  # moved
     lookup.remove()
-    lookup.save_to("saved")
+    lookup.save()
     lookup.show("游戏", context, pinned=True, at=(4, 6))
-    lookup.save_to("saved")
+    lookup.save()
     return repr(events), repr(store.load()), repr(tools.vocabulary.anki_words())
 
 

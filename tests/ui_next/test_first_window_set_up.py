@@ -14,9 +14,9 @@ import pytest
 from PySide6.QtCore import QPoint
 from PySide6.QtWidgets import QAbstractButton, QApplication
 from tests.ui_next.made_up import SEPARATE, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_set_up import MARGIN, beside_if_short, placed_in
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, chip_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -111,6 +111,7 @@ def test_the_first_window_asks_its_languages_and_only_it(
     window = first(windows, qapp)
     set_up = window.set_up
     assert set_up is not None and set_up.isVisible()
+    assert window.choices.spoken_language is None
     assert set_up.spoken.text().startswith("Detect · 30 languages")  # filled in
     assert set_up.language.text().startswith("English")
     assert set_up.second_title.text() == "Lines already in English"

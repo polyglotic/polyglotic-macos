@@ -88,6 +88,10 @@ class Subscription:
     scheduled: ScheduledSwitch | None = None
     plan: str | None = None
 
+    @property
+    def can_switch(self) -> bool:
+        return self.status in ("active", "ending") and self.scheduled is None
+
 
 @dataclass(frozen=True, slots=True)
 class Account:

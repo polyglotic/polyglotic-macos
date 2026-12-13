@@ -8,7 +8,6 @@ FIRST_RUN_STEPS	polyglotic_desktop.ui.settings	FIRST_RUN_STEPS
 FOLLOW_DEFAULT	polyglotic_desktop.ui.settings	FOLLOW_DEFAULT
 LIVE_INTERVALS	polyglotic_desktop.ui.settings	LIVE_INTERVALS
 MANDARIN_SCRIPTS	polyglotic_desktop.ui.settings	MANDARIN_SCRIPTS
-MARKS_IN	polyglotic_desktop.ui.settings	MARKS_IN
 MAX_SOURCE_NAME	polyglotic_desktop.ui.settings	MAX_SOURCE_NAME
 OLD_OPACITY	polyglotic_desktop.ui.settings	OLD_OPACITY
 OLD_TEXT_SIZE	polyglotic_desktop.ui.settings	OLD_TEXT_SIZE
@@ -20,6 +19,7 @@ PRESET_HELD	polyglotic_desktop.ui.settings	PRESET_HELD
 RETIRED	polyglotic_desktop.ui.settings	RETIRED
 RETIRED_VIDEO_KEYS	polyglotic_desktop.ui.settings	RETIRED_VIDEO_KEYS
 ROLLBACK_MARKERS	polyglotic_desktop.ui.settings	ROLLBACK_MARKERS
+SIDE_PANEL_TABS	polyglotic_desktop.ui.settings	SIDE_PANEL_TABS
 SOURCE_KEY_EVERYTHING_ELSE	polyglotic_desktop.ui.settings	SOURCE_KEY_EVERYTHING_ELSE
 SOURCE_KEY_MIC	polyglotic_desktop.ui.settings	SOURCE_KEY_MIC
 SOURCE_KEY_SAMPLE	polyglotic_desktop.ui.settings	SOURCE_KEY_SAMPLE
@@ -29,6 +29,7 @@ TEXT_SCALES	polyglotic_desktop.ui.settings	TEXT_SCALES
 TRANSCRIPT_LENGTHS	polyglotic_desktop.ui.settings	TRANSCRIPT_LENGTHS
 TRANSLATION_COLOR	polyglotic_desktop.ui.settings	TRANSLATION_COLOR
 WIDTH_SHARES	polyglotic_desktop.ui.settings	WIDTH_SHARES
+foreign_settings	polyglotic_desktop.ui.settings	foreign_settings
 language_choices_changes	polyglotic_desktop.ui.settings	language_choices_changes
 learning_changes	polyglotic_desktop.ui.settings	learning_changes
 removed_targets	polyglotic_desktop.ui.settings	removed_targets

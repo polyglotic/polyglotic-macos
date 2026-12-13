@@ -23,6 +23,9 @@ from polyglotic_desktop.core.listening.dictation_keys import DictationKey
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import WrapButton
 from polyglotic_desktop.ui_next.hotkeys_card import HotkeysCard
+from polyglotic_desktop.ui_next.settings_page import SettingsPage
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.panels import LookView
 
 WINDOW_ROWS = {
     "find": "Find",
@@ -46,7 +49,7 @@ ROWS = {
 }
 SCOPE = "In Polyglotic's windows"
 CLASH = "Open in Polyglotic has that key: clear it there, or choose another."
-DEFAULT_KEYS = {"ctrl+f", "alt+left", "f2", "p", "o", "s", "l", "ctrl+c", "e", "t"}
+DEFAULT_KEYS = {"ctrl+f", "alt+left", "f2", "p", "o", "s", "l", "c", "e", "t"}
 """The window and line keys' defaults, written out: a free key is none."""
 
 
@@ -89,6 +92,17 @@ def visible_texts(widget: QWidget) -> list[str]:
         for child in widget.findChildren(QWidget)
         if isinstance(child, (QLabel, QAbstractButton)) and child.isVisible()
     ]
+
+
+def test_keyboard_shortcuts_lists_in_a_window_once(qapp: QApplication) -> None:
+    page = SettingsPage(look=LookView(CaptionLook()))
+    try:
+        page.show_section("hotkeys")
+        page.show()
+        qapp.processEvents()
+        assert visible_texts(page).count("In a window") == 1
+    finally:
+        shiboken6.delete(page)
 
 
 def heard(card: HotkeysCard) -> list[tuple[str, str, str]]:

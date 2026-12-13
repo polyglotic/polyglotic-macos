@@ -1338,3 +1338,49 @@ def test_an_answer_to_an_older_request_is_dropped(qapp: QApplication) -> None:
     work._done(1_000_000, "stale")  # a token it never had
     assert results == ["first"]
     work.deleteLater()
+
+
+def test_review_button_cannot_restart_preview_after_review_is_shown(
+    qapp: QApplication,
+) -> None:
+    """Once a change preview is on screen, the hidden Review button is disabled
+    and ignored so a late click cannot start a second preview and disable the
+    plan choice controls."""
+    preview = ChangePreview(
+        "preview-1",
+        "plus",
+        "year",
+        "prorated_immediately",
+        usd("92.47"),
+        usd("119.00"),
+        RENEWAL,
+        TODAY,
+    )
+    pending: list[Callable[[ChangePreview | str | None], None]] = []
+
+    def preview_of(
+        _offer: Offer, receive: Callable[[ChangePreview | str | None], None]
+    ) -> None:
+        pending.append(receive)
+
+    page = UpgradePage(billing(preview=preview_of))
+    page.set_account(PAYING)
+    page.set_prices(PriceList(CHANGES))
+    page.show()
+    page.review.click()
+    assert len(pending) == 1
+    assert page.paying
+    assert all(not button.isEnabled() for button in page._group.buttons())
+
+    pending[0](preview)
+    assert page.confirm.isVisible()
+    assert not page.review.isVisible()
+    assert not page.review.isEnabled()
+    assert all(button.isEnabled() for button in page._group.buttons())
+
+    # Clicking the hidden Review button again must be a no-op.
+    page.review.click()
+    assert len(pending) == 1
+    assert not page.paying
+    assert all(button.isEnabled() for button in page._group.buttons())
+    page.deleteLater()

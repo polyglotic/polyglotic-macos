@@ -6,16 +6,18 @@ customisation section").
 Nothing here presses a key on the PC: the key boxes get Qt's events, and
 the OS's hotkeys are a fake made with what the app would register."""
 
+import json
 import re
 import sys
 from collections.abc import Callable, Iterator, Mapping
+from pathlib import Path
 from typing import ClassVar
 
 import pytest
 import shiboken6
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QAction, QGuiApplication, QKeyEvent
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication,
     QLineEdit,
@@ -24,11 +26,14 @@ from PySide6.QtWidgets import (
     QTextEdit,
     QWidget,
 )
-from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.fakes import Built, FakeAppList, MemorySettingsStore
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_lock_says_how_to_unlock import wired  # noqa: F401 - fixture
+from tests.ui_next.test_show_in_transcript_rows import hover
 from tests.ui_next.test_transcript_window import DISCORD, made_up
+from tools.recorded_captions import APP
 
+from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -51,7 +56,6 @@ from polyglotic_desktop.main import (
     type_in_app,
 )
 from polyglotic_desktop.ui.app import DesktopApp, key_sequence
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import LivePill, live_tip, pill_style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -332,7 +336,6 @@ def test_keyboard_shortcuts_holds_dictation_and_every_key(qapp: QApplication) ->
         assert [c.objectName() for c in cards[1:]] == [
             "settings.hotkeys_card",
             "settings.hold_keys",
-            "settings.window_keys",
         ]
         assert not page.rows["app_language"].findChildren(HotkeysCard)
         wanted: list[tuple[str, str]] = []
@@ -359,7 +362,7 @@ def test_keyboard_shortcuts_holds_dictation_and_every_key(qapp: QApplication) ->
         change = page.hold_keys.findChild(QPushButton, "hotkeys.dictate.change")
         assert change is not None
         change.click()  # dictation's card, in view (the same row)
-        assert page._current == "" and page.dictation_card.isVisible()
+        assert page.hotkeys_card.isVisible() and page.dictation_card.isVisible()
     finally:
         shiboken6.delete(page)
 
@@ -1103,3 +1106,125 @@ def test_back_to_live_stands_whole_in_the_caption_window(
     finally:
         window.close()
         style.use_app_text_size("normal")
+
+
+@pytest.mark.parametrize(
+    ("name", "original", "signal"),
+    [
+        ("side_panel", Qt.Key.Key_P, "transcript_toggle_wanted"),
+        ("open", Qt.Key.Key_O, "saved_sentences_wanted"),
+    ],
+)
+def test_a_changed_window_key_is_saved_and_applies_on_the_next_press(
+    qapp: QApplication, name: str, original: Qt.Key, signal: str
+) -> None:
+    store = MemorySettingsStore()
+    built = Built(store)
+    try:
+        built.windows.set_captioned([("Web Browser", APP)])
+        (window,) = built.windows.windows.values()
+        requests = QSignalSpy(getattr(built.windows, signal))
+        QTest.keyClick(window, original)
+        assert requests.count() == 1
+
+        built.hub.window.go_to("settings")
+        built.hub.settings.show_section("hotkeys")
+        built.hub.show(picker=False)
+        row = built.hub.settings.hotkeys_card.local[f"window.{name}"]
+        row.box.click()
+        press(row.box, Qt.Key.Key_F3, 0x72, Qt.KeyboardModifier.NoModifier)
+        assert store.load()["window_keys"] == {name: "f3"}
+        assert row.box.text() == "F3"
+        QTest.keyClick(window, original)
+        assert requests.count() == 1
+        QTest.keyClick(window, Qt.Key.Key_F3)
+        assert requests.count() == 2
+
+        row.clear.click()
+        assert store.load()["window_keys"] == {name: ""}
+        QTest.keyClick(window, Qt.Key.Key_F3)
+        assert requests.count() == 2
+    finally:
+        built.close()
+
+
+def test_disabling_line_keys_stops_a_rebound_caption_shortcut(
+    qapp: QApplication,
+) -> None:
+    store = MemorySettingsStore()
+    built = Built(store)
+    try:
+        built.windows.set_captioned([("Web Browser", APP)])
+        (window,) = built.windows.windows.values()
+        built.windows.apply(
+            CaptionUpdate(
+                CaptionId("local-key"),
+                APP,
+                CaptionKind.FINISHED,
+                (Clause("One line."),),
+            )
+        )
+        qapp.processEvents()
+        (line,) = window.view.lines
+        requests = QSignalSpy(window.transcript_line_wanted)
+        hover(window, line)
+        QTest.keyClick(window, Qt.Key.Key_T)
+        assert requests.count() == 1
+
+        built.hub.window.go_to("settings")
+        built.hub.settings.show_section("hotkeys")
+        built.hub.show(picker=False)
+        card = built.hub.settings.hotkeys_card
+        box = card.local["line.show_in_transcript"].box
+        box.click()
+        press(box, Qt.Key.Key_F3, 0x72, Qt.KeyboardModifier.NoModifier)
+        assert store.load()["line_keys"] == {"show_in_transcript": "f3"}
+        hover(window, line)
+        QTest.keyClick(window, Qt.Key.Key_T)
+        assert requests.count() == 1
+        QTest.keyClick(window, Qt.Key.Key_F3)
+        assert requests.count() == 2
+
+        card.line_switch.switch.click()
+        assert store.load()["line_keys_on"] is False
+        QTest.keyClick(window, Qt.Key.Key_F3)
+        assert requests.count() == 2
+        card.line_switch.switch.click()
+        assert store.load()["line_keys_on"] is True
+        QTest.keyClick(window, Qt.Key.Key_F3)
+        assert requests.count() == 3
+    finally:
+        built.close()
+
+
+def test_an_old_settings_file_keeps_its_local_keys(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    old_keys = {
+        "window_keys": {"side_panel": "f4", "open": ""},
+        "line_keys": {"save": "f7"},
+        "line_keys_on": False,
+    }
+    path = tmp_path / "settings.json"
+    original = json.dumps(old_keys)
+    path.write_text(original, encoding="utf-8")
+    store = MemorySettingsStore(JsonSettingsStore(path).load())
+    built = Built(store)
+    try:
+        built.hub.window.go_to("settings")
+        built.hub.settings.show_section("hotkeys")
+        built.hub.show(picker=False)
+        card = built.hub.settings.hotkeys_card
+        assert card.local["window.side_panel"].box.text() == "F4"
+        assert card.local["window.open"].box.text() == "No key"
+        assert card.local["line.save"].box.text() == "F7"
+        assert not card.line_switch.switch.isChecked()
+        built.windows.set_captioned([("Web Browser", APP)])
+        (window,) = built.windows.windows.values()
+        toggles = QSignalSpy(built.windows.transcript_toggle_wanted)
+        QTest.keyClick(window, Qt.Key.Key_P)
+        QTest.keyClick(window, Qt.Key.Key_F4)
+        assert toggles.count() == 1
+        assert path.read_text(encoding="utf-8") == original
+    finally:
+        built.close()

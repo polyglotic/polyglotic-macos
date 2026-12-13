@@ -22,6 +22,7 @@ shared Qt lock and 3.0 GB free, and holds the lock while it runs
 import argparse
 import fnmatch
 import os
+import socket
 import statistics
 import subprocess
 import sys
@@ -52,6 +53,7 @@ from tools.ui_lab import (
     lab,
     learner_captions,
     lookup,
+    machines,
     new_parts,
     open_beta,
     pages,
@@ -60,6 +62,7 @@ from tools.ui_lab import (
     reference,
     seen,
     sidebar,
+    study,
     text_sizes,
     transcript,
     typing_holds,
@@ -77,12 +80,42 @@ def new_states() -> list[lab.State]:
     new += open_beta.STATES
     new += bar_timing.STATES + learner_captions.STATES
     new += typing_holds.STATES + crash_offer.STATES
-    return new + sidebar.STATES + text_sizes.STATES
+    return new + sidebar.STATES + study.STATES + text_sizes.STATES
 
 
 def visual_states() -> list[lab.State]:
     """States used by checks, golden approval and the strings inventory."""
     return [state for state in new_states() if state.visual_checks]
+
+
+def _resolve_stores(
+    machine: machines.Machine | None,
+) -> tuple[Path | None, Path | None, bool]:
+    """Return `(golden_store, design_baseline, test_override)` for this run."""
+    goldens_overridden = goldens.GOLDENS != goldens.DEFAULT_GOLDENS
+    design_overridden = design.BASELINE != design.DEFAULT_BASELINE
+    golden_store = (
+        goldens.GOLDENS
+        if goldens_overridden
+        else (machine.goldens_path if machine is not None else None)
+    )
+    design_path = (
+        design.BASELINE
+        if design_overridden
+        else (machine.design_baseline_path if machine is not None else None)
+    )
+    return golden_store, design_path, goldens_overridden or design_overridden
+
+
+def _announce_machine(machine: machines.Machine | None) -> None:
+    if machine is not None:
+        print(f"UI lab machine: {machine.describe()}", flush=True)
+    else:
+        print(
+            f"UI lab machine: unknown (host={socket.gethostname()}, "
+            f"fonts={machines.fonts_fingerprint()}) - reporting only, never gating",
+            flush=True,
+        )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -164,8 +197,17 @@ def main(argv: list[str] | None = None) -> int:
         )
     if command == "approve" and args.app_text_size != "normal":
         parser.error("the goldens are at the app's normal text size")
+    machine = machines.detect()
+    _announce_machine(machine)
+    resolved_goldens, resolved_design, test_override = _resolve_stores(machine)
     if command == "prune":
-        return prune()
+        if resolved_goldens is None:
+            print(
+                "Unknown machine: add an entry in tools/ui_lab/machines.toml before pruning.",
+                file=sys.stderr,
+            )
+            return 1
+        return prune(resolved_goldens)
     i18n.build()  # the .qm files the states' text comes from (not committed: 0034)
     # the learner's own languages as the interface language's, never this
     # PC's: the pictures are the same on any machine and say nothing of
@@ -177,14 +219,41 @@ def main(argv: list[str] | None = None) -> int:
     if args.text_size != 100:
         lab.use_text_size(args.text_size)
     if command == "approve":
-        return approve(out, args.reason, args.only)
+        if resolved_goldens is None:
+            print(
+                "Unknown machine: add an entry in tools/ui_lab/machines.toml before approving.",
+                file=sys.stderr,
+            )
+            return 1
+        pending = (
+            machine is not None and not test_override and not machine.pictures_approved
+        )
+        return approve(
+            out,
+            args.reason,
+            args.only,
+            store=resolved_goldens,
+            machine=machine,
+            pending=pending,
+        )
     if command == "judge":
         out = args.out or Path("build/ui-lab/judge")
-        judge.run(new_states(), out)
+        judge.run(new_states(), out, golden_store=resolved_goldens, machine=machine)
         print(f"The judge's kit: {out / 'judge.md'}")
         return 0
     if command == "design":
-        return design_run(args.out or Path("build/ui-lab/design"), args.accept)
+        if args.accept and resolved_design is None:
+            print(
+                "Unknown machine: add an entry in tools/ui_lab/machines.toml before accepting a design baseline.",
+                file=sys.stderr,
+            )
+            return 1
+        return design_run(
+            args.out or Path("build/ui-lab/design"),
+            args.accept,
+            baseline_path=resolved_design,
+            machine=machine,
+        )
     if command == "seen":
         if args.language != interface_language.ENGLISH:
             parser.error("seen runs in English: the strings are matched as written")
@@ -194,7 +263,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out or Path("build/ui-lab/languages"), args.jobs, args.app_text_size
         )
     at_100 = args.text_size == 100 and args.app_text_size == "normal"
-    golden_store = goldens.GOLDENS if at_100 and english else None
+    golden_store = resolved_goldens if at_100 and english else None
     selected = visual_states() if args.checks_only else new_states()
     states = at_app_text_size(selected, args.app_text_size)
     states = chosen(states, args.only)
@@ -206,11 +275,20 @@ def main(argv: list[str] | None = None) -> int:
     # before each of their states (polyglotic-hq 994). --require-timings
     # asks for them measured, so it keeps the waits.
     timed = not args.checks_only or args.require_timings
-    results = lab.run(states, out, golden_store, args.language, timed=timed)
+    results = lab.run(
+        states,
+        out,
+        golden_store,
+        args.language,
+        timed=timed,
+        machine=machine,
+    )
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:  # in CI: the table on the run's page
         with open(summary, "a", encoding="utf-8") as page:
-            page.write(lab.markdown(results))
+            page.write(
+                lab.markdown(results, golden_store=golden_store, machine=machine)
+            )
     unmeasured = [result.state for result in results if result.timing_unmeasured]
     for state in unmeasured:
         line = f"{state}: timing not measured (busy); every try was at or above {busy_pc.UI_TIMING_MAX_BUSY:.0%} PC load"
@@ -223,19 +301,33 @@ def main(argv: list[str] | None = None) -> int:
         if result.gated
         for action in result.over_budget()
     ]
-    if args.gate and not args.checks_only:
+    record_machine = machine.timing_record if machine is not None else None
+    if args.gate and not args.checks_only and (machine is not None or test_override):
         of = timing_record.kind(args.text_size, args.app_text_size, args.language)
-        over = judged_beside_main(results, over, of)
+        over = judged_beside_main(results, over, of, machine=record_machine)
     failed = [
         f"{result.state}: {finding.check} - {finding.where}: {finding.detail}"
         for result in results
         if result.gated
         for finding in result.failed_checks()
     ]
+    is_ci_machine = (
+        test_override or machine is None or machine.id == machines.ci_machine().id
+    )
     differ = [
         f"{result.state}: {result.golden.describe()}"
         for result in results
         if result.gated and result.golden is not None and result.golden.failed
+    ]
+    # "Every state has a golden" holds for the CI machine; on another machine a
+    # missing picture (`status == "new"`) is reported rather than gated.
+    gating_differ = [
+        f"{result.state}: {result.golden.describe()}"
+        for result in results
+        if result.gated
+        and result.golden is not None
+        and result.golden.failed
+        and (is_ci_machine or result.golden.status != "new")
     ]
     for line in over:
         print(f"over budget - {line}", file=sys.stderr)
@@ -245,21 +337,54 @@ def main(argv: list[str] | None = None) -> int:
         print(f"golden - {line}", file=sys.stderr)
     # the design detector, gated where its baseline was made: English at 100 %
     # and the app's Normal
-    new_design = design_gate(results) if golden_store is not None else []
+    if golden_store is not None:
+        new_design = (
+            design_gate(results)
+            if resolved_design is None or resolved_design == design.BASELINE
+            else design_gate(results, baseline_path=resolved_design)
+        )
+    else:
+        new_design = []
     for line in new_design:
         print(f"design - {line}", file=sys.stderr)
-    (out / "design.md").write_text(judge.design_markdown(results), encoding="utf-8")
+    (out / "design.md").write_text(
+        judge.design_markdown(results, baseline_path=resolved_design),
+        encoding="utf-8",
+    )
     if differ:
-        note = goldens.machine_note()
+        note = goldens.machine_note(golden_store)
         print(
-            "If intended: `uv run python -m tools.ui_lab approve` on the user's PC,"
-            " then commit tools/ui_lab/goldens/." + (f" Note: {note}." if note else ""),
+            'If intended: `uv run python -m tools.ui_lab approve --reason "..."`'
+            " on the matching reference machine, then commit tools/ui_lab/goldens/."
+            + (f" Note: {note}." if note else ""),
+            file=sys.stderr,
+        )
+    if args.gate and machine is None and not test_override:
+        print(
+            "unknown machine: findings and timings reported above, not gated",
+            file=sys.stderr,
+        )
+        return 0
+    pictures_gated = test_override or (
+        machine is not None and machine.pictures_approved
+    )
+    design_gated = test_override or (machine is not None and machine.design_approved)
+    if args.gate and gating_differ and not pictures_gated and machine is not None:
+        print(
+            f"goldens pending batch approval on {machine.id}: reported, not gated",
+            file=sys.stderr,
+        )
+    if args.gate and new_design and not design_gated and machine is not None:
+        print(
+            f"design baseline pending batch approval on {machine.id}: reported, not gated",
             file=sys.stderr,
         )
     gated_over = [] if args.checks_only else over
+    gated_differ = gating_differ if pictures_gated else []
+    gated_design = new_design if design_gated else []
     required_unmeasured = unmeasured if args.require_timings else []
     said = (
-        gate_failed(gated_over, failed, differ, new_design, required_unmeasured)
+        gate_failed(gated_over, failed, gated_differ, gated_design, required_unmeasured)
         if args.gate
         else None
     )
@@ -302,24 +427,35 @@ def gate_failed(
     return "gate failed: " + ", ".join(reasons)
 
 
-def design_gate(results: list[lab.Result]) -> list[str]:
+def design_gate(
+    results: list[lab.Result], baseline_path: Path | None = None
+) -> list[str]:
     """The design detector's findings on gated states that its baseline
     doesn't hold (decision 0140): new ones fail the gate, old ones are
     worked down."""
     found = [(r.state, f) for r in results if r.gated for f in r.design]
-    return design.new(found, design.baseline())
+    return design.new(found, design.baseline(baseline_path))
 
 
-def design_run(out: Path, accept: bool) -> int:
+def design_run(
+    out: Path,
+    accept: bool,
+    baseline_path: Path | None = None,
+    machine: machines.Machine | None = None,
+) -> int:
     """Every state, and `out/design.md`: the design detector's findings,
     new ones marked. `accept`: every finding now becomes the baseline. At
     the app's Normal text size, as the gate judges them (`design_gate`)."""
-    results = lab.run(at_app_text_size(visual_states(), "normal"), out)
-    (out / "design.md").write_text(judge.design_markdown(results), encoding="utf-8")
+    results = lab.run(at_app_text_size(visual_states(), "normal"), out, machine=machine)
+    (out / "design.md").write_text(
+        judge.design_markdown(results, baseline_path=baseline_path), encoding="utf-8"
+    )
     found = [(r.state, f) for r in results if r.gated for f in r.design]
+    target = baseline_path or design.BASELINE
     if accept:
-        print(f"{design.accept(found)} finding(s) in {design.BASELINE}")
-    new = design.new(found, design.baseline())
+        target.parent.mkdir(parents=True, exist_ok=True)
+        print(f"{design.accept(found, target)} finding(s) in {target}")
+    new = design.new(found, design.baseline(target))
     print(f"{len(found)} design finding(s), {len(new)} new: {out / 'design.md'}")
     return 0
 
@@ -468,20 +604,25 @@ def load_scales(
 
 
 def judged_beside_main(
-    results: list[lab.Result], over: list[str], of: str
+    results: list[lab.Result],
+    over: list[str],
+    of: str,
+    machine: str | None = None,
 ) -> list[str]:
     """The actions over budget that fail the gate (decision 0136). On main,
-    every one, and main's timings are kept as its record. On a pull
-    request, those slower than main's record (`timing_record.SLOWER`) at
-    like load - main's timings scaled by the reference steps now over then
+    every one, and main's timings are kept as its record for this machine.
+    On a pull request, those slower than main's record (`timing_record.SLOWER`)
+    at like load - main's timings scaled by the reference steps now over then
     (`load_scales`, decision 0169) - or with none; the rest are over their
     budget as main is: said, as a warning on the run's page, and not
     failed."""
     timings = gated_timings(results)
     if start_record.on_main():
-        timing_record.save(of, timings, os.environ.get("GITHUB_SHA", ""))
+        timing_record.save(
+            of, timings, os.environ.get("GITHUB_SHA", ""), machine=machine
+        )
         return over
-    record = timing_record.load(of)
+    record = timing_record.load(of, machine=machine)
     if record is None:
         return over
     scales = load_scales(timings, record)
@@ -555,26 +696,37 @@ def chosen(states: list[lab.State], only: list[str] | None) -> list[lab.State]:
     return [s for s in states if any(matches(s, name) for name in only)]
 
 
-def approve(out: Path, reason: str, only: list[str] | None = None) -> int:
+def approve(
+    out: Path,
+    reason: str,
+    only: list[str] | None = None,
+    *,
+    store: Path | None = None,
+    machine: machines.Machine | None = None,
+    pending: bool = False,
+) -> int:
     """Every state of the new interface run - or only those `only` names -
     and each picture that differs from its golden (or has none) becomes its
     golden, with `reason` in the approval log. No golden is removed: `prune`
     does that. At the app's Normal text size, as the gate photographs them,
     whatever this process had."""
+    target = goldens.GOLDENS if store is None else store
     states = visual_states()
-    results = lab.run(at_app_text_size(chosen(states, only), "normal"), out)
+    results = lab.run(
+        at_app_text_size(chosen(states, only), "normal"), out, machine=machine
+    )
     pictures = {r.state: r.photo for r in results if r.photo is not None}
-    changes = goldens.approve(pictures)
+    changes = goldens.approve(pictures, target)
     if changes:
-        goldens.record(changes, reason)
+        goldens.record(changes, reason, target, pending=pending)
     for line in changes:
         print(line)
     print(
-        f"{len(changes)} golden(s) changed in {goldens.GOLDENS}"
+        f"{len(changes)} golden(s) changed in {target}"
         if changes
         else "Every golden already matches."
     )
-    if gone := goldens.stale(s.name for s in states):
+    if gone := goldens.stale((s.name for s in states), target):
         print(
             f"{len(gone)} golden(s) whose state is gone, kept: "
             "`python -m tools.ui_lab prune` removes them."
@@ -582,10 +734,11 @@ def approve(out: Path, reason: str, only: list[str] | None = None) -> int:
     return 0
 
 
-def prune() -> int:
+def prune(store: Path | None = None) -> int:
     """The goldens whose state is gone, removed - by the states' names, so
     nothing is drawn and a state that failed to draw keeps its golden."""
-    changes = goldens.remove_stale(s.name for s in visual_states())
+    target = goldens.GOLDENS if store is None else store
+    changes = goldens.remove_stale((s.name for s in visual_states()), target)
     for line in changes:
         print(line)
     print(f"{len(changes)} golden(s) removed." if changes else "No golden is stale.")

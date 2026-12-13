@@ -12,11 +12,11 @@ from tests.ui_next.made_up import (
     live_update,
     withdrawn,
 )
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import DisplayOptions, RowKind
 from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.views.captions import (
     TEXT_SIZES,
     TRANSCRIPT_LINES,

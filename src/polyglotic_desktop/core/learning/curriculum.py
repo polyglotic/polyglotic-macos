@@ -94,7 +94,7 @@ class ChosenWords(StrEnum):
     Kept so a choice already stored survives a save; nothing offers it and
     nothing lights by it."""
     SAVED = "saved"
-    """Saved words, whatever their category."""
+    """Saved words."""
     EDGE = "edge"
     """Words at your edge: any word in the learner's learning window as it
     is said - never a name, a number, everyday talk or a filler

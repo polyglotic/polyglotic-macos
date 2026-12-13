@@ -204,9 +204,9 @@ def test_sentence_and_recent_clips_keep_the_shared_local_session(
         clips.save_sentence("sentence", [("lesson", "caption")])
         clips.drain()
 
-        clips.start("call", "Synthetic recent", ClipMode.RECENT)
-        clips.frame("call", 0, recent_audio)
-        clips.clip_recent("call")
+        clips.start("video", "Synthetic recent", ClipMode.RECENT)
+        clips.frame("video", 0, recent_audio)
+        clips.clip_recent("video")
         clips.drain()
 
         original = store.recordings()
@@ -258,7 +258,7 @@ def test_recording_stopped_before_a_finished_caption_leaves_no_orphan(
         finished = live.finish_session()
         clips.drain()
 
-        assert finished.session_ids == ()
+        assert finished.complete.result(timeout=5) == {}
         assert not (audio.root / session_id).exists()
         reopened = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=NOW)
         try:

@@ -377,7 +377,6 @@ def test_the_vocabulary_counts_separate_days_heard_and_colours_by_them() -> None
         "榴蓮",
         "liu2 lian2",
         "durian",
-        "saved",
         LookupContext(""),
     )
     vocab.looked_up(rare, pinned=True)

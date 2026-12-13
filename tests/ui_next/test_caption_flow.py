@@ -20,16 +20,7 @@ from tests.budget_judge import sampled, within
 from tests.ui_next.hand_clock import wheel
 from tests.ui_next.made_up import EN, finished_updates, live_update
 from tests.ui_next.test_caption_window import window_of
-
-from polyglotic_desktop.core.listening.captions import Clause
-from polyglotic_desktop.core.listening.display import (
-    LIVE_TRAIL,
-    DisplayOptions,
-    RowKind,
-    WordLinks,
-)
-from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import (
+from tools.recorded_captions import (
     APP,
     BOUGHT,
     CONTROLS,
@@ -40,6 +31,15 @@ from polyglotic_desktop.ui.recorded_captions import (
     finished,
     live,
 )
+
+from polyglotic_desktop.core.listening.captions import Clause
+from polyglotic_desktop.core.listening.display import (
+    LIVE_TRAIL,
+    DisplayOptions,
+    RowKind,
+    WordLinks,
+)
+from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui_next import caption_layout
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -59,7 +59,6 @@ from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.flow import FlowOptions
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 
 ROWS = FlowOptions()
 PAIRED = FlowOptions(share=True, split=True)
@@ -162,17 +161,7 @@ def test_link_fade_uses_both_visible_words_and_clock(
 
         monkeypatch.setattr(caption_layout, "_bar_strokes", record_bars)
     else:
-        arrows = caption_layout._arrows
         arrow_curves = caption_layout._arrow_curves
-
-        def record_arrows(*args: Any, **kwargs: Any) -> Any:
-            fades = args[8]
-            clause = args[7]
-            assert isinstance(fades, dict)
-            connectors.extend(fades[(clause, linked[3])] for linked in args[3])
-            return arrows(*args, **kwargs)
-
-        monkeypatch.setattr(caption_layout, "_arrows", record_arrows)
 
         def record_arrow_curves(*args: Any, **kwargs: Any) -> Any:
             fades = args[2] if len(args) > 2 else kwargs.get("fades")
@@ -389,13 +378,14 @@ def test_joined_card_layout_and_links_match_a_fresh_paint_after_resizing(
         return image
 
     for width in (580, 575, 160, 580):
-        card = engine.laid_card(line, width, 1.0)
-        fresh = engine.laid(line, width, 1.0)
-        assert card.height == fresh.height
+        cached = engine.laid(line, width, 1.0)
+        assert engine.laid(line, width, 1.0) is cached
+        fresh = engine_of(PAIRED, arrows=True).laid(line, width, 1.0)
+        assert cached.height == fresh.height
         for links in (WordLinks.ARROWS, WordLinks.OFF, WordLinks.ARROWS):
             marks.set_look(links)
             for clip, alpha in ((0, 1.0), (0, 1.0), (45, 0.6), (0, 1.0)):
-                assert draw(card, clip, alpha) == draw(fresh, clip, alpha)
+                assert draw(cached, clip, alpha) == draw(fresh, clip, alpha)
 
 
 def test_wrapped_translation_keeps_its_words_whole(qapp: QApplication) -> None:
@@ -408,7 +398,7 @@ def test_wrapped_translation_keeps_its_words_whole(qapp: QApplication) -> None:
             "sample", Clause("一二三四", {EN: "Seven runners scored points."}), clause
         )
     ).lines
-    laid = engine_of(PAIRED).laid_card(line, 260, 1.0)
+    laid = engine_of(PAIRED).laid(line, 260, 1.0)
     text = clause.translations[EN]
     rows = [
         r for r in laid.rows if r.row.kind is RowKind.TRANSLATION and r.row.clause == 1
@@ -450,11 +440,13 @@ def test_arrows_paint_curves_without_underlines_in_every_layout(
     def underlines(*args: object, **kwargs: object) -> None:
         work["underlines"] += 1
 
-    def curves(*args: object, **kwargs: object) -> None:
+    paint_curves = caption_layout._flow_arrows
+
+    def curves(*args: Any, **kwargs: Any) -> None:
         work["curves"] += 1
+        paint_curves(*args, **kwargs)
 
     monkeypatch.setattr(caption_layout, "_underlines", underlines)
-    monkeypatch.setattr(caption_layout, "_arrows", curves)
     monkeypatch.setattr(caption_layout, "_flow_arrows", curves)
     laid = engine.laid(line, 900, 1.0)
     image = QImage(920, int(laid.height) + 20, QImage.Format.Format_ARGB32)
@@ -533,11 +525,6 @@ def test_the_engine_lays_every_character_in_lines_inside_the_width(
 # -- in a caption window, within today's budgets -----------------------------------------
 
 
-LABS = {
-    "rows": CaptionLab(),
-}
-
-
 def a_chinese_face() -> None:
     """Skips a test of a caption window's lines on a machine where the
     faces the captions name for Chinese have no Chinese (Linux CI, 357).
@@ -550,21 +537,18 @@ def a_chinese_face() -> None:
         pytest.skip("no Chinese in the faces the captions name (Linux CI's fonts)")
 
 
-def flow_window(
-    qapp: QApplication, lab: CaptionLab, captions: int = 30, **choices: object
-) -> CaptionWindow:
-    """`choices`: the window's own (`WindowChoices`), as `window_of`'s."""
-    look = CaptionLook(lab=lab, arrival=Arrival.STEP, word_links=WordLinks.COLOURS)
-    window = window_of(qapp, captions=captions, look=look, **choices)
+def flow_window(qapp: QApplication, captions: int = 30) -> CaptionWindow:
+    """An Everyday window with coloured word links and reduced motion."""
+    look = CaptionLook(arrival=Arrival.STEP, word_links=WordLinks.COLOURS)
+    window = window_of(qapp, captions=captions, look=look)
     MADE.append(window)
     window.canvas.repaint()
     return window
 
 
-@pytest.mark.parametrize("lab", list(LABS))
-def test_word_links_are_drawn_in_every_option(qapp: QApplication, lab: str) -> None:
+def test_word_links_are_drawn_in_every_option(qapp: QApplication) -> None:
     """Colours in each - no option turns them off - and Arrows too."""
-    window = flow_window(qapp, LABS[lab], captions=8)
+    window = flow_window(qapp, captions=8)
     marks = window.marks
     linked = sum(
         1
@@ -574,13 +558,12 @@ def test_word_links_are_drawn_in_every_option(qapp: QApplication, lab: str) -> N
         if mark[2].hasProperty(LINK_MARK)
     )
     assert linked > 0
-    assert caption_style(CaptionLook(lab=LABS[lab], word_links=WordLinks.ARROWS)).arrows
+    assert caption_style(CaptionLook(word_links=WordLinks.ARROWS)).arrows
 
 
-@pytest.mark.parametrize("lab", list(LABS))
 @pytest.mark.timing
-def test_a_resize_step_is_within_a_frame(qapp: QApplication, lab: str) -> None:
-    window = flow_window(qapp, LABS[lab], captions=150)
+def test_a_resize_step_is_within_a_frame(qapp: QApplication) -> None:
+    window = flow_window(qapp, captions=150)
     width, height = window.width(), window.height()
 
     def step(n: int) -> None:
@@ -590,12 +573,9 @@ def test_a_resize_step_is_within_a_frame(qapp: QApplication, lab: str) -> None:
     within(budgets.FRAME, lambda: sampled(qapp, [partial(step, n) for n in range(30)]))
 
 
-@pytest.mark.parametrize("lab", list(LABS))
 @pytest.mark.timing
-def test_a_live_update_is_within_a_new_captions_budget(
-    qapp: QApplication, lab: str
-) -> None:
-    window = flow_window(qapp, LABS[lab], captions=150)
+def test_a_live_update_is_within_a_new_captions_budget(qapp: QApplication) -> None:
+    window = flow_window(qapp, captions=150)
     pool = finished_updates(8)
     grown = [
         replace(
@@ -630,7 +610,7 @@ def test_a_caption_cut_off_at_the_top_shows_from_a_whole_line(
 ) -> None:
     """A top-clipped caption starts with a whole row and its decorations."""
     a_chinese_face()
-    look = CaptionLook(lab=LABS["rows"], arrival=Arrival.STEP, word_links=links)
+    look = CaptionLook(arrival=Arrival.STEP, word_links=links)
     window = window_of(qapp, captions=20, look=look)
     MADE.append(window)
     canvas = window.canvas
@@ -654,7 +634,7 @@ def test_scroll_keeps_visible_rows_of_a_partly_clipped_older_caption(
     qapp: QApplication,
 ) -> None:
     """A short real scroll does not discard the rest of a clipped caption."""
-    window = window_of(qapp, captions=20, look=CaptionLook(lab=LABS["rows"]))
+    window = window_of(qapp, captions=20, look=CaptionLook())
     MADE.append(window)
     window.resize(520, 260)
     window.show()
@@ -689,7 +669,7 @@ def test_a_translation_never_shows_without_the_line_it_translates(
     qapp: QApplication,
 ) -> None:
     """Instant starts at an original/translation pair, never its lower half."""
-    window = flow_window(qapp, LABS["rows"], captions=20)
+    window = flow_window(qapp, captions=20)
     halved: list[tuple[int, int, int]] = []
     for height in range(150, 330, 7):
         window.resize(900, height)
@@ -722,7 +702,7 @@ def test_the_new_layout_starts_below_the_notice_line(
     bars are left under it (the spoken-language question that first took
     this room was retired, 1663 U4)."""
     a_chinese_face()
-    window = flow_window(qapp, LABS["rows"], captions=20)
+    window = flow_window(qapp, captions=20)
     window.resize(900, 300)
     monkeypatch.setattr(window, "notice_foot", lambda: 61.0)
     window.canvas.grab()
@@ -740,3 +720,189 @@ def test_the_new_layout_starts_below_the_notice_line(
                 else:
                     drawn += 1
     assert drawn
+
+
+def test_composer_font_width_cache_bounds_unique_tokens_and_keeps_common_words(
+    qapp: QApplication,
+) -> None:
+    """Measured token widths stay bounded per composer font (LRU) across an evening."""
+    limit = caption_layout._FlowFont.WIDTHS_KEPT
+    engine = engine_of(ROWS)
+    view = CaptionLines((APP,), EN, keep=20)
+    view.set_models(True)
+    for n in range(limit + 200):
+        view.apply(
+            finished(
+                f"w{n}",
+                Clause(f"common token{n}", {EN: f"common word{n}"}),
+            )
+        )
+        engine.laid(view.lines[-1], 640, 1.0)
+    fonts = [
+        font
+        for flow in engine._flows.values()
+        for font in flow.fonts._fonts.values()  # type: ignore[attr-defined]
+    ]
+    assert fonts
+    for font in fonts:
+        assert len(font._widths) <= limit
+    assert any("common" in font._widths for font in fonts)
+
+
+def test_right_aligned_live_ellipsis_stays_inside_text_column_before_speaker_bar(
+    qapp: QApplication,
+) -> None:
+    """2934: right-aligned own lines ('You') reserve the trailing ellipsis inside
+    the text column so it ends where a finished line ends, before the speaker bar;
+    left-aligned lines and finished lines without an ellipsis are unchanged."""
+    from tools.recorded_captions import MIC
+
+    from polyglotic_desktop.core.lexicon.readings import Reading
+    from polyglotic_desktop.core.listening.captions import (
+        CaptionKind,
+        CaptionUpdate,
+        Language,
+    )
+    from polyglotic_desktop.core.listening.timing import CaptionId
+
+    def zh_readings(text: str, language: str | None) -> list[Reading]:
+        pinyin = {
+            "我": "wǒ",
+            "今": "jīn",
+            "天": "tiān",
+            "去": "qù",
+            "超": "chāo",
+            "市": "shì",
+            "买": "mǎi",
+            "水": "shuǐ",
+            "果": "guǒ",
+        }
+        return (
+            [Reading(i, i + 1, pinyin[ch]) for i, ch in enumerate(text) if ch in pinyin]
+            if language == "zh"
+            else []
+        )
+
+    width = 520
+    for flow in EVERY:
+        engine = engine_of(flow, own_right=True, own_bar=True, reading_lines=("zh",))
+        engine.readings = zh_readings
+
+        view = CaptionLines(
+            (APP, MIC),
+            EN,
+            keep=20,
+            options=DisplayOptions(trail=True),
+            yours=(MIC,),
+        )
+        view.set_models(True)
+
+        # Finished own line vs live own line (translation carries trailing ellipsis).
+        done_clause = Clause(
+            "我今天去超市买水果", {EN: "I went to the supermarket to buy fruit"}
+        )
+        view.apply(
+            CaptionUpdate(
+                CaptionId("you-done"),
+                MIC,
+                CaptionKind.FINISHED,
+                (done_clause,),
+                Language("zh"),
+            )
+        )
+        view.apply(
+            CaptionUpdate(
+                CaptionId("you-live"),
+                MIC,
+                CaptionKind.LIVE,
+                (done_clause,),
+                Language("zh"),
+            )
+        )
+        # Live own line with original only (pinyin + trailing ellipsis on original).
+        view.apply(
+            CaptionUpdate(
+                CaptionId("you-orig-live"),
+                MIC,
+                CaptionKind.LIVE,
+                (Clause("我今天去超市买水果"),),
+                Language("zh"),
+            )
+        )
+        # Left-aligned live line must remain flush left.
+        view.apply(
+            CaptionUpdate(
+                CaptionId("other-live"),
+                APP,
+                CaptionKind.LIVE,
+                (done_clause,),
+                Language("zh"),
+            )
+        )
+
+        done_line, live_line, orig_live_line, other_live_line = view.lines
+        laid_done = engine.laid(done_line, width, 1.0)
+        laid_live = engine.laid(live_line, width, 1.0)
+        laid_orig_live = engine.laid(orig_live_line, width, 1.0)
+        laid_other = engine.laid(other_live_line, width, 1.0)
+
+        # Finished right-aligned translation ends at the right edge of the column.
+        done_tr = next(r for r in laid_done.rows if r.row.kind is RowKind.TRANSLATION)
+        live_tr = next(r for r in laid_live.rows if r.row.kind is RowKind.TRANSLATION)
+        assert live_tr.row.text.endswith(LIVE_TRAIL)
+        done_right = done_tr.layout.lineAt(0).naturalTextRect().right()
+        live_right = live_tr.layout.lineAt(0).naturalTextRect().right()
+        assert live_right <= width + 0.5
+        assert abs(live_right - done_right) <= 1.0
+        # Live line shifted left compared to the finished line's start.
+        assert live_tr.layout.lineAt(0).position().x() < (
+            done_tr.layout.lineAt(0).position().x() - 4.0
+        )
+
+        # Original-only live line with pinyin also stays inside the column.
+        orig_row = laid_orig_live.rows[-1]
+        assert orig_row.row.kind is RowKind.ORIGINAL
+        assert orig_row.row.text.endswith(LIVE_TRAIL)
+        assert orig_row.layout.lineAt(0).naturalTextRect().right() <= width + 0.5
+        if orig_row.above and orig_row.above_font is not None:
+            metrics = QFontMetricsF(orig_row.above_font)
+            for mark in orig_row.above:
+                assert mark.x + metrics.horizontalAdvance(mark.text) <= width + 0.5
+
+        # Left-aligned live line stays at x == 0.
+        other_tr = next(r for r in laid_other.rows if r.row.kind is RowKind.TRANSLATION)
+        assert other_tr.layout.lineAt(0).position().x() == pytest.approx(0.0)
+
+    # Also prove through a real CaptionWindow with show_mic=True (own_right + own_bar).
+    window = flow_window(qapp, captions=0)
+    window.set_show_mic(True)
+    window.resize(560, 260)
+    window.receive(
+        CaptionUpdate(
+            CaptionId("win-done"),
+            MIC,
+            CaptionKind.FINISHED,
+            (Clause("我今天去超市", {EN: "I went to the store today"}),),
+            Language("zh"),
+        )
+    )
+    window.receive(
+        CaptionUpdate(
+            CaptionId("win-live"),
+            MIC,
+            CaptionKind.LIVE,
+            (Clause("我今天去超市买水果", {EN: "I am buying fruit right now"}),),
+            Language("zh"),
+        )
+    )
+    window.grab()
+    live_placed = [
+        (line, laid)
+        for line, laid, _ in window.canvas.placed
+        if line.by_you and line.live
+    ]
+    assert live_placed
+    _, live_laid = live_placed[-1]
+    last_row = live_laid.rows[-1]
+    assert last_row.row.text.endswith(LIVE_TRAIL)
+    assert last_row.layout.lineAt(0).naturalTextRect().right() <= live_laid.width + 0.5

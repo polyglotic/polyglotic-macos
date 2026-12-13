@@ -26,6 +26,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore, make_app
 from tests.ui_next.made_up import OTHER_APP
+from tools.recorded_captions import APP, recorded_captions
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -41,7 +42,6 @@ from polyglotic_desktop.main import (
 )
 from polyglotic_desktop.perf.budgets import MEMORY_HOUR
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, recorded_captions
 from polyglotic_desktop.ui_next import caption_layout
 from polyglotic_desktop.ui_next.caption_window import Marked
 

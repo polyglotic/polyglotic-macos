@@ -13,7 +13,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
@@ -23,6 +23,7 @@ from tests.packs_storage import PUBLIC
 from tests.ui.fakes import MemorySettingsStore, chinese_tools, tools_for
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_view import learner
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.levels import LinkChoice
@@ -30,13 +31,13 @@ from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.entries import ENGLISH_FREQUENCY, DictionarySense
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE
+from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.main import LearningOffer
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -48,6 +49,8 @@ from polyglotic_desktop.ui_next.caption_window import (
     CaptionWindow,
     Marked,
     linked_with,
+    panel_hint,
+    save_hint,
     word_hint,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -69,6 +72,8 @@ from polyglotic_desktop.ui_next.lookup_card import (
     dialect_name,
     dictionary_out,
 )
+from polyglotic_desktop.ui_next.side_panel import SidePanel
+from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, Notice
 from polyglotic_desktop.ui_next.views.lookup import LookupContext, Shows, WordAt
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -148,7 +153,10 @@ def problem() -> DictionaryProblem | None:
 
 @pytest.fixture
 def windows(
-    qapp: QApplication, keys: Keys, problem: DictionaryProblem | None
+    qapp: QApplication,
+    keys: Keys,
+    problem: DictionaryProblem | None,
+    request: pytest.FixtureRequest,
 ) -> Iterator[CaptionWindows]:
     tools = chinese_tools(problem=problem)
     found = CaptionWindows(None, MIC, lambda: [AREA], keys=keys, learner=tools)
@@ -156,7 +164,11 @@ def windows(
     found.set_captioned([("app", APP)])
     shown = found.windows["app"]
     at_one_moment(shown)  # never a slide begun by a busy runner's pause (578)
-    for update in finished_updates(40):
+    captions = finished_updates(40)
+    # Place extra occurrences before the first draw, before a click holds the view.
+    for i, (language, clause) in enumerate(reversed(getattr(request, "param", ())), 1):
+        captions[-i] = replace(captions[-i], language=language, clauses=(clause,))
+    for update in captions:
         found.apply(update)
     # Detect, kept: the spoken-language question these captions raise would
     # take the top rows the cards' tests click (polyglotic-hq 350)
@@ -183,9 +195,13 @@ def tools(windows: CaptionWindows) -> LearningTools:
     return found
 
 
-def find(shown: CaptionWindow, text: str) -> tuple[Marked, QPointF]:
+def find(
+    shown: CaptionWindow, text: str, *, skip: int | None = None
+) -> tuple[Marked, QPointF]:
     """`text` in the newest lines in view, and a point on its first character."""
     for line, laid, rect in reversed(shown.canvas.placed):
+        if line.key == skip:
+            continue
         for row in laid.rows:
             if rect.top() + row.top < shown.canvas.clear_top:
                 continue
@@ -272,6 +288,7 @@ def test_hover_shows_after_the_mouse_rests_and_lets_the_mouse_through(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
     shown, shared = window(windows), card(windows)
+    tools(windows).vocabulary.set_known_words(0)
     word, point = find(shown, "电脑")
     mouse(shown, "move", point, held=False)
     assert shown.canvas.hovered == word
@@ -279,6 +296,8 @@ def test_hover_shows_after_the_mouse_rests_and_lets_the_mouse_through(
     shared._hover.timeout.emit()  # the mouse rested
     assert shared.isVisible() and not shared.pinned
     assert shared.model.card().word == "电脑" and not shared.model.card().actions
+    assert shared.model.card().status is WordStatus.NEW
+    assert any(run.text == "unknown" for run in shared._painted.runs)
     assert shared.windowFlags() & Qt.WindowType.WindowTransparentForInput
     _, other = find(shown, "游戏")
     mouse(shown, "move", other, held=False)  # showing: it follows the mouse
@@ -343,6 +362,105 @@ def test_a_click_on_a_word_pins_it_with_the_actions_above_its_row(
     word_centre = request.rect.x + request.rect.width / 2
     assert abs(centre - word_centre) <= 1 or placed.left() == 8
     assert shown._drag is None  # a press on a word doesn't move the window
+
+
+def test_saving_a_pinned_word_shows_a_bordered_remove_action(
+    windows: CaptionWindows,
+) -> None:
+    shown, shared = window(windows), card(windows)
+    _, point = find(shown, "电脑")
+    click(shown, point)
+    save = next(rect for rect, action in shared._hits if action == "save")
+    QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
+    assert shared.model.card().saved
+
+    remove = next(box for box in shared._painted.boxes if box.hit == "remove")
+    assert remove.border is not None
+
+
+@pytest.mark.parametrize(
+    ("word", "windows"),
+    [
+        ("电脑", [(Language("zh"), Clause("电脑"))]),
+        ("画蛇添足", [(Language("zh"), Clause("画蛇添足"))] * 2),
+    ],
+    indirect=["windows"],
+)
+def test_pinned_save_has_one_visible_receipt_and_remains_reversible(
+    word: str, windows: CaptionWindows
+) -> None:
+    shown, shared = window(windows), card(windows)
+    tools(windows).vocabulary.set_known_words(0)
+    first, point = find(shown, word, skip=shown.view.lines[-1].key)
+    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point.toPoint())
+    assert shared.pinned and shared.accessibleName() == word
+    entry = shared.model.entry()
+    assert entry is not None and shared.model.card().status is WordStatus.NEW
+    (save,) = (rect for rect, hit in shared._hits if hit == "save")
+    QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
+    assert shared.model.card().saved
+
+    # A passive chip has no hit. Count every label drawn by paintEvent.
+    runs = shared._painted.runs
+    saved = [run for run in runs if run.text.removeprefix("✓ ") == "Saved"]
+    assert len(saved) == 1
+    assert saved[0].text == "✓ Saved"
+    (remove,) = (rect for rect, hit in shared._hits if hit == "remove")
+    assert remove.contains(saved[0].at)
+    assert shared.rect().contains(remove.toAlignedRect())
+    (box,) = (box for box in shared._painted.boxes if box.hit == "remove")
+    assert box.rect == remove and box.border is not None
+    assert {"unknown", "Known", "Copy"} <= {run.text for run in runs}
+    assert {"known", "copy"} <= {hit for _, hit in shared._hits}
+    if word == "画蛇添足":
+        assert any(run.text == "chengyu" for run in runs)
+        assert any(block.layout.lineCount() > 1 for block in shared._painted.blocks)
+
+    QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=remove.center().toPoint())
+    assert shared.model.entry() == entry and not shared.model.card().saved
+    assert shared.model.card().status is WordStatus.NEW
+    assert any(run.text == "Save" for run in shared._painted.runs)
+    QTest.keyClick(shown, Qt.Key.Key_Escape)
+    second, point = find(shown, word, skip=first.key)
+    assert second.key != first.key
+    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point.toPoint())
+    assert shared.pinned and shared.model.entry() == entry
+    assert shared.model.card().status is WordStatus.NEW
+    assert any(hit == "save" for _, hit in shared._hits)
+
+
+@pytest.mark.parametrize(
+    "windows", [[(Language("es"), Clause("vengo a casa"))]], indirect=True
+)
+def test_saved_pack_word_keeps_its_basic_chip_and_hover_has_no_actions(
+    windows: CaptionWindows, tmp_path: Path
+) -> None:
+    shown, shared = window(windows), card(windows)
+    learner = tools(windows)
+    learner.basic["es"] = BasicDictionary(SPANISH, FakeSplit(), "es")
+    settings = Settings(MemorySettingsStore({"learning": "zh"}))
+    shared.model.offer = LearningOffer(settings)
+    _, point = find(shown, "casa")
+    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point.toPoint())
+    assert shared.model.card().saves_to == "es"
+    (save,) = (rect for rect, hit in shared._hits if hit == "save")
+    QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
+    assert "es" in settings.value.learning_languages.all
+    spanish, store = main.pack_learner_tools("es", tmp_path, learner.basic)
+    try:
+        learner.learn_beside(spanish)
+        spanish.changed.emit("")  # the newly opened pack is ready
+        labels = [run.text for run in shared._painted.runs]
+        assert "basic dictionary" in labels and "Copy" in labels
+        assert labels.count("✓ Saved") == 1 and "Saved" not in labels
+        QTest.keyClick(shown, Qt.Key.Key_Escape)
+        mouse(shown, "move", point, held=False)
+        shared._hover.timeout.emit()
+        assert shared.isVisible() and not shared.pinned
+        assert shared.model.card().saved and not shared._hits
+        assert any(run.text == "basic dictionary" for run in shared._painted.runs)
+    finally:
+        store.close()
 
 
 def test_a_drag_across_a_phrase_within_its_row_pins_the_phrase(
@@ -415,10 +533,25 @@ def test_its_buttons_keep_todays_tooltips(windows: CaptionWindows) -> None:
     shown, shared = window(windows), card(windows)
     _, point = find(shown, "电脑")
     click(shown, point)
-    assert shared.tip("known") == "I know this word - don't highlight it"
-    assert shared.tip("deck") == "Put it in the words you're learning"
+    assert shared.tip("known") == "Mark known"
+    assert shared.tip("deck") == ""
     assert shared.tip("part:0") == "Look up 电"
-    assert shared.tip("save:saved") == "Save to Saved"
+    assert shared.tip("save") == "Save"
+    assert [
+        b.hit
+        for b in shared._painted.boxes
+        if b.hit in ("save", "known", "copy", "deck")
+    ] == [
+        "save",
+        "known",
+        "copy",
+    ]
+    shared.do("known")
+    assert shared.model.card().status is WordStatus.KNOWN
+    assert shared.tip("known") == "Mark unknown"
+    shared.do("known")
+    assert shared.model.card().status is WordStatus.NEW
+    assert any(run.text == "unknown" for run in shared._painted.runs)
 
 
 def test_it_closes_ten_seconds_after_the_mouse_leaves_it(
@@ -460,13 +593,13 @@ def test_a_learning_action_repaints_only_the_captions_holding_its_entry(
     assert holding and others and set(marks._kept) >= holding | others
     _, point = find(shown, "电脑")
     click(shown, point)
-    shared.do("deck")
-    assert shared.model.card().in_deck
+    shared.do("known")
+    assert shared.model.card().known
     assert not holding & set(marks._kept)  # forgotten: worked out again
     assert others <= set(marks._kept)  # kept: no other caption touched
     entry = tools(windows).lookup("电脑")[0]
     status = tools(windows).vocabulary.status(tools(windows).facts(entry)).status
-    assert status is WordStatus.LEARNING
+    assert status is WordStatus.KNOWN
     windows.learning_changed("statuses")  # a change from elsewhere: all forgotten
     assert not marks._kept
 
@@ -558,39 +691,72 @@ def test_its_text_is_never_under_12_px_and_faint_text_is_readable(
 def test_click_any_word_until_the_first_lookup_then_never_again(
     qapp: QApplication,
 ) -> None:
-    """160: people didn't find that the words are clickable. 176: the first
-    finished caption says "Click any word" on the notice line, until the
-    first lookup on this PC - then never again, in any window."""
+    """Show each hint until its action succeeds, across windows and restarts."""
     store = MemorySettingsStore({})
     tools = chinese_tools()
     first = CaptionWindows(store, MIC, lambda: [AREA], keys=Keys(), learner=tools)
+    transcripts = Transcripts(first, None, learner=tools)
     first.set_captioned([("app", APP)])
     shown = first.windows["app"]
-    now = time.monotonic()
-    assert shown.notices.showing(now) == (None, None)  # nothing to click yet
-    for update in finished_updates(40):
-        first.apply(update)
-    assert shown.notices.showing(now) == (None, word_hint())
-    shown.set_connection(Notice.RECONNECTING, None)  # the state comes first
-    assert shown.notices.showing(now)[0] is Notice.RECONNECTING
-    shown.set_connection(None, None)
     shown.set_spoken_language(None)  # no question over the top rows (350)
     shown.setGeometry(480, 600, 960, 360)
     qapp.processEvents()
+    now = time.monotonic()
+    assert shown.notices.showing(now) == (None, None)  # nothing to click yet
+    assert shown.hint_reserved
+    foot_before = shown.notice_foot()
+    assert foot_before > 0
+    for update in finished_updates(40):
+        first.apply(update)
+        transcripts.apply(update)
+    assert shown.notices.showing(now) == (None, word_hint())
+    assert not shown.notice.keycap.isVisible()
+    assert shown.notice_foot() == foot_before
+    shown.set_connection(Notice.RECONNECTING, None)  # the state comes first
+    assert shown.notices.showing(now)[0] is Notice.RECONNECTING
+    shown.set_connection(None, None)
+    qapp.processEvents()
     shown.canvas.repaint()
     _, point = find(shown, "电脑")
+    foot = shown.notice_foot()
+    assert foot == foot_before
+
+    def caption_pixels() -> QRect:
+        bounds = shown.caption_rect()
+        return QRect(shown.mapToGlobal(bounds.topLeft()), bounds.size())
+
+    pixels = caption_pixels()
     click(shown, point)  # the first lookup
     assert card(first).pinned
-    assert shown.notices.showing(now) == (None, None)
+    assert shown.notice.text() == save_hint()
+    assert shown.notice.keycap.isVisible() and shown.notice.keycap.text() == "S"
+    assert shown.notice_foot() == foot
+    card(first).close_card()
+    mouse(shown, "move", point, held=False)
+    assert shown.line_save_button.isVisible()
+    QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
+    assert shown.notice.text() == panel_hint()
+    assert shown.notice.keycap.isVisible() and shown.notice.keycap.text() == "P"
+    assert shown.notice_foot() == foot
+
+    shown._show_band(True)
+    QTest.mouseClick(shown.buttons["transcript"], Qt.MouseButton.LeftButton)
+    panel = shown.findChild(SidePanel)
+    assert panel is not None and panel.isVisible()
+    assert shown.notices.hint is None
+    assert not shown.notice.keycap.isVisible()
+    assert shown.notice_foot() == foot
+    assert caption_pixels() == pixels
     first.save_now()
+    transcripts.close()
     first.close()
 
     again = CaptionWindows(store, MIC, lambda: [AREA], keys=Keys(), learner=tools)
     again.set_captioned([("app", APP)])
+    assert not again.windows["app"].hint_reserved
     for update in finished_updates(6):
         again.apply(update)
-    # never again - the line may say pinyin can go above Chinese, once (369)
-    assert again.windows["app"].notices.showing(now)[1] != word_hint()
+    assert again.windows["app"].notices.hint is None
     again.close()
 
 
@@ -606,16 +772,31 @@ def test_no_hint_where_words_cant_be_looked_up(qapp: QApplication) -> None:
 def test_the_hint_only_where_the_captions_words_can_be_looked_up(
     qapp: QApplication,
 ) -> None:
-    """368: with nothing learned, a German PC's tools were English's alone,
-    so a Chinese caption's words could be looked up nowhere - yet it said
-    "Click any word". No hint then; with Chinese's dictionary open beside
-    (as nothing learned now opens it), the hint and a lookup."""
+    """368 + 2915: with no dictionary for the caption's language, word_hint
+    never lies about clicking words, while save_hint (S) and panel_hint (P)
+    still show on a fresh profile; with Chinese's dictionary open beside,
+    word_hint shows and a click opens the lookup."""
     english = tools_for(EnglishDictionary(english_sample()), ENGLISH_FREQUENCY.id)
     alone = CaptionWindows(None, MIC, lambda: [AREA], keys=Keys(), learner=english)
+    alone_transcripts = Transcripts(alone, None, learner=english)
     alone.set_captioned([("app", APP)])
+    alone_window = alone.windows["app"]
+    assert alone_window.hint_reserved
+    foot_before = alone_window.notice_foot()
     for update in finished_updates(6):  # Chinese captions
         alone.apply(update)
-    assert alone.windows["app"].notices.showing(time.monotonic()) == (None, None)
+        alone_transcripts.apply(update)
+    assert alone_window.notices.showing(time.monotonic()) == (None, save_hint())
+    assert alone_window.notice.keycap.isVisible()
+    assert alone_window.notice.keycap.text() == "S"
+    assert alone_window.notice_foot() == foot_before
+    alone_window.save_line(alone_window.view.lines[-1].key)
+    assert alone_window.notices.showing(time.monotonic()) == (None, panel_hint())
+    assert alone_window.notice.keycap.isVisible()
+    assert alone_window.notice.keycap.text() == "P"
+    alone.side_panel_opened()
+    assert alone_window.notices.hint is None
+    alone_transcripts.close()
     alone.close()
 
     english.learn_beside(chinese_tools())
@@ -732,12 +913,12 @@ def test_its_own_words_are_in_the_interfaces_fonts_and_meanings_chinese_first(
     shown, shared = window(windows), card(windows)
     _, point = find(shown, "电脑")
     click(shown, point)
-    shared.do("save")  # the categories open
     painted = shared._painted
     drawn = {run.text: run.font.families() for run in painted.runs}
     drawn |= {b.layout.text(): b.layout.font().families() for b in painted.blocks}
-    for own in ("new", "Add to deck", "Known", "Save to ▴", "+ New category"):
+    for own in ("unknown", "Save", "Known"):
         assert drawn[own] == style.UI_FAMILIES, own
+    assert "Add to deck" not in drawn
     assert drawn["PARTS OF THIS WORD"] == style.UI_FAMILIES
     (measure,) = (t for t in drawn if t.startswith("Measure word"))
     assert drawn[measure] == style.UI_FAMILIES
@@ -834,3 +1015,69 @@ def test_a_word_in_a_language_not_learned_asks_to_learn_it_too(
     _, point = find(shown, "电脑")  # Chinese: learned, never asked
     click(shown, point)
     assert shared.model.card().offer == ""
+
+
+@pytest.mark.parametrize("text_size", (0.8, 1.0, 1.5))
+@pytest.mark.parametrize("window_y", (600, 20))
+def test_lookup_card_never_leaves_a_part_line_showing_over_captions(
+    qapp: QApplication, text_size: float, window_y: int
+) -> None:
+    """A lookup card pinned over a real caption window (compact, normal or
+    larger text, with room above or below) never leaves a sliced strip of a
+    caption line showing above or below its edges."""
+    from PySide6.QtCore import QRectF
+    from tools.recorded_captions import finished
+    from tools.ui_lab.lookup import JAPANESE_CAPTIONS, JAPANESE_SAMPLE
+
+    from polyglotic_desktop.adapters.japanese_split import JapaneseSplit
+    from polyglotic_desktop.core.lexicon.basic import BasicDictionary
+    from polyglotic_desktop.core.listening.captions import Language
+    from polyglotic_desktop.ui_next.caption_selection import visible_line_rects
+    from polyglotic_desktop.ui_next.caption_surface import PAD
+
+    tools = learner()
+    tools.basic["ja"] = BasicDictionary(JAPANESE_SAMPLE, JapaneseSplit(), "ja")
+    found = CaptionWindows(None, MIC, lambda: [AREA], learner=tools)
+    found.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
+    found.set_captioned([("lab", APP)])
+    found.set_language("lab", Language("en"))
+    shown = found.windows["lab"]
+    at_one_moment(shown)
+    for n, said in enumerate(JAPANESE_CAPTIONS * 3):
+        found.apply(finished(f"ja-{n:03d}", said, language=Language("ja")))
+    shown.always_shown = True
+    shown.set_text_size(text_size)
+    shown.setGeometry(480, window_y, 960, 360)
+    shown.show()
+    qapp.processEvents()
+    shown.canvas.repaint()
+    try:
+        # Click the newest visible 勉強 (with older lines above, or room below).
+        _, point = find(shown, "勉強")
+        click(shown, point)
+        qapp.processEvents()
+        shared = card(found)
+        assert shared.isVisible() and shared.pinned
+        geom = shared.geometry()
+        card_rect = Rect(geom.x(), geom.y(), geom.width(), geom.height())
+        far = card_rect.y if shared.above else card_rect.bottom
+        top = shown.canvas.clear_top
+        viewport = QRectF(
+            0.0,
+            top,
+            float(shown.canvas.width()),
+            max(0.0, PAD + shown.canvas._view_height() - top),
+        )
+        lines = visible_line_rects(
+            shown.placed(), viewport, shown.canvas.mapToGlobal(QPoint(0, 0))
+        )
+        sliced = [
+            line
+            for line in lines
+            if line.x < card_rect.right
+            and card_rect.x < line.right
+            and line.y < far < line.bottom
+        ]
+        assert sliced == [], f"card {card_rect} sliced lines {sliced}"
+    finally:
+        found.close()

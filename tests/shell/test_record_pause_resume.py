@@ -6,11 +6,14 @@ import json
 import os
 import subprocess
 import sys
-from datetime import UTC, datetime
+from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+from math import ceil
 from pathlib import Path
 
 import numpy as np
 import pytest
+import soundfile as sf
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
@@ -22,7 +25,10 @@ from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform import clip_recorder
+from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode
+from polyglotic_desktop.ports.history import SessionLine
+from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 
 TEXT = (
     "First recorded passage",
@@ -30,6 +36,8 @@ TEXT = (
     "Second recorded passage",
 )
 FRAME_COUNT = VAD_SAMPLE_RATE // 4
+OTHER_SESSION = "neighbour-recording"
+TEXT_ONLY = "text-only-session"
 
 
 def _tone(hz: int) -> np.ndarray:
@@ -49,6 +57,66 @@ def _frequencies(chunks: list[tuple[bytes, int]]) -> list[float]:
     return result
 
 
+def _add_other_sessions(work: Path) -> None:
+    data = work / "data"
+    session_id = (work / "recorded-session.txt").read_text(encoding="utf-8")
+    archive = SqliteHistory(
+        data / "history.db", rules=Retention(), now=datetime.now(UTC)
+    )
+    try:
+        target = archive.get_session(session_id)
+        assert target is not None
+        at = datetime.fromisoformat(target.started_at) + timedelta(minutes=1)
+        for session, title, start in (
+            (OTHER_SESSION, "Another recording", at),
+            (TEXT_ONLY, "Transcript only", at - timedelta(minutes=2)),
+        ):
+            header = replace(
+                target,
+                id=session,
+                title=title,
+                started_at=start.isoformat(),
+                ended_at=(start + timedelta(seconds=8)).isoformat(),
+            )
+            assert archive.add_lines(
+                header, [SessionLine(session, 1, header.started_at, title, "")]
+            )
+    finally:
+        archive.close()
+    writer = SessionAudio(data / "session-recordings", recover_on_open=False).open(
+        OTHER_SESSION, SOURCE, "System audio", 0
+    )
+    try:
+        writer.write(np.tile(_tone(1320), 32))
+    finally:
+        writer.close()
+
+
+def _check_footer(
+    session, footer: SessionPlayback, encoded_bytes: int, end_ms: int
+) -> None:
+    from polyglotic_desktop.ui_next.session_review_panel import formatted_audio_size
+
+    assert footer.timeline.maximum() == end_ms
+    minutes, seconds = divmod(end_ms // 1000, 60)
+    assert f"{minutes}:{seconds:02}" in [
+        label.text() for label in footer.findChildren(QLabel) if label.isVisible()
+    ]
+    menu = session.more_menu()
+    delete_action = next(
+        (
+            action
+            for action in menu.actions()
+            if action.objectName() == "history.delete_audio"
+        ),
+        None,
+    )
+    assert delete_action is not None
+    assert formatted_audio_size(encoded_bytes) in delete_action.text()
+    assert "MiB" not in delete_action.text()
+    assert footer.timeline.width() > footer.timeline.minimumSizeHint().width()
+
+
 def probe(work: Path, *, listening: bool) -> None:
     seed = recorder.seed_data_folder
     wrap = recorder._install_main_wrappers
@@ -62,16 +130,25 @@ def probe(work: Path, *, listening: bool) -> None:
     captured = [] if listening else [identity.read_text(encoding="utf-8")]
     played: list[list[tuple[bytes, int]]] = []
     stretches: list[dict[str, int]] = []
+    line_start = encoded_bytes = audio_end = 0
     if not listening:
         (session_id,) = captured
         root = data / "session-recordings"
-        assert [folder.name for folder in root.iterdir()] == [session_id]
+        assert {folder.name for folder in root.iterdir()} == {session_id, OTHER_SESSION}
         folder = root / session_id
-        stretches = [
-            json.loads(sidecar.read_bytes())
-            for sidecar in sorted(folder.glob("*.json"))
-        ]
+        encoded_bytes = sum(file.stat().st_size for file in folder.glob("*.opus"))
+        (other_file,) = (root / OTHER_SESSION).glob("*.opus")
+        assert abs(encoded_bytes - other_file.stat().st_size) > 1024
+        sidecars = sorted(folder.glob("*.json"))
+        stretches = [json.loads(sidecar.read_bytes()) for sidecar in sidecars]
         assert len(stretches) == len(list(folder.glob("*.opus"))) == 2
+        for sidecar, timing in zip(sidecars, stretches, strict=True):
+            info = sf.info(sidecar.with_suffix(".opus"))
+            assert info.subtype == "OPUS"
+            duration = 1000 * info.frames / info.samplerate
+            assert timing["end_ms"] == timing["start_ms"] + round(duration)
+            # The UI slider includes the last decoded fraction of a millisecond.
+            audio_end = max(audio_end, ceil(timing["start_ms"] + duration))
         assert stretches[1]["start_ms"] - stretches[0]["end_ms"] >= 2000
         archive = SqliteHistory(
             data / "history.db", rules=Retention(), now=datetime.now(UTC)
@@ -79,6 +156,8 @@ def probe(work: Path, *, listening: bool) -> None:
         try:
             lines = archive.lines_after(session_id, None, limit=4)
             assert tuple(line.original for line in lines) == TEXT
+            assert lines[2].start_ms is not None
+            line_start = lines[2].start_ms
             gap_at = json.loads(lines[1].words_json)[0]["start_ms"]
             assert stretches[0]["end_ms"] < gap_at < stretches[1]["start_ms"]
         finally:
@@ -133,17 +212,8 @@ def probe(work: Path, *, listening: bool) -> None:
                         ),
                         "the desktop did not start listening",
                     )
-                    desktop = state["desktop"]
-                    desktop.show_window()
-                    interface.hub.window.go_to("settings")
-                    interface.hub.settings.show_section("recording_mode")
-                    chooser = interface.hub.settings.audio_clips.mode
-                    assert chooser.isVisible()
-                    QTest.keyClick(chooser, Qt.Key.Key_End)
-                    assert (
-                        desktop.settings.value.audio_clip_mode == ClipMode.SESSION.value
-                    )
-                    interface.hub.window.go_to("home")
+                    # Default settings: a Record press alone keeps the
+                    # session's audio in History (2875, #349).
                     assert not button.isHidden(), (
                         "History did not enable Caption Record"
                     )
@@ -157,7 +227,8 @@ def probe(work: Path, *, listening: bool) -> None:
                         _wait_for(
                             button.isVisible, "the Caption Record control is hidden"
                         )
-                        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                        if button.isChecked() != active:
+                            QTest.mouseClick(button, Qt.MouseButton.LeftButton)
                         assert button.isChecked() == active
                         assert capture.mode(SOURCE) is (
                             ClipMode.SESSION if active else None
@@ -167,6 +238,12 @@ def probe(work: Path, *, listening: bool) -> None:
                     def publish(index: int, at: float):
                         key = f"synthetic-resume-{index}"
                         text = TEXT[index]
+                        # The fake audio source bypasses VAD sends. A real reply
+                        # gets its line range from the client's sent-speech record.
+                        listening = state["connection"].listening
+                        assert listening is not None
+                        end = at + 0.04
+                        listening._remember_sent(key, "finished", at, end, end, None)
                         server.send_to_all(
                             {
                                 "type": "caption_update",
@@ -182,7 +259,7 @@ def probe(work: Path, *, listening: bool) -> None:
                                             {
                                                 "original": [0, len(text.split()[0])],
                                                 "start": at,
-                                                "end": at + 0.04,
+                                                "end": end,
                                             }
                                         ],
                                     }
@@ -219,29 +296,36 @@ def probe(work: Path, *, listening: bool) -> None:
                     assert page is not None
                     state["desktop"].show_window()
                     interface.hub.window.go_to("history")
-                    row = next(
-                        item
-                        for index in range(page.list.count())
-                        if (item := page.list.item(index)).data(
-                            Qt.ItemDataRole.UserRole
-                        )
-                        == session_id
-                    )
-                    page.list.setCurrentItem(row)
-                    QTest.keyClick(page.list, Qt.Key.Key_Return)
+
+                    def open_row(index: int) -> None:
+                        rows = [
+                            item
+                            for position in range(page.list.count())
+                            if (item := page.list.item(position)).data(
+                                Qt.ItemDataRole.UserRole
+                            )
+                        ]
+                        assert [
+                            item.data(Qt.ItemDataRole.UserRole) for item in rows
+                        ] == [OTHER_SESSION, session_id, TEXT_ONLY]
+                        page.list.setCurrentItem(rows[index])
+                        QTest.keyClick(page.list, Qt.Key.Key_Return)
+                        app.processEvents()
+
+                    open_row(1)
                     assert (
-                        page.session is not None and page.session.playback is not None
+                        page.session is not None
+                        and page.session.header.id == session_id
                     )
+                    assert page.session.playback is not None
                     transcript = page.session.transcript
                     assert any(
                         TEXT[1] in transcript.item(index).text()
                         for index in range(transcript.count())
                     ), "the caption in the gap is missing from the Transcript"
                     footer = page.session.playback
-                    assert any(
-                        label.isVisible() and label.text() == "Gaps not recorded"
-                        for label in footer.findChildren(QLabel)
-                    )
+                    _check_footer(page.session, footer, encoded_bytes, audio_end)
+                    assert footer.timeline.has_gaps
                     QTest.mouseClick(footer.play, Qt.MouseButton.LeftButton)
                     (chunks,) = played
                     heard = _frequencies(chunks)
@@ -270,6 +354,55 @@ def probe(work: Path, *, listening: bool) -> None:
                     heard = _frequencies(chunks)
                     assert any(abs(freq - 880) <= 10 for freq in heard), heard
                     assert all(abs(freq - 440) > 10 for freq in heard), heard
+                    played.clear()
+
+                    positions: list[int | None] = []
+                    footer.playing_position.connect(positions.append)
+                    timed_row = next(
+                        transcript.item(index)
+                        for index in range(transcript.count())
+                        if TEXT[2] in transcript.item(index).text()
+                    )
+                    transcript.scrollToItem(timed_row)
+                    QTest.mouseClick(
+                        transcript.viewport(),
+                        Qt.MouseButton.LeftButton,
+                        pos=transcript.visualItemRect(timed_row).center(),
+                    )
+                    assert positions and positions[0] == max(
+                        line_start, stretches[1]["start_ms"]
+                    )
+                    (chunks,) = played
+                    heard = _frequencies(chunks)
+                    assert heard and all(abs(freq - 880) <= 10 for freq in heard), heard
+                    played.clear()
+
+                    page.session.back.click()
+                    interface.hub.window.go_to("settings")
+                    interface.hub.settings.show_section("text_size")
+                    size = interface.hub.settings.text_size
+                    QTest.mouseClick(size.buttons[-1], Qt.MouseButton.LeftButton)
+                    assert size.value() == "largest"
+                    interface.hub.window.go_to("history")
+                    open_row(1)
+                    assert (
+                        page.session is not None and page.session.playback is not None
+                    )
+                    page.session.resize(560, page.session.height())
+                    app.processEvents()
+                    _check_footer(
+                        page.session, page.session.playback, encoded_bytes, audio_end
+                    )
+                    page.session.back.click()
+                    open_row(2)
+                    assert (
+                        page.session is not None and page.session.header.id == TEXT_ONLY
+                    )
+                    assert (
+                        page.session.playback is None
+                        and page.session.transcript.count() == 1
+                    )
+                    assert not played
             except (
                 AssertionError,
                 AttributeError,
@@ -298,9 +431,13 @@ def probe(work: Path, *, listening: bool) -> None:
             identity.write_text(session_id, encoding="utf-8")
 
 
+@pytest.mark.row(114)
+@pytest.mark.row(112)
+@pytest.mark.row(113)
 def test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap(
     tmp_path: Path,
 ) -> None:
+    neighbour = tmp_path / "data" / "session-recordings" / OTHER_SESSION
     for stage in ("record", "reopen"):
         result = subprocess.run(
             [
@@ -317,6 +454,12 @@ def test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap(
             check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr
+        if stage == "record":
+            _add_other_sessions(tmp_path)
+            before = {item.name: item.read_bytes() for item in neighbour.iterdir()}
+    assert before and before == {
+        item.name: item.read_bytes() for item in neighbour.iterdir()
+    }
 
 
 if __name__ == "__main__":

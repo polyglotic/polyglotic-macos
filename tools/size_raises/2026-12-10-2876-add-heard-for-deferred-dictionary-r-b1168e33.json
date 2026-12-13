@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-10",
+  "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
+  "new_ceiling": 1220,
+  "reason": "2876: add_heard for deferred dictionary_ready links respecting retention and 10-per-word cap"
+}

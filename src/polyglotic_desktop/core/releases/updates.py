@@ -291,12 +291,13 @@ class Updates:
         and the new version starts; otherwise, on Linux (`apply_on_quit`) or
         for a downloaded downgrade (a change of channel), it applies now,
         and elsewhere a newer version is left for the next start."""
-        if self._updater is None or self.downloaded is None:
+        downloaded = self.downloaded
+        if self._updater is None or downloaded is None:
             return
         if self._restart:
-            self._updater.apply_at_exit(self.downloaded, restart=True)
-        elif self._apply_on_quit or self.downloaded.downgrade:
-            self._updater.apply_at_exit(self.downloaded)
+            self._updater.apply_at_exit(downloaded, restart=True)
+        elif self._apply_on_quit or downloaded.downgrade:
+            self._updater.apply_at_exit(downloaded)
 
 
 class RestartOffer:

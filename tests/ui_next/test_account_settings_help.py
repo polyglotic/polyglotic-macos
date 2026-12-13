@@ -303,20 +303,23 @@ def test_settings_say_light_or_dark_and_ask_for_a_change(qapp: QApplication) -> 
 def test_settings_show_the_notices_in_app_language(
     qapp: QApplication,
 ) -> None:
-    """The third-party notices and this copy's version are lines in App
-    language's row; Check now and Restart now went with the Updates card
-    (1680's sign-off: automatic checks and the tray's restart stay)."""
+    """App's About row holds the notices and this copy's version."""
     page = settings_page()
     page.show()
+    page.show_section("app_language")
     settle()
     assert not page.notices.isVisible() and not page.version.isVisible()
     page.set_notices("notices")
     page.set_version("0.2.0", "win-x64-alpha")
     assert page.notices.isVisible() and page.version.isVisible()
     assert page.version.text() == "Version 0.2.0 (win-x64-alpha)."
+    about = page.findChild(QWidget, "settings.about")
+    assert about is not None and about.isVisible()
     for line in (page.notices, page.version):
-        assert page.rows["app_language"].isAncestorOf(line)
+        assert about.isAncestorOf(line)
     assert not hasattr(page, "update_now") and not hasattr(page, "check_now")
+    page.show_rows()
+    assert not about.isVisible()
     page.close()
 
 
@@ -339,10 +342,13 @@ def test_the_first_run_questions_again_are_split_where_each_belongs(
     )
     learning.show_learning(languages, (card,), "zh")
     wanted: list[str] = []
-    learning.change_level_wanted.connect(lambda: wanted.append("level"))
+    learning.level_wanted.connect(lambda *_: wanted.append("level"))
     (shown,) = learning.cards
     assert shown.change_level is not None
-    shown.change_level.click()
+    shown.change_level.click()  # its level list (1032 §2), a level chosen
+    assert shown.levels is not None and shown.levels.isVisible()
+    shown.levels.actions()[0].trigger()
+    shown.levels.close()
     account = AccountPage()
     account.your_data.triggered.connect(lambda: wanted.append("share"))
     account.set_signed_in(True)

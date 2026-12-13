@@ -53,6 +53,31 @@ class Keys:
         return vk in self.down
 
 
+class SampledRightCtrl(Keys):
+    """Publish each stand-in state at the start of a Right Ctrl poll."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._condition = threading.Condition()
+        self._next: set[int] = set()
+        self._polls = 0
+
+    def __call__(self, vk: int) -> bool:
+        if vk == RIGHT_CTRL:
+            with self._condition:
+                self.down = self._next
+                self._polls += 1
+                self._condition.notify_all()
+        return super().__call__(vk)
+
+    def sample(self, *down: int) -> None:
+        with self._condition:
+            self._next = set(down)
+            # The second poll starting confirms the first processed this state.
+            next_complete = self._polls + 2
+            assert self._condition.wait_for(lambda: self._polls >= next_complete, 5)
+
+
 class Calls:
     def __init__(self) -> None:
         self.said: list[str] = []
@@ -220,19 +245,15 @@ def test_another_key_with_right_ctrl_is_a_shortcut_not_dictation() -> None:
 
 
 def test_a_shortcut_begun_before_right_ctrl_never_starts_it() -> None:
-    keys, calls = Keys(), Calls()
+    keys, calls = SampledRightCtrl(), Calls()
     key = held_alone("right_ctrl", keys, calls)
     try:
-        keys.down = {LEFT_CTRL, CTRL}  # Left Ctrl held...
-        time.sleep(0.02)
-        keys.down |= {RIGHT_CTRL}  # ...then Right Ctrl: both Ctrls
-        time.sleep(0.03)
-        keys.down = {RIGHT_CTRL, CTRL}  # Left let go, Right still held
-        time.sleep(0.03)
+        keys.sample(LEFT_CTRL, CTRL)  # Left Ctrl held...
+        keys.sample(LEFT_CTRL, RIGHT_CTRL, CTRL)  # ...then Right Ctrl: both Ctrls
+        keys.sample(RIGHT_CTRL, CTRL)  # Left let go, Right still held
         assert calls.said == []
-        keys.down = set()
-        time.sleep(0.02)
-        keys.down = {RIGHT_CTRL, CTRL}  # a fresh press is dictation
+        keys.sample()
+        keys.sample(RIGHT_CTRL, CTRL)  # a fresh press is dictation
         calls.wait_for("down")
     finally:
         key.stop()

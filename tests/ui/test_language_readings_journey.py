@@ -13,21 +13,26 @@ from tests.ui.test_pack_delivery import until
 from tests.ui_next.made_up import EN, at_one_moment
 from tests.ui_next.test_lookup_card import window
 from tests.ui_next.test_zhuyin_shown import zhuyin_only
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import ReadingSystem, RowKind
 from polyglotic_desktop.main import Hub
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
 
 
 def _open_readings(hub: Hub, language: str) -> ReadingLinesPanel:
     QTest.mouseClick(hub.window.nav_buttons["learning"], Qt.MouseButton.LeftButton)
     card = hub.learning.card(language)
-    assert card is not None and card.readings is not None
-    hub.learning.ensureWidgetVisible(card.readings)
+    assert card is not None and card.readings_settings is not None
+    hub.learning.ensureWidgetVisible(card.more)
     QApplication.processEvents()
-    QTest.mouseClick(card.readings, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(card.more, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(
+        card.menu,
+        Qt.MouseButton.LeftButton,
+        pos=card.menu.actionGeometry(card.readings_settings).center(),
+    )
     QApplication.processEvents()
     assert hub.window.current == "settings" and hub.settings.details.isVisible()
     assert hub.settings.reading is not None and not hub.settings.word_links.isVisible()

@@ -20,10 +20,10 @@ from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import SEPARATE, arriving, finished_updates
 from tests.ui_next.test_caption_window import _on_words
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import joined_window as joined_window_module
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import (
@@ -188,7 +188,7 @@ def test_a_joined_window_has_its_transcript_once(
     its first column, as its last holds the window's own controls - and on
     each window again once they separate."""
     wanted: list[str] = []
-    windows.transcript_wanted.connect(lambda key: wanted.append(key))
+    windows.transcript_toggle_wanted.connect(lambda key: wanted.append(key))
     windows.join("b")
     window = joined(windows)
     for column in window.columns:
@@ -199,7 +199,7 @@ def test_a_joined_window_has_its_transcript_once(
         [not column.buttons[name].isHidden() for column in window.columns]
         for name in DESTINATIONS
     ]
-    assert shown == [[True, False, False]]
+    assert shown == [[True, False, False], [True, False, False]]
     first = window.columns[0]
     first.buttons["transcript"].click()
     assert wanted == [first.key]
@@ -426,7 +426,17 @@ def test_a_drag_on_a_column_moves_the_whole_window_and_snaps(
     window.resize(1000, 180)
     window.set_preset(Preset.BOTTOM_CENTRE)
     middle = window.columns[1]
-    start = QPointF(middle.width() / 2, middle.height() / 2)
+    start = next(
+        point
+        for point in (
+            QPointF(middle.width() / 2, 20),
+            QPointF(middle.width() - 20, middle.height() / 2),
+            QPointF(middle.width() / 2, middle.height() / 2),
+        )
+        if (hit := middle._pointer_hit(point)).character is None
+        and not hit.edges
+        and hit.divider is None
+    )
     mouse(middle, "press", start)
     mouse(middle, "move", start + QPointF(-300, -200))
     assert place(window).x < 460 - 200  # moved
@@ -1141,3 +1151,44 @@ def test_no_window_or_menu_calls_a_platform_blur(
         assert SURFACE == "#191d24"
     finally:
         popover.close()
+
+
+def test_joined_window_reuses_host_and_skips_redundant_restyle_and_host_changed(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """2->1->2 toggles reuse the JoinedWindow and avoid redundant restyle/host_changed."""
+    windows = CaptionWindows(None, MIC, areas)
+    try:
+        windows.set_captioned(THREE[:2])
+        first_host = joined(windows)
+        restyle_calls = 0
+        original_restyle = first_host.restyle
+
+        def counted_restyle() -> None:
+            nonlocal restyle_calls
+            restyle_calls += 1
+            original_restyle()
+
+        monkeypatch.setattr(first_host, "restyle", counted_restyle)
+        col_a = windows.windows["a"]
+        host_changed_calls = 0
+        original_host_changed = col_a.host_changed
+
+        def counted_host_changed() -> None:
+            nonlocal host_changed_calls
+            host_changed_calls += 1
+            original_host_changed()
+
+        monkeypatch.setattr(col_a, "host_changed", counted_host_changed)
+
+        windows.set_captioned(THREE[:1])
+        assert windows.joined_window is None
+        assert not first_host.isVisible()
+
+        host_changed_calls = 0
+        windows.set_captioned(THREE[:2])
+        assert windows.joined_window is first_host
+        assert restyle_calls == 0
+        assert host_changed_calls == 1
+    finally:
+        windows.close()

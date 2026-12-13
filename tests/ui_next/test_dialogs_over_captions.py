@@ -13,10 +13,10 @@ from PySide6.QtCore import QRect, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QWidget
 from tests.ui_next.made_up import SEPARATE, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_windows import DIALOG_CHECK_MS, CaptionWindows
 from polyglotic_desktop.ui_next.views.placement import Rect
 

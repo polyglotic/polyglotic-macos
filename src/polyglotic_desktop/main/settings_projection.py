@@ -7,7 +7,6 @@ from collections.abc import (
     Iterable,
     Mapping,
 )
-from dataclasses import replace
 from typing import Protocol
 
 from PySide6.QtCore import (
@@ -25,6 +24,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.display import (
     READING_LANGUAGES,
     JapaneseReading,
+    LanguageLabel,
     ReadingSystem,
     WordLinks,
 )
@@ -57,7 +57,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     LIMIT,
     CaptionLook,
 )
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 
 
 def listening_settings(
@@ -103,9 +102,8 @@ def listening_settings(
             Language(t): Language(s)
             for t, s in value.second_languages_for(map(str, targets)).items()
         },
-        # Spelling hints are retired: the field stays in the message and the
-        # file, the hints are never sent (1871).
-        spelling_hints=(),
+        # Spelling hints stay in the file for rollback and the message keeps
+        # its empty default (1871).
         # Instant-type windows always translate. Paced windows translate
         # their clauses live unless Acquisition deliberately holds
         # the translation until after the original.
@@ -207,14 +205,6 @@ def chosen_capture(value: AppSettings) -> Capture:
     )
 
 
-def captured(value: AppSettings) -> AppSettings:
-    """What capture follows with the new interface's caption windows: the
-    first LIMIT apps picked only. Home's picker adds no 4th (`adding_app`);
-    this keeps one picked in today's interface from being captured with no
-    window."""
-    return replace(value, apps=value.apps[:LIMIT])
-
-
 def readings_by_default(value: AppSettings, own: Iterable[str] = ()) -> tuple[str, ...]:
     """The reading lines of a learner who hasn't chosen them (the user,
     2026-11-18: "default pinyin/script assistance on for next release";
@@ -268,26 +258,30 @@ range), fixed since its Behaviour row went (decision 0306)."""
 
 def caption_look(value: AppSettings, own: Iterable[str] = ()) -> CaptionLook:
     """How every caption window looks. Only the choices a learner still
-    makes are read - word links, readings, the Lab's own-speech keys,
-    contrast, what the bar's Show turns and the quiet
-    view (2402's to settle); every retired look setting
+    makes are read - word links, readings, contrast and the display
+    toggles; every retired look setting
     (REMOVALS.md's F rows: colours, opacity, fonts, faces, edges, weight,
     vibrance, fades, link style, reading size and colour,
     the word-class palette...) is `CaptionLook`'s default, today's fresh
     look, whatever the file holds (decision 0306). `own`: the caption
     windows' translations, the learner's own languages
     (`readings_by_default`)."""
+    label = LanguageLabel(value.language_label)
     return CaptionLook(
         # with no translation (a preset's Original only, 556) what was said
         # always shows: else nothing would
         show_original=value.show_original or not value.show_translation,
+        show_language=label is not LanguageLabel.NEVER,
+        language_label=label,
         show_on_speech=FROZEN_SHOW_ON_SPEECH,
         # a diagnostic, off unless the file says so: its tray switch went
         # in 1871, and the windows still follow the file
         show_delay=value.show_delay,
         word_links=WordLinks(value.word_links),
         word_link_coverage=LinkChoice(value.word_link_coverage),
-        lab=CaptionLab(),
+        said_in_link_colours=value.colour_original_links,
+        translation_in_link_colours=value.colour_translation_links,
+        readings_in_link_colours=value.colour_reading_links,
         reading_lines=reading_lines_of(value, own),
         reading_system=ReadingSystem(value.reading_system),
         japanese_reading=JapaneseReading(value.japanese_reading),

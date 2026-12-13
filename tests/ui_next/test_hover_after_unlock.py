@@ -18,9 +18,9 @@ from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import _mouse, window_of
 from tests.ui_next.test_joined_window import THREE, areas, joined, mouse
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import STILL_OVER_MS, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 

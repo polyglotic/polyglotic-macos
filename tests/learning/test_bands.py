@@ -71,14 +71,14 @@ def test_words_met_are_heard_from_what_the_pc_played_names_never() -> None:
     s.vocab.set_level(Level("hsk-2025", 1))
     s.vocab.caption_finished("c1", words_of("我 今天 和 张伟 去 超市", ENTRIES), False)
     s.vocab.caption_finished("c2", words_of("酸奶", ENTRIES), True)  # the mic
-    s.vocab.set_status(eid("超市"), WordStatus.LEARNING)
+    s.vocab.set_status(eid("超市"), WordStatus.IGNORED)
     met = {f.entry_id: status for f, status in s.vocab.met_words()}
     assert met == {
         eid("我"): K,  # level 1: estimated known
         eid("今天"): K,
         eid("和"): K,
         eid("去"): K,
-        eid("超市"): D,
+        eid("超市"): I,
     }
 
 

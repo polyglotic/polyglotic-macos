@@ -66,6 +66,7 @@ from tools import busy_pc
 from tools.ui_lab import checks, design, goldens, reference
 from tools.ui_lab.checks import Finding
 from tools.ui_lab.goldens import Golden
+from tools.ui_lab.machines import Machine
 
 LINK_FADE = "caption_window.link_fade_seconds"
 
@@ -139,6 +140,7 @@ class Timed:
 
     samples: list[float]
     budget: Budget | None
+    slot_budget: Budget = budgets.SLOT
 
     def describe(self) -> str:
         """The median and longest run, for a first try's note."""
@@ -166,11 +168,11 @@ class Timed:
 
     def within(self) -> bool:
         """The median within the budget, and no run over the slot budget
-        (50 ms) - or over the budget itself, where that's longer (a theme
-        change: 100 ms)."""
+        (50 ms, scaled by the machine's timing factor) - or over the budget
+        itself, where that's longer (a theme change: 100 ms)."""
         if self.budget is None:
             return True
-        longest = max(self.budget.ms, budgets.SLOT.ms)
+        longest = max(self.budget.ms, self.slot_budget.ms)
         return (
             statistics.median(self.samples) <= self.budget.ms
             and max(self.samples) <= longest
@@ -254,11 +256,23 @@ class Result:
 class Lab:
     """What a state works with: the application, and its result so far."""
 
-    def __init__(self, app: QApplication, out: Path) -> None:
+    def __init__(
+        self, app: QApplication, out: Path, machine: Machine | None = None
+    ) -> None:
         self.app = app
         self.out = out
+        self.machine = machine
         self.result = Result("", False)
         self.closing: list[Callable[[], object]] = []  # run once photographed
+
+    def _effective(self, budget: Budget | None) -> tuple[Budget | None, Budget]:
+        if self.machine is None:
+            return budget, budgets.SLOT
+        slot = self.machine.budget_for(budgets.SLOT)
+        return (
+            None if budget is None else self.machine.budget_for(budget),
+            slot,
+        )
 
     def pump(self) -> None:
         """Runs everything queued on the interface thread."""
@@ -288,7 +302,8 @@ class Lab:
         finally:
             if collecting:
                 gc.enable()
-        found = self.result.actions.setdefault(action, Timed([], budget))
+        effective, slot = self._effective(budget)
+        found = self.result.actions.setdefault(action, Timed([], effective, slot))
         found.samples += samples
         return samples
 
@@ -307,7 +322,10 @@ class Lab:
         - doesn't. Each run is recorded, not judged, as `action` + "_each"."""
         runs = [self.time(f"{action}_each", fresh())[0] for _ in range(times)]
         median = statistics.median(runs)
-        self.result.actions.setdefault(action, Timed([], budget)).samples.append(median)
+        effective, slot = self._effective(budget)
+        self.result.actions.setdefault(
+            action, Timed([], effective, slot)
+        ).samples.append(median)
         return median
 
 
@@ -475,6 +493,7 @@ def run(
     language: str = interface_language.ENGLISH,
     shown: Callable[[str, QWidget], None] | None = None,
     timed: bool = True,
+    machine: Machine | None = None,
 ) -> list[Result]:
     """Every state: its PNG and JSON in `out`, then `summary.json`. With
     `golden_store`, each new part's picture is compared with its golden.
@@ -501,7 +520,9 @@ def run(
         "polyglotic_desktop.core.listening.history._utc_now",
         return_value=sample_time,
     ):
-        return _run_states(app, states, out, failed, golden_store, shown, timed)
+        return _run_states(
+            app, states, out, failed, golden_store, shown, timed, machine
+        )
 
 
 def _run_states(
@@ -512,6 +533,7 @@ def _run_states(
     golden_store: Path | None,
     shown: Callable[[str, QWidget], None] | None,
     timed: bool = True,
+    machine: Machine | None = None,
 ) -> list[Result]:
     """`run`'s states, one by one (`run` says what each gets)."""
     results = []
@@ -523,7 +545,7 @@ def _run_states(
             print(
                 f"{state.name}: before try 1, {busy_pc.describe(busy[-1])}", flush=True
             )
-        lab, widget = _run_state(app, state, out, timed)
+        lab, widget = _run_state(app, state, out, timed, machine)
         first, tries = lab.result.actions, 1
         while judged and lab.result.over_budget() and tries < busy_pc.MOST_TRIES:
             if tries >= 2 and not busy_pc.saturated(
@@ -536,7 +558,7 @@ def _run_states(
                 f"{state.name}: before try {tries + 1}, {busy_pc.describe(busy[-1])}",
                 flush=True,
             )
-            lab, widget = _run_state(app, state, out, timed)
+            lab, widget = _run_state(app, state, out, timed, machine)
             tries += 1
         if judged:
             lab.result.busy = busy
@@ -592,7 +614,10 @@ def _run_states(
     (out / "summary.json").write_text(
         json.dumps([r.to_json() for r in results], indent=1), encoding="utf-8"
     )
-    (out / "summary.md").write_text(markdown(results), encoding="utf-8")
+    (out / "summary.md").write_text(
+        markdown(results, golden_store=golden_store, machine=machine),
+        encoding="utf-8",
+    )
     return results
 
 
@@ -607,11 +632,15 @@ def _calm() -> float | None:
 
 
 def _run_state(
-    app: QApplication, state: State, out: Path, timed: bool = True
+    app: QApplication,
+    state: State,
+    out: Path,
+    timed: bool = True,
+    machine: Machine | None = None,
 ) -> tuple[Lab, QWidget]:
     """`state` set up and its actions timed: its lab and the widget to
     photograph."""
-    lab = Lab(app, out)
+    lab = Lab(app, out, machine=machine)
     lab.result = Result(state.name, state.gated)
     if state.gated and timed:  # the PC's speed now, for comparing with main's (0169)
         lab.result.reference_ms = reference.time_step(app)
@@ -658,28 +687,40 @@ def _load(result: Result) -> str:
     return f"; {busy_pc.describe(result.busy[-1])}" if result.busy else ""
 
 
-def markdown(results: list[Result]) -> str:
+def markdown(
+    results: list[Result],
+    golden_store: Path | None = None,
+    machine: Machine | None = None,
+) -> str:
     """The run as Markdown: the timings, the checks' findings, the goldens."""
     return (
-        timings_markdown(results)
+        timings_markdown(results, machine=machine)
         + "\n"
         + findings_markdown(results)
         + "\n"
-        + goldens_markdown(results)
+        + goldens_markdown(results, golden_store=golden_store, machine=machine)
     )
 
 
-def timings_markdown(results: list[Result]) -> str:
+def timings_markdown(results: list[Result], machine: Machine | None = None) -> str:
     """Every timed action as a table: gated (new parts) first."""
+    header = (
+        f"Machine: {machine.describe()}."
+        if machine is not None
+        else "Machine: unknown (reporting only)."
+    )
     lines = [
         "## UI lab",
+        "",
+        header,
         "",
         (
             "Median and longest run in ms on the interface thread, offscreen. New"
             " parts are gated on their budget (the median, and any one run within"
-            " 50 ms); one over is run once more - up to twice more again while"
-            " the PC measures saturated (decision 0040) - and judged on the last,"
-            " with the first shown. A state not gated is recorded."
+            " the machine's slot budget); one over is run once more - up to twice"
+            " more again while the PC measures saturated (decision 0040) - and"
+            " judged on the last, with the first shown. A state not gated is"
+            " recorded."
         ),
         "",
         "| State | Action | Median | Max | Budget | |",
@@ -706,15 +747,24 @@ def timings_markdown(results: list[Result]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def goldens_markdown(results: list[Result]) -> str:
+def goldens_markdown(
+    results: list[Result],
+    golden_store: Path | None = None,
+    machine: Machine | None = None,
+) -> str:
     """Each new part's picture against its golden: those that differ."""
     compared = [r for r in results if r.golden is not None]
     if not compared:
         return ""
     lines = ["## Golden images", ""]
-    note = goldens.machine_note()
+    note = goldens.machine_note(golden_store)
     if note:
         lines += [f"**Note:** {note}.", ""]
+    if machine is not None and not machine.pictures_approved:
+        lines += [
+            f"**Note:** `{machine.id}` goldens are pending batch approval: reported, not gated.",
+            "",
+        ]
     differ = [r for r in compared if r.golden is not None and r.golden.failed]
     same = len(compared) - len(differ)
     lines.append(f"{same} of {len(compared)} new parts' states match their golden.")
@@ -732,9 +782,9 @@ def goldens_markdown(results: list[Result]) -> str:
             (
                 "Each failing state's picture, golden and diff are in the run's"
                 " `ui-lab-failed` artifact (3 days). If the change is intended,"
-                " approve it on the user's PC: `uv run python -m tools.ui_lab"
-                " approve`, then commit `tools/ui_lab/goldens/` - the pull request"
-                " shows before and after."
+                " approve it on the matching reference machine: `uv run python -m"
+                ' tools.ui_lab approve --reason "..."`, then commit'
+                " `tools/ui_lab/goldens/` - the pull request shows before and after."
             ),
         ]
     return "\n".join(lines) + "\n"

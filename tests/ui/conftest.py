@@ -10,9 +10,15 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.fakes import MemorySettingsStore
 from tests.window_sweep import sweep_test_windows
 
 from polyglotic_desktop.ui.interface_language import install
+
+
+@pytest.fixture
+def profile_store() -> MemorySettingsStore:
+    return MemorySettingsStore()
 
 
 @pytest.fixture(scope="session")

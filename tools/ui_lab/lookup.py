@@ -50,10 +50,9 @@ from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.dictionary import DictionaryProblem, EntryRecord
 from polyglotic_desktop.ports.speaker import Ended, Quality, Sounding, Spoken, Voice
 from polyglotic_desktop.ports.word_classes import WordClass
-from polyglotic_desktop.ui import recorded_captions as recorded
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, EN, MIC, ZH, clause
 from polyglotic_desktop.ui.settings import Settings
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import (
@@ -64,6 +63,8 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 from polyglotic_desktop.ui_next.views.contrast import LARGE_TEXT
 from polyglotic_desktop.ui_next.views.speech import BetterVoice
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
+from tools import recorded_captions as recorded
+from tools.recorded_captions import APP, EN, MIC, ZH, clause
 from tools.ui_lab.caption_window import LABELS, _areas
 from tools.ui_lab.lab import SCENE, Lab, State
 from tools.ui_lab.new_parts import finished
@@ -104,7 +105,9 @@ def windows(
     for update in finished(CAPTIONS):
         found.apply(update)
     shown.always_shown = True
-    shown.setGeometry(480, 600, 960, 360)  # room for three captions
+    normal = style.APP_TEXT_SIZES["normal"]
+    height = max(360, round(360 * style.text_scale() / normal))
+    shown.setGeometry(480, 960 - height, 960, height)  # room for three captions
     lab.pump()
     shown.canvas.repaint()
     lab.closing.append(found.close)
@@ -170,7 +173,7 @@ def _hovered(found: CaptionWindows, text: str) -> None:
     shown.canvas.update()
     request = shown.word_at(word)
     assert request is not None and found.card is not None
-    found.card.hover(request)
+    found.card.hover(request, shown)
     found.card._show_pending()  # the hover delay, gone by
 
 
@@ -178,7 +181,7 @@ def _pinned(found: CaptionWindows, text: str) -> None:
     shown = window_of(found)
     request = shown.word_at(marked(shown, text))
     assert request is not None and found.card is not None
-    found.card.pin(request)
+    found.card.pin(request, shown)
 
 
 def _alternately(*texts: str) -> Iterator[str]:
@@ -254,13 +257,13 @@ def learning_action(lab: Lab) -> QWidget:
     card = found.card
     assert card is not None
     _pinned(found, "电脑")
-    for what in ("deck", "known") * 6:
+    for what in ("save", "remove", "known") * 4:
         lab.time("learning_action", partial(card.do, what), budget=budgets.CLICK)
     tools = found.learner
     assert tools is not None
-    status = tools.vocabulary.status(tools.facts(tools.lookup("电脑")[0])).status
-    if status is not WordStatus.LEARNING:
-        card.do("deck")
+    computer = tools.lookup("电脑")[0].entry_id
+    if tools.vocabulary.saved_word(computer) is None:
+        card.do("save")
     lab.pump()
     return _photo(found)
 
@@ -271,8 +274,6 @@ def save_to(lab: Lab) -> QWidget:
     assert card is not None
     _pinned(found, "游戏")
     lab.time("save_to", partial(card.do, "save"), budget=budgets.CLICK)
-    lab.time("save_to", partial(card.do, "save:saved"), budget=budgets.CLICK)
-    card.do("save")  # open again: the categories, Saved ticked
     lab.pump()
     return _photo(found)
 
@@ -338,7 +339,7 @@ def translation_in_link_colours(lab: Lab) -> QWidget:
     look = replace(
         MATCHED,
         said_in_link_colours=False,
-        reading_colour=ReadingColour.SAME,
+        readings_in_link_colours=False,
     )
     return _drawn(lab, look)
 
@@ -356,6 +357,56 @@ def pinyin_in_link_colours_paper(lab: Lab) -> QWidget:
     return _drawn(lab, look)
 
 
+def _saved_live_and_linked(lab: Lab, look: CaptionLook) -> QWidget:
+    """2945: saved words marked on live captions and surviving colour links."""
+    found = windows(lab, look)
+    tools = found.learner
+    assert tools is not None
+    for word in ("电脑", "游戏"):
+        entry = tools.lookup(word)[0]
+        tools.vocabulary.save(
+            entry.entry_id,
+            entry.headword,
+            entry.traditional,
+            entry.reading,
+            "",
+            LookupContext(""),
+        )
+    shown = window_of(found)
+    now = shown.clock() + 2.0
+    shown.clock = lambda: now
+    found.apply(
+        recorded.live(
+            "saved-live",
+            clause(
+                "电脑又卡了，我们一起玩游戏",
+                "The computer froze again, let's play a game",
+            ),
+        )
+    )
+    lab.pump()
+    shown.canvas.repaint()
+    return shown
+
+
+def saved_live_and_linked(lab: Lab) -> QWidget:
+    """2945: saved marks on live captions and linked finished words (dark)."""
+    return _saved_live_and_linked(lab, MATCHED)
+
+
+def saved_live_and_linked_paper(lab: Lab) -> QWidget:
+    """2945: saved marks on live captions and linked finished words (Paper)."""
+    paper = BY_KEY["paper"]
+    look = replace(
+        MATCHED,
+        original=paper.original,
+        translation=paper.translation,
+        background=paper.background,
+        opacity=paper.opacity,
+    )
+    return _saved_live_and_linked(lab, look)
+
+
 QUIET = CaptionLook(
     reading_lines=("zh",),
     reading_size=ReadingSize.MEDIUM,  # Small's under the lab's 12 px, as above
@@ -371,7 +422,7 @@ def _quiet(lab: Lab, look: CaptionLook) -> CaptionWindows:
     assert tools is not None
     for word in ("电脑", "游戏"):
         entry = tools.lookup(word)[0].entry_id
-        tools.vocabulary.save(entry, word, word, "", word, "saved", LookupContext(word))
+        tools.vocabulary.save(entry, word, word, "", word, LookupContext(word))
     lab.pump()
     window_of(found).canvas.repaint()
     return found
@@ -1200,6 +1251,8 @@ STATES = [
         ("w1_linked_arrows", linked_arrows, True),
         ("w1_pinyin_in_link_colours", pinyin_in_link_colours, True),
         ("w1_pinyin_in_link_colours_paper", pinyin_in_link_colours_paper, True),
+        ("w1_saved_live_and_linked", saved_live_and_linked, True),
+        ("w1_saved_live_and_linked_paper", saved_live_and_linked_paper, True),
         ("w1_translation_in_link_colours", translation_in_link_colours, True),
         ("w1_pinyin_custom", pinyin_custom, True),
         ("w1_quiet", quiet, True),

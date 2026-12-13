@@ -15,7 +15,7 @@ import numpy as np
 import pytest
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
@@ -30,10 +30,13 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 RECOVERED = "2b184049-b7ab-4598-885f-5537e68fb11c"
 LEGACY = "47b0e665-d9ef-4775-bbb0-c0da9d66c79b"
 DAMAGED = "e51c7add-7547-4213-898e-c2d46f836a29"
+EMPTY = "04b34426-84a5-48f5-85ed-e4defadcf723"
+ORPHAN_KEY = "legacy-without-history"
 KEEP_FOR = {
     "auto": KeepFor.FOREVER,
     "ask": KeepFor.ASK,
     "never": KeepFor.NEVER,
+    "never-rejected": KeepFor.NEVER,
     "disabled": KeepFor.FOREVER,
     "unavailable": KeepFor.NEVER,
     "future-schema": KeepFor.NEVER,
@@ -50,6 +53,7 @@ def probe(work: Path, case: str) -> None:
     interrupted = []
     archive_before = []
     recording_before = []
+    empty_before: dict[Path, bytes] = {}
     opened: list[sqlite3.Connection] = []
     connect = sqlite3.connect
     history_path = work / "data" / "history.db"
@@ -84,13 +88,18 @@ def probe(work: Path, case: str) -> None:
                 True,
             )
         )
-        if case == "delete-audio":
+        if case in {"delete-audio", "never", "never-rejected"}:
             started = now.isoformat()
             header = SessionHeader(
                 RECOVERED, started, None, "other", "Synthetic", "en", "", "", False
             )
             archive.add_lines(
                 header, [SessionLine(RECOVERED, 1, started, kept_text, "")]
+            )
+        if case == "never-rejected":
+            archive._db.execute(
+                "CREATE TRIGGER synthetic_reject BEFORE DELETE ON sessions "
+                f"WHEN OLD.id = '{RECOVERED}' BEGIN SELECT RAISE(ABORT, 'rejected'); END;"
             )
         archive.close()
         if case == "unavailable":
@@ -110,11 +119,23 @@ def probe(work: Path, case: str) -> None:
             clips.append(
                 Recording(key, session, 0, mode, "Legacy", 0), [(0, flac(PCM))]
             )
+        if case == "disabled":
+            clips.append(
+                Recording(
+                    ORPHAN_KEY, "unindexed", 0, ClipMode.SESSION, "Legacy orphan", 0
+                ),
+                [(0, flac(PCM))],
+            )
         audio = SessionAudio(data / "session-recordings")
         writer = audio.open(RECOVERED, "Synthetic", "Synthetic", 1250)
         writer.write(PCM.astype(np.float32) / 32768)
         writer.file.close()  # Valid audio exists, while its final sidecar was never committed.
         interrupted.append(writer.sidecar)
+        empty = audio.open(EMPTY, "Synthetic", "Synthetic", 3000)
+        empty.file.close()
+        empty_before.update(
+            (path, path.read_bytes()) for path in (empty.path, empty.sidecar)
+        )
         if case == "future-schema":
             recording_before.append(writer.path.read_bytes())
             opened.clear()
@@ -138,9 +159,65 @@ def probe(work: Path, case: str) -> None:
         def start(app) -> None:
             try:
                 interface = state["interface"]
+                settings = state["desktop"].settings.value
+                assert settings.history_enabled == (case != "disabled")
+                assert settings.history_keep_for == KEEP_FOR[case].value
+                assert settings.history_never_keep_from == (
+                    ("Synthetic",) if case == "excluded" else ()
+                )
                 page = interface.history_page
                 if case in {"disabled", "unavailable", "future-schema"}:
                     assert page is None
+                    if case == "disabled":
+                        state["desktop"].show_window()
+                        interface.hub.window.go_to("settings")
+                        settings_page = interface.hub.settings
+                        settings_page.show_section("recording_mode")
+                        clips = settings_page.audio_clips
+                        assert clips.manage.isVisible()
+                        clips.menu.popup(
+                            clips.manage.mapToGlobal(clips.manage.rect().bottomLeft())
+                        )
+                        app.processEvents()
+                        group = next(
+                            group
+                            for action in clips.menu.actions()
+                            if (group := action.menu()) is not None
+                            and any(
+                                "Legacy orphan" in item.text()
+                                for item in group.actions()
+                            )
+                        )
+                        next(
+                            item
+                            for item in group.actions()
+                            if "Legacy orphan" in item.text()
+                        ).trigger()
+                        assert played == [[(PCM.tobytes(), VAD_SAMPLE_RATE)]]
+                        clips.menu.hide()
+
+                        def confirm() -> None:
+                            box = QApplication.activeModalWidget()
+                            assert isinstance(box, QMessageBox)
+                            assert box.text() == "Delete this session's audio?"
+                            yes = box.button(QMessageBox.StandardButton.Yes)
+                            assert yes is not None
+                            QTest.mouseClick(yes, Qt.MouseButton.LeftButton)
+
+                        QTimer.singleShot(0, confirm)
+                        next(
+                            item
+                            for item in group.actions()
+                            if item.text() == "Delete session audio"
+                        ).trigger()
+                        store = ClipStore(work / "data" / "audio-clips.sqlite")
+                        _wait_for(
+                            lambda: not store.has(ORPHAN_KEY),
+                            "legacy clip was not deleted",
+                        )
+                        assert list(store.playback("legacy-flac")) == [
+                            (PCM.tobytes(), VAD_SAMPLE_RATE)
+                        ]
                     if case == "future-schema":
                         (connection,) = opened
                         try:
@@ -179,8 +256,18 @@ def probe(work: Path, case: str) -> None:
                     return b"".join(pcm for pcm, _ in chunks)
 
                 assert play(LEGACY) == PCM.tobytes()
+                assert EMPTY not in rows
                 if case in {"never", "excluded"}:
                     assert RECOVERED not in rows
+                    assert not interface.history_archive.pending_audio_deletions()
+                elif case == "never-rejected":
+                    archive = interface.history_archive
+                    assert RECOVERED in rows and not archive.pending_audio_deletions()
+                    (line,) = archive.open_at(RECOVERED, 1)
+                    assert line.original == kept_text
+                    page.list.setCurrentItem(rows[RECOVERED])
+                    QTest.keyClick(page.list, Qt.Key.Key_Return)
+                    assert page.session is not None and page.session.playback is None
                 else:
                     pcm = np.frombuffer(play(RECOVERED), dtype="<i2")
                     assert len(pcm) == len(PCM)
@@ -190,8 +277,16 @@ def probe(work: Path, case: str) -> None:
                         page.session is not None and page.session.playback is not None
                     )
                     footer = page.session.playback
-                    button = footer.findChild(QPushButton, "history.delete_audio")
-                    assert button is not None
+                    menu = page.session.more_menu()
+                    delete_action = next(
+                        (
+                            action
+                            for action in menu.actions()
+                            if action.objectName() == "history.delete_audio"
+                        ),
+                        None,
+                    )
+                    assert delete_action is not None
                     responses = []
 
                     def respond(delete: bool) -> None:
@@ -213,12 +308,12 @@ def probe(work: Path, case: str) -> None:
                         QTest.mouseClick(choice, Qt.MouseButton.LeftButton)
 
                     QTimer.singleShot(0, lambda: respond(False))
-                    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                    delete_action.trigger()
                     assert responses == [False] and footer.isVisible()
                     assert interrupted[0].is_file()
 
                     QTimer.singleShot(0, lambda: respond(True))
-                    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                    delete_action.trigger()
                     _wait_for(footer.isHidden, "playback stayed visible after deletion")
                     assert responses == [False, True]
                     assert play(LEGACY) == PCM.tobytes()
@@ -246,7 +341,9 @@ def probe(work: Path, case: str) -> None:
     else:
         metadata = json.loads(sidecar.read_bytes())
         assert metadata["end_ms"] == (
-            None if case in {"disabled", "unavailable", "future-schema"} else 1500
+            None
+            if case in {"disabled", "unavailable", "future-schema", "never-rejected"}
+            else 1500
         )
     if case == "unavailable":
         assert history_path.read_bytes() == corrupt_archive
@@ -258,6 +355,10 @@ def probe(work: Path, case: str) -> None:
             assert future.execute("SELECT * FROM future_history_labels").fetchall() == [
                 ("Synthetic",)
             ]
+    if case in {"disabled", "unavailable", "future-schema"}:
+        assert {path: path.read_bytes() for path in empty_before} == empty_before
+    else:
+        assert not (sidecar.parent.parent / EMPTY).exists()
     damaged = sidecar.parent.parent / DAMAGED / "bad.json"
     assert damaged.read_bytes() == corrupt
     clips = ClipStore(work / "data" / "audio-clips.sqlite")
@@ -279,6 +380,7 @@ def probe(work: Path, case: str) -> None:
         "auto",
         "ask",
         "never",
+        "never-rejected",
         "excluded",
         "disabled",
         "unavailable",
@@ -286,6 +388,7 @@ def probe(work: Path, case: str) -> None:
         "delete-audio",
     ],
 )
+@pytest.mark.row(120)
 def test_interrupted_audio_follows_retention_at_real_startup(
     tmp_path: Path, case: str
 ) -> None:

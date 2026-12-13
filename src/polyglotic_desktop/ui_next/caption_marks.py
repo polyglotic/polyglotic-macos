@@ -14,14 +14,12 @@ laid out (decision 0031): Learning's supported word links and deck marks.
   linked word underlined in its link's colour, subject to the shared
   coverage choice and each row's language (`views.links`: every word, only
   words past what they know, or none; polyglotic-hq 323).
-- On a provisional line saved words only, as on a live caption: a word saved from
-  the line being read takes its colour at once, not only once its
-  finished caption comes (the user, 2026-11-14: "they don't get
-  immediately highlight. Only subsequent or future ones"; polyglotic-hq
-  305). Nothing else there: it keeps changing.
+- Saved words are tinted with a shared colour and framed by a saved pill on
+  live, provisional and finished captions alike so the mark follows live
+  revisions and survives coloured word links.
 A line's marks are worked out once, when it is first painted, and kept
 while its rows stay the same. A Learning action on one entry (the lookup's
-Add to deck, Known, Save to, Remove) forgets only the lines holding it
+Add to deck, Known, Save, Remove) forgets only the lines holding it
 (`forget`), and the window repaints only those; any other Learning change
 (the level, the Words page, another device) forgets them all. Exposures,
 which change with every finished caption, don't: a caption keeps the
@@ -42,8 +40,13 @@ from PySide6.QtGui import QColor, QTextCharFormat
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.learning.vocabulary import Changed
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind, WordLinks
-from polyglotic_desktop.core.shared import EntryId, WordStatus
-from polyglotic_desktop.ui_next.caption_layout import LINK_CONTRAST, LINK_MARK, Mark
+from polyglotic_desktop.core.shared import EntryId
+from polyglotic_desktop.ui_next.caption_layout import (
+    LINK_CONTRAST,
+    LINK_MARK,
+    SAVED_MARK,
+    Mark,
+)
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.contrast import (
     AA_TEXT,
@@ -53,7 +56,7 @@ from polyglotic_desktop.ui_next.views.contrast import (
 )
 from polyglotic_desktop.ui_next.views.links import RowLinks, hidden_links
 from polyglotic_desktop.ui_next.views.lookup import Learner
-from polyglotic_desktop.ui_next.views.tone import vibrant
+from polyglotic_desktop.ui_next.views.tone import SAVED_WORD_INK, vibrant
 from polyglotic_desktop.ui_next.word_classes import APART_FROM_TEXT
 
 LINK_COLORS = (
@@ -273,12 +276,13 @@ class CaptionMarks:
         entries: set[EntryId] = set()
         unindexed_live = None
         if learner is not None and learner.ready:
-            if (line.live or line.provisional) and not index_live:
-                # Changing text has no learning paint. Keep it available for a
-                # targeted forget so supported link filtering can be indexed.
+            changing = (line.live or line.provisional) and not index_live
+            if changing and not self._has_saved_words(line, learner):
+                # No saved words to mark on changing text; keep it available for a
+                # targeted forget if the learner saves a word while it is shown.
                 unindexed_live = line
-            else:
-                self._learning(line, learner, marks, entries)
+            elif self._learning(line, learner, marks, entries, changing=changing):
+                unindexed_live = line
         hidden = (
             self._hidden_links(line, entries)
             if self.word_links is not WordLinks.OFF
@@ -321,6 +325,8 @@ class CaptionMarks:
             elif not learner.ready and not learner.is_basic(row.language):
                 says.append(RowLinks(off=True))
             else:
+                choices = learner.choices_of(row.language)
+                links_from = choices.links_from if choices is not None else None
                 words = learner.words_in(
                     row.text.removesuffix(LIVE_TRAIL), row.language
                 )
@@ -330,11 +336,19 @@ class CaptionMarks:
                         known=[
                             (word.start, word.end)
                             for word in words
-                            if knowledge.needs_no_link(word.entry)
+                            if knowledge.needs_no_link(word.entry, links_from)
                         ]
                     )
                 )
         return hidden_links(line.rows, says)
+
+    @staticmethod
+    def _has_saved_words(line: Line, learner: Learner) -> bool:
+        return any(
+            (ours := learner.of(row.language)).learns(row.language)
+            and ours.vocabulary.saved_word_matcher.has_words
+            for row in line.rows
+        )
 
     def _learning(
         self,
@@ -342,34 +356,33 @@ class CaptionMarks:
         learner: Learner,
         marks: list[list[Mark]],
         entries: set[EntryId],
-    ) -> None:
+        *,
+        changing: bool = False,
+    ) -> bool:
         # each row by its own language's learner (`Learner.of`): with Chinese
         # and English both learned, each line in its own dictionary and its
-        # own learning data's colours (DECISIONS #110)
-        each = [learner.of(row.language) for row in line.rows]
-        texts = [row.text.removesuffix(LIVE_TRAIL) for row in line.rows]
-        texts = [
-            text if ours.learns(row.language) else ""
-            for text, ours, row in zip(texts, each, line.rows, strict=True)
-        ]
-        words = [
-            ours.words_in(text, said=_said(line, n))
-            for n, (ours, text) in enumerate(zip(each, texts, strict=True))
-        ]
-        entries.update(w.entry.entry_id for found in words for w in found)
-
-        if line.live or line.provisional:
-            return
-        for index, (ours, found) in enumerate(zip(each, words, strict=True)):
-            for word, known in zip(
-                found,
-                ours.vocabulary.knowledge.each([w.entry for w in found]),
-                strict=True,
-            ):
-                if known.status is WordStatus.LEARNING:
-                    marks[index].append(
-                        (word.start, word.end, self._format("dashed", IN_DECK))
-                    )
+        # own learning data (DECISIONS #110)
+        skipped_row = False
+        for index, row in enumerate(line.rows):
+            ours = learner.of(row.language)
+            if not ours.learns(row.language):
+                continue
+            text = row.text.removesuffix(LIVE_TRAIL)
+            if not text:
+                continue
+            matcher = ours.vocabulary.saved_word_matcher
+            if changing and not matcher.has_words:
+                skipped_row = True
+                continue
+            found = ours.words_in(text, said=_said(line, index))
+            entries.update(w.entry.entry_id for w in found)
+            saved = matcher.spans(text, found)
+            entries.update(span.entry_id for span in saved)
+            marks[index].extend(
+                (span.start, span.end, self._format("saved", SAVED_WORD_INK))
+                for span in saved
+            )
+        return skipped_row
 
     def _format(self, kind: str, color: str, link: int = 0) -> QTextCharFormat:
         found = self._formats.get((kind, color, link))
@@ -393,6 +406,12 @@ class CaptionMarks:
                     )
                 )
             )
+        elif kind == "saved":
+            ink = readable_through(
+                color, self.panel.background, self.panel.opacity, 1.0, AA_TEXT
+            )
+            format_.setForeground(QColor(ink))
+            format_.setProperty(SAVED_MARK, True)
         else:
             format_.setUnderlineStyle(
                 QTextCharFormat.UnderlineStyle.DashUnderline

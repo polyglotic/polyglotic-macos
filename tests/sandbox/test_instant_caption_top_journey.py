@@ -7,12 +7,12 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.made_up import EN, finished_updates
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.main import new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP
 
 
 def _visible_pairs(window: object) -> tuple[set[tuple[int, int]], set[tuple[int, int]]]:

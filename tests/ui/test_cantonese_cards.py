@@ -18,7 +18,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QToolButton
 from tests.lexicon.sample import FakeDictionaryFile
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
@@ -27,6 +27,7 @@ from tests.ui.test_pack_delivery import until
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_card import AREA, mouse, window
 from tests.ui_next.test_transcript_lookup import listed
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
@@ -44,7 +45,6 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_text
 from polyglotic_desktop.ui_next.transcripts import Transcripts
@@ -246,7 +246,7 @@ def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
         for code, word in (("yue", "而家"), ("zh-hant", "電腦")):
             lookup.show(word, LookupContext(word), True, language=code)
             assert lookup.card().shows is Shows.ENTRY
-            assert lookup.save_to("saved") is not None
+            assert lookup.save() is not None
 
     for code, word in (("yue", "而家"), ("zh", "电脑")):
         with closing(
@@ -343,14 +343,18 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
                 canvas = listed(transcripts)
                 qapp.processEvents()
                 canvas.repaint()
-                line = next(
-                    item
-                    for item in canvas.transcript.lines
-                    if item.caption_id == selected.caption_id
+                bounds = next(
+                    rect
+                    for line, rect in canvas.placed
+                    if line.caption_id == selected.caption_id
                 )
-                save = canvas._save_rect(line.key).center().toPoint()
-                QTest.mouseMove(canvas, save)
-                QTest.mouseClick(canvas, Qt.MouseButton.LeftButton, pos=save)
+                QTest.mouseMove(canvas, bounds.topLeft().toPoint())
+                QTest.mouseMove(canvas, bounds.center().toPoint())
+                save = canvas.findChild(
+                    QToolButton, "transcript_window.line_actions.save"
+                )
+                assert save is not None and save.isVisible()
+                QTest.mouseClick(save, Qt.MouseButton.LeftButton)
             else:
                 qapp.processEvents()
                 shown.canvas.repaint()
@@ -398,7 +402,11 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
         hub.window.show()
         hub.window.nav_buttons["words"].click()
         assert hub.words is not None
-        assert [section.language for section in hub.words.sections] == ["en", "yue"]
-        assert hub.words.open_sentence("yue", kept.id) == 1
-        assert "Cantonese" in hub.words.sections[1].heading.text()
+        assert [l.language for l in hub.words.learners] == ["en", "yue"]
+        assert hub.words.open_sentence("yue", kept.id) == 0
+        items = [
+            hub.words.language_filter.itemText(i)
+            for i in range(hub.words.language_filter.count())
+        ]
+        assert any("Cantonese" in item for item in items)
         assert "yue" not in tools.basic and not tools.vocabulary.sentences

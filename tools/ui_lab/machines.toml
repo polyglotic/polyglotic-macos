@@ -1,0 +1,45 @@
+# UI lab reference machines (DECISIONS #355 and #356, project 2977).
+# Each machine keeps its own approved pictures, design baseline, timing factor,
+# and main's timing record. The lab picks the entry at start from the Windows
+# fonts fingerprint (`files, hash`) and host name; an unknown machine is
+# reported, never gated.
+
+ci_machine = "gpubox"
+
+[timing_factor_bounds]
+unit = "multiplier"
+min = 1.0
+max = 2.0
+reason = "Scales hughs-pc's perf/budgets.py numbers to slower reference hardware without changing the budgets themselves (DECISIONS #355, #356)."
+
+[machines.hughs-pc]
+role = "manual"
+os = "Windows 11"
+cpu = "live PC"
+hosts = ["hughs-pc"]
+fonts = "547 files, 31273397fba45bd5"
+timing_factor = 1.00
+timing_factor_reason = "Reference baseline: perf/budgets.py numbers are calibrated on this PC (DECISIONS #53, #355)."
+goldens = "goldens/hughs-pc"
+design_baseline = "goldens/hughs-pc/design_baseline.json"
+timing_record = "hughs-pc"
+pictures_approved = true
+design_approved = true
+
+[machines.hughs-pc.part_overrides]
+
+[machines.gpubox]
+role = "ci"
+os = "Windows 10 Home 19045"
+cpu = "AMD Ryzen 5 5600X 6-Core Processor"
+hosts = ["DESKTOP-IT05T7V", "gpubox"]
+fonts = "553 files, 559a6f35982ad02e"
+timing_factor = 1.43
+timing_factor_reason = "Measured 1.43x slower than hughs-pc on CPU and UI lab timings (projects 509, 2977; DECISIONS #356)."
+goldens = "goldens/gpubox"
+design_baseline = "goldens/gpubox/design_baseline.json"
+timing_record = "gpubox"
+pictures_approved = false
+design_approved = false
+
+[machines.gpubox.part_overrides]

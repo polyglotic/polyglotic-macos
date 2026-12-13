@@ -1,7 +1,7 @@
 """LearningStore: the learner's own learning data, kept on this PC.
 
 The learner's level, the word statuses they set (and those Learning
-estimated from a lookup), saved words with their categories and source
+estimated from a lookup), saved words with their source
 sentences, saved sentences, exposure counts, each day's coverage and listening time,
 our curriculum's active set, the histories of
 statuses and of the known line, and named word sets.
@@ -46,17 +46,6 @@ class StoredStatus:
 
 
 @dataclass(frozen=True)
-class StoredCategory:
-    """A category of saved words: its name and colour (`#rrggbb`), shown in
-    `position` order."""
-
-    id: str
-    name: str
-    color: str
-    position: int
-
-
-@dataclass(frozen=True)
 class StoredSavedWord:
     """A saved word, with what it was saved with: its headword and
     traditional form, reading, a short meaning, and the line it was saved
@@ -67,7 +56,6 @@ class StoredSavedWord:
     traditional: str
     reading: str
     meaning: str
-    category_id: str
     source_sentence: str
     source_translation: str
     saved_at: datetime
@@ -92,7 +80,7 @@ class StoredSentencePart:
 class StoredSentence:
     """A saved sentence (polyglotic-hq 459, version 9): each side's text,
     its parts, the language of its translation ("" for none), its
-    category, and when it was saved (the user's own data, kept on this
+    time it was saved (the user's own data, kept on this
     PC)."""
 
     id: str
@@ -100,10 +88,11 @@ class StoredSentence:
     translation: str
     parts: tuple[StoredSentencePart, ...]
     translation_language: str
-    category_id: str
     saved_at: datetime
     session_id: str | None = None
     line_number: int | None = None
+    export_revised_at: datetime | None = None
+    spoken_language: str = ""
 
 
 @dataclass(frozen=True)
@@ -260,7 +249,6 @@ class LearningSnapshot:
 
     level: StoredLevel | None
     statuses: Sequence[StoredStatus]
-    categories: Sequence[StoredCategory]
     saved_words: Sequence[StoredSavedWord]
     exposures: Sequence[StoredExposures]
     deck_words: Sequence[StoredDeckWord] = ()
@@ -321,14 +309,6 @@ class LearningStore(Protocol):
         """Adds or replaces the entry's status."""
         ...
 
-    def save_category(self, category: StoredCategory) -> None:
-        """Adds or replaces the category."""
-        ...
-
-    def delete_category(self, category_id: str) -> None:
-        """Deletes the category and every word and sentence saved in it."""
-        ...
-
     def save_word(self, word: StoredSavedWord) -> None:
         """Adds or replaces the saved word."""
         ...
@@ -352,8 +332,10 @@ class LearningStore(Protocol):
         """The sentence saved at one durable History line, if there is one."""
         ...
 
-    def save_sentence(self, sentence: StoredSentence) -> None:
-        """Adds or replaces the saved sentence."""
+    def save_sentence(
+        self, sentence: StoredSentence, clear_export: str | None = None
+    ) -> None:
+        """Save the sentence and clear its optional export key in one write."""
         ...
 
     def delete_sentence(self, sentence_id: str) -> None: ...
@@ -460,7 +442,7 @@ class LearningStore(Protocol):
         export time, exposure count, daily count, day's coverage and
         listening, lookup count, the learning load's words, our curriculum's
         set, the histories of statuses and of the known line and the named
-        word sets - the learner deleted their learning data. The level and the categories stay.
+        word sets - the learner deleted their learning data. The level stays.
         None of what's deleted stays readable in the store's files, and any
         copy of the store set aside after damage (`SetAsideLearningData`) is
         deleted whole: it holds the same data (polyglotic-hq 207)."""

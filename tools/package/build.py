@@ -80,7 +80,7 @@ from polyglotic_desktop.core.releases.identity import (
     flavour,
 )
 from tools.i18n import __main__ as i18n
-from tools.package import stamp
+from tools.package import lazy_imports, stamp
 
 if TYPE_CHECKING:
     from PySide6.QtGui import QImage
@@ -667,12 +667,18 @@ def problems(folder: Path, layout: Layout = WINDOWS) -> list[str]:
             found.append(f"an environment file: {relative}")
         if TOKEN.search(path.read_bytes()):
             found.append(f"something shaped like a device token: {relative}")
-    for module in archive_modules(folder / layout.executable):
+    modules = archive_modules(folder / layout.executable)
+    for module in modules:
         top = module.split(".")[0]
         if top in ("tests", "tools", "conftest") or (
             top == "polyglotic_desktop" and "test" in module
         ):
             found.append(f"a test or tool in the code: {module}")
+    bundled = set(modules)
+    main_init = REPO / "src" / "polyglotic_desktop" / "main" / "__init__.py"
+    for module in lazy_imports.hidden_imports(main_init):
+        if module not in bundled:
+            found.append(f"missing from the code: {module}")
     return found
 
 
@@ -746,13 +752,19 @@ ms budget. The ceiling still catches a doubling; the budget itself
 
 
 def start_limit_ms(layout: Layout, environ: Mapping[str, str] = os.environ) -> float:
-    """What the packed app's start is judged against: `START_PACKED`, or on
+    """What the packed app's start is judged against: `START_PACKED` scaled by
+    the detected reference machine (`tools/ui_lab/machines.toml`), or on
     GitHub's own Mac runner `GITHUB_MAC_CEILING_MS`. GitHub names its own
     runners `RUNNER_ENVIRONMENT=github-hosted`."""
     from polyglotic_desktop.perf.budgets import START_PACKED
+    from tools.ui_lab import machines
 
     if layout is MACOS and environ.get("RUNNER_ENVIRONMENT") == "github-hosted":
         return GITHUB_MAC_CEILING_MS
+    if layout is WINDOWS and environ.get("RUNNER_ENVIRONMENT") != "github-hosted":
+        machine = machines.current()
+        if machine is not None:
+            return machine.budget_for(START_PACKED).ms
     return START_PACKED.ms
 
 
@@ -792,6 +804,18 @@ def packs_as_decided(check: dict[str, object]) -> list[str]:
     if pack.get("simplemma"):
         return ["simplemma is in the build: decision 0123 keeps it out"]
     return []
+
+
+def lazy_exports_loaded(check: dict[str, object]) -> list[str]:
+    """Every `_LAZY_EXPORTS` target imported and resolved in the packed app
+    (`--check-install`'s `lazy_exports_failed`, HQ 2964). Problems, if not."""
+    failed = check.get("lazy_exports_failed")
+    if not isinstance(failed, dict):
+        return ["--check-install didn't check lazy exports"]
+    return [
+        f"lazy export {name} failed in the packed app: {reason}"
+        for name, reason in sorted(failed.items())
+    ]
 
 
 def zipped_size(folder: Path) -> int:
@@ -981,6 +1005,7 @@ def build(
     start_limit = start_limit_ms(layout)
     found += over_start_budget(check, start_limit)
     found += packs_as_decided(check)
+    found += lazy_exports_loaded(check)
     files = [p for p in folder.rglob("*") if p.is_file()]
     if macos:
         zipped = ditto_zip(folder)

@@ -23,9 +23,9 @@ from tests.ui_next.test_lookup_card import (
 )
 from tests.ui_next.test_transcript_lookup import both, click_list, listed
 from tests.ui_next.test_transcript_lookup import find as find_in_transcript
+from tools.recorded_captions import clause, finished, live
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
-from polyglotic_desktop.ui.recorded_captions import clause, finished, live
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard, _Painted

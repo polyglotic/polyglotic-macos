@@ -23,6 +23,7 @@ from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN, at_one_moment
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.languages import LearningLanguages
@@ -39,7 +40,6 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import Panels, caption_look, look_settings
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, reading_hint
@@ -47,7 +47,6 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.controls import SwitchRow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.panels import (
     JapaneseReadings,
     JapaneseReadingsView,
@@ -576,23 +575,34 @@ def test_each_japanese_choice_reads_particles_in_a_caption(
         assert readings_below(shown, RowKind.ORIGINAL)[:4] == ["haha", "wa", "o", "o"]
 
 
+@pytest.mark.parametrize("size", [1.0, 0.6], ids=["default", "small"])
 def test_both_places_kana_above_and_smaller_romaji_below_each_word(
-    learner: LearningTools,
+    learner: LearningTools, size: float
 ) -> None:
     shown = window(learner, replace(FURIGANA, japanese_reading=JapaneseReading.BOTH))
+    at_one_moment(shown)
+    shown.set_text_size(size)
     for n in range(3):
         shown.view.apply(
             finished(f"b{n}", clause("母は尾を見た", "I saw a tail"), language=JA)
         )
     shown.apply_changed(new_caption=True)
     QApplication.processEvents()
+    shown.canvas.grab()
     laid = next(laid for _, laid, _ in shown.canvas.placed)
     row = next(row for row in laid.rows if row.row.kind is RowKind.ORIGINAL)
     assert [item.text for item in row.above][:3] == ["はは", "お", "み"]
     assert [item.text for item in row.below][:4] == ["haha", "wa", "o", "o"]
     assert row.above_font is not None and row.below_font is not None
-    assert row.below_font.pixelSize() < row.above_font.pixelSize()
+    assert 12 <= row.below_font.pixelSize() < row.above_font.pixelSize()
+    kana = reading_lines.glyphs(row.above, row.above_font)
+    romaji = reading_lines.glyphs(row.below, row.below_font)
+    assert min(run.rawFont().pixelSize() for run in romaji) >= 12
+    assert max(run.rawFont().pixelSize() for run in romaji) < min(
+        run.rawFont().pixelSize() for run in kana
+    )
     assert min(item.y for item in row.below) > max(item.y for item in row.above)
+    assert_reading_geometry(shown, JapaneseReading.BOTH, RowKind.ORIGINAL)
 
 
 def glyph_rects(runs: Iterable[QGlyphRun], origin: QPointF) -> Iterator[QRectF]:
@@ -634,7 +644,7 @@ def test_wrapped_japanese_translation_keeps_its_last_reading_inside_the_window(
     learner: LearningTools,
 ) -> None:
     choice = JapaneseReading.BOTH
-    look = replace(FURIGANA, japanese_reading=choice, lab=CaptionLab())
+    look = replace(FURIGANA, japanese_reading=choice)
     shown = window(learner, look, translate_into=JA)
     at_one_moment(shown)
     shown.resize(280, 530)

@@ -10,14 +10,14 @@ import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
-
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
-from polyglotic_desktop.core.history.audio_lifetime import (
+from tests.recording_lifetime_fixture import (
     AskAnswer,
     RecordingMode,
     finish_session,
 )
+
+from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import Recording

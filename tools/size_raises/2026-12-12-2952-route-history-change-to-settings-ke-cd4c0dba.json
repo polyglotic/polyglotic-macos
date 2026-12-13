@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-12",
+  "file": "src/polyglotic_desktop/main/__init__.py",
+  "new_ceiling": 10197,
+  "reason": "2952: route History Change to Settings keep_sessions and compute live per-source unfamiliar word counts"
+}

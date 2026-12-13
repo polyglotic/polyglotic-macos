@@ -8,7 +8,7 @@ import logging
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.made_up import finished_updates
@@ -197,6 +197,32 @@ def test_caption_click_double_click_and_window_drag_remain_distinct(
     )
     QTest.mouseRelease(shown, Qt.MouseButton.LeftButton, pos=another.toPoint())
     assert shared.pinned and shared.model.word == "电脑"
+
+
+def test_caption_strip_keeps_double_click_off_the_last_painted_word(
+    windows: CaptionWindows,
+) -> None:
+    shown = windows.windows["app"]
+    _, word = find(shown, "游戏的")
+    # Deliver a click after the strip covers a word and before the canvas paints again.
+    shown.band.move(0, round(word.y()) - shown.band.height() // 2)
+    shown.band.show()
+    assert shown.band.geometry().contains(word.toPoint())
+    assert shown.canvas.hit(word) is not None
+    QApplication.sendEvent(
+        shown,
+        QMouseEvent(
+            QEvent.Type.MouseButtonDblClick,
+            word,
+            shown.mapToGlobal(word),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+    assert not shown.hasSelectedText()
+    assert shown._drag is not None and not shown._drag.edges
+    QTest.mouseRelease(shown, Qt.MouseButton.LeftButton, pos=word.toPoint())
 
 
 def test_transcript_reverse_drag_copies_exact_text_without_logging_or_lookup(

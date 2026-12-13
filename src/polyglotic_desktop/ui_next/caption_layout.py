@@ -79,6 +79,10 @@ from polyglotic_desktop.ui_next import (
     reading_lines,
     style,
 )
+from polyglotic_desktop.ui_next.caption.large_glyphs import (
+    draw_glyph_runs,
+    is_large_layout,
+)
 from polyglotic_desktop.ui_next.reading_lines import SHARE as READING_SHARE
 from polyglotic_desktop.ui_next.reading_lines import Placed, Ruby
 from polyglotic_desktop.ui_next.views.caption_window import TextEdge
@@ -104,6 +108,7 @@ from polyglotic_desktop.ui_next.views.flow import (
 from polyglotic_desktop.ui_next.views.tone import (
     EDGE_PASSES,
     OUTLINE_SOLID,
+    SAVED_WORD_INK,
     edge_colour,
     floor_alpha,
     floored,
@@ -116,6 +121,7 @@ from polyglotic_desktop.ui_next.word_classes import class_backing
 
 LANGUAGE_SIZE_FAMILIES = (
     ("zh", "zh-hans", "zh-hant", "yue", "wuu", "hak", "nan"),
+    ("id", "ms"),
     ("ja",),
     ("ko",),
 )
@@ -148,8 +154,8 @@ def language_text_size(sizes: Mapping[Language, float], language: str) -> float:
     return 1.0
 
 
-LATIN_FAMILIES = fonts.own("latin")
-CJK_FAMILIES = {script: fonts.own(script) for script in ("zh", "zh-hant", "yue", "ja")}
+LATIN_FAMILIES = fonts.LATIN_FAMILIES
+CJK_FAMILIES = fonts.CJK_FAMILIES
 """The OS's own faces - Windows' first, then another OS's (`fonts`) - for
 what isn't a caption: a lookup card's words, Learning's. Captions are in
 their language's faces (`fonts.caption_families`)."""
@@ -171,6 +177,26 @@ LINK_MARK = QTextFormat.Property.UserProperty + 1
 """A format range that is a word link: the property is its link's number
 in the clause, its colour the format's underline colour; the layout draws
 its Colours underline (`_underlines`) or its Arrows curve (`_arrows`)."""
+SAVED_MARK = QTextFormat.Property.UserProperty + 2
+"""A format range that is a saved word: the layout paints a rounded
+`SAVED_WORD_INK` pill behind it so the saved cue survives coloured word
+links, and tints unlinked saved words on the glyph-run paint path."""
+SAVED_PILL_FILL_ALPHA = 0.20
+"""Saved-word pill fill opacity (0-1, range 0.12-0.24; matches the lookup
+card's Saved chip wash while preserving contrast in both themes)."""
+SAVED_PILL_BORDER_ALPHA = 0.80
+"""Saved-word pill border opacity (0-1, range 0.50-0.90; matches the lookup
+card's Saved chip outline so the cue reads at 0.5x scale)."""
+SAVED_PILL_BORDER_PX = 1.4
+"""Saved-word pill border width in px at 21 px text (range 1.0-2.0)."""
+SAVED_PILL_PAD_X_PX = 1.0
+"""Saved-word pill horizontal padding in px at 21 px text (range 0.5-3.0),
+leaving breathing room beside adjacent CJK characters."""
+SAVED_PILL_INSET_Y_PX = 0.5
+"""Saved-word pill vertical inset in px at 21 px text (range 0.0-2.0), clear
+of reading bands above and word-link underlines below."""
+SAVED_PILL_RADIUS_PX = 6.0
+"""Saved-word pill corner radius in px (design scale `rounded.small`: 6 px)."""
 ARROW_ROW_GAP, ARROW_CLAUSE_GAP = 14.0, 8.0
 """With Arrows, more room - pixels at text size 1.0 - between a clause and
 its translation, for the curves to cross, and between clauses (today's
@@ -321,6 +347,9 @@ class Ink:
     """Linked words in the translation drawn in their link's colour (395;
     on its own since 431: the user, 2026-11-17, "toggleable
     separately")."""
+    readings_in_link_colours: bool = True
+    """Readings in their word link's colour, as `reading_colour` says; off,
+    as with no links shown (2866)."""
     panel: str | None = None
     """The panel's colour ("#rrggbb"): a link's colour as a word or a
     reading is drawn in it is made readable on it (`readable_on`) - they're
@@ -339,6 +368,36 @@ class Ink:
     edge: TextEdge = TextEdge.NONE
     """What's drawn around the letters - and their readings - (Visibility,
     `views.tone.TextEdge`; 481): nothing, a soft shadow or an outline."""
+
+    def paint_time(
+        self, painter: QPainter, text: str, font: QFont, box: QRectF
+    ) -> None:
+        layout, height = _laid_text(text, font, math.ceil(box.width()))
+        at = box.center() - QPointF(layout.lineAt(0).naturalTextWidth() / 2, height / 2)
+        self.paint_label(painter, layout, at, self.label)
+
+    def paint_label(
+        self, painter: QPainter, layout: QTextLayout, at: QPointF, colour: QColor
+    ) -> None:
+        label = drawn_ink(
+            colour, min(1.0, self.alpha * self.translation_alpha * 0.9), self
+        )
+        if self.panel is not None and self.panel_opacity < minimum_panel_opacity(
+            self.panel, label.name(), label.name(), AA_TEXT
+        ):
+            label.setAlphaF(min(1.0, self.alpha))
+            draw_text_edge(painter, layout, at, label, TextEdge.OUTLINE)
+        painter.setPen(label)
+        layout.draw(painter, at)
+
+    def with_link_text_colours(
+        self, *, colour_original: bool, colour_translation: bool
+    ) -> "Ink":
+        return replace(
+            self,
+            said_in_link_colours=colour_original,
+            translation_in_link_colours=colour_translation,
+        )
 
 
 @dataclass(frozen=True, slots=True)
@@ -428,6 +487,10 @@ class _LaidLinks:
     bars: dict[
         tuple[int, int],
         tuple[list[Linked], list[tuple[QColor, QRectF, int]], _BarPaint],
+    ] = field(default_factory=dict)
+    saved_pills: dict[
+        tuple[int, int],
+        tuple[list[Coloured], list[tuple[QColor, QRectF, float, float]]],
     ] = field(default_factory=dict)
     words: dict[tuple[int, int], tuple[_LinkTone, list[Linked], list[Coloured]]] = (
         field(default_factory=dict)
@@ -519,7 +582,6 @@ class _Kept:
     """A line's layouts while its rows stay the same, by (width, text size)."""
 
     __slots__ = (
-        "card",
         "composed",
         "label",
         "live",
@@ -533,7 +595,6 @@ class _Kept:
         self.provisional = line.provisional
         self.live = line.live
         self.label = line.label
-        self.card: tuple[float, Flowed, LaidLine] | None = None
         self.sized: OrderedDict[tuple[int, float, float], LaidLine] = OrderedDict()
         self.composed: OrderedDict[tuple[int, float, float], Flowed] = OrderedDict()
 
@@ -683,35 +744,6 @@ class CaptionLayout:
             kept.sized.popitem(last=False)
         return found
 
-    def laid_card(self, line: Line, width: int, text_size: float) -> LaidLine:
-        """A left-aligned card at a new width. If its runs still fall at the
-        same positions, its shaped text and word-link geometry still fit."""
-        kept = self._keeping(line)
-        previous = kept.card
-        if (
-            previous is not None
-            and previous[0] == text_size
-            and previous[2].width == width
-        ):
-            return previous[2]
-        flow = self._composed(kept, line, width, text_size)
-        if previous is not None:
-            old_size, old_flow, old = previous
-            # Labels and any Qt fallback rows (_rest) wrap independently.
-            if (
-                old_size == text_size
-                and not line.label
-                and old.height == old_flow.height
-                and old_flow.lines == flow.lines
-                and old_flow.height == flow.height
-            ):
-                laid = replace(old, width=float(width))
-                kept.card = text_size, flow, laid
-                return laid
-        laid = replace(self._lay_out(line, width, text_size), link_paint=_LaidLinks())
-        kept.card = text_size, flow, laid
-        return laid
-
     def _keeping(self, line: Line) -> _Kept:
         if self._generation != caption_faces.generation:
             self._brush_faces.clear()
@@ -742,8 +774,21 @@ class CaptionLayout:
         model = line.model or _row_model(line)
         options = style.flow or FlowOptions()
         right = line.by_you and style.own_right
+        gap_size = text_size
+        if style.language_sizes is not None:
+            heard = model.language or next(
+                (
+                    r.language
+                    for r in line.rows
+                    if r.kind is RowKind.ORIGINAL and r.language
+                ),
+                None,
+            )
+            gap_size = (
+                language_text_size(self._language_sizes, str(heard)) if heard else 1.0
+            )
         found = kept.composed[size] = self._flow(
-            text_size, _italic(line, style), fit
+            gap_size, _italic(line, style), fit
         ).compose(
             [model],
             float(max(10, width)),
@@ -774,20 +819,8 @@ class CaptionLayout:
         if line.by_you and self.style.own_bar:
             _own_bar(painter, line, laid, at, ink, right=self.style.own_right)
         if laid.label is not None:
-            label = drawn_ink(
-                _label_colour(line, ink),
-                min(1.0, ink.alpha * ink.translation_alpha * 0.9),
-                ink,
-            )
-            if ink.panel is not None and ink.panel_opacity < minimum_panel_opacity(
-                ink.panel, label.name(), label.name(), AA_TEXT
-            ):
-                label.setAlphaF(min(1.0, ink.alpha))
-                draw_text_edge(painter, laid.label, at, label, TextEdge.OUTLINE)
-            painter.setPen(label)
-            laid.label.draw(painter, at)
+            ink.paint_label(painter, laid.label, at, _label_colour(line, ink))
         clip = painter.clipBoundingRect() if painter.hasClipping() else None
-        above: dict[int, list[QPointF]] = {}  # Arrows: the clause's upper row's ends
         flowed: list[tuple[LaidRow, QPointF, list[Linked]]] = []
         fading = pair_opacity is not None or any(r.opacity < 1.0 for r in laid.rows)
         base_opacity = painter.opacity() if fading else 1.0
@@ -820,12 +853,15 @@ class CaptionLayout:
                 final = drawn_ink(base, done, ink)
                 if established >= len(row.row.text.removesuffix(LIVE_TRAIL)):
                     color, established = final, None
+            selections, dotted, links = split_marks(_row_marks(line, row, marks))
+            selections, saved = (
+                _split_saved(selections) if selections else (selections, [])
+            )
+            if saved:
+                _saved_pills(painter, row, top_left, saved, alpha, laid.link_paint)
             if ink.edge is not TextEdge.NONE:
                 _edge(painter, row, top_left, color, ink.edge)
             painter.setPen(color)
-            selections, dotted, links = split_marks(_row_marks(line, row, marks))
-            if established:
-                selections.insert(0, _coloured_range(0, established, final))
             coloured = (
                 ink.said_in_link_colours
                 if original
@@ -844,19 +880,56 @@ class CaptionLayout:
                 if coloured and links
                 else []
             )
+            saved_words = (
+                [
+                    (start, end, _saved_text_colour(colour, ink, color))
+                    for start, end, colour in saved
+                ]
+                if saved
+                else []
+            )
             correcting = ink.correction is not None and original and row.row.corrected
-            if words and not selections and not correcting:
-                in_colours(painter, row.layout, top_left, color, words)
+            shown_words = (
+                [
+                    word
+                    for word in words
+                    if not any(
+                        s == word[0]
+                        and e == word[1]
+                        and link_fades.get((row.row.clause, lk), 1.0) <= 0.0
+                        for s, e, _, lk in links
+                    )
+                ]
+                if saved_words and link_fades
+                else words
+            )
+            if (
+                not selections
+                and not correcting
+                and (shown_words or saved_words or is_large_layout(painter, row.layout))
+            ):
+                spans: list[Coloured] = [(0, established, final)] if established else []
+                if saved_words:
+                    spans = _overlay_spans(spans, saved_words)
+                if shown_words:
+                    spans = _overlay_spans(spans, shown_words)
+                in_colours(painter, row.layout, top_left, color, spans)
                 painter.setPen(color)
-            else:  # beside other marks (the load, saved words): Qt's ranges
-                selections += [_format_range(word) for word in words]
+            else:  # beside other marks (search matches, corrections): Qt's ranges
+                ranges: list[QTextLayout.FormatRange] = []
+                if established:
+                    ranges.append(_coloured_range(0, established, final))
+                if saved_words:
+                    ranges += [_format_range(word) for word in saved_words]
+                ranges += [_format_range(word) for word in shown_words]
+                ranges += selections
                 if ink.correction is not None and original:  # over the rest
-                    selections += [
+                    ranges += [
                         _coloured_range(start, end, ink.correction)
                         for start, end in row.row.corrected
                     ]
-                drawn_whole(selections)
-                row.layout.draw(painter, top_left, selections)
+                drawn_whole(ranges)
+                row.layout.draw(painter, top_left, ranges)
             if row.above and row.above_font is not None:
                 reading_lines.draw(
                     painter,
@@ -894,23 +967,8 @@ class CaptionLayout:
                     row.row.clause,
                     link_fades,
                 )
-            if self.style.arrows and laid.poured:
+            if self.style.arrows:
                 flowed.append((row, QPointF(0, row.top), links))
-            elif self.style.arrows:
-                if row.row.starts_clause:
-                    above = _ends(row.layout, top_left, links, self.style, upper=True)
-                elif links and above:
-                    _arrows(
-                        painter,
-                        row,
-                        top_left,
-                        links,
-                        above,
-                        alpha,
-                        self.style,
-                        row.row.clause,
-                        link_fades,
-                    )
 
         if fading:
             painter.setOpacity(base_opacity)
@@ -993,6 +1051,9 @@ class CaptionLayout:
                 replace(placed_line, top=placed_line.top + top) if top else placed_line
             )
             on_line = None
+            placed_runs: list[tuple[QTextLine, float, float]] = []
+            has_live_trail = False
+            right_edge = 0.0
             for run in flow_line.runs:
                 n = index.get((run.words.clause, run.words.side))
                 if n is None:
@@ -1001,8 +1062,11 @@ class CaptionLayout:
                 row = line.rows[n]
                 clause = model.clauses[run.words.clause]
                 end = run.words.end
-                if end >= len(clause.text(run.words.side)):
+                clause_len = len(clause.text(run.words.side))
+                if end >= clause_len:
                     end = len(row.text)  # with a live caption's trail
+                    if right and end > clause_len and row.text.endswith(LIVE_TRAIL):
+                        has_live_trail = True
                 layout = layouts.get(n)
                 if layout is None:
                     layout = layouts[n] = _begun(
@@ -1020,18 +1084,33 @@ class CaptionLayout:
                 lead = ruby.before[run.words.start] if ruby is not None else 0.0
                 _break_at(text_line, row.text, end)
                 row_top = tops.setdefault(n, flow_line.top)
-                text_line.setPosition(
-                    QPointF(
-                        run.x + lead,
-                        flow_line.top - row_top + flow_line.ascent - text_line.ascent(),
-                    )
-                )
+                x = run.x + lead
+                y_pos = flow_line.top - row_top + flow_line.ascent - text_line.ascent()
+                text_line.setPosition(QPointF(x, y_pos))
+                if right:
+                    placed_runs.append((text_line, x, y_pos))
+                    right_edge = max(right_edge, x + text_line.naturalTextWidth())
+                    if ruby is not None and clause_len > run.words.start:
+                        last_idx = clause_len - 1
+                        if last_idx < len(ruby.after) and ruby.after[last_idx]:
+                            right_edge = max(
+                                right_edge,
+                                cursor_x(text_line, _units(row.text, 0, clause_len))
+                                + ruby.after[last_idx],
+                            )
+            shift = 0.0
+            if right and has_live_trail and placed_runs and right_edge > width:
+                min_x = min(x for _, x, _ in placed_runs)
+                shift = min(min_x, right_edge - width)
+                if shift > 0.0:
+                    for text_line, x, y_pos in placed_runs:
+                        text_line.setPosition(QPointF(x - shift, y_pos))
             if on_line is not None:
                 if flow_line.continues:
                     continuations.add((on_line, layouts[on_line].lineCount() - 1))
                 row_top = tops[on_line]
                 trails.setdefault(on_line, []).extend(
-                    QPointF(x, flow_line.top - row_top + flow_line.ascent)
+                    QPointF(x - shift, flow_line.top - row_top + flow_line.ascent)
                     for x in flow_line.joins
                 )
             else:
@@ -1080,7 +1159,13 @@ class CaptionLayout:
         rows = [
             single
             for row in rows
-            for single in _single_line_rows(row, continuations, style.paired_lines)
+            for single in _single_line_rows(
+                row,
+                continuations,
+                style.paired_lines,
+                right=right,
+                width=float(width),
+            )
         ]
         rows.sort(key=lambda laid: (laid.top, laid.index))
         ends = [top + end for end in flowed.breaks]
@@ -1370,14 +1455,20 @@ def draw_text_edge(
     if edge is TextEdge.OUTLINE:
         ink = min(1.0, ink / OUTLINE_SOLID)
     across, down = _whole_pixels(painter)
+    if edge is TextEdge.OUTLINE and ink >= 1.0:
+        offsets = tuple(
+            (_snapped(dx * scale, across), _snapped(dy * scale, down))
+            for dx, dy, _ in EDGE_PASSES[edge]
+        )
+        halo.setAlphaF(1.0)
+        draw_glyph_runs(painter, at, glyphs, halo, offsets=offsets)
+        return
     for dx, dy, share in EDGE_PASSES[edge]:
         where = QPointF(
             at.x() + _snapped(dx * scale, across), at.y() + _snapped(dy * scale, down)
         )
         halo.setAlphaF(share * ink)
-        painter.setPen(halo)
-        for run in glyphs:
-            painter.drawGlyphRun(where, run)
+        draw_glyph_runs(painter, where, glyphs, halo)
 
 
 def _edge(
@@ -1403,18 +1494,28 @@ def _edge(
     if edge is TextEdge.OUTLINE:
         ink = min(1.0, ink / OUTLINE_SOLID)
     across, down = _whole_pixels(painter)
+    if edge is TextEdge.OUTLINE and ink >= 1.0:
+        offsets = tuple(
+            (_snapped(dx * scale, across), _snapped(dy * scale, down))
+            for dx, dy, _ in EDGE_PASSES[edge]
+        )
+        halo.setAlphaF(1.0)
+        draw_glyph_runs(painter, at, glyphs, halo, offsets=offsets)
+        if readings:
+            faint_halo = reading_lines.faint(halo)
+            for ox, oy in offsets:
+                draw_glyph_runs(
+                    painter, QPointF(at.x() + ox, at.y() + oy), readings, faint_halo
+                )
+        return
     for dx, dy, share in EDGE_PASSES[edge]:
         where = QPointF(
             at.x() + _snapped(dx * scale, across), at.y() + _snapped(dy * scale, down)
         )
         halo.setAlphaF(share * ink)
-        painter.setPen(halo)
-        for run in glyphs:
-            painter.drawGlyphRun(where, run)
+        draw_glyph_runs(painter, where, glyphs, halo)
         if readings:
-            painter.setPen(reading_lines.faint(halo))
-            for run in readings:
-                painter.drawGlyphRun(where, run)
+            draw_glyph_runs(painter, where, readings, reading_lines.faint(halo))
 
 
 def _whole_pixels(painter: QPainter) -> tuple[float, float]:
@@ -1477,6 +1578,125 @@ def _coloured_words(
     return found
 
 
+def _split_saved(
+    selections: list[QTextLayout.FormatRange],
+) -> tuple[list[QTextLayout.FormatRange], list[Coloured]]:
+    """Separate saved-word marks from other text format ranges."""
+    other: list[QTextLayout.FormatRange] = []
+    saved: list[Coloured] = []
+    for part in selections:
+        if part.format.hasProperty(SAVED_MARK):
+            saved.append(
+                (part.start, part.start + part.length, part.format.foreground().color())
+            )
+        else:
+            other.append(part)
+    if len(saved) > 1:
+        saved.sort(key=lambda item: item[:2])
+    return other, saved
+
+
+def _saved_text_colour(colour: QColor, ink: Ink, row: QColor) -> QColor:
+    """Saved-word text ink matched to its row's alpha and panel contrast."""
+    alpha = row.alphaF()
+    if alpha >= 0.999 and ink.contrast == 0:
+        return colour
+    found = QColor(colour)
+    if ink.panel is not None:
+        found = QColor(
+            _shade(
+                SAVED_WORD_INK,
+                ink.panel,
+                ink.panel_opacity,
+                alpha,
+                ratio(AA_TEXT, ink.contrast),
+            )
+        )
+    found.setAlphaF(alpha)
+    return found
+
+
+def _saved_pills(
+    painter: QPainter,
+    row: LaidRow,
+    at: QPointF,
+    saved: list[Coloured],
+    alpha: float,
+    cache: _LaidLinks | None,
+) -> None:
+    """Draw a rounded `SAVED_WORD_INK` pill behind each saved word."""
+    kept = cache.saved_pills.get(row.visual_key) if cache is not None else None
+    if kept is None or kept[0] != saved:
+        scale = max(0.5, row.layout.font().pixelSize() / 21.0)
+        pad_x = SAVED_PILL_PAD_X_PX * scale
+        inset_y = SAVED_PILL_INSET_Y_PX * scale
+        radius = SAVED_PILL_RADIUS_PX
+        border_w = SAVED_PILL_BORDER_PX * scale
+        pills: list[tuple[QColor, QRectF, float, float]] = []
+        text = row.row.text
+        for start, end, border in saved:
+            for rect in _local_span_rects(
+                row.layout, _units(text, 0, start), _units(text, 0, end)
+            ):
+                pills.append(
+                    (
+                        border,
+                        rect.adjusted(-pad_x, inset_y, pad_x, -inset_y),
+                        radius,
+                        border_w,
+                    )
+                )
+        kept = saved, pills
+        if cache is not None:
+            cache.saved_pills[row.visual_key] = kept
+    _, pills = kept
+    if not pills:
+        return
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    fill = QColor(SAVED_WORD_INK)
+    fill.setAlphaF(SAVED_PILL_FILL_ALPHA * alpha)
+    painter.setBrush(fill)
+    pen = QPen()
+    for border, rect, radius, border_w in pills:
+        stroke = QColor(border)
+        stroke.setAlphaF(stroke.alphaF() * SAVED_PILL_BORDER_ALPHA * alpha)
+        pen.setColor(stroke)
+        pen.setWidthF(border_w)
+        painter.setPen(pen)
+        painter.drawRoundedRect(rect.translated(at), radius, radius)
+    painter.restore()
+
+
+def _overlay_spans(
+    base: Sequence[Coloured], over: Sequence[Coloured]
+) -> list[Coloured]:
+    """Merge two sorted non-overlapping colour span lists; `over` wins."""
+    if not base:
+        return list(over)
+    if not over:
+        return list(base)
+    merged: list[Coloured] = []
+    pos = 0
+    for o_start, o_end, o_col in over:
+        o_start = max(o_start, pos)
+        if o_start >= o_end:
+            continue
+        for b_start, b_end, b_col in base:
+            if b_end <= pos:
+                continue
+            if b_start >= o_start:
+                break
+            merged.append((max(b_start, pos), min(b_end, o_start), b_col))
+        merged.append((o_start, o_end, o_col))
+        pos = o_end
+    for b_start, b_end, b_col in base:
+        if b_end > pos:
+            merged.append((max(b_start, pos), b_end, b_col))
+            pos = b_end
+    return merged
+
+
 def _coloured_range(start: int, end: int, colour: QColor) -> QTextLayout.FormatRange:
     """Characters `[start, end)` of a row drawn in `colour`."""
     part = QTextLayout.FormatRange()
@@ -1511,9 +1731,7 @@ def in_colours(
     clips: with both sides' linked words coloured, a run-on live update
     went over a new caption's budget on CI (Windows, 2026-11-17)."""
     for which, runs in _runs(layout, tuple((start, end) for start, end, _ in words)):
-        painter.setPen(colour if which < 0 else words[which][2])
-        for run in runs:
-            painter.drawGlyphRun(at, run)
+        draw_glyph_runs(painter, at, runs, colour if which < 0 else words[which][2])
 
 
 Runs = list[tuple[int, list[QGlyphRun]]]
@@ -1565,11 +1783,14 @@ def _reading_colours(
     its row's: its word link's where a link joins its character, or the
     colour picked (395) - whether or not the words are (431: the user,
     2026-11-17, "toggleable separately"); with Grey (532), a muted grey
-    where no link joins it."""
+    where no link joins it. With `Ink.readings_in_link_colours` off, as
+    if no link joined any (2866)."""
     if ink.reading_colour is ReadingColour.CUSTOM and ink.reading is not None:
         picked = QColor(ink.reading)
         picked.setAlphaF(row.alphaF() * picked.alphaF())
         return [picked] * len(readings)
+    if not ink.readings_in_link_colours:
+        links = []
     greyed = ink.reading_colour is ReadingColour.GREY
     if not greyed and (ink.reading_colour is not ReadingColour.LINK or not links):
         return []
@@ -1644,6 +1865,35 @@ def char_under(
                 if found is None or candidate[0] < found[0]:
                     found = candidate
     return None if found is None else found[1:]
+
+
+type PaintedLine = tuple[Line, LaidLine, QPointF]
+
+
+def painted_char_under(
+    lines: Iterable[PaintedLine], pos: QPointF
+) -> tuple[Line, LaidRow, QPointF, int] | None:
+    """Find the character in the first eligible painted caption under pos."""
+    for line, laid, at in lines:
+        rows = ((row, at + QPointF(0, row.top)) for row in laid.rows)
+        found = char_under(rows, pos)
+        if found is not None:
+            return line, *found
+    return None
+
+
+def painted_row(
+    lines: Iterable[PaintedLine], index: int, span: tuple[int, int] | None = None
+) -> tuple[Line, LaidRow, QPointF] | None:
+    """Find a painted source row, optionally constrained to an overlapping span."""
+    for line, laid, at in lines:
+        for row in laid.rows:
+            if row.index == index and (
+                span is None
+                or (row.start < span[1] and span[0] < row.start + len(row.row.text))
+            ):
+                return line, row, at + QPointF(0, row.top)
+    return None
 
 
 class _ComposedLineLayout(QTextLayout):
@@ -1831,84 +2081,6 @@ def _link_bars(
     return bars
 
 
-def _ends(
-    layout: QTextLayout,
-    at: QPointF,
-    links: list[Linked],
-    style: CaptionStyle,
-    upper: bool,
-    band: float = 0.0,
-) -> dict[int, list[QPointF]]:
-    """Where Arrows' curves end on a row (drawn at `at`), by link: under the
-    middle of each linked word on its last line (`upper`, at the gap where
-    a Colours underline sits) - or over it on its first line. Only the lines facing each
-    other: a curve from an upper line would cut through the text."""
-    found: dict[int, list[QPointF]] = {}
-    if not layout.lineCount():
-        return found
-    scale = max(0.5, layout.font().pixelSize() / 21.0)
-    text_line = layout.lineAt(layout.lineCount() - 1 if upper else 0)
-    for start, end, _, link in links:
-        a = max(start, text_line.textStart())
-        b = min(end, text_line.textStart() + text_line.textLength())
-        if a >= b:
-            continue
-        middle = at.x() + (cursor_x(text_line, a) + cursor_x(text_line, b)) / 2
-        if upper:
-            bottom = text_line.y() + text_line.ascent() + text_line.descent()
-            # Keep the curve where it met the former Arrows underline, without
-            # moving the text or changing the space reserved for the curve.
-            y = bottom + (style.link_gap + style.link_px) * scale
-        else:  # over its reading line, if it has one (`band`, 369)
-            y = text_line.y() - band + 1.0 * scale
-        found.setdefault(link, []).append(QPointF(middle, at.y() + y))
-    return found
-
-
-def _arrows(
-    painter: QPainter,
-    row: LaidRow,
-    at: QPointF,
-    links: list[Linked],
-    above: dict[int, list[QPointF]],
-    alpha: float,
-    style: CaptionStyle,
-    clause: int,
-    fades: dict[tuple[int, int], float] | None,
-) -> None:
-    """Arrows (F7): from each linked word of a clause's upper row (`above`)
-    a curve down to its counterpart on `row`, its translation row, in the
-    link's colour (today's overlay's, before 151) - as thick as at the
-    translation's full size (`full_px`): a smaller translation (305) left it
-    a hairline beside the underline it runs on from, a larger one heavy."""
-    layout = row.layout
-    scale = max(0.5, (row.full_px or layout.font().pixelSize()) / 21.0)
-    colors = {link: color for _, _, color, link in links}
-    pen = QPen()
-    pen.setWidthF(ARROW_PX * scale)
-    pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-    painter.save()
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setBrush(Qt.BrushStyle.NoBrush)
-    for link, ends in _ends(layout, at, links, style, False, row.band).items():
-        color = QColor(colors[link])
-        share = fades.get((clause, link), 1.0) if fades else 1.0
-        color.setAlphaF(color.alphaF() * 0.9 * alpha * share)
-        pen.setColor(color)
-        painter.setPen(pen)
-        for end in ends:
-            for start in above.get(link, ()):
-                bend = (end.y() - start.y()) * 0.6
-                curve = QPainterPath(start)
-                curve.cubicTo(
-                    QPointF(start.x(), start.y() + bend),
-                    QPointF(end.x(), end.y() - bend),
-                    end,
-                )
-                painter.drawPath(curve)
-    painter.restore()
-
-
 def _line_alpha(line: Line, ink: Ink) -> float:
     return ink.alpha * (
         ink.provisional_alpha
@@ -1948,23 +2120,24 @@ def _flow_arrows(
     lines of a line pair), in any way of filling the window. A link whose
     ends are further apart keeps its colour alone: a curve across other
     lines would cut through their text."""
-    visible = [(row.visual_key, links) for row, _, links in rows]
-    if cache is not None and cache.visible == visible:
-        curves = cache.arrows
+    # Flowed curve cache has no link identity, so derive curves afresh while a
+    # fade is active; this keeps overlapping links' alpha independent.
+    if fades is not None:
+        curves = _arrow_curves(rows, style, fades)
     else:
-        curves = _arrow_curves(rows, style)
-        if cache is not None:
-            cache.visible, cache.arrows = visible, curves
+        visible = [(row.visual_key, links) for row, _, links in rows]
+        if cache is not None and cache.visible == visible:
+            curves = cache.arrows
+        else:
+            curves = _arrow_curves(rows, style)
+            if cache is not None:
+                cache.visible, cache.arrows = visible, curves
     pen = QPen()
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     painter.setBrush(Qt.BrushStyle.NoBrush)
     painter.translate(at)
-    # Flowed curve cache has no link identity, so derive curves afresh while a
-    # fade is active; this keeps overlapping links' alpha independent.
-    if fades is not None:
-        curves = _arrow_curves(rows, style, fades)
     for color, width, curve in curves:
         tint = QColor(color)
         tint.setAlphaF(tint.alphaF() * 0.9 * alpha)
@@ -1981,12 +2154,23 @@ def _arrow_curves(
     fades: dict[tuple[int, int], float] | None = None,
 ) -> list[tuple[QColor, float, QPainterPath]]:
     curves = []
+    bands = [
+        (
+            at.y() + row.layout.lineAt(i).y() - row.band,
+            at.y()
+            + row.layout.lineAt(i).y()
+            + row.layout.lineAt(i).height()
+            + row.below_band,
+        )
+        for row, at, _ in rows
+        for i in range(row.layout.lineCount())
+    ]
     said: dict[tuple[int, int], list[tuple[QRectF, QColor, float]]] = {}
     for row, at, links in rows:
         if row.row.kind is not RowKind.ORIGINAL:
             continue
         scale = max(0.5, row.layout.font().pixelSize() / 21.0)
-        drop = (style.link_gap + style.link_px) * scale
+        drop = row.below_band + (style.link_gap + style.link_px) * scale
         for start, end, color, link in links:
             for rect in _local_span_rects(row.layout, start, end):
                 tint = QColor(color)
@@ -1998,25 +2182,32 @@ def _arrow_curves(
                     (rect.translated(at), tint, drop)
                 )
     for row, at, links in rows:
-        if row.row.kind is not RowKind.TRANSLATION:
-            continue
-        scale = max(0.5, (row.full_px or row.layout.font().pixelSize()) / 21.0)
-        for start, end, _, link in links:
-            for rect in _local_span_rects(row.layout, start, end):
-                under = rect.translated(at)
-                under.setTop(under.top() - row.band)  # above its reading line
-                for over, color, drop in said.get((row.row.clause, link), ()):
-                    gap = under.top() - over.bottom()
-                    if not -1.0 <= gap < over.height():
-                        continue  # not the line just above
-                    a = QPointF(over.center().x(), over.bottom() + drop)
-                    b = QPointF(under.center().x(), under.top() + 1.0 * scale)
-                    bend = (b.y() - a.y()) * 0.6
-                    curve = QPainterPath(a)
-                    curve.cubicTo(
-                        QPointF(a.x(), a.y() + bend), QPointF(b.x(), b.y() - bend), b
-                    )
-                    curves.append((color, ARROW_PX * scale, curve))
+        if row.row.kind is RowKind.TRANSLATION:
+            scale = max(0.5, (row.full_px or row.layout.font().pixelSize()) / 21.0)
+            for start, end, _, link in links:
+                for rect in _local_span_rects(row.layout, start, end):
+                    under = rect.translated(at)
+                    under.setTop(under.top() - row.band)  # above its reading line
+                    for over, color, drop in said.get((row.row.clause, link), ()):
+                        over_bottom = over.bottom()
+                        if under.top() < over_bottom - 1.0:
+                            continue  # translation is above the original
+                        if any(
+                            band_top >= over_bottom - 1.0
+                            and band_bottom <= under.top() + 1.0
+                            for band_top, band_bottom in bands
+                        ):
+                            continue  # another line sits between them
+                        a = QPointF(over.center().x(), over_bottom + drop)
+                        b = QPointF(under.center().x(), under.top() + 1.0 * scale)
+                        bend = (b.y() - a.y()) * 0.6
+                        curve = QPainterPath(a)
+                        curve.cubicTo(
+                            QPointF(a.x(), a.y() + bend),
+                            QPointF(b.x(), b.y() - bend),
+                            b,
+                        )
+                        curves.append((color, ARROW_PX * scale, curve))
     return curves
 
 
@@ -2047,22 +2238,32 @@ class _FlowFont:
     """One font's measuring for the composer (`views.flow.Font`); it keeps
     the widths it measured - a caption's words come again and again."""
 
+    WIDTHS_KEPT = 512
+    """Measured text-unit widths kept per composer font (LRU).
+
+    Keeps frequent words and characters warm across caption windows and
+    transcripts without holding thousands of one-off tokens or stalling on
+    a whole-cache clear."""
+
     def __init__(
         self, font: QFont, link_room: float, latin: QFont | None = None
     ) -> None:
         metrics = QFontMetricsF(font)
         self._metrics = metrics
         self._latin = None if latin is None else QFontMetricsF(latin)
-        self._widths: dict[str, float] = {}
+        self._widths: OrderedDict[str, float] = OrderedDict()
         self.ascent = metrics.ascent()
         self.below = metrics.height() - metrics.ascent() + link_room
 
     def width(self, text: str) -> float:
         found = self._widths.get(text)
-        if found is None:
-            if len(self._widths) > 4000:
-                self._widths.clear()
-            found = self._widths[text] = _advance(self._metrics, self._latin, text)
+        if found is not None:
+            self._widths.move_to_end(text)
+            return found
+        found = _advance(self._metrics, self._latin, text)
+        self._widths[text] = found
+        if len(self._widths) > self.WIDTHS_KEPT:
+            self._widths.popitem(last=False)
         return found
 
 
@@ -2628,7 +2829,12 @@ def visible_row(
 
 
 def _single_line_rows(
-    row: LaidRow, continuations: set[tuple[int, int]], mark_overflow: bool
+    row: LaidRow,
+    continuations: set[tuple[int, int]],
+    mark_overflow: bool,
+    *,
+    right: bool = False,
+    width: float = 0.0,
 ) -> tuple[LaidRow, ...]:
     """Expose a composer's visual lines as separate painted rows.
 
@@ -2662,6 +2868,30 @@ def _single_line_rows(
             no_wrap=True,
             continues=mark_overflow and (row.index, number) in continuations,
         )
+        if right and single.continues and single.layout.lineCount() > 0:
+            qt_line = single.layout.lineAt(0)
+            edge = qt_line.naturalTextRect().right()
+            for marks, font in (
+                (single.above, single.above_font),
+                (single.below, single.below_font),
+            ):
+                if marks and font is not None:
+                    metrics = QFontMetricsF(font)
+                    edge = max(
+                        edge,
+                        max(m.x + metrics.horizontalAdvance(m.text) for m in marks),
+                    )
+            if edge > width:
+                shift = min(source.position().x(), edge - width)
+                if shift > 0.0:
+                    single = visible_row(
+                        row,
+                        first,
+                        end,
+                        QPointF(-shift, 0.0),
+                        no_wrap=True,
+                        continues=True,
+                    )
         line_y = source.y()
         next_y = (
             row.layout.lineAt(number + 1).y()

@@ -4,12 +4,12 @@ import threading
 
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished
 
 SOURCE = SourceId("made-up-player")
 APP_NAME = "Media Player"

@@ -35,10 +35,10 @@ from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, InstalledPack
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
 from polyglotic_desktop.main import diagnostics
-from polyglotic_desktop.ui import recorded_captions as recorded
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.pack_row import megabytes
+from tools import recorded_captions as recorded
 
 
 def test_japanese_fake_storage_download_reaches_caption_lookup(
@@ -329,6 +329,7 @@ def test_one_delivery_owner_closes_both_worker_lanes_once(
     assert list_getters["fonts"] is signed_feed.fetch
 
 
+@pytest.mark.row(66)
 def test_a_download_asked_on_learning_reaches_the_lookups_at_once(
     server: StandIn, tmp_path: Path
 ) -> None:
@@ -343,11 +344,22 @@ def test_a_download_asked_on_learning_reaches_the_lookups_at_once(
     assert [e.headword for e in basic["ru"].lookup("дом")] == ["дом"]
     line = packs.line("ru")
     assert line.installed_version == "2026.11.14" and line.progress is None
+    assert line.up_to_date
     assert lines and set(lines) == {"ru"}
     assert notices == [
         "The Russian dictionary is ready: look up words in Russian captions."
     ]
     assert [p.code for p in packs.installed_lines()] == ["ru"]
+    offers = packs.offers
+    assert offers is not None
+    observed: list[bool] = []
+    packs.changed.connect(lambda: observed.append(packs.line("ru").up_to_date))
+    packs._list_read = None  # only cached from an earlier run
+    assert packs.line("ru").installed and not packs.line("ru").up_to_date
+    packs._list(offers, None)
+    packs._list(offers, Problem.OFFLINE)
+    assert observed == [True, False]
+    assert packs.line("ru").installed
     packs.close()
 
 

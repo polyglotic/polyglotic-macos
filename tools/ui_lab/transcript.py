@@ -15,6 +15,7 @@ hover delay, and pinned).
 
 import gc
 import itertools
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -22,19 +23,28 @@ from functools import partial
 
 from PySide6.QtCore import QElapsedTimer, QPoint
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QRegion
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QWidget
 
-from polyglotic_desktop.core.listening.captions import Language
+from polyglotic_desktop.core.listening.captions import (
+    CaptionKind,
+    CaptionUpdate,
+    Clause,
+    Language,
+    WordLink,
+)
+from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
+from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
-from polyglotic_desktop.ui_next.views.caption_window import Notice
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, Notice
 from polyglotic_desktop.ui_next.views.panels import (
     LanguagesView,
     WindowLanguage,
@@ -45,6 +55,7 @@ from polyglotic_desktop.ui_next.views.transcript import (
     Transcript,
     TranscriptChoices,
 )
+from tools.recorded_captions import APP, MIC
 from tools.ui_lab.caption_window import LABELS, _areas
 from tools.ui_lab.caption_window import window as caption_window
 from tools.ui_lab.lab import Lab, State
@@ -54,6 +65,8 @@ from tools.ui_lab.panels import SESSION, margin_dark
 
 EN = Language("en")
 SIZE = (900, 600)
+INLINE_RAIL_WIDTH = 750
+"""Fixture width in px at 1× text scale, above the 700 px inline threshold."""
 
 
 def made_up_clock() -> Callable[[], datetime]:
@@ -83,6 +96,7 @@ def window(
     show_mic: bool = False,
     lines: Transcript | None = None,
     panels: bool = True,
+    learner: LearningTools | None = None,
 ) -> TranscriptWindow:
     """A transcript window over `lines` (made here if not given)."""
     theme = margin_dark()
@@ -93,6 +107,7 @@ def window(
         LABELS[APP],
         TranscriptChoices(rail_open=rail_open),
         theme=theme,
+        learner=learner,
         you=LABELS[MIC],
         panels=rail_panels(show_mic) if panels else (),
     )
@@ -146,22 +161,23 @@ def text_steps(lab: Lab, shown: TranscriptWindow) -> None:
         lab.time("text_size", partial(step, steps), budget=budgets.DISPLAY_CHANGE)
 
 
-def new_captions(lab: Lab, shown: TranscriptWindow, beside: CaptionWindow) -> None:
-    """A new caption to the caption window and its transcript, both drawn."""
+def new_captions(
+    lab: Lab, shown: TranscriptWindow, beside: CaptionWindow | None = None
+) -> None:
+    """A new caption to the transcript and to its caption window if open."""
     arriving = iter(finished(10, start=CAPTIONS))
 
     def arrive() -> None:
         update = next(arriving)
-        if beside.view.apply(update):
-            beside.apply_changed(new_caption=True)
-        beside.canvas.repaint()
+        if beside is not None:
+            beside.receive(update)
+            beside.canvas.repaint()
         if shown.transcript.apply(update):
             shown.refresh()
         shown.list.repaint()
 
-    lab.time(
-        "new_caption", arrive, repeat=10, budget=budgets.NEW_CAPTION_WITH_TRANSCRIPT
-    )
+    budget = budgets.NEW_CAPTION_WITH_TRANSCRIPT if beside else budgets.NEW_CAPTION
+    lab.time("new_caption", arrive, repeat=10, budget=budget)
 
 
 def searches(lab: Lab, shown: TranscriptWindow, queries: tuple[str, ...]) -> None:
@@ -212,16 +228,17 @@ def lines_1000(lab: Lab) -> QWidget:
     def open_window() -> TranscriptWindow:  # its rail's panels timed above
         return window(lab, lines=collected.pop(), panels=False)
 
+    makers = rail_panels(False)
     unshown = TranscriptWindow(
         "lab",
         collected[0],
         LABELS[APP],
         TranscriptChoices(),
         theme=margin_dark(),
-        panels=rail_panels(False),
+        panels=makers,
     )
     gc.collect()  # a collection due from earlier work isn't the rail's
-    for _ in range(3):  # the rail's panels, one per turn; then laid out, drawn
+    for _ in makers:  # the rail's panels, one per turn; then laid out, drawn
         lab.time("rail_prepare_step", unshown._make_panel, budget=budgets.SLOT)
     lab.time("rail_prepare_step", unshown._predraw_rail, budget=budgets.SLOT)
     lab.time("rail_prepare_step", unshown._predraw_rail, budget=budgets.SLOT)
@@ -242,10 +259,11 @@ def lines_1000(lab: Lab) -> QWidget:
 
 
 def rail_open(lab: Lab) -> QWidget:
-    shown = window(lab, rail_open=True)
+    shown = window(lab, size=(style.px(INLINE_RAIL_WIDTH), SIZE[1]), rail_open=True)
     resize_steps(lab, shown)
     scroll_steps(lab, shown)
     shown.go_live()
+    assert shown.rail.isVisible() and shown.rail.width() > 0 and not shown.popover_open
     return shown
 
 
@@ -276,6 +294,25 @@ def no_matches(lab: Lab) -> QWidget:
 
 def empty(lab: Lab) -> QWidget:
     return window(lab, captions=0)
+
+
+def saved_nav_bar(lab: Lab) -> QWidget:
+    shown = window(lab, 60, learner=sample_tools())
+    lines = shown.transcript.lines[7:43:3]
+    for line in lines:
+        shown.list.save_line(line)
+    shown.show_saved_line(lines[1].key, tuple(line.key for line in lines))
+    lab.pump()
+    return shown
+
+
+def line_hovered(lab: Lab) -> QWidget:
+    shown = window(lab, 30, learner=sample_tools())
+    line, rect = shown.list.placed[-2]
+    shown.list.save_line(line)
+    QTest.mouseMove(shown.list, QPoint(20, round(rect.center().y())))
+    lab.pump()
+    return shown
 
 
 def scrolled_back(lab: Lab) -> QWidget:
@@ -368,6 +405,11 @@ def lookup(lab: Lab) -> QWidget:
     shown.animate = False
     shown.list.zone = UTC
     shown.setGeometry(200, 200, *SIZE)
+    deadline = time.monotonic() + 2.0
+    while "settings" not in shown.buttons and time.monotonic() < deadline:
+        lab.pump()
+        time.sleep(0.005)
+    assert "settings" in shown.buttons
     lab.pump()
     shown.list.repaint()
     card = windows.card
@@ -424,6 +466,55 @@ class _Together(QWidget):
         painter.end()
 
 
+def word_links(lab: Lab) -> QWidget:
+    """Live Transcript window with the word-links toggle enabled (2942)."""
+    found = Transcript(APP, EN, mic=MIC, clock=made_up_clock())
+    zh = Language("zh")
+    samples = (
+        (
+            "我们明天下午去图书馆看书。",
+            "We are going to the library tomorrow afternoon to read.",
+            (
+                WordLink((0, 2), (0, 2), True, 0.95),
+                WordLink((2, 4), (28, 36), True, 0.95),
+                WordLink((7, 10), (20, 27), True, 0.95),
+                WordLink((10, 12), (50, 54), True, 0.95),
+            ),
+        ),
+        (
+            "请把蓝色的笔记本带过来。",
+            "Please bring the blue notebook over.",
+            (
+                WordLink((0, 1), (0, 6), True, 0.95),
+                WordLink((2, 4), (17, 21), True, 0.95),
+                WordLink((5, 8), (22, 30), True, 0.95),
+                WordLink((8, 11), (7, 12), True, 0.95),
+            ),
+        ),
+    )
+    for idx, (orig, trans, links) in enumerate(samples, 1):
+        found.apply(
+            CaptionUpdate(
+                CaptionId(f"wl-{idx}"),
+                APP,
+                CaptionKind.FINISHED,
+                (Clause(orig, {EN: trans}, links={EN: links}),),
+                zh,
+                (zh,),
+            )
+        )
+    shown = window(lab, lines=found, panels=False)
+    shown.follow_look(
+        CaptionLook(
+            word_links=WordLinks.ARROWS,
+            said_in_link_colours=True,
+            translation_in_link_colours=True,
+        )
+    )
+    lab.pump()
+    return shown
+
+
 STATES = [
     State(f"ui_next.w2_{name}", run, gated=True)
     for name, run in (
@@ -439,5 +530,8 @@ STATES = [
         ("minimum", minimum),
         ("rail_popover", rail_popover),
         ("lookup", lookup),
+        ("saved_nav_bar", saved_nav_bar),
+        ("line_hovered", line_hovered),
+        ("word_links", word_links),
     )
 ]

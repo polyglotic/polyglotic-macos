@@ -105,6 +105,7 @@ class SavedSentenceView:
         sources: Sequence[SentenceRowSource],
         make_row: Callable[[SentenceRowSource], SentenceRow],
         discard_row: Callable[[SentenceRow], None],
+        placeholders: Sequence[tuple[int, QWidget]] = (),
     ) -> None:
         """Reuse unchanged rows and move widgets only to changed positions."""
         snap = self.snapshot(self.rows)
@@ -120,16 +121,21 @@ class SavedSentenceView:
                     discard_row(row)
                 row = make_row(source)
             new_rows.append(row)
-            item = layout.itemAt(index)
-            if item is None or item.widget() is not row:
-                layout.insertWidget(index, row)
             if sentence_id in snap.keep_ids:
                 selected.append(index)
             if sentence_id == snap.focus_id:
                 current = index
-            row.show()
         for row in old_by_id.values():
             discard_row(row)
+        ordered: list[QWidget] = list(new_rows)
+        for slot, widget in sorted(placeholders, key=lambda pair: pair[0]):
+            at = min(max(0, slot), len(ordered))
+            ordered.insert(at, widget)
+        for pos, widget in enumerate(ordered):
+            item = layout.itemAt(pos)
+            if item is None or item.widget() is not widget:
+                layout.insertWidget(pos, widget)
+            widget.show()
         self.rows = new_rows
         changed = self.selection.reset(len(new_rows), selected, current)
         apply_row_selection(

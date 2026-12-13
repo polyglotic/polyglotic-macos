@@ -16,13 +16,13 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
 from tests.ui_next.made_up import EN, export_written, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import save_folder, transcript_window, words_page
 from polyglotic_desktop.ui_next.save_folder import (
     STORED_KEY,
@@ -279,10 +279,18 @@ def test_both_anki_exports_never_open_in_the_install_folder(
 ) -> None:
     tools.deck_writer = GenankiDeckWriter()
     page = WordsPage(tools, None)
-    words = page.select_tab(1)
-    words.export_csv.click()
+    page.select_tab(1)
+    page.export_anki.click()
+    csv_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_csv"
+    )
+    csv_action.trigger()
     export_written(page)
-    words.export_deck.click()
+    page.export_anki.click()
+    deck_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_deck"
+    )
+    deck_action.trigger()
     export_written(page)
     assert [Path(s).name for s in dialog.opened] == [
         "polyglotic-words.csv",
@@ -305,13 +313,17 @@ def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
         "Discord.exe", transcript(), DISCORD, TranscriptChoices(), save_folder=shared
     )
     page = WordsPage(tools, None, shared)
-    words = page.select_tab(1)
+    page.select_tab(1)
     window.save_as()  # cancelled: nothing remembered
     dialog.answer = places["elsewhere"] / "evening.srt"
     window.save_as()
     assert (places["elsewhere"] / "evening.srt").exists()
     dialog.answer = places["elsewhere"] / "words.csv"
-    words.export_csv.click()
+    page.export_anki.click()
+    csv_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_csv"
+    )
+    csv_action.trigger()
     export_written(page)  # on its own thread (273)
     assert (places["elsewhere"] / "words.csv").exists()
     assert dialog.opened == [
@@ -347,10 +359,14 @@ def test_an_export_that_cant_be_written_isnt_remembered(
     gone = places["home"] / "gone" / "words.csv"
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", Dialog(gone))
     page = WordsPage(tools, None, shared)
-    words = page.select_tab(1)
-    words.export_csv.click()
+    page.select_tab(1)
+    page.export_anki.click()
+    csv_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_csv"
+    )
+    csv_action.trigger()
     export_written(page)
-    assert words.export_result.text() == (
+    assert page.export_result.text() == (
         f"Could not save {gone}. Close it if it is open, or choose a folder "
         "you can write to, then try again."
     )

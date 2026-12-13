@@ -1,11 +1,16 @@
+"""Historical panel-J model coverage retained after decision #286.
+
+The attached per-app Transcript provides the live You-label check in the UI suite.
+These tests preserve the old panel's independent model contracts.
+"""
+
 from __future__ import annotations
 
 from time import perf_counter
 
 import pytest
-
-from polyglotic_desktop.core.listening import joined_transcript
-from polyglotic_desktop.core.listening.joined_transcript import (
+from tests import joined_transcript_fixture as joined_transcript
+from tests.joined_transcript_fixture import (
     JoinedTranscript,
     target_window,
 )
@@ -24,7 +29,6 @@ def _model() -> JoinedTranscript:
     return model
 
 
-@pytest.mark.row(90)
 def test_all_is_one_transcript_in_time_order_across_sources() -> None:
     model = _model()
     model.add_line("radio", 30, "third")
@@ -40,7 +44,6 @@ def test_all_is_one_transcript_in_time_order_across_sources() -> None:
     ]
 
 
-@pytest.mark.row(91)
 def test_filtering_to_one_source_reuses_the_per_source_index(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -62,7 +65,6 @@ def test_filtering_to_one_source_reuses_the_per_source_index(
     assert calls == 0
 
 
-@pytest.mark.row(91)
 @pytest.mark.timing
 def test_filtering_to_one_source_at_4000_lines_takes_under_16_ms() -> None:
     model = _model()
@@ -79,7 +81,6 @@ def test_filtering_to_one_source_at_4000_lines_takes_under_16_ms() -> None:
     assert sorted(samples)[len(samples) // 2] < FILTER_BUDGET_MS
 
 
-@pytest.mark.row(92)
 def test_saved_cards_name_their_source() -> None:
     model = _model()
     line = model.add_line("radio", 10, "bonjour")
@@ -87,27 +88,12 @@ def test_saved_cards_name_their_source() -> None:
     assert model.saved_card(line.id).source_name == "Radio"
 
 
-@pytest.mark.row(94)
-def test_your_lines_are_labelled_you_in_the_same_transcript() -> None:
-    model = _model()
-    model.add_line("lesson", 10, "hola")
-    model.add_line("learner", 20, "hello")
-
-    assert [(line.text, line.speaker_name) for line in model.lines()] == [
-        ("hola", "Lesson"),
-        ("hello", "You"),
-    ]
-
-
-@pytest.mark.row(93)
 def test_p_targets_the_window_under_the_pointer_else_the_last_used() -> None:
     assert target_window("lesson", "radio") == "lesson"
     assert target_window(None, "radio") == "radio"
     assert target_window(None, None) is None
 
 
-@pytest.mark.row(90)
-@pytest.mark.row(91)
 def test_line_identity_survives_filter_changes_and_live_additions() -> None:
     model = _model()
     selected = model.add_line("lesson", 20, "selected")

@@ -27,6 +27,7 @@ from __future__ import annotations
 from bisect import bisect_left, insort
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import UTC, date, datetime
 from typing import TypeVar, overload
 
 from polyglotic_desktop.core.learning.bands import Band, MetWord, Tally
@@ -38,8 +39,13 @@ from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 Facts = Callable[[EntryId], EntryFacts | None]
 OrderKey = tuple[int, int, EntryId]
 """Words' order: most heard (from the PC, then by you) first, then by ID."""
+RecentKey = tuple[float, int]
+"""Words' recent order: newest activity timestamp first, then most heard."""
 OftenKey = tuple[int, EntryId]
 """The words you keep hearing's order: most heard first, then by ID."""
+
+_EPOCH = datetime.min.replace(tzinfo=UTC)
+_UNIX_EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
 
 SORT_FROM = 800
 """Touched entries, from which the order is sorted again whole rather than
@@ -188,6 +194,9 @@ class WordsIndex:
         under that one's ID: its status is theirs."""
         # what's worked out from both, until the next change
         self._by_status: dict[WordStatus, list[EntryId]] = {}
+        self._keep_hearing_count: int | None = None
+        self._recent_built = False
+        self._recent: dict[EntryId, RecentKey] = {}
 
     # -- reads -------------------------------------------------------------------
 
@@ -211,6 +220,23 @@ class WordsIndex:
         self._catch_up()
         self._statuses_now()
         return list(self._met.values())
+
+    def keep_hearing_count(self) -> int:
+        """Exact count of unknown words heard at least `keep_hearing_min` times,
+        excluding names (uncapped for Words' badge)."""
+        self._catch_up()
+        if self._keep_hearing_count is None:
+            self._ensure_order()
+            status = self._statuses_now()
+            fact = self._fact
+            self._keep_hearing_count = sum(
+                1
+                for _, entry_id in self._often
+                if (facts := fact[entry_id]) is not None
+                and not facts.is_name
+                and status[entry_id] is WordStatus.NEW
+            )
+        return self._keep_hearing_count
 
     def keep_hearing(self, limit: int) -> list[tuple[EntryId, ExposureCount]]:
         """Up to `limit` new words heard at least `keep_hearing_min` times,
@@ -255,12 +281,25 @@ class WordsIndex:
 
     # -- keeping up ------------------------------------------------------------------
 
+    def most_heard_keys(self) -> Mapping[EntryId, OrderKey]:
+        """Per-entry Most heard sort keys (`(-heard, -heard_by_you, entry_id)`)."""
+        self._catch_up()
+        self._ensure_order()
+        return self._key
+
+    def recent_keys(self) -> Mapping[EntryId, RecentKey]:
+        """Per-entry Recent sort keys (`(-recency_timestamp, -heard)`)."""
+        self._catch_up()
+        self._ensure_recent()
+        return self._recent
+
     def warm(self) -> None:
         """Build what isn't built and catch up now - when the facts are
         read ahead, so Words' first show reads them ready."""
         self._catch_up()
         self._ensure_order()
         self._statuses_now()
+        self._ensure_recent()
 
     def line_moved(self, facts_changed: bool) -> None:
         """The learner's level line moved: the statuses it estimates
@@ -275,6 +314,8 @@ class WordsIndex:
             return
         if facts_changed:
             self._statused = False
+            self._recent_built = False
+            self._recent.clear()
             return
         estimated, statuses = self._estimated, self._statuses
         status, met, tally = self._status, self._met, self._tally
@@ -296,7 +337,8 @@ class WordsIndex:
         if touched.everything:
             touched.everything = False
             touched.entries.clear()
-            self._ordered = self._statused = False
+            self._ordered = self._statused = self._recent_built = False
+            self._recent.clear()
             self._clear_worked_out()
             return
         if not touched.entries:
@@ -310,9 +352,12 @@ class WordsIndex:
             for entry_id in list(entries):
                 entries.update(self._aliases.get(entry_id, ()))
             self._restatus(entries)
+        if self._recent_built:
+            self._update_recent(entries)
 
     def _clear_worked_out(self) -> None:
         self._by_status = {}
+        self._keep_hearing_count = None
 
     # -- the order --------------------------------------------------------------------
 
@@ -387,6 +432,69 @@ class WordsIndex:
     def _order(self) -> list[EntryId]:
         self._ensure_order()
         return self._ids
+
+    # -- recency sort keys ------------------------------------------------------------
+
+    def _recent_key(self, entry_id: EntryId) -> RecentKey:
+        saved = self._saved.get(entry_id)
+        exp = self._exposures.get(entry_id)
+        facts = self._fact.get(entry_id)
+        own = self._statuses.get(facts.entry_id if facts is not None else entry_id)
+        best = 0.0
+        if saved is not None and saved.saved_at > _EPOCH:
+            best = saved.saved_at.timestamp()
+        if exp is not None and exp.last_heard is not None:
+            heard_ts = (exp.last_heard.toordinal() - _UNIX_EPOCH_ORDINAL) * 86400.0
+            best = max(best, heard_ts)
+        if (
+            own is not None
+            and own.is_learners_own
+            and own.at is not None
+            and own.at > _EPOCH
+        ):
+            best = max(best, own.at.timestamp())
+        return (-best, -(exp.heard if exp is not None else 0))
+
+    def _ensure_recent(self) -> None:
+        if self._recent_built:
+            return
+        self._statuses_now()
+        recent: dict[EntryId, RecentKey] = {}
+        saved_map = self._saved
+        exp_map = self._exposures
+        statuses_map = self._statuses
+        fact_map = self._fact
+        unix_ord = _UNIX_EPOCH_ORDINAL
+        epoch = _EPOCH
+        for entry_id in self._status:
+            best = 0.0
+            saved = saved_map.get(entry_id)
+            if saved is not None and saved.saved_at > epoch:
+                best = saved.saved_at.timestamp()
+            exp = exp_map.get(entry_id)
+            if exp is not None and exp.last_heard is not None:
+                heard_ts = (exp.last_heard.toordinal() - unix_ord) * 86400.0
+                best = max(best, heard_ts)
+            facts = fact_map.get(entry_id)
+            own = statuses_map.get(facts.entry_id if facts is not None else entry_id)
+            if (
+                own is not None
+                and own.is_learners_own
+                and own.at is not None
+                and own.at > epoch
+            ):
+                best = max(best, own.at.timestamp())
+            recent[entry_id] = (-best, -(exp.heard if exp is not None else 0))
+        self._recent = recent
+        self._recent_built = True
+
+    def _update_recent(self, entries: Iterable[EntryId]) -> None:
+        recent = self._recent
+        for entry_id in entries:
+            if self._member(entry_id):
+                recent[entry_id] = self._recent_key(entry_id)
+            else:
+                recent.pop(entry_id, None)
 
     # -- the statuses -----------------------------------------------------------------
 

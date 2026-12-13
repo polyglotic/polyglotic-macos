@@ -11,9 +11,9 @@ from PySide6.QtCore import QRect, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton, QWidget
 from tests.ui_next.test_caption_window import window_of
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, StripLabels
 from polyglotic_desktop.ui_next.settings_popover import (
@@ -219,7 +219,6 @@ def test_the_gear_menu_rows(qapp: QApplication, window: CaptionWindow) -> None:
         *BAR_ROWS,
         "text_size",
         "translation_size",
-        "long_lines",
         "opacity",
         "transcript",
         "join",
@@ -231,7 +230,6 @@ def test_the_gear_menu_rows(qapp: QApplication, window: CaptionWindow) -> None:
         *BAR_ROWS,
         "text_size",
         "translation_size",
-        "long_lines",
         "opacity",
         "transcript",
         "stop",
@@ -251,6 +249,7 @@ def test_the_gear_menu_rows(qapp: QApplication, window: CaptionWindow) -> None:
     assert "languages" not in popover.rows
     assert not popover.rows["bar_languages"].isVisible()
     for gone in (
+        "long_lines",
         "show_mic",
         "timing",
         "said_colours",

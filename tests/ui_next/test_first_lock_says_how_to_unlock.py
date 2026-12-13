@@ -8,10 +8,10 @@ from collections.abc import Iterator
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import tell_how_to_unlock, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import (
     FIRST_LOCKED_SEC,
     LOCKED_SEC,

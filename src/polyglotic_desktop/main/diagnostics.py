@@ -64,6 +64,8 @@ class StartupServices:
     updates: str
     feed_keys: tuple[str, ...]
     rfc8032_test_1: tuple[str, bytes]
+    lazy_exports: Mapping[str, tuple[str, str]]
+    load_lazy_export: Callable[[str], Any]
 
 
 class NoApps:
@@ -175,6 +177,19 @@ def check_checkbox_tick(services: StartupServices) -> bool:
         host.deleteLater()
         if app is not None:
             app.processEvents()
+
+
+def check_lazy_exports(services: StartupServices) -> dict[str, str]:
+    """Import each `_LAZY_EXPORTS` target through `main.__getattr__` and fetch
+    its attribute (HQ 2964). Returns any export names that failed, with their
+    errors; empty when every lazy export loads cleanly."""
+    failed: dict[str, str] = {}
+    for name in sorted(services.lazy_exports):
+        try:
+            services.load_lazy_export(name)
+        except Exception as e:  # noqa: BLE001 - reported: every failing export listed
+            failed[name] = f"{type(e).__name__}: {e}"
+    return failed
 
 
 def check_install(
@@ -333,6 +348,9 @@ def check_install(
             found["installer_packs"] = try_the_installers_packs(
                 services.installer_packs(dictionaries), services
             )
+            lazy_failed = check_lazy_exports(services)
+            found["lazy_exports"] = sorted(services.lazy_exports)
+            found["lazy_exports_failed"] = lazy_failed
             installer = services.updater(feed or services.updates)
             found["installed"] = installer.installed()
             if feed is not None and found["installed"]:
@@ -346,7 +364,11 @@ def check_install(
             pack.get(k) == v for k, v in PACK_CHECKED.items()
         )
         tick_ok = found.get("checkbox_tick") is True
-        found["ok"] = not out and not refused and pack_ok and tick_ok
+        found["ok"] = (
+            not out and not refused and pack_ok and tick_ok and not lazy_failed
+        )
+        if lazy_failed:
+            found["error"] = "lazy exports failed: " + ", ".join(sorted(lazy_failed))
         if not tick_ok:
             found["error"] = (
                 "a checked check box didn't draw its tick (missing SVG plugin)"

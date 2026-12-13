@@ -13,7 +13,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tools.ui_lab import __main__ as cli
-from tools.ui_lab import goldens, lab, new_parts
+from tools.ui_lab import goldens, lab, machines, new_parts
 
 from polyglotic_desktop.ui_next import style
 
@@ -113,7 +113,7 @@ def test_another_machine_is_named_when_pictures_differ(store: Path) -> None:
     made = {"made_with": {**goldens.fingerprint(), "fonts": "3 files, 0"}}
     (store / goldens.MADE_WITH).write_text(json.dumps(made), encoding="utf-8")
     note = goldens.machine_note(store)
-    assert "fonts 3 files, 0 ->" in note and "approve on the user's PC" in note
+    assert "fonts 3 files, 0 ->" in note and "approve on that reference machine" in note
 
 
 def _label(lab_: lab.Lab) -> QWidget:
@@ -144,7 +144,7 @@ def one_state(
     # This fixture exercises only the golden lifecycle. Design findings have
     # their own tests and baseline; coupling them here makes a new detector
     # rule turn a successfully approved picture back into a gate failure.
-    monkeypatch.setattr(cli, "design_gate", lambda _results: [])
+    monkeypatch.setattr(cli, "design_gate", lambda *_args, **_kwargs: [])
     monkeypatch.setattr(goldens, "GOLDENS", store)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     yield state
@@ -276,8 +276,9 @@ def test_approve_only_runs_the_states_named_and_prune_is_its_own_step(
 
 
 def test_every_new_state_has_a_golden_and_none_is_left_over() -> None:
-    """Add a state, approve its golden (`python -m tools.ui_lab approve`)."""
-    stored = {p.stem for p in goldens.GOLDENS.glob("*.png")}
+    """Every visual state has a golden on the CI reference machine (DECISIONS #355, #356)."""
+    ci_store = machines.ci_machine().goldens_path
+    stored = {p.stem for p in ci_store.glob("*.png")}
     assert stored == {state.name for state in cli.visual_states()}
 
 

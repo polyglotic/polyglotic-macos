@@ -132,16 +132,17 @@ def test_words_first_search_makes_no_search_line_after_the_read_ahead(
     try:
         page.resize(900, 700)
         page.show()
-        page.select_tab(3)
-        until(qapp, page.first.search.isVisible)
-        assert page.first.search.isVisible()
-        rows = page.first.rows
+        page.select_tab(1)
+        page.show_filter.buttons[3].click()  # All words
+        until(qapp, page.search.isVisible)
+        assert page.search.isVisible()
+        rows = page._rows_by_language[tools.language]
         for entry_id, line in tools.search_lines.items():
             text = rows.text(entry_id)
             assert text is not None and line == text.search_text
-        page.first.search.setText("a")  # in some word of either sample
-        page.first._searching.timeout.emit()
-        assert page.first.words.words.items  # found some
+        page.search.setText("a")  # in some word of either sample
+        page._searching.timeout.emit()
+        assert page.words.words.items  # found some
         assert rows._searched == {}  # none made here
     finally:
         page.deleteLater()
@@ -160,12 +161,13 @@ def test_words_first_search_reads_nothing_after_the_read_ahead(
     try:
         page.resize(900, 700)
         page.show()
-        page.select_tab(3)
-        until(qapp, page.first.search.isVisible)
-        assert page.first.search.isVisible()
-        page.first.search.setText("a")  # in some word of either sample
-        page.first._searching.timeout.emit()
-        assert page.first.words.words.items  # found some
+        page.select_tab(1)
+        page.show_filter.buttons[3].click()  # All words
+        until(qapp, page.search.isVisible)
+        assert page.search.isVisible()
+        page.search.setText("a")  # in some word of either sample
+        page._searching.timeout.emit()
+        assert page.words.words.items  # found some
         assert file.reads == []  # every word's text was read ahead
     finally:
         page.deleteLater()
@@ -193,7 +195,8 @@ def opened_at_once(qapp: QApplication, tools: LearningTools) -> WordsPage:
     page = WordsPage(tools, None)
     tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
-    page.tabs.setCurrentIndex(3)
+    page.tabs.setCurrentIndex(1)
+    page.show_filter.buttons[3].click()  # All words
     page.learning_changed()
     page.resize(900, 700)
     page.show()  # offscreen
@@ -218,11 +221,11 @@ def test_words_opened_during_the_read_ahead_says_so_then_shows_the_words(
     page = opened_at_once(qapp, tools)
     try:
         assert tools.reading_ahead
-        assert page.first.reading.isVisible() and not page.first.words.isVisible()
+        assert page.reading.isVisible() and not page.words.isVisible()
         assert [read for read in file.reads if read[1] == "MainThread"] == []
-        until(qapp, lambda: page.first.words.isVisible())
+        until(qapp, lambda: page.words.isVisible())
         assert tools.read_ahead and not tools.reading_ahead
-        assert page.first.words.isVisible() and page.first.words.words.items
+        assert page.words.isVisible() and page.words.words.items
     finally:
         page.deleteLater()
         qapp.processEvents()
@@ -243,10 +246,10 @@ def test_words_isnt_left_waiting_when_the_read_ahead_fails(qapp: QApplication) -
     tools, _ = started(english=False, kind=Failing)
     page = opened_at_once(qapp, tools)
     try:
-        assert page.first.reading.isVisible()
-        until(qapp, lambda: page.first.words.isVisible())
+        assert page.reading.isVisible()
+        until(qapp, lambda: page.words.isVisible())
         assert not tools.read_ahead and not tools.reading_ahead
-        assert page.first.words.isVisible() and page.first.words.words.items
+        assert page.words.isVisible() and page.words.words.items
     finally:
         page.deleteLater()
         qapp.processEvents()

@@ -28,11 +28,17 @@ expires = {expires}
 
 
 def run(pytester: pytest.Pytester, body: str):
+    # Keep test IDs relative to the synthetic suite, even under a repo basetemp.
+    pytester.makeini("[pytest]\n")
     registry = pytester.path / "known.toml"
     listed(registry)
     pytester.makepyfile(test_sample=body)
     return pytester.runpytest(
-        "-p", "tests.known_flaky_plugin", "--known-flaky-file", str(registry)
+        f"--rootdir={pytester.path}",
+        "-p",
+        "tests.known_flaky_plugin",
+        "--known-flaky-file",
+        str(registry),
     )
 
 
@@ -72,13 +78,18 @@ def test_an_expired_entry_fails_only_its_test_at_setup_on_every_machine(
     monkeypatch.delenv("POLYGLOTIC_TEST_MACHINE", raising=False)
     monkeypatch.delenv("RUNNER_NAME", raising=False)
     monkeypatch.setattr(socket, "gethostname", lambda: "somewhere-else")
+    pytester.makeini("[pytest]\n")
     listed(pytester.path / "known.toml", expires="2000-01-01")
     pytester.makepyfile(
         test_sample="def test_sample(): pass",
         test_other="def test_other(): pass",
     )
     result = pytester.runpytest(
-        "-p", "tests.known_flaky_plugin", "--known-flaky-file", "known.toml"
+        f"--rootdir={pytester.path}",
+        "-p",
+        "tests.known_flaky_plugin",
+        "--known-flaky-file",
+        "known.toml",
     )
     result.assert_outcomes(errors=1, passed=1)
     result.stdout.fnmatch_lines(["*known-flaky entry expired 2000-01-01*"])

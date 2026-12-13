@@ -3,7 +3,7 @@ where they stand in each (polyglotic-hq project 163, from 155's mock 2).
 
 A row per band - "Top 1,000", "1,001-2,000", ... "Rarer", or "HSK 1" to
 "HSK 7-9" - with its counts in words and a bar as long as the band, filled
-by status: known (neutral), in deck (deep yellow, dashes), new (blue,
+by status: known (neutral), in deck (deep yellow, dashes), unknown (blue,
 dots), not heard (a subdued track). The patterns as well as the colours,
 so no status is told by colour alone; the two colours are 155's, checked
 for colour-blind separation on the dark card. Bars, not a 10,000-cell
@@ -36,7 +36,7 @@ DECK = "#b08c30"
 """In your deck: a deeper step of the app's yellow (#f2c14e is too light
 for a fill on the card - 155, 5.2)."""
 NEW = "#5a8be6"
-"""New: heard, not known."""
+"""Unknown: heard, not known."""
 _MARK = "#e9ecf1"  # the dashes and dots on the fills
 
 BY_FREQUENCY, BY_LEVEL = "frequency", "level"
@@ -74,16 +74,14 @@ def frequency_names() -> list[str]:
 
 def counts_line(band: Band) -> str:
     """A band's counts in words."""
+    unknown = band.new + band.deck
     if band.size is None:
-        return _tr("{known} known · {deck} in deck · {new} new").format(
-            known=_number(band.known), deck=_number(band.deck), new=_number(band.new)
+        return _tr("{known} known · {new} unknown").format(
+            known=_number(band.known), new=_number(unknown)
         )
-    return _tr(
-        "{known} known · {deck} in deck · {new} new · {unheard} not heard"
-    ).format(
+    return _tr("{known} known · {new} unknown · {unheard} not heard").format(
         known=_number(band.known),
-        deck=_number(band.deck),
-        new=_number(band.new),
+        new=_number(unknown),
         unheard=_number(band.not_heard),
     )
 
@@ -120,8 +118,7 @@ class BandBar(QWidget):
         x = rect.left()
         parts = (
             (band.known, QColor(theme["TEXT_DIM"]), None),
-            (band.deck, QColor(DECK), Qt.BrushStyle.HorPattern),
-            (band.new, QColor(NEW), Qt.BrushStyle.Dense6Pattern),
+            (band.new + band.deck, QColor(NEW), Qt.BrushStyle.Dense6Pattern),
         )
         for count, colour, pattern in parts:
             width = rect.width() * min(count, whole) / whole
@@ -173,8 +170,7 @@ class Legend(QWidget):
         row = Flow(self, spacing=16)  # onto more lines where it's narrow (354)
         for band, text in (
             (Band(known=1), _tr("known")),
-            (Band(deck=1), _tr("in deck")),
-            (Band(new=1), _tr("new")),
+            (Band(new=1), _tr("unknown")),
             (Band(size=1), _tr("not heard")),
         ):
             key = QHBoxLayout()

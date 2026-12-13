@@ -20,7 +20,7 @@ today's look. Plain Python, no Qt.
   boosted more than the already vivid, greys left grey, hue and lightness
   kept (a little lightness given where sRGB holds no more chroma at its
   own: `SHIFT`). The look's two text colours (the quiet view's gold), the
-  quiet view's blue, saved words' categories' colours, the learning
+  quiet view's blue, the saved-word colour, the learning
   load's stages, new-word dots and deck dashes, a reading's picked
   colour, your own speech's colour. Not the panel: the text is what
   changes. Not word links' colours: muted or made vivid, two pairs fell
@@ -354,3 +354,7 @@ def edge_colour(text: str) -> str:
     if contrast(text, "#000000") >= contrast(text, "#ffffff"):
         return "#000000"
     return "#ffffff"
+
+
+SAVED_WORD_INK = "#6fc3ff"
+"""Shared colour for saved words; caption panels adjust it for contrast."""

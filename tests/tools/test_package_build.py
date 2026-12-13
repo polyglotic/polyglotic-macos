@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from tools.package import build, pack_identity, stamp
+from tools.package import build, lazy_imports, pack_identity, stamp
 
 from polyglotic_desktop.core.releases.identity import flavour
 from polyglotic_desktop.ui.interface_language import OFFERED
@@ -32,7 +32,11 @@ def packed(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def code(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    modules = ["polyglotic_desktop.main", "polyglotic_desktop.core.listening.timing"]
+    modules = [
+        "polyglotic_desktop.main",
+        "polyglotic_desktop.core.listening.timing",
+        *lazy_imports.hidden_imports(),
+    ]
     monkeypatch.setattr(build, "archive_modules", lambda exe: modules)
     return modules
 
@@ -65,6 +69,67 @@ def test_no_tests_or_tools_in_the_code(tmp_path: Path, code: list[str]) -> None:
         "a test or tool in the code: tools.dictionaries.build",
         "a test or tool in the code: polyglotic_desktop.test_x",
     ]
+
+
+@pytest.mark.parametrize(
+    "layout",
+    [build.WINDOWS, build.MACOS, build.LINUX],
+    ids=["windows", "macos", "linux"],
+)
+def test_a_missing_lazy_module_is_a_problem_on_every_layout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: build.Layout
+) -> None:
+    """HQ 2964: every packed layout must carry every `_LAZY_EXPORTS` module."""
+    folder = tmp_path / layout.folder
+    for need in build.needed(layout):
+        (folder / need).parent.mkdir(parents=True, exist_ok=True)
+        (folder / need).write_bytes(b"")
+    expected = lazy_imports.hidden_imports()
+    modules = ["polyglotic_desktop.main", *expected]
+    monkeypatch.setattr(build, "archive_modules", lambda exe: modules)
+    assert build.problems(folder, layout) == []
+    dropped = expected[0]
+    modules.remove(dropped)
+    assert build.problems(folder, layout) == [f"missing from the code: {dropped}"]
+
+
+def test_problems_reads_lazy_modules_from_the_builds_own_source_tree(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HQ 2964: `problems()` reads `_LAZY_EXPORTS` from `build.REPO`, not an
+    installed copy."""
+    synthetic_repo = tmp_path / "repo"
+    synthetic_main = (
+        synthetic_repo / "src" / "polyglotic_desktop" / "main" / "__init__.py"
+    )
+    synthetic_main.parent.mkdir(parents=True)
+    synthetic_main.write_text(
+        '_LAZY_EXPORTS = {"synthetic": ("adapters.synthetic_lazy", "Synthetic")}\n',
+        encoding="utf-8",
+    )
+    folder = packed(tmp_path)
+    modules = ["polyglotic_desktop.main"]
+    monkeypatch.setattr(build, "REPO", synthetic_repo)
+    monkeypatch.setattr(build, "archive_modules", lambda exe: modules)
+    assert build.problems(folder) == [
+        "missing from the code: polyglotic_desktop.adapters.synthetic_lazy"
+    ]
+    modules.append("polyglotic_desktop.adapters.synthetic_lazy")
+    assert build.problems(folder) == []
+
+
+def test_a_failed_lazy_export_in_check_install_is_a_build_problem() -> None:
+    """HQ 2964: the build fails if `--check-install` skipped or failed a lazy export."""
+    assert build.lazy_exports_loaded({"lazy_exports_failed": {}}) == []
+    assert build.lazy_exports_loaded({}) == [
+        "--check-install didn't check lazy exports"
+    ]
+    error = (
+        "ModuleNotFoundError: No module named 'polyglotic_desktop.adapters.relaunch'"
+    )
+    assert build.lazy_exports_loaded(
+        {"lazy_exports_failed": {"relaunch_app": error}}
+    ) == [f"lazy export relaunch_app failed in the packed app: {error}"]
 
 
 def test_the_licences_cover_every_runtime_package_and_no_dev_tool() -> None:

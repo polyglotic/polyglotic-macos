@@ -1,0 +1,8 @@
+{
+  "by": 188,
+  "date": "2026-12-12",
+  "dimension": "physical_lines",
+  "new_ceiling": 164110,
+  "prior_ceiling": 163922,
+  "reason": "2954: joined-window KeptNoticeBar, dedicated Side panel glyph, and accessible focus tips"
+}

@@ -11,8 +11,8 @@ import pytest
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.ui_next.colour_palettes import BY_KEY
+from tools.recorded_captions import APP, MIC
 
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import (
     CaptionWindows,
@@ -288,3 +288,31 @@ def test_a_language_picked_while_the_original_only_shows_asks_for_translations(
     windows.translations_wanted.connect(lambda: asked.append(True))
     window.set_language("fr")
     assert asked == [True]
+
+
+def test_cog_omits_long_lines_and_bar_tooltips_omit_timing_and_show_keys(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    from polyglotic_desktop.ui.settings import AppSettings
+    from polyglotic_desktop.ui_next.os_words import hotkeys_here
+    from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS
+
+    window = opened(windows, qapp)
+    window._show_band(True)
+    window.toggle_settings()
+    popover = window.popover
+    assert popover is not None
+    assert "long_lines" not in ROWS
+    assert "long_lines" not in COLUMN_ROWS
+    assert "long_lines" not in popover.rows
+    assert not hasattr(popover, "long_lines")
+    # Stored rollback field remains readable on AppSettings (RULES #28).
+    assert AppSettings(long_lines="display_new_lines").long_lines == "display_new_lines"
+
+    for name, action in window.controls.items():
+        assert "timing" not in action.toolTip().lower(), (name, action.toolTip())
+    for name, button in window.buttons.items():
+        assert "timing" not in button.toolTip().lower(), (name, button.toolTip())
+    assert hotkeys_here("Ctrl+Alt+L") in window.controls["lock"].toolTip()
+    window.set_unlock_keys("Ctrl+Shift+K")
+    assert hotkeys_here("Ctrl+Shift+K") in window.controls["lock"].toolTip()

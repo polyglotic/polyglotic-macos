@@ -3,19 +3,22 @@ word under the mouse looked up in the card the caption windows share -
 after the hover delay, pinned by a click - offscreen, with made-up
 captions and the sample dictionary."""
 
+import time
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtGui import QMouseEvent
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_lookup_card import click
 from tests.ui_next.test_lookup_card import find as find_in_window
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_window import Marked
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -244,3 +247,57 @@ def test_two_clicks_apart_are_still_two_lookups(
     click_list(shown, point)
     click_list(shown, point)
     assert told == [True, True]
+
+
+def test_pinned_lookup_in_popped_out_transcript_keeps_header_controls(
+    both: tuple[CaptionWindows, Transcripts],
+) -> None:
+    """Deferred secondary controls (Search, Copy, Save, Settings) settle in a
+    popped-out transcript and stay visible while a lookup card is pinned."""
+    windows, transcripts = both
+    window = transcripts.shown["app"]
+    deadline = time.monotonic() + 2.0
+    while "settings" not in window.buttons and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert "settings" in window.buttons
+    assert window.search.isVisible()
+    assert window.buttons["more"].isVisible() or window.buttons["copy"].isVisible()
+    assert window.buttons["settings"].isVisible()
+
+    shown, shared = listed(transcripts), card(windows)
+    _, point = find(shown, "游戏")
+    click_list(shown, point)
+    assert shared.pinned
+    assert window.search.isVisible()
+    assert window.buttons["more"].isVisible() or window.buttons["copy"].isVisible()
+    assert window.buttons["settings"].isVisible()
+
+
+def test_transcript_lab_fixtures_show_live_shortcut_and_header_controls(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """Regression check for held UI lab fixtures: transcript_scrolled_back sets
+    the Back to live shortcut, and w2_lookup waits for deferred header controls."""
+    from tools.ui_lab.lab import Lab
+    from tools.ui_lab.new_parts import transcript_scrolled_back
+    from tools.ui_lab.transcript import lookup as lookup_state
+
+    scrolled_lab = Lab(qapp, tmp_path)
+    try:
+        scrolled = transcript_scrolled_back(scrolled_lab)
+        assert scrolled.pill.keycap.text() == "Space"  # type: ignore[attr-defined]
+        assert scrolled.pill.keycap.isVisible()  # type: ignore[attr-defined]
+    finally:
+        for close in reversed(scrolled_lab.closing):
+            close()
+
+    lookup_lab = Lab(qapp, tmp_path)
+    try:
+        together = lookup_state(lookup_lab)
+        transcript_window = together.shown[0]  # type: ignore[attr-defined]
+        assert "settings" in transcript_window.buttons
+        assert transcript_window.search.isVisible()
+        assert transcript_window.buttons["settings"].isVisible()
+    finally:
+        for close in reversed(lookup_lab.closing):
+            close()

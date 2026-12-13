@@ -1,11 +1,13 @@
 """The learning store on disk (adapters.sqlite_learning): everything the
 port keeps survives closing and reopening; a file from a newer app is
-refused; deleting a category takes its saved words with it."""
+refused; legacy categories remain in storage."""
 
 import sqlite3
 import sys
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from contextlib import closing
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +32,6 @@ from polyglotic_desktop.core.shared import Level, WordStatus
 from polyglotic_desktop.ports.learning import (
     LearningDataProblem,
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
     StoredDeckWord,
     StoredExposures,
@@ -38,6 +39,8 @@ from polyglotic_desktop.ports.learning import (
     StoredListening,
     StoredLookups,
     StoredSavedWord,
+    StoredSentence,
+    StoredSentencePart,
     StoredStatus,
 )
 
@@ -54,13 +57,15 @@ def _remove_later_schema(db: sqlite3.Connection, version: int) -> None:
     """
     if version < 13:
         db.execute("DROP TABLE saved_sentence_lines")
+    if 9 <= version < 15:
+        db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
 
 
 def test_a_new_store_is_empty(tmp_path: Path) -> None:
     store = SqliteLearningStore(tmp_path / "sub" / "learning.sqlite")
     snapshot = store.load()
     assert snapshot.level is None
-    assert not (snapshot.statuses or snapshot.categories or snapshot.saved_words)
+    assert not (snapshot.statuses or snapshot.saved_words)
     assert not snapshot.exposures
     store.close()
 
@@ -80,6 +85,58 @@ def test_saved_sentence_lines_are_distinct_and_in_transcript_order(
     )
     assert store.saved_sentence_lines("session") == (2, 7)
     store.close()
+
+
+@pytest.mark.parametrize("second_action", ["resave", "edit", "list"])
+def test_two_open_learning_stores_preserve_sentence_revision(
+    tmp_path: Path, second_action: str
+) -> None:
+    path = tmp_path / "learning.sqlite"
+    with (
+        closing(SqliteLearningStore(path)) as first,
+        closing(SqliteLearningStore(path)) as second,
+    ):
+        sentence = StoredSentence(
+            "one",
+            "As heard.",
+            "",
+            (StoredSentencePart("As heard.", "", (), ""),),
+            "",
+            AT,
+            "kept",
+            4,
+        )
+        first.save_sentence(sentence)
+        revised = AT + timedelta(minutes=1)
+        first.save_sentence(
+            replace(sentence, original="First edit.", export_revised_at=revised)
+        )
+        copy = second.saved_sentence_at("kept", 4)
+        assert copy is not None and copy.original == "First edit."
+        expected = revised
+        if second_action == "edit":
+            expected = revised.replace(microsecond=0) + timedelta(seconds=1)
+            second.save_sentence(
+                replace(copy, original="Second edit.", export_revised_at=revised)
+            )
+        elif second_action == "resave":
+            # A handle unaware of the optional schema can still resave a sentence.
+            second.save_sentence(replace(copy, export_revised_at=None))
+        else:
+            (listed,) = second.saved_sentences()
+            assert listed.export_revised_at == expected
+        seen = first.saved_sentence_at("kept", 4)
+        assert seen is not None and seen.export_revised_at == expected
+        assert seen.original == (
+            "Second edit." if second_action == "edit" else "First edit."
+        )
+        assert seen.parts == sentence.parts and seen.saved_at == AT
+        assert (seen.session_id, seen.line_number) == ("kept", 4)
+        statements: list[str] = []
+        second._db.set_trace_callback(statements.append)
+        observed = second.saved_sentence_at("kept", 4)
+        assert observed == seen
+        assert len(statements) == 1 and statements[0].startswith("SELECT")
 
 
 def test_v13_saved_sentence_locations_upgrade_and_reopen(tmp_path: Path) -> None:
@@ -171,11 +228,8 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
     store.save_level(StoredLevel("hsk-2025", 3.5))
     store.save_level(StoredLevel("hsk-2021", 2.5))  # replaces
     store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
-    store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
-    store.save_category(StoredCategory("saved", "Mine", "#123456", 0))  # renames
     word = StoredSavedWord(
-        "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", "saved",
-        "我的电脑, 又卡了", 'My computer "froze" again', AT,
+        "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", "我的电脑, 又卡了", 'My computer "froze" again', AT,
     )  # fmt: skip
     store.save_word(word)
     store.save_exposures(
@@ -188,7 +242,6 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
     snapshot = again.load()
     assert snapshot.level == StoredLevel("hsk-2021", 2.5)
     assert snapshot.statuses == [StoredStatus("cedict:a", "known", "learner", AT)]
-    assert snapshot.categories == [StoredCategory("saved", "Mine", "#123456", 0)]
     assert snapshot.saved_words == [word]  # renaming kept the word
     assert snapshot.exposures == [StoredExposures("cedict:a", 3, 1, 2)]
     assert again.daily_exposures(date(2026, 11, 4)) == {"cedict:a": 2, "cedict:b": 1}
@@ -197,19 +250,53 @@ def test_everything_survives_reopening(tmp_path: Path) -> None:
 
 
 def test_deleting_a_category_deletes_its_words(tmp_path: Path) -> None:
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
-    store.save_category(StoredCategory("a", "A", "#111111", 0))
-    store.save_category(StoredCategory("b", "B", "#222222", 1))
-    for entry_id, category in (("x", "a"), ("y", "b")):
-        store.save_word(
-            StoredSavedWord(entry_id, entry_id, "", "", "", category, "", "", AT)
-        )
-    store.delete_word("nothing-there")
-    store.delete_category("a")
-    snapshot = store.load()
-    assert [c.id for c in snapshot.categories] == ["b"]
-    assert [w.entry_id for w in snapshot.saved_words] == ["y"]
+    # Legacy category metadata is left unread, and its content stays saved.
+    path = tmp_path / "learning.sqlite"
+    store = SqliteLearningStore(path)
+    old_words = [_saved(1, "first"), _saved(2, "second")]
+    for word in old_words:
+        store.save_word(word)
+    old_sentence = StoredSentence("s1", "Original", "Translation", (), "en", AT)
+    store.save_sentence(old_sentence)
     store.close()
+    legacy = ("trip", b"category from an old store")
+    with sqlite3.connect(path) as db:
+        for n, category in enumerate(legacy, start=1):
+            db.execute(
+                "INSERT INTO categories VALUES (?, ?, ?, ?)",
+                (category, f"Custom {n}", "#556677", n),
+            )
+            db.execute(
+                "UPDATE saved_words SET category_id = ? WHERE entry_id = ?",
+                (category, old_words[n - 1].entry_id),
+            )
+        db.execute("UPDATE saved_sentences SET category_id = ?", (legacy[1],))
+
+    reopened = SqliteLearningStore(path)
+    statements: list[str] = []
+    reopened._db.set_trace_callback(statements.append)
+    assert reopened.load().saved_words == old_words
+    assert reopened.saved_sentences() == [old_sentence]
+    reads = [
+        sql.lower() for sql in statements if sql.lstrip().upper().startswith("SELECT")
+    ]
+    assert any("saved_words" in sql for sql in reads)
+    assert any("saved_sentences" in sql for sql in reads)
+    assert not [
+        sql for sql in reads if "category_id" in sql or "from categories" in sql
+    ]
+    reopened.save_word(replace(old_words[0], note="Personal note"))
+    reopened.save_sentence(replace(old_sentence, translation="Edited translation"))
+    reopened.save_word(_saved(3, "new"))
+    reopened.close()
+    with sqlite3.connect(path) as db:
+        assert db.execute(
+            "SELECT category_id FROM saved_words ORDER BY entry_id"
+        ).fetchall() == [(legacy[0],), (legacy[1],), ("saved",)]
+        assert db.execute("SELECT category_id FROM saved_sentences").fetchone() == (
+            legacy[1],
+        )
+        assert db.execute("PRAGMA foreign_key_check").fetchall() == []
 
 
 def test_a_file_from_a_newer_app_is_refused(tmp_path: Path) -> None:
@@ -237,12 +324,11 @@ def test_the_vocabulary_on_disk(tmp_path: Path) -> None:
     store = SqliteLearningStore(path)
     vocab = Vocabulary(store, lookup, "hsk-2025", Clock())
     vocab.set_level(Level("hsk-2025", 1))
-    vocab.set_status(eid("超市"), WordStatus.LEARNING)
+    vocab.set_status(eid("超市"), WordStatus.KNOWN)
     vocab.looked_up(ENTRIES["我"], pinned=True)
     vocab.looked_up(ENTRIES["我"], pinned=True)  # the second turns it new (397)
     vocab.save(
-        eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", "tricky",
-        LookupContext("榴莲很臭", "Durian stinks"),
+        eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", LookupContext("榴莲很臭", "Durian stinks"),
     )  # fmt: skip
     vocab.caption_finished("c1", words_of("超市 酸奶 榴莲", ENTRIES), by_you=False)
     vocab.caption_finished("c2", words_of("超市", ENTRIES), by_you=True)
@@ -250,22 +336,22 @@ def test_the_vocabulary_on_disk(tmp_path: Path) -> None:
 
     reopened = Vocabulary(SqliteLearningStore(path), lookup, "hsk-2025")
     assert reopened.line == KnownLine("hsk-2025", 1)
-    assert reopened.status(ENTRIES["超市"]).status is WordStatus.LEARNING
+    assert reopened.status(ENTRIES["超市"]) == StatusRecord(
+        WordStatus.KNOWN, StatusSource.LEARNER, Clock().now
+    )
     assert reopened.status(ENTRIES["我"]) == StatusRecord(
         WordStatus.NEW, StatusSource.ESTIMATED, Clock().now
     )
     word = reopened.saved_word(eid("榴莲"))
     assert word is not None and word.source_translation == "Durian stinks"
-    assert reopened.exposures(eid("超市")).heard_in_deck == 1
+    assert reopened.exposures(eid("超市")).heard == 1
     assert reopened.exposures(eid("超市")).heard_by_you == 1
-    assert [c.name for c in reopened.categories] == ["Saved", "Tricky"]
 
 
 def test_forgetting_an_entry_keeps_its_daily_counts(tmp_path: Path) -> None:
     store = SqliteLearningStore(tmp_path / "learning.sqlite")
-    store.save_category(StoredCategory("a", "A", "#111111", 0))
     store.save_status(StoredStatus("old", "known", "learner", AT))
-    store.save_word(StoredSavedWord("old", "w", "", "", "", "a", "", "", AT))
+    store.save_word(StoredSavedWord("old", "w", "", "", "", "", "", AT))
     store.save_exposures(
         [StoredExposures("old", 2, 0, 0)], {date(2026, 11, 4): {"old": 2}}
     )
@@ -281,7 +367,6 @@ def test_forgetting_an_entry_keeps_its_daily_counts(tmp_path: Path) -> None:
 def test_daily_counts_handed_over_and_deleting_everything(tmp_path: Path) -> None:
     store = SqliteLearningStore(tmp_path / "learning.sqlite")
     store.save_level(StoredLevel("hsk-2025", 2.5))
-    store.save_category(StoredCategory("saved", "Saved", "#ffcc00", 0))
     store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
     store.save_exposures(
         [StoredExposures("cedict:a", 3, 0, 0)],
@@ -294,7 +379,7 @@ def test_daily_counts_handed_over_and_deleting_everything(tmp_path: Path) -> Non
     data = store.load()
     assert not data.statuses and not data.exposures and not data.saved_words
     assert store.exposure_days() == []
-    assert data.level is not None and len(data.categories) == 1
+    assert data.level is not None
 
 
 def test_deleting_everything_leaves_none_of_it_readable_in_the_file(
@@ -305,15 +390,18 @@ def test_deleting_everything_leaves_none_of_it_readable_in_the_file(
     file and its write-ahead log, readable with any text editor."""
     path = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("saved", "Saved", "#ffcc00", 0))
     for n in range(50):
         store.save_word(
             StoredSavedWord(
-                f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", "saved",
-                f"我的电脑又卡了 {n}", f"My computer froze again {n}", AT,
+                f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", f"我的电脑又卡了 {n}", f"My computer froze again {n}", AT,
             )
         )  # fmt: skip
     store.delete_word("cedict:1")  # deleted before: already free space
+    with sqlite3.connect(path) as db:
+        db.execute(
+            "INSERT INTO categories VALUES (?, ?, ?, ?)",
+            ("legacy", "A private category name", "#ddeeff", 1),
+        )
     store.delete_learning_data()
     on_disk = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
     store.close()
@@ -322,17 +410,17 @@ def test_deleting_everything_leaves_none_of_it_readable_in_the_file(
     for held in on_disk.values():
         assert "我的电脑又卡了".encode() not in held
         assert b"My computer froze again" not in held
+        assert b"A private category name" not in held
     assert b"froze" not in path.read_bytes()
     again = SqliteLearningStore(path)
-    kept = again.load()  # the categories stay
+    kept = again.load()
     again.close()
-    assert [c.id for c in kept.categories] == ["saved"] and not kept.saved_words
+    assert not kept.saved_words
 
 
-def _saved(n: int, category: str, sentence: str) -> StoredSavedWord:
+def _saved(n: int, sentence: str) -> StoredSavedWord:
     return StoredSavedWord(
-        f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", category,
-        sentence, f"In English {sentence}", AT,
+        f"cedict:{n}", "电脑", "電腦", "diàn nǎo", "computer", sentence, f"In English {sentence}", AT,
     )  # fmt: skip
 
 
@@ -340,16 +428,8 @@ def _delete_a_word(store: SqliteLearningStore) -> None:
     store.delete_word("cedict:0")
 
 
-def _delete_a_category(store: SqliteLearningStore) -> None:
-    store.delete_category("trip")
-
-
 def _replace_a_sentence(store: SqliteLearningStore) -> None:
-    store.save_word(_saved(0, "trip", "换了一句"))
-
-
-def _rename_a_category(store: SqliteLearningStore) -> None:
-    store.save_category(StoredCategory("trip", "Holiday", "#00ccff", 1))
+    store.save_word(_saved(0, "换了一句"))
 
 
 def _delete_a_deck_word(store: SqliteLearningStore) -> None:
@@ -374,9 +454,7 @@ _DECK_LINE = [b"GONE2", b"GONE3"]
     ("remove", "gone"),
     [
         (_delete_a_word, _SENTENCE),
-        (_delete_a_category, [*_SENTENCE, b"Trip words"]),
         (_replace_a_sentence, _SENTENCE),
-        (_rename_a_category, [b"Trip words"]),
         (_delete_a_deck_word, _DECK_LINE),
         (_replace_a_deck_line, _DECK_LINE),
         (_forget_the_entry, [*_SENTENCE, *_DECK_LINE]),
@@ -394,14 +472,12 @@ def test_one_delete_leaves_none_of_its_text_readable_while_the_app_runs(
     a long sentence fills pages of its own (overflow pages)."""
     path = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("saved", "Saved", "#ffcc00", 0))
-    store.save_category(StoredCategory("trip", "Trip words", "#00ccff", 1))
-    store.save_word(_saved(0, "trip", "我的电脑又卡了 GONE1 " + "长" * 600))
+    store.save_word(_saved(0, "我的电脑又卡了 GONE1 " + "长" * 600))
     store.save_deck_word(
         StoredDeckWord("cedict:0", "电脑", "電腦", "", "", "GONE2 卡了", "GONE3", AT)
     )
     for n in range(1, 40):
-        store.save_word(_saved(n, "saved", f"别的句子 KEPT{n}"))
+        store.save_word(_saved(n, f"别的句子 KEPT{n}"))
     store.close()
 
     store = SqliteLearningStore(path)
@@ -425,13 +501,11 @@ def test_a_captions_counts_and_a_new_word_leave_the_log_to_sqlite(
     store = SqliteLearningStore(tmp_path / "learning.sqlite")
     wal = tmp_path / "learning.sqlite-wal"
     for write in (
-        lambda: store.save_category(StoredCategory("saved", "Saved", "#ffcc00", 0)),
-        lambda: store.save_category(StoredCategory("saved", "Saved", "#ffcc00", 2)),
         lambda: store.save_exposures(
             [StoredExposures("cedict:a", 1, 0, 0)],
             {date(2026, 11, 8): {"cedict:a": 1}},
         ),
-        lambda: store.save_word(_saved(1, "saved", "第一次")),
+        lambda: store.save_word(_saved(1, "第一次")),
         lambda: store.delete_word("not-saved"),
         lambda: store.forget_entry("not-there"),
     ):
@@ -921,7 +995,6 @@ def test_an_app_from_before_version_11_refuses_the_file(
 def test_a_saved_words_note_survives_reopening(tmp_path: Path) -> None:
     path = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     edited = AT.replace(minute=31)
     word = StoredSavedWord(
         "cedict:a",
@@ -929,7 +1002,6 @@ def test_a_saved_words_note_survives_reopening(tmp_path: Path) -> None:
         "電腦",
         "diàn nǎo",
         "computer",
-        "saved",
         "",
         "",
         AT,

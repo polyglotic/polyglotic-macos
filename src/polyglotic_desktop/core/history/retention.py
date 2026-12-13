@@ -41,7 +41,8 @@ class Retention:
 
     def never_from(self, names: tuple[str, ...]) -> bool:
         """Whether any of an app's names is on the never-keep list."""
-        return any(name in self.never_keep_from for name in names)
+        never = self.never_keep_from
+        return bool(never) and any(name in never for name in names)
 
 
 def may_write_lines(

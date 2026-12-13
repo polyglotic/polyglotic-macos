@@ -108,6 +108,13 @@ def test_everything_the_app_needs_is_built_and_reported(tmp_path: Path) -> None:
     # from source simplemma is there, in the installed app it isn't (0123)
     assert found["dictionary_pack"] == {**diagnostics.PACK_CHECKED, "simplemma": True}
     assert found["installer_packs"] == {}  # from source: none (decision 0124)
+    assert found["lazy_exports"] == [
+        "NativeSessionFilter",
+        "WindowsSessionEnd",
+        "offer_previous_crash",
+        "relaunch_app",
+    ]
+    assert found["lazy_exports_failed"] == {}
     assert found["ready_seconds"] > 0
     # the interface as main builds it, every window once (project 132)
     assert found["windows"] == [
@@ -285,3 +292,63 @@ def test_checkbox_tick_check_fails_when_no_svg_tick_renders(
     assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is True
     monkeypatch.setattr(style, "tick", lambda _colour: "")
     assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is False
+
+
+def test_lazy_exports_check_reports_a_missing_module(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """HQ 2964: check_lazy_exports passes on the declared lazy exports and
+    reports any `_LAZY_EXPORTS` entry whose module cannot be imported."""
+    assert diagnostics.check_lazy_exports(main._diagnostic_services()) == {}
+    monkeypatch.setitem(
+        main._LAZY_EXPORTS,
+        "missing_lazy",
+        ("adapters.no_such_lazy_module", "Missing"),
+    )
+    failed = diagnostics.check_lazy_exports(main._diagnostic_services())
+    assert list(failed) == ["missing_lazy"]
+    assert "ModuleNotFoundError" in failed["missing_lazy"]
+    assert "polyglotic_desktop.adapters.no_such_lazy_module" in failed["missing_lazy"]
+
+
+def test_check_install_reports_a_missing_lazy_export_and_fails(tmp_path: Path) -> None:
+    """HQ 2964: `--check-install` runs the lazy-import check through the app's
+    own `_LAZY_EXPORTS` and `__getattr__`, reports failures in JSON, exits 1,
+    and causes the package build to reject the check."""
+    from tools.package import build
+
+    report = tmp_path / "report.json"
+    dictionaries = sample_dictionaries(tmp_path / "dictionaries")
+    data = tmp_path / "data"
+    script = (
+        "import sys; from polyglotic_desktop import main; "
+        "main._LAZY_EXPORTS['missing_lazy'] = ('adapters.no_such_lazy_module', 'Missing'); "
+        "main.main(sys.argv[1:])"
+    )
+    done = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            script,
+            "--check-install",
+            str(report),
+            "--dictionaries",
+            str(dictionaries),
+            "--data",
+            str(data),
+        ],
+        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    found = json.loads(report.read_text(encoding="utf-8"))
+    assert done.returncode == 1, found
+    assert found["ok"] is False
+    assert "missing_lazy" in found["lazy_exports_failed"]
+    assert "ModuleNotFoundError" in found["lazy_exports_failed"]["missing_lazy"]
+    assert "missing_lazy" in found["error"]
+    problems = build.lazy_exports_loaded(found)
+    assert len(problems) == 1
+    assert "missing_lazy" in problems[0]

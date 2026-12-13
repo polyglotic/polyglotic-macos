@@ -30,9 +30,10 @@ TRANSLATION = "The boat docked."
 def save_from_caption(
     interface: Interface, desktop: DesktopApp, data: Path
 ) -> dict[str, object]:
-    assert desktop.tools is not None
+    tools = desktop.tools
+    assert tools is not None
     assert not learning_file(data, "yue").exists()
-    assert "yue" not in desktop.tools.basic
+    assert "yue" not in tools.basic
     caption = window(interface.windows)
     caption.setGeometry(80, 160, 760, 420)
     caption.show()
@@ -62,14 +63,14 @@ def save_from_caption(
     QTest.mouseClick(lookup, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
     QApplication.processEvents()
     lookup.repaint()
-    category = next((rect for rect, hit in lookup._hits if hit == "save:saved"), None)
+    category = next((rect for rect, hit in lookup._hits if hit == "save"), None)
     if category is not None:
         QTest.mouseClick(
             lookup, Qt.MouseButton.LeftButton, pos=category.center().toPoint()
         )
-    computer = desktop.tools.lookup("电脑")[0]
+    computer = tools.lookup("电脑")[0]
     until(
-        lambda: desktop.tools.vocabulary.saved_word(computer.entry_id) is not None,
+        lambda: tools.vocabulary.saved_word(computer.entry_id) is not None,
         seconds=5,
     )
     lookup.close_card()
@@ -109,18 +110,19 @@ def save_from_caption(
 
 
 def reopen_in_words(interface: Interface, desktop: DesktopApp) -> dict[str, object]:
-    assert desktop.tools is not None
+    tools = desktop.tools
+    assert tools is not None
     words = interface.hub.words
     assert words is not None
     shell = interface.hub.window
     QTest.mouseClick(shell.nav_buttons["words"], Qt.MouseButton.LeftButton)
-    until(lambda: "yue" in desktop.tools.also, seconds=5)
-    assert "yue" not in desktop.tools.basic
-    until(lambda: any(group.language == "yue" for group in words.sections), seconds=5)
-    saved_tab = words.tabs.tabRect(1).center()
-    QTest.mouseClick(words.tabs, Qt.MouseButton.LeftButton, pos=saved_tab)
-    computer = desktop.tools.lookup("电脑")[0]
-    table = words.first.saved
+    until(lambda: "yue" in tools.also, seconds=5)
+    assert "yue" not in tools.basic
+    until(lambda: any(l.language == "yue" for l in words.learners), seconds=5)
+    words_tab = words.tabs.tabRect(1).center()
+    QTest.mouseClick(words.tabs, Qt.MouseButton.LeftButton, pos=words_tab)
+    computer = tools.lookup("电脑")[0]
+    table = words.words
     until(lambda: table.item(computer.entry_id) is not None, seconds=5)
     index = next(
         i
@@ -130,13 +132,12 @@ def reopen_in_words(interface: Interface, desktop: DesktopApp) -> dict[str, obje
     cell = table.visualRect(
         table.words.index(index, table.words.columns.index(Column.WORD))
     )
-    QTest.mouseDClick(table.viewport(), Qt.MouseButton.LeftButton, pos=cell.center())
-    title = words.first.sentences.title
-    assert words.tabs.currentIndex() == 0
-    assert title is not None and title.text() == "Heard in: 电脑"
-    section = next(group for group in words.sections if group.language == "yue")
-    if not section.heading.isChecked():
-        QTest.mouseClick(section.heading, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=cell.center())
+    assert words.word_detail.headword.text() == "电脑"
+    words.close_word()
+    QTest.mouseClick(
+        words.tabs, Qt.MouseButton.LeftButton, pos=words.tabs.tabRect(0).center()
+    )
 
     def matching_row() -> SentenceRow | None:
         return next(
@@ -160,21 +161,27 @@ def reopen_in_words(interface: Interface, desktop: DesktopApp) -> dict[str, obje
         line.number == row.sentence.line_number and line.original == CANTONESE_LINE
         for line in interface.history_archive.lines_after(archived.id, 0, limit=4)
     )
-    words.ensureWidgetVisible(row.show_in_transcript)
+    words.ensureWidgetVisible(row.more)
     QApplication.processEvents()
-    assert row.show_in_transcript.isVisible() and row.show_in_transcript.isEnabled()
-    pressed = QSignalSpy(row.show_in_transcript.clicked)
-    QTest.mouseClick(row.show_in_transcript, Qt.MouseButton.LeftButton)
+    assert row.more.isVisible() and row.show_in_transcript.isEnabled()
+    pressed = QSignalSpy(row.show_in_transcript.triggered)
+    QTest.mouseClick(row.more, Qt.MouseButton.LeftButton)
+    assert row.menu.isVisible()
+    QTest.mouseClick(
+        row.menu,
+        Qt.MouseButton.LeftButton,
+        pos=row.menu.actionGeometry(row.show_in_transcript).center(),
+    )
     assert pressed.count() == 1
     history = shell.pages["history"]
     assert isinstance(history, HistoryPage)
-    assert section.words.sentences.transcript_opener is not None
+    assert words.sentences.transcript_opener is not None
     until(lambda: history.session is not None, seconds=5)
     session = history.session
     assert session is not None and session.isVisible()
     current = session.transcript.currentItem()
     assert current is not None and CANTONESE_LINE in current.text()
-    opened_line = current.data(Qt.ItemDataRole.UserRole)[2]
+    opened_line = current.data(Qt.ItemDataRole.UserRole)
     session_id = session.header.id
     QTest.mouseClick(session.back, Qt.MouseButton.LeftButton)
     QApplication.processEvents()

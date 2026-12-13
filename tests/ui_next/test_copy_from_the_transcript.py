@@ -16,6 +16,7 @@ from tests.ui_next.test_transcript_lookup import both, card, find, listed, mouse
 
 from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.line_actions import LineActionKey
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.transcript import selected_text
@@ -248,3 +249,28 @@ def test_nothing_copied_is_logged(
     drag(shown, start, end)
     press_copy(shown)
     assert "电脑" not in caplog.text and "游戏" not in caplog.text
+
+
+def test_without_speaker_play_is_offered_only_when_line_has_a_recording(
+    shown: CaptionLineCanvas,
+) -> None:
+    """2978: a wired recorded_listen callback alone must not offer Read aloud."""
+    assert shown.line_speaker is None and shown.recorded_listen is not None
+    word, start = find(shown, "电脑")
+    mouse(shown, QEvent.Type.MouseMove, start)
+    assert shown._pill is not None
+    listen_button = shown._pill.buttons[LineActionKey.LISTEN]
+    assert not listen_button.isEnabled()
+
+    shown.has_recorded_line = lambda line: line.key == word.key
+    menu = shown.menu_at(start.y())
+    assert menu is not None
+    assert [a.text() for a in menu.actions()][:3] == [
+        "Save caption",
+        "Play the recording",
+        "Copy",
+    ]
+    menu.deleteLater()
+    shown._place_line_actions()
+    assert listen_button.isEnabled()
+    assert listen_button.accessibleName() == "Play the recording"

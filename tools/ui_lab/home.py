@@ -19,6 +19,7 @@ from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 
+from PySide6.QtCore import QByteArray, QTimeZone
 from PySide6.QtWidgets import QScrollArea, QWidget
 from tests.ui.test_main_wiring import FakePipeline
 from tests.ui.test_sample import sources_with_sample
@@ -34,6 +35,7 @@ from polyglotic_desktop.ports.capture import (
     SourceCategory,
 )
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
+from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ports.learning import LearningDataProblem, SetAsideLearningData
 from polyglotic_desktop.ui import theme as todays_theme
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
@@ -336,8 +338,7 @@ def everything_else(lab: Lab) -> QWidget:
 
 def everything(lab: Lab) -> QWidget:
     """Everything the PC plays - a new learner's first launch (484): what
-    it takes in, a call's voices too, and the apps playing to caption one
-    instead with one click."""
+    it takes in, and the apps playing to caption one instead with one click."""
     built = hub(lab, {})
     built.desktop.set_connection(ConnectionState.LISTENING)
     return built.window
@@ -490,6 +491,8 @@ def unreachable(why: Unreachable, lab: Lab) -> QWidget:
 
     lab.time("state_change", change, repeat=11, budget=budgets.CLICK)  # ends on why
     no_horizontal_scrollbar(built)
+    # Like the lab's playing wave, photograph the repeating animation at rest.
+    built.home.state.dot.set_pulsing(False)
     return built.window
 
 
@@ -602,6 +605,67 @@ def learning_unsaved(lab: Lab) -> QWidget:
     return built.window
 
 
+def home_last_session(lab: Lab) -> QWidget:
+    """Home with the clickable History-backed Recent sessions card (1032 §3)."""
+    built = hub(lab, {"apps": ["Discord"], "level_line_dismissed": True})
+    built.home.show_recent_sessions(
+        (
+            SessionHeader(
+                id="session-last-1",
+                started_at="2026-11-29T19:15:00+00:00",
+                ended_at="2026-11-29T19:42:00+00:00",
+                app_category="video",
+                source_id="Video Player",
+                languages="ja, en",
+                title="Evening lecture on idioms",
+                notes="",
+                keep=True,
+                saved_count=4,
+                new_word_count=12,
+                duration_minutes=27,
+            ),
+            SessionHeader(
+                id="session-last-2",
+                started_at="2026-11-29T14:10:00+00:00",
+                ended_at="2026-11-29T14:24:00+00:00",
+                app_category="browser",
+                source_id="Web Browser",
+                languages="ja, en",
+                title="Morning news roundup",
+                notes="",
+                keep=True,
+                saved_count=2,
+                new_word_count=5,
+                duration_minutes=14,
+            ),
+            SessionHeader(
+                id="session-last-3",
+                started_at="2026-11-28T23:40:00+00:00",
+                ended_at="2026-11-29T00:22:00+00:00",
+                app_category="other",
+                source_id="Spotify",
+                languages="ja, en",
+                title="Podcast episode 12",
+                notes="",
+                keep=False,
+                saved_count=1,
+                new_word_count=0,
+                duration_minutes=42,
+            ),
+        ),
+        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
+        zone=QTimeZone(QByteArray(b"America/New_York")),
+    )
+    lab.pump()
+    built.home.ensureWidgetVisible(built.home.last_session)
+    lab.pump()
+    assert built.home.last_session.isVisible(), "the Recent sessions card isn't shown"
+    assert built.home.all_history.isVisible(), "All of History isn't shown"
+    assert sum(row.isVisible() for row in built.home.recent_rows) == 3
+    no_horizontal_scrollbar(built)
+    return built.window
+
+
 STATES = [
     State(f"ui_next.w4_{name}", run, gated=True)
     for name, run in (
@@ -618,6 +682,7 @@ STATES = [
         ("everything", everything),
         ("home_minimum", at_minimum),
         ("home_wide", wide),
+        ("home_last_session", home_last_session),
         ("page_switches", page_switches),
         ("theme_change", theme_change),
         ("signed_out", signed_out),

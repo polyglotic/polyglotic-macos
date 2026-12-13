@@ -24,6 +24,8 @@ def test_all_declarations_are_collected_and_have_unique_names() -> None:
     # one no earlier test imported failed it by order (polyglotic-hq 1110)
     for _, path, _ in found:
         parts = path.relative_to(tunables.SOURCE.parent).with_suffix("").parts
+        if parts[-1] == "__init__":
+            parts = parts[:-1]
         importlib.import_module(".".join(parts))
     written = [name for name, *_ in found]
     assert sorted(written) == sorted(declarations())

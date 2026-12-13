@@ -1,5 +1,5 @@
 """Saved sentences: kept with their parts, links and speakers, in a
-category shared with saved words, and found again by "most words matched
+collection, and found again by "most words matched
 in the text. characters matched for chinese or words matched in english"
 (the user, 2026-11-14; polyglotic-hq 459)."""
 
@@ -32,15 +32,12 @@ from polyglotic_desktop.ports.learning import StoredSentence
 AT = datetime(2026, 11, 17, 4, 0, tzinfo=UTC)
 
 
-def sentence(
-    n: int, original: str, translation: str = "", category: str = "saved"
-) -> SavedSentence:
+def sentence(n: int, original: str, translation: str = "") -> SavedSentence:
     return SavedSentence(
         f"s{n}",
         original,
         translation,
         (SentencePart(original, translation),),
-        category,
         AT + timedelta(minutes=n),
     )
 
@@ -123,20 +120,22 @@ def test_ranked_by_words_found_then_the_query_as_typed_then_newest() -> None:
 def test_no_query_is_every_sentence_newest_first_and_a_category_filters() -> None:
     search = SentenceSearch(
         [
-            sentence(1, "one", category="saved"),
-            sentence(2, "two", category="trip"),
-            sentence(3, "three", category="saved"),
+            sentence(1, "one"),
+            sentence(2, "two"),
+            sentence(3, "three"),
         ]
     )
     assert ids(search.search()) == ["s3", "s2", "s1"]
-    assert ids(search.search(category="saved")) == ["s3", "s1"]
+    assert ids(search.search(" ... ")) == ["s3", "s2", "s1"]
+    assert search._prepared is None
     search.remove("s3")
-    assert ids(search.search(category="saved")) == ["s1"]
+    assert ids(search.search()) == ["s2", "s1"]
+    assert ids(search.search("one")) == ["s1"]
 
 
 def saved(headword: str, traditional: str = "") -> SavedWord:
     return SavedWord(
-        EntryId(f"x:{headword}"), headword, traditional, "", "", "saved", "", "", AT
+        EntryId(f"x:{headword}"), headword, traditional, "", "", "", "", AT
     )
 
 
@@ -195,7 +194,7 @@ def test_a_saved_sentence_is_kept_with_its_parts_links_and_speakers() -> None:
     vocab.subscribe(changes.append)
     kept = vocab.save_sentence(
         PARTS, "我今天去超市买水果", "I went to the supermarket today to buy fruit",
-        "saved", "en",
+        "en",
     )  # fmt: skip
     assert changes == [VocabularyChanged(Changed.SENTENCES)]  # nothing for the server
     assert kept.speakers == ("Discord", "You")
@@ -207,17 +206,12 @@ def test_a_saved_sentence_is_kept_with_its_parts_links_and_speakers() -> None:
 def test_a_sentence_moves_category_and_is_deleted() -> None:
     store = MemoryLearningStore()
     vocab = vocabulary(store)
-    tricky = vocab.categories[1].id
-    kept = vocab.save_sentence(PARTS, "我今天去超市买水果", "", "saved")
-    vocab.move_sentence(kept.id, tricky)
-    assert ids(vocab.find_sentences(category_id=tricky)) == [kept.id]
-    assert vocabulary(store).sentences[0].category_id == tricky
+    kept = vocab.save_sentence(PARTS, "我今天去超市买水果", "")
+    assert ids(vocab.find_sentences()) == [kept.id]
     vocab.unsave_sentence(kept.id)
     assert vocab.sentences == [] and store.sentences == {}
-    with pytest.raises(ValueError, match="no category"):
-        vocab.save_sentence(PARTS, "我", "", "no-such-category")
     with pytest.raises(ValueError, match="empty"):
-        vocab.save_sentence((), " ", "", "saved")
+        vocab.save_sentence((), " ", "")
 
 
 def test_line_as_heard_survives_ten_edits_and_restore() -> None:
@@ -227,7 +221,6 @@ def test_line_as_heard_survives_ten_edits_and_restore() -> None:
         PARTS,
         "我今天去超市买水果",
         "I went to the supermarket today to buy fruit",
-        "saved",
     )
     for n in range(10):
         edited = vocab.edit_sentence(kept.id, f"corrected {n}", f"fixed {n}")
@@ -256,28 +249,27 @@ def test_line_as_heard_joins_every_part_with_script_appropriate_spacing() -> Non
         SentencePart("alpha"),
         SentencePart("鿿b"),  # last code point of the CJK range
     )
-    heard = SavedSentence("s", "", "", parts, "saved", AT).heard_original
+    heard = SavedSentence("s", "", "", parts, AT).heard_original
     assert heard == "alpha beta ab中beta alpha中b alpha⺀b alpha鿿b"
 
 
 def test_search_finds_edited_text_and_the_line_as_heard() -> None:
     vocab = vocabulary(MemoryLearningStore())
-    kept = vocab.save_sentence(PARTS, "我今天去超市买水果", "buy fruit", "saved")
+    kept = vocab.save_sentence(PARTS, "我今天去超市买水果", "buy fruit")
     vocab.edit_sentence(kept.id, "The corrected line", "A fixed translation")
     assert ids(vocab.find_sentences("corrected")) == [kept.id]
     assert ids(vocab.find_sentences("超市")) == [kept.id]
     # Saved-word containment follows the correction, not the old caption.
-    vocab.save(eid("超市"), "超市", "", "", "shop", "saved", LookupContext(""))
+    vocab.save(eid("超市"), "超市", "", "", "shop", LookupContext(""))
     assert vocab.find_sentences(word=eid("超市")) == []
 
 
 def test_sentences_go_with_their_category_and_with_the_learning_data() -> None:
     store = MemoryLearningStore()
     vocab = vocabulary(store)
-    trip = vocab.add_category("Trip").id
-    vocab.save_sentence(PARTS, "我今天去超市", "", trip)
-    kept = vocab.save_sentence(PARTS, "买水果", "", "saved")
-    vocab.remove_category(trip)
+    removed = vocab.save_sentence(PARTS, "我今天去超市", "")
+    kept = vocab.save_sentence(PARTS, "买水果", "")
+    vocab.unsave_sentence(removed.id)
     assert vocab.sentences == [kept] and list(store.sentences) == [kept.id]
     # The kept caption parts remain searchable even when displayed text differs.
     assert ids(vocab.find_sentences("超市")) == [kept.id]
@@ -289,11 +281,10 @@ def test_sentences_go_with_their_category_and_with_the_learning_data() -> None:
 def test_a_saved_word_filters_the_sentences() -> None:
     vocab = vocabulary(MemoryLearningStore())
     vocab.save(
-        eid("超市"), "超市", "超市", "chāo shì", "supermarket", "saved",
-        LookupContext("", ""),
+        eid("超市"), "超市", "超市", "chāo shì", "supermarket", LookupContext("", ""),
     )  # fmt: skip
-    kept = vocab.save_sentence(PARTS, "我今天去超市", "", "saved")
-    vocab.save_sentence(PARTS, "买水果", "", "saved")
+    kept = vocab.save_sentence(PARTS, "我今天去超市", "")
+    vocab.save_sentence(PARTS, "买水果", "")
     assert ids(vocab.find_sentences(word=eid("超市"))) == [kept.id]
     assert vocab.find_sentences(word=eid("水果")) == []  # not saved: nothing
 
@@ -315,7 +306,7 @@ def test_saved_sentences_are_read_when_first_wanted_not_at_the_start() -> None:
     vocab = vocabulary(store)
     vocab.set_status(eid("超市"), WordStatus.KNOWN)
     assert store.reads == 0
-    vocab.save_sentence(PARTS, "我今天去超市", "", "saved")
+    vocab.save_sentence(PARTS, "我今天去超市", "")
     vocab.find_sentences("超市")
     assert store.reads == 1 and len(vocab.sentences) == 1
 

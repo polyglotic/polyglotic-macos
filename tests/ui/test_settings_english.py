@@ -31,10 +31,17 @@ def test_a_windows_own_speech_has_one_name() -> None:
     assert "Show my speech here" in _sources("SettingsPopover")
 
 
+def test_the_retired_settings_lab_has_no_strings() -> None:
+    assert _sources("Lab") == []
+
+
 def test_the_lab_names_the_default_not_as_now() -> None:
-    """ "As now" meant the default the day each Lab setting was written."""
-    assert [s for s in _sources("Lab") if "as now" in s.lower()] == []
-    assert "Default" in _sources("Lab")
+    """Name the saved default in the normal caption-language setup."""
+    setup = _sources("CaptionSetUp")
+    window = _sources("CaptionWindow")
+    assert [s for s in setup + window if "as now" in s.lower()] == []
+    assert "Use as my default" in setup
+    assert any("Use as my default" in source for source in window)
 
 
 def test_colours_are_not_a_preset() -> None:

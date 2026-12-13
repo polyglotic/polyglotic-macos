@@ -7,12 +7,12 @@ from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QRect, Qt
-from PySide6.QtGui import QEnterEvent, QMouseEvent
+from PySide6.QtGui import QEnterEvent, QFocusEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui_next.made_up import finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import STRIP, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.os_words import hotkeys_here as keys
@@ -303,3 +303,34 @@ def test_the_label_is_in_the_interface_language(qapp: QApplication) -> None:
         QLocale.setDefault(formats(ENGLISH, QLocale.system()))
     assert len(said) == 1
     assert any("一" <= c <= "鿿" for c in said[0])  # in Chinese
+
+
+@pytest.mark.row(40)
+def test_caption_bar_buttons_name_their_keys_and_show_tooltips_on_keyboard_focus(
+    window: CaptionWindow,
+) -> None:
+    """2915: Side panel (P) and Open in Polyglotic (O) carry their keys in
+    tooltips, and keyboard focus shows and hides the caption bar tooltip."""
+    assert window.controls["transcript"].toolTip() == "Side panel (P)"
+    assert window.controls["saved_sentences"].toolTip() == "Open in Polyglotic (O)"
+
+    button = window.buttons["transcript"]
+    QApplication.sendEvent(
+        button, QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason)
+    )
+    assert labels_shown() == ["Side panel (P)"]
+
+    QApplication.sendEvent(
+        button, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason)
+    )
+    assert labels_shown() == []
+
+    open_button = window.buttons["saved_sentences"]
+    QApplication.sendEvent(
+        open_button, QFocusEvent(QEvent.Type.FocusIn, Qt.FocusReason.TabFocusReason)
+    )
+    assert labels_shown() == ["Open in Polyglotic (O)"]
+    QApplication.sendEvent(
+        open_button, QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason)
+    )
+    assert labels_shown() == []

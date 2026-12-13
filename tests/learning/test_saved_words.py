@@ -15,9 +15,7 @@ AT = datetime(2026, 11, 4, tzinfo=UTC)
 
 
 def saved(entry_id: str, headword: str, traditional: str = "") -> SavedWord:
-    return SavedWord(
-        EntryId(entry_id), headword, traditional, "", "", "saved", "", "", AT
-    )
+    return SavedWord(EntryId(entry_id), headword, traditional, "", "", "", "", AT)
 
 
 def test_saved_chinese_words_match_in_either_script_inside_words_not_across_them() -> (

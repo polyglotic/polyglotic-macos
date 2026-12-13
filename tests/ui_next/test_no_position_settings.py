@@ -13,9 +13,9 @@ from tests.ui_next.test_caption_window import (
     window_of,
 )
 from tests.ui_next.test_joined_window import THREE
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui_next.caption_window import _Drag
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS, WINDOW_ROWS

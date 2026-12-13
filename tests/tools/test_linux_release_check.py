@@ -1,7 +1,7 @@
-"""Linux's release check (polyglotic-hq 574; 546's section 3): the workflow
-the release script starts on the public Linux copy, and the verdict it ends
-with (`tools/linux_release_verdict.py`). The checks themselves run on
-GitHub's runners (`.github/workflows/linux-release.yml`)."""
+"""Linux's release check (polyglotic-hq 574, 2845; 546's section 3): the
+workflow the release script dispatches on GitHub's hosted ubuntu-24.04 runners
+in this private repo, and the verdict it ends with
+(`tools/linux_release_verdict.py`)."""
 
 import json
 from pathlib import Path
@@ -130,12 +130,15 @@ def test_a_fail_line_of_the_scripts_is_read(tmp_path: Path) -> None:
 
 
 def test_the_workflow_runs_only_on_the_public_copy_and_keeps_nothing_long() -> None:
-    """GitHub's own runners are free for a public repository; this private
-    repo's runners are the user's PCs. Nothing is kept more than a day,
-    and nothing of the live server's is asked for: no secret at all."""
+    """DECISIONS #346 (polyglotic-hq 2845): runs on GitHub's hosted ubuntu-24.04
+    in the private desktop repo by workflow_dispatch only, with no public-repo
+    guard. Nothing is kept more than a day, and nothing of the live server's
+    is asked for: no secret at all."""
     found = workflow()
+    on = found[True] if True in found else found["on"]  # YAML reads `on:` as True
+    assert set(on) == {"workflow_dispatch"}
     for name, job in found["jobs"].items():
-        assert "!github.event.repository.private" in str(job.get("if", "")), name
+        assert "repository.private" not in str(job.get("if", "")), name
         for step in job.get("steps", []):
             if "upload-artifact" in str(step.get("uses", "")):
                 assert step["with"]["retention-days"] == 1, (name, step)
@@ -145,15 +148,17 @@ def test_the_workflow_runs_only_on_the_public_copy_and_keeps_nothing_long() -> N
 def test_the_release_script_starts_it_by_a_release_branch_and_the_desktops_are_the_verdicts() -> (
     None
 ):
-    """The release script pushes a snapshot to `linux-release-X.Y.Z`
-    (polyglotic-hq's linux_mirror.sh --release): the push starts it, and
-    the build takes X.Y.Z from the branch's name."""
+    """DECISIONS #346 (polyglotic-hq 2845): the release script dispatches
+    `linux-release.yml` on the release ref with `version` and `channel`
+    inputs instead of pushing a snapshot branch, and the desktops matrix
+    matches verdict.DESKTOPS."""
     found = workflow()
     on = found[True] if True in found else found["on"]  # YAML reads `on:` as True
-    assert "linux-release-*" in on["push"]["branches"]
-    assert "workflow_dispatch" in on
+    assert set(on) == {"workflow_dispatch"}
+    inputs = on["workflow_dispatch"]["inputs"]
+    assert "version" in inputs and "channel" in inputs
     build = WORKFLOW.read_text(encoding="utf-8")
-    assert "${GITHUB_REF_NAME#linux-release-}" in build
+    assert "${GITHUB_REF_NAME#linux-release-}" not in build
     desktops = [
         i["desktop"] for i in found["jobs"]["desktops"]["strategy"]["matrix"]["include"]
     ]
@@ -252,10 +257,14 @@ def test_the_release_check_verifies_the_packed_appimage_says_a_word(
 
 
 def test_rehearsal_channel_is_supported_by_workflow_and_build() -> None:
-    """640: linux-release.yml accepts a channel (for linux-x64-rehearsal) and
-    linux_build.sh stamps a protocol channel while packing the rehearsal one."""
+    """640, 2845: linux-release.yml accepts a `channel` dispatch input (for
+    linux-x64-rehearsal) and linux_build.sh stamps a protocol channel while
+    packing the rehearsal one."""
+    found = workflow()
+    on = found[True] if True in found else found["on"]
+    assert "channel" in on["workflow_dispatch"]["inputs"]
     text = WORKFLOW.read_text(encoding="utf-8")
     assert "linux-x64-rehearsal" in text
-    assert "linux-release-linux-*" in text
+    assert "linux-release-linux-*" not in text
     script = (ROOT / "tools" / "package" / "linux_build.sh").read_text(encoding="utf-8")
     assert "*-rehearsal" in script and '"$stamp_channel"' in script

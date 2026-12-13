@@ -24,15 +24,23 @@ The token never appears in an error or a log.
 """
 
 import ctypes
+import logging
+import threading
 from typing import Protocol
 
 from polyglotic_desktop.core.releases.identity import current
 from polyglotic_desktop.platform.macos import cf
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 
+log = logging.getLogger(__name__)
+
 SERVICE = current().credential
 
 _NOT_FOUND = -25300  # errSecItemNotFound
+_USER_CANCELED = -128  # errSecUserCanceled
+_AUTH_FAILED = -25293  # errSecAuthFailed
+_INTERACTION_NOT_ALLOWED = -25308  # errSecInteractionNotAllowed
+REFUSED_STATUSES = frozenset({_USER_CANCELED, _AUTH_FAILED, _INTERACTION_NOT_ALLOWED})
 
 
 class Keychain(Protocol):
@@ -54,16 +62,81 @@ class Keychain(Protocol):
 
 
 class KeychainStore:
-    """`CredentialStore` in the Keychain, under `service`."""
+    """`CredentialStore` in the Keychain, under `service`.
+
+    Caches the item in memory after the first successful read so repeated
+    `load()` and `install_id()` calls do not prompt the Keychain again
+    (polyglotic-hq 2840). `save()`, `forget()` and `delete()` update that
+    in-memory copy; the secret stays in memory only and is never logged.
+    """
 
     def __init__(
         self, service: str = SERVICE, keychain: Keychain | None = None
     ) -> None:
         self._service = service
         self._keychain = keychain if keychain is not None else SecurityKeychain()
+        self._lock = threading.Lock()
+        self._write_lock = threading.Lock()
+        self._loaded = False
+        self._refused = False
+        self._reading = 0
+        self._generation = 0
+        self._cached: tuple[str, bytes] | None = None
+
+    @property
+    def loaded(self) -> bool:
+        """True once the Keychain item has been read or written in this launch."""
+        with self._lock:
+            return self._loaded
+
+    @property
+    def access_refused(self) -> bool:
+        """True when macOS refused, cancelled or disallowed a Keychain read."""
+        with self._lock:
+            return self._refused
+
+    def allow_retry(self) -> None:
+        """Allow the next read to ask the Keychain again after a refusal."""
+        with self._lock:
+            if self._refused:
+                self._refused = False
+                self._generation += 1
+
+    def _read(self) -> tuple[str, bytes] | None:
+        with self._lock:
+            if self._loaded or self._refused:
+                return self._cached
+            generation = self._generation
+            self._reading += 1
+        try:
+            try:
+                found = self._keychain.read(self._service)
+            except OSError as error:
+                if error.errno not in REFUSED_STATUSES:
+                    raise
+                log.info(
+                    "Keychain read refused (status %s); treating device as signed out until sign-in",
+                    error.errno,
+                )
+                with self._lock:
+                    if self._generation != generation:
+                        return self._cached
+                    self._refused = True
+                    self._cached = None
+                    return None
+            with self._lock:
+                if self._generation != generation:
+                    return self._cached
+                self._cached = found
+                self._loaded = True
+                self._refused = False
+                return self._cached
+        finally:
+            with self._lock:
+                self._reading -= 1
 
     def load(self) -> DeviceCredentials | None:
-        found = self._keychain.read(self._service)
+        found = self._read()
         if found is None:
             return None
         install_id, secret = found
@@ -72,33 +145,61 @@ class KeychainStore:
         return DeviceCredentials(install_id, secret.decode("utf-8"))
 
     def install_id(self) -> str | None:
-        found = self._keychain.read(self._service)
+        found = self._read()
         if found is None:
             return None
         return found[0] or None
 
     def save(self, credentials: DeviceCredentials) -> None:
-        self._keychain.write(
-            self._service,
-            credentials.install_id,
-            credentials.device_token.encode("utf-8"),
-        )
+        secret = credentials.device_token.encode("utf-8")
+        with self._write_lock:
+            self._keychain.write(self._service, credentials.install_id, secret)
+            with self._lock:
+                self._generation += 1
+                self._cached = (credentials.install_id, secret)
+                self._loaded = True
+                self._refused = False
 
     def forget(self) -> None:
         """The token goes; the item stays with the install id and an empty
         password. Made again, not changed: macOS' login keychain takes an
         update to an empty password as no change to it, and the token
         stayed (polyglotic-hq 419's run 2 on GitHub's Mac, 420)."""
-        install_id = self.install_id()
-        self.delete()
-        if install_id is not None:  # else nothing kept, or nothing worth keeping
-            self._keychain.write(self._service, install_id, b"")
+        with self._write_lock:
+            with self._lock:
+                if self._refused:
+                    return
+                need_read = not self._loaded and self._reading == 0
+                cached = self._cached
+            if need_read:
+                cached = self._read()
+                with self._lock:
+                    if self._refused:
+                        return
+            install_id = cached[0] or None if cached is not None else None
+            self._keychain.delete(self._service)
+            if install_id is not None:  # else nothing kept, or nothing worth keeping
+                self._keychain.write(self._service, install_id, b"")
+                updated: tuple[str, bytes] | None = (install_id, b"")
+            else:
+                updated = None
+            with self._lock:
+                self._generation += 1
+                self._cached = updated
+                self._loaded = True
+                self._refused = False
 
     def delete(self) -> None:
         """The whole item, install id and all: for tests and trials under a
         service of their own, which leave nothing behind. The app never
         calls it."""
-        self._keychain.delete(self._service)
+        with self._write_lock:
+            self._keychain.delete(self._service)
+            with self._lock:
+                self._generation += 1
+                self._cached = None
+                self._loaded = True
+                self._refused = False
 
 
 class SecurityKeychain:

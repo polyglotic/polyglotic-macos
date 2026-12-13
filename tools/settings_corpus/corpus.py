@@ -6,7 +6,7 @@ from dataclasses import dataclass, fields
 from pathlib import Path
 from typing import Any
 
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui.settings import AppSettings, foreign_settings
 from polyglotic_desktop.ui_next.save_folder import STORED_KEY as SAVE_FOLDER_KEY
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY as WINDOWS_KEY,
@@ -28,17 +28,9 @@ SIDE_STORE_KEYS = frozenset(
 )
 """Top-level keys owned by side stores outside `AppSettings`."""
 
-ALWAYS_NORMALISED_FIELDS = frozenset(
-    {
-        "translate_live",
-        "language_links_chosen",
-    }
-)
-"""Fields whose resolved value is intentionally normalised on every read:
-`translate_live` is retired (always True), `language_links_chosen` is a
-one-time migration marker (always True). The fields 0.2.0 retired
-(`settings.RETIRED`, the presets and every timing but Instant) aren't
-read: they stay on disk as foreign keys, untouched."""
+ALWAYS_NORMALISED_FIELDS = frozenset({"language_links_chosen"})
+"""Fields intentionally normalised on every read, including the language-link
+migration marker. Retired fields stay on disk as foreign keys, untouched."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -102,10 +94,7 @@ def resolve_stored(raw: Mapping[str, object]) -> ResolvedSnapshot:
     """Run the full settings read pipeline (AppSettings + side stores)."""
     value = AppSettings.from_stored(raw)
     own_stored = _json_normalise(value.to_stored())
-    known_and_owned = {f.name for f in fields(AppSettings)} | set(own_stored)
-    foreign = _json_normalise(
-        {k: v for k, v in raw.items() if k not in known_and_owned}
-    )
+    foreign = _json_normalise(foreign_settings(raw))
 
     raw_windows = raw.get(WINDOWS_KEY)
     windows = (

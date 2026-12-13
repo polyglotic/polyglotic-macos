@@ -124,8 +124,9 @@ def test_a_missing_master_says_so(qapp: QApplication) -> None:
 
 
 def _tray_app(light: bool) -> DesktopApp:
+    # The badge follows the app theme; light selects the taskbar's own theme.
     app = DesktopApp(
-        MemorySettingsStore({"whole_system": False}),
+        MemorySettingsStore({"whole_system": False, "window_theme": "dark"}),
         None,
         None,
         light_taskbar=lambda: light,
@@ -286,11 +287,16 @@ def test_on_a_mac_the_tray_is_the_menu_bars_template(
     )
     app.tray = QSystemTrayIcon(app)
     app.set_connection(ConnectionState.NOT_CONNECTED)
-    assert app.tray.icon().isMask()
-    badged = icons.with_idle_dot(
-        icons.menu_bar_icon(TrayState.IDLE), theme.MARGIN.dark.WARNING
-    )
-    assert app.tray.icon().cacheKey() == badged.cacheKey()
+    shown = app.tray.icon()
+    assert shown.isMask()
+    bare = icons.menu_bar_icon(TrayState.IDLE)
+    # The badge is black in a template. Different app-theme colours can
+    # produce different QIcon cache entries with exactly the same mask.
+    badged = icons.with_idle_dot(bare, theme.MARGIN.dark.WARNING)
+    for size in icons.MENU_BAR_SIZES:
+        image = shown.pixmap(size).toImage()
+        assert image == badged.pixmap(size).toImage()
+        assert image != bare.pixmap(size).toImage()
     # the menus' keys: Control+Command, which Qt writes Meta+Ctrl on a Mac
     assert app.lock_windows.shortcut().toString() == "Meta+Ctrl+L"
     app.close()

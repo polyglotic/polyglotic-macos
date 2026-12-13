@@ -132,6 +132,33 @@ def test_a_settled_row_gets_its_word_links_when_the_update_agrees() -> None:
     assert settled == update and settled[0].links[ZH] == (link,)
 
 
+def test_a_settled_row_takes_the_links_of_the_words_a_refined_update_kept() -> None:
+    """The finished caption adds a full stop and a word to a settled row:
+    the row stays as shown and takes the update's word links for the words
+    both hearings have, moved to where they stand in it - none to a word
+    the update changed, none empty (polyglotic-hq 2878)."""
+    shown = (clause("I went to the store", "我去商店"), clause("Then I", "然后我"))
+    links = (
+        WordLink((0, 1), (0, 1), True, 0.9),  # I: 我, in both
+        WordLink((2, 6), (1, 3), True, 0.9),  # went: 去了, the update's words
+        WordLink((14, 19), (3, 5), True, 0.9),  # store: 商店, moved in the row
+        WordLink((19, 19), (5, 5), False, 0.5),  # nothing, at the row's end
+    )
+    update = (
+        Clause("I went to the store.", {ZH: "我去了商店。"}, {ZH: links}),
+        clause("Then I came home.", "然后我回家了。"),
+    )
+    settled = settle(shown, update, len("I went to the store "))
+    assert texts(settled) == [
+        ("I went to the store", "我去商店"),
+        ("Then I came home.", "然后我回家了。"),
+    ]
+    assert settled[0].links[ZH] == (
+        WordLink((0, 1), (0, 1), True, 0.9),
+        WordLink((14, 19), (2, 4), True, 0.9),
+    )
+
+
 def test_a_row_the_update_splits_differently_joins_it() -> None:
     """The finished caption makes one clause of two: the settled words
     stay, but the row and its translation are the update's - a translation

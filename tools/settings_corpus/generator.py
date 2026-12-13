@@ -37,7 +37,6 @@ from polyglotic_desktop.ui.settings import (
     FOLLOW_DEFAULT,
     LIVE_INTERVALS,
     MANDARIN_SCRIPTS,
-    MARKS_IN,
     OLD_TEXT_SIZES,
     POSITIONS,
     RETIRED,
@@ -118,6 +117,9 @@ def _rand_float(rng: random.Random, low: float, high: float) -> float:
 
 def _rand_valid_field(rng: random.Random, name: str) -> Any:
     """Produce a valid synthetic value for `AppSettings` field `name`."""
+    if name == "audio_clip_mode":
+        # Legacy recording-mode values are still preserved for older builds.
+        return rng.choice(["sentence", "recent"])
     if name == "learning":
         return rng.choice([None, "zh", "en"])
     if name in ("also_learning", "not_now_learning", "better_voice_quiet"):
@@ -234,7 +236,7 @@ def _rand_valid_field(rng: random.Random, name: str) -> Any:
     if name == "quiet_words":
         return rng.sample(["curriculum", "edge", "load", "saved"], rng.randint(0, 4))
     if name == "marks_in":
-        return rng.choice(MARKS_IN)
+        return rng.choice(("learned", "both", "said"))
     if name == "curriculum_size":
         return rng.randint(CURRICULUM_MIN, CURRICULUM_MAX)
     if name in ("caption_contrast", "caption_vibrance"):

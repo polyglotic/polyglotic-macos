@@ -111,7 +111,11 @@ def test_the_other_names_are_filled_as_format_fills_them(interface: None) -> Non
 def test_every_name_in_the_interface_goes_through_in_sentence() -> None:
     """No `.format(language=...)` is left in the new interface or `main`:
     a name filled there would keep its list capital mid-sentence."""
-    files = [SRC / "main.py", *sorted((SRC / "ui_next").rglob("*.py"))]
+    files = [
+        file
+        for folder in ("main", "ui_next")
+        for file in sorted((SRC / folder).rglob("*.py"))
+    ]
     formatted = [
         f"{file.name}:{node.lineno}"
         for file in files
@@ -235,9 +239,7 @@ def test_indonesian_and_malay_say_bahasa_before_a_name_in_a_sentence(
 
 
 def test_the_old_level_picker_starts_with_the_name() -> None:
-    """`ui.level_picker` can't use `in_sentence` (`ui` doesn't import
-    `ui_next`): its question keeps the name first, where its capital is
-    right, in every language that lowers a name mid-sentence."""
+    """Each listed translation puts the language at the start of the question."""
     question = "About how many {language} words do you know?"
     late = [
         (language, form)

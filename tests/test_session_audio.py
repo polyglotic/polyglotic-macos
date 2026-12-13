@@ -7,19 +7,23 @@ import subprocess
 import sys
 import threading
 import time
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from unittest.mock import Mock
+from uuid import uuid4
 
 import numpy as np
 import pytest
 import soundfile as sf
 
+from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import (
     CaptionArchiveSubscription,
     SessionRecorder,
     begin_history_listening,
+    recover_interrupted_recording,
 )
 from polyglotic_desktop.core.history.retention import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import (
@@ -38,7 +42,7 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE as RATE
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-from polyglotic_desktop.platform.clip_store import ClipStore
+from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
@@ -54,7 +58,10 @@ def _audio() -> np.ndarray:
 
 def test_a_whole_session_stretch_is_one_growing_opus_file_with_its_sidecar(
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    pcm16_rounding = Mock(wraps=np.rint)
+    monkeypatch.setattr(np, "rint", pcm16_rounding)
     audio = SessionAudio(tmp_path / "session-recordings")
     recorder = ClipRecorder(
         ClipStore(tmp_path / "audio-clips.sqlite"),
@@ -73,9 +80,10 @@ def test_a_whole_session_stretch_is_one_growing_opus_file_with_its_sidecar(
         recorder.drain()
         assert opus.stat().st_size > first_size
         assert sf.info(opus).frames == 2 * RATE
+        pcm16_rounding.assert_not_called()
         metadata = json.loads(opus.with_suffix(".json").read_text(encoding="utf-8"))
         assert metadata == {
-            "bitrate_kbps": 24,
+            "bitrate_kbps": 48,
             "channels": 1,
             "end_ms": 3000,
             "label": "Public fixture",
@@ -83,6 +91,20 @@ def test_a_whole_session_stretch_is_one_growing_opus_file_with_its_sidecar(
             "source": "app",
             "start_ms": 1000,
         }
+        # Check the encoded signal as well as the sidecar's requested bitrate.
+        reference = _audio()[: 2 * RATE]
+        legacy = tmp_path / "24kbps.opus"
+        sf.write(
+            legacy,
+            reference,
+            RATE,
+            format="OGG",
+            subtype="OPUS",
+            compression_level=1 - 24 / 256,
+        )
+        old, _ = sf.read(legacy)
+        kept, _ = sf.read(opus)
+        assert np.mean((kept - reference) ** 2) < np.mean((old - reference) ** 2)
     finally:
         recorder.close()
 
@@ -107,6 +129,9 @@ def test_stopping_and_starting_recording_makes_a_second_stretch_and_no_padding(
         assert [sf.info(item).frames for item in files] == [RATE, RATE]
         sidecars = [json.loads(item.with_suffix(".json").read_text()) for item in files]
         assert [item["start_ms"] for item in sidecars] == [0, 10_000]
+        recorded = audio.recorded_session("same")
+        assert recorded is not None
+        assert recorded.encoded_bytes == sum(file.stat().st_size for file in files)
     finally:
         recorder.close()
 
@@ -163,26 +188,193 @@ import sys, time
 import numpy as np
 from pathlib import Path
 from polyglotic_desktop.platform.session_audio import SessionAudio
-w = SessionAudio(Path(sys.argv[1])).open('history', 'app', 'Public', 0)
+w = SessionAudio(Path(sys.argv[1])).open('history', 'app', 'Public', int(sys.argv[2]))
 while True:
     w.write(np.zeros(16000, dtype='float32'))
     print('written', flush=True)
     time.sleep(.05)
 """
-    process = subprocess.Popen(
-        [sys.executable, "-c", code, str(root)],
-        stdout=subprocess.PIPE,
-        text=True,
+    folder = root / "history"
+    protected: dict[Path, bytes] = {}
+    for start in (0, 60_000):
+        process = subprocess.Popen(
+            [sys.executable, "-c", code, str(root), str(start)],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        try:
+            assert process.stdout is not None
+            for _ in range(55):
+                assert process.stdout.readline() == "written\n"
+        finally:
+            process.kill()
+            process.wait(timeout=3)
+        SessionAudio(root)
+        (opus,) = set(folder.glob("*.opus")) - protected.keys()
+        sidecar = opus.with_suffix(".json")
+        assert sf.info(opus).frames >= RATE
+        assert json.loads(sidecar.read_text(encoding="utf-8"))["end_ms"] >= start + 1000
+        assert {path: path.read_bytes() for path in protected} == protected
+        protected.update((path, path.read_bytes()) for path in (opus, sidecar))
+
+
+@pytest.mark.parametrize("choice", ["never-locked", "never-rejected", "ask"])
+def test_interrupted_history_recording_respects_its_durable_disposition(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, choice: str
+) -> None:
+    root = tmp_path / "recordings"
+    history_file = tmp_path / "history.db"
+    now = datetime.now(UTC)
+    stamp = now.isoformat()
+    target, neighbour = str(uuid4()), str(uuid4())
+    synthetic = np.full(4000, 0.1, dtype=np.float32)
+    saved = (synthetic * 32768).astype(np.int16)
+    clips = ClipStore(tmp_path / "clips.sqlite")
+    clips.append(
+        Recording("saved", target, 0, ClipMode.SENTENCE, "Synthetic", 0),
+        [(0, flac(saved))],
     )
-    assert process.stdout is not None
-    for _ in range(55):
-        assert process.stdout.readline() == "written\n"
-    process.kill()
-    process.wait(timeout=3)
-    SessionAudio(root)
-    [opus] = (root / "history").glob("*.opus")
-    assert sf.info(opus).frames >= RATE
-    assert json.loads(opus.with_suffix(".json").read_text())["end_ms"] >= 1000
+    delete = SessionAudio.delete
+
+    def locked(store: SessionAudio, session: str) -> None:
+        if session == target:
+            raise PermissionError("synthetic locked recording")
+        delete(store, session)
+
+    with closing(SqliteHistory(history_file, rules=Retention(), now=now)) as archive:
+        audio = SessionAudio(root)
+        for identity, ended in ((target, None), (neighbour, stamp)):
+            header = SessionHeader(
+                identity, stamp, ended, "browser", "fixture", "en", "", "", False
+            )
+            archive.add_lines(
+                header, [SessionLine(identity, 1, stamp, "Synthetic lesson", "")]
+            )
+            writer = audio.open(identity, "fixture", "Synthetic", 0)
+            writer.write(synthetic)
+            writer.file.close()
+
+        keep = KeepFor.ASK if choice == "ask" else KeepFor.NEVER
+        archive.set_retention(Retention(keep), now)
+        if choice == "never-rejected":
+            archive._db.execute(
+                "CREATE TRIGGER synthetic_reject BEFORE DELETE ON sessions "
+                f"WHEN OLD.id = '{target}' BEGIN SELECT RAISE(ABORT, 'rejected'); END;"
+            )
+        with monkeypatch.context() as patches:
+            if choice == "never-locked":
+                patches.setattr(SessionAudio, "delete", locked)
+            audio = SessionAudio(
+                root,
+                choose_recovery=lambda item: recover_interrupted_recording(
+                    archive, item
+                ),
+            )
+        assert audio.recorded_session(neighbour) is not None
+        assert archive.get_session(neighbour) is not None
+        assert (root / target).exists()
+        if choice == "ask":
+            assert archive.get_session(target) is not None
+            assert audio.recorded_session(target) is not None
+            assert not archive.pending_audio_deletions()
+        elif choice == "never-rejected":
+            assert archive.get_session(target) is not None
+            assert audio.recorded_session(target) is None
+            assert not archive.pending_audio_deletions()
+        else:
+            assert archive.get_session(target) is None
+            assert archive.pending_audio_deletions() == (target,)
+
+    if choice == "never-locked":
+        with closing(
+            SqliteHistory(history_file, rules=Retention(), now=now)
+        ) as archive:
+            pending = archive.pending_audio_deletions()
+            audio = SessionAudio(
+                root,
+                choose_recovery=lambda item: recover_interrupted_recording(
+                    archive, item
+                ),
+                pending_deletions=pending,
+            )
+            assert audio.recorded_session(target) is None
+            assert archive.get_session(target) is None
+            for session in archive.pending_audio_deletions():
+                clips.discard_session(session)
+                audio.delete(session)
+                archive.complete_audio_deletion(session)
+            assert not (root / target).exists()
+            assert audio.recorded_session(neighbour) is not None
+            assert archive.get_session(neighbour) is not None
+    assert list(clips.playback("saved")) == [(saved.tobytes(), RATE)]
+
+
+def test_history_row_undo_retains_owned_recording_and_prior_delete_intent(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "recordings"
+    history_file = tmp_path / "history.db"
+    now = datetime.now(UTC)
+    stamp = now.isoformat()
+    target, neighbour = str(uuid4()), str(uuid4())
+    audio = SessionAudio(root)
+    clips = ClipStore(tmp_path / "clips.sqlite")
+    synthetic = np.full(4000, 0.1, dtype=np.float32)
+    saved = (synthetic * 32768).astype(np.int16)
+    clips.append(
+        Recording("saved", target, 0, ClipMode.SENTENCE, "Synthetic", 0),
+        [(0, flac(saved))],
+    )
+    with closing(SqliteHistory(history_file, rules=Retention(), now=now)) as archive:
+        for identity in (target, neighbour):
+            header = SessionHeader(
+                identity, stamp, stamp, "browser", "fixture", "en", "", "", False
+            )
+            archive.add_lines(
+                header, [SessionLine(identity, 1, stamp, "Synthetic lesson", "")]
+            )
+            writer = audio.open(identity, "fixture", "Synthetic", 0)
+            writer.write(synthetic)
+            writer.close()
+
+        deleted = archive.delete_session_for_undo(target)
+        assert deleted is not None and archive.pending_audio_deletions() == (target,)
+        assert archive.get_session(target) is None
+        assert audio.recorded_session(target) is not None
+        assert not archive.request_audio_deletion(target)
+        assert not archive.add_lines(
+            deleted.header,
+            [SessionLine(target, 2, stamp, "Queued before the delete", "")],
+        )
+        archive.add_session(deleted.header)
+        assert archive.get_session(target) is None
+
+        archive.restore_session(deleted)
+        assert archive.pending_audio_deletions() == ()
+        assert archive.open_at(target, 1)[0].original == "Synthetic lesson"
+        assert audio.recorded_session(target) is not None
+
+        assert archive.request_audio_deletion(target)
+        deleted = archive.delete_session_for_undo(target)
+        assert deleted is not None
+        archive.restore_session(deleted)
+        assert archive.pending_audio_deletions() == (target,)
+        assert archive.open_at(target, 1)[0].original == "Synthetic lesson"
+        # The next open should also finish a row deletion if its Undo window ended at Quit.
+        assert archive.delete_session_for_undo(target) is not None
+
+    with closing(SqliteHistory(history_file, rules=Retention(), now=now)) as archive:
+        assert archive.pending_audio_deletions() == (target,)
+        audio = SessionAudio(root, pending_deletions=archive.pending_audio_deletions())
+        assert audio.recorded_session(target) is None
+        clips.discard_session(target)
+        audio.delete(target)
+        archive.complete_audio_deletion(target)
+        assert not (root / target).exists()
+        assert archive.get_session(target) is None
+        assert audio.recorded_session(neighbour) is not None
+        assert archive.get_session(neighbour) is not None
+    assert list(clips.playback("saved")) == [(saved.tobytes(), RATE)]
 
 
 def test_recordings_are_keyed_to_the_history_session_id(tmp_path: Path) -> None:
@@ -336,23 +528,75 @@ def test_recording_stops_with_the_notice_below_the_free_disk_floor(
     tmp_path: Path,
 ) -> None:
     audio = SessionAudio(tmp_path / "recordings")
-    audio.free_gib = lambda: MIN_FREE_GIB.value - 0.1  # type: ignore[method-assign]
-    failed = threading.Event()
+    available: float | None = MIN_FREE_GIB.value - 0.1
+    now = 0.0
+    checks: list[float] = []
+
+    def free_gib() -> float:
+        checks.append(now)
+        if available is None:
+            raise PermissionError("Synthetic recording directory unavailable")
+        return available
+
+    audio.free_gib = free_gib  # type: ignore[method-assign]
+    failed: list[str] = []
+    space_failed: list[str] = []
     recorder = ClipRecorder(
         ClipStore(tmp_path / "clips.sqlite"),
-        lambda _source: failed.set(),
+        failed.append,
         session_audio=audio,
-        clock=lambda: 0,
+        clock=lambda: now,
+        space_failed=space_failed.append,
     )
     try:
         recorder.start("app", "Public", ClipMode.SESSION, session_id="history")
+        recorder.drain()
+        assert space_failed == ["app"] and not failed and checks == [0.0]
+        assert recorder.mode("app") is None
+        assert not (audio.root / "history").exists()
+
+        available = MIN_FREE_GIB.value
+        recorder.start("app", "Public", ClipMode.SESSION, session_id="history")
         recorder.frame("app", 0, _audio()[:160])
         recorder.drain()
-        assert failed.is_set()
+        assert checks == [0, 0]
+        checks.clear()
+
+        available -= 0.1
+        now = 59.99
+        recorder.frame("app", 0.01, _audio()[160:320])
+        recorder.drain()
+        assert checks == []
+        assert recorder.mode("app") == ClipMode.SESSION
+
+        now = 60
+        recorder.frame("app", 0.02, _audio()[320:480])
+        recorder.drain()
+        assert checks == [60] and space_failed == ["app", "app"] and not failed
         assert recorder.mode("app") is None
-        # Stopped before its first sample was written: the empty stretch
-        # leaves no file behind (2058, DECISIONS #299).
-        assert not (audio.root / "history").exists()
+        prior = {path: path.read_bytes() for path in (audio.root / "history").iterdir()}
+        preserved = audio.recorded_session("history")
+        assert preserved is not None and preserved.duration_ms == 20
+        assert (
+            sum(
+                len(pcm)
+                for pcm, _ in preserved.playback(0, threading.Event(), lambda _: None)
+            )
+            == 640
+        )
+
+        available = MIN_FREE_GIB.value
+        recorder.start("app", "Public", ClipMode.SESSION, session_id="history")
+        recorder.frame("app", 60, _audio()[:160])
+        recorder.stop("app")
+        recorder.drain()
+        assert len(list((audio.root / "history").glob("*.opus"))) == 2
+        assert {path: path.read_bytes() for path in prior} == prior
+
+        available = None
+        recorder.start("unreadable", "Public", ClipMode.SESSION, session_id="other")
+        recorder.drain()
+        assert failed == ["unreadable"] and space_failed == ["app", "app"]
     finally:
         recorder.close()
 

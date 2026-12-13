@@ -246,7 +246,8 @@ def test_in_settings_every_setting_has_its_line_under_its_name(
 ) -> None:
     """248's section 2.1 and 2.4 (F18): in Settings' readings and links each
     setting's line is under its name - tooltips need a mouse and a wait -
-    and its control says it on hover too."""
+    and its control says it to a screen reader, not again on hover (1013:
+    no tooltip repeats what's shown; 2890)."""
     from polyglotic_desktop.ui_next.controls import Row, SwitchRow
 
     view = LookView(CaptionLook())
@@ -260,5 +261,8 @@ def test_in_settings_every_setting_has_its_line_under_its_name(
         assert rows
         for row in rows:
             assert row.detail.isVisible() and row.detail.text(), row
-            assert row.toolTip() == row.detail.text()
+            assert row.toolTip() == ""
+            control = row.control if isinstance(row, Row) else row.switch
+            assert control.toolTip() == ""
+            assert control.accessibleDescription() == row.detail.text()
         panel.close()

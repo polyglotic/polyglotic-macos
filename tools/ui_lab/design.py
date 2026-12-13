@@ -89,11 +89,12 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.ui_next import fonts, style
+from polyglotic_desktop.ui_next.archive_canvas import ArchiveList
 from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
 from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.dictation_key import KeyBox
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
-from tools.ui_lab import checks
+from tools.ui_lab import checks, machines
 from tools.ui_lab.checks import Finding, TextPiece
 
 RULES = (
@@ -155,7 +156,8 @@ SMALL_INSET = 6
 style gave a layout that set none (9 or 11)."""
 MOST_CAPS_WORDS = 6
 CARD_NAMES = frozenset({"Card"})
-BASELINE = Path(__file__).with_name("design_baseline.json")
+DEFAULT_BASELINE = machines.ci_machine().design_baseline_path
+BASELINE = DEFAULT_BASELINE
 
 
 @dataclass(frozen=True)
@@ -435,7 +437,7 @@ def _transcripts_own(piece: TextPiece) -> bool:
     shown: QWidget | None = piece.widget
     while shown is not None:
         if isinstance(shown, CaptionLineCanvas):
-            return True
+            return not isinstance(shown, ArchiveList)
         shown = shown.parentWidget()
     return False
 

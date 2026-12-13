@@ -1,5 +1,7 @@
 """The caption-window recording control and local recording settings."""
 
+from dataclasses import replace
+
 import pytest
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QToolButton
@@ -23,28 +25,32 @@ def test_no_record_control_shows_while_recording_is_hidden(qapp: QApplication) -
         window.close()
 
 
-def test_source_dot_and_recent_action(qapp: QApplication) -> None:
+def test_record_is_labelled_record_and_stop_with_its_source(
+    qapp: QApplication,
+) -> None:
+    """Record names what it does and whose audio, and has no clip menu (2875)."""
     window = window_of(qapp, captions=0, recording_available=True)
     try:
         button = window.record_button
+        assert window.label.name in button.accessibleName()
+        window.set_labels(
+            {window.source: replace(window.label, name="Public fixture")}, "You"
+        )
         assert not button.isHidden()
-        assert not button.isChecked() and button.text() == "○"
-        assert button.popupMode() is QToolButton.ToolButtonPopupMode.DelayedPopup
+        assert not button.isChecked() and button.text() == "○ Record"
+        assert "Public fixture" in button.accessibleName()
+        assert button.menu() is None
         button.click()
-        assert button.isChecked() and button.text() == "●"
-        button.show_mode(ClipMode.RECENT)
-        assert button.popupMode() is QToolButton.ToolButtonPopupMode.MenuButtonPopup
-        recent = []
-        button.recent.connect(lambda: recent.append(True))
-        button.menu().actions()[0].trigger()
-        assert recent == [True]
+        assert button.isChecked() and button.text() == "● Stop"
+        assert "Public fixture" in button.toolTip()
+        assert button.menu() is None
         button.show_mode(None)
-        assert not button.isChecked() and button.menu() is None
-        assert button.popupMode() is QToolButton.ToolButtonPopupMode.DelayedPopup
+        assert not button.isChecked() and button.text() == "○ Record"
     finally:
         window.close()
 
 
+@pytest.mark.row(112)
 def test_recording_dot_remains_visible_after_quiet(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -62,17 +68,18 @@ def test_recording_dot_remains_visible_after_quiet(
         window.close()
 
 
-def test_settings_show_three_modes_and_recording_size(qapp: QApplication) -> None:
+@pytest.mark.row(111)
+def test_settings_show_clipping_and_an_older_clips_size(qapp: QApplication) -> None:
     settings = ClipSettings()
     try:
-        assert (
-            settings.mode.currentData()
-            == AppSettings().audio_clip_mode
-            == ClipMode.SENTENCE
-        )
-        assert [settings.mode.itemData(i) for i in range(3)] == list(ClipMode)
+        assert AppSettings().audio_clipping is True
+        chosen: list[bool] = []
+        settings.clipping_chosen.connect(chosen.append)
+        settings.clipping.switch.set_quietly(True)
+        settings.clipping.switch.click()
+        assert chosen == [False]
         settings.recordings = lambda: [
-            Recording("key", "group", 0, ClipMode.SESSION, "Public fixture", 31415)
+            Recording("key", "group", 0, ClipMode.RECENT, "Public fixture", 31415)
         ]
         settings._fill()
         group = settings.menu.actions()[0].menu()

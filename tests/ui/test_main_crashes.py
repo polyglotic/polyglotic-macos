@@ -11,10 +11,12 @@ import sqlite3
 import subprocess
 import sys
 import threading
+from functools import partial
 from pathlib import Path
 from types import TracebackType
 
 import pytest
+from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from tests.ui.fakes import Built
 
@@ -418,3 +420,136 @@ def test_the_offers_question_never_ends_on_a_word_alone(
             assert without_last.heightForWidth(width) == lines, (
                 f"{language}: the last word alone at {room} px (width {width})"
             )
+
+
+@pytest.mark.parametrize("with_main_window", [False, True])
+def test_start_failure_stops_queued_startup_work_before_the_box(
+    qapp: QApplication, tmp_path: Path, with_main_window: bool
+) -> None:
+    """2965: an uncaught error at start must stop queued signals, timers and
+    page builds before the failure box's nested loop runs, both before and
+    after the main window exists, while keeping crashed.json intact."""
+
+    class StartupBridge(QObject):
+        queued = Signal(str)
+
+    bridge = StartupBridge()
+    ran: list[str] = []
+    bridge.queued.connect(ran.append, Qt.ConnectionType.QueuedConnection)
+
+    window: QWidget | None = None
+    window_timer: QTimer | None = None
+    if with_main_window:
+        window = QWidget()
+        window.show()
+        window_timer = QTimer(window, interval=0)
+        window_timer.timeout.connect(lambda: ran.append("window_timer"))
+        window_timer.start()
+
+    app_timer = QTimer(qapp, interval=0)
+    app_timer.timeout.connect(lambda: ran.append("app_timer"))
+    app_timer.start()
+
+    # Queue start-up work just like main's open_added / show_opened / signals.
+    bridge.queued.emit("queued_before_crash")
+    QTimer.singleShot(0, lambda: ran.append("single_shot_before_crash"))
+
+    shown: list[tuple[str, str]] = []
+    stopped: list[str] = []
+    exited: list[int] = []
+    marker = tmp_path / "crashed.json"
+
+    def fake_error_box(title: str, text: str) -> None:
+        shown.append((title, text))
+        # Simulate Windows' MessageBoxW pumping Qt events while the box is open.
+        QApplication.processEvents()
+        # Simulate a background thread emitting a queued signal while the box is up.
+        worker = threading.Thread(
+            target=lambda: bridge.queued.emit("queued_during_box")
+        )
+        worker.start()
+        worker.join(timeout=5)
+        QApplication.processEvents()
+        assert ran == []
+
+    crashes = CrashLog(
+        partial(show_start_failure, tmp_path, fake_error_box),
+        marker,
+        run_id="0123456789abcdef",
+        on_start_failure=lambda: stopped.append("freeze_watch"),
+        exit_process=exited.append,
+    )
+    try:
+        crashes.uncaught(*caught(RuntimeError(SECRET)))
+        # A second uncaught error during start-up must not show a second box
+        # or overwrite the primary crash marker.
+        crashes.uncaught(*caught(ValueError("secondary")))
+
+        assert ran == []
+        assert len(shown) == 1
+        assert shown[0][0] == "Polyglotic"
+        assert "Polyglotic couldn't start" in shown[0][1]
+        assert stopped == ["freeze_watch"]
+        assert exited == [1]
+        if window is not None:
+            assert not window.isVisible()
+
+        noted = json.loads(marker.read_text(encoding="utf-8"))
+        assert noted["at_start"] is True
+        assert noted["what"] == "RuntimeError"
+        assert noted["run_id"] == "0123456789abcdef"
+        assert "你好" not in marker.read_text(encoding="utf-8")
+
+        # After the fake exit_process returns in tests, qapp still delivers events.
+        after: list[str] = []
+        QTimer.singleShot(0, lambda: after.append("ok"))
+        QApplication.processEvents()
+        assert after == ["ok"]
+    finally:
+        app_timer.stop()
+        if window_timer is not None:
+            window_timer.stop()
+        if window is not None:
+            window.close()
+
+
+def test_start_failure_box_works_before_qapplication_exists(tmp_path: Path) -> None:
+    """2965: an uncaught error before QApplication is constructed still notes
+    crashed.json, shows the box and exits."""
+    marker = tmp_path / "crashed.json"
+    script = (
+        "import json, sys\n"
+        "from functools import partial\n"
+        "from pathlib import Path\n"
+        "from PySide6.QtCore import QCoreApplication\n"
+        "from polyglotic_desktop.main import CrashLog, show_start_failure\n"
+        "assert QCoreApplication.instance() is None\n"
+        "shown = []\n"
+        "exited = []\n"
+        f"data = Path({str(tmp_path)!r})\n"
+        "crashes = CrashLog(\n"
+        "    partial(show_start_failure, data, lambda t, m: shown.append((t, m))),\n"
+        f"    Path({str(marker)!r}),\n"
+        "    run_id='abcdef0123456789',\n"
+        "    exit_process=exited.append,\n"
+        ")\n"
+        "try:\n"
+        "    raise RuntimeError('early boom')\n"
+        "except RuntimeError as e:\n"
+        "    crashes.uncaught(type(e), e, e.__traceback__)\n"
+        "assert len(shown) == 1 and 'Polyglotic couldn\\'t start' in shown[0][1]\n"
+        "assert exited == [1]\n"
+    )
+    run = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert run.returncode == 0, run.stderr
+    noted = json.loads(marker.read_text(encoding="utf-8"))
+    assert noted["at_start"] is True
+    assert noted["what"] == "RuntimeError"
+    assert noted["run_id"] == "abcdef0123456789"

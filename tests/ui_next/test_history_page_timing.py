@@ -8,14 +8,18 @@ index or transcript, changing a filter, scrolling, and switching pages.
 from __future__ import annotations
 
 from collections.abc import Iterator
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from itertools import cycle
 from pathlib import Path
 
 import pytest
-from PySide6.QtGui import QAction
+from PySide6.QtCore import Qt
+from PySide6.QtGui import QAction, QStandardItem
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import Sampled, sampled, within
+from tools.ui_lab.lab import Lab
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -150,9 +154,86 @@ def test_1000_sessions_filter_keystroke_is_within_30_ms(
         page.close()
 
 
+@pytest.fixture(params=[False, True], ids=["single", "together"])
+def long_history_session(
+    tmp_path: Path, request: pytest.FixtureRequest
+) -> Iterator[tuple[SqliteHistory, SessionHeader]]:
+    together = request.param
+    archive = _archive(
+        tmp_path / "history-4000.db",
+        sessions=1,
+        lines=LINES // 2 if together else LINES,
+    )
+    header = archive.list_sessions(limit=1)[0]
+    if together:
+        start = datetime.fromisoformat(header.started_at) - timedelta(seconds=1)
+        other = replace(
+            header,
+            id="system",
+            source_id="system",
+            started_at=start.isoformat(),
+        )
+        archive.add_lines(
+            other,
+            (
+                SessionLine(
+                    other.id,
+                    number,
+                    (start + timedelta(seconds=number * 3)).isoformat(),
+                    f"Second source line {number}",
+                    "",
+                    source_id=other.source_id,
+                )
+                for number in range(LINES // 2)
+            ),
+        )
+    yield archive, header
+    archive.close()
+
+
 @pytest.mark.timing
+def test_opening_a_4000_line_session_from_history_meets_first_paint_budget(
+    qapp: QApplication,
+    tmp_path: Path,
+    long_history_session: tuple[SqliteHistory, SessionHeader],
+) -> None:
+    archive, header = long_history_session
+    history = HistoryPage(archive)
+    history.resize(960, 560)
+    history.show()
+    lab = Lab(qapp, tmp_path)
+    lab.pump()
+    listing = history.list
+    item = next(
+        listing.item(row)
+        for row in range(listing.count())
+        if listing.item(row).data(Qt.ItemDataRole.UserRole) == header.id
+    )
+    listing.setCurrentItem(item)
+
+    def open_selected() -> None:
+        QTest.keyClick(listing, Qt.Key.Key_Return)
+        lab.pump()  # Include the queued list layout and paint, as the UI lab does.
+
+    try:
+        within(
+            budgets.HISTORY_SESSION_FIRST_PAINT,
+            lambda: sampled(qapp, [open_selected], warm=False),
+        )
+        assert history.session is not None
+        view = history.session.transcript
+        assert view.count() == LINES
+        assert view.viewport().rect().contains(view.visualItemRect(view.item(0)))
+    finally:
+        history.close()
+
+
+@pytest.mark.timing
+@pytest.mark.parametrize("at_line", [None, LINES - 1], ids=["full", "anchored"])
 def test_4000_line_session_first_paint_is_within_100_ms_and_has_every_line(
-    qapp: QApplication, long_session: tuple[SqliteHistory, SessionHeader]
+    qapp: QApplication,
+    long_session: tuple[SqliteHistory, SessionHeader],
+    at_line: int | None,
 ) -> None:
     archive, header = long_session
     pages: list[SessionPage] = []
@@ -160,7 +241,7 @@ def test_4000_line_session_first_paint_is_within_100_ms_and_has_every_line(
     def first_paint() -> None:
         if pages:
             pages.pop().close()
-        page = SessionPage(archive, header, at_line=LINES - 1)
+        page = SessionPage(archive, header, at_line=at_line)
         page.resize(800, 700)
         page.show()
         page.transcript.viewport().repaint()
@@ -171,8 +252,25 @@ def test_4000_line_session_first_paint_is_within_100_ms_and_has_every_line(
             budgets.HISTORY_SESSION_FIRST_PAINT,
             lambda: sampled(qapp, [first_paint], warm=False),
         )
-        assert pages[-1].transcript.count() == LINES
-        assert pages[-1].transcript.currentRow() == LINES - 1
+        page = pages[-1]
+        view = page.transcript
+        assert archive.line_count(header.id) == LINES
+        shown: QStandardItem | None
+        if at_line is None:
+            assert view.count() == LINES
+            shown = view.item(0)
+            wanted = 0
+        else:
+            assert 0 < view.count() <= min(page.WINDOW_LINES, page.LAYOUT_BATCH)
+            shown = view.currentItem()
+            wanted = at_line
+        assert shown is not None and shown.data(Qt.ItemDataRole.UserRole) == wanted
+        assert view.viewport().rect().intersects(view.visualItemRect(shown))
+        if at_line is not None:
+            page.find_box.setText("Invented transcript line 1")
+            first = view.currentItem()
+            assert first is not None and first.data(Qt.ItemDataRole.UserRole) == 0
+            assert view.viewport().rect().intersects(view.visualItemRect(first))
     finally:
         for page in pages:
             page.close()

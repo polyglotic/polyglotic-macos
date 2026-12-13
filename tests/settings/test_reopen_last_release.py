@@ -103,6 +103,7 @@ def test_retired_edit_by_last_release_stays_raw_through_candidate_save(
 ) -> None:
     original = {
         "interface_text_size": "normal",
+        "window_theme": "dark",
         "transcript_ask_at_quit": False,
         "future_setting": {"marker": 2546},
         "changed": ["transcript_ask_at_quit", "future_setting"],

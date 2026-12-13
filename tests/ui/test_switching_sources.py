@@ -37,7 +37,6 @@ from polyglotic_desktop.core.listening.sources import (
 from polyglotic_desktop.core.listening.timing import WithdrawalReason
 from polyglotic_desktop.main import (
     Sources,
-    captured,
     follow_settings,
     wire_caption_windows,
 )
@@ -71,22 +70,25 @@ class Wired:
         self.store = store
         self.desktop: DesktopApp = make_app(store)
         self.windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
-        wire_caption_windows(self.windows, self.desktop, lambda: None)
+        wire_caption_windows(
+            self.windows, self.desktop, lambda: None, follow_language_settings=False
+        )
         self.pipeline = FakePipeline()
         self.sources: Sources = sources_with(
             self.pipeline, ChangingAppList(CHAT, BROWSER)
         )
         self.sent = 0
+        self.desktop.settings.changed.connect(self._follow)
+        self._follow()
+
+    def _follow(self) -> None:
+        follow_settings(self.windows, self.desktop, self.sources)
+        # The windows may change "Caption my own speech" during reconciliation.
+        self.sources.follow(self.desktop.settings.value)
 
     def choose(self, **changes: object) -> None:
         """The learner's choice, followed as `main` follows it."""
         self.desktop.settings.update(**changes)
-        value = self.desktop.settings.value
-        self.sources.follow(captured(value))
-        follow_settings(self.windows, self.desktop, self.sources)
-        # the windows say whether my speech is wanted ("Caption my own
-        # speech" follows); the hub follows the settings again
-        self.sources.follow(captured(self.desktop.settings.value))
         QApplication.processEvents()
 
     def every_source_speaks(self) -> None:

@@ -70,8 +70,8 @@ SHARES = {ReadingSize.SMALL: SHARE, ReadingSize.MEDIUM: 0.62}
 """Each size a learner can choose, as that share: Medium for a small
 window or a small text size, where Small's tone marks are hard to tell
 apart (both never under `SMALLEST_PX`)."""
-SMALLEST_PX = 10
-"""Never smaller than this: tone marks stop being told apart."""
+SMALLEST_PX = 12
+"""Never smaller than this: 12 px readability floor so tone marks stay legible at default caption sizes."""
 PAD = 0.3
 """The least room between two readings, as a share of their text size."""
 WORD_GAP = 0.45
@@ -438,13 +438,16 @@ def ruby(
     A mark (`Reading.mark`) takes no room and is measured in `font`;
     `band` False: no band - a language whose readings are all marks."""
     below = [r for r in readings if r.below]
-    above = [r for r in readings if not r.below] if below else readings
-    primary = _measure_ruby(text, above, font, reading_font(font, share, weight), band)
+    upper = reading_font(font, share, weight)
     if not below:
-        return primary
-    secondary = _measure_ruby(
-        text, below, font, below_font(font, share), True, below=True
-    )
+        return _measure_ruby(text, readings, font, upper, band)
+    above = [r for r in readings if not r.below]
+    lower = below_font(font, share)
+    # At the readability floor, grow the kana before measuring its band.
+    if upper.pixelSize() <= lower.pixelSize():
+        upper.setPixelSize(lower.pixelSize() + 1)
+    primary = _measure_ruby(text, above, font, upper, band)
+    secondary = _measure_ruby(text, below, font, lower, True, below=True)
     before = tuple(map(max, primary.before, secondary.before))
     after = tuple(map(max, primary.after, secondary.after))
     return replace(
@@ -707,17 +710,31 @@ def draw(
         _marks(painter, readings, at, faint, colours)
         painter.restore()
         return
+    from polyglotic_desktop.ui_next.caption.large_glyphs import (
+        draw_glyph_runs,
+        is_large_layout,
+    )
+
     layout = _drawn(readings, font)
     shared = _shared(colour, colours, layout.lineCount())
     if shared is not None:
-        painter.setPen(faint if shared is colour else _faint(shared))
-        layout.draw(painter, at)
+        pen = faint if shared is colour else _faint(shared)
+        if is_large_layout(painter, layout):
+            draw_glyph_runs(painter, at, layout.glyphRuns(), pen)
+        else:
+            painter.setPen(pen)
+            layout.draw(painter, at)
     else:  # a line a reading, each drawn once in its own colour (437): not
         # Qt's format range a reading, which draws each one's line again
+        large = is_large_layout(painter, layout)
         for i in range(layout.lineCount()):
             own = colours[i] if i < len(colours) else None
-            painter.setPen(faint if own is None else _faint(own))
-            layout.lineAt(i).draw(painter, at)
+            pen = faint if own is None else _faint(own)
+            if large:
+                draw_glyph_runs(painter, at, layout.lineAt(i).glyphRuns(), pen)
+            else:
+                painter.setPen(pen)
+                layout.lineAt(i).draw(painter, at)
     painter.restore()
 
 

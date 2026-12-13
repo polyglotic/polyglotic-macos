@@ -1,5 +1,7 @@
 from dataclasses import replace
 
+from tools.recorded_captions import APP, EN, clause, finished
+
 from polyglotic_desktop.connection import protocol
 from polyglotic_desktop.connection.listening import _clause
 from polyglotic_desktop.core.listening.captions import Language, WordClass, WordLink
@@ -11,7 +13,6 @@ from polyglotic_desktop.core.listening.display import (
     group_links,
     numbered_links,
 )
-from polyglotic_desktop.ui.recorded_captions import APP, EN, clause, finished
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 
 NOUN = WordClass.NOUN

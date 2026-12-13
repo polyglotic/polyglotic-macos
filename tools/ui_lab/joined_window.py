@@ -22,12 +22,12 @@ from PySide6.QtWidgets import QAbstractItemView, QListWidget, QWidget
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, _Drag, to_rect
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.joined_window import JoinedWindow
 from polyglotic_desktop.ui_next.views.caption_window import Notice, Notices
 from polyglotic_desktop.ui_next.views.placement import Edge
+from tools.recorded_captions import APP, MIC
 from tools.ui_lab.caption_window import LABELS, _areas, sliding_in
 from tools.ui_lab.lab import SCENE, Lab, State
 from tools.ui_lab.new_parts import CAPTIONS, finished

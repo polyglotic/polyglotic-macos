@@ -27,7 +27,6 @@ from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 from polyglotic_desktop.ports.learning import (
-    StoredCategory,
     StoredSavedWord,
     StoredSentence,
     StoredSentencePart,
@@ -97,10 +96,9 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
 
         learning = SqliteLearningStore(path / "learning.sqlite")
         try:
-            learning.save_category(StoredCategory("saved", "Saved", "#808080", 0))
             learning.save_word(
                 StoredSavedWord(
-                    "saved-word", "學", "學", "xué", "learn", "saved", SAVED, "", now
+                    "saved-word", "學", "學", "xué", "learn", SAVED, "", now
                 )
             )
             learning.save_sentence(
@@ -110,7 +108,6 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                     "",
                     (StoredSentencePart(SAVED, "", (), ""),),
                     "en",
-                    "saved",
                     now,
                     KEPT,
                     1,
@@ -162,8 +159,10 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                     if item.data(Qt.ItemDataRole.UserRole) == UNDO:
                         history.list.setCurrentRow(index)
                         break
-                assert history.delete.isVisible()
-                QTest.mouseClick(history.delete, Qt.MouseButton.LeftButton)
+                assert history.tile_actions.delete_button.isVisible()
+                QTest.mouseClick(
+                    history.tile_actions.delete_button, Qt.MouseButton.LeftButton
+                )
                 old_undo = current_toast()
                 assert old_undo is not None and old_undo.isVisible()
                 assert archive.get_session(UNDO) is None

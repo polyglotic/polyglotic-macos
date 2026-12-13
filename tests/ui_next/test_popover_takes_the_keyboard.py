@@ -8,8 +8,8 @@ keyboard closed on both, where a real Qt.Popup and today's popover didn't."""
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, QSize, Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import window  # noqa: F401 - the fixture
 
@@ -128,3 +128,82 @@ def test_opened_on_linux_it_doesnt_cover_its_window(
     room = popover.owner.area_at(popover._anchor)
     if own.height() + popover.height() + 16 < room.bottom - room.y:
         assert not popover.frameGeometry().intersects(own)
+
+
+def test_beside_stays_on_screen_for_every_edge_and_undersized_area() -> None:
+    """Popover placement never leaks off-screen at any monitor edge, nor when
+    the work area is smaller than the popover itself."""
+    area = Rect(100, 80, 1280, 720)
+    size = (340, 420)
+    anchors = (
+        QRect(102, 82, 32, 28),  # top-left
+        QRect(1340, 82, 32, 28),  # top-right
+        QRect(102, 760, 32, 28),  # bottom-left
+        QRect(1340, 760, 32, 28),  # bottom-right
+    )
+    for anchor in anchors:
+        at = beside(anchor, size, area)
+        assert area.x <= at.x() <= area.right - size[0]
+        assert area.y <= at.y() <= area.bottom - size[1]
+
+    cramped = Rect(100, 80, 300, 320)
+    at_cramped = beside(QRect(120, 100, 32, 28), (400, 500), cramped)
+    assert at_cramped.x() >= cramped.x
+    assert at_cramped.y() >= cramped.y
+    at_clear = beside(
+        QRect(120, 100, 32, 28),
+        (400, 500),
+        cramped,
+        clear_of=QRect(110, 95, 200, 120),
+    )
+    assert at_clear.x() >= cramped.x
+    assert at_clear.y() >= cramped.y
+
+
+def test_narrow_window_menu_closes_on_next_click(
+    window: CaptionWindow,  # noqa: F811 - the fixture
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """On a narrow caption window, the settings popover closes on the next
+    in-app click outside it, an OS click outside, or clicking its button."""
+    monkeypatch.setattr(settings_popover, "POPOVERS_TAKE_THE_KEYBOARD", False)
+    window.setGeometry(120, 120, 320, 260)
+    window.hovered = True
+    window._show_band(True)
+
+    window.toggle_settings()
+    popover = window.popover
+    assert popover is not None and popover.isVisible()
+    area = popover.owner.area_at(popover._anchor)
+    assert popover.x() >= area.x and popover.y() >= area.y
+
+    # 1. In-app click outside both the popover and its settings-button anchor
+    frame = popover.frameGeometry()
+    outside_global = QPoint(frame.left() - 20, frame.bottom() + 20)
+    outside_local = QPointF(window.mapFromGlobal(outside_global))
+    QApplication.sendEvent(
+        window,
+        QMouseEvent(
+            QEvent.Type.MouseButtonPress,
+            outside_local,
+            QPointF(outside_global),
+            Qt.MouseButton.LeftButton,
+            Qt.MouseButton.LeftButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+    assert not popover.isVisible()
+
+    # 2. OS-level click outside the app via `keys("mouse")`
+    window.toggle_settings()
+    assert popover.isVisible()
+    popover.keys = lambda name: name == "mouse"
+    popover._look_at_keys()
+    assert not popover.isVisible()
+
+    # 3. Clicking the settings button again
+    popover.keys = None
+    window.toggle_settings()
+    assert popover.isVisible()
+    window.toggle_settings()
+    assert not popover.isVisible()

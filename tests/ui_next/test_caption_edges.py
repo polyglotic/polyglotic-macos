@@ -16,9 +16,9 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui_next.colour_palettes import BY_KEY, PRESETS
 from tests.ui_next.made_up import EN, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import caption_look, look_settings
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_window import look_ink

@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import chinese_tools, tools_for
 from tests.ui_next.colour_palettes import BY_KEY
+from tools.recorded_captions import APP, clause, finished, live
 
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.vocabulary import Changed
@@ -30,10 +31,8 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished, live
-from polyglotic_desktop.ui_next.caption_layout import LINK_MARK
+from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, SAVED_MARK
 from polyglotic_desktop.ui_next.caption_marks import (
-    IN_DECK,
     LINK_COLORS,
     CaptionMarks,
     Panel,
@@ -121,6 +120,7 @@ def dashed(marks: object) -> list[tuple[int, int, str]]:
 def test_words_in_the_deck_are_dashed_on_finished_captions_only(
     qapp: QApplication,
 ) -> None:
+    """2909: dashed in-deck caption marks are removed; legacy LEARNING reads as Unknown."""
     tools = chinese_tools()
     computer = tools.lookup("电脑")[0].entry_id
     tools.vocabulary.set_status(computer, WordStatus.LEARNING)
@@ -128,10 +128,10 @@ def test_words_in_the_deck_are_dashed_on_finished_captions_only(
     view.apply(finished("a", clause("我的电脑又卡了，", "My computer froze,")))
     marks = CaptionMarks(tools)
     line = view.lines[0]
-    assert (2, 4, IN_DECK) in dashed(marks(line, 0))
-    assert (2, 4, IN_DECK) not in dotted(marks(line, 0))  # not dots in green
+    assert dashed(marks(line, 0)) == []
+    assert dotted(marks(line, 0)) == []
     view.apply(live("b", clause("电脑")))
-    assert dashed(marks(view.lines[-1], 0)) == []  # a live update keeps changing
+    assert dashed(marks(view.lines[-1], 0)) == []
 
 
 def test_word_introductions_off_dots_no_word_and_a_change_marks_again(
@@ -153,7 +153,7 @@ def test_word_introductions_off_dots_no_word_and_a_change_marks_again(
     marks.set_look(WordLinks.OFF)
     assert dotted(marks(line, 0)) == expected
     assert marks.revision == revision
-    assert (2, 4, IN_DECK) in dashed(marks(line, 0))
+    assert dashed(marks(line, 0)) == []
 
 
 def test_a_learning_change_forgets_the_marks_but_exposures_dont(
@@ -167,10 +167,12 @@ def test_a_learning_change_forgets_the_marks_but_exposures_dont(
     before = dotted(marks(line, 0)), dashed(marks(line, 0))
     assert not marks.learning_changed(Changed.EXPOSURES.value)
     computer = tools.lookup("电脑")[0].entry_id
-    tools.vocabulary.set_status(computer, WordStatus.LEARNING)
+    tools.vocabulary.set_status(computer, WordStatus.KNOWN)
     assert (dotted(marks(line, 0)), dashed(marks(line, 0))) == before  # kept until told
+    revision_before = marks.revision
     assert marks.learning_changed(Changed.STATUSES.value)
-    assert (2, 4, IN_DECK) in dashed(marks(line, 0))
+    assert marks.revision != revision_before
+    assert not marks._kept
 
 
 def test_word_links_are_underlined_in_their_links_colour(qapp: QApplication) -> None:
@@ -295,16 +297,15 @@ def test_no_learning_marks_until_the_dictionary_is_ready(qapp: QApplication) -> 
     drawn without highlights rather than reading it on the Qt thread - and
     not kept, so it's marked at the first paint after `dictionary_ready`."""
     tools = chinese_tools(ready=False)
-    computer = tools.lookup("电脑")[0].entry_id
-    tools.vocabulary.set_status(computer, WordStatus.LEARNING)
+    saved_in(tools, "电脑")
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(finished("a", clause("我的电脑又卡了，", "My computer froze,")))
     marks = CaptionMarks(tools)
     line = view.lines[0]
-    assert dashed(marks(line, 0)) == [] and not tools.ready
+    assert colours(marks(line, 0)) == [] and not tools.ready
     tools.dictionary.prepare()
     assert tools.ready
-    assert (2, 4, IN_DECK) in dashed(marks(line, 0))
+    assert [(s, e) for s, e, _, _ in colours(marks(line, 0))] == [(2, 4)]
 
 
 def test_only_rows_in_the_language_being_learned_are_marked(
@@ -315,8 +316,7 @@ def test_only_rows_in_the_language_being_learned_are_marked(
     de, el, que (here "he", Spanish for "I have"). The Spanish row has none
     now; the English translation row keeps its marks."""
     tools = tools_for(EnglishDictionary(english_sample()), ENGLISH_FREQUENCY.id)
-    he = tools.lookup("he")[0].entry_id
-    tools.vocabulary.set_status(he, WordStatus.LEARNING)  # in the deck: dashes
+    saved_in(tools, "he")
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(
         finished("a", clause("Yo he comido.", "He has eaten."), language=Language("es"))
@@ -324,20 +324,18 @@ def test_only_rows_in_the_language_being_learned_are_marked(
     marks = CaptionMarks(tools)
     line = view.lines[0]
     assert [row.language for row in line.rows] == ["es", "en"]
-    assert dashed(marks(line, 0)) == []  # the Spanish row: nothing
-    assert [(s, e) for s, e, _ in dashed(marks(line, 1))] == [(0, 2)]  # "He"
+    assert colours(marks(line, 0)) == []  # the Spanish row: nothing
+    assert [(s, e) for s, e, _, _ in colours(marks(line, 1))] == [(0, 2)]  # "He"
 
 
-def saved_in(tools: LearningTools, word: str, category: str = "saved") -> str:
-    """`word` saved into `category`: its category's colour."""
+def saved_in(tools: LearningTools, word: str) -> str:
+    """Save a word and return the shared saved colour."""
     entry = tools.lookup(word)[0]
     tools.vocabulary.save(
         entry.entry_id, entry.headword, entry.traditional, entry.reading, "",
-        category, LookupContext(""),
+        LookupContext(""),
     )  # fmt: skip
-    found = tools.vocabulary.category(category)
-    assert found is not None
-    return found.color
+    return "#6fc3ff"
 
 
 def colours(marks: object) -> list[tuple[int, int, str, QColor | None]]:
@@ -399,3 +397,52 @@ def panel_of(key: str) -> Panel:
     return Panel(
         preset.background, preset.original, preset.translation, opacity=preset.opacity
     )
+
+
+@pytest.mark.parametrize("preview", [False, True], ids=["live", "provisional"])
+def test_live_and_provisional_lines_mark_saved_words_and_follow_revisions(
+    qapp: QApplication, preview: bool
+) -> None:
+    """2945: saved words are marked on live and provisional captions and follow
+    text revisions without leaving stale spans behind."""
+    tools = chinese_tools()
+    saved_in(tools, "电脑")
+    saved_in(tools, "游戏")
+    view = CaptionLines((APP,), EN, keep=10, options=DisplayOptions(preview=preview))
+    marks = CaptionMarks(tools)
+
+    view.apply(live("rev", clause("我的电脑又卡了", "My computer froze")))
+    first = view.lines[0]
+    assert first.live and first.provisional is preview
+    initial = marks(first, 0)
+    assert [(s, e) for s, e, _, _ in colours(initial)] == [(2, 4)]
+    assert all(fmt.hasProperty(SAVED_MARK) for _, _, fmt in initial)
+
+    # Revise the live/provisional text so "电脑" changes to "电话" and "游戏" arrives.
+    view.apply(
+        live("rev", clause("我的电话又卡了，打游戏", "My phone froze, play game"))
+    )
+    revised = view.lines[0]
+    assert revised.key == first.key
+    assert [(s, e) for s, e, _, _ in colours(marks(revised, 0))] == [(9, 11)]
+
+    # Revise away all saved words: no stale mark remains.
+    view.apply(live("rev", clause("我的电话又卡了", "My phone froze")))
+    cleared = view.lines[0]
+    assert colours(marks(cleared, 0)) == []
+
+
+def test_saving_first_word_marks_already_shown_live_line(qapp: QApplication) -> None:
+    """2945: a live line first painted with 0 saved words stays indexable via
+    `forget()` when the learner saves a word while it is still on screen."""
+    tools = chinese_tools()
+    view = CaptionLines((APP,), EN, keep=10)
+    view.apply(live("first-save", clause("我的电脑又", "My computer")))
+    line = view.lines[0]
+    marks = CaptionMarks(tools)
+    assert colours(marks(line, 0)) == []
+
+    entry = tools.lookup("电脑")[0]
+    saved_in(tools, "电脑")
+    assert line.key in marks.forget(entry.entry_id, ("电脑",))
+    assert [(s, e) for s, e, _, _ in colours(marks(line, 0))] == [(2, 4)]

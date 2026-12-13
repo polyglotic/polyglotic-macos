@@ -393,10 +393,11 @@
           "parts",
           "translation_language",
           "category_id",
-          "saved_at"
+          "saved_at",
+          "spoken_language"
         ],
         "rows": [],
-        "sql": "CREATE TABLE saved_sentences (\n            id TEXT PRIMARY KEY,\n            original TEXT NOT NULL,\n            translation TEXT NOT NULL,\n            parts TEXT NOT NULL,\n            translation_language TEXT NOT NULL,\n            category_id TEXT NOT NULL REFERENCES categories (id) ON DELETE CASCADE,\n            saved_at TEXT NOT NULL\n        ) WITHOUT ROWID"
+        "sql": "CREATE TABLE saved_sentences (\n            id TEXT PRIMARY KEY,\n            original TEXT NOT NULL,\n            translation TEXT NOT NULL,\n            parts TEXT NOT NULL,\n            translation_language TEXT NOT NULL,\n            category_id TEXT NOT NULL REFERENCES categories (id) ON DELETE CASCADE,\n            saved_at TEXT NOT NULL\n        , spoken_language TEXT NOT NULL DEFAULT '') WITHOUT ROWID"
       },
       "saved_words": {
         "columns": [
@@ -519,7 +520,7 @@
         "sql": "CREATE TABLE statuses (\n            entry_id TEXT PRIMARY KEY,\n            status TEXT NOT NULL,\n            source TEXT NOT NULL,\n            at TEXT NOT NULL\n        ) WITHOUT ROWID"
       }
     },
-    "user_version": 14
+    "user_version": 15
   },
   "from_version": 7,
   "level_copy": {
@@ -569,20 +570,6 @@
           "entry_id": "fixture:zh:ni",
           "exported_at": "2026-10-07T10:00:00Z",
           "kind": "csv"
-        }
-      ],
-      "categories": [
-        {
-          "color": "#2f9e8f",
-          "id": "interesting",
-          "name": "Interesting",
-          "position": 0
-        },
-        {
-          "color": "#c0563b",
-          "id": "food",
-          "name": "Food and drink",
-          "position": 1
         }
       ],
       "coverage": [
@@ -678,7 +665,6 @@
       ],
       "saved_words": [
         {
-          "category_id": "food",
           "entry_id": "fixture:zh:cha",
           "headword": "茶",
           "meaning": "tea",
@@ -691,7 +677,6 @@
           "traditional": "茶"
         },
         {
-          "category_id": "interesting",
           "entry_id": "fixture:zh:ni",
           "headword": "你",
           "meaning": "you",
@@ -735,5 +720,5 @@
     "saved_sentences": [],
     "status_changes": []
   },
-  "to_version": 14
+  "to_version": 15
 }

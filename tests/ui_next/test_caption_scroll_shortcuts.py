@@ -6,7 +6,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QEnterEvent, QKeySequence, QMouseEvent, QWheelEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QStyle, QStyleOptionSlider
+from PySide6.QtWidgets import QApplication, QLabel, QStyle, QStyleOptionSlider, QWidget
 from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.core.listening.display import LongLines
@@ -305,17 +305,22 @@ def test_scrollbar_follows_panel_theme_colours(qapp: QApplication) -> None:
 
 
 def test_shortcuts_are_listed_in_help_and_hotkeys_settings(qapp: QApplication) -> None:
-    keys_list = hotkeys_card.window_keys()
-    labels = {what: key for what, key in keys_list}
-    for action, key in (
-        ("Jump to the first caption", "Home"),
-        ("Back to live in a caption or transcript window", "End"),
-    ):
-        plain, modified = labels[action].split(" / ")
-        for label, sequence in ((plain, key), (modified, f"Ctrl+{key}")):
-            assert QKeySequence.fromString(
-                label, QKeySequence.SequenceFormat.NativeText
-            ) == QKeySequence(sequence)
+    card = hotkeys_card.HotkeysCard()
+    try:
+        reference = card.findChild(QWidget, "hotkeys.fixed_window_keys")
+        assert reference is not None
+        texts = [label.text() for label in reference.findChildren(QLabel)]
+        for action, key in (
+            ("Jump to the first caption", "Home"),
+            ("Back to live in a caption or transcript window", "End"),
+        ):
+            plain, modified = texts[texts.index(action) + 1].split(" / ")
+            for label, sequence in ((plain, key), (modified, f"Ctrl+{key}")):
+                assert QKeySequence.fromString(
+                    label, QKeySequence.SequenceFormat.NativeText
+                ) == QKeySequence(sequence)
+    finally:
+        card.close()
 
 
 def test_entering_scrollbar_clears_caption_hover(qapp: QApplication) -> None:

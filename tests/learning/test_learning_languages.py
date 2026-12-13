@@ -65,6 +65,18 @@ def test_the_main_language_cant_be_stopped_the_others_can() -> None:
     assert languages.stopped("ja") == LearningLanguages("zh")
 
 
+def test_undo_stop_restores_the_prior_slot_without_overwriting_new_choices() -> None:
+    before = LearningLanguages("zh", ("ja", "es", "en"), ("ru",))
+    current = before.stopped("es").added("fr")
+    assert current.restored("es", before) == before.added("fr")
+    assert current.added("es").restored("es", before) == current.added("es")
+    assert current.restored("zh", before) == current
+    switched = current.switched_to("en").stopped("ja").declined("es")
+    assert switched.restored("es", before) == LearningLanguages(
+        "en", ("zh", "es", "fr"), ("ru",)
+    )
+
+
 def test_a_lookup_asks_once_about_a_language_with_a_dictionary() -> None:
     languages = LearningLanguages("zh")
     assert languages.asks_about("ja") == "ja"

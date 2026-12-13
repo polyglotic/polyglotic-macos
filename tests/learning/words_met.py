@@ -59,7 +59,7 @@ def store(heard: dict[EntryId, tuple[int, int]] | None = None) -> MemoryLearning
     at = datetime(2026, 11, 8, tzinfo=UTC)
     found.statuses[eid("折扣")] = StoredStatus(eid("折扣"), "known", "learner", at)
     found.words[eid("水果")] = StoredSavedWord(
-        eid("水果"), "水果", "水果", "shuǐ guǒ", "fruit", "saved", "", "", at
+        eid("水果"), "水果", "水果", "shuǐ guǒ", "fruit", "", "", at
     )
     Vocabulary(found, Counting(), "hsk-2025").set_level(Level("hsk-2025", 1))
     return found

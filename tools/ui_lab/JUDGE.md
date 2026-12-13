@@ -55,8 +55,8 @@ looks for what they can't see:**
    - start from ENGINEERING.md's checklist, with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
 6. **Re-run.**
    - Run `uv run python -m tools.ui_lab --gate`: the budgets and the checks must pass.
-   - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; plain `approve` runs every state). The reason goes with the changed states into the approval log, `goldens/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
-   - **Look at every golden you approve** (the state's PNG against `git show HEAD:tools/ui_lab/goldens/<state>.png`). Never approve a picture you haven't looked at.
+   - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; plain `approve` runs every state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
+   - **Look at every golden you approve** (the state's PNG against `git show HEAD:tools/ui_lab/goldens/<machine>/<state>.png`). Never approve a picture you haven't looked at.
    - Commit the goldens with the fix. The pull request shows before and after.
 7. **Repeat** from step 2 until a full pass files no blocker or should, or you reach your brief's limit (3 passes, or its time). Then report:
    - what you found, fixed, and left;
@@ -69,7 +69,7 @@ looks for what they can't see:**
 - **Weaken a check to pass:**
   - no new waiver in `checks.WAIVERS` without a reason that would convince a reviewer;
   - no tolerance raised in `goldens.ALLOWED` except for a state that animates.
-- **Approve goldens on another machine.** They are made on the user's PC, where CI runs; elsewhere every picture differs, and the run says so.
+- **Approve goldens on an unknown machine.** Each reference machine (`gpubox` for CI, `hughs-pc` for manual runs; `tools/ui_lab/machines.toml`) keeps its own baseline set; an unknown machine is reported, never gated.
 - **Run real windows, the GPU, audio or the screen.** The lab is offscreen. A real-window check, if a fix needs one, is a short run on Windows' platform, closed by itself, with no capture (as projects 112 and 113 did), and only when the brief allows it.
 - **Log or write caption text, words looked up, or anything of the user's.**
 

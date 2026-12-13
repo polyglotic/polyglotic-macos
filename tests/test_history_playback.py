@@ -1,22 +1,29 @@
+"""Playback coverage for the current session reader and the old line player.
+
+The marked row 114 cases use the current recording path. The other cases
+preserve the historical bounded line player's behavior.
+"""
+
 import json
 import math
 import threading
 import time
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 from pathlib import Path
 
 import numpy as np
 import pytest
-from tools.pytest_budgets_not_judged import budgets_not_judged
-
-from polyglotic_desktop.adapters.opus_reader import OpusReader
-from polyglotic_desktop.app.history_playback import (
+from tests.history_playback_fixture import (
     START_TOLERANCE_MS,
     HistoryPlayback,
     PcmReader,
 )
-from polyglotic_desktop.app.transcript_player import TimedLine
-from polyglotic_desktop.platform.opus import encode_ogg_opus
+from tools.pytest_budgets_not_judged import budgets_not_judged
+
+from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch, TimedLine
+from polyglotic_desktop.platform.session_audio import SessionAudio
 
 RATE = 16_000
 # history_playback.gap_target_threshold_ms: milliseconds, 2_000..unbounded.
@@ -70,12 +77,10 @@ def add_sidecar(folder: Path, name: str, start_ms: int, duration_ms: int) -> Pat
     return path
 
 
-def add_tone(folder: Path, name: str, hz: int, start_ms: int, seconds: float) -> None:
-    path = add_sidecar(folder, name, start_ms, round(seconds * 1_000))
-    at = np.arange(round(seconds * RATE)) / RATE
-    path.write_bytes(
-        encode_ogg_opus((0.5 * np.sin(2 * math.pi * hz * at)).astype(np.float32))
-    )
+def add_tone(store: SessionAudio, session: str, hz: int) -> Path:
+    with closing(store.open(session, "system", "Fixture", 0)) as writer:
+        writer.write(tone_reader(hz).pcm)
+    return writer.path
 
 
 class ArrayReader:
@@ -121,20 +126,31 @@ def test_playing_a_line_emits_its_own_stretch_and_never_the_neighbours(
     tmp_path: Path,
 ) -> None:
     recordings = tmp_path / "session-recordings"
-    add_tone(recordings / "one", "stretch", 440, 0, 1)
-    selected = recordings / "two"
-    add_tone(selected, "stretch", 660, 0, 1)
+    store = SessionAudio(recordings)
+    neighbour = add_tone(store, "one", 440)
+    add_tone(store, "two", 660)
     # A corrupt sidecar must not redirect playback to an otherwise valid file.
-    (selected / "redirect.json").write_text('{"file":"stretch.opus"', encoding="utf-8")
-    output = Output()
-    playback = HistoryPlayback(
-        selected, [TimedLine((0, 4), 0, 500)], output, OpusReader
+    (recordings / "two" / "redirect.json").write_text(
+        json.dumps(
+            {
+                "file": f"../one/{neighbour.name}",
+                "start_ms": 0,
+                "end_ms": 1_000,
+            }
+        ),
+        encoding="utf-8",
     )
-    assert playback.play(0)
-    assert dominant_hz(heard(output)) == pytest.approx(660, abs=5)
+    audio = SessionAudio(recordings).recorded_session("two")
+    assert audio is not None
+    assert audio.has_history_timing and len(audio.stretches) == 1
+    line = TimedLine((0, 4), 0, 500)
+    pcm = b"".join(
+        block
+        for block, _ in audio.playback(line.start_ms, threading.Event(), lambda _: None)
+    )
+    assert dominant_hz(np.frombuffer(pcm, dtype="<i2")) == pytest.approx(660, abs=5)
 
 
-@pytest.mark.row(114)
 def test_a_line_in_the_second_stretch_starts_at_its_offset(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "first", 0, 1_000)
     add_sidecar(tmp_path, "second", 2_000, 1_000)
@@ -152,7 +168,6 @@ def test_a_line_in_the_second_stretch_starts_at_its_offset(tmp_path: Path) -> No
     assert len(pcm) == pytest.approx(0.3 * RATE, abs=START_TOLERANCE_MS * RATE / 1_000)
 
 
-@pytest.mark.row(114)
 def test_play_reads_only_the_first_blocks_of_a_three_hour_session(
     tmp_path: Path,
 ) -> None:
@@ -176,7 +191,6 @@ def test_play_reads_only_the_first_blocks_of_a_three_hour_session(
     assert reads[0] <= 2
 
 
-@pytest.mark.row(114)
 @pytest.mark.timing
 def test_first_output_within_200_ms_and_play_returns_within_30_ms(
     tmp_path: Path,
@@ -196,7 +210,6 @@ def test_first_output_within_200_ms_and_play_returns_within_30_ms(
         assert returned - started < 0.03
 
 
-@pytest.mark.row(114)
 def test_a_gap_line_has_no_play_target(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "first", 0, 1_000)
     add_sidecar(tmp_path, "second", 1_000 + GAP_TARGET_THRESHOLD_MS + 1, 1_000)
@@ -211,7 +224,6 @@ def test_a_gap_line_has_no_play_target(tmp_path: Path) -> None:
     assert not output.written.wait(0.05)
 
 
-@pytest.mark.row(114)
 def test_a_text_only_session_reports_no_audio_and_raises_nothing(
     tmp_path: Path,
 ) -> None:
@@ -226,7 +238,6 @@ def test_a_text_only_session_reports_no_audio_and_raises_nothing(
     assert playback.play(0) is None
 
 
-@pytest.mark.row(114)
 def test_playback_closes_open_readers_when_a_later_reader_fails(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "first", 0, 1_000)
     add_sidecar(tmp_path, "second", 0, 1_000)
@@ -245,7 +256,6 @@ def test_playback_closes_open_readers_when_a_later_reader_fails(tmp_path: Path) 
     assert output.stopped.is_set()
 
 
-@pytest.mark.row(114)
 def test_stop_then_play_cannot_let_the_old_worker_stop_new_output(
     tmp_path: Path,
 ) -> None:
@@ -299,7 +309,6 @@ def test_stop_then_play_cannot_let_the_old_worker_stop_new_output(
         new.release.set()
 
 
-@pytest.mark.row(114)
 def test_a_line_without_audio_stops_the_line_that_was_playing(
     tmp_path: Path,
 ) -> None:
@@ -323,7 +332,6 @@ def test_a_line_without_audio_stops_the_line_that_was_playing(
     assert len(output.blocks) <= written + 1
 
 
-@pytest.mark.row(114)
 def test_a_line_crossing_two_recordings_plays_both_stretches(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "first", 0, 1_000)
     add_sidecar(tmp_path, "second", 1_000, 1_000)
@@ -344,7 +352,6 @@ def test_a_line_crossing_two_recordings_plays_both_stretches(tmp_path: Path) -> 
     assert dominant_hz(pcm[boundary + tolerance :]) == pytest.approx(880, abs=10)
 
 
-@pytest.mark.row(114)
 def test_a_line_inside_one_recording_reads_only_that_recording(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "first", 0, 1_000)
     add_sidecar(tmp_path, "second", 1_000, 1_000)
@@ -365,7 +372,6 @@ def test_a_line_inside_one_recording_reads_only_that_recording(tmp_path: Path) -
     assert opened == ["first"]
 
 
-@pytest.mark.row(114)
 def test_a_line_starting_within_the_tolerance_before_its_recording_plays(
     tmp_path: Path,
 ) -> None:
@@ -384,7 +390,6 @@ def test_a_line_starting_within_the_tolerance_before_its_recording_plays(
     )
 
 
-@pytest.mark.row(114)
 def test_a_line_starting_beyond_the_tolerance_gets_no_audio(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "rec", 100, 1_000)
     output = Output()
@@ -398,7 +403,6 @@ def test_a_line_starting_beyond_the_tolerance_gets_no_audio(tmp_path: Path) -> N
     assert not output.written.wait(0.05)
 
 
-@pytest.mark.row(114)
 def test_a_negative_line_index_is_refused(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "rec", 0, 1_000)
     output = Output()
@@ -429,17 +433,6 @@ class BlockingOutput(Output):
         super().write(block)
 
 
-class ClosingReader(ArrayReader):
-    def __init__(self, pcm: np.ndarray) -> None:
-        super().__init__(pcm)
-        self.closed_event = threading.Event()
-
-    def close(self) -> None:
-        super().close()
-        self.closed_event.set()
-
-
-@pytest.mark.row(114)
 @pytest.mark.timing
 def test_stop_returns_within_30_ms_while_a_write_blocks(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "tone", 0, 1_000)
@@ -458,28 +451,46 @@ def test_stop_returns_within_30_ms_while_a_write_blocks(tmp_path: Path) -> None:
 
 
 @pytest.mark.row(114)
-def test_no_block_is_written_after_stop_returns(tmp_path: Path) -> None:
-    add_sidecar(tmp_path, "tone", 0, 1_000)
-    reader = ClosingReader(tone_reader(440).pcm)
-    output = BlockingOutput()
-    playback = HistoryPlayback(
-        tmp_path, [TimedLine((0, 4), 0, 1_000)], output, lambda _: reader
-    )
-    try:
-        assert playback.play(0)
-        assert output.entered.wait(2)
-        playback.stop()
-        calls, reads = output.calls, len(reader.reads)
-        output.release.set()
-        # The write in flight finishes; nothing more is read or written.
-        assert reader.closed_event.wait(2)
-        assert output.calls == calls
-        assert len(reader.reads) == reads
-    finally:
-        output.release.set()
+@pytest.mark.parametrize("blocked", ["read", "write"])
+def test_no_block_is_written_after_stop_returns(blocked: str) -> None:
+    entered, release, stopped = threading.Event(), threading.Event(), threading.Event()
+    reader = tone_reader(440)
+    writes: list[tuple[bytes, int]] = []
+    positions: list[int] = []
+
+    def wait_for_stop() -> None:
+        entered.set()
+        assert release.wait(2)
+
+    def read(offset: int, frames: int) -> np.ndarray:
+        if blocked == "read":
+            wait_for_stop()
+        return reader.read(offset, frames)
+
+    recording = RecordedSession((Stretch("tone", 0, RATE, RATE, read),), RATE, True)
+
+    def play() -> None:
+        for block in recording.playback(0, stopped, positions.append):
+            writes.append(block)
+            if blocked == "write":
+                wait_for_stop()
+
+    with ThreadPoolExecutor(max_workers=1) as worker:
+        playing = worker.submit(play)
+        try:
+            assert entered.wait(2)
+            stopped.set()
+        finally:
+            release.set()
+        playing.result(2)
+
+    # The write in flight can finish. A read in flight must not start a write.
+    assert len(writes) == (1 if blocked == "write" else 0)
+    assert len(reader.reads) == 1
+    if blocked == "read":
+        assert positions == [0]
 
 
-@pytest.mark.row(114)
 def test_a_line_ending_where_its_recording_starts_gets_no_audio(tmp_path: Path) -> None:
     add_sidecar(tmp_path, "rec", 100, 1_000)
     output = Output()
@@ -493,7 +504,6 @@ def test_a_line_ending_where_its_recording_starts_gets_no_audio(tmp_path: Path) 
     assert not output.written.wait(0.05)
 
 
-@pytest.mark.row(114)
 def test_a_line_crossing_a_long_gap_stops_at_its_end(tmp_path: Path) -> None:
     """A line that runs on across a gap longer than the player skips
     (`transcript_player.SKIP_GAP_SECONDS`) plays its two stretches and

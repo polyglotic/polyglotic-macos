@@ -52,10 +52,10 @@ def learned(tools: LearningTools, word: str, sentence: str) -> None:
     """`word` saved with `sentence`, in the deck, and heard: something in
     every part of the language's learning data."""
     entry = tools.lookup(word)[0]
-    category = tools.vocabulary.categories[0].id
+
     context = LookupContext(sentence)
     tools.vocabulary.save(
-        entry.entry_id, entry.headword, entry.traditional, "", "", category, context
+        entry.entry_id, entry.headword, entry.traditional, "", "", context
     )
     tools.vocabulary.set_status(entry.entry_id, WordStatus.LEARNING)
     tools.vocabulary.caption_finished(f"heard-{word}", tools.words_in(sentence), False)
@@ -192,7 +192,7 @@ def test_a_language_not_open_is_deleted_too(
     try:
         en = before.tools.of("en")
         learned(en, "run", EN_SENTENCE)
-        categories = [c.name for c in en.vocabulary.categories]
+
     finally:
         before.close()
     newer = main.learning_file(tmp_path / "data", "ru")  # from a newer app
@@ -225,7 +225,7 @@ def test_a_language_not_open_is_deleted_too(
     try:
         en = again.tools.of("en")
         assert en.vocabulary.saved_words == [] and en.vocabulary.met_entries() == []
-        assert [c.name for c in en.vocabulary.categories] == categories
+
     finally:
         again.close()
 
@@ -370,23 +370,21 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
     zh.changed.connect(page.learning_changed)  # every language's, as `main` does
     page.resize(900, 700)
     page.show()
-    page.sections[1].heading.click()  # English opened too
     settle()
     assert zh.vocabulary.saved_words and en.vocabulary.saved_words
     QTest.mouseClick(
         page.tabs,
         Qt.MouseButton.LeftButton,
-        pos=page.tabs.tabRect(3).center(),
+        pos=page.tabs.tabRect(2).center(),
     )
     QTest.qWait(100)
-    assert all(words.heard.words_met > 0 for words in page.languages)
+    assert all(sec.heard.words_met > 0 for sec in page._progress_sections)
 
     deleted_here(zh)
     QApplication.processEvents()
 
     assert not zh.vocabulary.saved_words and not en.vocabulary.saved_words
-    assert [words.heard.words_met for words in page.languages] == [0, 0]
-    assert page.sections[1].heading.text().endswith("0 words met")
+    assert [sec.heard.words_met for sec in page._progress_sections] == [0, 0]
     page.close()
     page.deleteLater()
     settle()

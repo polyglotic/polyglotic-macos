@@ -12,16 +12,15 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, ZH, finished_updates
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.core.listening.display import ReadingSystem, RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.panels import LookView
 
 ZHUYIN = CaptionLook(reading_lines=("zh",), reading_system=ReadingSystem.ZHUYIN)
@@ -71,9 +70,8 @@ def zhuyin_only(texts: list[str]) -> bool:
     )
 
 
-@pytest.mark.parametrize("lab", [CaptionLab()], ids=["today"])
-def test_zhuyin_over_what_was_said(qapp: QApplication, lab: CaptionLab) -> None:
-    shown = window(qapp, replace(ZHUYIN, lab=lab))
+def test_zhuyin_over_what_was_said(qapp: QApplication) -> None:
+    shown = window(qapp, ZHUYIN)
     for update in finished_updates(6):
         shown.view.apply(update)
     shown.apply_changed(new_caption=True)

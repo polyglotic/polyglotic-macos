@@ -6,10 +6,10 @@ opens."""
 from dataclasses import replace
 
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionKind, Language
 from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_WINDOW_LINES,
     TRANSCRIPT_LINES,

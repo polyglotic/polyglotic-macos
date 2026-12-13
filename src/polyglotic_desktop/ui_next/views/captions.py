@@ -136,6 +136,11 @@ class Line:
     what the one layout composes."""
 
 
+def line_time(line: Line) -> str:
+    """A line's local HH:MM timestamp (shown on hover on captions, 1017 §7)."""
+    return line.started_at.astimezone().strftime("%H:%M")
+
+
 def original_utterance(line: Line) -> tuple[str, str] | None:
     """A caption's original rows as one naturally-paused spoken utterance.
 
@@ -317,6 +322,7 @@ class CaptionLines:
         self._line_positions: dict[int, int] = {}
         self._built: dict[int, tuple[Caption, Line, SourceId | None]] = {}
         """Caption, projected line and the source immediately above it."""
+        self._corrected_keys: set[int] = set()
         self._delays: dict[CaptionId, CaptionDelay] = {}
         self.word_breaks: WordBreaks | None = None
         """How long each caption's latest update took to show - its own
@@ -324,6 +330,11 @@ class CaptionLines:
         self._history_version = self._history.version
 
     # -- what shows -----------------------------------------------------------------
+
+    @property
+    def has_corrected(self) -> bool:
+        """Whether any retained line carries a quiet correction."""
+        return bool(self._corrected_keys)
 
     @property
     def lines(self) -> tuple[Line, ...]:
@@ -516,10 +527,15 @@ class CaptionLines:
                 lines[position],
                 before[0].source_id if before is not None else None,
             )
+            if any(row.corrected for row in lines[position].rows):
+                self._corrected_keys.add(caption.key)
+            else:
+                self._corrected_keys.discard(caption.key)
             relabel_positions.add(position + 1)
 
         for key in removed:
             self._built.pop(key, None)
+            self._corrected_keys.discard(key)
         # A label may depend on the caption immediately above it.
         if not self._display.labels.keeps_heading:
             for next_position in sorted(relabel_positions):
@@ -596,6 +612,9 @@ class CaptionLines:
             return False
         self._built = built
         self._lines = lines
+        self._corrected_keys = {
+            line.key for line in lines if any(row.corrected for row in line.rows)
+        }
         self._shown = None
         self._line_positions = {line.key: n for n, line in enumerate(lines)}
         self.revision += 1

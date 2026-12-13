@@ -35,6 +35,7 @@ import pytest
 from tests.budget_judge import NOTES
 from tests.ui.test_start_with_a_big_learner import REAL_DICTIONARIES, STARTS, WORDS
 from tools.learner_start import made_up_learner, returning_learner, timed_start
+from tools.ui_lab import machines
 
 from tools import busy_pc, start_record
 
@@ -111,17 +112,29 @@ def test_the_start_with_real_windows_is_recorded(tmp_path: Path) -> None:
         said += f"; during it the rest of the PC {busy:.0%} busy"
     print(said)
     NOTES.append(said)
+    machine = machines.current()
+    record_machine = machine.timing_record if machine is not None else None
     NOTES.append(
         start_record.table(
             parts,
-            start_record.load(start_record.REAL_WINDOWS),
+            start_record.load(start_record.REAL_WINDOWS, machine=record_machine),
             "the start with real windows, to the first answered click",
         )
     )
-    NOTES.append(history_line(start_record.history(start_record.REAL_WINDOWS)))
+    NOTES.append(
+        history_line(
+            start_record.history(start_record.REAL_WINDOWS, machine=record_machine)
+        )
+    )
     if start_record.on_main():
         commit = os.environ.get("GITHUB_SHA", "")
-        start_record.save(parts, window, commit, start_record.REAL_WINDOWS)
+        start_record.save(
+            parts,
+            window,
+            commit,
+            start_record.REAL_WINDOWS,
+            machine=record_machine,
+        )
         start_record.keep_in_history(
             {
                 "at": time.strftime("%Y-%m-%dT%H:%M:%S"),
@@ -131,6 +144,7 @@ def test_the_start_with_real_windows_is_recorded(tmp_path: Path) -> None:
                 "busy": busy,
             },
             start_record.REAL_WINDOWS,
+            machine=record_machine,
         )
 
     # recorded, not gated: only that every start reached its window, and

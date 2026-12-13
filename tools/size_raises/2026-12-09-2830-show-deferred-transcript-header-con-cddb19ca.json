@@ -1,0 +1,8 @@
+{
+  "by": 2,
+  "date": "2026-12-09",
+  "dimension": "physical_lines",
+  "new_ceiling": 142214,
+  "prior_ceiling": 142212,
+  "reason": "2830: Show deferred transcript header controls immediately, fix popover edge clamp, align held transcript fixtures"
+}

@@ -14,10 +14,10 @@ from PySide6.QtGui import QAction, QFont
 from PySide6.QtWidgets import QApplication, QMenu, QToolTip
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui_next.test_caption_window import window_of
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.main import Panels
 from polyglotic_desktop.ui import settings as app_settings
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows

@@ -8,7 +8,6 @@ from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordInLine
 from polyglotic_desktop.ports.learning import (
     LearningSnapshot,
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
     StoredCurriculumWord,
     StoredDeckWord,
@@ -31,7 +30,6 @@ class MemoryLearningStore:
     def __init__(self) -> None:
         self.level: StoredLevel | None = None
         self.statuses: dict[str, StoredStatus] = {}
-        self.categories: dict[str, StoredCategory] = {}
         self.words: dict[str, StoredSavedWord] = {}
         self.exposures: dict[str, StoredExposures] = {}
         self.daily: dict[date, dict[str, int]] = {}
@@ -52,7 +50,6 @@ class MemoryLearningStore:
         return LearningSnapshot(
             self.level,
             list(self.statuses.values()),
-            list(self.categories.values()),
             list(self.words.values()),
             list(self.exposures.values()),
             list(self.deck_words.values()),
@@ -72,18 +69,6 @@ class MemoryLearningStore:
 
     def save_status(self, status: StoredStatus) -> None:
         self.statuses[status.entry_id] = status
-
-    def save_category(self, category: StoredCategory) -> None:
-        self.categories[category.id] = category
-
-    def delete_category(self, category_id: str) -> None:
-        self.categories.pop(category_id, None)
-        self.words = {
-            k: w for k, w in self.words.items() if w.category_id != category_id
-        }
-        self.sentences = {
-            k: s for k, s in self.sentences.items() if s.category_id != category_id
-        }
 
     def save_word(self, word: StoredSavedWord) -> None:
         self.words[word.entry_id] = word
@@ -117,8 +102,13 @@ class MemoryLearningStore:
             None,
         )
 
-    def save_sentence(self, sentence: StoredSentence) -> None:
+    def save_sentence(
+        self, sentence: StoredSentence, clear_export: str | None = None
+    ) -> None:
         self.sentences[sentence.id] = sentence
+        if clear_export is not None:
+            for kind in ("deck", "csv"):
+                self.anki_exports.pop((clear_export, kind), None)
 
     def delete_sentence(self, sentence_id: str) -> None:
         self.sentences.pop(sentence_id, None)

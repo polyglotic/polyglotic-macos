@@ -1,19 +1,6 @@
 {
   "en": {
-    "in_deck": [
-      {
-        "end": 12,
-        "entry_id": "fixture:en:tea",
-        "start": 9,
-        "text": "tea"
-      },
-      {
-        "end": 17,
-        "entry_id": "fixture:en:tea",
-        "start": 14,
-        "text": "Tea"
-      }
-    ],
+    "in_deck": [],
     "line": "😀 Hello, tea? Tea!",
     "saved": [
       {
@@ -29,7 +16,20 @@
         "text": "Tea"
       }
     ],
-    "unfamiliar": [],
+    "unfamiliar": [
+      {
+        "end": 12,
+        "entry_id": "fixture:en:tea",
+        "start": 9,
+        "text": "tea"
+      },
+      {
+        "end": 17,
+        "entry_id": "fixture:en:tea",
+        "start": 14,
+        "text": "Tea"
+      }
+    ],
     "words": [
       {
         "end": 7,
@@ -66,14 +66,7 @@
     ]
   },
   "vi": {
-    "in_deck": [
-      {
-        "end": 15,
-        "entry_id": "fixture:vi:tra",
-        "start": 12,
-        "text": "trà"
-      }
-    ],
+    "in_deck": [],
     "line": "😀 Xin chào, trà?",
     "saved": [
       {
@@ -83,7 +76,14 @@
         "text": "trà"
       }
     ],
-    "unfamiliar": [],
+    "unfamiliar": [
+      {
+        "end": 15,
+        "entry_id": "fixture:vi:tra",
+        "start": 12,
+        "text": "trà"
+      }
+    ],
     "words": [
       {
         "end": 10,
@@ -100,20 +100,7 @@
     ]
   },
   "zh": {
-    "in_deck": [
-      {
-        "end": 4,
-        "entry_id": "fixture:zh:cha",
-        "start": 3,
-        "text": "茶"
-      },
-      {
-        "end": 7,
-        "entry_id": "fixture:zh:cha",
-        "start": 6,
-        "text": "茶"
-      }
-    ],
+    "in_deck": [],
     "line": "𠀀你喝茶吗？茶！",
     "saved": [
       {
@@ -129,7 +116,20 @@
         "text": "茶"
       }
     ],
-    "unfamiliar": [],
+    "unfamiliar": [
+      {
+        "end": 4,
+        "entry_id": "fixture:zh:cha",
+        "start": 3,
+        "text": "茶"
+      },
+      {
+        "end": 7,
+        "entry_id": "fixture:zh:cha",
+        "start": 6,
+        "text": "茶"
+      }
+    ],
     "words": [
       {
         "end": 2,

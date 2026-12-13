@@ -68,6 +68,7 @@ from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.ui import one_copy
 
+PACK_REOPEN_SCENARIOS = ("signed_dictionary_install", "signed_dictionary_cold_reopen")
 WORDS_RESTART_SCENARIOS = ("cantonese_caption_save", "cantonese_words_reopen")
 
 # Use intervals for unnamed timers. The update timer has an object name because
@@ -92,7 +93,7 @@ CHECK_KEY = SigningKey(b"\x07" * 32)
 FAULTS = ("swapped_close", "doubled_about_to_quit", "doubled_connection")
 # Parts that `--hang` makes never return, to prove the quit's 3 s limit
 # (polyglotic-hq 1009): the subprocess then ends by the limit's own exit.
-HANGS = ("connection.close",)
+HANGS = ("connection.close", "app_scan.stop")
 QUIT_STARTED = "quit_started"
 """A file in the work folder: the time the one quit path began (`time.time()`)."""
 HANG_STARTED = "hang_started"
@@ -135,11 +136,11 @@ def load_main_module(fault: str | None, work_dir: Path) -> Any:
             "    app.aboutToQuit.connect(quit_cleanly)\n"
         )
     elif fault == "doubled_connection":
-        old = "    desktop.settings.changed.connect(settings_changed)\n"
-        new = (
-            "    desktop.settings.changed.connect(settings_changed)\n"
-            "    desktop.settings.changed.connect(settings_changed)\n"
-        )
+        # Duplicating the live capture handler also changes shutdown now:
+        # cleanup detaches one registration. Use the idempotent script
+        # projection to plant a receiver-count fault with the same stop order.
+        old = "    desktop.settings.changed.connect(follow_script)\n"
+        new = old * 2
     else:
         raise ValueError(f"unknown fault: {fault!r}")
     if old not in source:
@@ -148,7 +149,9 @@ def load_main_module(fault: str | None, work_dir: Path) -> Any:
     mutated_path.parent.mkdir(parents=True, exist_ok=True)
     mutated_path.write_text(source.replace(old, new, 1), encoding="utf-8")
     spec = importlib.util.spec_from_file_location(
-        "polyglotic_desktop.main", mutated_path
+        "polyglotic_desktop.main",
+        mutated_path,
+        submodule_search_locations=[str(source_path.parent)],
     )
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -696,6 +699,7 @@ def _install_run_health_wrappers(
     *,
     short_freeze: bool,
     crash_before_paint: bool = False,
+    recover_before_paint: bool = False,
 ) -> None:
     """The running note's removal in the stop order, the quit path's start
     time, Windows' session-end adapter, the crash offer and every report
@@ -708,12 +712,17 @@ def _install_run_health_wrappers(
 
     main_mod.RunningNote.finish = note_finish
 
-    if crash_before_paint:  # a fault while the window is built (997's)
+    if crash_before_paint or recover_before_paint:
+        # The interface is still being built when a callback reports an error.
         orig_new_interface = main_mod.new_interface
 
         def faulting_build(*args: Any, **kwargs: Any) -> Any:
-            plant_lines("early")
-            crash_with_fatal_error()
+            if crash_before_paint:  # a fatal fault while building the window (997)
+                plant_lines("early")
+                crash_with_fatal_error()
+            else:
+                error = RuntimeError("synthetic recovered Qt callback during startup")
+                sys.excepthook(type(error), error, None)
             return orig_new_interface(*args, **kwargs)
 
         main_mod.new_interface = faulting_build
@@ -1114,6 +1123,16 @@ def _install_main_wrappers(
         log.record("desktop.init")
         orig_da_init(self, *args, **kwargs)
         state["desktop"] = self
+        if hang == "app_scan.stop" and work_dir is not None and self.apps is not None:
+
+            def app_scan_stop() -> None:
+                (work_dir / HANG_STARTED).write_text(repr(time.time()), "utf-8")
+                (work_dir / "app_scan_stop_order.json").write_text(
+                    json.dumps(log.stop), "utf-8"
+                )
+                threading.Event().wait()  # the native app scan never returns
+
+            self.apps.stop = app_scan_stop
 
     def da_show_tray(self: Any) -> None:
         log.record("desktop.show_tray")
@@ -1422,6 +1441,7 @@ def _dispatch_scenario(
     )
     on_exec: Callable[[QApplication], None] | None = None
     direct_patch: pytest.MonkeyPatch | None = None
+    pack_endpoint: Callable[..., Any] | None = None
     argv: list[str] = [
         "--data",
         str(data),
@@ -1448,6 +1468,8 @@ def _dispatch_scenario(
                 hub = state["interface"].hub
                 window = hub.window
                 window.nav_buttons["settings"].click()
+                app.processEvents()
+                hub.settings.show_section("text_size")
                 app.processEvents()
                 size = hub.settings.text_size
                 starting_size = size.value()
@@ -1711,6 +1733,24 @@ def _dispatch_scenario(
             font_server.__exit__()
 
         on_exec = grab_main_window_then_quit
+
+    elif scenario in PACK_REOPEN_SCENARIOS:
+        from tests.packs_storage import PUBLIC
+        from tests.shell.pack_cold_reopen import attach_pack_journey
+
+        install = scenario == "signed_dictionary_install"
+        if install:
+            seed_data_folder(
+                data, settings={**base_settings, "apps": ["app"], "source_chosen": True}
+            )
+        feed = (work_dir.parent / "dictionary-fixture-url.txt").read_text(
+            encoding="utf-8"
+        )
+        argv.extend(["--packs-from", feed, "--packs-key", PUBLIC])
+        direct_patch = pytest.MonkeyPatch()
+        on_exec, pack_endpoint = attach_pack_journey(
+            log, state, direct_patch, feed, install=install
+        )
 
     elif scenario == "normal_with_beside":
         seed_data_folder(data, settings=base_settings)
@@ -2084,6 +2124,9 @@ def _dispatch_scenario(
         # This scenario deliberately replaces the general shell-net refusal
         # with its two observed local transport lanes.
         main_mod._open_pack_url = routed_open
+    if pack_endpoint is not None:
+        assert direct_patch is not None
+        direct_patch.setattr(main_mod, "_open_pack_url", pack_endpoint)
     _install_run_health_wrappers(
         main_mod,
         log,
@@ -2091,6 +2134,7 @@ def _dispatch_scenario(
         work_dir,
         short_freeze=scenario == "freeze_traced",
         crash_before_paint=scenario == "crash_before_paint",
+        recover_before_paint=scenario == "crash_recoverable_before_paint",
     )
 
     exit_code: int | str | None = None
@@ -2138,6 +2182,7 @@ RUN_HEALTH_SCENARIOS: tuple[str, ...] = (
     "crash_fatal",
     "crash_before_paint",
     "crash_recoverable",
+    "crash_recoverable_before_paint",
     "crash_offer_send",
     "crash_offer_dont_send",
 )
@@ -2234,6 +2279,7 @@ def _run_health_action(
         "crash_fatal": crash,
         "crash_before_paint": crash,  # never reached: it faults before the loop
         "crash_recoverable": recoverable,
+        "crash_recoverable_before_paint": lambda _app: state["desktop"].quit.trigger(),
         "crash_offer_send": offered("send"),
         "crash_offer_dont_send": offered("dont"),
     }
@@ -2277,6 +2323,7 @@ def main() -> None:
             *ALL_SCENARIOS,
             *RUN_HEALTH_SCENARIOS,
             *WORDS_RESTART_SCENARIOS,
+            *PACK_REOPEN_SCENARIOS,
             "upgrade_market_refusal",
             "legacy_profile_restart",
             "all",

@@ -10,6 +10,7 @@ import re
 import sys
 import time
 from pathlib import Path
+from threading import Event
 from typing import Any
 
 import pytest
@@ -121,10 +122,13 @@ def test_speaker_hold_uses_the_configured_loopback_or_an_unset_default(
     monkeypatch.setattr(capture, "active_devices", lambda _flow: active)
     monkeypatch.setattr(capture, "default_device", lambda _flow: default)
     selected = capture.SystemCapture(other.id, strict_device=True)
-    assert selected._target() == other.id
+    assert selected._target() == (other.id, other.name)
     active.remove(other)
     assert selected._target() is None
-    assert capture.SystemCapture(strict_device=True)._target() == default.id
+    assert capture.SystemCapture(strict_device=True)._target() == (
+        default.id,
+        default.name,
+    )
 
 
 @pytest.mark.parametrize(
@@ -256,11 +260,11 @@ class _FakeCapture(_Capture):
         super().__init__()
         self.stream = _FakeStream()
 
-    def _target(self) -> str | None:
-        return "fake"
+    def _target(self) -> capture._CaptureTarget:
+        return capture._CaptureTarget("fake", "A fake device")
 
-    def _open(self, target: str) -> tuple[Any, str]:
-        return self.stream, "A fake device"
+    def _open(self, target_id: str) -> Any:
+        return self.stream
 
 
 def test_a_failing_audio_callback_ends_the_capture_and_says_so() -> None:
@@ -396,6 +400,103 @@ class _Packets:
         self.closed = True
 
 
+@pytest.mark.parametrize(
+    ("source_type", "flow", "loopback"),
+    [
+        (capture.SystemCapture, capture.Flow.OUTPUT, True),
+        (capture.MicCapture, capture.Flow.INPUT, False),
+    ],
+)
+def test_capture_opens_selected_endpoint_from_one_inventory(
+    source_type: type[capture.SystemCapture] | type[capture.MicCapture],
+    flow: capture.Flow,
+    loopback: bool,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    chosen = AudioDevice("selected", "Selected endpoint")
+    source = source_type(chosen.id, strict_device=True)
+    activated: list[str] = []
+    scans: list[capture.Flow] = []
+    heard = Event()
+    names: list[str | None] = []
+    stream = _Packets(sound=True)
+
+    def scan(kind: capture.Flow) -> list[AudioDevice]:
+        scans.append(kind)
+        if len(scans) > 1 and not activated:
+            raise OSError("a different endpoint disappeared during the redundant scan")
+        return [AudioDevice("other", chosen.name), chosen]
+
+    def activate(device_id: str, _iid: object) -> bool:
+        activated.append(device_id)
+        return loopback
+
+    def open_stream(client: bool, use_loopback: bool) -> _Packets:
+        assert client is use_loopback
+        return stream
+
+    def on_audio(_start: float, _audio: bytes) -> None:
+        names.append(source.capturing)
+        heard.set()
+
+    monkeypatch.setattr(capture, "ensure_com", lambda: None)
+    monkeypatch.setattr(capture, "active_devices", scan)
+    monkeypatch.setattr(capture, "activate", activate)
+    monkeypatch.setattr(capture, "_Stream", open_stream)
+    source.start(on_audio)
+    try:
+        assert heard.wait(1), (scans, activated, source.error)
+    finally:
+        source.stop()
+    assert scans == [flow]
+    assert activated == [chosen.id]
+    assert names[0] == chosen.name
+    assert stream.closed and source.restarts == 0
+
+
+def test_capture_refreshes_its_inventory_after_a_failed_open(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    chosen = AudioDevice("selected", "Returned endpoint")
+    default = AudioDevice("default", "Default endpoint")
+    source = capture.SystemCapture(chosen.id)
+    plugged_in = [chosen, default]
+    activated: list[str] = []
+    names: list[str | None] = []
+    heard = Event()
+
+    def activate(device_id: str, _iid: object) -> object:
+        activated.append(device_id)
+        if len(activated) == 1:
+            plugged_in.remove(chosen)
+            raise OSError("the chosen endpoint vanished before activation")
+        return object()
+
+    def on_audio(_start: float, _audio: bytes) -> None:
+        names.append(source.capturing)
+        if source.capturing == default.name and chosen not in plugged_in:
+            plugged_in.append(chosen)
+        if source.capturing == chosen.name:
+            heard.set()
+
+    monkeypatch.setattr(capture, "ensure_com", lambda: None)
+    monkeypatch.setattr(capture, "DEVICE_POLL_SEC", 0.01)
+    monkeypatch.setattr(capture, "active_devices", lambda _flow: list(plugged_in))
+    monkeypatch.setattr(capture, "default_device", lambda _flow: default)
+    monkeypatch.setattr(capture, "activate", activate)
+    monkeypatch.setattr(
+        capture, "_Stream", lambda _client, _loopback: _Packets(sound=True)
+    )
+    source.start(on_audio)
+    try:
+        assert heard.wait(2), (activated, names, source.error)
+    finally:
+        source.stop()
+    assert activated == [chosen.id, default.id, chosen.id]
+    assert names[0] == default.name and names[-1] == chosen.name
+    assert source.device_id == chosen.id and source.restarts == 1
+
+
 def _app_capture(
     monkeypatch: pytest.MonkeyPatch,
     stream: _Packets | OSError,
@@ -408,6 +509,7 @@ def _app_capture(
     monkeypatch.setattr(capture, "SILENT_AFTER_SEC", 0.1)
 
     def activate(process_id: int, leave_out: bool = False) -> object:
+        assert not leave_out
         if isinstance(stream, OSError):
             raise stream
         return object()

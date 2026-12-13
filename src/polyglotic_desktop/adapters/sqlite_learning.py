@@ -2,7 +2,7 @@
 decision 0010).
 
 `SqliteLearningStore` implements the `LearningStore` port for core's
-Learning: the level, explicit word statuses, categories, saved words
+Learning: the level, explicit word statuses, saved words
 (with their source sentences), exposure counts and the daily counts kept
 for opt-in sharing. Every change is written at once, so closing the app -
 or a crash - loses nothing already shown.
@@ -31,8 +31,8 @@ start. More of a table's rows than a few garbled ones explain
 app's values: the store is refused as a newer app's is, with nothing
 written, rather than shown to the learner as if those rows were gone.
 
-What the learner deletes or replaces - a saved word, a category, a deck
-word, a sentence, a category's name - leaves none of its text readable in
+What the learner deletes or replaces - a saved word, a deck
+word or a sentence - leaves none of its text readable in
 the file or its write-ahead log, at once (polyglotic-hq 213): SQLite's
 `secure_delete` zeroes it, and a checkpoint after that write copies the
 log into the file and empties it (`_scrub`). A caption's counts never
@@ -52,9 +52,9 @@ the store it stays when the learner deletes their learning data.
 Tables:
 - `level`: one row - the scheme and the curve's midpoint.
 - `statuses`: entry ID -> status, source, when set (UTC, ISO 8601).
-- `categories`: id, name, colour, position.
+- `categories` and `category_id`: retained for the original foreign keys.
 - `saved_words`: entry ID -> headword, traditional, reading, meaning,
-  category, source sentence and its translation, when saved.
+  source sentence and its translation, when saved.
 - `deck_words`: entry ID -> the text and the line (with its translation)
   a word went into the deck with, and when (version 2).
 - `anki_exports`: entry ID -> when it was last written to an Anki file
@@ -89,8 +89,7 @@ Tables:
   source is "estimated": the only lookups kept before).
 - version 9: `saved_sentences`: id -> a saved sentence - what was said,
   its translation and that translation's language, its parts (each
-  clause's text, links and speaker, as JSON: `_parts_json`), its category
-  (shared with saved words: deleting a category deletes its sentences)
+  clause's text, links and speaker, as JSON: `_parts_json`)
   and when it was saved (polyglotic-hq 459, decision 0216); never sent.
 - version 10 (polyglotic-hq 477, decision 0219; never sent):
   `curriculum_words`: entry ID -> a word of our curriculum's active set -
@@ -113,6 +112,12 @@ Tables:
   readable by an older app which uses positional inserts.
 - version 14: an index on a sentence's durable History location, so restoring a
   caption bookmark does not read the learner's whole saved vocabulary (1451).
+  `saved_sentences.export_revised_at` is optional Anki metadata. Both 0.1.16
+  and 0.1.17 use explicit column lists and can still read and write the store.
+  Replacing the same sentence with an older writer clears only this metadata.
+- version 15: `saved_sentences.spoken_language` (DECISIONS #348, 2872), add-only
+  short code filled on save and backfilled once from History where known;
+  deleted with the sentence.
 """
 
 from __future__ import annotations
@@ -139,7 +144,6 @@ from polyglotic_desktop.ports.learning import (
     LearningSnapshot,
     SetAsideLearningData,
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
     StoredCurriculumWord,
     StoredDeckWord,
@@ -348,6 +352,9 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             "(session_id, line_number)"
         ),
     ),
+    (  # version 15: a saved sentence's spoken language (DECISIONS #348, 2872)
+        "ALTER TABLE saved_sentences ADD COLUMN spoken_language TEXT NOT NULL DEFAULT ''",
+    ),
 )
 VERSION = len(_MIGRATIONS)
 _TABLES = tuple(
@@ -376,6 +383,7 @@ _MIGRATION_DIGEST_COLUMNS: tuple[Mapping[str, Sequence[str]], ...] = (
         "daily_exposures": ("day", "entry_id", "count"),
         "exposures": ("entry_id", "heard", "first_heard"),
     },
+    {},
     {},
     {},
     {},
@@ -553,6 +561,7 @@ class SqliteLearningStore:
             self._db.execute("PRAGMA secure_delete = ON")
             self._db.execute("PRAGMA journal_mode = WAL")
             self._migrate(version)
+            self._sentence_revision_column = self._has_sentence_revision_column()
             self._follow_level_file()
         except sqlite3.DatabaseError as e:
             self._close_as_found()
@@ -798,6 +807,14 @@ class SqliteLearningStore:
             )
         return days
 
+    def _has_sentence_revision_column(self) -> bool:
+        return (
+            self._db.execute(
+                "SELECT 1 FROM pragma_table_info('saved_sentences') WHERE name='export_revised_at'"
+            ).fetchone()
+            is not None
+        )
+
     def saved_sentences(self) -> Sequence[StoredSentence]:
         """Read apart from `load`, when first wanted (polyglotic-hq 459): a
         row that can't be read is left out, kept in the file, and logged by
@@ -805,10 +822,14 @@ class SqliteLearningStore:
         was read."""
         kept: list[StoredSentence] = []
         unreadable = 0
+        if not self._sentence_revision_column:
+            self._sentence_revision_column = self._has_sentence_revision_column()
+        revision = "export_revised_at" if self._sentence_revision_column else "NULL"
         for row in self._db.execute(
             "SELECT id, original, translation, parts, translation_language, "
-            "category_id, saved_at, saved_sentence_lines.session_id, "
-            "saved_sentence_lines.line_number FROM saved_sentences LEFT JOIN "
+            "saved_at, saved_sentence_lines.session_id, "
+            f"saved_sentence_lines.line_number, {revision}, spoken_language "
+            "FROM saved_sentences LEFT JOIN "
             "saved_sentence_lines ON saved_sentence_lines.sentence_id="
             "saved_sentences.id ORDER BY saved_at DESC, saved_sentences.id DESC"
         ):
@@ -840,10 +861,12 @@ class SqliteLearningStore:
         self, session_id: str, line_number: int
     ) -> StoredSentence | None:
         """Read one saved occurrence without materialising the vocabulary."""
+        revision = "export_revised_at" if self._sentence_revision_column else "NULL"
         row = self._db.execute(
             "SELECT saved_sentences.id, original, translation, parts, "
-            "translation_language, category_id, saved_at, "
-            "saved_sentence_lines.session_id, saved_sentence_lines.line_number "
+            "translation_language, saved_at, "
+            f"saved_sentence_lines.session_id, saved_sentence_lines.line_number, "
+            f"{revision}, spoken_language "
             "FROM saved_sentence_lines JOIN saved_sentences ON "
             "saved_sentences.id=saved_sentence_lines.sentence_id "
             "WHERE saved_sentence_lines.session_id=? AND "
@@ -892,52 +915,33 @@ class SqliteLearningStore:
             (status.entry_id, status.status, status.source, status.at.isoformat()),
         )
 
-    @_then_scrub
-    def save_category(self, category: StoredCategory) -> None:
-        old = self._db.execute(
-            "SELECT name FROM categories WHERE id = ?", (category.id,)
-        ).fetchone()
-        # not INSERT OR REPLACE: replacing a row deletes it first, and its
-        # saved words with it
+    def _ensure_legacy_saved_category(self) -> None:
+        """Supply the required foreign key for new rows in the original schema."""
         self._db.execute(
-            "INSERT INTO categories (id, name, color, position) VALUES (?, ?, ?, ?) "
-            "ON CONFLICT (id) DO UPDATE "
-            "SET name = excluded.name, color = excluded.color, "
-            "position = excluded.position",
-            (category.id, category.name, category.color, category.position),
+            "INSERT OR IGNORE INTO categories (id, name, color, position) "
+            "VALUES ('saved', 'Saved', '#6fc3ff', 0)"
         )
-        if old is not None and old[0] != category.name:
-            self._scrub()  # renamed: the old name goes
-
-    @_then_scrub
-    def delete_category(self, category_id: str) -> None:
-        # its saved words go with it (ON DELETE CASCADE)
-        with _Transaction(self._db):
-            deleted = self._db.execute(
-                "DELETE FROM categories WHERE id = ?", (category_id,)
-            ).rowcount
-            self._db.execute(
-                "DELETE FROM saved_sentence_lines WHERE sentence_id NOT IN "
-                "(SELECT id FROM saved_sentences)"
-            )
-        if deleted:
-            self._scrub()
 
     @_then_scrub
     def save_word(self, word: StoredSavedWord) -> None:
+        self._ensure_legacy_saved_category()
         replacing = self._has("saved_words", word.entry_id)
         self._db.execute(
-            "INSERT OR REPLACE INTO saved_words "
+            "INSERT INTO saved_words "
             "(entry_id, headword, traditional, reading, meaning, category_id, "
             "source_sentence, source_translation, saved_at, note, note_edited_at) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "VALUES (?, ?, ?, ?, ?, 'saved', ?, ?, ?, ?, ?) "
+            "ON CONFLICT(entry_id) DO UPDATE SET headword=excluded.headword, "
+            "traditional=excluded.traditional, reading=excluded.reading, "
+            "meaning=excluded.meaning, source_sentence=excluded.source_sentence, "
+            "source_translation=excluded.source_translation, saved_at=excluded.saved_at, "
+            "note=excluded.note, note_edited_at=excluded.note_edited_at",
             (
                 word.entry_id,
                 word.headword,
                 word.traditional,
                 word.reading,
                 word.meaning,
-                word.category_id,
                 word.source_sentence,
                 word.source_translation,
                 word.saved_at.isoformat(),
@@ -956,26 +960,43 @@ class SqliteLearningStore:
             self._scrub()
 
     @_then_scrub
-    def save_sentence(self, sentence: StoredSentence) -> None:
-        replacing = (
-            self._db.execute(
-                "SELECT 1 FROM saved_sentences WHERE id = ?", (sentence.id,)
-            ).fetchone()
-            is not None
-        )
+    def save_sentence(
+        self, sentence: StoredSentence, clear_export: str | None = None
+    ) -> None:
         with _Transaction(self._db):
+            self._ensure_legacy_saved_category()
+            # Another open handle may have added the optional field since we opened.
+            has_revision = (
+                self._sentence_revision_column or self._has_sentence_revision_column()
+            )
+            old = self._db.execute(
+                "SELECT original, translation FROM saved_sentences WHERE id = ?",
+                (sentence.id,),
+            ).fetchone()
+            text_changed = old != (sentence.original, sentence.translation)
+            if sentence.export_revised_at is not None and not has_revision:
+                self._db.execute(
+                    "ALTER TABLE saved_sentences ADD COLUMN export_revised_at TEXT"
+                )
+                has_revision = True
             self._db.execute(
-                "INSERT OR REPLACE INTO saved_sentences "
+                "INSERT INTO saved_sentences "
                 "(id, original, translation, parts, translation_language, "
-                "category_id, saved_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "category_id, saved_at, spoken_language) "
+                "VALUES (?, ?, ?, ?, ?, 'saved', ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET original=excluded.original, "
+                "translation=excluded.translation, parts=excluded.parts, "
+                "translation_language=excluded.translation_language, "
+                "saved_at=excluded.saved_at, "
+                "spoken_language=excluded.spoken_language",
                 (
                     sentence.id,
                     sentence.original,
                     sentence.translation,
                     _parts_json(sentence.parts),
                     sentence.translation_language,
-                    sentence.category_id,
                     sentence.saved_at.isoformat(),
+                    sentence.spoken_language,
                 ),
             )
             if sentence.session_id is None or sentence.line_number is None:
@@ -990,7 +1011,23 @@ class SqliteLearningStore:
                     "session_id=excluded.session_id, line_number=excluded.line_number",
                     (sentence.id, sentence.session_id, sentence.line_number),
                 )
-        if replacing:
+            if sentence.export_revised_at is not None and text_changed:
+                revision = sentence.export_revised_at.isoformat()
+                # A stale writer's clock must still advance the Anki timestamp.
+                self._db.execute(
+                    "UPDATE saved_sentences SET export_revised_at = CASE "
+                    "WHEN unixepoch(export_revised_at) >= unixepoch(?) THEN "
+                    "strftime('%Y-%m-%dT%H:%M:%SZ', unixepoch(export_revised_at) + 1, 'unixepoch') "
+                    "ELSE ? END WHERE id = ?",
+                    (revision, revision, sentence.id),
+                )
+            if clear_export is not None and text_changed:
+                for table in _ANKI_TABLES.values():
+                    self._db.execute(
+                        f"DELETE FROM {table} WHERE entry_id = ?", (clear_export,)
+                    )
+        self._sentence_revision_column = has_revision
+        if old is not None:
             self._scrub()  # its old text goes
 
     @_then_scrub
@@ -1263,6 +1300,7 @@ class SqliteLearningStore:
                 "saved_words",
                 "saved_sentence_lines",
                 "saved_sentences",
+                "categories",  # erase custom names from pre-2884 stores too
                 "deck_words",
                 "anki_exports",
                 "anki_csv_exports",
@@ -1346,7 +1384,7 @@ def is_damage(error: BaseException) -> bool:
 def delete_learning_data_at(path: Path) -> bool:
     """Empties the learning store at `path` - one no app has open - and
     deletes the copies set aside from it, as `delete_learning_data` does
-    for an open one; the level and the categories
+    for an open one; the level
     stay. False, logged, when it couldn't be: from a newer app
     (`LearningStoreFormatError`), in use, out of reach."""
     try:
@@ -1614,13 +1652,9 @@ def _read(db: sqlite3.Connection) -> tuple[LearningSnapshot, _Tally]:
     snapshot = LearningSnapshot(
         level=level[0] if level else None,
         statuses=rows("statuses", "entry_id, status, source, at", _status),
-        categories=sorted(
-            rows("categories", "id, name, color, position", _category),
-            key=lambda category: category.position,
-        ),
         saved_words=rows(
             "saved_words",
-            "entry_id, headword, traditional, reading, meaning, category_id, "
+            "entry_id, headword, traditional, reading, meaning, "
             "source_sentence, source_translation, saved_at, note, note_edited_at",
             _saved_word,
         ),
@@ -1719,13 +1753,6 @@ def _status(row: tuple[object, ...]) -> StoredStatus:
     return StoredStatus(entry_id, status, source, _time(at))
 
 
-def _category(row: tuple[object, ...]) -> StoredCategory:
-    category_id, name, color, position = row
-    return StoredCategory(
-        _text(category_id), _text(name), _text(color), _whole(position)
-    )
-
-
 def _saved_word(row: tuple[object, ...]) -> StoredSavedWord:
     (
         entry_id,
@@ -1733,7 +1760,6 @@ def _saved_word(row: tuple[object, ...]) -> StoredSavedWord:
         traditional,
         reading,
         meaning,
-        category,
         sentence,
         translation,
         saved_at,
@@ -1746,7 +1772,6 @@ def _saved_word(row: tuple[object, ...]) -> StoredSavedWord:
         _text(traditional),
         _text(reading),
         _text(meaning),
-        _text(category),
         _text(sentence),
         _text(translation),
         _time(saved_at),
@@ -1805,21 +1830,28 @@ def _sentence(row: tuple[object, ...]) -> StoredSentence:
         translation,
         parts,
         language,
-        category,
         saved_at,
         session_id,
         line_number,
+        revision,
+        spoken_language,
     ) = row
+    revised_at = None
+    if revision is not None:
+        # Unreadable optional export metadata must not hide a saved sentence.
+        with contextlib.suppress(TypeError, ValueError):
+            revised_at = _time(revision)
     return StoredSentence(
         _text(sentence_id),
         _text(original),
         _text(translation),
         _parts(parts),
         _text(language),
-        _text(category),
         _time(saved_at),
         None if session_id is None else _text(session_id),
         None if line_number is None else _whole(line_number),
+        revised_at,
+        "" if spoken_language is None else _text(spoken_language),
     )
 
 

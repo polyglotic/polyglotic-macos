@@ -52,12 +52,12 @@ def test_main_wiring_splits_and_composes_a_live_caption_through_the_pack() -> No
     """The production composition root's adapter reaches the live flow path."""
     from tests.ui.fakes import chinese_tools
     from tests.ui_next.test_flow import Pitch
+    from tools.recorded_captions import clause, live
 
     from polyglotic_desktop.core.listening.caption_model import caption_model
     from polyglotic_desktop.core.listening.captions import Language
     from polyglotic_desktop.core.listening.history import CaptionHistory
     from polyglotic_desktop.main import caption_word_breaks
-    from polyglotic_desktop.ui.recorded_captions import clause, live
     from polyglotic_desktop.ui_next.views.flow import Flow, FlowOptions
 
     tools = chinese_tools()

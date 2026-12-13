@@ -28,6 +28,7 @@ from polyglotic_desktop.main import (
     everything_else_change,
     follow_settings,
     follow_transcripts,
+    new_interface,
     picker_of,
     stop_captioning,
     wire_caption_windows,
@@ -337,3 +338,52 @@ def test_every_place_captions_are_kept_settles_after_the_time_chosen(
     assert {w.view.settle_after for w in windows.windows.values()} == {2.0}
     assert {t.settle_after for t in transcripts.transcripts.values()} == {2.0}
     assert transcripts.transcripts and desktop.feed.history.settle_after == 2.0
+
+
+def test_picker_actions_coalesce_hub_follow_to_one_pass(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Adding/stopping an app or toggling Everything else runs Hub.follow once."""
+    store = MemorySettingsStore({"apps": [APP], "targets": ["en"]})
+    desktop = DesktopApp(store, None, FakeAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    sources = FakeSources()
+    desktop.settings.changed.connect(
+        lambda: follow_settings(built.windows, desktop, sources)  # type: ignore[arg-type]
+    )
+    follow_settings(built.windows, desktop, sources)  # type: ignore[arg-type]
+    try:
+        calls = 0
+        original_show_state = built.hub.home.show_state
+
+        def counted_show_state(*args: object, **kwargs: object) -> None:
+            nonlocal calls
+            calls += 1
+            original_show_state(*args, **kwargs)  # type: ignore[arg-type]
+
+        monkeypatch.setattr(built.hub.home, "show_state", counted_show_state)
+
+        built.hub.picker.set_everything_else(True)
+        assert calls == 1
+        assert built.hub.picker.value.everything_else
+
+        calls = 0
+        built.hub.picker.set_everything_else(False)
+        assert calls == 1
+        assert not built.hub.picker.value.everything_else
+
+        calls = 0
+        built.hub.picker.add("Video Player")
+        assert calls == 1
+        assert [row.key for row in built.hub.picker.value.captioned] == [
+            APP,
+            "Video Player",
+        ]
+
+        calls = 0
+        built.hub.picker.remove("Video Player")
+        assert calls == 1
+        assert [row.key for row in built.hub.picker.value.captioned] == [APP]
+    finally:
+        built.close()
+        desktop.close()

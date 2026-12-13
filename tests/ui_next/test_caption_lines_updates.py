@@ -9,11 +9,11 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 from tests.ui_next.made_up import EN, OTHER_APP, ZH, finished_updates
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Labels
 
 SOURCES = {

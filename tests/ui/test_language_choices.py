@@ -103,18 +103,18 @@ def test_the_tools_follow_the_settings_for_their_own_language(
 def test_the_start_fills_our_curriculums_set_only_once_the_window_is_up(
     qapp: QApplication,
 ) -> None:
-    """The app's start turns our curriculum on with the quiet view's chosen
-    words but leaves its set unfilled: filling looks through every word
-    heard, 31 ms at 30,000 words met on the main PC, and put the start over
-    its 400 ms (polyglotic-hq 509). `main` fills it after the first paint
-    (`DesktopApp.fill_curriculum`)."""
+    """A legacy quiet-view file never activates the retired startup scan."""
     tools = english_tools()
-    desktop = DesktopApp(MemorySettingsStore({}), tools, None)
+    legacy = {"quiet_words": ["curriculum", "edge"], "curriculum_size": 20}
+    store = MemorySettingsStore(legacy)
+    desktop = DesktopApp(store, tools, None)
     try:
-        assert tools.vocabulary.curriculum.on
+        assert not tools.vocabulary.curriculum.on
         assert tools.vocabulary.curriculum.members() == []
-        desktop.fill_curriculum()
-        assert len(tools.vocabulary.curriculum.members()) > 0
+        desktop.settings.update(interface_text_size=110)
+        assert not tools.vocabulary.curriculum.on
+        assert tools.vocabulary.curriculum.members() == []
+        assert {key: store.values[key] for key in legacy} == legacy
     finally:
         desktop.deleteLater()
 

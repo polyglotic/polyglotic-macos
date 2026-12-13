@@ -75,7 +75,6 @@ def _sentence(rng: random.Random, n: int, at: datetime) -> SavedSentence:
         "".join(p.original for p in parts),
         " ".join(p.translation for p in parts),
         tuple(parts),
-        rng.choice(("saved", "tricky")),
         at + timedelta(seconds=n),
         "en",
     )
@@ -108,14 +107,14 @@ def measure(size: int, queries: int, folder: Path) -> dict[str, object]:
     store._db.execute("BEGIN")  # one transaction: only making the file
     for sentence in sentences:
         store._db.execute(
-            "INSERT INTO saved_sentences VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO saved_sentences (id, original, translation, parts, translation_language, category_id, saved_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
             (
                 sentence.id,
                 sentence.original,
                 sentence.translation,
                 sqlite_parts(sentence),
                 "en",
-                sentence.category_id,
+                "saved",
                 sentence.saved_at.isoformat(),
             ),
         )
@@ -145,9 +144,8 @@ def measure(size: int, queries: int, folder: Path) -> dict[str, object]:
     found = []
     for _ in range(queries):
         query = _query(rng)
-        category: str | None = rng.choice((None, None, "saved"))
         started = time.perf_counter()
-        hits = vocabulary.find_sentences(query, category)
+        hits = vocabulary.find_sentences(query)
         times.append(time.perf_counter() - started)
         found.append(len(hits))
     started = time.perf_counter()

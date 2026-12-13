@@ -101,7 +101,8 @@ class LookupContext:
     the caption's word links join it to ("" for none). For the card only."""
     counterpart_language: str = ""
     """The counterpart's language code, for its font ("" if unknown)."""
-    """Display class of the word in this caption, if available."""
+    session_id: str | None = None
+    line_number: int | None = None
 
 
 def is_chinese(language: str) -> bool:

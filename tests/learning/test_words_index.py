@@ -99,7 +99,7 @@ def store(rng: random.Random) -> MemoryLearningStore:
         found.statuses[eid(n)] = StoredStatus(eid(n), status, "learner", AT)
     for n in rng.sample(range(1, WORDS + 1), WORDS // 9):
         found.words[eid(n)] = StoredSavedWord(
-            eid(n), f"w{n}", "", "wō", "a made-up word", "saved", "", "", AT
+            eid(n), f"w{n}", "", "wō", "a made-up word", "", "", AT
         )
     return found
 
@@ -237,16 +237,11 @@ class Run:
             if v.saved_word(entry_id) is not None and rng.random() < 0.6:
                 v.unsave(entry_id)
             else:
-                category = rng.choice(v.categories).id
                 v.save(
-                    entry_id, "w", "", "wō", "a made-up word", category,
-                    LookupContext("a line"),
+                    entry_id, "w", "", "wō", "a made-up word", LookupContext("a line"),
                 )  # fmt: skip
         elif change < 75:
-            if len(v.categories) > 1 and rng.random() < 0.5:
-                v.remove_category(rng.choice(v.categories).id)
-            else:
-                v.add_category(f"set {n}")
+            v.unsave(self.any_entry())
         elif change < 85:
             pick = rng.randrange(4)
             if pick == 0:
@@ -424,7 +419,7 @@ def test_a_level_change_counts_again_only_the_words_it_changed(
     bands: before 1044's finish every word met was, and a level change and
     the next read took 37.2 ms at 30,000 words met on gpubox (main: 29.2)."""
     v, _ = learner()
-    v.set_status(eid(4), WordStatus.LEARNING)  # its own: the line can't move it
+    v.set_status(eid(4), WordStatus.IGNORED)  # its own: the line can't move it
     v.words_index.warm()
     before = {facts.entry_id: s for facts, s in v.met_words()}
     counted: list[EntryFacts] = []
@@ -440,7 +435,7 @@ def test_a_level_change_counts_again_only_the_words_it_changed(
     changed = sorted(e for e in after if after[e] is not before[e])
     assert changed and len(changed) < len(after)
     assert sorted(f.entry_id for f in counted) == changed
-    assert after[eid(4)] is WordStatus.LEARNING
+    assert after[eid(4)] is WordStatus.IGNORED
     check(v)
 
 

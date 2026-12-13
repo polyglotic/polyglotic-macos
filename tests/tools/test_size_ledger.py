@@ -85,11 +85,6 @@ def test_a_raise_that_skips_a_step_breaks_the_chain() -> None:
     ]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="the committed log has two breaks (1802-10's PR lists them);"
-    " the log is never edited by hand",
-)
 def test_todays_log_has_an_unbroken_chain() -> None:
     raises = json.loads(
         (size_ledger.ROOT / size_ledger.RAISES).read_text(encoding="utf-8")

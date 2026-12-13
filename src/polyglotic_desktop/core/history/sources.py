@@ -11,11 +11,9 @@ from .retention import AppCategory
 class AppFacts:
     category: AppCategory
     names: tuple[str, ...] = ()
-    titles: tuple[str, ...] | None = ()
 
 
 @dataclass(frozen=True, slots=True)
 class SourceFacts:
     app: AppFacts
     mine: bool = False
-    playing: tuple[AppFacts, ...] = ()

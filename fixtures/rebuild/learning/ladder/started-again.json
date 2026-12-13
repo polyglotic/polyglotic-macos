@@ -172,10 +172,11 @@
           "parts",
           "translation_language",
           "category_id",
-          "saved_at"
+          "saved_at",
+          "spoken_language"
         ],
         "rows": [],
-        "sql": "CREATE TABLE saved_sentences (\n            id TEXT PRIMARY KEY,\n            original TEXT NOT NULL,\n            translation TEXT NOT NULL,\n            parts TEXT NOT NULL,\n            translation_language TEXT NOT NULL,\n            category_id TEXT NOT NULL REFERENCES categories (id) ON DELETE CASCADE,\n            saved_at TEXT NOT NULL\n        ) WITHOUT ROWID"
+        "sql": "CREATE TABLE saved_sentences (\n            id TEXT PRIMARY KEY,\n            original TEXT NOT NULL,\n            translation TEXT NOT NULL,\n            parts TEXT NOT NULL,\n            translation_language TEXT NOT NULL,\n            category_id TEXT NOT NULL REFERENCES categories (id) ON DELETE CASCADE,\n            saved_at TEXT NOT NULL\n        , spoken_language TEXT NOT NULL DEFAULT '') WITHOUT ROWID"
       },
       "saved_words": {
         "columns": [
@@ -227,7 +228,7 @@
         "sql": "CREATE TABLE statuses (\n            entry_id TEXT PRIMARY KEY,\n            status TEXT NOT NULL,\n            source TEXT NOT NULL,\n            at TEXT NOT NULL\n        ) WITHOUT ROWID"
       }
     },
-    "user_version": 14
+    "user_version": 15
   },
   "level_copy": {
     "midpoint": 2.5,
@@ -240,7 +241,6 @@
     "line_changes": [],
     "load": {
       "anki_exports": [],
-      "categories": [],
       "coverage": [],
       "curriculum_words": [],
       "deck_words": [],

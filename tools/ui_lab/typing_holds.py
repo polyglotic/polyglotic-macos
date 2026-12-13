@@ -5,10 +5,10 @@ from tests.ui.test_dictating import StandInMic
 from polyglotic_desktop.core.listening.caption_hold import CaptionResults
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.ui.dictation import Dictating, HeldCaptions
-from polyglotic_desktop.ui.recorded_captions import APP, ZH, clause, finished
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.dictation_sign import DictationSign
+from tools.recorded_captions import APP, ZH, clause, finished
 from tools.ui_lab.caption_window import window
 from tools.ui_lab.lab import Lab, State
 

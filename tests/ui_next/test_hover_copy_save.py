@@ -5,15 +5,18 @@ Real windows, offscreen; made-up captions and the sample Chinese dictionary.
 """
 
 import logging
+import time
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import datetime
+from pathlib import Path
 
+import numpy as np
 import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QColor, QGuiApplication, QImage
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QToolButton, QWidget
 from tests.budget_judge import sampled, within
 from tests.sandbox.test_caption_selection_journeys import (
     SAID,
@@ -35,9 +38,12 @@ from tests.ui_next.test_transcript_lookup import both, listed
 from tests.ui_next.test_transcript_lookup import find as transcript_find
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
-from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.core.shared.tunables import declarations
 from polyglotic_desktop.perf import budgets
+from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+from polyglotic_desktop.platform.clip_store import ClipStore
+from polyglotic_desktop.ports.clips import CaptionRefs
 from polyglotic_desktop.ui_next.caption_window import STILL_OVER_MS
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
@@ -53,6 +59,7 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
     TOAST_DURATION_SEC,
     TOAST_FADE_SEC,
 )
+from polyglotic_desktop.ui_next.views.sentences import saved_key
 
 windows = cards.windows
 keys = cards.keys
@@ -109,7 +116,7 @@ def test_hover_tints_only_that_caption_and_shows_save_and_copy_without_layout_sh
     assert shown.line_save_button.isVisible()
     assert shown.line_copy_button.isVisible()
     assert shown.line_save_button.toolTip() == "Save caption (S)"
-    assert shown.line_copy_button.toolTip() == "Copy (Ctrl+C)"
+    assert shown.line_copy_button.toolTip() == "Copy (C)"
     assert shown.line_save_button.accessibleName() == "Save caption"
     assert shown.line_copy_button.accessibleName() == "Copy"
     # Zero layout shift: canvas width and placed caption geometry stay identical.
@@ -299,7 +306,6 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     qapp.processEvents()
 
     (saved,) = vocabulary.sentences
-    assert saved.category_id == "saved"
     caption = shown.view.caption(target_line.key)
     assert caption is not None
     assert saved.original == caption.original
@@ -352,7 +358,7 @@ def test_the_same_words_heard_twice_are_two_bookmarks(
 
     assert shown.save_line(second.key)  # the second unsaved
     assert [s.id for s in vocabulary.sentences] == [
-        shown._saved_occurrences[first.key][1]
+        shown._saved_occurrences[saved_key(first)][1]
     ]
     assert shown._saved_line(first.key) and not shown._saved_line(second.key)
     hide_toast()
@@ -372,11 +378,11 @@ def test_a_caption_unsaved_on_the_words_page_empties_its_bookmark(
     shown.line_save_button.click()
     vocabulary = cards.tools(windows).vocabulary
     (saved,) = vocabulary.sentences
-    assert line.key in shown._saved_occurrences
+    assert saved_key(line) in shown._saved_occurrences
 
     vocabulary.unsave_sentence(saved.id)  # the Words page's Remove
 
-    assert line.key not in shown._saved_occurrences
+    assert saved_key(line) not in shown._saved_occurrences
     assert shown._line_save_glyph() is Glyph.SAVE
     hide_toast()
 
@@ -395,10 +401,8 @@ def test_a_save_click_is_within_a_clicks_budget_beside_many_saved_sentences(
     are saved: it asks its lines' map, never every saved sentence."""
     shown = window(windows)
     vocabulary = cards.tools(windows).vocabulary
-    category = vocabulary.category("saved")
-    assert category is not None
     for n in range(SAVED_BEFORE):
-        vocabulary.save_sentence((), f"said {n}", f"meant {n}", category.id)
+        vocabulary.save_sentence((), f"said {n}", f"meant {n}")
     shown.canvas.repaint()
     _, _, rect = shown.canvas.placed[-2]
     mouse(shown, "move", rect.center(), held=False)
@@ -413,6 +417,50 @@ def test_a_save_click_is_within_a_clicks_budget_beside_many_saved_sentences(
     hide_toast()
 
 
+def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication
+) -> None:
+    windows, transcripts = both
+    caption = windows.windows["app"]
+    transcript = transcripts.shown["app"]
+    caption.canvas.repaint()
+    line, _, tile = caption.canvas.placed[-2]
+    point = (round(tile.right()) - 4, round(tile.bottom()) - 3)
+    before = _mean_luma(_grab(caption.canvas), *point)
+    mouse(caption, "move", tile.center(), held=False)
+    qapp.processEvents()
+    assert caption.hovered_line == line.key
+    trailing = caption.line_copy_button
+    slot = caption.canvas.mapFromGlobal(trailing.mapToGlobal(trailing.rect().center()))
+    assert slot.x() > tile.right()
+    caption.line_save_button.click()
+
+    assert transcript.saved_tab.text() == "Saved (1)"
+    transcript.saved_tab.click()
+    (saved,) = transcript.list.lines
+    assert saved.caption_id == line.caption_id
+    assert transcript.list.save_glyph(saved) is Glyph.SAVE_FILLED
+
+    mouse(caption, "move", caption.canvas.placed[-1][2].center(), held=False)
+    caption.canvas.repaint()
+    qapp.processEvents()
+    rested = _grab(caption.canvas)
+    assert _mean_luma(rested, *point) != before
+    assert (
+        max(
+            _mean_luma(rested, slot.x() + dx, slot.y() + dy)
+            for dx in range(-3, 4)
+            for dy in range(-3, 4)
+        )
+        > _mean_luma(rested, *point) + 30
+    )
+
+    assert transcript.list.save_line(saved)
+    assert transcript.saved_tab.text() == "Saved (0)"
+    assert transcript.list.lines == ()
+    assert not caption._saved_line(line.key)
+
+
 def test_transcript_bookmark_fills_and_unsaves_on_second_click(
     both: tuple[CaptionWindows, Transcripts], qapp: QApplication
 ) -> None:
@@ -421,19 +469,267 @@ def test_transcript_bookmark_fills_and_unsaves_on_second_click(
     shown.repaint()
     qapp.processEvents()
     line = shown.transcript.lines[-2]
-    point = shown._save_rect(line.key).center().toPoint()
+    rect = next(rect for found, rect in shown.placed if found == line)
+    point = QPoint(20, round(rect.center().y()))
+    slot = shown._save_rect(line.key).toAlignedRect()
+    before = _grab(shown).copy(slot)
     vocabulary = cards.tools(windows).vocabulary
     assert vocabulary.sentences == []
 
     QTest.mouseMove(shown, point)
-    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point)
-    assert line.key in shown._saved_occurrences
+    pill = shown.findChild(QWidget, "transcript_window.line_actions")
+    assert pill is not None and pill.isVisible()
+    save, listen, copy, edit = pill.findChildren(QToolButton)
+    assert [
+        button.objectName().rsplit(".", 1)[-1] for button in (save, listen, copy, edit)
+    ] == ["save", "listen", "copy", "edit"]
+    QTest.mouseClick(copy, Qt.MouseButton.LeftButton)
+    assert QGuiApplication.clipboard().text() == (
+        "我的电脑又卡了，我得重新启动。\nMy computer froze again, I have to restart it."
+    )
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    assert saved_key(line) in shown._saved_occurrences
     assert len(vocabulary.sentences) == 1
     assert shown.line_menu(line).actions()[0].text() == "Unsave caption"
 
-    QTest.mouseClick(shown, Qt.MouseButton.LeftButton, pos=point)
-    assert line.key not in shown._saved_occurrences
+    QApplication.sendEvent(shown, QEvent(QEvent.Type.Leave))
+    assert pill.isHidden()
+    assert _grab(shown).copy(slot) != before
+    QTest.mouseMove(shown, point + QPoint(1, 0))
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    assert saved_key(line) not in shown._saved_occurrences
     assert vocabulary.sentences == []
+
+
+def test_transcript_undo_restores_the_edit_category_and_recorded_clip(
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication
+) -> None:
+    class Clips:
+        def __init__(self) -> None:
+            self.recorded: set[str] = set()
+            self.removed: list[str] = []
+            self.restored: list[str] = []
+            self.deleted: list[str] = []
+            self.deleted_at: float | None = None
+
+        def save_sentence(self, key: str, captions: object) -> None:
+            self.recorded.add(key)
+
+        def mark_sentence_removed(self, key: str) -> None:
+            self.removed.append(key)
+
+        def restore_sentence_clip(self, key: str) -> None:
+            assert key in self.recorded
+            self.restored.append(key)
+
+        def delete_sentence(self, key: str) -> None:
+            self.deleted_at = time.monotonic()
+            self.recorded.discard(key)
+            self.deleted.append(key)
+
+    windows, transcripts = both
+    vocabulary = cards.tools(windows).vocabulary
+    clips = Clips()
+    vocabulary.sentence_clips = clips
+    shown = listed(transcripts)
+    shown.repaint()
+    _, rect = shown.placed[-2]
+    QTest.mouseMove(shown, QPoint(24, round(rect.center().y())))
+    save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
+    assert save is not None and save.isVisible()
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    (sentence,) = vocabulary.sentences
+    assert clips.recorded == {sentence.id}
+    edited = vocabulary.edit_sentence(
+        sentence.id, "Edited original", "Edited translation"
+    )
+
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    assert vocabulary.sentences == []
+    toast = shown.window().findChild(Toast, "transcript_window.undo")
+    assert toast is not None and "Undo" in toast.text()
+    assert 5500 <= toast._hold.interval() <= 6000
+    assert clips.removed == [sentence.id]
+    assert clips.recorded == {sentence.id}
+    assert clips.deleted == []
+    QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+    (restored,) = vocabulary.sentences
+    assert restored.id == sentence.id
+    assert (restored.original, restored.translation) == (
+        "Edited original",
+        "Edited translation",
+    )
+    assert restored == edited
+    assert clips.restored == [sentence.id]
+    assert clips.deleted == []
+
+    started = time.monotonic()
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    assert vocabulary.sentences == []
+    assert toast.isVisible()
+    assert clips.removed == [sentence.id, sentence.id]
+    assert clips.recorded == {sentence.id}
+    assert clips.deleted == []
+    QTest.qWait(6200)
+    assert vocabulary.sentences == []
+    assert clips.deleted == [sentence.id]
+    assert clips.recorded == set()
+    assert not toast.isVisible()
+    assert clips.deleted_at is not None and clips.deleted_at - started >= 6.0
+
+
+def test_live_transcript_save_asks_for_the_lines_clip(
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication
+) -> None:
+    """The live Transcript's Save asks Clipping for its line's clip, as the
+    caption window's does (2875); Clipping keeps it when it holds the audio."""
+
+    class Clips:
+        def __init__(self) -> None:
+            self.asked: list[tuple[str, tuple[tuple[str, str], ...]]] = []
+
+        def save_sentence(self, key: str, captions: CaptionRefs) -> None:
+            self.asked.append((key, tuple(captions)))
+
+        def mark_sentence_removed(self, key: str) -> None:
+            del key
+
+        def restore_sentence_clip(self, key: str) -> None:
+            del key
+
+        def delete_sentence(self, key: str) -> None:
+            del key
+
+    windows, transcripts = both
+    vocabulary = cards.tools(windows).vocabulary
+    clips = Clips()
+    vocabulary.sentence_clips = clips
+    shown = listed(transcripts)
+    shown.repaint()
+    line, rect = shown.placed[-2]
+    QTest.mouseMove(shown, QPoint(24, round(rect.center().y())))
+    save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
+    assert save is not None and save.isVisible()
+    QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    (sentence,) = vocabulary.sentences
+    assert clips.asked == [(sentence.id, ((line.source, line.caption_id),))]
+
+
+def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication, tmp_path: Path
+) -> None:
+    """Production Save path (2875): with Clipping on and Record off, both
+    CaptionWindow Save and live Transcript Save keep their sentence's clip."""
+    windows, transcripts = both
+    vocabulary = cards.tools(windows).vocabulary
+    cap_win = window(windows)
+    cap_win.canvas.repaint()
+    shown = listed(transcripts)
+    shown.repaint()
+
+    samples = (
+        0.25
+        * np.sin(2 * np.pi * 440 * np.arange(VAD_SAMPLE_RATE * 6) / VAD_SAMPLE_RATE)
+    ).astype(np.float32)
+    store = ClipStore(tmp_path / "clips-on.sqlite")
+    recorder = ClipRecorder(
+        store, clock=lambda: 0.0, label_of=lambda _: "Public fixture"
+    )
+    vocabulary.sentence_clips = recorder
+    try:
+        cap_line, _, cap_rect = cap_win.canvas.placed[-1]
+        tr_line, tr_rect = shown.placed[-2]
+        source = str(cap_line.source)
+
+        recorder.set_clipping(True)
+        recorder.frame(source, 0.0, samples)
+        recorder.mark(source, str(cap_line.caption_id), 1.0, 2.0)
+        recorder.mark(source, str(tr_line.caption_id), 2.5, 3.5)
+        recorder.drain()
+
+        mouse(cap_win, "move", cap_rect.center(), held=False)
+        qapp.processEvents()
+        assert cap_win.line_save_button.isVisible()
+        cap_win.line_save_button.click()
+        qapp.processEvents()
+        recorder.drain()
+        assert len(vocabulary.sentences) == 1
+        cap_saved_id = vocabulary.sentences[-1].id
+        assert recorder.mode(source) is None
+        assert recorder.has(cap_saved_id)
+        assert store.has(cap_saved_id)
+        assert list(recorder.playback(cap_saved_id))
+
+        QTest.mouseMove(shown, QPoint(24, round(tr_rect.center().y())))
+        save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
+        assert save is not None and save.isVisible()
+        QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        recorder.drain()
+        assert len(vocabulary.sentences) == 2
+        tr_saved_id = next(s.id for s in vocabulary.sentences if s.id != cap_saved_id)
+        assert recorder.has(tr_saved_id)
+        assert store.has(tr_saved_id)
+        assert list(recorder.playback(tr_saved_id))
+        assert {clip.key for clip in store.recordings()} == {cap_saved_id, tr_saved_id}
+    finally:
+        hide_toast()
+        recorder.close()
+
+
+def test_clipping_off_keeps_no_clip_from_either_caption_or_live_transcript_save(
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication, tmp_path: Path
+) -> None:
+    """Production Save path (2875): with Clipping off, neither CaptionWindow
+    Save nor live Transcript Save keeps an audio clip."""
+    windows, transcripts = both
+    vocabulary = cards.tools(windows).vocabulary
+    cap_win = window(windows)
+    cap_win.canvas.repaint()
+    shown = listed(transcripts)
+    shown.repaint()
+
+    samples = (
+        0.25
+        * np.sin(2 * np.pi * 440 * np.arange(VAD_SAMPLE_RATE * 6) / VAD_SAMPLE_RATE)
+    ).astype(np.float32)
+    store = ClipStore(tmp_path / "clips-off.sqlite")
+    recorder = ClipRecorder(
+        store, clock=lambda: 0.0, label_of=lambda _: "Public fixture"
+    )
+    vocabulary.sentence_clips = recorder
+    try:
+        cap_line, _, cap_rect = cap_win.canvas.placed[-1]
+        tr_line, tr_rect = shown.placed[-2]
+        source = str(cap_line.source)
+
+        recorder.set_clipping(False)
+        recorder.frame(source, 0.0, samples)
+        recorder.mark(source, str(cap_line.caption_id), 1.0, 2.0)
+        recorder.mark(source, str(tr_line.caption_id), 2.5, 3.5)
+        recorder.drain()
+
+        mouse(cap_win, "move", cap_rect.center(), held=False)
+        qapp.processEvents()
+        assert cap_win.line_save_button.isVisible()
+        cap_win.line_save_button.click()
+        qapp.processEvents()
+
+        QTest.mouseMove(shown, QPoint(24, round(tr_rect.center().y())))
+        save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
+        assert save is not None and save.isVisible()
+        QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        recorder.drain()
+
+        assert len(vocabulary.sentences) == 2
+        assert store.recordings() == []
+        assert all(
+            not recorder.has(s.id) and not store.has(s.id) for s in vocabulary.sentences
+        )
+    finally:
+        hide_toast()
+        recorder.close()
 
 
 def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
@@ -449,12 +745,12 @@ def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
     line = shown.transcript.lines[-2]
     vocabulary = tools.vocabulary
     assert shown.save_line(line)
-    assert shown.save_glyph(line.key) is Glyph.SAVE_FILLED
+    assert shown.save_glyph(line) is Glyph.SAVE_FILLED
     (saved,) = vocabulary.sentences
 
     vocabulary.unsave_sentence(saved.id)  # the Words page's Remove
 
-    assert shown.save_glyph(line.key) is Glyph.SAVE
+    assert shown.save_glyph(line) is Glyph.SAVE
     assert shown.line_menu(line).actions()[0].text() == "Save caption"
     assert shown.save_line(line)  # saved again, not a second unsave
     assert len(vocabulary.sentences) == 1
@@ -477,8 +773,8 @@ def test_the_same_words_twice_in_a_transcript_are_two_bookmarks(
     assert len(vocabulary.sentences) == 2
     assert shown.save_line(second)  # the second unsaved
 
-    assert shown.save_glyph(first.key) is Glyph.SAVE_FILLED
-    assert shown.save_glyph(second.key) is Glyph.SAVE
+    assert shown.save_glyph(first) is Glyph.SAVE_FILLED
+    assert shown.save_glyph(second) is Glyph.SAVE
     assert len(vocabulary.sentences) == 1
     hide_toast()
 

@@ -28,10 +28,10 @@ from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel
 from tests.ui.fakes import FakeAppList
 from tests.ui.test_main_wiring import CHAT, ChangingAppList, FakePipeline, sources_with
 from tests.ui_next.made_up import finished_updates, live_update
+from tools.settings_corpus.corpus import corpus_cases
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.main import (
-    captured,
     follow_settings,
     listening_settings,
     new_interface,
@@ -43,6 +43,13 @@ from polyglotic_desktop.ui.settings import RETIRED
 
 OWN = "own-1"
 OLD_FILE: dict[str, object] = {
+    **{
+        key: value
+        for _, document in corpus_cases()
+        for key, value in document.items()
+        if key in RETIRED
+    },
+    "translate_live": False,
     "learning": "zh",
     "targets": ["en"],
     "whole_system": False,
@@ -77,9 +84,42 @@ OLD_FILE: dict[str, object] = {
     "subtitle_width": 0.75,
     "video_layout": 1,
     "video_lines_shown": 2,
+    # Dormant look, transcript and dictation preferences kept for rollback.
+    "caption_arrival": "step",
+    "show_hidden_on_speech": False,
+    "reading_custom_color": "#123456",
+    "quiet_view": True,
+    "caption_vibrance": 40,
+    "caption_weight": 700,
+    "caption_edge": "outline",
+    "original_color": "#ffcc00",
+    "translation_color": "#00ccff",
+    "background_color": "#102030",
+    "colour_links_by_word_class": True,
+    "link_words_coloured": False,
+    "said_in_link_colours": False,
+    "translation_in_link_colours": False,
+    "caption_font": "Noto Serif",
+    "caption_faces": {"ja": "Noto Serif JP"},
+    "common_words_only": False,
+    "marks_off": True,
+    "learning_load": True,
+    "history_game_notice_seen": True,
+    "call_notices_shown": ["Chat App"],
+    "transcript_length": "session",
+    "transcript_ask_at_quit": False,
+    "dictation_language": "en",
+    "dictation_australian": True,
+    "type_what": "translation",
+    "last_respeak_key": "F9",
+    "respeak_key": "F9",
+    "respeak_key_v2": "Ctrl+F9",
+    "type_theirs": True,
+    "legacy_respeaking": True,
+    "caption_lab": {"older": 0.75, "future": {"kept": [1, 2]}},
     "changed": ["preset", "caption_mode_chosen", "opacity", "word_links"],
 }
-"""A made-up 0.1.x file: every retired key, none at its default."""
+"""A made-up 0.1.x file with every retired key and a non-default active preset."""
 
 RETIRED_NAMES = re.compile(
     r"^(presets?\.|timings?\.|settings\.preset|settings_popover\.(bar_)?(timing|preset)"
@@ -162,7 +202,7 @@ def test_an_old_preset_and_steady_start_as_instant_and_are_kept_on_disk(
     wire_caption_windows(built.windows, desktop, lambda: None)
     sources = sources_with(FakePipeline(), ChangingAppList(CHAT))
     try:
-        sources.follow(captured(desktop.settings.value))
+        sources.follow(desktop.settings.value)
         follow_settings(built.windows, desktop, sources)
         value = desktop.settings.value
         assert not hasattr(value, "caption_mode")

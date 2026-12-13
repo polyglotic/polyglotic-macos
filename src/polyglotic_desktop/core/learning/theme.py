@@ -54,6 +54,11 @@ WINDOW = timedelta(minutes=10)
 """How far back a source's window reaches (485: the theme of the last 10
 minutes follows a meeting as it moves)."""
 
+WINDOW_CAPTIONS = 500
+"""Most captions a source's window holds even within `WINDOW`: over 50 a
+minute of continuous speech, bounding memory during bursts, replays or
+backward clock steps."""
+
 EVERY = timedelta(minutes=2)
 """A source's talk between updates (the user, 2026-11-18: "Theme should
 constantly update on some rate, every few minutes")."""
@@ -134,8 +139,11 @@ class SourceWindow:
     by its ID: a caption finished again (a join, "Looks wrong?") counts as
     it now stands, and a withdrawn one leaves."""
 
-    def __init__(self, span: timedelta = WINDOW) -> None:
+    def __init__(
+        self, span: timedelta = WINDOW, max_captions: int = WINDOW_CAPTIONS
+    ) -> None:
         self.span = span
+        self.max_captions = max_captions
         self._captions: dict[str, tuple[datetime, tuple[Word, ...]]] = {}
         """Oldest first."""
         self._said: dict[EntryId, Said] = {}
@@ -176,6 +184,8 @@ class SourceWindow:
                 last=at,
                 capitalised=said.capitalised and capital,
             )
+        while len(self._captions) > self.max_captions:
+            self.withdraw(next(iter(self._captions)))
 
     def withdraw(self, caption_id: str) -> None:
         """A caption withdrawn, or about to count again: its words leave."""
@@ -234,9 +244,15 @@ class ConversationThemes:
     """Each source's window, and when its next update is due. In memory
     only: nothing here is stored or sent."""
 
-    def __init__(self, span: timedelta = WINDOW, every: timedelta = EVERY) -> None:
+    def __init__(
+        self,
+        span: timedelta = WINDOW,
+        every: timedelta = EVERY,
+        max_captions: int = WINDOW_CAPTIONS,
+    ) -> None:
         self.span = span
         self.every = every
+        self.max_captions = max_captions
         self._windows: dict[str, SourceWindow] = {}
         self._last_update: dict[str, datetime] = {}
         """When each source last had an update - or began talking again."""
@@ -250,7 +266,7 @@ class ConversationThemes:
         began again, after a window's silence)."""
         window = self._windows.get(source)
         if window is None:
-            window = self._windows[source] = SourceWindow(self.span)
+            window = self._windows[source] = SourceWindow(self.span, self.max_captions)
         window.add(caption_id, words, at)
         last = self._last_update.get(source)
         if last is None or at - last > self.span:

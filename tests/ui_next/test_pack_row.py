@@ -162,7 +162,14 @@ CASES = [
     ),
     (
         PackLine(installed_version="2026.11.14", installed_size=62_400_000),
-        f"On this {THIS}: version 2026.11.14, 62.4 MB.",
+        "Installed · 62.4 MB",
+        (),
+    ),
+    (
+        PackLine(
+            installed_version="2026.11.14", installed_size=62_400_000, up_to_date=True
+        ),
+        "62.4 MB · Up to date",
         (),
     ),
     (  # its commonest words recorded (decision 0192)
@@ -171,10 +178,7 @@ CASES = [
             installed_size=29_500_000,
             recorded_size=30_277_632,
         ),
-        (
-            f"On this {THIS}: version 2026.11.16, 29.5 MB. Its commonest words are "
-            "recorded (30.3 MB)."
-        ),
+        "Installed · 29.5 MB. Its commonest words are recorded (30.3 MB).",
         (),
     ),
     (
@@ -184,9 +188,8 @@ CASES = [
             update_size=63 * MB,
         ),
         (
-            f"On this {THIS}: version 2026.11.14, 62.4 MB. A newer version (63.0 MB)"
-            " waits "
-            "for a connection that isn't metered."
+            "Installed · 62.4 MB. A newer version (63.0 MB) waits for a connection "
+            "that isn't metered."
         ),
         ("update",),
     ),
@@ -201,6 +204,7 @@ def row(qapp: QApplication) -> Iterator[PackRow]:
     parent.deleteLater()
 
 
+@pytest.mark.row(66)
 @pytest.mark.parametrize(("line", "said", "buttons"), CASES)
 def test_each_state_is_said_with_its_way_on(
     row: PackRow, line: PackLine, said: str, buttons: tuple[str, ...]
@@ -213,6 +217,7 @@ def test_each_state_is_said_with_its_way_on(
     )
 
 
+@pytest.mark.row(66)
 def test_the_bar_shows_how_far_along_and_only_while_it_matters(row: PackRow) -> None:
     row.show_line(downloading())
     assert not row.bar.isHidden() and row.bar.share == 0.25
@@ -229,12 +234,17 @@ def test_the_bar_shows_how_far_along_and_only_while_it_matters(row: PackRow) -> 
     assert not row.bar.isHidden() and row.bar.share == 0.25
 
 
+@pytest.mark.row(66)
 def test_a_button_says_which_language_and_what(row: PackRow) -> None:
     asked: list[tuple[str, str]] = []
     row.wanted.connect(lambda code, action: asked.append((code, action)))
     row.show_line(PackLine(size=MB))
     row.buttons["download"].click()
     assert asked == [("ru", "download")]
+    row.show_line(PackLine(installed_version="1", installed_size=MB, update_size=MB))
+    assert row.buttons["update"].text() == "Update"
+    row.buttons["update"].click()
+    assert asked[-1] == ("ru", "update")
 
 
 def test_the_bar_has_no_timer_of_its_own(row: PackRow) -> None:

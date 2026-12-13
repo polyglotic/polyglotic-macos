@@ -34,7 +34,6 @@
         {
           "entry_id": "fixture:en:tea",
           "saved": {
-            "category_id": "interesting",
             "entry_id": "fixture:en:tea",
             "headword": "tea",
             "meaning": "a drink",
@@ -49,7 +48,7 @@
           "status": {
             "at": "2026-11-24T13:30:00Z",
             "source": "learner",
-            "status": "learning"
+            "status": "new"
           }
         }
       ],
@@ -95,7 +94,7 @@
           "status": {
             "at": "2026-11-23T13:30:00Z",
             "source": "learner",
-            "status": "learning"
+            "status": "new"
           }
         }
       ],
@@ -115,7 +114,6 @@
         {
           "entry_id": "fixture:zh:ni",
           "saved": {
-            "category_id": "interesting",
             "entry_id": "fixture:zh:ni",
             "headword": "你",
             "meaning": "you",
@@ -171,7 +169,6 @@
         {
           "entry_id": "fixture:zh:cha",
           "saved": {
-            "category_id": "interesting",
             "entry_id": "fixture:zh:cha",
             "headword": "茶",
             "meaning": "tea",
@@ -186,7 +183,7 @@
           "status": {
             "at": "2026-11-24T13:30:00Z",
             "source": "learner",
-            "status": "learning"
+            "status": "new"
           }
         }
       ],
@@ -208,7 +205,7 @@
           "status": {
             "at": "2026-11-24T13:30:00Z",
             "source": "learner",
-            "status": "learning"
+            "status": "new"
           }
         }
       ],
@@ -232,7 +229,7 @@
       "source": "server"
     },
     {
-      "after": "learning",
+      "after": "new",
       "at": "2026-11-23T13:30:00Z",
       "before": "new",
       "entry_id": "fixture:zh:hao",

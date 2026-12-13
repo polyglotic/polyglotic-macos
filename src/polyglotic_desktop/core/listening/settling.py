@@ -179,7 +179,20 @@ def settle(
         first = len(update) - 1  # settled words past the update's end: its last row
     again = {clause.original: clause for clause in update}
     result = [
-        _with_links(clause, again.get(clause.original)) for clause in shown[:rows]
+        _with_links(
+            clause,
+            again.get(clause.original)
+            or update[
+                min(
+                    bisect_right(
+                        new.clause_starts, lined_up.forward(old.clause_starts[n])
+                    )
+                    - 1,
+                    len(update) - 1,
+                )
+            ],
+        )
+        for n, clause in enumerate(shown[:rows])
     ]
     at = 0
     for n in range(first, len(update)):
@@ -202,6 +215,52 @@ def settle(
     return tuple(result)
 
 
+def _remap_blocks(source: str, target: str) -> list[tuple[int, int, int]]:
+    matcher = SequenceMatcher(None, source, target, autojunk=False)
+    return [
+        (block.a, block.a + block.size, block.b - block.a)
+        for block in matcher.get_matching_blocks()
+        if block.size
+    ]
+
+
+def _whole_word(text: str, start: int, end: int) -> bool:
+    """Whether `text[start:end]` is whole words: not cut out of a word at
+    either end (a script written without spaces is cut anywhere). An empty
+    span is not."""
+    if not 0 <= start < end <= len(text):
+        return False
+    if (
+        start > 0
+        and text[start - 1].isalnum()
+        and text[start].isalnum()
+        and not _wide(text[start])
+    ):
+        return False
+    return not (
+        end < len(text)
+        and text[end - 1].isalnum()
+        and text[end].isalnum()
+        and not _wide(text[end - 1])
+    )
+
+
+def _remap_span(
+    span: tuple[int, int],
+    blocks: Sequence[tuple[int, int, int]],
+    target: str,
+    *,
+    check_word: bool = False,
+) -> tuple[int, int] | None:
+    start, end = span
+    for a, stop, shift in blocks:
+        if a <= start and end <= stop:
+            mapped = (start + shift, end + shift)
+            if not check_word or _whole_word(target, *mapped):
+                return mapped
+    return None
+
+
 def _shown_with_links(shown: str, update: Clause) -> Clause:
     """A row of settled words that differ from the update's - with the
     update's translations, and its word links for the words both have
@@ -209,19 +268,14 @@ def _shown_with_links(shown: str, update: Clause) -> Clause:
     twelve differed). A link to a word the update changed goes: it would
     underline other characters than the ones it was made for. The
     translation is the update's own, so its ends there stand."""
-    matcher = SequenceMatcher(None, update.original, shown, autojunk=False)
-    same = [block for block in matcher.get_matching_blocks() if block.size]
+    same = _remap_blocks(update.original, shown)
     links = {}
     for language, sent in update.links.items():
         kept = []
         for link in sent:
-            start, end = link.original
-            block = next(
-                (b for b in same if b.a <= start and end <= b.a + b.size), None
-            )
-            if block is not None:
-                moved = block.b - block.a
-                kept.append(replace(link, original=(start + moved, end + moved)))
+            mapped = _remap_span(link.original, same, shown)
+            if mapped is not None:
+                kept.append(replace(link, original=mapped))
         if kept:
             links[language] = tuple(kept)
     return Clause(shown, update.translations, links, update.written_in)
@@ -229,13 +283,43 @@ def _shown_with_links(shown: str, update: Clause) -> Clause:
 
 def _with_links(shown: Clause, again: Clause | None) -> Clause:
     """A settled row as the update has it, if that only adds to it: the
-    same words and translations, now with their word links."""
-    if again is not None and all(
+    same words and translations, now with their word links - or the settled
+    text kept with matching word links remapped when the finished update
+    refined punctuation or phrasing."""
+    if again is None:
+        return shown
+    if again.original == shown.original and all(
         again.translations.get(language) == text
         for language, text in shown.translations.items()
     ):
         return again
-    return shown
+    if not again.links:
+        return shown
+    orig_blocks = _remap_blocks(again.original, shown.original)
+    links = dict(shown.links)
+    changed = False
+    for language, sent in again.links.items():
+        if links.get(language) or not sent:
+            continue
+        shown_trans = shown.translations.get(language)
+        again_trans = again.translations.get(language)
+        if not shown_trans or not again_trans:
+            continue
+        trans_blocks = _remap_blocks(again_trans, shown_trans)
+        kept = []
+        for link in sent:
+            orig = _remap_span(
+                link.original, orig_blocks, shown.original, check_word=True
+            )
+            trans = _remap_span(
+                link.translation, trans_blocks, shown_trans, check_word=True
+            )
+            if orig is not None and trans is not None:
+                kept.append(replace(link, original=orig, translation=trans))
+        if kept:
+            links[language] = tuple(kept)
+            changed = True
+    return replace(shown, links=links) if changed else shown
 
 
 def _common_prefix(a: str, b: str) -> int:

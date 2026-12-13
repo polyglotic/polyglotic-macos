@@ -34,9 +34,18 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 RETIRED_VALUES: dict[str, object] = {
     "caption_arrival": "step",
+    "translate_live": False,
+    "spelling_hints": ["Synthetic name"],
+    "link_detail": "key",
+    "link_line": "thick",
+    "link_gap": "far",
+    "reading_size": "large",
     "show_hidden_on_speech": False,
     "reading_custom_color": "#123456",
     "quiet_view": True,
+    "quiet_words": ["curriculum", "saved"],
+    "marks_in": "both",
+    "curriculum_size": 120,
     "caption_vibrance": 37,
     "caption_weight": 700,
     "caption_edge": "outline",
@@ -77,7 +86,17 @@ def test_normal_save_keeps_retired_raw_keys_exactly_as_filed(
         "interface_text_size": "normal",
         "targets": ["ja"],
         "future_setting": {"marker": 2546},
-        "changed": ["caption_arrival", "future_setting", "interface_text_size"],
+        "changed": [
+            "caption_arrival",
+            "translate_live",
+            "spelling_hints",
+            "link_detail",
+            "link_line",
+            "link_gap",
+            "reading_size",
+            "future_setting",
+            "interface_text_size",
+        ],
     }
     path.write_text(json.dumps(original), encoding="utf-8")
 
@@ -97,6 +116,56 @@ def test_normal_save_keeps_retired_raw_keys_exactly_as_filed(
     reopened_store.close()
 
 
+@pytest.mark.parametrize(
+    ("invalid", "choice"),
+    [
+        ({"word_links": ["arrows"]}, "word_links"),
+        ({"theme": {"margin": True}}, "theme"),
+        ({"reading_system": ["pinyin"]}, "reading_system"),
+        ({"hotkey_scopes": {"lock": ["app"]}}, "hotkey_scopes"),
+        ({"preset": "learning", "own_presets": [{}]}, "word_links"),
+        ({"preset": "learning", "changed": [{}]}, "word_links"),
+    ],
+)
+def test_malformed_field_does_not_block_an_ordinary_settings_save(
+    tmp_path: Path, invalid: dict[str, object], choice: str
+) -> None:
+    path = tmp_path / "settings.json"
+    foreign = {"shape": [1, {"note": "invented"}]}
+    stored = {"window_theme": "dark", "future_setting": foreign, **invalid}
+    path.write_text(json.dumps(stored), encoding="utf-8")
+    store = JsonSettingsStore(path)
+    try:
+        settings = Settings(store)
+        assert getattr(settings.value, choice) == getattr(AppSettings(), choice)
+        settings.update(interface_text_size="largest")
+    finally:
+        store.close()
+    written = json.loads(path.read_bytes())
+    assert written["window_theme"] == "dark"
+    assert written["future_setting"] == foreign
+
+
+def test_known_ask_shadow_is_not_an_unknown_corpus_key(tmp_path: Path) -> None:
+    legacy = {
+        "history_ask_enabled": True,
+        "history_enabled": False,
+        "history_keep_for": 30,
+        "future_setting": {"keep": True},
+    }
+    path = tmp_path / "settings.json"
+    path.write_text(json.dumps(legacy), encoding="utf-8")
+    store = JsonSettingsStore(path)
+    try:
+        settings = Settings(store)
+        settings.update(interface_text_size="largest")
+    finally:
+        store.close()
+    saved = json.loads(path.read_bytes())
+    assert "history_ask_enabled" not in saved
+    assert resolve_stored(legacy).foreign_keys == {"future_setting": {"keep": True}}
+
+
 def test_corpus_has_real_shaped_files_and_covers_all_122_fields() -> None:
     cases = corpus_cases()
     assert len(cases) >= 12, "expected one real-shaped file per release format"
@@ -107,12 +176,24 @@ def test_corpus_has_real_shaped_files_and_covers_all_122_fields() -> None:
         assert "Users\\" not in text and "AppData" not in text, path.name
 
     cov = field_coverage(cases)
-    # 25 in 2546, then Caption Lab's raw document. The two link-ink choices
-    # are now covered among the historical file's raw keys.
-    retired_link_ink = {"said_in_link_colours", "translation_in_link_colours"}
-    assert retired_link_ink <= RETIRED
-    assert retired_link_ink <= {key for _, raw in cases for key in raw}
-    assert cov.total_fields + len(retired_link_ink) >= 92
+    # Preserve the coverage floor from 2546 for the old ink and technical
+    # settings, including the former Quiet word selections, which the
+    # historical files now exercise as raw rollback values.
+    retired_fields = {
+        "said_in_link_colours",
+        "translation_in_link_colours",
+        "spelling_hints",
+        "link_detail",
+        "link_line",
+        "link_gap",
+        "reading_size",
+        "quiet_words",
+        "marks_in",
+        "curriculum_size",
+    }
+    assert retired_fields <= RETIRED
+    assert retired_fields <= {key for _, raw in cases for key in raw}
+    assert cov.total_fields + len(retired_fields) >= 92
     assert not cov.missing_from_raw, (
         f"missing from raw corpus: {sorted(cov.missing_from_raw)}"
     )
@@ -204,8 +285,9 @@ def test_release_format_migrations_are_pinned() -> None:
     assert s01.value.apps == ("Sample Player",)
     assert s01.value.overlay_position == "custom"
     assert not hasattr(s01.value, "caption_mode")
-    assert s01.value.translate_live is True
+    assert not hasattr(s01.value, "translate_live")
     assert "translate_live" not in s01.stored
+    assert s01.foreign_keys["translate_live"] is False
     assert s01.value.whole_system is False
 
     # 02: 0.1.0-0.1.3 caption_timing preview -> Instant, old defaults follow, NOT_OFFERED dropped

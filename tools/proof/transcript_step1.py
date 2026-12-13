@@ -14,15 +14,15 @@ import json
 import os
 import subprocess
 import sys
+import time
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import cast
 from unittest.mock import patch
 
 from PySide6.QtCore import QEvent, QLocale, QPoint, QPointF, Qt
-from PySide6.QtGui import QFont, QGuiApplication, QImage
+from PySide6.QtGui import QFont, QFontInfo, QGuiApplication, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from shiboken6 import isValid
@@ -116,9 +116,11 @@ def _record_window(
     window.resize(WIDTH_PX, HEIGHT_PX)
     window.show()
     app.processEvents()
-    if "save" not in window.buttons:
-        QTest.qWait(60)
-        app.processEvents()
+    deadline = time.monotonic() + 2.0
+    while "save" not in window.buttons and time.monotonic() < deadline:
+        QTest.qWait(10)
+    assert "save" in window.buttons, "secondary transcript controls did not build"
+    app.processEvents()
     window.refresh()
     app.processEvents()
     window.list.zone = UTC
@@ -139,28 +141,25 @@ def _record_window(
         for line, laid, at in window.list.drawn:
             if line.key != spot[0]:
                 continue
-            row = laid.rows[spot[1]]
-            for visual in range(row.layout.lineCount()):
-                text_line = row.layout.lineAt(visual)
-                if (
-                    text_line.textStart()
-                    <= spot[2]
-                    <= (text_line.textStart() + text_line.textLength())
-                ):
-                    cursor = cast(tuple[float, int], text_line.cursorToX(spot[2]))
-                    caret = round(at.x() + cursor[0])
+            for row in laid.rows:
+                if row.index != spot[1]:
+                    continue
+                for visual in range(row.layout.lineCount()):
+                    text_line = row.layout.lineAt(visual)
                     bounds = text_line.naturalTextRect().translated(at)
                     pixels = range(round(bounds.left()), round(bounds.right()) + 1)
-                    hits = [
-                        x for x in pixels if text_line.xToCursor(x - at.x()) == spot[2]
-                    ]
-                    if not hits:
-                        raise AssertionError(f"no mouse pixel for caret {spot}")
                     # At a bidi boundary the visual caret can round into a different
                     # run on another platform. Use a pixel inside the intended caret.
-                    x = min(hits, key=lambda pixel: abs(caret - pixel))
-                    y = at.y() + row.top + text_line.y() + text_line.height() / 2
-                    return QPoint(x, round(y))
+                    for x in pixels:
+                        cursor = text_line.xToCursor(x - at.x())
+                        if row.source_index(cursor) == spot[2]:
+                            y = (
+                                at.y()
+                                + row.top
+                                + text_line.y()
+                                + text_line.height() / 2
+                            )
+                            return QPoint(x, round(y))
         raise AssertionError(f"selection endpoint is not painted: {spot}")
 
     # A learner's real forward/reverse mouse drag, not assigned model endpoints.
@@ -415,8 +414,9 @@ def capture(
     app.processEvents()
     wrapped = all(
         any(
-            row.layout.lineCount() > 1
-            for _, laid, _ in transcripts.shown[name].list.drawn
+            row.opacity > 0 and (row.visual_line > 0 or row.layout.lineCount() > 1)
+            for line, laid, _ in transcripts.shown[name].list.drawn
+            if line.caption_id == updates[name][1].caption_id
             for row in laid.rows
         )
         for name in WINDOWS
@@ -504,7 +504,9 @@ def capture(
             for row in laid.rows
         }
     )
-    viewport = transcripts.shown["alpha"].list
+    alpha_window = transcripts.shown["alpha"]
+    viewport = alpha_window.list
+    chrome_widget = getattr(alpha_window, "transcript_tab", alpha_window)
     manifest: dict[str, object] = {
         "schema": 1,
         "case": "two-sources-unicode-correction-scrolled-selection",
@@ -518,6 +520,7 @@ def capture(
         "caption_lifecycle": lifecycle,
         "viewport_px": [viewport.width(), viewport.height()],
         "requested_font": [app.font().family(), app.font().pixelSize()],
+        "chrome_font": QFontInfo(chrome_widget.font()).family(),
         "resolved_row_fonts": row_fonts,
         "device_scale": viewport.devicePixelRatioF(),
         "locale": QLocale().name(),

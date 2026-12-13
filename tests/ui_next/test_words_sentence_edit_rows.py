@@ -14,21 +14,21 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
-    QDialog,
     QLabel,
     QLineEdit,
     QPushButton,
+    QWidget,
 )
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import MemorySettingsStore, make_app
-from tests.ui_next.test_words import settle, windows_deleted
+from tests.ui_next.test_words import chosen_file, settle, windows_deleted, written
 from tests.ui_next.test_words_keyboard import _send_key
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
@@ -54,7 +54,7 @@ from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.saved_sentences import SEARCH_AFTER_MS, SentenceRow
-from polyglotic_desktop.ui_next.words_page import WordsPage, export_deck
+from polyglotic_desktop.ui_next.words_page import WordsPage
 
 __all__ = ["windows_deleted"]  # the fixture, shared
 
@@ -121,7 +121,7 @@ def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
         ],
     )
     vocabulary.save_sentence(
-        (SentencePart(*HEARD, (), "Video"),), *HEARD, "saved", "en", SESSION, LINE
+        (SentencePart(*HEARD, (), "Video"),), *HEARD, "saved", SESSION, LINE
     )
     page = WordsPage(learner, None)
     learner.changed.connect(page.learning_changed)
@@ -135,59 +135,44 @@ def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
 
 
 def rows(page: WordsPage) -> list[SentenceRow]:
-    card = page.first.sentences
-    found = [card.list.itemAt(n).widget() for n in range(card.list.count())]  # type: ignore[union-attr]
+    card = page.sentences
+    found = [
+        item.widget()
+        for n in range(card.list.count())
+        if (item := card.list.itemAt(n)) is not None
+    ]
     return [r for r in found if isinstance(r, SentenceRow) and not r.isHidden()]
 
 
-def drive_editor(row: SentenceRow, change: Callable[[QDialog], None]) -> None:
-    """Click the row's visible Edit and drive its modal editor once it is in
-    its own event loop; an editor `change` leaves open is cancelled."""
-    errors: list[BaseException] = []
-    finished = False
-
-    def when_shown() -> None:
-        nonlocal finished
-        dialog = QApplication.activeModalWidget()
-        try:
-            assert isinstance(dialog, QDialog), "the editor did not become modal"
-            change(dialog)
-        except Exception as error:  # noqa: BLE001 - Qt swallows callback errors
-            errors.append(error)
-        finally:
-            finished = True
-            if isinstance(dialog, QDialog) and dialog.isVisible():
-                dialog.reject()
-
-    def stop_a_hang() -> None:
-        if finished:
-            return
-        errors.append(AssertionError("the sentence editor did not close in 2 s"))
-        dialog = QApplication.activeModalWidget()
-        if isinstance(dialog, QDialog):
-            dialog.reject()
-
+def drive_editor(row: SentenceRow, change: Callable[[QWidget], None]) -> None:
+    """Click the row's visible Edit and drive its inline editor inside the row;
+    no modal dialog opens, and an editor `change` leaves open is cancelled."""
     assert row.edit.isVisible()
-    QTimer.singleShot(0, when_shown)  # after the click: it enters exec()
-    QTimer.singleShot(2000, stop_a_hang)
     row.edit.click()
     settle()
-    if errors:
-        raise errors[0]
+    assert QApplication.activeModalWidget() is None, "editor must be inline, not modal"
+    editor = row.findChild(QWidget, "words.sentence_editor")
+    assert editor is not None and editor.isVisible(), "inline editor did not open"
+    try:
+        change(editor)
+    finally:
+        if row.is_editing:
+            row.cancel_edit()
+        settle()
 
 
-def field(dialog: QDialog, name: str) -> QLineEdit:
-    found = dialog.findChild(QLineEdit, f"words.sentence_editor.{name}")
+def field(editor: QWidget, name: str) -> QLineEdit:
+    found = editor.findChild(QLineEdit, f"words.sentence_editor.{name}")
     assert found is not None, name
     return found
 
 
-def fix_box(dialog: QDialog) -> QCheckBox | None:
-    return dialog.findChild(QCheckBox, FIX)
+def fix_box(editor: QWidget) -> QCheckBox | None:
+    return editor.findChild(QCheckBox, FIX)
 
 
-def type_edit(dialog: QDialog, text: tuple[str, str] = EDITED) -> QLineEdit:
-    original, translation = field(dialog, "original"), field(dialog, "translation")
+def type_edit(editor: QWidget, text: tuple[str, str] = EDITED) -> QLineEdit:
+    original, translation = field(editor, "original"), field(editor, "translation")
     for line_edit, typed in ((original, text[0]), (translation, text[1])):
         line_edit.setFocus()
         line_edit.selectAll()
@@ -196,15 +181,14 @@ def type_edit(dialog: QDialog, text: tuple[str, str] = EDITED) -> QLineEdit:
     return original
 
 
-def ctrl_enter(dialog: QDialog, target: QLineEdit) -> None:
-    dialog.activateWindow()
+def ctrl_enter(editor: QWidget, target: QLineEdit) -> None:
+    editor.window().activateWindow()
     QApplication.processEvents()
-    assert dialog.isActiveWindow()
     QTest.keyClick(target, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
 
 
-def edit_and_save(dialog: QDialog) -> None:
-    ctrl_enter(dialog, type_edit(dialog))
+def edit_and_save(editor: QWidget) -> None:
+    ctrl_enter(editor, type_edit(editor))
 
 
 def sentence_id(kept: Kept) -> str:
@@ -217,16 +201,16 @@ def test_row32_the_editor_shows_two_fields_as_heard_and_a_ticked_fix_box(
 ) -> None:
     seen: dict[str, object] = {}
 
-    def look(dialog: QDialog) -> None:
+    def look(editor: QWidget) -> None:
         seen["fields"] = [
-            (e.text(), e.isVisible()) for e in dialog.findChildren(QLineEdit)
+            (e.text(), e.isVisible()) for e in editor.findChildren(QLineEdit)
         ]
         seen["heard"] = [
             label.text()
-            for label in dialog.findChildren(QLabel)
+            for label in editor.findChildren(QLabel)
             if "As heard:" in label.text() and label.isVisible()
         ]
-        box = fix_box(dialog)
+        box = fix_box(editor)
         seen["box"] = (
             None if box is None else (box.text(), box.isVisible(), box.isChecked())
         )
@@ -243,6 +227,12 @@ def test_row32_ctrl_enter_saves_into_the_sentence_and_the_transcript_line(
     kept: Kept,
 ) -> None:
     kept_id = sentence_id(kept)
+
+    drive_editor(
+        rows(kept.page)[0], lambda dialog: ctrl_enter(dialog, field(dialog, "original"))
+    )
+    assert kept.reopened_line().edited_at is None
+    assert kept.reopened_sentence(kept_id).export_revised_at is None
 
     drive_editor(rows(kept.page)[0], edit_and_save)
 
@@ -261,12 +251,12 @@ def test_row32_unticked_leaves_the_transcript_as_heard_and_esc_changes_nothing(
 ) -> None:
     kept_id = sentence_id(kept)
 
-    def untick_and_save(dialog: QDialog) -> None:
-        box = fix_box(dialog)
+    def untick_and_save(editor: QWidget) -> None:
+        box = fix_box(editor)
         assert box is not None and box.isChecked()
         QTest.mouseClick(box, Qt.MouseButton.LeftButton)
         assert not box.isChecked()
-        edit_and_save(dialog)
+        edit_and_save(editor)
 
     drive_editor(rows(kept.page)[0], untick_and_save)
     again = kept.reopened_sentence(kept_id)
@@ -276,10 +266,10 @@ def test_row32_unticked_leaves_the_transcript_as_heard_and_esc_changes_nothing(
 
     ticked_again: list[bool] = []
 
-    def type_and_escape(dialog: QDialog) -> None:
-        box = fix_box(dialog)
+    def type_and_escape(editor: QWidget) -> None:
+        box = fix_box(editor)
         ticked_again.append(box is not None and box.isChecked())
-        original = type_edit(dialog, ("不要这个", "Not this"))
+        original = type_edit(editor, ("不要这个", "Not this"))
         QTest.keyClick(original, Qt.Key.Key_Escape)
 
     drive_editor(rows(kept.page)[0], type_and_escape)
@@ -287,6 +277,19 @@ def test_row32_unticked_leaves_the_transcript_as_heard_and_esc_changes_nothing(
     again = kept.reopened_sentence(kept_id)
     assert (again.original, again.translation) == EDITED
     assert kept.reopened_line().edited_at is None
+
+    # The tick offers to apply a Saved-only correction without typing it again.
+    drive_editor(
+        rows(kept.page)[0], lambda dialog: ctrl_enter(dialog, field(dialog, "original"))
+    )
+    applied = kept.reopened_line()
+    assert (applied.edited_original, applied.edited_translation) == EDITED
+    assert applied.edited_at is not None
+    drive_editor(
+        rows(kept.page)[0], lambda dialog: ctrl_enter(dialog, field(dialog, "original"))
+    )
+    assert kept.reopened_line().edited_at == applied.edited_at
+    assert kept.reopened_sentence(kept_id).export_revised_at == again.export_revised_at
 
 
 def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
@@ -297,14 +300,12 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
         (SentencePart("我们去吃饭吧", "Let's go and eat", (), "Video"),),
         "我们去吃饭吧",
         "Let's go and eat",
-        "saved",
         "en",
     )
     vocabulary.save_sentence(  # from a session History no longer keeps
         (SentencePart("电脑游戏很好玩", "Computer games are fun", (), "Video"),),
         "电脑游戏很好玩",
         "Computer games are fun",
-        "saved",
         "en",
         "swept",
         1,
@@ -313,9 +314,9 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
     by_text = {row.sentence.original: row for row in rows(kept.page)}
     shown: dict[str, bool] = {}
 
-    def box_shown(key: str) -> Callable[[QDialog], None]:
-        def look(dialog: QDialog) -> None:
-            box = fix_box(dialog)
+    def box_shown(key: str) -> Callable[[QWidget], None]:
+        def look(editor: QWidget) -> None:
+            box = fix_box(editor)
             shown[key] = box is not None and box.isVisible()
 
         return look
@@ -347,7 +348,7 @@ def test_row33_an_edited_sentence_shows_its_mark_and_as_heard_and_copy_and_searc
     assert row.edited.isVisible() and row.heard.isVisible()
     assert row.heard.text() == f"As heard: {HEARD[0]}"
 
-    card = kept.page.first.sentences
+    card = kept.page.sentences
     card.search.setText("坏")  # only the edit says it
     card._searching.stop()
     card.refresh()
@@ -362,8 +363,8 @@ def test_row33_an_edited_sentence_shows_its_mark_and_as_heard_and_copy_and_searc
 
     offered: list[tuple[str, bool]] = []
 
-    def look(dialog: QDialog) -> None:
-        back = dialog.findChild(QPushButton, "words.sentence_editor.back")
+    def look(editor: QWidget) -> None:
+        back = editor.findChild(QPushButton, "words.sentence_editor.back")
         offered.append(("", False) if back is None else (back.text(), back.isVisible()))
 
     drive_editor(row, look)
@@ -379,11 +380,14 @@ def test_row102_back_to_as_heard_restores_the_sentence_and_the_line_together(
     drive_editor(rows(kept.page)[0], edit_and_save)
     assert kept.reopened_line().edited_original == EDITED[0]
 
-    def back(dialog: QDialog) -> None:
-        button = dialog.findChild(QPushButton, "words.sentence_editor.back")
+    def back(editor: QWidget) -> None:
+        button = editor.findChild(QPushButton, "words.sentence_editor.back")
         assert button is not None and button.isVisible()
+        box = fix_box(editor)
+        assert box is not None
+        box.setChecked(False)
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-        assert not dialog.isVisible()  # one press, and the editor closes
+        assert not editor.isVisible()  # one press, and the editor closes
 
     drive_editor(rows(kept.page)[0], back)
 
@@ -396,11 +400,21 @@ def test_row102_back_to_as_heard_restores_the_sentence_and_the_line_together(
 
 
 @pytest.mark.row(33)
-def test_row33_the_anki_export_carries_the_edit(kept: Kept, tmp_path: Path) -> None:
+def test_row33_the_anki_export_carries_the_edit(
+    kept: Kept, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     drive_editor(rows(kept.page)[0], edit_and_save)
     deck = tmp_path / "words.apkg"
 
-    export_deck(kept.learner, deck)
+    chosen_file(monkeypatch, deck)
+    kept.page.export_anki.click()
+    deck_action = next(
+        a
+        for a in kept.page.export_menu.actions()
+        if a.objectName() == "words.export_deck"
+    )
+    deck_action.trigger()
+    written(kept.page)
 
     with zipfile.ZipFile(deck) as package:
         package.extract("collection.anki2", tmp_path)
@@ -423,14 +437,14 @@ def test_a_partial_selection_edit_keeps_the_rest_of_its_transcript_line(
     vocabulary = kept.learner.vocabulary
     vocabulary.unsave_sentence(sentence_id(kept))
     vocabulary.save_sentence(
-        (SentencePart(*part, (), "Video"),), *part, "saved", "en", SESSION, LINE
+        (SentencePart(*part, (), "Video"),), *part, "saved", SESSION, LINE
     )
     settle()
     offered: list[bool] = []
 
-    def edit_the_part(dialog: QDialog) -> None:
-        offered.append(fix_box(dialog) is not None)
-        ctrl_enter(dialog, type_edit(dialog, ("电脑又坏", "computer broke")))
+    def edit_the_part(editor: QWidget) -> None:
+        offered.append(fix_box(editor) is not None)
+        ctrl_enter(editor, type_edit(editor, ("电脑又坏", "computer broke")))
 
     (row,) = rows(kept.page)
     drive_editor(row, edit_the_part)
@@ -480,20 +494,19 @@ def test_words_editor_uses_history_from_main(
             (SentencePart(*HEARD, (), "Video"),),
             *HEARD,
             "saved",
-            "en",
             reference.session_id,
             reference.line_number,
         )
         built.hub.show(picker=False)
         built.hub.window.go_to("words")
-        page.first.sentences.refresh()
+        page.sentences.refresh()
         settle()
         offered: list[bool] = []
 
-        def fix_and_save(dialog: QDialog) -> None:
-            box = fix_box(dialog)
+        def fix_and_save(editor: QWidget) -> None:
+            box = fix_box(editor)
             offered.append(box is not None and box.isChecked())
-            edit_and_save(dialog)
+            edit_and_save(editor)
 
         (row,) = rows(page)
         drive_editor(row, fix_and_save)
@@ -519,12 +532,12 @@ def test_editor_esc_closes_without_saving_and_search_filters_edits(
     kept_id = sentence_id(kept)
     closed_by_esc: list[bool] = []
 
-    def type_and_escape(dialog: QDialog) -> None:
-        original = type_edit(dialog, ("不要这个", "Not this"))
-        dialog.activateWindow()
+    def type_and_escape(editor: QWidget) -> None:
+        original = type_edit(editor, ("不要这个", "Not this"))
+        editor.window().activateWindow()
         QApplication.processEvents()
         QTest.keyClick(original, Qt.Key.Key_Escape)
-        closed_by_esc.append(not dialog.isVisible())  # before any cleanup
+        closed_by_esc.append(not editor.isVisible())  # before any cleanup
 
     drive_editor(rows(kept.page)[0], type_and_escape)
     assert closed_by_esc == [True]
@@ -537,14 +550,46 @@ def test_editor_esc_closes_without_saving_and_search_filters_edits(
         (SentencePart("我们去吃饭吧", "Let's go and eat", (), "Video"),),
         "我们去吃饭吧",
         "Let's go and eat",
-        "saved",
         "en",
     )
     settle()
     assert len(rows(kept.page)) == 2
-    card = kept.page.first.sentences
+    card = kept.page.sentences
     card.search.setFocus()
     QTest.keyClicks(card.search, "broke")  # only the edit says it
     QTest.qWait(SEARCH_AFTER_MS + 100)  # the search's own debounce
     settle()
     assert [r.sentence.original for r in rows(kept.page)] == [EDITED[0]]
+
+
+def test_inline_edit_enter_saves_and_escape_cancels_in_place(kept: Kept) -> None:
+    """2872: inline edit replaces the modal dialog; Enter saves and Escape
+    cancels right inside the SentenceRow."""
+    kept_id = sentence_id(kept)
+    row = rows(kept.page)[0]
+    row.edit.click()
+    settle()
+    assert QApplication.activeModalWidget() is None
+    editor = row.findChild(QWidget, "words.sentence_editor")
+    assert editor is not None and editor.isVisible()
+    assert not row.original.isVisible()
+
+    # Escape discards typed changes and restores the displayed labels.
+    original = type_edit(editor, ("不要保存", "Discard me"))
+    QTest.keyClick(original, Qt.Key.Key_Escape)
+    settle()
+    assert not row.is_editing and row.original.isVisible()
+    assert kept.reopened_sentence(kept_id).original == HEARD[0]
+
+    # Enter commits typed changes inline.
+    row.edit.click()
+    settle()
+    editor = row.findChild(QWidget, "words.sentence_editor")
+    assert editor is not None
+    translation = field(editor, "translation")
+    type_edit(editor, EDITED)
+    QTest.keyClick(translation, Qt.Key.Key_Return)
+    settle()
+    again = kept.reopened_sentence(kept_id)
+    assert (again.original, again.translation) == EDITED
+    assert rows(kept.page)[0].original.text() == EDITED[0]

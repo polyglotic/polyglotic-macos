@@ -1,0 +1,8 @@
+{
+  "by": 16,
+  "date": "2026-12-12",
+  "dimension": "physical_lines",
+  "new_ceiling": 168560,
+  "prior_ceiling": 168544,
+  "reason": "2978: resolve grouped session member recording coverage in SessionPage._has_recorded_line"
+}

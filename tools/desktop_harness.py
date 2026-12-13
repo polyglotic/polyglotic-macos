@@ -616,7 +616,6 @@ def learn(args: argparse.Namespace) -> None:
                     entry.traditional,
                     entry.reading,
                     short_meaning(entries),
-                    vocabulary.categories[0].id,
                     LookupContext("", ""),
                 )
             elif action == "unsave":
@@ -646,11 +645,10 @@ def sync(args: argparse.Namespace) -> None:
 def words(args: argparse.Namespace) -> None:
     data = _Data(args)
     vocabulary = data.vocabulary
-    names = {c.id: c.name for c in vocabulary.categories}
     print(f"Saved words ({len(vocabulary.saved_words)}):")
     for word in vocabulary.saved_words:
         print(
-            f"  {word.headword:<8} {word.entry_id}  in {names.get(word.category_id)!r}, "
+            f"  {word.headword:<8} {word.entry_id}  "
             f"saved {word.saved_at:%Y-%m-%d %H:%M:%S}"
         )
     own = [r for r in vocabulary.vocabulary_list() if r.status.is_learners_own]

@@ -27,11 +27,14 @@ needs them (polyglotic-hq 546, 547, 550).
 
 import sys
 from collections.abc import Callable
+from dataclasses import dataclass
 
-from PySide6.QtCore import QRect, Qt
-from PySide6.QtWidgets import QWidget
+from PySide6.QtCore import QMargins, QRect, Qt
+from PySide6.QtGui import QGuiApplication
+from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.ui_next.views import placement
+from polyglotic_desktop.ui_next.views.panel_placement import panel_place
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 ABOVE_ALL = (
@@ -66,6 +69,28 @@ class CaptionTopLevel(QWidget):
 
     def __init__(self) -> None:
         super().__init__(None, CAPTION_WINDOW_FLAGS)
+        self._side_panel: QWidget | None = None
+        self._panel_margins = QMargins()
+        self._panel_width: int | None = None
+        self._floating: tuple[QRect, Qt.WindowType] | None = None
+
+    @property
+    def in_study(self) -> bool:
+        return self._floating is not None
+
+    def enter_study(self, pane: QWidget) -> None:
+        self.close_side_panel()
+        self._floating = self.geometry(), self.windowFlags()
+        self.setParent(pane, Qt.WindowType.Widget)
+
+    def leave_study(self) -> None:
+        floating, self._floating = self._floating, None
+        if floating is None:
+            return
+        rect, flags = floating
+        flags = flags | THROUGH if getattr(self, "locked", False) else flags & ~THROUGH
+        self.setParent(None, flags)
+        self.setGeometry(rect)
 
     def _primary(self) -> Rect:
         areas = self._areas()
@@ -76,15 +101,70 @@ class CaptionTopLevel(QWidget):
         return found or self._primary()
 
     def _place(self) -> Rect:
-        return to_rect(self.geometry())
+        if self._floating is not None:
+            return to_rect(self._floating[0])
+        return to_rect(self.geometry().marginsRemoved(self._panel_margins))
+
+    def caption_rect(self) -> QRect:
+        """The caption surface in widget coordinates."""
+        return self.rect().marginsRemoved(self._panel_margins)
 
     def area_at(self, rect: QRect) -> Rect:
         """The work area holding `rect` (global), or this window's."""
         return placement.area_for(to_rect(rect), self._areas()) or self._area()
 
     def _set_place(self, rect: Rect) -> None:
-        if rect != self._place():
+        if self.in_study:
+            return
+        if self._side_panel is not None:
+            self._fit_side_panel(rect)
+        elif rect != self._place():
             self.setGeometry(to_qrect(rect))
+
+    def show_side_panel(self, panel: QWidget) -> None:
+        if self._side_panel is panel:
+            return
+        self._side_panel = panel
+        self._fit_side_panel(self._place())
+        panel.show()
+        panel.raise_()
+
+    def close_side_panel(self) -> None:
+        panel = self._side_panel
+        if panel is None:
+            return
+        caption = self._place()
+        self._side_panel = None
+        self._panel_margins = QMargins()
+        panel.hide()
+        self.setGeometry(to_qrect(caption))
+
+    def set_panel_width(self, width: int) -> None:
+        self._panel_width = width
+        if self._side_panel is not None:
+            self._fit_side_panel(self._place())
+
+    def _fit_side_panel(self, place: Rect) -> None:
+        panel = self._side_panel
+        assert panel is not None
+        caption = to_qrect(place)
+        dock = to_qrect(
+            panel_place(
+                place,
+                self._area(place),
+                can_move=not QApplication.platformName().startswith("wayland"),
+                preferred_width=self._panel_width,
+            )
+        )
+        frame = caption.united(dock)
+        self._panel_margins = QMargins(
+            caption.left() - frame.left(),
+            caption.top() - frame.top(),
+            frame.right() - caption.right(),
+            frame.bottom() - caption.bottom(),
+        )
+        self.setGeometry(frame)
+        panel.setGeometry(dock.translated(-frame.topLeft()))
 
 
 def to_qrect(rect: Rect) -> QRect:
@@ -93,6 +173,50 @@ def to_qrect(rect: Rect) -> QRect:
 
 def to_rect(rect: QRect) -> Rect:
     return Rect(rect.x(), rect.y(), rect.width(), rect.height())
+
+
+@dataclass(frozen=True, slots=True)
+class ScreenWorkArea:
+    """A screen's work area at the platform boundary.
+
+    Qt normally supplies logical coordinates.  Platform adapters which only
+    have native pixels say so explicitly, so callers never mistake a 150%
+    screen's physical width for logical window coordinates.
+    """
+
+    geometry: Rect
+    device_pixel_ratio: float = 1.0
+    physical_coordinates: bool = False
+
+    def logical_geometry(self) -> Rect:
+        if not self.physical_coordinates:
+            return self.geometry
+        scale = self.device_pixel_ratio
+        if scale <= 0:
+            raise ValueError("a screen's device pixel ratio must be positive")
+        area = self.geometry
+        return Rect(
+            round(area.x / scale),
+            round(area.y / scale),
+            round(area.width / scale),
+            round(area.height / scale),
+        )
+
+
+def screen_work_areas() -> list[ScreenWorkArea]:
+    """Each QScreen's logical work area and scale, primary first."""
+    primary = QGuiApplication.primaryScreen()
+    screens = QGuiApplication.screens()
+    ordered = [primary, *(s for s in screens if s is not primary)] if primary else []
+    return [
+        ScreenWorkArea(to_rect(screen.availableGeometry()), screen.devicePixelRatio())
+        for screen in ordered
+    ]
+
+
+def work_areas() -> list[Rect]:
+    """Each screen's work area (the taskbar excluded), the primary first."""
+    return [screen.logical_geometry() for screen in screen_work_areas()]
 
 
 def set_click_through(widget: QWidget, through: bool, show: bool = True) -> None:

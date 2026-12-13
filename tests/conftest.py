@@ -161,6 +161,16 @@ WINDOWS_FONTS = Path("C:/Windows/Fonts")
 if sys.platform == "win32" and WINDOWS_FONTS.is_dir():
     os.environ.setdefault("QT_QPA_FONTDIR", str(WINDOWS_FONTS))
 
+    # Offscreen Qt uses FreeType, which holds font streams across tests.
+    # Long runs can exhaust the Windows CRT's default 512 streams and then
+    # lay out text with fallback faces. Leave room for the font cache.
+    import ctypes
+
+    crt = ctypes.CDLL("ucrtbase")
+    stream_limit = 2048
+    if crt._getmaxstdio() < stream_limit and crt._setmaxstdio(stream_limit) == -1:
+        raise RuntimeError("Could not raise the Windows test font stream limit")
+
 
 def _qt_loads() -> str:
     """Why Qt's windows can't load here, or "" when they can. PySide6's
@@ -225,6 +235,31 @@ IN_CI = bool(os.environ.get("GITHUB_ACTIONS"))
 LINUX_DESKTOP = "POLYGLOTIC_LINUX_DESKTOP"
 """Set (to 1) by `.github/workflows/linux.yml` where a sound server and a
 session bus run: only there do `linux_desktop` tests run (550)."""
+WINDOWS_REAL_INPUT = "POLYGLOTIC_WINDOWS_REAL_INPUT"
+"""Set (to 1) when an interactive Windows desktop may be driven with real OS
+mouse input (`SendInput`): only then, and only on a visible interactive input
+desktop (never a session-0 service runner or SSH), do `windows_real_input`
+tests run (polyglotic-hq 2863)."""
+
+
+def _has_interactive_windows_desktop() -> bool:
+    """Whether this Windows process can display windows and drive real input."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
+    from ctypes import wintypes
+
+    from tools.private_desktop import can_show_windows
+
+    if not can_show_windows():
+        return False
+    user32 = ctypes.WinDLL("user32", use_last_error=True)
+    desktop = user32.OpenInputDesktop(0, False, 0x0001)  # DESKTOP_READOBJECTS
+    if not desktop:
+        return False
+    user32.CloseDesktop(desktop)
+    point = wintypes.POINT()
+    return bool(user32.GetCursorPos(ctypes.byref(point)))
 
 
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
@@ -414,6 +449,21 @@ def pytest_collection_modifyitems(
         for item in items:
             if item.get_closest_marker("linux_desktop"):
                 item.add_marker(pytest.mark.skip(reason="a Linux desktop session only"))
+    if not (
+        sys.platform == "win32"
+        and os.environ.get(WINDOWS_REAL_INPUT)
+        and _has_interactive_windows_desktop()
+    ):
+        for item in items:
+            if item.get_closest_marker("windows_real_input"):
+                item.add_marker(
+                    pytest.mark.skip(
+                        reason=(
+                            "needs POLYGLOTIC_WINDOWS_REAL_INPUT=1 on an interactive "
+                            "Windows desktop"
+                        )
+                    )
+                )
     if sys.platform != "darwin":
         for item in items:
             if item.get_closest_marker("macos_only"):

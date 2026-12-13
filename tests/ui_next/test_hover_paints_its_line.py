@@ -18,11 +18,11 @@ from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import finished_updates
 from tests.ui_next.test_lookup_card import AREA, find, mouse
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import LinkGap, LinkLine, WordLinks
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook

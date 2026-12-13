@@ -10,7 +10,7 @@ from tools.linux_packed_tour import (
 def test_anki_export_route_opens_the_counted_saved_words_tab() -> None:
     assert ANKI_EXPORT_STEPS == (
         "?Words",
-        "prefix:Saved words",
+        "Export to Anki…",
         ANKI_EXPORT_BUTTON,
     )
 

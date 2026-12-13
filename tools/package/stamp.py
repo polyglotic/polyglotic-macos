@@ -108,6 +108,11 @@ def stamp(
         fields["global_hotkeys"] = global_hotkeys
     if built is not None:
         fields["built"] = built
+    return checked_stamp(fields)
+
+
+def checked_stamp(fields: dict[str, object]) -> str:
+    """Encode the stamp without dropping fields, using the app's readers."""
     text = json.dumps(fields) + "\n"
     read_release(text)  # ValueError if the app would refuse it
     identity.from_stamp(fields)  # and if it wouldn't take the identity

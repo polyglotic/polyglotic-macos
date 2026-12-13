@@ -23,7 +23,7 @@ and sends them through the connection's consent port.
 from collections.abc import Callable
 from datetime import UTC, datetime
 
-from PySide6.QtCore import QDate, QEvent, QLocale, QObject, QTimer
+from PySide6.QtCore import QCoreApplication, QDate, QEvent, QLocale, QObject, QTimer
 from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QCheckBox,
@@ -64,6 +64,11 @@ metrics, remains readable, and is capped again at 90% of the work area.
 """
 WIDEN_STEP = 20
 """Width fitting increment in px (range 10-40), avoiding costly pixel scans."""
+
+
+def _tr(text: str) -> str:
+    return QCoreApplication.translate("ConsentDialog", text)
+
 
 USAGE_DEFAULT_COUNTRIES = frozenset({"AU", "NZ", "US"})
 """Countries where content-free statistics and word gaps start on (RULES #29).
@@ -172,8 +177,13 @@ class ConsentDialog(TextDialog):
         if history_enabled:
             self._block(
                 pc_or_mac(self.tr("Kept on this PC"), self.tr("Kept on this Mac")),
-                self.tr(
-                    "Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings."
+                pc_or_mac(
+                    _tr(
+                        "Your words and kept sessions, with their audio, stay on this PC until you delete them. Change how long sessions are kept, or turn keeping off, in Settings."
+                    ),
+                    _tr(
+                        "Your words and kept sessions, with their audio, stay on this Mac until you delete them. Change how long sessions are kept, or turn keeping off, in Settings."
+                    ),
                 ),
                 "kept_here",
                 layout,

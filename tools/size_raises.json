@@ -29,15 +29,15 @@
     "date": "2026-12-04",
     "dimension": "physical_lines",
     "new_ceiling": 168012,
-    "prior_ceiling": 167720,
-    "reason": "1671: carry the History line playback adapter"
+    "prior_ceiling": 167812,
+    "reason": "1671: carry the History line playback adapter (prior corrected 2026-12-09 for the move to main: it landed after the #1522 raise above, which started from the same ceiling)"
   },
   {
     "date": "2026-12-04",
     "dimension": "files",
     "new_ceiling": 448,
-    "prior_ceiling": 446,
-    "reason": "1671: add the History line playback adapter"
+    "prior_ceiling": 447,
+    "reason": "1671: add the History line playback adapter (prior corrected 2026-12-09 for the move to main: it landed after the #1522 raise above, which started from the same ceiling)"
   },
   {
     "date": "2026-12-04",

@@ -248,9 +248,13 @@ def test_settings() -> None:
     chosen = ListeningSettings(
         targets=(Language("en"),),
         second_languages={Language("en"): Language("zh")},
-        spelling_hints=("Polyglotic", "Wang Fang"),
     )
-    assert protocol.dump(listening.settings(chosen, 2)) == example("settings")
+    legacy = example("settings")
+    assert protocol.dump(protocol.Settings.model_validate(legacy)) == legacy
+    assert protocol.dump(listening.settings(chosen, 2)) == {
+        **legacy,
+        "spelling_hints": [],
+    }
 
 
 @pytest.mark.parametrize(

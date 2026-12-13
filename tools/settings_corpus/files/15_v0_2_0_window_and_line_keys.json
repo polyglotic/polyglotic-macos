@@ -2,11 +2,15 @@
   "built_ins": 7,
   "caption_mode_chosen": "steady",
   "changed": [
+    "colour_original_links",
+    "colour_translation_links",
     "hotkeys",
     "line_keys",
     "line_keys_on",
     "window_keys"
   ],
+  "colour_original_links": false,
+  "colour_translation_links": false,
   "future_experiment": {
     "revision": 4
   },

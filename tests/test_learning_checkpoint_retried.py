@@ -18,7 +18,6 @@ import pytest
 
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.ports.learning import (
-    StoredCategory,
     StoredExposures,
     StoredSavedWord,
 )
@@ -29,7 +28,7 @@ GONE = b"HELDREADER_SENTENCE_PLUGH"
 
 def saved(entry: str, sentence: str) -> StoredSavedWord:
     return StoredSavedWord(
-        entry, "词", "詞", "cí", "a word", "c1", sentence, "In English", AT
+        entry, "词", "詞", "cí", "a word", sentence, "In English", AT
     )
 
 
@@ -58,7 +57,6 @@ def another_program_reading(path: Path) -> Iterator[None]:
 
 def a_store_with_the_sentence(path: Path) -> SqliteLearningStore:
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("c1", "Cat", "#ff0000", 0))
     store.save_word(saved("e1", "kept"))
     store.save_word(saved("e5", GONE.decode()))
     return store
@@ -79,7 +77,7 @@ def test_a_checkpoint_kept_busy_is_tried_again_at_the_next_write(
         )
         assert time.perf_counter() - started < 1.0  # nor do they
     assert readable(tmp_path, GONE)  # the reader has gone; nothing written since
-    store.save_category(StoredCategory("c3", "x", "#0000ff", 2))  # a plain write
+    store.save_word(saved("e3", "new"))  # a plain write
     assert readable(tmp_path, GONE) == []
     assert (tmp_path / "learning.sqlite-wal").stat().st_size == 0  # emptied
     store.close()

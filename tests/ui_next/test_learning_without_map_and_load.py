@@ -17,8 +17,9 @@ from importlib.util import find_spec
 from pathlib import Path
 
 import pytest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QComboBox, QPushButton, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
+from tests.ui.test_how_many_words import choose, level_list
 from tests.ui.test_main_wiring import ChangingAppList
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -93,14 +94,33 @@ def test_the_cut_modules_are_gone() -> None:
 
 
 def test_learning_has_no_map_no_load_and_no_window_editor(qapp: QApplication) -> None:
-    """The real Learning page over an older learner's keys: neither card,
-    no window row; the links and level controls stay."""
+    """Older learner data opens compact Languages and one global links setting."""
     with learning_shown(qapp, LOAD_KEYS) as (built, _store):
-        page = built.hub.learning
+        hub = built.hub
+        page = hub.learning
         assert not RETIRED_CARDS & visible_classes(page)
         names = accessible_names(page)
         assert not WINDOW_NAMES & names
-        assert {"Word links", "How many of the most common words"} <= names
+        assert "Word links" not in names
+
+        # The level list opens the quick marks, whose controls are built on demand.
+        choose(level_list(built), "Mark the first … words as known")
+        count = page.findChild(QComboBox, "learning.zh.first_known")
+        assert count is not None and count.isVisible()
+        assert count.accessibleName() == "How many of the most common words"
+        assert not WINDOW_NAMES & accessible_names(page)
+        assert not RETIRED_CARDS & visible_classes(page)
+
+        hub.window.nav_buttons["settings"].click()
+        words = hub.settings.findChild(QPushButton, "settings.group.words")
+        assert words is not None
+        words.click()
+        qapp.processEvents()
+        assert hub.window.current == "settings"
+        links = hub.settings.word_links
+        assert links.isVisible()
+        assert links.word_links.isVisible() and links.coverage.isVisible()
+        assert links.coverage.value() is LinkChoice.OFF
 
 
 @pytest.mark.parametrize(

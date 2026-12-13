@@ -240,14 +240,13 @@ def met_learner_tools(met: int, zh: ChineseDictionary | None = None) -> Learning
         setting_up.set_status(entry_id, WordStatus.LEARNING)
     for entry_id in new[deck : deck + by_hand]:
         setting_up.set_status(entry_id, WordStatus.KNOWN)
-    category = setting_up.categories[0].id
     for entry_id in new[deck + by_hand : deck + by_hand + saved]:
         entry = zh.entry(entry_id)
         assert entry is not None
         store.save_word(
             StoredSavedWord(
                 entry_id, entry.headword, entry.traditional, entry.reading,
-                entry.meanings[0], category, entry.headword, "", TODAY,
+                entry.meanings[0], entry.headword, "", TODAY,
             )
         )  # fmt: skip
     return LearningTools(Vocabulary(store, facts, "hsk-2025", clock), zh)

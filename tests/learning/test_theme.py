@@ -11,6 +11,7 @@ from polyglotic_desktop.core.learning.theme import (
     EVERY,
     STRETCH_IN,
     WINDOW,
+    WINDOW_CAPTIONS,
     Chosen,
     ConversationThemes,
     SourceWindow,
@@ -254,3 +255,20 @@ def test_the_form_kept_is_in_small_letters_once_it_has_been_said_so() -> None:
     window.add("c2", [(pressure, "Pressure")], T0)  # a sentence's first word
     found = window.word(pressure.entry_id)
     assert found is not None and found.form == "pressure" and not found.capitalised
+
+
+def test_source_window_bounds_caption_count_within_its_time_span() -> None:
+    """A burst or replay within `WINDOW` drops oldest captions past `WINDOW_CAPTIONS`."""
+    themes = ConversationThemes()
+    oldest = entry("oldest")
+    newest = entry("newest")
+    total = WINDOW_CAPTIONS + 50
+    for n in range(total):
+        extra = oldest if n == 0 else newest if n == total - 1 else entry(f"w{n}")
+        themes.heard(f"c{n}", "video", said(extra), T0)
+    window = themes.window("video")
+    assert window is not None
+    assert window.captions == WINDOW_CAPTIONS
+    assert window.word(oldest.entry_id) is None
+    assert window.word(newest.entry_id) is not None
+    assert window.words == WINDOW_CAPTIONS * len(said(newest))

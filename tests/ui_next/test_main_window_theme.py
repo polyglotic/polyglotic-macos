@@ -315,12 +315,14 @@ def test_a_question_over_the_window_is_in_its_theme(
     box.deleteLater()
 
 
-def _with_settings(theme: style.Theme) -> MainWindow:
+def _with_settings(theme: style.Theme, *, expand: str = "") -> MainWindow:
     """A window with Home and the real Settings page, on Settings."""
     style.use(theme)
     window = MainWindow(QAction("Quit"))
     window.add_page("home", "Home", _page("home"))
     settings = SettingsPage(look=LookView(CaptionLook()))
+    if expand:
+        settings.show_section(expand)
     window.add_page("settings", "Settings", settings, "foot")
     window.resize(1100, 740)
     window.show()
@@ -350,12 +352,37 @@ def test_a_theme_change_on_settings_looks_as_built_in_the_theme(
                     each.show_section(key)
                 else:
                     each.show_rows()
+                if (focus := each.window().focusWidget()) is not None:
+                    focus.clearFocus()
             # Restyling queues button measurements, which resize the scroll thumb.
             # Drain the events they post too, as the UI lab does before a grab.
             for _ in range(2):
                 qapp.sendPostedEvents()
                 qapp.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, 50)
             assert window.grab().toImage() == built_dark.grab().toImage(), key
+    finally:
+        _close(built_dark)
+        _close(window)
+        style.use(style.Theme())
+
+
+def test_settings_search_icon_follows_the_window_theme(qapp: QApplication) -> None:
+    dark = style.Theme(
+        {**DARK.tokens, "TEXT_DIM": "#d1d6df"}, DARK.heading_family, dark=True
+    )
+    window = _with_settings(LIGHT)
+    built_dark = _with_settings(dark)
+    try:
+        # Compare the real line-edit action against one built in the new theme.
+        icon = window.findChild(QAction, "settings.search_icon")
+        expected = built_dark.findChild(QAction, "settings.search_icon")
+        assert icon is not None and expected is not None
+        before = icon.icon().pixmap(16).toImage()
+        window.set_theme(dark)
+        qapp.processEvents()
+        after = icon.icon().pixmap(16).toImage()
+        assert after != before
+        assert after == expected.icon().pixmap(16).toImage()
     finally:
         _close(built_dark)
         _close(window)
@@ -400,7 +427,9 @@ def test_settings_first_shown_is_laid_out_at_once(qapp: QApplication) -> None:
     """With no stylesheet on the page itself, nothing told its scroll area
     its content had grown: the first frame had Look squashed into the
     window's height, and nothing scrolled until a second pass (360)."""
-    window = _with_settings(LIGHT)  # one pass of events after `go_to`
+    window = _with_settings(
+        LIGHT, expand="keyboard_shortcuts"
+    )  # one pass of events after `go_to`
     try:
         settings = window.pages["settings"]
         assert isinstance(settings, SettingsPage)

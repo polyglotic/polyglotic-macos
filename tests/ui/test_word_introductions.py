@@ -12,13 +12,13 @@ from PySide6.QtGui import QTextCharFormat
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import phrases_sample
 from tests.ui.fakes import Built, MemorySettingsStore, tools_for
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import Level
 from polyglotic_desktop.main import caption_look, look_settings
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices

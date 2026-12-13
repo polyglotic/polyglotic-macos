@@ -291,8 +291,9 @@ class PackDelivery(QObject):
         from polyglotic_desktop.adapters.pack_downloads import PackFolder
 
         folder = PackFolder(self.folder_path, self.also)
+        installed, outdated = folder.inventory()
         chosen: dict[str, tuple[InstalledPack, Path]] = {}
-        for (language, meanings), (pack, path) in sorted(folder.installed().items()):
+        for (language, meanings), (pack, path) in sorted(installed.items()):
             if path.parent != self.folder_path and language in self._removed_bundles:
                 continue
             held = chosen.get(language)
@@ -303,7 +304,7 @@ class PackDelivery(QObject):
             chosen[language] = (pack, path)
         for pack, path in chosen.values():
             self._open(pack, path)
-        removed = folder.remove(folder.outdated())
+        removed = folder.remove(outdated)
         if removed:
             log.info("dictionary packs: %d bytes of older versions deleted", removed)
         for language, dictionary in self.built_in.items():  # a built-in's riders
@@ -448,7 +449,7 @@ class PackDelivery(QObject):
     def check_updates(self) -> None:
         """A newer version of each pack on this PC, fetched quietly - only on
         a connection Windows doesn't call metered; on one, Learning offers
-        Get it now (decision 0122)."""
+        Update (decision 0122)."""
         if self.deliveries is None:
             return
         for language, (pack, _) in sorted(self.here.items()):
@@ -491,6 +492,13 @@ class PackDelivery(QObject):
 
     def line(self, code: str) -> PackLine:
         here = self.here.get(code)
+        if here is None and code == "ja" and "japanese" not in self.reader.splits:
+            return PackLine(
+                progress=PackProgress(
+                    code, PackStep.LIST, problem=Problem.SPLIT_UNAVAILABLE
+                )
+            )
+        installed = here[0] if here is not None else None
         recorded = self._recorded.get(code)
         none_published = self.list_problem is Problem.NOT_OFFERED  # a 404 (330)
         checking = self.list_checking and self._list_old()  # kept, or old (425)
@@ -501,9 +509,17 @@ class PackDelivery(QObject):
             else None
         )
         update = (
-            update_for(here[0], offers, self.reader)
-            if here is not None and offers is not None
+            update_for(installed, offers, self.reader)
+            if installed is not None and offers is not None
             else None
+        )
+        current = (
+            installed is not None
+            and offer is not None
+            and self.list_problem is None
+            and not self._list_old()
+            and (installed.dictionary, installed.meanings, installed.version)
+            == (offer.dictionary, offer.meanings, offer.version)
         )
         progress = self.progress.get(code)
         if progress is not None and progress.update and progress.problem is None:
@@ -528,8 +544,9 @@ class PackDelivery(QObject):
                 if offer is not None
                 else recorded is not None and recorded.info.get("generated") != "false"
             ),
-            installed_version=here[0].version if here is not None else "",
-            installed_size=here[0].size if here is not None else 0,
+            installed_version=installed.version if installed is not None else "",
+            installed_size=installed.size if installed is not None else 0,
+            up_to_date=current,
             progress=progress,
             newer_app=newer_app,
             update_size=update.gz_size if update is not None and self._metered() else 0,
@@ -674,10 +691,16 @@ class PackDelivery(QObject):
         couldn't be read, None if none is), and why it couldn't: Learning
         then says so rather than "checking" for good - and none published
         (a 404) as no dictionary to download yet (330)."""
+        became_current = problem is None and self._list_old()
         if problem is None:
             self._list_read = time.monotonic()
         was_checking, self.list_checking = self.list_checking, False
-        if offers != self.offers or problem != self.list_problem or was_checking:
+        if (
+            became_current
+            or was_checking
+            or offers != self.offers
+            or problem != self.list_problem
+        ):
             self.offers, self.list_problem = offers or self.offers, problem
             self.changed.emit()
 

@@ -3,11 +3,18 @@ line's rules, and the app picker - at most 3 apps, the Add list, everything
 the PC plays."""
 
 from dataclasses import replace
+from datetime import UTC, datetime, timedelta
+
+import pytest
 
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.releases.updates import UpdateNow
+from polyglotic_desktop.core.shared.tunables import declarations
+from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY
 from polyglotic_desktop.ui_next.views.home import (
+    LIVE_CONTEXT_TICK_MS,
+    RECENT_SESSIONS_LIMIT,
     Action,
     AddableApp,
     AppRow,
@@ -15,12 +22,19 @@ from polyglotic_desktop.ui_next.views.home import (
     Detail,
     HomeState,
     ListeningState,
+    LiveSessionStats,
+    LiveSessionTracker,
     Picker,
     PickerView,
+    Sample,
     Title,
     Tone,
     addable,
+    last_session_row,
+    live_strip_state,
+    recent_session_rows,
     retry_in,
+    session_duration_minutes,
     state_line,
 )
 
@@ -231,3 +245,189 @@ def test_suggestion_returns_to_the_last_app_still_playing() -> None:
     assert view.suggested == b
     view.follow(Picker(available=(b,), per_app=False))
     assert view.suggested is None
+
+
+def test_live_strip_state_is_active_only_while_captioning() -> None:
+    discord = AppRow("Discord", "Discord", "#4dd0e1", AppStatus.PLAYING)
+    renamed = AppRow("Discord", "Evening stream", "#4dd0e1", AppStatus.PLAYING)
+    quiet = AppRow("Player", "Player", "#a5d66f", AppStatus.QUIET)
+
+    assert not live_strip_state(
+        HomeState(ListeningState.NOT_CONNECTED), (discord,)
+    ).active
+    assert not live_strip_state(
+        HomeState(ListeningState.LISTENING, paused=True), (discord,)
+    ).active
+    assert not live_strip_state(
+        HomeState(ListeningState.LISTENING, windows_paused_after=15), (discord,)
+    ).active
+    assert not live_strip_state(HomeState(ListeningState.LISTENING), ()).active
+
+    default = live_strip_state(HomeState(ListeningState.LISTENING), (quiet, discord))
+    assert (default.active, default.key, default.name, default.app) == (
+        True,
+        "Discord",
+        "",
+        "Discord",
+    )
+
+    custom = live_strip_state(HomeState(ListeningState.LISTENING), (renamed,))
+    assert (custom.active, custom.key, custom.name, custom.app) == (
+        True,
+        "Discord",
+        "Evening stream",
+        "Discord",
+    )
+
+    titled = live_strip_state(
+        HomeState(ListeningState.LISTENING),
+        (discord,),
+        session_titles={"Discord": "Morning news"},
+    )
+    assert (titled.active, titled.key, titled.name, titled.app) == (
+        True,
+        "Discord",
+        "Morning news",
+        "Discord",
+    )
+
+
+@pytest.mark.row(79)
+def test_row79_live_strip_state_carries_all_active_sources_and_joined_flag() -> None:
+    browser = AppRow("Browser", "Browser", "#6acbe9", AppStatus.QUIET)
+    discord = AppRow("Discord", "Evening stream", "#4dd0e1", AppStatus.PLAYING)
+
+    separate = live_strip_state(
+        HomeState(ListeningState.LISTENING),
+        (browser, discord),
+        joined=False,
+    )
+    assert separate.active is True
+    assert separate.joined is False
+    assert separate.key == "Discord"
+    assert [(s.key, s.name, s.app) for s in separate.sources] == [
+        ("Browser", "", "Browser"),
+        ("Discord", "Evening stream", "Discord"),
+    ]
+
+    joined = live_strip_state(
+        HomeState(ListeningState.LISTENING),
+        (browser, discord),
+        joined=True,
+    )
+    assert joined.active is True
+    assert joined.joined is True
+    assert [s.key for s in joined.sources] == ["Browser", "Discord"]
+
+
+def test_last_session_row_projects_session_header_without_new_fields() -> None:
+    assert last_session_row(None) is None
+    header = SessionHeader(
+        id="s-1",
+        started_at="2026-11-29T19:15:00+00:00",
+        ended_at="2026-11-29T19:42:00+00:00",
+        app_category="video",
+        source_id="  Video Player  ",
+        languages="ja",
+        title="  Evening lecture  ",
+        notes="",
+        keep=True,
+        saved_count=3,
+        new_word_count=9,
+        duration_minutes=27,
+    )
+    row = last_session_row(header)
+    assert row is not None
+    assert (
+        row.session_id,
+        row.title,
+        row.app,
+        row.saved_count,
+        row.new_word_count,
+        row.languages,
+    ) == (
+        "s-1",
+        "Evening lecture",
+        "Video Player",
+        3,
+        9,
+        ("ja",),
+    )
+
+
+def test_live_session_tracker_starts_ticks_and_drops_stopped_sources() -> None:
+    tracker = LiveSessionTracker()
+    t0 = datetime(2026, 12, 10, 10, 0, tzinfo=UTC)
+    tracker.sync(("Discord",), listening=False, mono_now=100.0, wall_now=t0)
+    assert tracker.stats_for("Discord", mono_now=100.0) is None
+    assert tracker.active_keys() == ()
+
+    tracker.sync(("Discord",), listening=True, mono_now=100.0, wall_now=t0)
+    assert tracker.started_at("Discord") == t0
+    assert tracker.stats_for(
+        "Discord", mono_now=940.0, saved_count=3, new_word_count=7
+    ) == LiveSessionStats(elapsed_seconds=840, saved_count=3, new_word_count=7)
+
+    # Brief pause while still captioned keeps the session start time.
+    tracker.sync(
+        ("Discord", "Player"),
+        listening=False,
+        mono_now=1000.0,
+        wall_now=t0 + timedelta(minutes=15),
+    )
+    assert tracker.started_at("Discord") == t0
+    assert tracker.started_at("Player") is None
+
+    # Stopping Discord drops it; starting Player records its own clock.
+    t1 = t0 + timedelta(minutes=16)
+    tracker.sync(("Player",), listening=True, mono_now=1060.0, wall_now=t1)
+    assert tracker.stats_for("Discord", mono_now=1060.0) is None
+    assert tracker.started_at("Player") == t1
+    assert tracker.stats_for("Player", mono_now=1125.0) == LiveSessionStats(
+        elapsed_seconds=65, saved_count=0, new_word_count=0
+    )
+
+    tracker.reset()
+    assert tracker.active_keys() == ()
+
+
+def test_recent_session_rows_caps_at_limit_and_computes_duration_fallback() -> None:
+    headers = tuple(
+        SessionHeader(
+            id=f"s-{idx}",
+            started_at=f"2026-11-{29 - idx:02d}T10:00:00+00:00",
+            ended_at=f"2026-11-{29 - idx:02d}T10:15:00+00:00",
+            app_category="video",
+            source_id="Video Player",
+            languages="ja",
+            title=f"Session {idx}",
+            notes="",
+            keep=True,
+            saved_count=idx,
+            new_word_count=idx * 2,
+            duration_minutes=0 if idx == 0 else idx * 10,
+        )
+        for idx in range(5)
+    )
+    rows = recent_session_rows(headers)
+    assert [row.session_id for row in rows] == ["s-0", "s-1", "s-2"]
+    assert session_duration_minutes(rows[0]) == 15
+    assert session_duration_minutes(rows[1]) == 10
+    assert len(recent_session_rows(headers, limit=2)) == 2
+    assert recent_session_rows(headers, limit=0) == ()
+
+
+def test_home_2888_tunables_are_declared() -> None:
+    declared = declarations()
+    assert RECENT_SESSIONS_LIMIT.name in declared
+    assert LIVE_CONTEXT_TICK_MS.name in declared
+    assert RECENT_SESSIONS_LIMIT.value == 3
+    assert LIVE_CONTEXT_TICK_MS.value >= 1_000
+
+
+def test_sample_is_primary_only_before_the_first_session_while_offered() -> None:
+    assert Picker(sample=Sample.OFFERED, had_session=False).sample_is_primary
+    assert not Picker(sample=Sample.OFFERED, had_session=True).sample_is_primary
+    assert not Picker(sample=Sample.ENDED, had_session=False).sample_is_primary
+    assert not Picker(sample=Sample.PLAYING, had_session=False).sample_is_primary
+    assert not Picker(sample=Sample.NONE, had_session=False).sample_is_primary

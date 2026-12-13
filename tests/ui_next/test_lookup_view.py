@@ -156,7 +156,7 @@ def test_hover_shows_the_headword_reading_status_and_first_sense_only() -> None:
         ("diàn nǎo", ("computer",))
     ]
     assert not card.actions and not card.parts and card.context is None
-    assert not card.categories and card.heard == 0
+    assert not card.saved and card.heard == 0
 
 
 def test_a_card_reads_status_from_the_authoritative_knowledge_model() -> None:
@@ -178,12 +178,12 @@ def test_pinned_shows_the_actions_parts_heard_and_the_context_line() -> None:
     lookup = Lookup(tools)
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
     assert lookup.known() is not None
-    assert lookup.save_to("tricky") is not None
+    assert lookup.save() is not None
     lookup.close()
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
     card = lookup.card()
     assert card.actions and card.pinned
-    assert card.saved_in is not None and card.saved_in.name == "Tricky"
+    assert card.saved
     assert card.status is WordStatus.KNOWN
     assert card.heard == 1
     assert card.readings[0].measure_words == ("台 tái",)
@@ -193,7 +193,6 @@ def test_pinned_shows_the_actions_parts_heard_and_the_context_line() -> None:
         ("脑", "nǎo", "brain; mind; head"),
     ]
     assert card.context == CONTEXT and card.found_at == COMPUTER
-    assert [c.name for c in card.categories] == ["Saved", "Tricky"]
     assert card.back_to == ""
 
 
@@ -273,15 +272,18 @@ def test_an_english_learner_sees_an_inflected_words_entry() -> None:
 
 
 def test_add_to_deck_and_known_toggle_and_keep_the_line() -> None:
+    """2909: Add to deck merges into Save; deck_words receives nothing new."""
     tools = learner()
     lookup = Lookup(tools)
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
     entry = lookup.add_to_deck()
-    assert entry is not None and lookup.card().in_deck
-    deck = tools.vocabulary.deck_word(entry.entry_id)
-    assert deck is not None and deck.sentence == LINE
-    assert deck.translation == "My computer froze again,"
-    lookup.add_to_deck()  # again: out of the deck
+    assert entry is not None and lookup.card().saved and not lookup.card().in_deck
+    saved = tools.vocabulary.saved_word(entry.entry_id)
+    assert saved is not None and saved.source_sentence == LINE
+    assert saved.source_translation == "My computer froze again,"
+    assert tools.vocabulary.deck_word(entry.entry_id) is None
+    lookup.add_to_deck()  # again: unsaved
+    assert not lookup.card().saved
     assert lookup.card().status is WordStatus.NEW
     lookup.known()
     assert lookup.card().known
@@ -293,22 +295,18 @@ def test_save_to_move_remove_and_a_new_category() -> None:
     tools = learner()
     lookup = Lookup(tools)
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
-    lookup.save_to("saved")
-    saved_in = lookup.card().saved_in
-    assert saved_in is not None and saved_in.name == "Saved"
-    lookup.save_to("tricky")  # moved
-    saved_in = lookup.card().saved_in
-    assert saved_in is not None and saved_in.name == "Tricky"
-    assert lookup.save_to("no-such-category") is None
+    assert not lookup.card().saved
+    lookup.save()
+    assert lookup.card().saved
+    lookup.save()
+    assert len(tools.vocabulary.saved_words) == 1
     lookup.remove()
-    assert lookup.card().saved_in is None
-    lookup.new_category("New category")
+    assert not lookup.card().saved
     lookup.show("游戏", LookupContext("打游戏"), pinned=True)
-    lookup.new_category("New category")
-    names = [c.name for c in tools.vocabulary.categories]
-    assert names[-2:] == ["New category", "New category 2"]
-    saved_in = lookup.card().saved_in
-    assert saved_in is not None and saved_in.name == "New category 2"
+    assert not lookup.card().saved
+    lookup.save()
+    assert lookup.card().saved
+    assert [word.headword for word in tools.vocabulary.saved_words] == ["游戏"]
 
 
 def test_every_lookup_shown_is_reported_and_a_pin_says_it_isnt_known() -> None:
@@ -372,6 +370,62 @@ def test_near_the_top_it_flips_below_and_stays_on_the_screen() -> None:
     assert not above and card.y >= row.bottom and card.x >= area.x
     tall, above = place(word, row, Size(360, 1100), area)
     assert tall.bottom <= area.bottom or tall.y == area.y + 8
+
+
+def _slices(card: Rect, lines: tuple[Rect, ...]) -> list[Rect]:
+    return [
+        line
+        for line in lines
+        if line.x < card.right
+        and card.x < line.right
+        and (line.y < card.y < line.bottom or line.y < card.bottom < line.bottom)
+    ]
+
+
+def test_place_never_leaves_a_part_line_showing_above_or_below() -> None:
+    area = Rect(0, 0, 1920, 1040)
+    # Shorter card above a caption would land partway down an older line at y=620..652.
+    older = (
+        Rect(496, 620, 420, 32),
+        Rect(496, 656, 360, 28),
+        Rect(496, 716, 380, 32),
+        Rect(496, 752, 340, 28),
+    )
+    row = Rect(480, 795, 960, 32)
+    word = Rect(560, 795, 48, 32)
+    card, above = place(word, row, Size(360, 160), area, lines=(*older, row))
+    assert above and card.bottom <= row.y
+    assert _slices(card, (*older, row)) == []
+
+    # Near the top of the screen: flips below and covers/clears younger lines too.
+    top_row = Rect(480, 38, 960, 32)
+    top_word = Rect(560, 38, 48, 32)
+    younger = (
+        Rect(496, 76, 360, 28),
+        Rect(496, 120, 380, 32),
+        Rect(496, 156, 340, 28),
+        Rect(496, 200, 420, 32),
+    )
+    below_card, above_top = place(
+        top_word, top_row, Size(360, 150), area, lines=(top_row, *younger)
+    )
+    assert not above_top and below_card.y >= top_row.bottom
+    assert _slices(below_card, (top_row, *younger)) == []
+
+    # Room both above and below: never slices a line and stays on screen.
+    mid_lines = (
+        Rect(496, 320, 400, 32),
+        Rect(496, 356, 400, 28),
+        Rect(496, 400, 400, 32),
+        Rect(496, 436, 400, 28),
+        Rect(496, 480, 400, 32),
+    )
+    mid_row = mid_lines[-1]
+    mid_card, _ = place(
+        Rect(560, 480, 48, 32), mid_row, Size(360, 140), area, lines=mid_lines
+    )
+    assert _slices(mid_card, mid_lines) == []
+    assert area.y <= mid_card.y and mid_card.bottom <= area.bottom
 
 
 # -- a basic dictionary, behind the developer switch (decision 0035) -----------
@@ -441,7 +495,7 @@ def test_a_basic_dictionarys_word_is_read_only_and_kept_out_of_learning() -> Non
     assert card.basic and card.shows is Shows.ENTRY
     # Save alone shows (polyglotic-hq 1783): no status, deck or category
     assert card.actions and card.saves_to == "es"
-    assert card.status is None and card.categories == ()
+    assert card.status is None and not card.saved
     assert model.entry() is None and model.add_to_deck() is None
     assert model.known() is None
     assert not any(isinstance(e, WordLookedUp) for e in seen)  # nothing reported

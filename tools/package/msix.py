@@ -23,11 +23,8 @@ an MSIX (decision 0056).
 - `compare` checks the package holds APP's files byte for byte, and nothing
   else but the package's own.
 
-The identity's three values are Partner Center's, once the name is
-reserved (Product identity: Package/Identity/Name, Package/Identity/
-Publisher, Package/Properties/PublisherDisplayName). Until then `STORE` is a
-placeholder the Store would refuse, so nothing packed before can be
-submitted by mistake. Changed only by a pull request, like main.SERVER.
+The Store identity uses the three values assigned in Partner Center's
+Product identity page (polyglotic-hq project 264).
 """
 
 from __future__ import annotations
@@ -63,22 +60,17 @@ class Identity:
     or, for a sideloaded rehearsal, the test certificate's subject."""
     publisher_display_name: str
     display_name: str
-    placeholder: bool = False
-    """Not Partner Center's yet: the Store would refuse it."""
     rehearsal: bool = False
     """An install on this PC: no Start menu entry, and a command to start it."""
 
 
 STORE = Identity(
-    name="Polyglotic.Placeholder",
-    publisher="CN=00000000-0000-0000-0000-000000000000",
+    name="Polyglotic.Polyglotic",
+    publisher="CN=9A604294-282E-4499-8ED2-5624B8259735",
     publisher_display_name="Polyglotic",
     display_name="Polyglotic",
-    placeholder=True,
 )
-"""The Store's package. A placeholder until the user reserves the name in
-Partner Center (polyglotic-hq projects/264's STORE.md): then its name,
-publisher and publisher display name, exactly as Partner Center shows them."""
+"""The Store package identity assigned to Polyglotic in Partner Center."""
 
 REHEARSAL = Identity(
     name="PolygloticRehearsal",
@@ -460,10 +452,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.sign:
             password = args.password_file.read_text(encoding="utf-8").strip()
             sign(out, args.sign, password)
-        note = (
-            " (placeholder identity: not for the Store)" if identity.placeholder else ""
-        )
-        print(f"{out}: {store_version(args.version)}, {identity.name}{note}")
+        print(f"{out}: {store_version(args.version)}, {identity.name}")
         print(f"{sha256(out)}  {out.name}")
         return 0
     problems = compare(args.package, args.app)

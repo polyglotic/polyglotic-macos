@@ -6,19 +6,16 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
+from math import ceil
 from pathlib import Path
 
 from PySide6.QtCore import (
-    QDateTime,
     QEvent,
-    QIODevice,
-    QLocale,
     QObject,
-    QSaveFile,
     QSignalBlocker,
     Qt,
-    QTime,
+    QTimer,
     QTimeZone,
     Signal,
 )
@@ -27,63 +24,124 @@ from PySide6.QtGui import (
     QColor,
     QKeyEvent,
     QKeySequence,
+    QResizeEvent,
     QShortcut,
+    QShowEvent,
+    QStandardItem,
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
+    QBoxLayout,
     QHBoxLayout,
     QLabel,
-    QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QPlainTextEdit,
+    QMenu,
     QPushButton,
-    QStackedWidget,
     QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.app.session_recall import session_recall
+from polyglotic_desktop.app.transcript_player import current_word
 from polyglotic_desktop.core.learning.saved_words import SavedWord
-from polyglotic_desktop.core.learning.sentences import SavedSentence
-from polyglotic_desktop.ports.history import SessionHeader, SessionIndex, SessionLine
+from polyglotic_desktop.core.learning.sentences import SavedSentence, SentencePart
+from polyglotic_desktop.core.learning.vocabulary import Vocabulary
+from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.ports.history import (
+    LineRef,
+    SessionHeader,
+    SessionIndex,
+    SessionLine,
+)
+from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.archive_canvas import ArchiveList
 from polyglotic_desktop.ui_next.archive_presentation import (
     EDITED_COPY_ROLE,
     PLAYING_LINE_ROLE,
-    ArchiveLineDelegate,
+    PLAYING_WORD_ROLE,
     ArchivePresentation,
+    _timed_line,
+    archive_line_text,
+    session_header_summary,
 )
-from polyglotic_desktop.ui_next.line_actions import edited_mark
+from polyglotic_desktop.ui_next.copying import TYPING
+from polyglotic_desktop.ui_next.history_groups import GroupTranscript
+from polyglotic_desktop.ui_next.line_actions import (
+    LineSpeaker,
+    LocalKeys,
+    bind_window_keys,
+    edited_mark,
+    key_tooltip,
+)
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
+from polyglotic_desktop.ui_next.session_chrome import (
+    SessionClock,
+    SessionHeaderBar,
+    SessionLineEditor,
+    SessionToolbar,
+    build_more_menu,
+    confirm_delete_session,
+    saved_mark_entries,
+    write_session_transcript,
+)
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
-from polyglotic_desktop.ui_next.session_recall import SessionRecall
+from polyglotic_desktop.ui_next.session_review_panel import (
+    REVIEW_COLUMN_MIN_WIDTH,
+    SessionReviewDrawer,
+    SessionReviewPanel,
+)
+from polyglotic_desktop.ui_next.session_words import (
+    SessionWordRow,
+    fill_session_words,
+)
 from polyglotic_desktop.ui_next.transcript_window import (
     TranscriptColors,
     TranscriptShell,
 )
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.lookup import Learner
+from polyglotic_desktop.ui_next.word_links_control import (
+    WordLinksToggle,
+    word_links_button,
+)
 
 
 def _tr(text: str) -> str:
     return QApplication.translate("SessionPage", text)
 
 
+def _trn(text: str, n: int) -> str:
+    return QApplication.translate("SessionPage", text, None, n)
+
+
+def _as_heard_only_match(row: SessionLine, query: str) -> bool:
+    """True when ``query`` matches an edited row only in its as-heard text."""
+    if not row.has_edit or not query:
+        return False
+    needle = query.casefold()
+    in_heard = needle in row.original.casefold() or needle in row.translation.casefold()
+    fixed_original = row.edited_original or row.edited or row.original
+    in_fixed = (
+        needle in fixed_original.casefold()
+        or needle in row.corrected_translation.casefold()
+    )
+    return in_heard and not in_fixed
+
+
 class SessionPage(TranscriptShell):
     """A kept transcript.
 
     The archive remains the authority for the heard text.  Corrections are
-    rendered from ``line_edits`` and the editor only writes that side table.
-    ``sentence_edit_wanted`` is the seam used by Learning to update the saved
-    copy; keeping it a signal avoids making this page depend on Learning.
+    rendered from the archive side table. The saved sentence has its own
+    stable identity in Learning and retains the original caption parts.
     """
 
-    sentence_save_wanted = Signal(str, int, str, str)
-    sentence_edit_wanted = Signal(str, int, str, str)
     back_wanted = Signal()
     closed = Signal()
+    links_wanted = Signal(bool)
     WINDOW_LINES = 4000
     LAYOUT_BATCH = 32
 
@@ -93,122 +151,172 @@ class SessionPage(TranscriptShell):
         header: SessionHeader,
         *,
         at_line: int | None = None,
+        group: GroupTranscript | None = None,
+        playback_session_id: str | None = None,
         saved_lines: Callable[[str], Sequence[int]] | None = None,
         saved_sentences: Sequence[SavedSentence] = (),
+        saved_sentences_for: Callable[[str], Sequence[SavedSentence]] | None = None,
         new_words: Sequence[SavedWord] = (),
+        open_saved: bool = False,
+        review_seen: bool = False,
         now: datetime | Callable[[], datetime] | None = None,
         zone: QTimeZone | None = None,
         owner: QWidget | None = None,
         playback: SessionPlayback | None = None,
+        playback_for: Callable[[str], SessionPlayback | None] | None = None,
+        delete_session: Callable[[], None] | None = None,
+        open_study: Callable[[], bool] | None = None,
         save_folder: SaveFolder | None = None,
         look: CaptionLook | None = None,
         learner: Learner | None = None,
+        line_speaker: LineSpeaker | None = None,
+        local_keys: LocalKeys | None = None,
     ) -> None:
         title = QApplication.translate("TranscriptWindow", "{app} - Transcript")
         super().__init__(
             title.format(app=header.title or header.source_id), owner=owner
         )
+        self._local_keys = local_keys or LocalKeys()
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, owner is not None)
         self.back_wanted.connect(self.close)
-        self.resize(720, 520)
+        initial_h = max(560, min(900, round(560 * style.text_scale() / 1.3)))
+        self.resize(960, initial_h)
         self.archive, self.header = archive, header
+        self._group = group
+        self._reader = group or archive
+        self._playback_session_id = playback_session_id or header.id
+        self._playback_for = playback_for
+        self._delete_session_cb = delete_session
+        self._learner = learner
+        self._fallback_new_words = tuple(new_words)
+        self._new_words_loaded = False
+        self._new_word_rows: list[SessionWordRow] = []
+        self._editing_line: SessionLine | None = None
+        self._editing_sentence: tuple[Vocabulary, SavedSentence] | None = None
+        self._editor_widgets: tuple[QObject, ...] = ()
         self._clock = now or (lambda: datetime.now(UTC))
         self._zone = zone or QTimeZone.systemTimeZone()
-        self._offsets: dict[int, int] = {}
+        self._time = SessionClock(self._zone)
         self._line_prefixes: list[str] = []
         self._playing_line: int | None = None
+        self._playing_at: int | None = None
         self._navigating_line = False
-        # Keep protects a session from retention changes. The archive may
-        # already contain finished lines without that explicit protection.
-        self._presentation = (
-            ArchivePresentation(look, learner, TranscriptColors.of(self.theme))
-            if look is not None
-            else None
+        self._center_line_on_show = False
+        self._links = WordLinksToggle(look)
+        self._has_timed_playback = playback_for is not None or (
+            playback is not None and playback.has_history_timing
         )
-        if self._presentation is not None and not (
-            self._presentation.links or self._presentation.read_languages
-        ):
-            self._presentation = None
+        self._presentation = self._make_presentation(look) if look is not None else None
         anchored = self._window_at(at_line) if at_line is not None else None
         lines, previous_at = anchored or (
-            archive.lines_after(header.id, None, limit=self.WINDOW_LINES),
+            self._reader.lines_after(header.id, None, limit=self.WINDOW_LINES),
             None,
         )
         self._saved_lines = saved_lines
+        self._saved_sentences_for = saved_sentences_for
+        self._sentences = {sentence.id: sentence for sentence in saved_sentences}
         self._save_folder = save_folder or SaveFolder()
+        self._playback_connected = False
+        self._recorded_coverage: dict[str, tuple[tuple[float, float], ...]] = {}
+
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self.playback = playback
-        heading = QWidget()
-        heading.setObjectName("SessionHeading")
-        header_layout = QVBoxLayout(heading)
-        header_layout.setContentsMargins(14, 10, 14, 10)
-        header_layout.setSpacing(6)
-        layout.addWidget(heading)
-        navigation = QHBoxLayout()
-        self.back = QPushButton(QApplication.translate("TranscriptWindow", "Back"))
-        self.back.clicked.connect(self.back_wanted)
-        navigation.addWidget(self.back)
-        navigation.addStretch()
-        self.save_button = QPushButton(
-            QApplication.translate("TranscriptWindow", "Save transcript as…")
+        self._page_layout = layout
+        self.playback: SessionPlayback | None = None
+
+        # --- 1. Header -------------------------------------------------------
+        header_bar = SessionHeaderBar(
+            header.title,
+            self._session_status(header, has_lines=bool(lines)),
+            can_export=bool(lines),
+            on_back=self.back_wanted.emit,
+            on_export=self.save_as,
+            on_more=self._open_more_menu,
+            on_rename=self._rename,
+            parent=self,
         )
-        self.save_button.clicked.connect(self.save_as)
-        self.save_button.setEnabled(bool(lines))
-        navigation.addWidget(self.save_button)
-        header_layout.addLayout(navigation)
-        self.title = QLineEdit(header.title)
-        self.title.setObjectName("PageTitle")
-        self.title.setAccessibleName(_tr("Session name"))
-        self.title.editingFinished.connect(
-            lambda: archive.update_session(header.id, title=self.title.text())
-        )
-        header_layout.addWidget(self.title)
-        self.status = QLabel(self._session_status(header, has_lines=bool(lines)))
-        self.status.setProperty("foot", True)
-        header_layout.addWidget(self.status)
+        layout.addWidget(header_bar)
+        self._header_bar = header_bar
+        self.navigation = header_bar.navigation
+        self.back = header_bar.back
+        self.save_button = header_bar.save_button
+        self.more_button = header_bar.more_button
+        self.title = header_bar.title
+        self.status = header_bar.status
+
+        # --- 2. Pinned player slot (hidden when there is no recording) -------
+        self._player_host = QWidget(self)
+        self._player_host.setObjectName("session_page.player_slot")
+        self._player_layout = QVBoxLayout(self._player_host)
+        self._player_layout.setContentsMargins(0, 0, 0, 0)
+        self._player_layout.setSpacing(0)
+        self._player_host.hide()
+        layout.addWidget(self._player_host)
+
+        # --- 3. Body: Transcript + Responsive Review -------------------------
+        self._review = QWidget(self)
+        self._review_layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self._review)
+        self._review_layout.setContentsMargins(0, 0, 0, 0)
+        self._review_layout.setSpacing(0)
+        layout.addWidget(self._review, 1)
+
+        self._transcript_pane = QWidget(self._review)
+        transcript_layout = QVBoxLayout(self._transcript_pane)
+        transcript_layout.setContentsMargins(0, 0, 0, 0)
+        transcript_layout.setSpacing(0)
+
         tabs, self.transcript_tab, self.saved_tab = self._transcript_tabs(
             self._show_tab
         )
-        self.find_box = QLineEdit()
-        self.find_box.setAccessibleName(_tr("Find in transcript"))
-        self.find_box.setPlaceholderText(_tr("Find in transcript"))
-        tools = QHBoxLayout()
-        tools.addWidget(tabs)
-        tools.addWidget(self.find_box, 1)
-        header_layout.addLayout(tools)
-        self._tabs = QStackedWidget()
-        layout.addWidget(self._tabs, 1)
-        transcript_page, saved_page = QWidget(), QWidget()
-        self._tabs.addWidget(transcript_page)
-        self._tabs.addWidget(saved_page)
-        transcript_layout = QVBoxLayout(transcript_page)
-        saved_layout = QVBoxLayout(saved_page)
-        self.count = QLabel()
+        self.links_button = word_links_button(self, "session_page.links")
+        self.links_button.setChecked(self._links.is_on)
+        self.links_button.clicked.connect(self._toggle_links)
+        toolbar = SessionToolbar(
+            tabs,
+            self.links_button,
+            group=group,
+            on_select_source=self._select_source,
+            parent=self._transcript_pane,
+        )
+        self._source_colors = toolbar.source_colors
+        if toolbar.all_sources is not None:
+            self.all_sources = toolbar.all_sources
+        self.find_box = toolbar.find_box
+        transcript_layout.addWidget(toolbar)
+
+        self.count = QLabel(self._transcript_pane)
+        self.count.setObjectName("session_page.find_count")
+        self.count.setProperty("foot", True)
+        self.count.setContentsMargins(16, 4, 16, 0)
         self.count.hide()
         transcript_layout.addWidget(self.count)
-        self.transcript = QListWidget()
+
+        self.transcript = ArchiveList(
+            self._presentation_row,
+            self._source_label,
+            self._presentation,
+            learner,
+            look,
+            self._local_datetime,
+            grouped=group is not None,
+            source_color=self._source_color,
+        )
+        self.transcript.colors = TranscriptColors.of(self.theme)
+        self.transcript.use_line_speaker(line_speaker)
+        self.transcript.copy_wanted.connect(self._copy_line)
+        self.transcript.saved_changed.connect(self.refresh_saved_marks)
+        self.transcript.line_for = lambda key: self._ref_for_number(int(str(key)))
+        self.transcript.line_marker = self._line_marker
+        self.transcript.marker_action = self._marker_action
         self.transcript.setAccessibleName(_tr("Transcript"))
-        self.transcript.setWordWrap(True)
-        self.transcript.setTextElideMode(Qt.TextElideMode.ElideNone)
-        self.transcript.setResizeMode(QListWidget.ResizeMode.Adjust)
-        self.transcript.setHorizontalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-        )
-        # Shape a few screens before returning to the event loop.
-        self.transcript.setBatchSize(self.LAYOUT_BATCH)
-        self.transcript.setItemDelegate(
-            ArchiveLineDelegate(
-                self.transcript, self._presentation_row, self._presentation
-            )
-        )
         transcript_layout.addWidget(self.transcript, 1)
-        self._marks = archive.marks(header.id)
+
+        self._marks = self._reader.marks(header.id)
         self._saved_sentence_lines = tuple(
-            sentence.line_number
+            number
             for sentence in saved_sentences
-            if sentence.line_number is not None
+            if (number := self._sentence_number(sentence)) is not None
         )
         numbers = self._saved_numbers()
         self._marked_lines = tuple(dict.fromkeys(numbers))
@@ -216,209 +324,444 @@ class SessionPage(TranscriptShell):
         self._replace_window(
             lines, previous_at=previous_at, anchored=anchored is not None
         )
+
+        # Inline line editor (hidden until Edit is clicked).
+        self.editor = SessionLineEditor(
+            on_save=self._save_edit,
+            on_cancel=self._cancel_edit,
+            on_restore=self._restore_edit,
+            parent=self._transcript_pane,
+        )
+        self.editor_original = self.editor.original
+        self.editor_translation = self.editor.translation
+        self.as_heard = self.editor.as_heard
+        self.fix_transcript = self.editor.fix_transcript
+        self.save_edit = self.editor.save_button
+        self.cancel_edit = self.editor.cancel_button
+        self.restore_edit = self.editor.restore_button
+        self._editor_widgets = (
+            self.editor,
+            self.editor_original,
+            self.editor_translation,
+            self.fix_transcript,
+        )
+        for target in self._editor_widgets:
+            target.installEventFilter(self)
+        transcript_layout.addWidget(self.editor)
+
         line_actions = QHBoxLayout()
-        self.show_as_heard = QPushButton(_tr("Show as heard"))
+        line_actions.setContentsMargins(16, 8, 16, 8)
+        line_actions.setSpacing(8)
+        self.show_as_heard = QPushButton(_tr("Show as heard"), self._transcript_pane)
+        self.show_as_heard.setProperty("kind", "quiet")
         self.show_as_heard.setEnabled(False)
-        self.edit_line = QPushButton(_tr("Edit"))
+        self.edit_line = QPushButton(_tr("Edit"), self._transcript_pane)
+        self.edit_line.setProperty("kind", "quiet")
         self.edit_line.setEnabled(False)
         line_actions.addWidget(self.show_as_heard)
         line_actions.addWidget(self.edit_line)
-        line_actions.addStretch()
+        line_actions.addStretch(1)
         transcript_layout.addLayout(line_actions)
-        self.transcript.currentRowChanged.connect(self._selected)
-        self.transcript.verticalScrollBar().valueChanged.connect(
-            self._load_adjacent_at_edge
+
+        self.transcript.selection.currentChanged.connect(
+            lambda index: self._selected(index.row())
         )
+        self.transcript.edge_reached.connect(self._load_adjacent_at_edge)
         self.transcript.installEventFilter(self)
-        self.transcript.viewport().installEventFilter(self)
         self.show_as_heard.clicked.connect(self._toggle_heard)
         self.edit_line.clicked.connect(self._open_editor)
-        self.saved = QListWidget()
-        self.saved.setAccessibleName(_tr("Saved from this session"))
-        # The saved list is one card per mark only when Learning gave none.
+
+        # --- 4. Responsive Review drawer / right-hand column -----------------
+        self._saved_rail = SessionReviewPanel(
+            recall_loader=lambda: session_recall(self._reader, header.id),
+            initial_notes=header.notes,
+            initial_key_words=header.key_words,
+            on_notes_changed=lambda text: archive.update_session(header.id, notes=text),
+            on_key_words_changed=lambda words: archive.update_session(
+                header.id, key_words=words
+            ),
+            on_open_study=open_study,
+        )
+        self._review_drawer = SessionReviewDrawer(
+            self._saved_rail, self._toggle_review_drawer, parent=self._review
+        )
+        self.review_toggle = self._review_drawer.toggle
+
+        self.quick_recall = self._saved_rail.quick_recall
+        self.quick_recall.line_wanted.connect(self.open_at_line)
+        self.saved = self._saved_rail.saved
+        self.new_words = self._saved_rail.new_words
+        self.notes = self._saved_rail.notes
+        self.key_words = self._saved_rail.key_words
+
+        self._saved_cards: dict[str, QListWidgetItem] = {}
         self._saved_from_marks = not saved_sentences
         if saved_sentences:
             for sentence in saved_sentences:
                 self._add_saved(
                     self._two_line(sentence.original, sentence.translation),
-                    sentence.line_number,
+                    self._sentence_number(sentence),
+                    sentence.id,
                 )
         else:
-            for mark in self._marks:
-                line = self._lines_by_number.get(mark.line)
-                if line is None:
-                    consecutive = archive.lines_after(header.id, mark.line - 1, limit=1)
-                    if consecutive and consecutive[0].number == mark.line:
-                        line = consecutive[0]
-                suffix = (
-                    f" · {edited_mark()}"
-                    if line is not None and line.edited_original is not None
-                    else ""
-                )
-                if mark.kind == "sentence":
-                    text = (
-                        self._two_line(
-                            line.edited_original or line.edited or line.original,
-                            line.edited_translation or line.translation,
-                        )
-                        if line is not None
-                        else mark.saved_id
-                    )
-                else:
-                    word = next(
-                        (
-                            item
-                            for item in new_words
-                            if str(item.entry_id) == mark.saved_id
-                        ),
-                        None,
-                    )
-                    text = self._two_line(
-                        word.headword if word is not None else mark.saved_id,
-                        word.meaning if word is not None else "",
-                    )
-                self._add_saved(text + suffix, mark.line)
+            for text, line_number, sentence_id in saved_mark_entries(
+                self._marks,
+                self._reader,
+                header.id,
+                self._lines,
+                self._indexes_by_number,
+                fallback_words=self._fallback_new_words,
+                learner=self._learner,
+                edited_mark_text=edited_mark(),
+            ):
+                self._add_saved(text, line_number, sentence_id)
         self.saved.itemActivated.connect(self._open_saved)
+        self._saved_rail.sync_saved_visibility()
         self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
-        self._show_tab(False)
-        self.quick_recall = SessionRecall(lambda: session_recall(archive, header.id))
-        self.quick_recall.line_wanted.connect(self.open_at_line)
-        saved_layout.addWidget(self.quick_recall)
-        saved_layout.addWidget(self.saved, 1)
-        self.new_words = QListWidget()
-        self.new_words.setAccessibleName(_tr("New words from this session"))
-        self.new_words.addItems([word.headword for word in new_words])
-        new_words_title = QLabel(_tr("New words from this session"))
-        new_words_title.setVisible(bool(new_words))
-        saved_layout.addWidget(new_words_title)
-        saved_layout.addWidget(self.new_words)
-        # Do not reserve a transcript-sized blank panel.  A populated panel is
-        # secondary and may receive at most one share against transcript's 3.
-        self.new_words.setVisible(bool(new_words))
-        self.new_words.setMaximumHeight(max(1, self.height() // 3))
-        self.editor = QWidget()
-        editor_layout = QVBoxLayout(self.editor)
-        self.editor_original = QLineEdit()
-        self.editor_original.setAccessibleName(_tr("Fixed line"))
-        self.editor_translation = QLineEdit()
-        self.editor_translation.setAccessibleName(_tr("Fixed translation"))
-        self.as_heard = QLabel()
-        self.fix_transcript = QCheckBox(_tr("Also fix it in the transcript"))
-        self.fix_transcript.setChecked(True)
-        self.save_edit = QPushButton(_tr("Save edit"))
-        for widget in (
-            self.editor_original,
-            self.editor_translation,
-            self.as_heard,
-            self.fix_transcript,
-            self.save_edit,
-        ):
-            editor_layout.addWidget(widget)
-        self.editor.hide()
-        self.save_edit.clicked.connect(self._save_edit)
-        transcript_layout.addWidget(self.editor)
-        self.notes = QPlainTextEdit(header.notes)
-        self.notes.setAccessibleName(_tr("Session note"))
-        self.notes.setPlaceholderText(_tr("Add a note"))
-        self.notes.textChanged.connect(
-            lambda: archive.update_session(header.id, notes=self.notes.toPlainText())
+
+        self._review_seen = review_seen
+        self._saved_open = bool(
+            open_saved or (not review_seen and bool(saved_sentences))
         )
-        saved_layout.addWidget(self.notes)
-        self.key_words = QLineEdit(header.key_words)
-        self.key_words.setAccessibleName(_tr("Key words"))
-        self.key_words.setPlaceholderText(_tr("Key words"))
-        self.key_words.editingFinished.connect(
-            lambda: archive.update_session(header.id, key_words=self.key_words.text())
-        )
-        saved_layout.addWidget(self.key_words)
-        suggestion = next(
-            (
-                word.strip('.,!?;:()[]"')
-                for word in (
-                    self.transcript.item(0).data(Qt.ItemDataRole.UserRole)[0].split()
-                    if self.transcript.count()
-                    else []
-                )
-                if word.strip('.,!?;:()[]"')
-            ),
-            "",
-        )
-        suggested = QHBoxLayout()
-        self.suggested_key_word = QLabel(suggestion)
-        self.keep_suggested = QPushButton(_tr("Keep key word"))
-        self.keep_suggested.clicked.connect(self._keep_suggested)
-        suggested.addWidget(self.suggested_key_word)
-        suggested.addWidget(self.keep_suggested)
-        saved_layout.addLayout(suggested)
-        # Only once the row is in the page: a parentless widget made visible
-        # is shown as a window of its own and takes the focus (2040).
-        self.suggested_key_word.setVisible(bool(suggestion))
-        self.keep_suggested.setVisible(bool(suggestion))
+        self._words_timer = QTimer(self)
+        self._words_timer.setSingleShot(True)
+        self._words_timer.timeout.connect(self._ensure_new_words)
+
+        # Populate new words immediately when the Review drawer is already open
+        # or only cheap fallback words exist; otherwise stay lazy for 4,000-line open.
+        if self._saved_open or (self._learner is None and self._fallback_new_words):
+            self._ensure_new_words()
+
+        self._review_layout.addWidget(self._review_drawer)
+        self._review_layout.addWidget(self._transcript_pane, 1)
+        self._arrange_review()
+
         self.find_box.textChanged.connect(self._find)
-        QShortcut(QKeySequence.StandardKey.Find, self, self._show_find)
         self.find_box.returnPressed.connect(self._find_next)
-        QShortcut(QKeySequence("E"), self, self._open_editor)
         QShortcut(QKeySequence("["), self, lambda: self.step_saved(-1))
         QShortcut(QKeySequence("]"), self, lambda: self.step_saved(1))
-        QShortcut(QKeySequence.StandardKey.Back, self, self.back_wanted.emit)
+        QShortcut(QKeySequence("Ctrl+["), self, self.jump_previous_caption)
+        QShortcut(QKeySequence("Ctrl+]"), self, self.jump_next_caption)
+        self._sync_window_tooltips()
+        self._local_keys.watch(self, self._sync_window_tooltips)
+        handlers = {
+            WindowAction.FIND: self._show_find,
+            WindowAction.BACK: self.back_wanted.emit,
+            WindowAction.RENAME: self._focus_title,
+        }
+        bind_window_keys(self, self._local_keys, handlers)
         self._find_query = ""
+        self._find_count = 0
         self._found_key: int | None = None
-        if at_line is not None:
-            self.open_at_line(at_line)
+        target_line = (
+            at_line
+            if at_line is not None
+            else min(self._marked_lines)
+            if open_saved and self._marked_lines
+            else None
+        )
+        if target_line is not None:
+            self.open_at_line(target_line)
         if playback is not None:
-            layout.addWidget(playback)
-            playback.playing_position.connect(self._follow_playback)
-            self.transcript.itemClicked.connect(self._seek_clicked_line)
+            self._attach_playback(playback)
+        elif playback_for is not None:
+            self._connect_recorded_playback()
+
+    def _sync_window_tooltips(self) -> None:
+        key = self._local_keys.window_key_label(WindowAction.BACK)
+        self.back.setToolTip(key_tooltip(self.back.text(), key))
+
+    def _focus_title(self) -> None:
+        self.title.setFocus(Qt.FocusReason.ShortcutFocusReason)
+        self.title.selectAll()
+
+    def more_menu(self) -> QMenu:
+        """Build the header overflow menu with Delete audio (size) and Delete session."""
+        playback = self.playback
+        return build_more_menu(
+            self,
+            can_delete_audio=playback is not None and playback.can_delete_audio,
+            encoded_bytes=playback.encoded_bytes if playback is not None else None,
+            on_delete_audio=playback.confirm_delete_audio
+            if playback is not None
+            else None,
+            on_delete_session=self._delete_session,
+        )
+
+    def _open_more_menu(self) -> None:
+        menu = self.more_menu()
+        menu.exec(self.more_button.mapToGlobal(self.more_button.rect().bottomLeft()))
+
+    def _delete_session(self) -> None:
+        if self._delete_session_cb is not None:
+            self._delete_session_cb()
+            return
+        if not confirm_delete_session(self):
+            return
+        ids = self._group.members if self._group is not None else (self.header.id,)
+        for session_id in ids:
+            self.archive.delete_session_for_undo(session_id)
+        self.close()
+
+    def _connect_recorded_playback(self) -> None:
+        self.transcript.recorded_listen = lambda line: self._toggle_recorded_line(
+            line.key
+        )
+        self.transcript.has_recorded_line = self._has_recorded_line
+        if not self._playback_connected:
+            self.transcript.line_clicked.connect(self.play_recorded_line)
+            self._playback_connected = True
+
+    def _disconnect_recorded_playback(self) -> None:
+        self.transcript.recorded_listen = None
+        self.transcript.has_recorded_line = None
+        if self._playback_connected:
+            self.transcript.line_clicked.disconnect(self.play_recorded_line)
+            self._playback_connected = False
+
+    def _attach_playback(self, playback: SessionPlayback) -> None:
+        self.playback = playback
+        self._player_layout.addWidget(playback)
+        self._player_host.show()
+        playback.show()
+        playback.set_caption_ranges(
+            [(start, end) for start, _, end in self._timed_lines]
+        )
+        playback.playing_position.connect(self._follow_playback)
+        playback.audio_deleted.connect(self._on_audio_deleted)
+        self._connect_recorded_playback()
+        self._arrange_review()
+
+    def _on_audio_deleted(self, success: bool) -> None:
+        if not success:
+            return
+        if self.playback is not None:
+            self._player_layout.removeWidget(self.playback)
+            self.playback = None
+        self._player_host.hide()
+        self._recorded_coverage.clear()
+        if self._playback_for is None:
+            self._disconnect_recorded_playback()
+        self._arrange_review()
+
+    def jump_previous_caption(self) -> bool:
+        """Jump playback to the start of the previous caption line."""
+        if self.playback is None or not self.playback.isVisible():
+            return False
+        return self.playback.jump_previous_caption()
+
+    def jump_next_caption(self) -> bool:
+        """Jump playback to the start of the next caption line."""
+        if self.playback is None or not self.playback.isVisible():
+            return False
+        return self.playback.jump_next_caption()
+
+    def _make_presentation(self, look: CaptionLook) -> ArchivePresentation | None:
+        presentation = ArchivePresentation(
+            look,
+            self._learner,
+            TranscriptColors.of(self.theme),
+            timed_playback=self._has_timed_playback,
+        )
+        if not (
+            presentation.links
+            or presentation.read_languages
+            or presentation.timed_playback
+        ):
+            return None
+        return presentation
+
+    def _toggle_links(self, on: bool) -> None:
+        updated = self._links.toggle(bool(on))
+        self.follow_look(updated)
+        self.links_wanted.emit(bool(on))
+
+    def follow_look(self, look: CaptionLook) -> None:
+        """Follow the caption setting for word links, readings, and tone."""
+        self._links.sync(look)
+        with QSignalBlocker(self.links_button):
+            self.links_button.setChecked(self._links.is_on)
+        self._presentation = self._make_presentation(look)
+        self.transcript.set_presentation(self._presentation, look)
+        self.transcript.colors = TranscriptColors.of(self.theme)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         # Finish keyboard edits before the archive owner can close the store.
-        for field in (self.title, self.key_words):
-            if field.isModified():
-                field.setModified(False)
-                field.editingFinished.emit()
+        if self.title.isModified():
+            self.title.setModified(False)
+            self.title.editingFinished.emit()
+        if self.key_words.isModified():
+            self.key_words._commit_input()
         super().closeEvent(event)
         if event.isAccepted():
             if self.playback is not None:
                 self.playback.stop()
             self.closed.emit()
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._arrange_review()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._arrange_review()
+        if self._split_review() or self._saved_open:
+            QTimer.singleShot(0, self, self._ensure_new_words)
+        if self._center_line_on_show:
+            self._center_line_on_show = False
+            if (item := self.transcript.currentItem()) is not None:
+                with self._line_navigation():
+                    self.transcript.scrollToItem(
+                        item, QListWidget.ScrollHint.PositionAtCenter
+                    )
+
+    def _split_review(self) -> bool:
+        return self.width() >= REVIEW_COLUMN_MIN_WIDTH.value
+
+    def _ensure_new_words(self) -> None:
+        """Populate New words lazily so 4,000-line first paint stays within budget."""
+        if self._new_words_loaded:
+            return
+        self._new_words_loaded = True
+        self._new_word_rows = fill_session_words(
+            self.new_words,
+            self._reader,
+            self.header,
+            self._lines,
+            complete=self._window_complete,
+            window_limit=self.WINDOW_LINES,
+            learner=self._learner,
+            fallback=self._fallback_new_words,
+            line_ref=lambda n: (
+                (ref := self._ref_for_number(n)).session_id,
+                ref.line_number,
+            ),
+            on_open=self.open_at_line,
+        )
+        self._saved_rail.sync_new_words_visibility()
+        self._sync_review_toggle_label()
+
+    def _toggle_review_drawer(self, checked: bool) -> None:
+        self._review_seen = True
+        self._saved_open = checked
+        if checked:
+            self._ensure_new_words()
+        self._arrange_review()
+
     def _show_tab(self, saved: bool) -> None:
-        self._tabs.setCurrentIndex(int(saved))
-        self.transcript_tab.setChecked(not saved)
-        self.saved_tab.setChecked(saved)
+        if saved:
+            self._review_seen = True
+            self._saved_open = True
+            self._ensure_new_words()
+        else:
+            self._saved_open = False
+        self._arrange_review()
+
+    def _sync_review_toggle_label(self) -> None:
+        self._review_drawer.sync_toggle_label(
+            expanded=self._saved_open,
+            saved_count=self.saved.count(),
+            new_words_count=self.new_words.count() if self._new_words_loaded else 0,
+        )
+
+    def _arrange_review(self) -> None:
+        column = self._split_review()
+        self.transcript_tab.setChecked(column or not self._saved_open)
+        self.saved_tab.setChecked(self._saved_open)
+        self._sync_review_toggle_label()
+        if (
+            (column or self._saved_open)
+            and not self._new_words_loaded
+            and self._learner is not None
+            and not self._words_timer.isActive()
+        ):
+            self._words_timer.start(0)
+        header_h = max(self._header_bar.height(), self._header_bar.sizeHint().height())
+        player_h = (
+            max(self._player_host.height(), self._player_host.sizeHint().height())
+            if not self._player_host.isHidden()
+            else 0
+        )
+        avail_height = (
+            self._review.height()
+            if self._review.height() > 100
+            else max(240, self.height() - header_h - player_h)
+        )
+        with (
+            self._line_navigation(),
+            QSignalBlocker(self.transcript.verticalScrollBar()),
+        ):
+            self._transcript_pane.setVisible(True)
+            self._review_drawer.apply_layout(
+                self._review_layout,
+                self._transcript_pane,
+                column=column,
+                expanded=self._saved_open,
+                host_width=self.width(),
+                avail_height=avail_height,
+                new_words_loaded=self._new_words_loaded,
+            )
+            current = self.transcript.currentItem()
+            if current is not None:
+                self.transcript.scrollToItem(
+                    current, QListWidget.ScrollHint.EnsureVisible
+                )
+
+    def _rename(self, title: str) -> None:
+        ids = self._group.members if self._group is not None else (self.header.id,)
+        for session_id in ids:
+            self.archive.update_session(session_id, title=title)
+
+    def _select_source(self, source: str | None) -> None:
+        if self._group is None:
+            return
+        self._group.select_source(source)
+        with self._line_navigation():
+            self._replace_window(
+                self._reader.lines_after(self.header.id, None, limit=self.WINDOW_LINES)
+            )
+            self.transcript.scrollToTop()
+        self._find(self.find_box.text())
+
+    def _sentence_number(self, sentence: SavedSentence) -> int | None:
+        if (
+            self._group is None
+            or sentence.line_number is None
+            or sentence.session_id is None
+        ):
+            return sentence.line_number
+        return self._group.number(sentence.session_id, sentence.line_number)
+
+    def _ref_for_number(self, number: int) -> LineRef:
+        if self._group is not None:
+            return self._group.ref(number)
+        return LineRef(self.header.id, number)
 
     def save_as(self) -> bool:
         return self._save_document(self._save_folder, self._write_transcript, "*.txt")
 
     def _write_transcript(self, path: Path) -> None:
         """Export the entire archive, including lines outside the loaded page."""
-        target = QSaveFile(str(path))
-        if not target.open(QIODevice.OpenModeFlag.WriteOnly):
-            raise OSError(target.errorString())
-        after = None
-        try:
-            while rows := self.archive.lines_after(
-                self.header.id, after, limit=self.WINDOW_LINES
-            ):
-                for line in rows:
-                    original = line.edited_original or line.edited or line.original
-                    translated = line.edited_translation or line.translation
-                    clock = self._local_datetime(line.at).strftime("%H:%M:%S")
-                    entry = (
-                        f"[{clock}] {self._two_line(original, translated)}\n\n".encode()
-                    )
-                    if target.write(entry) != len(entry):
-                        raise OSError(target.errorString())
-                after = rows[-1].number
-        except BaseException:
-            target.cancelWriting()
-            raise
-        if not target.commit():
-            raise OSError(target.errorString())
+        read = (
+            self._group.all_lines_after
+            if self._group is not None
+            else self.archive.lines_after
+        )
+        write_session_transcript(
+            path,
+            self.header.id,
+            lambda sid, after, limit: read(sid, after, limit=limit),
+            self._local_datetime,
+            window_lines=self.WINDOW_LINES,
+        )
 
-    def _add_saved(self, text: str, number: int | None) -> None:
+    def _add_saved(
+        self, text: str, number: int | None, sentence_id: str | None = None
+    ) -> None:
         item = QListWidgetItem(text, self.saved)
         item.setData(Qt.ItemDataRole.UserRole, number)
+        if sentence_id is not None:
+            self._saved_cards[sentence_id] = item
 
     def _open_saved(self, item: QListWidgetItem) -> None:
         number = item.data(Qt.ItemDataRole.UserRole)
@@ -427,26 +770,24 @@ class SessionPage(TranscriptShell):
 
     def open_at_line(self, number: int) -> bool:
         """Select and tint an archive line without changing its durable identity."""
+        if self._group is not None and not self._group.visible(number):
+            self.all_sources.setChecked(True)
+            self._select_source(None)
         with self._line_navigation():
-            item = self._laid_item(number)
+            item = self._item_for_line(number)
             if item is None:
                 return False
-            self._show_tab(False)
             item.setBackground(QColor("#fff1a8"))
             self.transcript.setCurrentItem(item)
             self.transcript.scrollToItem(item, QListWidget.ScrollHint.PositionAtCenter)
+            if not self.transcript.isVisible():
+                self._center_line_on_show = True
         return True
 
-    def _laid_item(self, number: int) -> QListWidgetItem | None:
-        index = self._indexes_by_number.get(number, -1)
-        item = self.transcript.item(index)
-        if item is None or (
-            index >= self.LAYOUT_BATCH
-            and self.transcript.visualItemRect(item).isEmpty()
-        ):
+    def _item_for_line(self, number: int) -> QStandardItem | None:
+        if number not in self._indexes_by_number:
             self._load_window(number)
-            item = self.transcript.item(self._indexes_by_number.get(number, -1))
-        return item
+        return self.transcript.item(self._indexes_by_number.get(number, -1))
 
     @contextmanager
     def _line_navigation(self) -> Iterator[None]:
@@ -466,20 +807,18 @@ class SessionPage(TranscriptShell):
             self.transcript.doItemsLayout()
 
     def _window_at(self, number: int) -> tuple[list[SessionLine], str | None] | None:
-        # An explicit destination needs geometry in the first Qt batch, even
-        # when earlier rows are still being laid out.
         limit = min(self.WINDOW_LINES, self.LAYOUT_BATCH)
         before = limit // 2
         earlier = (
-            self.archive.lines_before(self.header.id, number, limit=before)
+            self._reader.lines_before(self.header.id, number, limit=before)
             if before
             else []
         )
-        later = self.archive.open_at(self.header.id, number, limit=limit - len(earlier))
+        later = self._reader.open_at(self.header.id, number, limit=limit - len(earlier))
         if not later or later[0].number != number:
             return None
         lines = earlier + later
-        predecessor = self.archive.lines_before(
+        predecessor = self._reader.lines_before(
             self.header.id, lines[0].number, limit=1
         )
         return lines, predecessor[0].at if predecessor else None
@@ -493,92 +832,149 @@ class SessionPage(TranscriptShell):
     ) -> None:
         """Paint a bounded durable slice while preserving its line identities."""
         self._lines = lines
-        self._previous_at = previous_at
         capacity = (
             min(self.WINDOW_LINES, self.LAYOUT_BATCH) if anchored else self.WINDOW_LINES
         )
         self._window_complete = previous_at is None and len(lines) < capacity
-        self._lines_by_number = {row.number: row for row in lines}
         self._indexes_by_number = {row.number: i for i, row in enumerate(lines)}
-        self._timed_lines = sorted(
-            (row.start_ms, row.number, row.end_ms)
-            for row in lines
-            if row.start_ms is not None and row.end_ms is not None
-        )
-        self._timed_starts = [start for start, _, _ in self._timed_lines]
-        self._timed_end = max((end for _, _, end in self._timed_lines), default=0)
+        self._update_timings()
         marked = set(self._marked_lines)
-        self.transcript.clear()
-        self.transcript.setLayoutMode(
-            QListWidget.LayoutMode.SinglePass
-            if len(lines) <= self.LAYOUT_BATCH
-            else QListWidget.LayoutMode.Batched
-        )
-        # Bulk allocation keeps a full viewport within the first-paint budget.
-        self.transcript.addItems(self._line_texts())
-        for index, row in enumerate(lines):
-            item = self.transcript.item(index)
-            fixed = row.edited_original or row.edited or ""
-            item.setData(Qt.ItemDataRole.UserRole, (row.original, fixed, row.number))
+        self.transcript.rows.clear()
+        items = []
+        for text, row in zip(self._line_texts(previous_at), lines, strict=True):
+            item = QStandardItem(text)
+            items.append(item)
+            item.setData(row.number, Qt.ItemDataRole.UserRole)
             if row.number in marked:
-                item.setData(Qt.ItemDataRole.UserRole + 1, True)
+                item.setData(True, Qt.ItemDataRole.UserRole + 1)
             if row.number == self._playing_line:
-                item.setData(PLAYING_LINE_ROLE, True)
-            if fixed:
+                item.setData(True, PLAYING_LINE_ROLE)
+                self._set_playing_word(item, row.number)
+            if row.has_edit:
                 item.setToolTip(_tr("Line as heard: {line}").format(line=row.original))
+        self.transcript.rows.invisibleRootItem().appendRows(items)
+        self.transcript.replace_page(self._indexes_by_number)
+        self._register_bookmarks()
+
+    def _register_bookmarks(self) -> None:
+        if self._learner is None:
+            return
+        by_ref = {
+            (
+                sentence.session_id,
+                sentence.line_number,
+                sentence.heard_original.strip(),
+            ): sentence
+            for sentence in self._sentences.values()
+        }
+        for index, row in enumerate(self._lines):
+            ref = self._ref_for_number(row.number)
+            sentence = by_ref.get(
+                (ref.session_id, ref.line_number, row.original.strip())
+            )
+            if sentence is not None:
+                self.transcript.bookmark(row, sentence, self._learner)
+            copy_edited = sentence is not None and sentence.edited and not row.has_edit
+            item = self.transcript.item(index)
+            if item is not None and bool(item.data(EDITED_COPY_ROLE)) != copy_edited:
+                item.setData(copy_edited, EDITED_COPY_ROLE)
+                self._paint_line(item, row.number)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        """Navigate the stored rows even when Qt has only laid out one batch."""
-        earlier_key = False
+        """Handle editor keys, guarded E shortcut, and transcript edge paging."""
         if (
-            watched is self.transcript
+            watched in self._editor_widgets
             and isinstance(event, QKeyEvent)
             and event.type() == QEvent.Type.KeyPress
         ):
+            if event.key() == Qt.Key.Key_Escape:
+                self._cancel_edit()
+                event.accept()
+                return True
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
+                mods = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+                if mods == Qt.KeyboardModifier.ControlModifier:
+                    self._save_edit()
+                    event.accept()
+                    return True
+            return super().eventFilter(watched, event)
+        if watched is not self.transcript or self._navigating_line:
+            return super().eventFilter(watched, event)
+        direction = 0
+        if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+            if (
+                event.key() == Qt.Key.Key_E
+                and event.modifiers() == Qt.KeyboardModifier.NoModifier
+                and not isinstance(QApplication.focusWidget(), TYPING)
+            ):
+                self._open_editor()
+                event.accept()
+                return True
             if event.key() == Qt.Key.Key_End and self._lines:
                 return self.open_at_line(self._lines[-1].number)
-            earlier_key = event.key() in (Qt.Key.Key_Up, Qt.Key.Key_PageUp)
-        earlier_wheel = (
-            isinstance(event, QWheelEvent)
-            and watched is self.transcript.viewport()
-            and (event.pixelDelta().y() or event.angleDelta().y()) > 0
-        )
-        if earlier_key or earlier_wheel:
-            bar = self.transcript.verticalScrollBar()
-            if bar.minimum() == bar.maximum() and self._page_back():
-                return True
+            if event.key() in (Qt.Key.Key_Up, Qt.Key.Key_PageUp):
+                direction = -1
+            elif event.key() in (Qt.Key.Key_Down, Qt.Key.Key_PageDown):
+                direction = 1
+        elif isinstance(event, QWheelEvent) and not (
+            event.modifiers() & Qt.KeyboardModifier.ControlModifier
+        ):
+            delta = event.pixelDelta().y() or event.angleDelta().y()
+            direction = (delta < 0) - (delta > 0)
+        bar = self.transcript.verticalScrollBar()
+        if direction < 0 and bar.value() == bar.minimum() and self._page_back():
+            return True
+        if direction > 0 and bar.value() == bar.maximum() and self._page_forward():
+            return True
         return super().eventFilter(watched, event)
 
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if (
+            event.key() == Qt.Key.Key_E
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+            and not isinstance(QApplication.focusWidget(), TYPING)
+        ):
+            self._open_editor()
+            event.accept()
+            return
+        super().keyPressEvent(event)
+
     def _load_adjacent_at_edge(self, value: int) -> None:
-        """Page normally at either edge without growing the materialized list."""
-        if self._navigating_line or not self._lines:
+        if self._navigating_line:
             return
         bar = self.transcript.verticalScrollBar()
         if value == bar.minimum():
             self._page_back()
-            return
-        blocker = QSignalBlocker(bar)
-        if value == bar.maximum():
-            lines = self.archive.lines_after(
-                self.header.id, self._lines[-1].number, limit=self.WINDOW_LINES
-            )
-            if lines:
-                self._replace_window(lines, previous_at=self._lines[-1].at)
-                bar.setValue(0)
-        del blocker
+        elif value == bar.maximum():
+            self._page_forward()
 
-    def _page_back(self) -> bool:
-        """Move to the preceding keyset page, including from a one-row page."""
+    def _page_forward(self) -> bool:
         if not self._lines:
             return False
-        lines = self.archive.lines_before(
+        lines = self._reader.lines_after(
+            self.header.id, self._lines[-1].number, limit=self.WINDOW_LINES
+        )
+        if not lines:
+            return False
+        bar = self.transcript.verticalScrollBar()
+        blocker = QSignalBlocker(bar)
+        self._replace_window(lines, previous_at=self._lines[-1].at)
+        self.transcript.doItemsLayout()
+        bar.setValue(0)
+        del blocker
+        return True
+
+    def _page_back(self) -> bool:
+        if not self._lines:
+            return False
+        lines = self._reader.lines_before(
             self.header.id,
             self._lines[0].number,
             limit=min(self.WINDOW_LINES, self.LAYOUT_BATCH),
         )
         if not lines:
             return False
-        predecessor = self.archive.lines_before(
+        predecessor = self._reader.lines_before(
             self.header.id, lines[0].number, limit=1
         )
         bar = self.transcript.verticalScrollBar()
@@ -586,39 +982,86 @@ class SessionPage(TranscriptShell):
         self._replace_window(
             lines, previous_at=predecessor[0].at if predecessor else None
         )
+        self.transcript.doItemsLayout()
         self._window_complete = False
-        self.transcript.setCurrentRow(len(lines) - 1)
-        self.transcript.scrollToItem(self.transcript.currentItem())
+        last = self.transcript.item(len(lines) - 1)
+        assert last is not None
+        self.transcript.setCurrentItem(last)
+        self.transcript.scrollToItem(last)
         bar.setValue(bar.maximum())
         del blocker
         return True
 
     def _saved_numbers(self) -> Sequence[int]:
         if self._saved_lines is not None:
+            if self._group is not None:
+                return [
+                    number
+                    for member in self._group.members
+                    for line in self._saved_lines(member)
+                    if (number := self._group.number(member, line)) is not None
+                ]
             return self._saved_lines(self.header.id)
         return (*self._saved_sentence_lines, *(mark.line for mark in self._marks))
 
     def refresh_saved_marks(self) -> None:
         """Re-read saved lines after a save/unsave and repaint their edge marks."""
+        if self._saved_sentences_for is not None:
+            members = (
+                self._group.members if self._group is not None else (self.header.id,)
+            )
+            sentences = {
+                sentence.id: sentence
+                for member in members
+                for sentence in self._saved_sentences_for(member)
+            }
+            removed = self._sentences.keys() - sentences.keys()
+            for sentence_id in removed:
+                card = self._saved_cards.pop(sentence_id, None)
+                if card is not None:
+                    self.saved.takeItem(self.saved.row(card))
+            self._marks = [
+                mark
+                for mark in self._marks
+                if mark.kind != "sentence" or mark.saved_id not in removed
+            ]
+            self._sentences = sentences
+            self._saved_sentence_lines = tuple(
+                number
+                for sentence in sentences.values()
+                if (number := self._sentence_number(sentence)) is not None
+            )
+            for sentence_id, sentence in sentences.items():
+                if sentence_id not in self._saved_cards:
+                    self._add_saved(
+                        self._two_line(sentence.original, sentence.translation),
+                        self._sentence_number(sentence),
+                        sentence_id,
+                    )
+            self._saved_rail.sync_saved_visibility()
+            self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
+            self._sync_review_toggle_label()
         marked = tuple(dict.fromkeys(self._saved_numbers()))
         marked_set = set(marked)
         for number, index in self._indexes_by_number.items():
             item = self.transcript.item(index)
+            assert item is not None
             was_marked = bool(item.data(Qt.ItemDataRole.UserRole + 1))
             is_marked = number in marked_set
             if was_marked == is_marked:
                 continue
-            item.setData(Qt.ItemDataRole.UserRole + 1, is_marked)
+            item.setData(is_marked, Qt.ItemDataRole.UserRole + 1)
         self._marked_lines = marked
+        self.transcript.refresh_bookmarks()
+        self._register_bookmarks()
+        self.transcript.update()
 
     def step_saved(self, direction: int) -> None:
         """Step to the previous/next saved line, wrapping at either end."""
         if not self._marked_lines:
             return
         current = self.transcript.currentItem()
-        number = (
-            current.data(Qt.ItemDataRole.UserRole)[2] if current is not None else None
-        )
+        number = current.data(Qt.ItemDataRole.UserRole) if current is not None else None
         try:
             at = self._marked_lines.index(number)
         except ValueError:
@@ -627,33 +1070,189 @@ class SessionPage(TranscriptShell):
             self._marked_lines[(at + direction) % len(self._marked_lines)]
         )
 
+    def _source_color(self, index: int) -> str:
+        if self._group is None or not 0 <= index < len(self._lines):
+            return ""
+        row = self._lines[index]
+        source = self._group.members[row.session_id].source_id
+        return self._source_colors.get(source, "")
+
+    def _source_label(self, index: int) -> str:
+        if self._group is None:
+            return ""
+        row = self._lines[index]
+        source = self._group.members[row.session_id].source_id
+        if index:
+            previous = self._group.members[self._lines[index - 1].session_id].source_id
+            if source == previous:
+                return ""
+        return self._group.names[row.session_id]
+
+    def _copy_line(self, number: int, part: str) -> None:
+        row = self._line(number)
+        heard = number in self._showing_heard
+        original = (
+            row.original if heard else row.edited_original or row.edited or row.original
+        )
+        translation = row.translation if heard else row.corrected_translation
+        text = (
+            original
+            if part == "said"
+            else translation
+            if part == "translation"
+            else self._two_line(original, translation)
+        )
+        QApplication.clipboard().setText(text)
+
     def _presentation_row(self, index: int) -> tuple[SessionLine, str, bool] | None:
         if not 0 <= index < len(self._line_prefixes):
             return None
         row = self._lines[index]
         as_heard = row.number in self._showing_heard
         clock = self._line_prefixes[index].strip()
-        if as_heard and (row.edited_original or row.edited or row.edited_translation):
+        if as_heard and row.has_edit:
             clock = " · ".join(filter(None, (clock, edited_mark())))
         return row, clock, as_heard
 
-    def _line(self, number: int) -> SessionLine:
-        return self._lines_by_number[number]
+    def _line_marker(self, line: Line) -> str:
+        index = self._indexes_by_number.get(line.key)
+        if index is None:
+            return ""
+        if self._lines[index].has_edit:
+            return edited_mark()
+        item = self.transcript.item(index)
+        return (
+            _tr(" · edited copy").lstrip(" ·")
+            if item is not None and item.data(EDITED_COPY_ROLE)
+            else ""
+        )
 
-    def _seek_clicked_line(self, item: QListWidgetItem) -> None:
-        _, _, number = item.data(Qt.ItemDataRole.UserRole)
-        line = self._line(number)
+    def _marker_action(self, line: Line) -> tuple[str, Callable[[], None]] | None:
+        index = self._indexes_by_number.get(line.key)
+        if index is None:
+            return None
+        item = self.transcript.item(index)
+        if item is not None and item.data(EDITED_COPY_ROLE):
+            return (
+                _tr("Show edited copy"),
+                lambda number=line.key: self._reveal_edited_copy(number),
+            )
+        return None
+
+    def _reveal_edited_copy(self, number: int) -> None:
+        if not self._saved_open:
+            self._saved_open = True
+            self._ensure_new_words()
+            self._arrange_review()
+        target: QListWidgetItem | None = None
+        for row_idx in range(self.saved.count()):
+            card = self.saved.item(row_idx)
+            if card is not None and card.data(Qt.ItemDataRole.UserRole) == number:
+                target = card
+                break
+        if target is None:
+            return
+        for row_idx in range(self.saved.count()):
+            card = self.saved.item(row_idx)
+            if card is not None:
+                card.setData(Qt.ItemDataRole.BackgroundRole, None)
+        target.setBackground(QColor("#fff1a8"))
+        self.saved.setCurrentItem(target)
+        self.saved.scrollToItem(target, QListWidget.ScrollHint.PositionAtCenter)
+        self.saved.setFocus()
+
+    def _line(self, number: int) -> SessionLine:
+        return self._lines[self._indexes_by_number[number]]
+
+    def _update_timings(self) -> None:
+        self._timed_lines = sorted(
+            (row.start_ms, row.number, row.end_ms)
+            for row in self._lines
+            if row.session_id == self._playback_session_id
+            and row.start_ms is not None
+            and row.end_ms is not None
+        )
+        self._timed_end = max((end for _, _, end in self._timed_lines), default=0)
+        if self.playback is not None:
+            self.playback.set_caption_ranges(
+                [(start, end) for start, _, end in self._timed_lines]
+            )
+
+    def _has_recorded_line(self, line: Line) -> bool:
+        index = self._indexes_by_number.get(line.key)
+        row = self._lines[index] if index is not None else None
+        if row is None or row.start_ms is None or row.end_ms is None:
+            return False
+        if self.playback is not None and row.session_id == self._playback_session_id:
+            return self.playback.covers(row.start_ms, row.end_ms)
+        if self._playback_for is None:
+            return False
+        if row.session_id not in self._recorded_coverage:
+            probe = self._playback_for(row.session_id)
+            if probe is None:
+                ranges: tuple[tuple[float, float], ...] = ()
+            else:
+                ranges = tuple(probe._ranges) if probe._audio.has_history_timing else ()
+                probe.close()
+                probe.deleteLater()
+            self._recorded_coverage[row.session_id] = ranges
+        return any(
+            max(row.start_ms, ceil(start)) < min(row.end_ms, end)
+            for start, end in self._recorded_coverage[row.session_id]
+        )
+
+    def _toggle_recorded_line(self, number: int) -> bool:
         if (
-            self.playback is not None
-            and line.start_ms is not None
-            and line.end_ms is not None
+            self._playing_line == number
+            and self.playback is not None
+            and self.playback._stop is not None
         ):
-            self.playback.seek_line(line.start_ms, line.end_ms)
+            self.playback.stop()
+            return True
+        return self.play_recorded_line(number)
+
+    def play_recorded_line(self, number: int) -> bool:
+        line = self._line(number)
+        if line.start_ms is None or line.end_ms is None:
+            return False
+        if self.playback is None or line.session_id != self._playback_session_id:
+            replacement = (
+                self._playback_for(line.session_id) if self._playback_for else None
+            )
+            if replacement is None:
+                return False
+            if self.playback is not None:
+                self.playback.stop()
+                self.playback.playing_position.disconnect(self._follow_playback)
+                self.playback.audio_deleted.disconnect(self._on_audio_deleted)
+                self._player_layout.removeWidget(self.playback)
+                self.playback.hide()
+                self.playback.deleteLater()
+            self._playback_session_id = line.session_id
+            self._update_timings()
+            self._attach_playback(replacement)
+        assert self.playback is not None
+        return self.playback.play_sentence(line, self.transcript.line_speaker)
+
+    def _set_playing_word(self, item: QStandardItem, number: int) -> None:
+        presentation, at = self._presentation, self._playing_at
+        if at is None:
+            span = None
+        elif presentation is not None:
+            span = presentation.playing_span(self._line(number), at)
+        else:
+            timed = _timed_line(self._line(number))
+            match = current_word((timed,), at) if timed is not None else None
+            span = match.span if match is not None else None
+        if span != item.data(PLAYING_WORD_ROLE):
+            item.setData(span, PLAYING_WORD_ROLE)
+        self.transcript.update()
 
     def _follow_playback(self, position: int | None) -> None:
+        self._playing_at = position
         number = None
         if position is not None:
-            index = bisect_right(self._timed_starts, position)
+            index = bisect_right(self._timed_lines, position, key=lambda line: line[0])
             if index and position < self._timed_end:
                 number = next(
                     (
@@ -670,8 +1269,16 @@ class SessionPage(TranscriptShell):
                 and not self._window_complete
                 and (not index or position >= self._timed_end)
             ):
-                number = self.archive.timed_line_at(self.header.id, position)
+                number = self.archive.timed_line_at(self._playback_session_id, position)
+                if self._group is not None and number is not None:
+                    number = self._group.number(self._playback_session_id, number)
+                    if number is not None and not self._group.visible(number):
+                        number = None
         if number == self._playing_line:
+            if number is not None:
+                current = self.transcript.item(self._indexes_by_number.get(number, -1))
+                if current is not None:
+                    self._set_playing_word(current, number)
             return
         old = (
             self._indexes_by_number.get(self._playing_line)
@@ -679,74 +1286,52 @@ class SessionPage(TranscriptShell):
             else None
         )
         if old is not None:
-            self.transcript.item(old).setData(PLAYING_LINE_ROLE, False)
+            previous = self.transcript.item(old)
+            assert previous is not None
+            previous.setData(False, PLAYING_LINE_ROLE)
+            previous.setData(None, PLAYING_WORD_ROLE)
         self._playing_line = number
+        self.transcript.update()
         if number is None:
             return
         follow = (
-            self._tabs.currentIndex() == 0
+            not self._transcript_pane.isHidden()
             and not self._find_query
             and self.editor.isHidden()
         )
         with self._line_navigation():
             item = (
-                self._laid_item(number)
+                self._item_for_line(number)
                 if follow
                 else self.transcript.item(self._indexes_by_number.get(number, -1))
             )
             if item is None:
                 return
-            item.setData(PLAYING_LINE_ROLE, True)
+            item.setData(True, PLAYING_LINE_ROLE)
+            self._set_playing_word(item, number)
             if follow:
                 self.transcript.scrollToItem(item)
 
-    def _paint_line(self, item: QListWidgetItem, number: int) -> None:
-        row = self._line(number)
-        fixed = row.edited_original or row.edited
-        prefix = self._line_prefixes[self._indexes_by_number[number]]
+    def _paint_line(self, item: QStandardItem, number: int) -> None:
+        index = self._indexes_by_number[number]
+        row, prefix = self._lines[index], self._line_prefixes[index]
         copy_edited = _tr(" · edited copy") if item.data(EDITED_COPY_ROLE) else ""
         item.setText(
-            self._line_text(row, prefix, as_heard=number in self._showing_heard)
+            archive_line_text(row, prefix, as_heard=number in self._showing_heard)
             + copy_edited
         )
-        # Both forms are kept on the item so Find never needs an archive query.
-        item.setData(Qt.ItemDataRole.UserRole, (row.original, fixed or "", number))
-        if fixed:
+        if row.has_edit:
             item.setToolTip(_tr("Line as heard: {line}").format(line=row.original))
+        self.transcript.invalidate_lines()
 
-    @staticmethod
-    def _line_text(row: SessionLine, prefix: str, *, as_heard: bool = False) -> str:
-        fixed = row.edited_original or row.edited
-        shown = row.original if as_heard else fixed or row.original
-        mark = f" · {edited_mark()}" if fixed else ""
-        translation = (
-            row.translation if as_heard else row.edited_translation or row.translation
-        )
-        return f"{prefix}{shown}{mark}\n        {translation}"
-
-    def _line_texts(self) -> list[str]:
+    def _line_texts(self, previous_at: str | None) -> list[str]:
         """Format the initial transcript once, formatting a clock only per minute."""
-        result: list[str] = []
-        self._line_prefixes.clear()
-        previous_minute = None
-        if self._previous_at is not None:
-            previous = self._local_datetime(self._previous_at)
-            previous_minute = previous.replace(second=0, microsecond=0)
-        locale = QLocale()
-        clock = ""
-        for row in self._lines:
-            at = self._local_datetime(row.at)
-            minute = at.replace(second=0, microsecond=0)
-            if minute != previous_minute or not clock:
-                clock = locale.toString(
-                    QTime(at.hour, at.minute), QLocale.FormatType.ShortFormat
-                )
-            prefix = (
-                f"{clock}    " if minute != previous_minute else " " * (len(clock) + 4)
-            )
-            self._line_prefixes.append(prefix)
-            result.append(self._line_text(row, prefix))
-            previous_minute = minute
+        result, self._line_prefixes = self._time.format_lines(
+            self._lines,
+            previous_at,
+            has_group=self._group is not None,
+            source_label=self._source_label,
+        )
         return result
 
     @staticmethod
@@ -756,47 +1341,22 @@ class SessionPage(TranscriptShell):
     def _session_status(self, header: SessionHeader, *, has_lines: bool) -> str:
         if not has_lines and not header.keep:
             return _tr("This session wasn't kept")
-        started = self._on_clock(header.started_at)
-        locale = QLocale()
-        return " ".join(
-            (
-                locale.toString(
-                    started.date(),
-                    QLocale.FormatType.LongFormat,
-                ),
-                locale.toString(
-                    started.time(),
-                    QLocale.FormatType.ShortFormat,
-                ),
-            )
-        )
-
-    def _on_clock(self, at: str) -> QDateTime:
-        moment = datetime.fromisoformat(at).astimezone(UTC)
-        return QDateTime.fromSecsSinceEpoch(int(moment.timestamp()), self._zone)
+        return session_header_summary(header, self._zone)
 
     def _local_datetime(self, at: str) -> datetime:
         """Convert transcript instants using the offset at that exact minute."""
-        moment = datetime.fromisoformat(at).astimezone(UTC)
-        minute = int(moment.timestamp()) // 60
-        offset = self._offsets.get(minute)
-        if offset is None:
-            utc = QDateTime.fromSecsSinceEpoch(int(moment.timestamp()), QTimeZone.utc())
-            offset = self._zone.offsetFromUtc(utc)
-            self._offsets[minute] = offset
-        return moment.replace(tzinfo=None) + timedelta(seconds=offset)
+        return self._time.local_datetime(at)
 
     def _selected(self, index: int) -> None:
         if index < 0 or self.transcript.item(index) is None:
             self.show_as_heard.setEnabled(False)
             self.edit_line.setEnabled(False)
             return
-        number = self.transcript.item(index).data(Qt.ItemDataRole.UserRole)[2]
-        fixed = self._line(number).edited_original or self._line(number).edited
-        self.show_as_heard.setEnabled(bool(fixed))
+        row = self._lines[index]
+        self.show_as_heard.setEnabled(row.has_edit)
         self.show_as_heard.setText(
             _tr("Show the fix")
-            if number in self._showing_heard
+            if row.number in self._showing_heard
             else _tr("Show as heard")
         )
         self.edit_line.setEnabled(True)
@@ -805,7 +1365,7 @@ class SessionPage(TranscriptShell):
         item = self.transcript.currentItem()
         if item is None:
             return
-        number = item.data(Qt.ItemDataRole.UserRole)[2]
+        number = item.data(Qt.ItemDataRole.UserRole)
         if number in self._showing_heard:
             self._showing_heard.remove(number)
         else:
@@ -813,67 +1373,183 @@ class SessionPage(TranscriptShell):
         self._paint_line(item, number)
         self._selected(self.transcript.currentRow())
 
+    def _keep_for_edit(
+        self, row: SessionLine
+    ) -> tuple[Vocabulary, SavedSentence] | None:
+        learner = self._learner
+        if learner is None:
+            return None
+        ref = self._ref_for_number(row.number)
+        owner = learner.of(row.spoken_language or None)
+        stores = dict.fromkeys((owner.vocabulary, learner.vocabulary))
+        vocabulary, sentence = next(
+            (
+                (store, saved)
+                for store in stores
+                for saved in store.sentences_saved_in(ref.session_id)
+                if saved.line_number == ref.line_number
+                and saved.heard_original.strip() == row.original.strip()
+            ),
+            (owner.vocabulary, None),
+        )
+        if sentence is None:
+            if not row.spoken_language or not owner.learns(row.spoken_language):
+                return None
+            if not (row.original.strip() or row.translation.strip()):
+                return None
+            sentence = vocabulary.save_sentence(
+                (SentencePart(row.original, row.translation),),
+                row.original,
+                row.translation,
+                session_id=ref.session_id,
+                line_number=ref.line_number,
+                spoken_language=row.spoken_language,
+            )
+        if sentence.id not in self._saved_cards:
+            self._add_saved(
+                self._two_line(sentence.original, sentence.translation),
+                row.number,
+                sentence.id,
+            )
+            self._saved_rail.sync_saved_visibility()
+            self._saved_sentence_lines = (*self._saved_sentence_lines, row.number)
+            self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
+            self._sync_review_toggle_label()
+            self.refresh_saved_marks()
+        return vocabulary, sentence
+
     def _open_editor(self) -> None:
         item = self.transcript.currentItem()
         if item is None:
             return
-        row = self._line(item.data(Qt.ItemDataRole.UserRole)[2])
-        # Selecting Edit also saves the occurrence; Learning makes this
-        # idempotent when it was already saved.
-        self.sentence_save_wanted.emit(
-            row.session_id, row.number, row.original, row.translation
-        )
-        self.editor_original.setText(row.edited_original or row.original)
-        self.editor_translation.setText(row.edited_translation or row.translation)
+        if not self._split_review() and self._saved_open:
+            self._show_tab(False)
+        row = self._line(item.data(Qt.ItemDataRole.UserRole))
+        self._editing_line = row
+        saved = self._editing_sentence = self._keep_for_edit(row)
+        sentence = saved[1] if saved is not None else None
+        if sentence is not None and sentence.edited:
+            self.editor_original.setText(sentence.original)
+            self.editor_translation.setText(sentence.translation)
+        else:
+            self.editor_original.setText(
+                row.edited_original or row.edited or row.original
+            )
+            self.editor_translation.setText(row.corrected_translation)
         self.as_heard.setText(_tr("As heard: {line}").format(line=row.original))
-        self.editor.setProperty("line_number", row.number)
         self.fix_transcript.setChecked(True)
+        self.fix_transcript.setEnabled(saved is not None)
+        self.restore_edit.setVisible(
+            row.has_edit or (sentence is not None and sentence.edited)
+        )
         self.editor.show()
         self.editor_original.setFocus()
 
-    def _save_edit(self) -> None:
-        number = self.editor.property("line_number")
-        if number is None:
+    def _cancel_edit(self) -> None:
+        self._editing_line = None
+        self._editing_sentence = None
+        self.editor.hide()
+        self.transcript.setFocus()
+
+    def _restore_edit(self) -> None:
+        row = self._editing_line
+        if row is None:
             return
-        row = self._line(int(number))
+        saved = self._editing_sentence
+        if saved is not None:
+            vocabulary, sentence = saved
+            if vocabulary.sentence(sentence.id) is not None:
+                vocabulary.restore_as_heard(sentence.id)
+        ref = self._ref_for_number(row.number)
+        if row.has_edit:
+            self.archive.restore_line(ref.session_id, ref.line_number)
+            if self._group is not None:
+                self._group.edited()
+        index = self._indexes_by_number.get(row.number, -1)
+        item = self.transcript.item(index)
+        if item is not None:
+            self._lines[index] = replace(
+                row,
+                edited=None,
+                edited_original=None,
+                edited_translation=None,
+                edited_at=None,
+            )
+            self._showing_heard.discard(row.number)
+            item.setData(False, EDITED_COPY_ROLE)
+            item.setToolTip("")
+            self._paint_line(item, row.number)
+            self._selected(self.transcript.currentRow())
+        if saved is not None and saved[1].id in self._saved_cards:
+            self._saved_cards[saved[1].id].setText(
+                self._two_line(row.original, row.translation)
+            )
+        elif self._saved_from_marks:
+            for mark_idx, mark in enumerate(self._marks):
+                if mark.line == row.number and mark.kind == "sentence":
+                    card = self.saved.item(mark_idx)
+                    if card is not None:
+                        card.setText(self._two_line(row.original, row.translation))
+        self._saved_rail.sync_saved_visibility()
+        self._cancel_edit()
+
+    def _save_edit(self) -> None:
+        row = self._editing_line
+        if row is None:
+            return
         original, translation = (
             self.editor_original.text(),
             self.editor_translation.text(),
         )
-        self.sentence_edit_wanted.emit(
-            row.session_id, row.number, original, translation
-        )
-        if self.fix_transcript.isChecked():
+        saved = self._editing_sentence
+        if saved is not None:
+            original, translation = original.strip(), translation.strip()
+            if not original and not translation:
+                return
+            vocabulary, sentence = saved
+            if vocabulary.sentence(sentence.id) is None:
+                return
+            vocabulary.edit_sentence(sentence.id, original, translation)
+        fix = self.fix_transcript.isChecked()
+        index = self._indexes_by_number.get(row.number, -1)
+        item = self.transcript.item(index)
+        if fix:
             edited_at = datetime.now(UTC).isoformat()
+            ref = self._ref_for_number(row.number)
             self.archive.edit_line(
-                row.session_id, row.number, original, translation, edited_at
+                ref.session_id, ref.line_number, original, translation, edited_at
             )
-            replacement = replace(
-                row,
-                edited_original=original,
-                edited_translation=translation,
-                edited_at=edited_at,
-            )
-            self._lines[self._indexes_by_number[row.number]] = replacement
-            self._lines_by_number[row.number] = replacement
-            self._paint_line(self.transcript.currentItem(), row.number)
-            self._mark_saved_cards(row.number, original, translation)
-        else:
-            item = self.transcript.currentItem()
-            item.setData(EDITED_COPY_ROLE, True)
+            if self._group is not None:
+                self._group.edited()
+            if item is not None:
+                self._showing_heard.discard(row.number)
+                self._lines[index] = replace(
+                    row,
+                    edited_original=original,
+                    edited_translation=translation,
+                    edited_at=edited_at,
+                )
+            if saved is None:
+                self._mark_saved_cards(row.number, original, translation)
+        if item is not None:
+            item.setData(not fix and saved is not None, EDITED_COPY_ROLE)
             self._paint_line(item, row.number)
-            self.transcript.currentItem().setToolTip(
-                _tr("The saved copy was edited; the transcript stays as heard.")
+            if not fix and saved is not None:
+                item.setToolTip(
+                    _tr("The saved copy was edited; the transcript stays as heard.")
+                )
+            self._selected(self.transcript.currentRow())
+        if saved is not None:
+            suffix = f" · {edited_mark()}" if fix else _tr(" · edited copy")
+            self._saved_cards[saved[1].id].setText(
+                self._two_line(original, translation) + suffix
             )
-            for index, mark in enumerate(self._marks):
-                if mark.line == row.number:
-                    self.saved.item(index).setText(
-                        self.saved.item(index).text() + _tr(" · edited copy")
-                    )
+        self._saved_rail.sync_saved_visibility()
+        self._editing_line = None
+        self._editing_sentence = None
         self.editor.hide()
 
     def _mark_saved_cards(self, number: int, original: str, translation: str) -> None:
-        """Show a fix on the line's saved cards at once, as a reopen would."""
         if not self._saved_from_marks:
             return
         suffix = f" · {edited_mark()}"
@@ -886,48 +1562,42 @@ class SessionPage(TranscriptShell):
             elif not card.text().endswith(suffix):
                 card.setText(card.text() + suffix)
 
-    def _keep_suggested(self) -> None:
-        word = self.suggested_key_word.text()
-        words = [x.strip() for x in self.key_words.text().split(",") if x.strip()]
-        if word and word not in words:
-            words.append(word)
-            self.key_words.setText(", ".join(words))
-            self.archive.update_session(self.header.id, key_words=self.key_words.text())
-        self.keep_suggested.hide()
-
     def _show_find(self) -> None:
-        self._show_tab(False)
+        if not self._split_review() and self._saved_open:
+            self._show_tab(False)
         self.find_box.setFocus()
 
+    def _set_find_count(self, count: int, row: SessionLine | None, query: str) -> None:
+        label = _trn("%Ln line(s)", count)
+        if row is not None and _as_heard_only_match(row, query):
+            label += " · " + _tr("in the line as heard")
+        self.count.setText(label)
+        self.count.setVisible(bool(query))
+
     def _find(self, query: str) -> None:
+        self.transcript.find_pattern(query)
         count, first = (
-            self.archive.find_session_lines(self.header.id, query)
+            self._reader.find_session_lines(self.header.id, query)
             if query
             else (0, None)
         )
-        self._find_query, self._found_key = query, first
-        if first is not None:
-            self.open_at_line(first)
-        row = self._lines_by_number.get(first) if first is not None else None
-        if (
-            row is not None
-            and (row.edited_original or row.edited)
-            and query.casefold() in row.original.casefold()
-        ):
-            label = _tr("{count} lines · in the line as heard")
-        else:
-            label = _tr("{count} lines")
-        self.count.setText(label.format(count=count))
-        self.count.setVisible(bool(query))
+        self._find_query, self._find_count, self._found_key = query, count, first
+        row = (
+            self._line(first)
+            if first is not None and self.open_at_line(first)
+            else None
+        )
+        self._set_find_count(count, row, query)
 
     def _find_next(self) -> None:
         if self._found_key is None:
             return
-        found = self.archive.find_next_session_line(
+        found = self._reader.find_next_session_line(
             self.header.id, self._find_query, after=self._found_key
         )
         if found is None:
-            _, found = self.archive.find_session_lines(self.header.id, self._find_query)
+            _, found = self._reader.find_session_lines(self.header.id, self._find_query)
         if found is not None:
             self._found_key = found
-            self.open_at_line(found)
+            row = self._line(found) if self.open_at_line(found) else None
+            self._set_find_count(self._find_count, row, self._find_query)

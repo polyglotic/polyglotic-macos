@@ -25,10 +25,10 @@ from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, arriving, finished_updates
 from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import (
     Canvas,
@@ -382,6 +382,8 @@ def test_a_slower_pin_still_fails_its_budget(
     it didn't expect, and failed it, twice on 2026-11-09 (polyglotic-hq
     260, 267)."""
     monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
+    # Simulated delays assume unscaled budgets.
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
     readings = iter(load)
     monkeypatch.setattr(
         busy_pc, "busy_share", lambda seconds=0.0: next(readings, load[-1])
@@ -403,7 +405,7 @@ def test_a_slower_pin_still_fails_its_budget(
 
 @pytest.mark.timing
 def test_w3_a_learning_action_shown(w3: CaptionWindows, qapp: QApplication) -> None:
-    """Add to deck and Known: the card and the captions holding the word."""
+    """Save, Remove and Known: the card and the captions holding the word."""
     card = w3.card
     assert card is not None
     card.pin(_requests(w3, "电脑")[0])
@@ -414,5 +416,5 @@ def test_w3_a_learning_action_shown(w3: CaptionWindows, qapp: QApplication) -> N
         card.repaint()
         shown.canvas.repaint()
 
-    actions = [partial(act, w) for w in ("deck", "known") * 5]
+    actions = [partial(act, w) for w in ("save", "remove", "known") * 4]
     within(budgets.CLICK, lambda: sampled(qapp, actions))

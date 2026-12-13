@@ -21,6 +21,7 @@ texts across all caption interface"; DECISIONS.md #159; decision 0150).
 Only the clipboard: nothing selected or copied is logged, sent or kept.
 """
 
+import math
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import suppress
 from typing import TYPE_CHECKING
@@ -296,3 +297,40 @@ class HeldSelection(QObject):
         ):
             self.clear()
         return False
+
+
+def visible_line_rects(
+    placed: Sequence[tuple[Line, LaidLine, QPointF | QRectF]],
+    viewport: QRectF,
+    origin: QPoint,
+) -> tuple[Rect, ...]:
+    """Screen-space bounds of each visible text line and label in `placed`."""
+    v_top, v_bottom, ox, oy = viewport.top(), viewport.bottom(), origin.x(), origin.y()
+    found: list[Rect] = []
+    for _, laid, at in placed:
+        boxes: list[tuple[float, float, float, float]] = []
+        if laid.label is not None:
+            b = laid.label.boundingRect()
+            boxes.append((b.x(), b.top(), b.width(), b.bottom()))
+        for row in laid.rows:
+            for i in range(row.layout.lineCount()):
+                tl = row.layout.lineAt(i)
+                nat = tl.naturalTextRect()
+                boxes.append(
+                    (
+                        nat.x(),
+                        row.top + tl.y() - row.band,
+                        nat.width(),
+                        row.top + tl.y() + tl.height() + row.below_band,
+                    )
+                )
+        for x, top, width, bottom in boxes:
+            lo, hi = max(at.y() + top, v_top), min(at.y() + bottom, v_bottom)
+            if hi > lo and width > 0:
+                y0, y1 = math.floor(lo), math.ceil(hi)
+                found.append(
+                    Rect(
+                        ox + math.floor(at.x() + x), oy + y0, math.ceil(width), y1 - y0
+                    )
+                )
+    return tuple(found)

@@ -34,7 +34,6 @@ from polyglotic_desktop.core.shared import (
 )
 from polyglotic_desktop.ports.learning import (
     LearningDataProblem,
-    StoredCategory,
     StoredSavedWord,
     StoredStatus,
 )
@@ -47,11 +46,9 @@ def filled(path: Path) -> None:
     """A learning store with a saved word, its sentence, and enough
     statuses to fill several pages."""
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     store.save_word(
         StoredSavedWord(
-            "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", "saved",
-            SENTENCE, "My computer froze again", AT,
+            "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
         )
     )  # fmt: skip
     for n in range(400):
@@ -159,7 +156,7 @@ def test_a_file_that_cant_be_read_is_set_aside_and_a_new_one_started(
     assert list(contents(aside).values()) == before
     assert store.created
     snapshot = store.load()
-    assert not (snapshot.statuses or snapshot.saved_words or snapshot.categories)
+    assert not (snapshot.statuses or snapshot.saved_words)
     store.save_status(StoredStatus("cedict:b", "learning", "learner", AT))
     store.close()
     again = SqliteLearningStore(path)

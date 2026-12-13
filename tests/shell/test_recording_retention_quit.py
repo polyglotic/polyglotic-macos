@@ -79,7 +79,6 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
                 "whole_system": True,
                 "history_enabled": True,
                 "kept_session_notice_shown": True,
-                "audio_clip_mode": ClipMode.SESSION.value,
                 "audio_clip_notice_seen": True,
             },
             **kwargs,
@@ -125,7 +124,8 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
                 assert desktop.settings.value.history_keep_for == expected.value
 
                 window = interface.windows.windows[SOURCE]
-                window.record_button.click()
+                if not window.record_button.isChecked():
+                    window.record_button.click()
                 assert clips.mode(SOURCE) is ClipMode.SESSION
                 session_id = history.session_id_for(SOURCE)
                 session_ids.append(session_id)
@@ -269,6 +269,7 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
         ("ask-discard", False),
     ],
 )
+@pytest.mark.row(117)
 def test_real_quit_keeps_only_the_chosen_session_audio(
     tmp_path: Path, case: str, stop_first: bool
 ) -> None:

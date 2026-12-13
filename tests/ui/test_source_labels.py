@@ -89,7 +89,7 @@ def test_each_source_is_labelled_with_its_name_in_its_colour(
     this = pc_or_mac("Everything the PC plays", "Everything the Mac plays")  # 484
     assert labels[SourceId("system")] == SourceLabel(this, orange)  # not on
     app.settings.update(
-        source_names={"Chat.exe": "Team call"}, source_colors={"Chat.exe": "#ff6e9c"}
+        source_names={"Chat.exe": "Team stream"}, source_colors={"Chat.exe": "#ff6e9c"}
     )
-    assert app.source_labels()[APP_1] == SourceLabel("Team call", "#ff6e9c")
+    assert app.source_labels()[APP_1] == SourceLabel("Team stream", "#ff6e9c")
     app.close()

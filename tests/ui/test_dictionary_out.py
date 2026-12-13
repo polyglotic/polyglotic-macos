@@ -12,6 +12,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.test_guarded_dictionary import cut_off, damaged_inside
 from tests.ui.test_check_install import checked, sample_dictionaries
+from tools.recorded_captions import MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
@@ -19,7 +20,6 @@ from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.captions import CaptionFeed
-from polyglotic_desktop.ui.recorded_captions import MIC, clause, finished
 
 
 def test_the_learning_tools_are_built_without_a_dictionary(tmp_path: Path) -> None:

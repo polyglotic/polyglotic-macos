@@ -14,10 +14,10 @@ __all__ = ["page", "tools"]
 
 
 @pytest.fixture
-def copy_button(page: WordsPage, tools: LearningTools) -> QToolButton:
+def edit_button(page: WordsPage, tools: LearningTools) -> QToolButton:
     save(tools, "A paper boat floats past.", "")
     settle()
-    button = page.findChild(QToolButton, "words.sentence.copy")
+    button = page.findChild(QToolButton, "words.sentence.edit")
     assert button is not None and button.isVisible()
     work = button.screen().availableGeometry()
     page.move(page.pos() + work.center() - _frame(button).center())
@@ -41,14 +41,14 @@ def _tip_frame(button: QToolButton) -> QRect:
     return tip.frameGeometry()
 
 
-def _tab_to_copy(page: WordsPage, button: QToolButton) -> None:
+def _tab_to_button(page: WordsPage, button: QToolButton) -> None:
     page.tabs.setFocus()
     for _ in page.findChildren(QWidget):
         QTest.keyClick(QApplication.focusWidget() or page, Qt.Key.Key_Tab)
         if button.hasFocus():
             QApplication.processEvents()
             return
-    pytest.fail("Tab did not reach the saved sentence's Copy button")
+    pytest.fail("Tab did not reach the saved sentence's action")
 
 
 def _hover(button: QToolButton) -> None:
@@ -61,33 +61,31 @@ def _hover(button: QToolButton) -> None:
 
 @pytest.mark.row(40)
 def test_row40_the_tooltip_names_the_action_and_its_key(
-    copy_button: QToolButton,
+    edit_button: QToolButton,
 ) -> None:
-    shortcut = QKeySequence(QKeySequence.StandardKey.Copy).toString(
-        QKeySequence.SequenceFormat.NativeText
-    )
-    assert "Copy" in copy_button.toolTip()
-    assert shortcut and shortcut in copy_button.toolTip()
+    shortcut = QKeySequence("E").toString(QKeySequence.SequenceFormat.NativeText)
+    assert "Edit" in edit_button.toolTip()
+    assert shortcut and shortcut in edit_button.toolTip()
 
 
 @pytest.mark.row(40)
 def test_row40_keyboard_focus_shows_the_tip_beside_the_button(
-    page: WordsPage, copy_button: QToolButton
+    page: WordsPage, edit_button: QToolButton
 ) -> None:
-    _tab_to_copy(page, copy_button)
-    tip, button = _tip_frame(copy_button), _frame(copy_button)
+    _tab_to_button(page, edit_button)
+    tip, button = _tip_frame(edit_button), _frame(edit_button)
     assert tip.left() > button.right() or tip.right() < button.left()
     assert tip.top() <= button.bottom() and tip.bottom() >= button.top()
 
 
 @pytest.mark.row(40)
 def test_row40_hover_shows_the_tip_beside_and_never_over_the_sentence(
-    page: WordsPage, copy_button: QToolButton
+    page: WordsPage, edit_button: QToolButton
 ) -> None:
     sentence = page.findChild(QLabel, "words.sentence_original")
     assert sentence is not None and sentence.isVisible()
-    _hover(copy_button)
-    tip, button = _tip_frame(copy_button), _frame(copy_button)
+    _hover(edit_button)
+    tip, button = _tip_frame(edit_button), _frame(edit_button)
     assert not tip.intersects(_frame(sentence))
     assert tip.left() > button.right()
     assert tip.top() <= button.bottom() and tip.bottom() >= button.top()
@@ -95,44 +93,44 @@ def test_row40_hover_shows_the_tip_beside_and_never_over_the_sentence(
 
 @pytest.mark.row(40)
 def test_row40_the_tip_flips_left_at_the_screens_right_edge(
-    page: WordsPage, copy_button: QToolButton
+    page: WordsPage, edit_button: QToolButton
 ) -> None:
-    work = copy_button.screen().availableGeometry()
-    page.move(page.pos() + QPoint(work.right() - 12 - _frame(copy_button).right(), 0))
+    work = edit_button.screen().availableGeometry()
+    page.move(page.pos() + QPoint(work.right() - 12 - _frame(edit_button).right(), 0))
     QApplication.processEvents()
-    button = _frame(copy_button)
+    button = _frame(edit_button)
     assert 0 <= work.right() - button.right() <= 20
-    _hover(copy_button)
-    tip = _tip_frame(copy_button)
+    _hover(edit_button)
+    tip = _tip_frame(edit_button)
     assert tip.right() < button.left()
     assert work.contains(tip)
 
 
 @pytest.mark.row(40)
 def test_row40_the_tip_goes_when_focus_or_the_pointer_leaves(
-    page: WordsPage, copy_button: QToolButton
+    page: WordsPage, edit_button: QToolButton
 ) -> None:
-    _tab_to_copy(page, copy_button)
+    _tab_to_button(page, edit_button)
     assert QToolTip.isVisible()
     page.tabs.setFocus()
-    assert not copy_button.hasFocus()
+    assert not edit_button.hasFocus()
     assert not QToolTip.isVisible()
 
-    _hover(copy_button)
+    _hover(edit_button)
     assert QToolTip.isVisible()
-    QTest.mouseMove(copy_button, QPoint(-2, copy_button.rect().center().y()))
+    QTest.mouseMove(edit_button, QPoint(-2, edit_button.rect().center().y()))
     assert not QToolTip.isVisible()
 
 
 @pytest.mark.row(40)
-@pytest.mark.parametrize("name", ["save", "copy"])
+@pytest.mark.parametrize("name", ["delete", "more"])
 @pytest.mark.parametrize("trigger", ["hover", "tab"])
 def test_row40_edge_tip_clears_the_sentence(
     page: WordsPage, tools: LearningTools, name: str, trigger: str
 ) -> None:
-    """At the screen's right edge the tip flips left of its button (Unsave
-    or Copy), by hover or Tab, and never covers the sentence (desk
-    codex-d2221, 2026-12-05)."""
+    """At the screen's right edge the tip flips left of its button (Delete
+    or More actions), by hover or Tab, and never covers the sentence (desk
+    codex-d2221, 2026-12-05; 2934)."""
     save(tools, "A paper boat floats past the garden and under the bridge. " * 4, "")
     settle()
     button = page.findChild(QToolButton, f"words.sentence.{name}")

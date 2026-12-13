@@ -29,9 +29,9 @@ from tests.ui.fakes import Built
 from tests.ui_next.made_up import OTHER_APP
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_transcript_window import DISCORD, Store, Views
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.sources import MIC, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next import wheel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.home import Page
@@ -227,9 +227,11 @@ def test_the_wheel_changes_nothing_in_a_caption_windows_popover(
 def test_the_wheel_over_a_list_scrolls_settings(
     built: Built, qapp: QApplication
 ) -> None:
+    built.hub.window.resize(built.hub.window.minimumSize())
     built.hub.window.go_to("settings")
     page = built.hub.settings
-    page.show_rows()  # the eight rows: long enough to scroll
+    page.show_rows()
+    page.verticalScrollBar().setValue(0)
     qapp.processEvents()
     box = page.language_picker  # App language's list, at the top
     bar = page.verticalScrollBar()
@@ -246,6 +248,7 @@ def test_the_wheel_over_a_list_scrolls_settings(
 def test_a_slider_takes_the_wheel_once_clicked_until_the_pointer_leaves(
     built: Built, qapp: QApplication
 ) -> None:
+    built.hub.window.resize(built.hub.window.minimumSize())
     built.hub.window.go_to("settings")
     page = built.hub.settings
     page.show_rows()
@@ -253,7 +256,7 @@ def test_a_slider_takes_the_wheel_once_clicked_until_the_pointer_leaves(
     slider = page.caption_contrast  # the Caption contrast row's
     bar = page.verticalScrollBar()
     bar.setValue(bar.maximum())  # from below: the page has room to go up
-    page.ensureWidgetVisible(slider, 0, 200)
+    page.ensureWidgetVisible(slider, 0, 24)
     qapp.processEvents()
     slider.setValue((slider.minimum() + slider.maximum()) // 2)
     bar = page.verticalScrollBar()

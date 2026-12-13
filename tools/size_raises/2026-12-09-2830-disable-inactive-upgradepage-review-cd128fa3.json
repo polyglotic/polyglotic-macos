@@ -1,0 +1,8 @@
+{
+  "by": 3,
+  "date": "2026-12-09",
+  "dimension": "physical_lines",
+  "new_ceiling": 142217,
+  "prior_ceiling": 142214,
+  "reason": "2830: Disable inactive UpgradePage review/confirm buttons and prevent duplicate review clicks"
+}

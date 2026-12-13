@@ -111,7 +111,7 @@ class AlphaNotice(Card):
         self.upgrade = _button(_tr("Upgrade"), "primary", "home.alpha_notice.upgrade")
         self.upgrade.clicked.connect(self.upgrade_wanted)
         row.addWidget(self.upgrade)
-        self.dismiss = _button(_tr("Dismiss"), "ghost", "home.alpha_notice.dismiss")
+        self.dismiss = _button(_tr("Dismiss"), "quiet", "home.alpha_notice.dismiss")
         self.dismiss.clicked.connect(self._dismiss)
         row.addWidget(self.dismiss)
         self.add(row)

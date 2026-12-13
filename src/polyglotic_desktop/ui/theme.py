@@ -48,28 +48,32 @@ class Palette:
     NAV_HOME: str  # sidebar Home hue (blue; >=3:1 on SIDEBAR)
     NAV_WORDS: str  # sidebar Words hue (amber; >=3:1 on SIDEBAR)
     NAV_LEARNING: str  # sidebar Learning hue (green; >=3:1 on SIDEBAR)
+    NAV_HISTORY: str  # sidebar History hue (teal; >=3:1 on SIDEBAR)
     NAV_ACCOUNT: str  # sidebar Account hue (violet; >=3:1 on SIDEBAR)
 
 
-# Sidebar section hues (polyglotic-hq 964): desaturated from ui_next's word-link
-# palette (caption_marks.LINK_COLORS: blue #5c9dff, amber #ff9f43, green #3ddc97,
-# violet #b388ff) so they sit quietly in both themes while clearing WCAG 1.4.11
-# (>= 3:1) against SIDEBAR at rest (alpha 0.80), hover (0.92), and selected (1.0).
+# Sidebar section hues (polyglotic-hq 964, 1017): desaturated so they sit
+# quietly in both themes while clearing WCAG 1.4.11 (>= 3:1) against SIDEBAR at
+# rest (alpha 0.80), hover (0.92), and selected (1.0), and >= 4.5:1 at full.
 # Contrast against Margin's SIDEBAR (#eceef2 light / #141922 dark):
 #   light (full / rest): Home 5.56 / 3.75, Words 4.93 / 3.44,
-#                        Learning 5.30 / 3.63, Account 6.41 / 4.21
+#                        Learning 5.30 / 3.63, History 5.36 / 3.67,
+#                        Account 6.41 / 4.21
 #   dark  (full / rest): Home 6.81 / 4.80, Words 8.08 / 5.58,
-#                        Learning 8.50 / 5.87, Account 6.65 / 4.72
+#                        Learning 8.50 / 5.87, History 7.83 / 5.43,
+#                        Account 6.65 / 4.72
 NAV_HUES_LIGHT: dict[str, str] = {
     "NAV_HOME": "#265dad",
     "NAV_WORDS": "#965710",
     "NAV_LEARNING": "#196f4a",
+    "NAV_HISTORY": "#0e6b74",
     "NAV_ACCOUNT": "#663ab3",
 }
 NAV_HUES_DARK: dict[str, str] = {
     "NAV_HOME": "#6fa3eb",
     "NAV_WORDS": "#e0a45c",
     "NAV_LEARNING": "#5ac896",
+    "NAV_HISTORY": "#4dbcc7",
     "NAV_ACCOUNT": "#b28ee8",
 }
 

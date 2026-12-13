@@ -1,0 +1,8 @@
+{
+  "by": 2,
+  "date": "2026-12-10",
+  "dimension": "files",
+  "new_ceiling": 442,
+  "prior_ceiling": 440,
+  "reason": "2889 separates retention controls from Home, Settings and main"
+}

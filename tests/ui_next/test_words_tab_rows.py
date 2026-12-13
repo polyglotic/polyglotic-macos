@@ -20,11 +20,10 @@ __all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
 
 SURFACES = (
     ("words.sentence_search", "words.sentence_sort"),
-    ("words.saved", "words.export_csv"),
-    ("words.keep_hearing",),
-    ("words.change_level", "words.search", "words.your_words"),
+    ("words.show", "words.sort", "words.search", "words.list"),
+    ("words.change_level",),
 )
-"""Each tab's own surface on a language section, in tab order."""
+"""Each tab's own surface on the three-tab Words page (2909), in tab order."""
 
 
 def save_words(tools: LearningTools, words: tuple[str, ...]) -> None:
@@ -36,7 +35,6 @@ def save_words(tools: LearningTools, words: tuple[str, ...]) -> None:
             found.traditional,
             found.reading,
             "",
-            "saved",
             LookupContext(word),
         )
 
@@ -72,30 +70,15 @@ def test_row29_clicking_each_tab_shows_only_its_surface_and_counts_read_on_the_t
     for index in (1, 2):
         click_tab(page, index)
         assert tabs.currentIndex() == index
-        if index == 1:
-            assert shown(*controls) == {"words.saved"}
         settle()
         assert shown(*controls) == set(SURFACES[index])
 
-    click_tab(page, 3)
-    assert tabs.currentIndex() == 3
-    assert shown(*controls) == {"words.change_level"}
-    click_tab(page, 0)
-    settle()
-    assert tabs.currentIndex() == 0
-    assert shown(*controls) == set(SURFACES[0])
-    click_tab(page, 3)
-    settle()
-    assert tabs.currentIndex() == 3
-    assert shown(*controls) == set(SURFACES[3])
     click_tab(page, 0)
     settle()
     assert tabs.currentIndex() == 0
     assert shown(*controls) == set(SURFACES[0])
     texts = [page.tabs.tabText(i) for i in range(page.tabs.count())]
-    assert texts[:2] == ["Sentences (2)", "Saved words (3)"]
-    assert texts[2] == f"Repeated ({len(tools.vocabulary.keep_hearing())})"
-    assert texts[3] == "Progress"
+    assert texts == ["Sentences (2)", "Words (3)", "Progress"]
 
 
 @pytest.mark.row(29)
@@ -120,7 +103,7 @@ def test_row30_oldest_first_is_chosen_from_the_visible_box_by_keyboard(
     save(tools, "第二句", "Second")
     save(tools, "第三句", "Third")
     settle()
-    box = page.first.sentences.sort
+    box = page.sentences.sort
     assert box.isVisible() and box.currentText() == "Newest first"
     box.setFocus()
     QTest.keyClick(box, Qt.Key.Key_Down)
@@ -133,7 +116,7 @@ def test_row30_oldest_first_is_chosen_from_the_visible_box_by_keyboard(
     reopened.show()
     settle()
     try:
-        assert reopened.first.sentences.sort.currentText() == "Newest first"
+        assert reopened.sentences.sort.currentText() == "Newest first"
         assert originals(reopened) == ["第三句", "第二句", "第一句"]
     finally:
         reopened.close()
@@ -149,7 +132,7 @@ def test_row30_remove_then_undo_puts_the_sentence_back_where_it_was(
         save(tools, f"第{n}句", f"Sentence {n}")
     page.resize(760, 480)
     settle()
-    card = page.first.sentences
+    card = page.sentences
     while card.more.isVisible():  # every sentence on the page, as a learner would
         card.more.click()
         settle()
@@ -179,19 +162,19 @@ def test_row30_remove_then_undo_puts_the_sentence_back_where_it_was(
 
 
 @pytest.mark.row(30)
-@pytest.mark.xfail(
-    strict=True,
-    reason="1202/1561 spoken language and 1545 filter not on release/0.2.0",
-)
 def test_row30_the_language_filter_shows_one_spoken_language(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    save(tools, "これは日本語です", "This is Japanese", language="en")
-    save(tools, "Đây là tiếng Việt", "This is Vietnamese", language="en")
+    save(tools, "これは日本語です", "This is Japanese", spoken_language="ja")
+    save(tools, "Đây là tiếng Việt", "This is Vietnamese", spoken_language="vi")
     settle()
-    card = page.first.sentences
-    spoken = card.findChild(QComboBox, "words.sentences.spoken_language")
+    card = page.sentences
+    spoken = card.findChild(QComboBox, "words.sentence_spoken")
     assert spoken is not None and spoken.isVisible()
-    spoken.setCurrentIndex(spoken.findData("ja"))
+    spoken.showPopup()
+    japanese = spoken.findData("ja")
+    assert japanese != -1
+    spoken.setCurrentIndex(japanese)
+    spoken.hidePopup()
     settle()
     assert originals(page) == ["これは日本語です"]

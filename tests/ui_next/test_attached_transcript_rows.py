@@ -16,14 +16,15 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.made_up import finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import transcript_window
 from polyglotic_desktop.ui_next.caption_window import DESTINATIONS, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_actions import LineAction, LineActionKey
+from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -48,6 +49,7 @@ class Attached:
         self.windows = CaptionWindows(None, MIC, lambda: [AREA])
         self.windows.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
         self.transcripts = Transcripts(self.windows, None, areas=lambda: [AREA])
+        self.transcripts.attached = True
         self.windows.set_captioned([(KEY, APP)])
         self.updates = finished_updates(40)
         self.feed(self.updates[:30])
@@ -132,23 +134,26 @@ def test_opening_transcript_draws_within_30_ms(attached: Attached) -> None:
 def test_the_bar_has_transcript_with_its_count_and_open_in_polyglotic_only(
     attached: Attached,
 ) -> None:
-    # Plant: put the side-panel button back on the bar.
+    # Plant: remove either destination from the bar.
     caption = attached.caption
-    assert DESTINATIONS == ("transcript",)
-    on_bar = {name for name in caption.buttons if name in DESTINATIONS}
-    assert on_bar == {"transcript"}
-    assert "saved_sentences" not in caption.buttons
-    assert not any("side" in name for name in caption.buttons)
-    assert not hasattr(caption, "side_panel")
-    attached.windows.transcript_wanted.connect(attached.transcripts.show)  # as main
+    assert DESTINATIONS == ("transcript", "saved_sentences")
+    assert {name for name in caption.buttons if name in DESTINATIONS} == set(
+        DESTINATIONS
+    )
+    assert caption.controls["transcript"].text() == "Side panel"
+    assert caption.controls["saved_sentences"].text() == "Open in Polyglotic"
     caption.controls["transcript"].trigger()
     attached.qapp.processEvents()
-    shown = attached.transcripts.shown[KEY]
+    shown = caption.findChild(SidePanel)
+    assert shown is not None and shown.isVisible()
     assert shown.parentWidget() is caption
-    # its tabs: the transcript, and Saved with its count
-    assert shown.transcript_tab.text() == "Transcript"
-    assert shown.saved_tab.text() == "Saved (0)"
-    assert len(shown.transcript.lines) == 30
+    assert shown.tabs["saved"].isChecked()
+    assert len(shown.model.lines) == 30
+    caption.controls["transcript"].trigger()
+    assert shown.isHidden()
+    caption.controls["transcript"].trigger()
+    assert shown.isVisible()
+    assert caption.findChild(SidePanel) is shown
 
 
 @pytest.mark.row(7)

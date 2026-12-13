@@ -28,11 +28,11 @@ from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import finished_updates, live_update
 from tests.ui_next.test_caption_window import areas, place, window_of
 from tests.ui_next.test_reading_lines import made_up as made_up_readings
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind, WordLinks
 from polyglotic_desktop.core.shared.tunables import declarations
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui_next import caption_faces, fonts
 from polyglotic_desktop.ui_next.caption_layout import (
     CaptionLayout,
@@ -774,11 +774,11 @@ def test_migration_keeps_named_sizes_and_defers_detect_until_a_language_is_heard
     stored = StoredWindows.from_stored(
         {
             "last": known.to_stored(),
-            "windows": {"call": known.to_stored(), "tv": detected.to_stored()},
+            "windows": {"video": known.to_stored(), "tv": detected.to_stored()},
         },
         WindowChoices(),
     )
-    assert stored.by_key["call"].language_sizes == {zh: 1.7, en: 0.8}
+    assert stored.by_key["video"].language_sizes == {zh: 1.7, en: 0.8}
     assert stored.by_key["tv"].language_sizes == {ja: 1.2}
     assert stored.pending_spoken_sizes == {"tv": 1.4}
     assert StoredWindows.from_stored(stored.to_stored(), WindowChoices()) == stored

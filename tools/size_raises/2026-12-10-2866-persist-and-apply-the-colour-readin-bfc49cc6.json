@@ -1,0 +1,8 @@
+{
+  "by": 25,
+  "date": "2026-12-10",
+  "dimension": "physical_lines",
+  "new_ceiling": 146000,
+  "prior_ceiling": 145975,
+  "reason": "2866: persist and apply the Colour readings preference in Settings and on caption surfaces."
+}

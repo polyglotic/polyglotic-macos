@@ -402,7 +402,7 @@ class ProblemReportDialog(ReportForm):
         line.addWidget(_TickWords(words, tick, row), 1)
         look = QPushButton(_tr("Look"), row)
         look.setObjectName(f"problem_report.look.{part.key}")
-        look.setProperty("kind", "ghost")
+        look.setProperty("kind", "quiet")
         look.setCursor(Qt.CursorShape.PointingHandCursor)
         look.clicked.connect(lambda: self._show(part))
         line.addWidget(look)

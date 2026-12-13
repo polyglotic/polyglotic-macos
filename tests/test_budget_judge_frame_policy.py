@@ -19,6 +19,7 @@ def shared_linux_pull_request(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -
     monkeypatch.setenv("RUNNER_ENVIRONMENT", "self-hosted")
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path))
     monkeypatch.setattr(budget_judge, "JUDGED", [])
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
 
 
 def test_quiet_linux_pr_reports_a_frame_median_miss(

@@ -47,6 +47,7 @@ from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, CaptionRow, RowKind
 from polyglotic_desktop.core.listening.history import Caption, is_cjk, join_text
 from polyglotic_desktop.core.listening.read_aloud import Origin, Stretch
+from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -164,10 +165,11 @@ def selected_sentence(
             texts[RowKind.ORIGINAL] = raw.original[start:end]
             clips[RowKind.ORIGINAL] = (start, end)
         if first:
-            if original_row is not None:
-                language = original_row.language
-            elif caption is not None:
-                language = caption.language
+            language = (
+                (original_row.language if original_row is not None else None)
+                or (caption.language if caption is not None else None)
+                or (line.heard[0] if line.heard else None)
+            )
             first = False
         if translation_row is not None and not translation_language:
             translation_language = translation_row.language or ""
@@ -212,23 +214,20 @@ def save_occurrence(
     line_for: Callable[[CaptionId], LineRef | None],
     *,
     clip: bool = False,
-) -> tuple[SentenceId, str] | None:
+) -> SentenceId:
     """Save one line with its History reference and optional clip."""
-    category = vocabulary.category("saved") or next(iter(vocabulary.categories), None)
-    if category is None:
-        return None
     reference = line_for(line.caption_id)
     sentence = vocabulary.save_sentence(
         found.parts,
         found.original,
         found.translation,
-        category.id,
         found.translation_language,
         reference.session_id if reference is not None else None,
         reference.line_number if reference is not None else None,
+        str(found.language).strip() if found.language else "",
         captions=((line.source, line.caption_id),) if clip else (),
     )
-    return sentence.id, category.name
+    return sentence.id
 
 
 def _caption_links(
@@ -377,16 +376,22 @@ def worth_saving(selected: Selected | None) -> bool:
     return len(unspaced) >= 4
 
 
-SavedLines = dict[int, tuple[Vocabulary, SentenceId]]
-"""A surface's lines in Saved sentences, by line key: the vocabulary each
+SavedKey = tuple[SourceId, CaptionId | int]
+SavedLines = dict[SavedKey, tuple[Vocabulary, SentenceId]]
+"""Live Saved sentences, by caption identity: the vocabulary each
 was saved in and its sentence. A line heard is one bookmark, so the same
 words heard twice are two, saved and unsaved apart (polyglotic-hq 1010).
 A hover or a click asks this, never the saved sentences themselves."""
 
 
+def saved_key(line: Line) -> SavedKey:
+    """Caption and Transcript may assign different row numbers to the same caption."""
+    return line.source, line.caption_id or line.key
+
+
 def forget_unsaved(saved: SavedLines) -> bool:
     """`saved` without the lines whose sentence is gone - unsaved on the
-    Words page, from the other surface, or with its category - on the
+    Words page, from the other surface - on the
     vocabulary's change event (`Changed.SENTENCES`). True if one went, so
     the surface draws its bookmark empty again."""
     gone = [

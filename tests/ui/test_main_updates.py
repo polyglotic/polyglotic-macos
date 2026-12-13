@@ -2,17 +2,23 @@
 their own, failures logged and never raised, the channel the server names
 followed, and "update required" straight to the updater."""
 
+import logging
 import threading
 import time
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication
 from tests.releases.test_updates import FakeUpdater
+from tests.test_velopack_updates import FakeInfo
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
+from polyglotic_desktop.adapters import velopack_updates
+from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS, CleanShutdown
 from polyglotic_desktop.adapters.signed_feed import FeedNotTrusted
+from polyglotic_desktop.adapters.velopack_updates import VelopackUpdater
 from polyglotic_desktop.connection.reconnect import StopReason
 from polyglotic_desktop.connection.session import SessionState, Status
 from polyglotic_desktop.core.releases.updates import (
@@ -24,6 +30,8 @@ from polyglotic_desktop.core.releases.updates import (
 from polyglotic_desktop.main import QtListener
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.startup_updates import (
+    UPDATES_AT_EXIT_MARGIN_SEC,
+    UPDATES_AT_EXIT_SEC,
     BackgroundUpdates,
     _periodic_update_checks,
 )
@@ -235,3 +243,147 @@ def test_asking_the_server_again_doesnt_go_to_the_updater_again(
         assert desktop.connection is ConnectionState.UPDATE_NEEDED
     assert updater.calls == ["find None False"] * 2
     desktop.close()
+
+
+class _FakeClock:
+    def __init__(self, start: float = 0.0) -> None:
+        self._lock = threading.Lock()
+        self.now = start
+
+    def __call__(self) -> float:
+        with self._lock:
+            return self.now
+
+    def advance(self, seconds: float) -> None:
+        with self._lock:
+            self.now += seconds
+
+
+def test_restart_now_while_check_is_in_flight_applies_within_quit_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """2965: an update already downloaded applies on Restart now even while a
+    later hourly check is blocked in flight, without waiting behind it or
+    tripping CleanShutdown's quit deadline."""
+    clock = _FakeClock()
+    second_check_entered = threading.Event()
+    release_check = threading.Event()
+    calls: list[str] = []
+    applied_at: list[float] = []
+    checks = 0
+
+    class BlockingVelopackManager:
+        def __init__(self, source: str, options: Any, locator: Any = None) -> None:
+            self.source, self.options, self.locator = source, options, locator
+
+        def check_for_updates(self) -> FakeInfo | None:
+            nonlocal checks
+            checks += 1
+            if checks == 1:
+                return FakeInfo("0.2.0", False)
+            second_check_entered.set()
+            release_check.wait(timeout=30)
+            return None
+
+        def download_updates(self, info: FakeInfo) -> None:
+            calls.append(f"download {info.TargetFullRelease.Version}")
+
+        def wait_exit_then_apply_updates(
+            self, info: FakeInfo, silent: bool, restart: bool
+        ) -> None:
+            clock.advance(0.05)
+            applied_at.append(clock())
+            calls.append(
+                f"at exit {info.TargetFullRelease.Version} "
+                f"silent={silent} restart={restart}"
+            )
+
+        def apply_updates_and_restart(self, info: FakeInfo) -> None:
+            calls.append(f"restart {info.TargetFullRelease.Version}")
+
+    monkeypatch.setattr(
+        velopack_updates.velopack, "UpdateManager", BlockingVelopackManager
+    )
+    updater = VelopackUpdater("https://updates.example.org/")
+    updates = BackgroundUpdates(Updates(updater, ALPHA), clock=clock)
+    try:
+        # 1. Initial check finds and downloads 0.2.0.
+        updates.check()
+        settle(updates)
+        assert calls == ["download 0.2.0"]
+
+        # 2. A later hourly check starts and blocks in flight on the worker.
+        updates.check()
+        assert second_check_entered.wait(timeout=5)
+
+        # 3. Learner clicks Restart now -> CleanShutdown runs updates.at_exit.
+        timed_out: list[str] = []
+        forced: list[int] = []
+
+        def on_force_exit(code: int) -> None:
+            forced.append(code)
+            clock.advance(UPDATES_AT_EXIT_SEC + QUIT_DEADLINE_SECONDS)
+            release_check.set()
+
+        shutdown = CleanShutdown(
+            [("updates", updates.at_exit)],
+            deadline=QUIT_DEADLINE_SECONDS,
+            timed_out=timed_out.append,
+            force_exit=on_force_exit,
+        )
+        updates.restart_when_quitting()
+        shutdown()
+
+        assert calls == ["download 0.2.0", "at exit 0.2.0 silent=True restart=True"]
+        assert timed_out == []
+        assert forced == []
+        assert applied_at and applied_at[0] < QUIT_DEADLINE_SECONDS
+    finally:
+        release_check.set()
+
+
+def test_updates_exit_wait_fits_inside_quit_deadline_with_margin(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """2965: the updater's exit wait fits inside QUIT_DEADLINE_SECONDS with a
+    named margin and stops waiting when the clock reaches that bound."""
+    assert 0 < UPDATES_AT_EXIT_MARGIN_SEC < QUIT_DEADLINE_SECONDS
+    assert (
+        pytest.approx(QUIT_DEADLINE_SECONDS - UPDATES_AT_EXIT_MARGIN_SEC)
+        == UPDATES_AT_EXIT_SEC
+    )
+    assert 0 < UPDATES_AT_EXIT_SEC < QUIT_DEADLINE_SECONDS
+
+    clock = _FakeClock()
+    check_entered = threading.Event()
+    release_check = threading.Event()
+
+    class HungCheck(FakeUpdater):
+        def find(self, channel: str | None, allow_downgrade: bool) -> Update | None:
+            check_entered.set()
+            release_check.wait(timeout=30)
+            return None
+
+    updates = BackgroundUpdates(Updates(HungCheck({}), ALPHA), clock=clock)
+    finished = threading.Event()
+    try:
+        updates.check()
+        assert check_entered.wait(timeout=5)
+
+        def run_exit() -> None:
+            updates.at_exit()
+            finished.set()
+
+        with caplog.at_level(logging.WARNING):
+            exiting = threading.Thread(target=run_exit)
+            exiting.start()
+            clock.advance(UPDATES_AT_EXIT_SEC / 2)
+            assert not finished.wait(timeout=0.05)
+            clock.advance(UPDATES_AT_EXIT_SEC)
+            assert finished.wait(timeout=5)
+            exiting.join(timeout=5)
+
+        assert clock() < QUIT_DEADLINE_SECONDS
+        assert "updates: still busy at quit" in caplog.text
+    finally:
+        release_check.set()

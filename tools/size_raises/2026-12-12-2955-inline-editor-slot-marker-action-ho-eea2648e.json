@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-12",
+  "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
+  "new_ceiling": 3348,
+  "reason": "2955: inline editor slot, marker_action hook, and heading-safe hover pill placement"
+}

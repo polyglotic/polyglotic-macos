@@ -157,20 +157,23 @@ class Learner:
         return statistics.median(runs)
 
     def search(self, term: str) -> float:
-        words_page = self.shown[-1][0]
-        words_page.tabs.setCurrentIndex(3)  # type: ignore[attr-defined]
+        from polyglotic_desktop.ui_next.views.words import WordShow
+
+        page = self.shown[-1][0]
+        page.tabs.setCurrentIndex(1)  # type: ignore[attr-defined]
         self.lab.pump()
-        page = words_page.first  # type: ignore[attr-defined]
+        page.show_filter.choose(WordShow.ALL)  # type: ignore[attr-defined]
+        self.lab.pump()
 
         def run() -> None:
-            page.search.setText(term)
-            page._searching.stop()
-            page._refresh_words()  # what the search's pause runs
+            page.search.setText(term)  # type: ignore[attr-defined]
+            page._searching.stop()  # type: ignore[attr-defined]
+            page._refresh_words()  # type: ignore[attr-defined]  # what the search's pause runs
 
         ms = self.timed(run)
-        page.search.setText("")
-        page._searching.stop()
-        page._refresh_words()
+        page.search.setText("")  # type: ignore[attr-defined]
+        page._searching.stop()  # type: ignore[attr-defined]
+        page._refresh_words()  # type: ignore[attr-defined]
         return ms
 
     def change_then_read(self, change: Callable[[], object]) -> float:
@@ -202,7 +205,6 @@ def _changes(learner: Learner) -> dict[str, Callable[[], object]]:
     word = EntryId(f"lab:{max(1, learner.met // 3)}")
     entry = learner.zh.entry(word)
     assert entry is not None
-    category = vocabulary.categories[0].id
     statuses = [WordStatus.LEARNING, WordStatus.NEW]
     levels = [4, 5]
 
@@ -214,7 +216,7 @@ def _changes(learner: Learner) -> dict[str, Callable[[], object]]:
         if vocabulary.saved_word(word) is None:
             vocabulary.save(
                 word, entry.headword, entry.traditional, entry.reading,
-                entry.meanings[0], category, LookupContext(entry.headword),
+                entry.meanings[0], LookupContext(entry.headword),
             )  # fmt: skip
         else:
             vocabulary.unsave(word)
@@ -232,7 +234,7 @@ def measure(met: int, app: object) -> dict[str, float]:
     try:
         found: dict[str, float] = {}
         found["first_show"] = statistics.median(learner.first_shows(False))
-        for tab, name in enumerate(("sentences", "saved", "repeated", "progress")):
+        for tab, name in enumerate(("sentences", "words", "progress")):
             if tab:
                 found[f"{name}_cold"] = learner.tab_open(tab, warm=False)
             found[f"{name}_warm"] = learner.tab_open(tab, warm=True)
@@ -294,13 +296,11 @@ def profile(met: int, app: object, out: Path) -> None:
 
 
 STEPS = (
-    ("polyglotic_desktop.ui_next.words_page", "LanguageWords", "refresh"),
+    ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_run_refresh"),
     ("polyglotic_desktop.ui_next.heard_card", "HeardCard", "refresh"),
     ("polyglotic_desktop.ui_next.word_bands", "WordBands", "set_words"),
-    ("polyglotic_desktop.ui_next.words_page", "LanguageWords", "_refresh_hearing"),
-    ("polyglotic_desktop.ui_next.words_page", "LanguageWords", "_refresh_words"),
-    ("polyglotic_desktop.ui_next.words_page", "LanguageWords", "_refresh_categories"),
-    ("polyglotic_desktop.ui_next.words_page", "LanguageWords", "_refresh_saved"),
+    ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_refresh_words"),
+    ("polyglotic_desktop.ui_next.words_page", "WordsPage", "_refresh_progress"),
     ("polyglotic_desktop.ui_next.saved_sentences", "SavedSentences", "refresh"),
     ("polyglotic_desktop.core.learning.vocabulary", "Vocabulary", "met_words"),
     ("polyglotic_desktop.core.learning.vocabulary", "Vocabulary", "new_words"),

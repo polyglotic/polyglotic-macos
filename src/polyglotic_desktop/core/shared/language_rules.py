@@ -94,6 +94,10 @@ class LanguageRules:
     """How a year in digits is read aloud, if it's read as a year."""
     compounds: CompoundRules | None = None
     """How closed compounds are split, if this language writes them."""
+    close_to: str | None = None
+    """A close language whose dictionary and knowledge its lines borrow
+    where it has none of its own here: speech recognition labels some
+    Indonesian lines Malay for a caption or two (polyglotic-hq 2878)."""
 
     @property
     def chinese(self) -> bool:
@@ -135,6 +139,7 @@ _ROWS = (
     LanguageRules("ar", ("arabic",), "ar", vowel_marks=True),
     # the rest with a rule of their own
     LanguageRules("th", ("thai",), "th", Split.THAI),
+    LanguageRules("ms", close_to="id"),
     LanguageRules("fa", ("arabic",), "ar"),
     LanguageRules("ur", ("arabic",), "ar"),
     LanguageRules("mr", ("devanagari",), "deva"),

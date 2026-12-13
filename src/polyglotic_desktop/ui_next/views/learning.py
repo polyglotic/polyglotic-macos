@@ -26,7 +26,12 @@ from polyglotic_desktop.core.learning.languages import (
 )
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem
+from polyglotic_desktop.core.listening.display import (
+    READING_LANGUAGES,
+    JapaneseReading,
+)
 from polyglotic_desktop.ui_next.views import known_words
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.words import LevelLine, level_line
 
 
@@ -47,6 +52,8 @@ class PackLine:
     """The offered or installed recordings' metadata names an AI model."""
     installed_version: str = ""
     installed_size: int = 0
+    up_to_date: bool = False
+    """The recently checked pack list still offers the installed release."""
     progress: PackProgress | None = None
     """A download under way, or standing still (None: none)."""
     newer_app: bool = False
@@ -86,6 +93,8 @@ class PackKnown(StrEnum):
     promises a download the app can't know exists (polyglotic-hq 330; the
     release may come before any list is published)."""
 
+    UNAVAILABLE = "unavailable"
+    """This build cannot run the pack's word split."""
     OFFERED = "offered"
     """The list held has one for it (or a download of it is under way)."""
     NONE_YET = "none_yet"
@@ -102,6 +111,8 @@ def pack_known(line: PackLine | None) -> PackKnown:
     if line is None:
         return PackKnown.UNKNOWN
     progress = line.progress
+    if progress is not None and progress.problem is Problem.SPLIT_UNAVAILABLE:
+        return PackKnown.UNAVAILABLE
     if line.not_offered or (
         progress is not None and progress.problem is Problem.NOT_OFFERED
     ):
@@ -188,8 +199,7 @@ class LanguageCard:
     main: bool = False
     """The main language - now, or from the next start."""
     running: bool = False
-    """Its dictionary and learning data are open now: lookups, the level,
-    word introductions."""
+    """Its dictionary and learning data are open now for lookups and levels."""
     level: LevelLine | None = None
     """The level of a language that keeps learning data - a full
     dictionary's, or a pack language's while its learning data is open
@@ -215,6 +225,15 @@ class LanguageCard:
     line (`PackLine.recorded_size`)."""
     recorded_credits: str = ""
     """Who said them, under what licence, from their file."""
+    level_at: int | None = None
+    """Which of `levels` is the level now, ticked in the level list
+    (`known_words.exactly`); None: not set, or between two of them."""
+
+    @property
+    def levels(self) -> tuple[known_words.Choice, ...]:
+        """The level list's choices, fewest words first, where the level
+        can be changed now (polyglotic-hq 1032 §2): the picker's own."""
+        return known_words.choices(self.code) if self.can_change_level else ()
 
     @property
     def no_pack_yet(self) -> bool:
@@ -281,15 +300,39 @@ def cards(
                 quick=quick,
                 recorded_size=recorded_size,
                 recorded_credits=recorded_credits,
+                level_at=known_words.exactly(known_words.choices(code), line),
             )
         )
     return tuple(found)
 
 
 def offered(languages: LearningLanguages, codes: Collection[str]) -> list[str]:
-    """The languages "Learn another language" offers, from `codes` (every
-    caption language, learned codes, in the order to show them): those not
-    learned yet, each once. Full and basic dictionaries aren't put first -
-    each says its tier (polyglotic-hq 293: Chinese and English on top made
-    the app look as if it were only for them)."""
+    """The languages "Add a language" offers, from `codes` (every caption
+    language, learned codes, in the order to show them): those not learned
+    yet, each once. Full and basic dictionaries aren't put first - each says
+    its tier (polyglotic-hq 293: Chinese and English on top made the app look
+    as if it were only for them)."""
     return [c for c in dict.fromkeys(codes) if not languages.learns(c)]
+
+
+def readings_on(look: CaptionLook, code: str) -> bool:
+    """Whether `code`'s inline Readings switch is on in `look`."""
+    if code not in READING_LANGUAGES:
+        return False
+    if code == "ja":
+        return look.japanese_reading is not JapaneseReading.OFF
+    return code in look.reading_lines
+
+
+def remembered_japanese_reading(
+    current: JapaneseReading, remembered: JapaneseReading
+) -> JapaneseReading:
+    """Keep the last active Japanese reading mode in memory while toggling."""
+    return current if current is not JapaneseReading.OFF else remembered
+
+
+def next_japanese_reading(on: bool, remembered: JapaneseReading) -> JapaneseReading:
+    """The Japanese reading choice when Languages' inline switch changes."""
+    if not on:
+        return JapaneseReading.OFF
+    return remembered if remembered is not JapaneseReading.OFF else JapaneseReading.BOTH

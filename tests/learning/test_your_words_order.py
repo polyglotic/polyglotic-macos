@@ -47,7 +47,7 @@ def test_a_merged_entrys_status_is_its_new_entrys_in_every_list() -> None:
     lookup = Counting({**ENTRIES, old: ENTRIES[eid("酸奶")]})  # merged into 酸奶
     vocabulary = started(lookup, store({**HEARD_BY_ID, old: (9, 0)}))
     assert old in [e for e, _ in vocabulary.keep_hearing()]
-    vocabulary.set_status(eid("酸奶"), WordStatus.LEARNING)
-    assert old in vocabulary.met_entries(WordStatus.LEARNING)
+    vocabulary.set_status(eid("酸奶"), WordStatus.KNOWN)
+    assert old in vocabulary.met_entries(WordStatus.KNOWN)
     assert old not in vocabulary.met_entries(WordStatus.NEW)
     assert old not in [e for e, _ in vocabulary.keep_hearing()]

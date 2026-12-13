@@ -3,7 +3,7 @@
 
 Each test runs the real app (`main.main`, as `tests.shell.recorder` runs
 it) in a fresh offscreen Python, with `FakeServer` up, and turns the
-sample on through Home's own command (`hub.sample`, the wired
+sample on through Home's own sample button (the wired
 `try_sample`). The track is a fixture written to the test's folder
 (`sample_captions.track_path` points there); the sample's sound is the
 recorder's fake, recorded, and its length is cut to a second so the whole
@@ -15,7 +15,9 @@ import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from time import monotonic
 from typing import Any
 
 from polyglotic_desktop.core.listening.captions import (
@@ -26,7 +28,7 @@ from polyglotic_desktop.core.listening.captions import (
     WordLink,
 )
 from polyglotic_desktop.core.listening.sources import SAMPLE
-from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.ui import sample_captions
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -68,8 +70,9 @@ def drive(work_dir: str, out: str, case: str) -> None:
     import io
     import urllib.error
 
+    import soundfile
     from PySide6.QtCore import QTimer
-    from PySide6.QtWidgets import QApplication
+    from PySide6.QtWidgets import QApplication, QPushButton
     from tests.shell import recorder as r
 
     from polyglotic_desktop.connection import tls
@@ -91,8 +94,13 @@ def drive(work_dir: str, out: str, case: str) -> None:
             "first_run_step": "done",
         },
     )
+    sample.SAMPLES = work
+    soundfile.write(
+        work / "zh.flac", [0.0] * int(SAMPLE_SECONDS * VAD_SAMPLE_RATE), VAD_SAMPLE_RATE
+    )
     made = work / "zh.en.captions.json"
-    made.write_text(sample_captions.dumps(TRACK), encoding="utf-8")
+    track = [TRACK[0], (0.7, TRACK[1][1])] if case == "choose_source" else TRACK
+    made.write_text(sample_captions.dumps(track), encoding="utf-8")
     looked_for: list[str] = []
 
     def track_path(found: Path, target: str) -> Path:
@@ -100,14 +108,15 @@ def drive(work_dir: str, out: str, case: str) -> None:
         return made if case != "no_track" else work / "none.captions.json"
 
     sample_captions.track_path = track_path  # type: ignore[assignment]
-    sample.SampleCapture.seconds = property(lambda _self: SAMPLE_SECONDS)  # type: ignore[assignment,method-assign]
     sound: list[str] = []
+    stops: list[float] = []
 
     class Sound(r._FakeSoundOut):
         def play(self, _audio: object, _rate: int) -> None:
             sound.append("play")
 
         def stop(self) -> None:
+            stops.append(monotonic())
             sound.append("stop")
 
     r._FakeSoundOut = Sound  # type: ignore[misc]
@@ -148,6 +157,9 @@ def drive(work_dir: str, out: str, case: str) -> None:
         return run
 
     def run(_app: QApplication) -> None:
+        wait_for_caption_until = 0.0
+        chosen_at = 0.0
+
         def ready() -> None:
             hub = state.get("interface") and state["interface"].hub
             if not hub or hub.sample is None:
@@ -156,16 +168,50 @@ def drive(work_dir: str, out: str, case: str) -> None:
             QTimer.singleShot(300, guarded(start))
 
         def start() -> None:
+            nonlocal wait_for_caption_until
+            # Dismiss the startup sign-in prompt so Home and the overlay can show.
+            if (
+                case == "choose_source"
+                and (dialog := QApplication.activeModalWidget()) is not None
+            ):
+                dialog.close()
             seen["before"] = {"http": len(http), "sockets": server.connections}
-            state["interface"].hub.sample(True)
+            home = state["interface"].hub.home
+            sample_button = home.findChild(QPushButton, "picker.sample_button")
+            assert sample_button is not None and sample_button.isEnabled()
+            assert sample_button.property("kind") == "startCaptioning"
+            sample_button.click()
             seen["on"] = state["interface"].hub.sources.sample_on
             seen["window_at_start"] = "sample" in state["interface"].windows.windows
             seen["sound_at_start"] = list(sound)
-            QTimer.singleShot(250, guarded(middle))
+            wait_for_caption_until = monotonic() + 2
+            QTimer.singleShot(10 if case == "choose_source" else 250, guarded(middle))
 
         def middle() -> None:
+            nonlocal chosen_at
             seen["rows_first"] = rows()
             seen["connection"] = str(state["desktop"].connection)
+            if case == "choose_source":
+                interface = state["interface"]
+                window = interface.windows.windows.get("sample")
+                if (
+                    window is None
+                    or not window.isVisible()
+                    or not shows(FIRST, seen["rows_first"])
+                ) and monotonic() < wait_for_caption_until:
+                    QTimer.singleShot(10, guarded(middle))
+                    return
+                seen["visible_before_choice"] = (
+                    window is not None and window.isVisible()
+                )
+                chosen_at = monotonic()
+                interface.hub.set_whole_system(True)
+                seen["sound_at_choice"] = list(sound)
+                seen["window_at_choice"] = "sample" in interface.windows.windows
+                seen["sample_shown_at_choice"] = interface.hub.sources.sample_shown
+                seen["http_at_choice"] = http[seen["before"]["http"] :]
+                seen["sockets_at_choice"] = server.connections
+                seen["captures_at_choice"] = list(captures)
             if case == "stop":
                 state["interface"].hub.sample(False)
                 seen["sound_at_stop"] = list(sound)
@@ -179,6 +225,10 @@ def drive(work_dir: str, out: str, case: str) -> None:
             seen["on_at_end"] = hub.sources.sample_on
             seen["window_at_end"] = "sample" in state["interface"].windows.windows
             seen["sound"] = sound
+            if chosen_at and stops:
+                seen["first_stop_after_choice_ms"] = round(
+                    (stops[0] - chosen_at) * 1000
+                )
             seen["looked_for"] = looked_for
             seen["http"] = http
             seen["sockets"] = server.connections
@@ -251,6 +301,7 @@ def test_signed_out_the_sample_shows_its_made_captions_in_its_window(
     assert shows(WHOLE, seen["rows_end"]) and shows(MEANT, seen["rows_end"]), seen
     # the sound played out: as signed in, its window stays for lookups
     assert seen["ended"] and not seen["on_at_end"] and seen["window_at_end"]
+    assert seen["sound"] == ["play"]
 
 
 def test_signed_out_nothing_is_sent(tmp_path: Path) -> None:
@@ -267,6 +318,7 @@ def test_signed_out_nothing_is_sent(tmp_path: Path) -> None:
 def test_signed_in_the_sample_still_goes_through_the_live_path(tmp_path: Path) -> None:
     seen = run_app("signed_in", tmp_path)
     assert seen["on"] and seen["window_at_start"]
+    assert seen["sound_at_start"] == ["play"] and seen["captures"] == ["sample"]
     assert seen["looked_for"] == []  # the track is never loaded
     assert not shows(FIRST, seen["rows_end"]) and not shows(WHOLE, seen["rows_end"])
 
@@ -280,11 +332,53 @@ def test_stopping_the_sample_stops_its_sound_and_its_captions(tmp_path: Path) ->
     assert seen["sound"] == ["play", "stop"]  # nothing after
 
 
+def test_choosing_a_source_stops_the_signed_out_sample_immediately(
+    tmp_path: Path,
+) -> None:
+    seen = run_app("choose_source", tmp_path)
+    assert seen["visible_before_choice"] and shows(FIRST, seen["rows_first"]), seen
+    assert not shows(WHOLE, seen["rows_first"]), seen["rows_first"]
+    assert seen["sound_at_choice"] == ["play", "stop"], seen
+    assert not seen["window_at_choice"] and not seen["sample_shown_at_choice"], seen
+    assert seen["captures_at_choice"] == seen["http_at_choice"] == [], seen
+    assert seen["sockets_at_choice"] == seen["before"]["sockets"] == 0, seen
+    assert not seen["window_at_end"] and not seen["on_at_end"] and not seen["ended"], (
+        seen
+    )
+    assert seen["sound"] == ["play", "stop"], seen
+    assert seen["captures"] == seen["http"][seen["before"]["http"] :] == [], seen
+    assert seen["sockets"] == 0, seen
+
+
+def test_stopping_during_a_caption_leaves_no_timer_to_rearm() -> None:
+    pending: list[Callable[[], None]] = []
+    sound: list[str] = []
+
+    def later(_ms: int, run: Callable[[], None]) -> Callable[[], None]:
+        pending.append(run)
+        return lambda: None
+
+    def show(_update: CaptionUpdate) -> None:
+        playback.stop()
+
+    def play() -> Callable[[], None]:
+        sound.append("play")
+        return lambda: sound.append("stop")
+
+    playback = sample_captions.MadeCaptions(show, lambda: sound.append("ended"), later)
+    playback.start(TRACK, SAMPLE_SECONDS, play)
+    pending.pop(0)()
+    assert sound == ["play", "stop"]
+    assert pending == [] and not playback.playing
+
+
 def test_without_a_track_signed_out_is_as_today(tmp_path: Path) -> None:
     seen = run_app("no_track", tmp_path)
     assert seen["on"] and seen["window_at_start"]  # its window opens, as today
     assert seen["sound"] == [] and seen["rows_end"] == []  # and stays empty
     assert not seen["ended"]
+    assert seen["captures"] == seen["http"][seen["before"]["http"] :] == [], seen
+    assert seen["sockets"] == seen["before"]["sockets"] == 0, seen
 
 
 def test_a_track_round_trips_through_its_file(tmp_path: Path) -> None:

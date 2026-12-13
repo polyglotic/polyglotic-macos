@@ -1,13 +1,13 @@
 """Made-up caption updates for the new interface's tests, from the
-recorded conversation (`ui.recorded_captions`) - never real calls."""
+recorded conversation in `tools.recorded_captions` - never real calls."""
 
 import time
 from collections.abc import Iterator
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QWidget
+from tools.recorded_captions import APP, recorded_captions
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -16,7 +16,6 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP, recorded_captions
 from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
 from tools import busy_pc
 
@@ -88,37 +87,20 @@ def withdrawn(caption_id: str, source: SourceId = APP) -> CaptionUpdate:
 
 
 def tab_stops(window: QWidget) -> list[QWidget]:
-    """The widgets Tab visits in `window`, in order - as Qt's chain walks
-    them (the UI lab's keyboard check reads the same chain)."""
-    stops: list[QWidget] = []
-    seen: set[int] = set()
-    current = window.nextInFocusChain()
-    while (
-        current is not None
-        and current is not window
-        and id(current) not in seen
-        and len(seen) < 5000
-    ):
-        seen.add(id(current))
-        if (
-            current.focusPolicy() & Qt.FocusPolicy.TabFocus
-            and current.isVisibleTo(window)
-            and current.isEnabled()
-            and current.focusProxy() is None
-        ):
-            stops.append(current)
-        current = current.nextInFocusChain()
-    return stops
+    """The widgets Tab visits in `window`, in the UI lab's order."""
+    from tools.ui_lab.checks import tab_order
+
+    return tab_order(window)
 
 
 def export_written(page: "WordsPage") -> None:
     """Words' export written on its own thread and said (polyglotic-hq
     273): waits for the thread, then for its answer on this one."""
-    exporting = page.first.exporting
+    exporting = page.exporting
     if exporting is not None:
         exporting.join(timeout=30)
     for _ in range(100):
-        if page.first.exporting is None:
+        if page.exporting is None:
             return
         QApplication.processEvents()
     raise AssertionError("the export wasn't said")

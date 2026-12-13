@@ -152,6 +152,11 @@ class SoundCard(Card):
         # a list opened: devices plugged in since are in it
         for box in (self.speakers, self.mics):
             box.installEventFilter(self)
+            box.currentTextChanged.connect(box.setToolTip)
+            box.view().setHorizontalScrollBarPolicy(
+                Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+            )
+            box.view().setTextElideMode(Qt.TextElideMode.ElideRight)
         self.levels = QTimer(self)
         self.levels.setInterval(LEVEL_MS)
         self.levels.timeout.connect(view.read_level)
@@ -193,7 +198,7 @@ class SoundCard(Card):
     def _read_levels(self) -> None:
         """The level is read while the card shows and the mic is captioned:
         never a timer on a page no one sees."""
-        if self.isVisible() and self.view.value.my_speech:
+        if self.isVisible() and self.view.value.capturing_mic:
             if not self.levels.isActive():
                 self.levels.start()
         else:
@@ -211,11 +216,12 @@ class SoundCard(Card):
             _fill(self.speakers, value.speakers(), value.speaker, value.speaker_missing)
             _fill(self.mics, value.mics(), value.mic, value.mic_missing)
         self.my_speech.switch.set_quietly(value.my_speech)
-        self.meter.show_level(value.level if value.my_speech else None)
+        self.meter.setVisible(value.capturing_mic)
+        self.meter.show_level(value.level if value.capturing_mic else None)
         self._read_levels()
         self.meter.setToolTip(
             _tr("Your microphone's level now")
-            if value.my_speech
+            if value.capturing_mic
             else _tr("Your mic's level, shown while your speech is captioned")
         )
 
@@ -247,3 +253,4 @@ def _fill(
         0 if missing or chosen is None else max(0, box.findData(chosen))
     )
     box.blockSignals(False)
+    box.setToolTip(box.currentText())

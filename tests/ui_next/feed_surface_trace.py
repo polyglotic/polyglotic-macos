@@ -9,12 +9,12 @@ from typing import Any, cast
 
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
+from tools.recorded_captions import clause, finished, live
 
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.main import QtListener, wire_caption_windows, wire_transcripts
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import clause, finished, live
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -85,10 +85,23 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
 
     vocabulary = tools.vocabulary
     counted = vocabulary.caption_finished
+    # These fixture captions each contain one clause, whose original text
+    # supplies the witness for each delivered clause-local span.
+    originals = {
+        (update.source_id, update.caption_id): update.clauses[0].original
+        for update in updates
+        if update.kind is CaptionKind.FINISHED
+    }
 
     def learning(
-        caption_id: Any, words: list[Any], by_you: bool, source: Any, forms: list[str]
+        caption_id: Any,
+        words: list[Any],
+        by_you: bool,
+        source: Any,
+        forms: list[str],
+        **count_options: Any,
     ) -> None:
+        original = originals[source, caption_id]
         events.append(
             {
                 "event": "learning.delivery",
@@ -98,12 +111,12 @@ def trace(updates: list[CaptionUpdate], mutation: str = "") -> list[dict[str, An
                 # the delivered identity rather than synthesising a count.
                 "lines_heard": [str(caption_id)],
                 "words_met": [
-                    [word.start, word.end, form]
-                    for word, form in zip(words, forms, strict=True)
+                    [word.start, word.end, original[word.start : word.end]]
+                    for word in words
                 ],
             }
         )
-        counted(caption_id, words, by_you, source, forms)
+        counted(caption_id, words, by_you, source, forms, **count_options)
 
     cast(Any, vocabulary).caption_finished = learning
 

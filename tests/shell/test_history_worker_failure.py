@@ -166,9 +166,9 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             indexed.set()
         return result
 
-    def observe_end(self, captions: int, *, kept: bool, delete) -> None:
-        cards.append(kept)
-        real_end_card(self, captions, kept=kept, delete=delete)
+    def observe_end(self, *, kept, excluded_sources) -> None:
+        cards.append(bool(kept))
+        real_end_card(self, kept=kept, excluded_sources=excluded_sources)
 
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
         assert on_exec is not None

@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-11",
+  "file": "src/polyglotic_desktop/ui_next/transcripts.py",
+  "new_ceiling": 956,
+  "reason": "Project 2941: cache live Transcript karaoke line lookup in memory with word-level and whole-line fallback highlighting."
+}

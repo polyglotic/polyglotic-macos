@@ -450,7 +450,7 @@ class UpgradePage(Page):
 
         self.have_code = QPushButton(_tr("Use a code"))
         self.have_code.setObjectName("upgrade.have_code")
-        self.have_code.setProperty("kind", "ghost")
+        self.have_code.setProperty("kind", "quiet")
         self.have_code.clicked.connect(self._ask_code)
         self.code = QLineEdit()
         self.code.setObjectName("upgrade.code")
@@ -463,7 +463,7 @@ class UpgradePage(Page):
         self.apply_code.clicked.connect(self._check_code)
         self.apply_code.hide()
         self.remove_code = QPushButton(_tr("Remove code"))
-        self.remove_code.setProperty("kind", "ghost")
+        self.remove_code.setProperty("kind", "quiet")
         self.remove_code.clicked.connect(self._remove_code)
         self.remove_code.hide()
         self.content.addLayout(
@@ -759,8 +759,7 @@ class UpgradePage(Page):
             and (
                 subscription is None
                 or (
-                    subscription.status in ("active", "ending")
-                    and subscription.scheduled is None
+                    subscription.can_switch
                     and (offer.plan, offer.period)
                     != (account.billing_plan, subscription.period)
                 )
@@ -901,8 +900,10 @@ class UpgradePage(Page):
             and choice.plan == self._account.billing_plan
             else _tr("Review change")
         )
-        for button in (self.pay_here, self.pay_phone, self.review, self.confirm):
-            button.setEnabled(available)
+        self.pay_here.setEnabled(available and pays)
+        self.pay_phone.setEnabled(available and pays)
+        self.review.setEnabled(available and changing and not reviewed)
+        self.confirm.setEnabled(available and changing and reviewed and not pays)
         account = self._account
         self.manage.setVisible(
             self._account_ready and account is not None and account.provider is not None
@@ -950,6 +951,7 @@ class UpgradePage(Page):
             or not self._account_ready
             or choice is None
             or not self._changing
+            or self._preview is not None
         ):
             return
         revision = self._account_revision

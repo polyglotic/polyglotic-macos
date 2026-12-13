@@ -134,7 +134,7 @@ def _wrap() -> Any:
     return patch.object(
         caption_layout,
         "_single_line_rows",
-        lambda row, _continuations, _mark_overflow: (row,),
+        lambda row, _continuations, _mark_overflow, *_args, **_kwargs: (row,),
     )
 
 

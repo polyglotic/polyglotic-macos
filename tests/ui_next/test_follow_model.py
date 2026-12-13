@@ -27,12 +27,12 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.hand_clock import Clock, wheel
 from tests.ui_next.made_up import OTHER_APP, SEPARATE, finished_updates, live_update
 from tests.ui_next.test_lookup_card import AREA
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import LongLines
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 
@@ -193,7 +193,7 @@ class FollowMachine(RuleBasedStateMachine):
                     )
                     + offset
                 )
-                if window._over_words(point):
+                if window._pointer_hit(point).character is not None:
                     return point
         return None
 
@@ -344,7 +344,8 @@ class FollowMachine(RuleBasedStateMachine):
         window = self.target()
         if (words := self._words(window)) is not None:
             jitter = words + QPointF(2, 1)
-            self._move(window, jitter if window._over_words(jitter) else words)
+            over_words = window._pointer_hit(jitter).character is not None
+            self._move(window, jitter if over_words else words)
 
     @rule()
     def mouse_stays_still(self) -> None:

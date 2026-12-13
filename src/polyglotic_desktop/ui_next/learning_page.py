@@ -1,37 +1,36 @@
-"""Learning, a page of the main window (polyglotic-hq 262; 248's IA.md,
-sections 3 and 3.6; the user's F19, F29 and F30): what you're learning,
-what each language's dictionary can do and your level - each said in words,
-not left to guess.
+"""Languages, a page of the main window (polyglotic-hq 262, 1032 §2, 2867):
+what you're learning, your level, each language's dictionary status, and
+inline Readings switches in aligned compact cards.
 
 Top to bottom, in the pages' column:
-- **Learn another language** - every caption language, by name, each
-  saying what it gets (none pinned on top: 293);
-- **a card per language being learned** (`views.learning.cards`): its
-  dictionary's tier - full, basic or none yet - and what that gives; a
-  full dictionary's level, with "Change your level" for each one open
-  (and what a level does: words at or below it count as known, nothing
-  is tested) - every full language learned is open at once, each keeping
-  its own words, one added here opening as it's added (DECISIONS #110,
-  decision 0095); the card's menu has "Make X your main language" for
-  another full dictionary (Words' first section, Home's; from the next
-  start) and the common word controls. "Remove" keeps the words;
-- **Words** - saved words, Anki exports and the site's help on importing;
-- **Your learning data** - Account's "Delete learning data…", the same
-  command.
+- **One-line introduction**: captions and translation work in every language
+  without adding it;
+- **a compact card per language being learned** (`views.learning.cards`):
+  five aligned cells — language and Main, level (Change opens the level
+  list: the levels, then "Mark the first … words as known"; an ⓘ says
+  nothing is tested), one-line dictionary status
+  (with pack controls), inline Readings switch, and actions (Remove + ⋯
+  menu for Make main, Mark common words as known, Reading options, About
+  this dictionary, Remove only its dictionary);
+- **Add a language** below the cards — every caption language, by name,
+  each saying its dictionary tier and size where known (none pinned on top:
+  293);
+- **leftover dictionaries** folded into quiet one-line rows with Remove;
+- **quiet links** to Settings, Words and Account.
 
-The page only shows and asks: `main` hands over the cards and the choice,
-and turns what's asked (`languages_wanted`, `change_level_wanted`,
-`words_wanted`) into the settings and today's level picker. Holds no words
-or caption text.
+The page shows language choices; the app connects them to settings, the
+shared caption look (`LookView`), and the level picker. Holds no words or
+caption text.
 """
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
 
 from PySide6.QtCore import QEvent, QLocale, QSize, Qt, Signal
-from PySide6.QtGui import QAction, QShowEvent
+from PySide6.QtGui import QAction, QActionGroup, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QBoxLayout,
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -51,40 +50,61 @@ from polyglotic_desktop.core.learning.languages import (
     learnable_languages,
     tier_of,
 )
-from polyglotic_desktop.core.listening.display import READING_LANGUAGES
+from polyglotic_desktop.core.listening.display import (
+    READING_LANGUAGES,
+    JapaneseReading,
+    ReadingSystem,
+)
 from polyglotic_desktop.core.listening.spoken import SPOKEN_LANGUAGES
-from polyglotic_desktop.core.shared.papers import HELP_ANKI
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import (
     Card,
     Combo,
     Flow,
+    SwitchButton,
     WrapButton,
     focus_kept,
     label,
-    page_button,
-    right_row,
 )
+from polyglotic_desktop.ui_next.explain import InfoButton, tip_control
 from polyglotic_desktop.ui_next.home import OneClick, Page
 from polyglotic_desktop.ui_next.languages import in_sentence, learned_name
+from polyglotic_desktop.ui_next.level_picker import choice_text
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.pack_row import PackRow, size_text
+from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.learning import (
     InstalledPackLine,
     LanguageCard,
     PackKnown,
     PackLine,
     QuickMarksLine,
+    next_japanese_reading,
     offered,
     pack_known,
+    readings_on,
+    remembered_japanese_reading,
 )
+from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
+from polyglotic_desktop.ui_next.views.panels import LookView
 from polyglotic_desktop.ui_next.views.words import LevelLine
 
-DETAIL_COLUMN_WIDTH = 230
-"""Base logical width (px at 1.0x text scale, range 220-320) for each
-side-by-side summary column in a language card: fits two columns at default
-and Largest widths while wrapping into one full-width column at the narrow
-floor."""
+LANGUAGE_CELL_WIDTH = 88
+"""Base logical width (px at 1.0x text scale, range 84-140) for the language
+name and Main cell so every card's columns align vertically."""
+LEVEL_CELL_WIDTH = 124
+"""Base logical width (px at 1.0x text scale, range 120-190) for the level
+cell across language cards."""
+DICTIONARY_CELL_WIDTH = 140
+"""Base logical width (px at 1.0x text scale, range 120-240) for the
+dictionary status cell before expanding with stretch to fill spare row room."""
+READINGS_CELL_WIDTH = 88
+"""Base logical width (px at 1.0x text scale, range 84-130) for the labelled
+Readings switch cell."""
+ACTIONS_CELL_WIDTH = 76
+"""Base logical width (px at 1.0x text scale, range 72-120) for the Remove
+and ⋯ actions cell."""
 
 
 def _tr(text: str) -> str:
@@ -109,6 +129,15 @@ def tier_name(tier: Tier) -> str:
     }[tier]
 
 
+def dictionary_status(code: str, tier: Tier, no_pack_yet: bool = False) -> str:
+    """One-line dictionary status shown in a language card's Dictionary cell."""
+    if code == "zh":
+        return _tr("Full dictionary · CC-CEDICT")
+    if code == "en":
+        return _tr("Full dictionary · ECDICT")
+    return tier_name(Tier.NONE if no_pack_yet else tier)
+
+
 def what_it_gives(
     code: str,
     tier: Tier,
@@ -116,14 +145,13 @@ def what_it_gives(
     known: PackKnown | None = None,
     on_card: bool = True,
 ) -> str:
-    """What learning `code` gives, by its dictionary's tier - the line under
-    its name on its card, or under "Learn another language" (`on_card`
-    False) (polyglotic-hq 248, sections 3.1 and 3.3). A basic language's
-    says only what the app knows of its pack (`known`; None: nothing):
-    one offered is "once it's downloaded"; none to be had, no dictionary
-    yet and what works without one; not known, no promise either way - the
-    release may come before any list is published (329's QA, 330). Word
-    the retired introduction modes aren't listed (1036, 1098)."""
+    """What learning `code` gives, by its dictionary's tier - shown under
+    "Add a language" (`on_card` False) and as the dictionary cell's tooltip
+    (`on_card` True) (polyglotic-hq 248, sections 3.1 and 3.3). A basic
+    language's says only what the app knows of its pack (`known`; None:
+    nothing): one offered is "once it's downloaded"; none to be had, no
+    dictionary yet and what works without one; not known, no promise either
+    way - the release may come before any list is published (329's QA, 330)."""
     if code == "zh":
         return _tr(
             "CC-CEDICT, with pinyin. Lookups, your level, the words you hear "
@@ -141,8 +169,9 @@ def what_it_gives(
             "From open data, meanings not checked by a person. Lookups, your "
             "level, the words you hear and save, and an Anki deck."
         )
-    if tier is Tier.BASIC and known is PackKnown.NONE_YET and on_card:
-        # its tier says "No dictionary yet", its row "isn't ready" with Retry
+    if tier is Tier.BASIC and (
+        known is PackKnown.UNAVAILABLE or (known is PackKnown.NONE_YET and on_card)
+    ):
         return _tr(
             "Captions and translation work without one, and a word you look up "
             "says what it is in that line's translation."
@@ -222,7 +251,7 @@ def reset_question(language: str, back_to: LevelLine, changes: int) -> tuple[str
     return (
         in_sentence(_tr("Reset {language}'s known words?"), language=language),
         _trn(
-            "About %Ln word(s) you marked known in bulk will count as new again, "
+            "About %Ln word(s) you marked known in bulk will count as unknown again, "
             "and your level goes back to: {level}. Words you marked yourself "
             "stay as you set them.",
             changes,
@@ -230,28 +259,73 @@ def reset_question(language: str, back_to: LevelLine, changes: int) -> tuple[str
     )
 
 
-class _DetailColumn(QWidget):
-    """One compact column inside a language card's adaptive summary row."""
+def _reading_tip(code: str, look: CaptionLook) -> str:
+    """Short tooltip naming the configured reading mode for `code`."""
+    panels = QApplication.translate
+    if code == "zh":
+        if look.reading_system is ReadingSystem.ZHUYIN:
+            return panels("Panels", "Zhuyin")
+        return panels("Panels", "Pinyin")
+    if code == "ja":
+        return {
+            JapaneseReading.KANA: panels("Panels", "Kana"),
+            JapaneseReading.ROMAJI: panels("Panels", "Romaji"),
+            JapaneseReading.BOTH: panels("Panels", "Both"),
+            JapaneseReading.OFF: panels("Panels", "Off"),
+        }[look.japanese_reading]
+    return ""
+
+
+class _CardCell(QWidget):
+    """One aligned cell inside a language card's five-cell row."""
 
     def __init__(
         self,
+        base_width: int,
         *items: QWidget | QLayout | None,
         parent: QWidget | None = None,
         spacing: int = 4,
+        horizontal: bool = False,
+        right: bool = False,
+        fit_contents: bool = False,
     ) -> None:
         super().__init__(parent)
-        self.column = QVBoxLayout(self)
-        self.column.setContentsMargins(0, 0, 0, 0)
-        self.column.setSpacing(spacing)
+        self._base_width = base_width
+        self._aligned_width = 0
+        self._fit_contents = fit_contents
+        self._has_items = any(item is not None for item in items)
+        self.box: QBoxLayout = QHBoxLayout(self) if horizontal else QVBoxLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(spacing)
+        if horizontal and right:
+            self.box.addStretch(1)
         for item in items:
             if isinstance(item, QWidget):
-                self.column.addWidget(item)
+                self.box.addWidget(item)
             elif item is not None:
-                self.column.addLayout(item)
+                self.box.addLayout(item)
+        if horizontal and not right:
+            self.box.addStretch(1)
+
+    def wanted_width(self) -> int:
+        if not self._has_items:
+            return style.px(self._base_width)
+        natural = (
+            super().sizeHint().width()
+            if self._fit_contents
+            else self.minimumSizeHint().width()
+        )
+        return max(natural, style.px(self._base_width))
+
+    def set_aligned_width(self, width: int) -> None:
+        if width != self._aligned_width:
+            self._aligned_width = width
+            self.updateGeometry()
 
     def sizeHint(self) -> QSize:
         hint, least = super().sizeHint(), self.minimumSizeHint()
-        width = max(least.width(), min(hint.width(), style.px(DETAIL_COLUMN_WIDTH)))
+        target = self._aligned_width or style.px(self._base_width)
+        width = max(least.width(), target)
         height = self.heightForWidth(width) if self.hasHeightForWidth() else -1
         return QSize(
             width, max(height if height >= 0 else hint.height(), least.height())
@@ -259,15 +333,22 @@ class _DetailColumn(QWidget):
 
 
 class LanguageCardView(Card):
-    """One language's card (`views.learning.LanguageCard`)."""
+    """One language's compact five-cell card (`views.learning.LanguageCard`)."""
 
     first_known_wanted = Signal(int)
     """"Mark known": the first so many words, known (342)."""
+    level_chosen = Signal(int)
+    """A level in the level list: about so many words known (1032 §2)."""
     undo_known_wanted = Signal()
     reset_known_wanted = Signal()
     """"Reset...": `main` asks first, saying how many words it changes."""
 
-    def __init__(self, card: LanguageCard, running: str | None) -> None:
+    def __init__(
+        self,
+        card: LanguageCard,
+        running: str | None,
+        look: CaptionLook | None = None,
+    ) -> None:
         name = learned_name(card.code)
         super().__init__(name)
         self.setObjectName("Card")
@@ -276,58 +357,54 @@ class LanguageCardView(Card):
         self.column.setContentsMargins(14, 10, 14, 10)
         self.column.setSpacing(8)
         assert self.title is not None
-        heading = Flow(spacing=10, line_spacing=6)
-        identity = QHBoxLayout()
-        identity.setSpacing(10)
         self.column.removeWidget(self.title)
+
+        # Cell 1: language and Main
+        identity = Flow(spacing=6, line_spacing=2)
         identity.addWidget(self.title)
         if card.main:
             identity.addWidget(label(_tr("Main"), "Dim"))
-        # no pack in the list held: "No dictionary yet", as it is (330)
-        tier = label(tier_name(Tier.NONE if card.no_pack_yet else card.tier), "Dim")
-        identity.addWidget(tier)
-        heading.add_layout(identity)
-        self.column.insertLayout(0, heading)
-        said = what_it_gives(card.code, card.tier, card.pack_here, card.pack_known)
-        self.gives = label(said, "Faint", wrap=True)  # "Faint": its style's name
-        self.recorded: QLabel | None = None
-        if card.recorded_size:  # a full dictionary's recorded words (0197)
-            recorded_text = _tr("Its commonest words are recorded ({size}).").format(
-                size=size_text(card.recorded_size)
-            )
-            self.recorded = label(recorded_text, "Faint", wrap=True)
-            self.recorded.setObjectName(f"learning.{card.code}.recorded")
-            self.recorded.setToolTip(card.recorded_credits)
+        self.language_cell = _CardCell(LANGUAGE_CELL_WIDTH, identity, parent=self)
 
-        self.pack: PackRow | None = None
-        # a basic language's pack (decision 0122) - with none to be had too:
-        # "isn't ready yet", and Retry finds one published since (330)
-        if card.pack is not None:
-            self.pack = PackRow(card.code, self)
-            self.pack.show_line(card.pack)
-
+        # Cell 2: level, Change for its list, and an ⓘ
         self.change_level: QPushButton | None = None
-        self.readings: QPushButton | None = None
-        if card.code in READING_LANGUAGES:
-            self.readings = _button(
-                QApplication.translate("Panels", "Readings"),
-                f"learning.{card.code}.readings",
-            )
-        if card.level is not None or self.pack is not None or self.readings is not None:
-            details = Flow(spacing=16, line_spacing=8)
-            if card.level is not None:
-                level_head = Flow(spacing=8, line_spacing=4)
-                level_head.addWidget(label(_tr("Your level"), "RowTitle"))
-                if card.can_change_level:
-                    self.change_level = _button(
-                        _tr("Change your level"), f"learning.{card.code}.change_level"
-                    )
-                    level_head.addWidget(self.change_level)
-                level = label(level_text(card.level), wrap=True)
-                level.setObjectName(f"learning.{card.code}.level")
-                note = None
-                if not card.can_change_level and card.tier is Tier.FULL:
-                    note = label(
+        self.level_info: InfoButton | None = None
+        self.levels: QMenu | None = None
+        """The level list, made when Change first opens it."""
+        self._level_choices, self._level_at = card.levels, card.level_at
+        level_items: list[QWidget | QLayout | None] = []
+        if card.level is not None:
+            level = label(level_text(card.level), wrap=True)
+            level.setObjectName(f"learning.{card.code}.level")
+            level_items.append(level)
+            if card.can_change_level:
+                self.change_level = _button(
+                    _tr("Change") if card.level.picked else _tr("Set it"),
+                    f"learning.{card.code}.change_level",
+                )
+                self.change_level.setAccessibleName(_tr("Change your level"))
+                self.change_level.setProperty("kind", "small")
+                self.change_level.clicked.connect(self._show_levels)
+                self.level_info = InfoButton(
+                    _tr(
+                        "Words at or below your level count as known, and the "
+                        "next ones are pointed out. Nothing is tested: you can "
+                        "mark any word yourself."
+                    ),
+                    f"learning.{card.code}.level_info",
+                    accessible_name=_tr("More about this"),
+                )  # no parent: the cell takes it after Change, so Tab goes
+                # Change, then ⓘ (the focus chain follows the cell's children)
+                btn_row = QHBoxLayout()
+                btn_row.setContentsMargins(0, 0, 0, 0)
+                btn_row.setSpacing(4)
+                btn_row.addWidget(self.change_level)
+                btn_row.addWidget(self.level_info)
+                btn_row.addStretch(1)
+                level_items.append(btn_row)
+            elif card.tier is Tier.FULL:
+                level_items.append(
+                    label(
                         in_sentence(
                             _tr("You can change it while {language} is in use."),
                             language=name,
@@ -335,21 +412,54 @@ class LanguageCardView(Card):
                         "Faint",
                         wrap=True,
                     )
-                self._column(details, 1, level_head, level, note)
-                self._column(details, 1, self.pack, self.gives, self.recorded)
-            else:
-                self._column(details, 2, self.gives, self.recorded)
-                if self.pack is not None:
-                    self._column(details, 3, self.pack)
-            if self.readings is not None:
-                details.addWidget(self.readings)
-                details.setAlignment(self.readings, Qt.AlignmentFlag.AlignTop)
-            self.add(details)
-        else:
-            self.add(self.gives)
-            if self.recorded is not None:
-                self.add(self.recorded)
+                )
+        self.level_cell = _CardCell(LEVEL_CELL_WIDTH, *level_items, parent=self)
 
+        # Cell 3: one-line dictionary status + pack controls
+        self.gives = label(
+            dictionary_status(card.code, card.tier, card.no_pack_yet),
+            "Faint",
+            wrap=True,
+        )
+        tip_control(
+            self.gives,
+            what_it_gives(card.code, card.tier, card.pack_here, card.pack_known),
+        )
+        self.recorded: QLabel | None = None
+        if card.recorded_size:  # a full dictionary's recorded words (0197)
+            recorded_text = _tr("Its commonest words are recorded ({size}).").format(
+                size=size_text(card.recorded_size)
+            )
+            self.recorded = label(recorded_text, "Faint", wrap=True)
+            self.recorded.setObjectName(f"learning.{card.code}.recorded")
+            tip_control(self.recorded, card.recorded_credits)
+        self.pack: PackRow | None = None
+        if card.pack is not None:
+            self.pack = PackRow(card.code, self)
+            self.pack.show_line(card.pack)
+        self.dictionary_cell = _CardCell(
+            DICTIONARY_CELL_WIDTH, self.gives, self.recorded, self.pack, parent=self
+        )
+
+        # Cell 4: inline Readings switch
+        self.readings: SwitchButton | None = None
+        if card.code in READING_LANGUAGES:
+            self.readings = SwitchButton(self)
+            self.readings.setObjectName(f"learning.{card.code}.readings")
+            self.readings.setText(QApplication.translate("Panels", "Readings"))
+            self.readings.setAccessibleName(
+                in_sentence(_tr("Readings for {language}"), language=name)
+            )
+            self.show_readings(look or CaptionLook())
+        self.readings_cell = _CardCell(
+            READINGS_CELL_WIDTH,
+            self.readings,
+            parent=self,
+            horizontal=True,
+            fit_contents=True,
+        )
+
+        # Cell 5: actions (Remove + ⋯ menu)
         self.first: QComboBox | None = None
         self.first_number: QSpinBox | None = None
         self.mark_known: QPushButton | None = None
@@ -360,25 +470,51 @@ class LanguageCardView(Card):
         self.stop: QPushButton | None = None
         self.bulk: QAction | None = None
         self.bulk_panel: QWidget | None = None
+        self.readings_settings: QAction | None = None
         self.remove_dictionary: QAction | None = None
         self._recorded_credits = card.recorded_credits
 
-        heading.add_stretch(1)
         if not card.main:
             self.stop = _button(_tr("Remove"), f"learning.{card.code}.stop")
             self.stop.setAccessibleName(
                 in_sentence(_tr("Stop learning {language}"), language=name)
             )
-            self.stop.setProperty("kind", "ghost")
-            self.stop.setToolTip(_tr("Keeps its words; delete them on Account"))
-            heading.addWidget(self.stop)
+            self.stop.setProperty("kind", "quiet")
+            tip_control(self.stop, _tr("Keeps its words; delete them on Account"))
 
         self.more = _button("⋯", f"learning.{card.code}.more")
         self.more.setAccessibleName(
             in_sentence(_tr("More options for {language}"), language=name)
         )
-        self.more.setProperty("kind", "ghost")
-        heading.addWidget(self.more)
+        self.more.setProperty("kind", "quiet")
+        self.actions_cell = _CardCell(
+            ACTIONS_CELL_WIDTH,
+            self.stop,
+            self.more,
+            parent=self,
+            spacing=2,
+            horizontal=True,
+            right=True,
+            fit_contents=True,
+        )
+
+        self.cells = (
+            self.language_cell,
+            self.level_cell,
+            self.dictionary_cell,
+            self.readings_cell,
+            self.actions_cell,
+        )
+        self.row = Flow(spacing=8, line_spacing=6)
+        self.row.add_widget(self.language_cell)
+        self.row.add_widget(self.level_cell)
+        self.row.add_widget(self.dictionary_cell, 1)
+        self.row.add_widget(self.readings_cell)
+        self.row.add_widget(self.actions_cell)
+        for cell in self.cells:
+            self.row.setAlignment(cell, Qt.AlignmentFlag.AlignTop)
+        self.add(self.row)
+
         self.menu = QMenu(self.more)
         self.menu.setToolTipsVisible(True)
         self.more.clicked.connect(
@@ -399,13 +535,14 @@ class LanguageCardView(Card):
             panel = QWidget(self)
             panel.setObjectName(f"learning.{card.code}.common_words_panel")
             self.bulk_panel = panel
-            layout = QVBoxLayout(panel)
-            layout.setContentsMargins(0, 0, 0, 0)
-            layout.setSpacing(8)
-            self._quick_marks(card.quick, layout)
             panel.hide()
             self.add(panel)
-            self.bulk.toggled.connect(panel.setVisible)
+            self.bulk.toggled.connect(self._toggle_quick_marks)
+        if card.code in READING_LANGUAGES:
+            self.readings_settings = self.menu.addAction(_tr("Reading options…"))
+            self.readings_settings.setObjectName(
+                f"learning.{card.code}.readings_settings"
+            )
         self.about = self.menu.addAction(
             _tr("About this dictionary"), self._show_credits
         )
@@ -421,19 +558,83 @@ class LanguageCardView(Card):
             )
         self._dictionary_actions()
 
-    def _credits(self) -> str:
+    def level_list(self) -> QMenu:
+        """The level list (1032 §2): the levels, the one now ticked, then
+        "Mark the first … words as known" where quick marks are offered.
+        Made on its first open: twelve cards' first show stays in budget."""
+        if self.levels is not None:
+            return self.levels
+        menu = QMenu(self.change_level or self)
+        menu.setObjectName(f"learning.{self.code}.levels")
+        group = QActionGroup(menu)
+        for n, choice in enumerate(self._level_choices):
+            action = menu.addAction(choice_text(choice))
+            action.setObjectName(f"learning.{self.code}.level.{choice.known}")
+            action.setCheckable(True)
+            action.setChecked(n == self._level_at)
+            group.addAction(action)
+            action.triggered.connect(
+                lambda _=False, known=choice.known: self.level_chosen.emit(known)
+            )
+        if self.bulk is not None:
+            menu.addSeparator()
+            first = menu.addAction(_tr("Mark the first … words as known"))
+            first.setObjectName(f"learning.{self.code}.level.first_known")
+            first.triggered.connect(self._open_quick_marks)
+        self.levels = menu
+        return menu
+
+    def _show_levels(self) -> None:
+        button = self.change_level
+        if button is not None:
+            self.level_list().popup(button.mapToGlobal(button.rect().bottomLeft()))
+
+    def _open_quick_marks(self) -> None:
+        """The level list's last line: the card's quick marks, open, the
+        number to choose focused."""
+        if self.bulk is None:
+            return
+        self.bulk.setChecked(True)
+        if self.first is not None:
+            self.first.setFocus(Qt.FocusReason.OtherFocusReason)
+
+    def _toggle_quick_marks(self, opened: bool) -> None:
+        panel, quick = self.bulk_panel, self.quick
+        assert panel is not None and quick is not None
+        if opened and panel.layout() is None:
+            layout = QVBoxLayout(panel)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(8)
+            self._quick_marks(quick, layout)
+        panel.setVisible(opened)
+
+    def show_readings(self, look: CaptionLook) -> None:
+        """Update the inline Readings switch in place from `look`."""
+        if self.readings is None:
+            return
+        self.readings.set_quietly(readings_on(look, self.code))
+        tip = _reading_tip(self.code, look)
+        if tip:
+            tip_control(self.readings, tip)
+
+    def _dictionary_details(self) -> str:
         line = self.pack.line if self.pack is not None else None
-        return line.credits if line is not None else self._recorded_credits
+        if line is None:
+            return self._recorded_credits
+        if not line.installed:
+            return line.credits
+        version = _tr("Version {version}").format(version=line.installed_version)
+        return "\n\n".join(filter(None, (version, line.credits)))
 
     def _show_credits(self) -> None:
         box = QMessageBox(self)
         box.setWindowTitle(self.about.text())
         box.setTextFormat(Qt.TextFormat.PlainText)
-        box.setText(self._credits())
+        box.setText(self._dictionary_details())
         box.exec()
 
     def _dictionary_actions(self) -> None:
-        self.about.setVisible(bool(self._credits()))
+        self.about.setVisible(bool(self._dictionary_details()))
         if self.remove_dictionary is not None and self.pack is not None:
             line = self.pack.line
             self.remove_dictionary.setVisible(line is not None and line.installed)
@@ -444,18 +645,6 @@ class LanguageCardView(Card):
             self.pack.show_line(line)
             self._dictionary_actions()
             self.invalidate_flows()
-
-    def _column(
-        self,
-        flow: Flow,
-        stretch: int,
-        *items: QWidget | QLayout | None,
-        spacing: int = 4,
-    ) -> _DetailColumn:
-        col = _DetailColumn(*items, parent=self, spacing=spacing)
-        flow.add_widget(col, stretch)
-        flow.setAlignment(col, Qt.AlignmentFlag.AlignTop)
-        return col
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
@@ -509,15 +698,16 @@ class LanguageCardView(Card):
         self._first_chosen()
         if quick.undo is not None:
             self.undo_known = _button(_tr("Undo"), f"learning.{code}.undo_known")
-            self.undo_known.setToolTip(
-                _tr("Back to: {level}").format(level=_ended(level_text(quick.undo)))
+            tip_control(
+                self.undo_known,
+                _tr("Back to: {level}").format(level=_ended(level_text(quick.undo))),
             )
             self.undo_known.clicked.connect(self.undo_known_wanted)
             said = _trn("About %Ln more word(s) count as known now.", quick.marked)
             layout.addLayout(self._said_with(said, self.undo_known))
         if quick.reset is not None:
             self.reset_known = _button(_tr("Reset…"), f"learning.{code}.reset_known")
-            self.reset_known.setProperty("kind", "ghost")
+            self.reset_known.setProperty("kind", "quiet")
             self.reset_known.clicked.connect(self.reset_known_wanted)
             said = _tr("Marked in bulk. Reset takes your level back to: {level}.")
             layout.addLayout(
@@ -559,59 +749,61 @@ class LanguageCardView(Card):
         """A titled row: what it is and what it does, its control beside -
         or under them, where there's no room beside (354)."""
         line = Flow(spacing=12)
-        self._column(
-            line,
-            1,
+        text = _CardCell(
+            DICTIONARY_CELL_WIDTH,
             label(title, "RowTitle", wrap=True),
             label(said, "Faint", wrap=True),
+            parent=self,
             spacing=2,
         )
+        line.add_widget(text, 1)
+        line.setAlignment(text, Qt.AlignmentFlag.AlignTop)
         line.addWidget(control)
         line.setAlignment(control, Qt.AlignmentFlag.AlignTop)
         return line
 
 
 class LearningPage(Page):
-    """What you're learning and how (polyglotic-hq 262)."""
+    """What you're learning and how (polyglotic-hq 262, 1032 §2, 2867)."""
 
-    change_level_wanted = Signal(str)
-    """An open language's "Change your level" (its code): `main` opens the
-    picker."""
+    level_wanted = Signal(str, int)
+    """A level chosen in an open language's level list: its code, and about
+    how many of the most common words are known (1032 §2)."""
     pack_wanted = Signal(str, str)
     """A language's pack: `download`, `cancel`, `retry`, `anyway`, `update`
     or `remove` (decision 0122)."""
     languages_wanted = Signal(object)
     """The languages being learned, changed (`LearningLanguages`)."""
     readings_wanted = Signal(str)
+    settings_wanted = Signal()
     words_wanted = Signal()
-    """"Open Words"."""
+    account_wanted = Signal()
     first_known_wanted = Signal(str, int)
     """A language's "Mark known": its code, and the first so many words
     (polyglotic-hq 342)."""
     undo_known_wanted = Signal(str)
     reset_known_wanted = Signal(str)
     shown = Signal()
-    """The page came into view: what it shows only while in view (the
-    learning load's card) is wanted now."""
+    """The page came into view."""
 
-    def __init__(self, delete_learning: QAction | None = None) -> None:
-        """`delete_learning`: Account's "Delete learning data…" - the same
-        command, on both pages."""
+    def __init__(self, look: LookView | None = None) -> None:
         super().__init__(QApplication.translate("MainWindow", "Languages"))
-        self.content.setSpacing(20)
+        self.content.setSpacing(16)
         self.languages = LearningLanguages()
         self.running: str | None = None
         self._shown: tuple[object, ...] | None = None
         """What `show_learning` was last given: the same again changes nothing."""
+        self.look = look if look is not None else LookView(CaptionLook())
+        self._japanese_when_on = remembered_japanese_reading(
+            self.look.value.japanese_reading, JapaneseReading.BOTH
+        )
+        stop = self.look.subscribe(self._refresh_readings)
+        self.destroyed.connect(lambda *_: stop())
         self.pack_line: Callable[[str], PackLine | None] = lambda _: None
         """A basic language's pack as `main` knows it, learned or not: what
-        "Learn another language" may say of it (330; None: nothing known)."""
+        "Add a language" may say of it (330; None: nothing known)."""
         intro = label(
-            _tr(
-                "Choose what you're learning and set your level. Your level "
-                "estimates the words you know. Captions and translation "
-                "work in every language without these choices."
-            ),
+            _tr("Captions and translation work in every language without adding it."),
             "PageSubtitle",
             wrap=True,
         )
@@ -621,27 +813,23 @@ class LearningPage(Page):
         self.cards_column.setObjectName("learning.languages")
         self.cards_layout = QVBoxLayout(self.cards_column)
         self.cards_layout.setContentsMargins(0, 0, 0, 0)
-        self.cards_layout.setSpacing(12)
+        self.cards_layout.setSpacing(8)
         self.content.addWidget(self.cards_column)
         self.cards: list[LanguageCardView] = []
-        self.none_yet = Card(
-            _tr("Languages you're learning"),
-            _tr("None yet. Pick one above for lookups and your level."),
-        )
-        self.none_yet.hide()
-        self.cards_layout.addWidget(self.none_yet)
 
-        another = Card(_tr("Learn another language"))
+        another = Card()
+        another.column.setContentsMargins(14, 8, 14, 8)
+        another.column.setSpacing(6)
         row = Flow()  # the button under the list where it's narrow (354)
         self.choices = Combo()
         self.choices.setObjectName("learning.another")
-        self.choices.setAccessibleName(_tr("Learn another language"))
+        self.choices.setAccessibleName(_tr("Add a language"))
         # none chosen until the learner picks: the list is by name, and its
         # first language isn't a suggestion (293)
         self.choices.setPlaceholderText(_tr("Choose a language"))
         self.choices.currentIndexChanged.connect(self._chosen)
         row.add_widget(self.choices, 1)
-        self.add = _button(_tr("Add language"), "learning.add")
+        self.add = _button(_tr("Add a language"), "learning.add")
         # a double-click's second click is let go: after the first, the list
         # moves on to the next language, and the second added that one too
         # (269: Japanese after English)
@@ -654,66 +842,52 @@ class LearningPage(Page):
         self.chosen_gives.hide()
         another.add(self.chosen_gives)
         self.another = another
-        # "move this to the top of learning section" (the user, 2026-11-25, 960)
-        self.content.insertWidget(self.content.indexOf(intro) + 1, another)
+        self.content.addWidget(another)
 
-        words = Card(
-            _tr("Words"),
-            _tr(
-                "Open Words to manage your deck, saved words and Repeated words. "
-                "Each language has its own Anki export."
-            ),
-        )
-        self.open_words = _button(_tr("Open Words"), "learning.open_words")
-        self.open_words.clicked.connect(self.words_wanted)
-        words.add(
-            right_row(
-                self.open_words,
-                page_button(
-                    _tr("How to import into Anki"), HELP_ANKI, "learning.anki_help"
-                ),
-            )
-        )
-        self.content.addWidget(words)
-
-        # the packs on this PC (decision 0122): each one's version and size
-        self.installed = Card(
-            pc_or_mac(_tr("Dictionaries on this PC"), _tr("Dictionaries on this Mac")),
-            _tr(
-                "These dictionaries are stored on this device. Removing one frees "
-                "space and disables its lookups until you download it again."
-            ),
-        )
+        # Leftover dictionaries on this device folded into quiet lines (1032 §2).
+        self.installed = QWidget()
+        self.installed.setObjectName("learning.installed")
         self.installed.setAccessibleName(
             pc_or_mac(_tr("Dictionaries on this PC"), _tr("Dictionaries on this Mac"))
         )
-        self.installed_rows = QVBoxLayout()
-        self.installed_rows.setSpacing(8)
-        self.installed.add(self.installed_rows)
+        self.installed_rows = QVBoxLayout(self.installed)
+        self.installed_rows.setContentsMargins(14, 0, 14, 0)
+        self.installed_rows.setSpacing(4)
         self._installed_shown: tuple[InstalledPackLine, ...] = ()
         self.content.addWidget(self.installed)
         self.installed.hide()
 
-        data = Card(
-            _tr("Your learning data"),
-            pc_or_mac(
-                _tr(
-                    "The words you look up, save and mark are kept on this PC, and on "
-                    "our server as dictionary words and times. You can delete them, "
-                    "in every language you learn - the same as on Account."
-                ),
-                _tr(
-                    "The words you look up, save and mark are kept on this Mac, and on "
-                    "our server as dictionary words and times. You can delete them, in "
-                    "every language you learn - the same as on Account."
-                ),
-            ),
+        links = Flow(spacing=12, line_spacing=4)
+        self.settings_link = _quiet_link(
+            QApplication.translate("MainWindow", "Settings"), "learning.settings"
         )
-        if delete_learning is not None:
-            data.add(right_row(_action_button(delete_learning, data)))
-        self.content.addWidget(data)
+        self.settings_link.clicked.connect(self.settings_wanted)
+        self.words_link = _quiet_link(
+            QApplication.translate("MainWindow", "Words"), "learning.words"
+        )
+        self.words_link.clicked.connect(self.words_wanted)
+        self.account_link = _quiet_link(
+            QApplication.translate("MainWindow", "Account"), "learning.account"
+        )
+        self.account_link.clicked.connect(self.account_wanted)
+        links.addWidget(self.settings_link)
+        links.addWidget(self.words_link)
+        links.addWidget(self.account_link)
+        self.content.addLayout(links)
         self.content.addStretch(1)
         self._show_choices()
+
+    def set_words_available(self, available: bool) -> None:
+        self.words_link.setVisible(available)
+
+    def open_level_list(self, code: str) -> bool:
+        for card in self.cards:
+            if card.code == code and card.change_level is not None:
+                self.ensureWidgetVisible(card)
+                card.change_level.setFocus(Qt.FocusReason.OtherFocusReason)
+                card._show_levels()
+                return True
+        return False
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -743,6 +917,7 @@ class LearningPage(Page):
         expanded = {
             view.code for view in self.cards if view.bulk and view.bulk.isChecked()
         }
+        look = self.look.value
         # the keyboard on the same control, and the page where it was: not run
         # down to its middle as each old card hid in turn (480)
         with focus_kept(self.cards_column):
@@ -753,19 +928,22 @@ class LearningPage(Page):
             self.cards = []
             for n, card in enumerate(cards):
                 view = LanguageCardView(
-                    replace(card, pack=packs.get(card.code)), running
+                    replace(card, pack=packs.get(card.code)), running, look
                 )
                 self.cards_layout.insertWidget(n, view)  # parented before it shows
                 if view.bulk is not None and card.code in expanded:
                     view.bulk.setChecked(True)
                 if view.pack is not None:
                     view.pack.wanted.connect(self.pack_wanted)
-                if view.change_level is not None:
-                    view.change_level.clicked.connect(
-                        lambda _=False, c=card.code: self.change_level_wanted.emit(c)
-                    )
+                view.level_chosen.connect(
+                    lambda n, c=card.code: self.level_wanted.emit(c, n)
+                )
                 if view.readings is not None:
-                    view.readings.clicked.connect(
+                    view.readings.toggled.connect(
+                        lambda on, c=card.code: self._toggle_readings(c, on)
+                    )
+                if view.readings_settings is not None:
+                    view.readings_settings.triggered.connect(
                         lambda _=False, c=card.code: self.readings_wanted.emit(c)
                     )
                 view.first_known_wanted.connect(
@@ -790,11 +968,59 @@ class LearningPage(Page):
                         )
                     )
                 self.cards.append(view)
-        self.none_yet.setVisible(not cards)
+        self._align_cells()
         self._show_choices()
+
+    def _align_cells(self) -> None:
+        """Align the five cells vertically across every language card."""
+        if not self.cards:
+            return
+        widths = [
+            max(card.cells[i].wanted_width() for card in self.cards) for i in range(5)
+        ]
+        widths[2] = style.px(DICTIONARY_CELL_WIDTH)  # Dictionary stretches to fill
+        for card in self.cards:
+            for cell, width in zip(card.cells, widths, strict=True):
+                cell.set_aligned_width(width)
+            card.invalidate_flows()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange):
+            self._align_cells()
+
+    def _toggle_readings(self, code: str, on: bool) -> None:
+        if code == "ja":
+            self._japanese_when_on = remembered_japanese_reading(
+                self.look.value.japanese_reading, self._japanese_when_on
+            )
+            self.look.set_japanese_reading(
+                next_japanese_reading(on, self._japanese_when_on)
+            )
+        else:
+            self.look.set_reading_line(code, on)
+
+    def _refresh_readings(self) -> None:
+        look = self.look.value
+        self._japanese_when_on = remembered_japanese_reading(
+            look.japanese_reading, self._japanese_when_on
+        )
+        for card in self.cards:
+            card.show_readings(look)
 
     def card(self, code: str) -> LanguageCardView | None:
         return next((c for c in self.cards if c.code == code), None)
+
+    def show_removed(self, code: str, undo: Callable[[], None]) -> None:
+        show_toast(
+            in_sentence(
+                _tr("{language} removed. Its words are kept. · Undo"),
+                language=learned_name(code),
+            ),
+            self,
+            duration=UNDO_TOAST_SEC.value,
+            action=undo,
+        )
 
     def show_pack(self, code: str, line: PackLine) -> None:
         """A language's pack as it is now - its card's row only, nothing
@@ -815,7 +1041,7 @@ class LearningPage(Page):
         if packs == self._installed_shown:
             return
         self._installed_shown = packs
-        # a Remove's keyboard not handed on to Delete learning data (480)
+        # a Remove's keyboard not handed on to Account (480)
         with focus_kept(self.installed):
             while self.installed_rows.count():
                 item = self.installed_rows.takeAt(0)
@@ -827,21 +1053,24 @@ class LearningPage(Page):
                 row = QWidget(self.installed)
                 line = QHBoxLayout(row)
                 line.setContentsMargins(0, 0, 0, 0)
-                line.setSpacing(12)
+                line.setSpacing(8)
                 said = label(
                     in_sentence(
-                        _tr("{language}: version {version}, {size}"),
+                        pc_or_mac(
+                            _tr("{language} dictionary left on this PC ({size})"),
+                            _tr("{language} dictionary left on this Mac ({size})"),
+                        ),
                         language=learned_name(pack.code),
-                        version=pack.version,
                         size=size_text(pack.size),
                     ),
+                    "Faint",
                     wrap=True,
                 )
                 said.setParent(row)
                 line.addWidget(said, 1)
                 remove = _button(_tr("Remove"), f"learning.{pack.code}.pack_remove")
                 remove.setParent(row)
-                remove.setProperty("kind", "ghost")
+                remove.setProperty("kind", "quiet")
                 remove.clicked.connect(
                     lambda _=False, c=pack.code: self.pack_wanted.emit(c, "remove")
                 )
@@ -855,9 +1084,9 @@ class LearningPage(Page):
         return pack_known(self.pack_line(code))
 
     def _show_choices(self) -> None:
-        """Learn another language: those not learned, by name, each named
-        with its tier and any known size. "No dictionary yet" means no pack
-        is offered (330). The open list stays in place while its items agree."""
+        """Add a language: those not learned, by name, each named with its
+        tier and any known size. "No dictionary yet" means no pack is offered
+        (330). The open list stays in place while its items agree."""
         items = []
         for code in offered(self.languages, learnable()):
             tier = tier_of(code)
@@ -933,22 +1162,7 @@ def _button(text: str, name: str) -> QPushButton:
     return button
 
 
-def _action_button(action: QAction, within: QWidget) -> QPushButton:
-    """A button showing `action` (Account's): its text, and whether it
-    shows and works - as Account's own button follows it.
-
-    A child of `within` from the first: shown with no parent it would open
-    as a window of its own until its page took it - 120 ms of the start
-    with real windows (polyglotic-hq 314)."""
-    button = _button(action.text(), f"learning.{action.objectName()}")
-    button.setParent(within)
-
-    def follow() -> None:
-        button.setText(action.text())
-        button.setVisible(action.isVisible())
-        button.setEnabled(action.isEnabled())
-
-    button.clicked.connect(action.trigger)
-    action.changed.connect(follow)
-    follow()
+def _quiet_link(text: str, name: str) -> QPushButton:
+    button = _button(text, name)
+    button.setProperty("kind", "ghost")
     return button

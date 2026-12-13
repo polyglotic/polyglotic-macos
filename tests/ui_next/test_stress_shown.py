@@ -17,6 +17,7 @@ from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
@@ -28,7 +29,6 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow

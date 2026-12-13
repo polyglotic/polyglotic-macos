@@ -31,7 +31,7 @@ With ten colours, readable on every panel and apart from white and the
 yellows, 446's search found 14.7 the most for any palette."""
 
 LINE_ALPHA = 0.9
-"""A link's curve is drawn at 90 % of its colour (`caption_layout._arrows`)."""
+"""A link's curve is drawn at 90 % of its colour (`caption_layout._flow_arrows`)."""
 
 
 def _lab(colour: str) -> tuple[float, float, float]:

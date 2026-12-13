@@ -72,7 +72,7 @@ TOKEN = "pgd_TEST0TOKEN0" + "y" * 29
 INSTALL = "3c5e7a9b-1d2f-4e6a-8b0c-2d4f6a8c0e1f"
 APP = Source(SourceId("app"), SourceCategory.VIDEO)
 SIGNED_IN = DeviceCredentials(INSTALL, TOKEN)
-SETTINGS = ListeningSettings(targets=(Language("zh"),), spelling_hints=("Wang Fang",))
+SETTINGS = ListeningSettings(targets=(Language("zh"),))
 
 
 class Listener:
@@ -1090,6 +1090,47 @@ def test_processing_failed_answers_the_finished_speech(server: FakeServer) -> No
     ended = app.session.ended()
     assert ended is not None
     assert (ended.captions, ended.dropped) == (0, 1)
+
+
+def test_failed_captions_reconnect_then_caption_again(server: FakeServer) -> None:
+    def answer(header: protocol.SpeechHeader) -> list[dict[str, Any]]:
+        if header.caption_id == "good":
+            return [caption_for(header)]
+        return [error_for(header, "processing_failed")]
+
+    server.script = [answering(answer)]
+    with Harness(server) as app:
+        wait_until(app.listener.listening)
+        for caption in ("one", "good", "two"):
+            app.speech.put(finished(caption), b"OggS")
+        app.session.speech_ready()
+        wait_until(lambda: app.listener.failed == 2)
+        assert server.connections == 1
+        app.speech.put(finished("three"), b"OggS")
+        app.session.speech_ready()
+        wait_until(lambda: app.listener.listening(2))
+        app.speech.put(finished("back"), b"OggS")
+        app.session.speech_ready()
+        wait_until(lambda: len(app.listener.captions) == 2)
+        assert SessionState.WAITING in app.listener.states()
+        assert app.listener.captions[-1].caption_id == "back"
+
+
+def test_quiet_listening_reconnects_once_even_with_pongs(server: FakeServer) -> None:
+    """Regression for the former quiet reconnect. Silence is healthy."""
+    timings = Timings(speech_idle_after=0.2, ping_every=0.05)
+    with Harness(server, timings=timings) as app:
+        wait_until(app.listener.listening)
+        wait_until(lambda: server.types().count("ping") >= 25)
+        assert server.connections == 1
+        assert SessionState.WAITING not in app.listener.states()
+        app.speech.put(finished("resumed"), b"OggS")
+        app.session.speech_ready()
+        wait_until(lambda: len(app.listener.captions) == 1)
+        pings = server.types().count("ping")
+        wait_until(lambda: server.types().count("ping") >= pings + 25)
+        assert server.connections == 1
+        assert SessionState.WAITING not in app.listener.states()
 
 
 def test_the_channel_the_server_names_comes_with_the_listening_status(

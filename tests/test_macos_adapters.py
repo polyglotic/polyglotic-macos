@@ -6,13 +6,17 @@ there is `flock` (macOS and Linux)."""
 
 import ast
 import dataclasses
+import os
 import subprocess
 import sys
 import uuid
 from pathlib import Path
+from textwrap import dedent
+from threading import Event, Thread
 
 import pydantic
 import pytest
+from tools.macos_ui_lab import hosted_mac
 
 from polyglotic_desktop import main
 from polyglotic_desktop.connection.app import (
@@ -39,6 +43,7 @@ from polyglotic_desktop.platform.macos import (
 from polyglotic_desktop.platform.macos.one_copy import FileLock
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 
+NATIVE_PROBE_TIMEOUT = 30
 WINDOWS_ONLY = (
     "polyglotic_desktop.platform.windows",
     "polyglotic_desktop.adapters.windows_credentials",
@@ -86,7 +91,11 @@ def test_macos_record_loads_nothing_of_windows() -> None:
         f"print('\\n'.join(m for m in sys.modules if m.startswith({WINDOWS_ONLY!r})))"
     )
     loaded = subprocess.run(
-        [sys.executable, "-c", script], capture_output=True, text=True, check=True
+        [sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=NATIVE_PROBE_TIMEOUT,
     )
     assert loaded.stdout.split() == []
 
@@ -207,8 +216,19 @@ def test_settings_updates_names_the_macs_channel_from_source() -> None:
 class FakeKeychain:
     def __init__(self) -> None:
         self.items: dict[str, tuple[str, bytes]] = {}
+        self.reads = 0
+        self.read_error: OSError | None = None
+        self.read_started: Event | None = None
+        self.unblock_read: Event | None = None
 
     def read(self, service: str) -> tuple[str, bytes] | None:
+        self.reads += 1
+        if self.read_started is not None:
+            self.read_started.set()
+        if self.unblock_read is not None:
+            self.unblock_read.wait(timeout=5.0)
+        if self.read_error is not None:
+            raise self.read_error
         return self.items.get(service)
 
     def write(self, service: str, account: str, secret: bytes) -> None:
@@ -249,21 +269,192 @@ def test_forgetting_with_nothing_kept_leaves_nothing() -> None:
     assert fake.items == {}
 
 
+def test_keychain_store_reads_once_per_launch() -> None:
+    fake = FakeKeychain()
+    fake.items["Polyglotic/device"] = ("id-1", b"token-1")
+    store = keychain.KeychainStore(keychain=fake)
+    assert store.load() == DeviceCredentials("id-1", "token-1")
+    assert store.load() == DeviceCredentials("id-1", "token-1")
+    assert store.install_id() == "id-1"
+    assert store.load() == DeviceCredentials("id-1", "token-1")
+    assert store.install_id() == "id-1"
+    assert fake.reads == 1
+
+    store.save(DeviceCredentials("id-1", "token-2"))
+    assert store.load() == DeviceCredentials("id-1", "token-2")
+    assert store.install_id() == "id-1"
+    assert fake.reads == 1
+
+    store.forget()
+    assert store.load() is None
+    assert store.install_id() == "id-1"
+    assert fake.reads == 1
+
+
+@pytest.mark.parametrize("status", [-128, -25293, -25308])
+def test_refused_keychain_read_treats_device_as_signed_out_until_retry(
+    status: int,
+) -> None:
+    fake = FakeKeychain()
+    fake.items["Polyglotic/device"] = ("id-1", b"token-1")
+    fake.read_error = OSError(status, f"refused ({status})")
+    store = keychain.KeychainStore(keychain=fake)
+
+    assert store.load() is None
+    assert store.access_refused is True
+    assert store.load() is None
+    assert store.install_id() is None
+    assert fake.reads == 1
+
+    # Signing out while refused must not delete the item the learner only refused to unlock.
+    store.forget()
+    assert fake.items == {"Polyglotic/device": ("id-1", b"token-1")}
+
+    # An explicit retry (learner clicks Sign in) asks once more and recovers the token.
+    fake.read_error = None
+    store.allow_retry()
+    assert store.load() == DeviceCredentials("id-1", "token-1")
+    assert store.access_refused is False
+    assert fake.reads == 2
+    assert store.load() == DeviceCredentials("id-1", "token-1")
+    assert fake.reads == 2
+
+
+def test_other_keychain_errors_still_raise() -> None:
+    fake = FakeKeychain()
+    fake.read_error = OSError(-25291, "errSecNotAvailable")
+    store = keychain.KeychainStore(keychain=fake)
+    with pytest.raises(OSError) as raised:
+        store.load()
+    assert raised.value.errno == -25291
+    assert store.access_refused is False
+
+
+def test_forget_before_first_read_must_not_delete_refused_keychain_item() -> None:
+    """Desk 2843 H1: forget() must not delete the stored item when its own
+    read is refused, either before the first read or after allow_retry()."""
+    fake = FakeKeychain()
+    fake.items["Polyglotic/device"] = ("id-1", b"token-1")
+    fake.read_error = OSError(-128, "errSecUserCanceled")
+    store = keychain.KeychainStore(keychain=fake)
+
+    store.forget()
+    assert fake.items == {"Polyglotic/device": ("id-1", b"token-1")}
+    assert store.access_refused is True
+
+    store.allow_retry()
+    store.forget()
+    assert fake.items == {"Polyglotic/device": ("id-1", b"token-1")}
+    assert store.access_refused is True
+
+
+def test_keychain_store_queries_and_writes_do_not_block_and_win_over_late_read() -> (
+    None
+):
+    """Desk 2843 H2: state queries, allow_retry(), save(), and forget() answer
+    at once while a blocking Keychain read waits, and save()/forget() win over
+    that read's late result."""
+    # save() during a blocked read answers immediately and wins over late read.
+    fake = FakeKeychain()
+    fake.items["Polyglotic/device"] = ("id-old", b"token-old")
+    fake.read_started = Event()
+    fake.unblock_read = Event()
+    store = keychain.KeychainStore(keychain=fake)
+
+    read_result: list[DeviceCredentials | None] = []
+    reader = Thread(target=lambda: read_result.append(store.load()), daemon=True)
+    reader.start()
+    assert fake.read_started.wait(timeout=2.0)
+
+    done = Event()
+
+    def probe_and_save() -> None:
+        assert store.loaded is False
+        assert store.access_refused is False
+        store.allow_retry()
+        store.save(DeviceCredentials("id-new", "token-new"))
+        done.set()
+
+    try:
+        Thread(target=probe_and_save, daemon=True).start()
+        assert done.wait(timeout=0.5), (
+            "KeychainStore queries/save blocked on a waiting read"
+        )
+    finally:
+        fake.unblock_read.set()
+        reader.join(timeout=2.0)
+
+    assert store.loaded is True
+    assert store.access_refused is False
+    assert store.load() == DeviceCredentials("id-new", "token-new")
+    assert read_result == [DeviceCredentials("id-new", "token-new")]
+
+    # forget() during a blocked read answers immediately and wins over late read.
+    fake2 = FakeKeychain()
+    fake2.items["Polyglotic/device"] = ("id-old", b"token-old")
+    fake2.read_started = Event()
+    fake2.unblock_read = Event()
+    store2 = keychain.KeychainStore(keychain=fake2)
+
+    read_result2: list[DeviceCredentials | None] = []
+    reader2 = Thread(target=lambda: read_result2.append(store2.load()), daemon=True)
+    reader2.start()
+    assert fake2.read_started.wait(timeout=2.0)
+
+    forgot = Event()
+
+    def forget_now() -> None:
+        store2.forget()
+        forgot.set()
+
+    try:
+        Thread(target=forget_now, daemon=True).start()
+        assert forgot.wait(timeout=0.5), (
+            "KeychainStore.forget() blocked on a waiting read"
+        )
+    finally:
+        fake2.unblock_read.set()
+        reader2.join(timeout=2.0)
+
+    assert store2.loaded is True
+    assert store2.access_refused is False
+    assert store2.load() is None
+    assert read_result2 == [None]
+
+
 @pytest.mark.macos_only
 def test_the_real_keychain_keeps_and_forgets_a_token() -> None:
-    """Under a service of the test's own, deleted after."""
-    store = keychain.KeychainStore(f"Polyglotic/test-{uuid.uuid4()}")
-    try:
-        assert store.load() is None
-        store.save(DeviceCredentials("id-1", "token-1"))
-        assert store.load() == DeviceCredentials("id-1", "token-1")
-        store.save(DeviceCredentials("id-1", "token-2"))
-        assert store.load() == DeviceCredentials("id-1", "token-2")
-        store.forget()
-        assert store.load() is None and store.install_id() == "id-1"
-    finally:
-        store.delete()
-    assert store.install_id() is None
+    """An OS prompt must not hold the rest of the suite open."""
+    script = dedent("""
+        from uuid import uuid4
+
+        from polyglotic_desktop.platform.macos.keychain import KeychainStore
+        from polyglotic_desktop.ports.credentials import DeviceCredentials
+
+        store = KeychainStore(f"Polyglotic/test-{uuid4()}")
+        try:
+            assert store.load() is None
+            store.save(DeviceCredentials("id-1", "token-1"))
+            assert store.load() == DeviceCredentials("id-1", "token-1")
+            store.save(DeviceCredentials("id-1", "token-2"))
+            assert store.load() == DeviceCredentials("id-1", "token-2")
+            store.forget()
+            assert store.load() is None and store.install_id() == "id-1"
+        finally:
+            store.delete()
+        assert store.install_id() is None
+    """)
+    # conftest gives the suite a fake HOME. Only this hosted probe needs the
+    # home that owns the workflow's temporary default keychain.
+    keychain_home = (
+        os.environ.get("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME") if hosted_mac() else None
+    )
+    subprocess.run(
+        [sys.executable, "-c", script],
+        check=True,
+        timeout=NATIVE_PROBE_TIMEOUT,
+        env={**os.environ, "HOME": keychain_home} if keychain_home else None,
+    )
 
 
 @pytest.mark.macos_only

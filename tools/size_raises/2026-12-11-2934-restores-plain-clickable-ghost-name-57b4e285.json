@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-11",
+  "file": "src/polyglotic_desktop/ui_next/style.py",
+  "new_ceiling": 824,
+  "reason": "2934 restores plain clickable ghost, name, section and settings-row styles and adds sentence_undo tile style"
+}

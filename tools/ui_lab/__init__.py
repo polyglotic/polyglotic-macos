@@ -10,9 +10,11 @@ project 108's design, built from its `tour.py` in project 110).
     uv run python -m tools.ui_lab judge                         # the judge's kit
 
 - **The new parts** (`ui_next`, `new_parts.py`) are held to their budgets
-  (`perf.budgets`): with `--gate`, a timed action whose median is over its
-  budget, or any one run over the slot budget (50 ms), fails the run - CI's
-  "UI lab" job.
+  (`perf.budgets`, scaled by the detected machine's timing factor in
+  `tools/ui_lab/machines.toml`: `hughs-pc` 1.00x, `gpubox` 1.43x; DECISIONS
+  #355, #356): with `--gate`, a timed action whose median is over its
+  budget, or any one run over the machine's slot budget, fails the run -
+  CI's "UI lab" job on GPUbox.
 - **Learner caption operations** use the production caption settings and
   a seeded card stack. Their timings are gated and the photos are saved
   for diagnosis.
@@ -27,16 +29,18 @@ project 108's design, built from its `tour.py` in project 110).
   over text, target sizes, accent hues, corner radii, near-miss alignment,
   the spacing grid, line length, leading, capitals, tracking, cards in
   cards, grey on colour, cramped controls - on what each window draws and
-  its pixels. With `--gate` (English, 100 %), a finding not in
-  `design_baseline.json` fails the run; `design` writes `design.md` and
-  `design --accept` rewrites the baseline.
-- **The golden images** (`goldens.py`, `goldens/`): each new part's
-  picture against the one approved for it. With `--gate`, an unapproved
-  difference fails the run; `approve` makes the new pictures the goldens
-  (`--only` some states; it never removes one: `prune` does, 258),
-  and the pull request that commits them shows before and after. A new
-  part that fails anything has its picture (and golden and diff) copied to
-  `failed/`, which is all CI keeps of the pictures.
+  its pixels. With `--gate` (English, 100 %), a finding not in this
+  machine's `design_baseline.json` fails the run (once approved); `design`
+  writes `design.md` and `design --accept` rewrites the machine's baseline.
+- **The golden images** (`goldens.py`, `goldens/<machine>/`): each new part's
+  picture against the one approved for it on that reference machine
+  (`hughs-pc`, `gpubox` in `machines.toml`). With `--gate`, an unapproved
+  difference fails the run (once that machine's set is approved); `approve`
+  makes the new pictures the goldens (`--only` some states; it never removes
+  one: `prune` does, 258), and the pull request that commits them shows
+  before and after. A new part that fails anything has its picture (and
+  golden and diff) copied to `failed/`, which is all CI keeps of the
+  pictures.
 - **The judge's kit** (`judge.py`, `checklist.md`): `judge` runs the new
   parts and writes a contact sheet per surface, the findings, timings and
   goldens, and a checklist from 109's principles, for an agent to review

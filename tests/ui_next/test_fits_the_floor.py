@@ -7,9 +7,11 @@ The whole window, every page and Settings section, in every language: the
 UI lab's `w4_pages_at_floor`."""
 
 from collections.abc import Iterator
+from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QPoint, QRect, Qt
+import shiboken6
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QAction, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -40,6 +42,22 @@ from polyglotic_desktop.ui_next.word_table import (
 )
 
 SENTENCE = "Show a hidden caption window when speech starts in its app"
+
+
+def test_restyled_segmented_can_close_before_the_next_event_turn(
+    qapp: QApplication,
+) -> None:
+    panel = QWidget()
+    row = QVBoxLayout(panel)
+    choices = Segmented([(True, "On"), (False, "Off")], True)
+    row.addWidget(choices)
+    panel.show()
+    qapp.processEvents()
+    with patch("sys.excepthook") as callback_error:
+        qapp.sendEvent(choices, QEvent(QEvent.Type.StyleChange))
+        shiboken6.delete(panel)
+        qapp.processEvents()
+        callback_error.assert_not_called()
 
 
 @pytest.fixture

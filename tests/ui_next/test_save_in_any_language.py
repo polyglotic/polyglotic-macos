@@ -24,6 +24,7 @@ from tests.lexicon.test_basic import FakeSplit
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_card import AREA, Keys, card, click, find, mouse, window
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.languages import packs_beside
@@ -34,7 +35,6 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.main import LearningOffer
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui.settings import Settings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
@@ -143,16 +143,15 @@ def texts(shared: LookupCard) -> list[str]:
     return [block.layout.text() for block in shared._painted.blocks]
 
 
-def kept(english: English, entry_id: str) -> str | None:
-    """Where Japanese's learning data file keeps `entry_id` - its category,
-    read back from the file itself, or None."""
+def kept(english: English, entry_id: str) -> bool:
+    """Whether the Japanese learning store keeps this word after reopening."""
     for store in english.opened:
         store.close()
     english.opened.clear()
     tools, store = main.pack_learner_tools("ja", english.data, english.tools.basic)
     english.opened.append(store)
     saved = tools.vocabulary.saved_word(EntryId(entry_id))
-    return saved.category_id if saved is not None else None
+    return saved is not None
 
 
 def test_the_first_word_a_japanese_learner_pins_can_be_saved(
@@ -174,16 +173,15 @@ def test_the_first_save_adds_the_language_once_and_keeps_the_word(
     assert english.settings.value.learning_languages.all.count("ja") == 1
     assert texts(shared).count(ADDED) == 1
     assert "ja" in english.tools.also  # its learning data opened
-    # a second Japanese word, Japanese learned now: its Save picks a category
+    # a second Japanese word, Japanese learned now: Save is still one action
     shared = pin(english, "日本語")
     assert "known" in hits(shared)  # every action, once learned
     press(shared, "save")
-    press(shared, "save:saved")
     settle(qapp)
     assert english.settings.value.learning_languages.all.count("ja") == 1
     assert ADDED not in texts(shared)
-    assert kept(english, "ja:benkyou") == "saved"
-    assert kept(english, "ja:nihongo") == "saved"
+    assert kept(english, "ja:benkyou")
+    assert kept(english, "ja:nihongo")
 
 
 def test_save_still_works_after_not_now(english: English, qapp: QApplication) -> None:
@@ -193,7 +191,7 @@ def test_save_still_works_after_not_now(english: English, qapp: QApplication) ->
     press(shared, "save")  # ...never the Save
     settle(qapp)
     assert "ja" in english.settings.value.learning_languages.all
-    assert kept(english, "ja:benkyou") == "saved"
+    assert kept(english, "ja:benkyou")
 
 
 class CountedOffer(LearningOffer):
@@ -217,7 +215,7 @@ def test_a_save_survives_closing_the_card_before_the_language_opens(
     assert not shared.model.showing and "ja" not in english.tools.also
     settle(qapp)
     assert "ja" in english.tools.also  # its learning data opened, card closed
-    assert kept(english, "ja:benkyou") == "saved"
+    assert kept(english, "ja:benkyou")
 
 
 def test_learn_it_too_then_save_adds_the_language_once(
@@ -232,7 +230,7 @@ def test_learn_it_too_then_save_adds_the_language_once(
     settle(qapp)
     assert offer.learned_too == ["ja"]
     assert english.settings.value.learning_languages.all.count("ja") == 1
-    assert kept(english, "ja:benkyou") == "saved"
+    assert kept(english, "ja:benkyou")
 
 
 def test_the_question_no_longer_says_too(english: English) -> None:

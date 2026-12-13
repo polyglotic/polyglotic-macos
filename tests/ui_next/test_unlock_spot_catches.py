@@ -16,10 +16,10 @@ from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.test_joined_window import SECOND_APP
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.main import follow_unlock_spot, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.unlock_spot import (

@@ -1,14 +1,17 @@
-"""Checks (Linux) on the public copy's free machines (polyglotic-hq 981).
+"""Test-suite sharding, JUnit reporting, and retired public-copy runner (981, 2845).
 
-    python -m tools.public_copy_checks              # CI's Checks (Linux), on `light`
+`Checks (Linux)` now runs directly on GPUbox's private `[desktop-full-linux]`
+runner through `tools/linux_ci.py`, which reuses `make_plan`, `read_reports`,
+and `report` from this module. The former public copy (`polyglotic-linux-spike`)
+is private and archived (DECISIONS #346, 2026-12-10), so no default target
+repository is configured here: running the remote entrypoint requires an
+explicit `PUBLIC_COPY_REPO` (or `PUBLIC`) in addition to the scan and token
+settings.
+
+    python -m tools.public_copy_checks              # retired remote runner (needs PUBLIC_COPY_REPO)
     python -m tools.public_copy_checks --clean-up   # cancel and delete what a run left
 
-A pull request's (and main's) Linux checks no longer need this PC's Linux
-runner, which is off (polyglotic-hq 963a: its 3.8 GB suite beside live's
-models). DECISIONS #266-#267: they run on the public test copy
-`polyglotic-linux-spike`, whose standard runners are free, through the path
-polyglotic-hq's `scripts/remote_test.py` already takes. This job runs on
-the `light` runner (768 MiB, one CPU), so it only sends and waits:
+When invoked against a configured copy, the remote path runs:
 
 1. The checkout's tree - the commit the job checked out, committed files
    only - less what a public copy never carries (`LEFT_OUT`, as
@@ -63,9 +66,17 @@ from types import FrameType
 from typing import Any, Literal
 
 ROOT = Path(__file__).resolve().parents[1]
-PUBLIC = "hughnhugh/polyglotic-linux-spike"
+PUBLIC = ""
+"""Retired target repository (DECISIONS #346, 2026-12-10). Empty by default so
+the remote entrypoint fails closed unless `PUBLIC_COPY_REPO` is explicitly set."""
 WORKFLOW = "remote-test.yml"
 API = "https://api.github.com"
+
+
+def public_repo() -> str:
+    """Configured remote repository (`PUBLIC` override or `PUBLIC_COPY_REPO`)."""
+    return (PUBLIC or os.environ.get("PUBLIC_COPY_REPO", "")).strip()
+
 
 LEFT_OUT = ("CLAUDE.md", "AGENTS.md", ".claude/", ".cursor/", ".github/dependabot.yml")
 """What a public copy never carries (remote_test.py's LEFT_OUT, the mirrors'
@@ -486,7 +497,7 @@ class GitHub:
 
 def newest_base(github: GitHub) -> tuple[str, str] | None:
     """The copy's newest base snapshot, (branch, sha), or None."""
-    refs = github.read(f"/repos/{PUBLIC}/git/matching-refs/heads/{BASE}") or []
+    refs = github.read(f"/repos/{public_repo()}/git/matching-refs/heads/{BASE}") or []
     named = sorted(
         (r["ref"].removeprefix("refs/heads/"), r["object"]["sha"]) for r in refs
     )
@@ -506,7 +517,13 @@ def fetch_base(github: GitHub, root: Path) -> str | None:
         print("  no base of main on the copy yet")
         return None
     branch, sha = found
-    command = ["git", "fetch", "-q", "--no-tags", f"https://github.com/{PUBLIC}.git"]
+    command = [
+        "git",
+        "fetch",
+        "-q",
+        "--no-tags",
+        f"https://github.com/{public_repo()}.git",
+    ]
     done = subprocess.run(
         [*command, f"refs/heads/{branch}"],
         cwd=root,
@@ -546,7 +563,7 @@ def push(root: Path, sha: str, branches: Sequence[str], token: str) -> None:
     with token_header(token) as env:
         for wait_s in (10, 30, 0):
             done = subprocess.run(
-                ["git", "push", "-q", f"https://github.com/{PUBLIC}.git", *refs],
+                ["git", "push", "-q", f"https://github.com/{public_repo()}.git", *refs],
                 cwd=root,
                 env=env,
                 capture_output=True,
@@ -579,7 +596,7 @@ def start(github: GitHub, branch: str, plan: Plan) -> int:
         "return_run_details": True,
     }
     answer = github.call(
-        "POST", f"/repos/{PUBLIC}/actions/workflows/{WORKFLOW}/dispatches", body
+        "POST", f"/repos/{public_repo()}/actions/workflows/{WORKFLOW}/dispatches", body
     )
     if isinstance(answer, dict) and answer.get("workflow_run_id"):
         return int(answer["workflow_run_id"])
@@ -587,7 +604,7 @@ def start(github: GitHub, branch: str, plan: Plan) -> int:
     for _ in range(40):
         time.sleep(3)
         listed = github.read(
-            f"/repos/{PUBLIC}/actions/workflows/{WORKFLOW}/runs?event=workflow_dispatch&per_page=40"
+            f"/repos/{public_repo()}/actions/workflows/{WORKFLOW}/runs?event=workflow_dispatch&per_page=40"
         )
         for run in listed.get("workflow_runs", []):
             if run.get("display_title") == branch:
@@ -596,7 +613,7 @@ def start(github: GitHub, branch: str, plan: Plan) -> int:
 
 
 def link(run_id: int) -> str:
-    return f"https://github.com/{PUBLIC}/actions/runs/{run_id}"
+    return f"https://github.com/{public_repo()}/actions/runs/{run_id}"
 
 
 def wait(
@@ -615,14 +632,15 @@ def wait(
         for name, run_id in list(pending.items()):
             looks[name] = looks.get(name, 0) + 1
             try:
-                run_answer = github.read(f"/repos/{PUBLIC}/actions/runs/{run_id}")
+                repo_slug = public_repo()
+                run_answer = github.read(f"/repos/{repo_slug}/actions/runs/{run_id}")
                 status = (
                     run_answer.get("status") if isinstance(run_answer, dict) else None
                 )
                 jobs_answer: Any = {"jobs": []}  # not read this look
                 if status == "completed" or looks[name] % JOBS_EVERY == 0:
                     jobs_answer = github.read(
-                        f"/repos/{PUBLIC}/actions/runs/{run_id}/jobs?per_page=50"
+                        f"/repos/{repo_slug}/actions/runs/{run_id}/jobs?per_page=50"
                     )
             except urllib.error.HTTPError as error:
                 if error.code != 404:
@@ -671,12 +689,13 @@ def fetch_reports(
     artifact's link redirects to storage that must not see the token."""
     into.mkdir(parents=True, exist_ok=True)
     get = download or (lambda url: urllib.request.urlopen(url, timeout=120).read())
+    repo_slug = public_repo()
     listed = github.read(
-        f"/repos/{PUBLIC}/actions/runs/{run_id}/artifacts?per_page=100"
+        f"/repos/{repo_slug}/actions/runs/{run_id}/artifacts?per_page=100"
     )
     for artifact in listed.get("artifacts", []):
         moved = github.call(
-            "GET", f"/repos/{PUBLIC}/actions/artifacts/{artifact['id']}/zip"
+            "GET", f"/repos/{repo_slug}/actions/artifacts/{artifact['id']}/zip"
         )
         location = moved.get("location") if isinstance(moved, dict) else None
         if location:
@@ -684,7 +703,9 @@ def fetch_reports(
                 for name in archive.namelist():
                     if re.fullmatch(r"junit-[\w-]+\.xml", Path(name).name):
                         (into / Path(name).name).write_bytes(archive.read(name))
-        github.quietly("DELETE", f"/repos/{PUBLIC}/actions/artifacts/{artifact['id']}")
+        github.quietly(
+            "DELETE", f"/repos/{repo_slug}/actions/artifacts/{artifact['id']}"
+        )
     return sorted(into.glob("junit-*.xml"))
 
 
@@ -720,8 +741,9 @@ def diagnose_missing_reports(
         run_link = link(run_id)
         print(f"NO REPORT {item}: {run_link}")
         try:
+            repo_slug = public_repo()
             answer = github.read(
-                f"/repos/{PUBLIC}/actions/runs/{run_id}/jobs?per_page=50"
+                f"/repos/{repo_slug}/actions/runs/{run_id}/jobs?per_page=50"
             )
             jobs = answer.get("jobs", []) if isinstance(answer, dict) else []
             shard_number = shard.split("-", 1)[0]
@@ -761,7 +783,7 @@ def diagnose_missing_reports(
             job_id = job.get("id")
             if not isinstance(job_id, int):
                 continue
-            raw = github.call("GET", f"/repos/{PUBLIC}/actions/jobs/{job_id}/logs")
+            raw = github.call("GET", f"/repos/{repo_slug}/actions/jobs/{job_id}/logs")
             location = raw.get("location") if isinstance(raw, dict) else None
             if isinstance(location, str) and location:
                 raw = urllib.request.urlopen(location, timeout=60).read()
@@ -909,13 +931,15 @@ def load(path: Path) -> dict[str, Any]:
 
 def settings() -> tuple[str, re.Pattern[str], str]:
     """The token, the owner's patterns and gitleaks, or why the check can't
-    run. Fails closed: with no patterns nothing is pushed."""
+    run. Fails closed: without a target repo or patterns nothing is pushed."""
+    repo = public_repo()
     token = os.environ.get("PUBLIC_COPY_TOKEN", "")
     patterns = os.environ.get("PUBLIC_COPY_SCAN", "")
     gitleaks = os.environ.get("GITLEAKS", "")
     lacking = [
         name
         for name, value in (
+            ("PUBLIC_COPY_REPO", repo),
             ("PUBLIC_COPY_TOKEN", token),
             ("PUBLIC_COPY_SCAN", patterns),
             ("GITLEAKS", gitleaks),
@@ -981,27 +1005,31 @@ def save_state(state: dict[str, Any]) -> None:
 def clean_up(github: GitHub, state: dict[str, Any]) -> None:
     """Cancel any run still going, delete the reports and the branches. Never
     raises: it runs on the way out of an error too."""
+    repo_slug = public_repo()
     for run_id in state.get("runs", {}).values():
         try:
             if (
-                github.call("GET", f"/repos/{PUBLIC}/actions/runs/{run_id}").get(
+                github.call("GET", f"/repos/{repo_slug}/actions/runs/{run_id}").get(
                     "status"
                 )
                 != "completed"
             ):
-                github.quietly("POST", f"/repos/{PUBLIC}/actions/runs/{run_id}/cancel")
+                github.quietly(
+                    "POST", f"/repos/{repo_slug}/actions/runs/{run_id}/cancel"
+                )
                 print(f"  cancelled {link(run_id)}")
             listed = github.call(
-                "GET", f"/repos/{PUBLIC}/actions/runs/{run_id}/artifacts?per_page=100"
+                "GET",
+                f"/repos/{repo_slug}/actions/runs/{run_id}/artifacts?per_page=100",
             )
         except (urllib.error.URLError, TimeoutError, ValueError, AttributeError):
             continue
         for artifact in listed.get("artifacts", []):
             github.quietly(
-                "DELETE", f"/repos/{PUBLIC}/actions/artifacts/{artifact['id']}"
+                "DELETE", f"/repos/{repo_slug}/actions/artifacts/{artifact['id']}"
             )
     for branch in state.get("branches", []):
-        github.quietly("DELETE", f"/repos/{PUBLIC}/git/refs/heads/{branch}")
+        github.quietly("DELETE", f"/repos/{repo_slug}/git/refs/heads/{branch}")
 
 
 def write_summary(lines: list[str]) -> None:
@@ -1058,7 +1086,7 @@ def check(
         save_state(state)
         push(root, sha, list(branches.values()), token)
         print(
-            f"  pushed {head[:8]}'s tree to {PUBLIC} ({'on its base of main' if parent else 'whole'})"
+            f"  pushed {head[:8]}'s tree to {public_repo()} ({'on its base of main' if parent else 'whole'})"
         )
         for kind, branch in branches.items():
             state["runs"][kind] = start(github, branch, plans[kind])
@@ -1125,7 +1153,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.clean_up:
             state = load(STATE / "state.json")
-            if state and os.environ.get("PUBLIC_COPY_TOKEN"):
+            if state and os.environ.get("PUBLIC_COPY_TOKEN") and public_repo():
                 clean_up(GitHub(os.environ["PUBLIC_COPY_TOKEN"]), state)
             return 0
         token, owner, gitleaks = settings()

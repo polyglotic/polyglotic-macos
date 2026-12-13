@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-11",
+  "file": "src/polyglotic_desktop/ui_next/caption_layout.py",
+  "new_ceiling": 2775,
+  "reason": "2934 reserves right-aligned live trailing ellipsis width inside the caption column before the speaker bar"
+}

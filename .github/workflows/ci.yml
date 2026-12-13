@@ -1,9 +1,8 @@
 # CI (polyglotic-hq ENGINEERING.md, "Quality checks"). The release train
 # (decision 0167, polyglotic-hq 379):
 # - **A pull request** runs Checks (Linux) - lint, format, types, the
-#   import rule and the tests that don't need Windows - on the public test
-#   copy's machines, sent and waited for from the light runner
-#   (polyglotic-hq 981), and the secret scan (secrets.yml).
+#   import rule and the tests that don't need Windows - on gpubox's dedicated
+#   private runner, and the secret scan (secrets.yml).
 # - **The Windows jobs** (Checks (Windows), UI lab (Windows): windows.yml)
 #   run here on a push to main, on a pull request labelled `train` (Claude's
 #   train branch: ready pull requests merged together, checked once), and
@@ -37,7 +36,8 @@ on:
       - ".github/*.md"
   workflow_dispatch:
 
-# A newer push to the same pull request or branch cancels the older run.
+# A newer push cancels a superseded pull request run; merges to main are never
+# cancelled, so every merge to main gets its own CI result.
 #
 # A pull request labelled `stacked` - a lower branch of a stack, whose top
 # pull request tests the whole tree - runs no jobs (polyglotic-hq 344: 50
@@ -46,25 +46,25 @@ on:
 # starts nothing; the next push (or a re-run) does.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   linux:
-    # Lint, format, types, the import rule and the tests that don't need
-    # Windows (decision 0038), on the public test copy's free machines
-    # (polyglotic-hq 981; DECISIONS #266, #267: no paid minutes). This job,
-    # on the light runner (768 MiB, one CPU), only sends the checked-out
-    # tree through remote_test.py's path and waits for the result
-    # (tools/public_copy_checks.py): this PC's Linux runner is off, its
-    # 3.8 GB suite kept off live's VM (963a). Never for outside
-    # contributors (they get no secrets).
+    # Only branches in our private repository may run on gpubox.
     name: Checks (Linux)
-    if: ${{ !github.event.pull_request.draft && !contains(github.event.pull_request.labels.*.name, 'stacked') }}
-    runs-on: [light]
-    timeout-minutes: 60  # the copy's shards have 30, plus a queue behind other runs
+    if: >-
+      ${{ !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'stacked')
+      && (github.event_name != 'pull_request'
+          || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: [desktop-full-linux]
+    timeout-minutes: 60
+    env:
+      UV_CONCURRENT_INSTALLS: 2
+      UV_CONCURRENT_DOWNLOADS: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,65 +82,55 @@ jobs:
 
       # A file's ceiling raised by hand, with no size_raises.json entry,
       # looks like any other to the gate above: compare the base's (1802-8)
+      # Each check below runs even when one above failed, once what it needs
+      # is installed (polyglotic-hq 2831, 2026-12-09): one run shows every
+      # failure, not the first job step's.
       - name: Check the size ledger against the base (1802)
-        if: ${{ github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           SIZE_BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
 
       - name: Warn when a file gains unregistered literals (597)
+        if: ${{ !cancelled() }}
         env:
           LITERALS_BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run --no-project --python 3.12 python -m tools.literals --warn --base "$LITERALS_BASE"
 
-      # The scan before anything leaves for the public copy, as
-      # remote_test.py's: the version pre-commit's hook runs, its SHA-256
-      # from the release's checksums (2026-11-27)
-      - name: gitleaks, pinned
+      - name: Qt's system libraries
+        id: qtlibs
+        if: ${{ !cancelled() }}
+        timeout-minutes: 8
         env:
-          GITLEAKS_VERSION: 8.30.1
-          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+          POLYGLOTIC_APT_MIRROR: ${{ vars.APT_MIRROR }}
+        run: bash tools/linux_qt_libs.sh "$RUNNER_TEMP/qt-libs" >> "$GITHUB_ENV"
+
+      - name: Install
+        id: install
+        if: ${{ !cancelled() }}
+        run: uv sync --locked --python 3.12
+
+      - name: The interface's translations (.qm)
+        id: qm
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: uv run --no-sync python -m tools.i18n build
+
+      - name: Lint, format, types and import contracts
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
-          archive="$RUNNER_TEMP/gitleaks.tar.gz"
-          curl -fsSL -o "$archive" "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
-          echo "$GITLEAKS_SHA256  $archive" | sha256sum -c -
-          tar -xzf "$archive" -C "$RUNNER_TEMP" gitleaks
-          echo "GITLEAKS=$RUNNER_TEMP/gitleaks" >> "$GITHUB_ENV"
+          uv run --no-sync ruff check --output-format=full
+          uv run --no-sync ruff format --check
+          uv run --no-sync mypy
+          uv run --no-sync python -m tools.mypy_platforms
+          uv run --no-sync lint-imports
 
-      # Each test file's time from earlier runs, to cut the suite evenly
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            build/public-copy/times-linux.json
-            build/public-copy/nodes-linux.json
-          key: public-copy-times-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: public-copy-times-
+      - name: Functional tests
+        if: ${{ !cancelled() && steps.qtlibs.outcome == 'success' && steps.qm.outcome == 'success' }}
+        run: uv run --no-sync python -m tools.linux_ci functional
 
-      - name: The checks, on the public copy's machines
-        env:
-          # fine-grained, the public copy alone (polyglotic-hq 981's report)
-          PUBLIC_COPY_TOKEN: ${{ secrets.PUBLIC_COPY_TOKEN }}
-          # the owner's name, email and home paths, which can't be written in a tree that goes public
-          PUBLIC_COPY_SCAN: ${{ secrets.PUBLIC_COPY_SCAN }}
-          PUBLIC_COPY_AUTHOR: ${{ github.repository_owner }}|${{ github.repository_owner_id }}
-          PUBLIC_COPY_LABEL: ${{ github.event.pull_request.number && format('pr{0}', github.event.pull_request.number) || github.ref_name }}
-        run: uv run --no-project --python 3.12 python -m tools.public_copy_checks
-
-      # A cancelled job (a newer push) leaves no run going on the copy
-      - name: Clean up on the public copy
-        if: ${{ always() }}
-        env:
-          PUBLIC_COPY_TOKEN: ${{ secrets.PUBLIC_COPY_TOKEN }}
-        run: uv run --no-project --python 3.12 python -m tools.public_copy_checks --clean-up
-
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ always() }}
-        continue-on-error: true
-        with:
-          path: |
-            build/public-copy/times-linux.json
-            build/public-copy/nodes-linux.json
-          key: public-copy-times-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Timing tests
+        if: ${{ !cancelled() && steps.qtlibs.outcome == 'success' && steps.qm.outcome == 'success' }}
+        run: uv run --no-sync python -m tools.linux_ci timing
 
   windows:
     # Not on an ordinary pull request (decision 0167): a push to main, the

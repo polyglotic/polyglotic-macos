@@ -606,3 +606,9 @@ def upright(language: str | None, family: str | None = None) -> bool:
     Arabic's, and a face drawn slanted already (its own italic)."""
     face = FACES.get(family or "")
     return script(language) in UPRIGHT_SCRIPTS or (face is not None and face.upright)
+
+
+LATIN_FAMILIES = own("latin")
+CJK_FAMILIES = {script: own(script) for script in ("zh", "zh-hant", "yue", "ja")}
+"""The OS's own faces - Windows' first, then another OS's - for what isn't
+a caption: a lookup card's words, Learning's. Captions use `caption_families`."""

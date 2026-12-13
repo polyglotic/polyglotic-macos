@@ -26,17 +26,18 @@ from polyglotic_desktop.main import (
     adding_app,
     caption_look,
     captioned_apps,
-    captured,
     languages_settings,
     listening_settings,
     look_settings,
     picker_of,
+    plan_sources,
     renaming,
     second_languages_changes,
     session_languages,
     stop_captioning,
     wire_caption_windows,
 )
+from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -114,7 +115,14 @@ def test_a_window_for_each_of_the_first_three_apps_picked() -> None:
     apps = ("Chat App", "Video Player", "Web Browser", "Game")
     value = AppSettings(whole_system=False, apps=apps)
     assert [key for key, _ in captioned_apps(value, True, ids)] == list(apps[:3])
-    assert captured(value).apps == apps[:3]  # a 4th isn't captured either
+    playing = [
+        PlayingApp(pid, name, True, SourceCategory.OTHER)
+        for pid, name in enumerate(apps, start=1)
+    ]
+    plan = plan_sources(value, playing, per_app=True)
+    assert (
+        tuple(name for _, name, _ in plan.apps) == apps[:3]
+    )  # a 4th isn't captured either
     assert captioned_apps(AppSettings(whole_system=False), True, ids) == []
     whole = captioned_apps(AppSettings(whole_system=True), True, ids)
     assert whole == [("system", WHOLE_SYSTEM)]
@@ -137,8 +145,11 @@ def test_the_windows_look_is_todays_captions_settings() -> None:
 
 
 @pytest.fixture
-def switched(qapp: QApplication) -> Iterator[tuple[DesktopApp, CaptionWindows]]:
-    store = MemorySettingsStore({"apps": ["Web Browser"], "targets": ["en"]})
+def switched(
+    qapp: QApplication, profile_store: MemorySettingsStore
+) -> Iterator[tuple[DesktopApp, CaptionWindows]]:
+    store = profile_store
+    store.values.update({"apps": ["Web Browser"], "targets": ["en"]})
     desktop = DesktopApp(store, None, FakeAppList())
     windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
     sent: list[bool] = []
@@ -264,6 +275,7 @@ def test_the_sessions_state_shows_on_the_windows_notice_line(
 
 def test_todays_settings_keep_the_windows_own_setting(
     switched: tuple[DesktopApp, CaptionWindows],
+    profile_store: MemorySettingsStore,
 ) -> None:
     """Both save into one file: today's settings keep the key the windows
     saved after today's were read."""
@@ -271,8 +283,7 @@ def test_todays_settings_keep_the_windows_own_setting(
     windows.windows["Web Browser"].set_language("ja")
     windows.save_now()
     desktop.settings.update(opacity=0.4)
-    store = desktop.settings._store
-    assert isinstance(store, MemorySettingsStore)
+    store = profile_store
     assert STORED_KEY in store.values and store.values["opacity"] == 0.4
 
 
@@ -281,13 +292,15 @@ def settings_from(changes: dict[str, object]) -> AppSettings:
 
 
 def test_the_panels_values_are_todays_settings() -> None:
-    value = AppSettings(
-        learning="zh",
-        spoken_language="yue",
-        second_languages={"en": "zh"},
-        spelling_hints=("Caleb",),
-        opacity=0.4,
-        word_links="hover",
+    value = AppSettings.from_stored(
+        {
+            "learning": "zh",
+            "spoken_language": "yue",
+            "second_languages": {"en": "zh"},
+            "spelling_hints": ["Caleb"],
+            "opacity": 0.4,
+            "word_links": "hover",
+        }
     )
     languages = session_languages(value, ["en", "ja"])
     assert languages.in_use == ("en", "ja") and languages.live_updates
@@ -458,7 +471,6 @@ def test_saved_entry_selects_newest_in_viewport(qapp: QApplication, entry: str) 
             (SentencePart(f"Public sentence {number}", "", (), "Video Player"),),
             f"Public sentence {number}",
             "",
-            "saved",
             "en",
         )
         vocabulary._clock.advance(seconds=1)  # type: ignore[attr-defined]
@@ -466,7 +478,7 @@ def test_saved_entry_selects_newest_in_viewport(qapp: QApplication, entry: str) 
     hub.show(picker=False)
     hub.window.resize(900, 420)
     hub.window.go_to("settings")
-    card = page.first.sentences
+    card = page.sentences
     card.sort.setCurrentIndex(card.sort.findData("oldest"))
     qapp.processEvents()
 
@@ -529,14 +541,13 @@ def test_hover_save_toast_opens_the_newest_sentence_in_words(
             (SentencePart(f"Earlier sentence {number}", "", (), "Video Player"),),
             f"Earlier sentence {number}",
             f"Earlier translation {number}",
-            "saved",
             "en",
         )
         vocabulary._clock.advance(seconds=1)  # type: ignore[attr-defined]
 
     built.hub.show(picker=False)
     built.hub.window.resize(900, 420)
-    card = page.first.sentences
+    card = page.sentences
     card.sort.setCurrentIndex(card.sort.findData("oldest"))
     window.controls["saved_sentences"].trigger()  # 1673: on the menu now
     qapp.processEvents()
@@ -597,10 +608,9 @@ def test_replaced_saved_selection_cancels_queued_scroll(
             (SentencePart(f"Public sentence {number}", "", (), "Video Player"),),
             f"Public sentence {number}",
             "",
-            "saved",
             "en",
         )
-    card = page.first.sentences
+    card = page.sentences
     row = card.select_newest()
     assert row is not None
     reveals: list[object] = []

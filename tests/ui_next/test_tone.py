@@ -167,11 +167,11 @@ def test_reading_grey_is_worked_out_once_per_panel_and_ink(
     here only, through the real window (imported in the test, so the rest
     of this file stays plain Python)."""
     import shiboken6
-    from tests.ui_next.test_reading_lines_shown import LABS, read_window
+    from tests.ui_next.test_reading_lines_shown import read_window
 
     from polyglotic_desktop.ui_next.views import tone
 
-    window = read_window(qapp, LABS["today"], 150)  # type: ignore[arg-type]
+    window = read_window(qapp, 150)  # type: ignore[arg-type]
     try:
         clear = getattr(tone.reading_grey, "cache_clear", None)
         if clear is not None:

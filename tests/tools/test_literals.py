@@ -32,7 +32,7 @@ def test_warning_and_update_only_lower_a_baseline(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.chdir(tmp_path)
-    for part in ("ui", "core/lexicon", "connection"):
+    for part in ("main", "ui", "core/lexicon", "connection"):
         (literals.PACKAGE / part).mkdir(parents=True)
     for name in (
         "ui/view.py",
@@ -41,7 +41,7 @@ def test_warning_and_update_only_lower_a_baseline(
         "ui/glyphs.py",
     ):
         (literals.PACKAGE / name).write_text("A = 35\nB = 22\n")
-    (literals.PACKAGE / "main.py").write_text("")
+    (literals.PACKAGE / "main" / "__init__.py").write_text("")
     literals.BASELINE.parent.mkdir()
     literals.BASELINE.write_text('{"ui/view.py": 1, "ui/removed.py": 3}')
     assert literals.main(["--warn"]) == 0
@@ -60,7 +60,8 @@ def test_a_baseline_increase_cannot_hide_a_new_literal_on_a_pr(
 
     monkeypatch.chdir(tmp_path)
     (literals.PACKAGE / "ui").mkdir(parents=True)
-    (literals.PACKAGE / "main.py").write_text("")
+    (literals.PACKAGE / "main").mkdir()
+    (literals.PACKAGE / "main" / "__init__.py").write_text("")
     feature = literals.PACKAGE / "ui" / "view.py"
     feature.write_text("OLD = 35\n")
     subprocess.run(["git", "init", "--quiet"], check=True)

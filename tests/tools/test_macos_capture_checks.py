@@ -2,14 +2,18 @@
 capture heard, its verdicts and its plan - here on any OS; the captures
 themselves run on GitHub's macOS machine (.github/workflows/macos.yml)."""
 
+import json
 import os
 import sys
 import threading
+from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from polyglotic_desktop.platform.macos import apps, capture
 from polyglotic_desktop.platform.macos.capture import Format, Resampler, mono_float
 from polyglotic_desktop.platform.replay import read_clip
 from polyglotic_desktop.platform.sample import sample_file
@@ -164,16 +168,224 @@ def test_only_a_fail_fails_the_job() -> None:
 def test_the_permission_is_taken_away_last_and_the_packed_app_only_when_given(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """A granted answer macOS may remember mustn't come after the denied
-    checks, so they are last: denied, then never asked (polyglotic-hq 419:
-    run 1 found the tap's start held then), which writes the grant back."""
+    """Run the granted checks before the denied and never-asked cases.
+    The latter restores the permission before a fresh picker and tap
+    (polyglotic-hq 419 found the never-asked tap's open could be held).
+    """
     assert checks.main(["out.json", "--dry-run", "--app", "dist/Polyglotic.app"]) == 0
     steps = capsys.readouterr().out.splitlines()
-    assert steps[-2].startswith("not_allowed:") and "denied" in steps[-2]
-    assert steps[-1].startswith("not_asked:") and "written back" in steps[-1]
+    assert steps[-3].startswith("not_allowed:") and "denied" in steps[-3]
+    assert steps[-2].startswith("not_asked:") and "written back" in steps[-2]
+    assert steps[-1].startswith("permission_restored:") and "fresh process" in steps[-1]
     assert any(s.startswith("packed:") for s in steps)
     assert not any(s.startswith("packed:") for s in checks.plan(None, 3))
     assert not [s for s in steps if s.startswith(("killall", "pkill"))]
+
+
+@pytest.mark.parametrize("picker", ["unavailable", "absent", "idle", "playing"])
+def test_the_child_records_the_pickers_state_before_opening_the_tap(
+    picker: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fixture_pid = os.getpid() + 1
+    source = apps.AudioProcess(
+        1,
+        fixture_pid,
+        "example.player",
+        "Player fixture",
+        picker == "playing",
+        "/Applications/Fixture.app/Contents/MacOS/Fixture",
+    )
+    listed = [] if picker == "absent" else [source]
+    snapshot = SimpleNamespace(read=lambda: (listed, picker == "unavailable"))
+    monkeypatch.setattr(apps, "audio_processes", snapshot)
+    monkeypatch.setattr(checks, "time", SimpleNamespace(sleep=lambda _seconds: None))
+    monkeypatch.setattr(checks, "write_wav", lambda path, _audio, _rate: path)
+
+    @contextmanager
+    def playing(_program: str, _wav: Path):
+        yield SimpleNamespace(pid=fixture_pid)
+
+    monkeypatch.setattr(checks, "playing", playing)
+    captured: list[tuple[int, str]] = []
+
+    def tap(pid: int, name: str) -> object:
+        captured.append((pid, name))
+        return object()
+
+    monkeypatch.setattr(capture, "AppCapture", tap)
+    monkeypatch.setattr(checks, "listen", lambda _tap, _seconds: checks.Listened())
+    report = tmp_path / "child.json"
+    assert checks.child_picker_tap(report) == 0
+    found = json.loads(report.read_text(encoding="utf-8"))
+    assert found["picker"] == picker
+    assert found["playing"] is (picker == "playing")
+    assert captured == (
+        [(fixture_pid, "example.player")] if picker == "playing" else []
+    )
+
+
+def permission_run(tmp_path: Path) -> checks.Run:
+    run = checks.Run.__new__(checks.Run)
+    run.out = tmp_path / "capture.json"
+    run.work = tmp_path / "scratch"
+    run.work.mkdir()
+    run.results = []
+    run.facts = {}
+    return run
+
+
+@pytest.mark.parametrize(
+    ("check", "picker", "peak", "like", "error", "outcome", "reason"),
+    [
+        (
+            "not_allowed",
+            "unavailable",
+            0.0,
+            None,
+            None,
+            "unknown",
+            "picker was unavailable",
+        ),
+        ("not_allowed", "absent", 0.0, None, None, "unknown", "absent from the picker"),
+        ("not_allowed", "idle", 0.0, None, None, "unknown", "fixture player as quiet"),
+        (
+            "not_allowed",
+            "playing",
+            0.0,
+            None,
+            "not allowed",
+            "pass",
+            "NOT_ALLOWED after",
+        ),
+        (
+            "not_allowed",
+            "playing",
+            0.2,
+            None,
+            None,
+            "unknown",
+            "didn't take the permission away",
+        ),
+        ("permission_restored", "playing", 0.2, 0.9, None, "pass", "sound (peak"),
+        (
+            "permission_restored",
+            "playing",
+            0.2,
+            0.2,
+            None,
+            "fail",
+            "doesn't follow the clip",
+        ),
+        (
+            "permission_restored",
+            "playing",
+            0.2,
+            0.9,
+            "not allowed",
+            "fail",
+            "still says NOT_ALLOWED",
+        ),
+        ("permission_restored", "playing", 0.2, None, None, "unknown", "no comparison"),
+    ],
+)
+def test_the_harness_keeps_picker_and_permission_outcomes_separate(
+    check: str,
+    picker: str,
+    peak: float,
+    like: float | None,
+    error: str | None,
+    outcome: str,
+    reason: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    run = permission_run(tmp_path)
+    monkeypatch.setattr(run, "grant", lambda allowed=True: None)
+
+    def shell(args: list[str], _seconds: int) -> dict[str, bool]:
+        assert args[:3] == [sys.executable, "-m", "tools.macos_capture_checks"]
+        assert args[-1] == "--child-picker-tap"
+        child = Path(args[-2])
+        assert child.parent == run.work
+        child.write_text(
+            json.dumps(
+                {
+                    "picker": picker,
+                    "playing": picker == "playing",
+                    "peak": peak,
+                    "like": like,
+                    "not_allowed_after": 10.6,
+                    "error": error,
+                }
+            ),
+            encoding="utf-8",
+        )
+        return {"ok": True}
+
+    monkeypatch.setattr(checks, "sh", shell)
+    getattr(run, check)()
+    (result,) = run.results
+    assert result.outcome == outcome and reason in result.said
+    assert (
+        json.loads(
+            (tmp_path / f"{check.replace('_', '-')}.json").read_text(encoding="utf-8")
+        )["picker"]
+        == picker
+    )
+
+
+def test_the_restored_picker_and_tap_run_in_a_fresh_child(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    run = permission_run(tmp_path)
+    steps: list[str] = []
+
+    monkeypatch.setattr(
+        checks, "sys", SimpleNamespace(platform="darwin", executable=sys.executable)
+    )
+    monkeypatch.setattr(checks, "Run", lambda *_args: run)
+    monkeypatch.setattr(
+        run, "blackhole", lambda: setattr(run, "blackhole_uid", "fixture")
+    )
+    for method in ("one_app", "everything_else", "while_looped"):
+        monkeypatch.setattr(run, method, lambda: None)
+    monkeypatch.setattr(
+        run, "grant", lambda allowed=True: steps.append("grant" if allowed else "deny")
+    )
+    monkeypatch.setattr(run, "revoke", lambda: steps.append("revoke"))
+
+    def shell(args: list[str], _seconds: int) -> dict[str, bool]:
+        child = Path(args[-2])
+        assert args[-1] == "--child-picker-tap" and not child.exists()
+        steps.append(child.name)
+        sound = child.name == "permission-restored.json"
+        child.write_text(
+            json.dumps(
+                {
+                    "picker": "playing",
+                    "playing": True,
+                    "peak": 0.4 if sound else 0.0,
+                    "like": 0.8 if sound else None,
+                    "not_allowed_after": None if sound else 10.6,
+                    "error": None if sound else "not allowed",
+                }
+            ),
+            encoding="utf-8",
+        )
+        return {"ok": True}
+
+    monkeypatch.setattr(checks, "sh", shell)
+    assert checks.main([str(run.out)]) == 0
+    assert steps == [
+        "grant",
+        "deny",
+        "not-allowed.json",
+        "revoke",
+        "not-asked.json",
+        "grant",
+        "permission-restored.json",
+    ]
+    assert [r.outcome for r in run.results] == ["pass", "pass", "pass"]
 
 
 def test_the_second_player_is_afplays_bytes_without_its_restricted_flag(

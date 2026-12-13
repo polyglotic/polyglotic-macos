@@ -3,7 +3,7 @@ actions do (polyglotic-hq project 109's structure, section 6; project 113).
 
 `Lookup` is the card's model (109's `LookupModel`): the word looked up and
 its context, hover or pinned, the parts drilled into (Back returns), and
-the commands - Add to deck, Known, Save to a category (or a new one),
+the commands - Add to deck, Known, Save,
 Remove, a part, Back, Close. `card()` is what the card shows now, as
 facts (`Card`); the words around them are the card's, through Qt's
 translations. Today's content (`ui.lookup`), in 109's shape:
@@ -11,7 +11,7 @@ translations. Today's content (`ui.lookup`), in 109's shape:
   no actions;
 - **pinned** (a click, or a drag across a phrase): up to `READINGS`
   readings with up to `SENSES` senses each ("+N more readings"), measure
-  words, chengyu, the saved category, "heard in N captions", the actions,
+  words, chengyu, whether it is saved, "heard in N captions", the actions,
   the parts ("Inside this word", each a click away - Back returns) and
   the context line: the caption's row and its translation;
 - **not in the dictionary**: for Chinese, a best-guess reading and the
@@ -24,7 +24,7 @@ translations. Today's content (`ui.lookup`), in 109's shape:
 
 A word is looked up in its row's own full dictionary when that language
 is learned - main or added - and reported, put in the deck and saved in
-that language's learning data, with its categories (DECISIONS #110,
+that language's learning data (DECISIONS #110,
 decision 0095): a Chinese row in CC-CEDICT, an English one in ECDICT.
 
 A pinned word in a language not being learned, with a dictionary, asks
@@ -64,7 +64,6 @@ from polyglotic_desktop.core.learning.knowing import WordKnowledge
 from polyglotic_desktop.core.learning.languages import Tier, learned_code, tier_of
 from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.saved_words import Category
 from polyglotic_desktop.core.learning.vocabulary import EntryText, Vocabulary
 from polyglotic_desktop.core.lexicon import compounds
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
@@ -92,7 +91,7 @@ from polyglotic_desktop.core.shared import EntryFacts, WordInLine, WordStatus
 from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui_next.display_language_data import CHINESE_FOR_ROWS
-from polyglotic_desktop.ui_next.views.placement import Rect, Size
+from polyglotic_desktop.ui_next.views.placement import Rect, Size, fit_card_side
 
 READINGS = 3
 """Readings (dictionary entries) a pinned card shows; the rest are counted."""
@@ -338,7 +337,9 @@ class Card:
     """An inflected word's dictionary form ("supe" counts for "saber")."""
     chengyu: bool = False
     status: WordStatus | None = None
-    saved_in: Category | None = None
+    saved: bool = False
+    note: str = ""
+    """The learner's own note on a saved word (row 105), shown above senses."""
     readings: tuple[Reading, ...] = ()
     more_readings: int = 0
     guess: str = ""
@@ -348,7 +349,6 @@ class Card:
     heard: int = 0
     parts_title: PartsTitle | None = None
     parts: tuple[Part, ...] = ()
-    categories: tuple[Category, ...] = ()
     back_to: str = ""
     """The word Back returns to; "" for none."""
     context: LookupContext | None = None
@@ -400,7 +400,7 @@ class Card:
 
     @property
     def in_deck(self) -> bool:
-        return self.status is WordStatus.LEARNING
+        return False
 
 
 def copy_text(card: Card) -> str:
@@ -444,6 +444,9 @@ class WordAt:
     fallbacks: tuple[str, ...] = ()
     """The window's translation target and second language: dictionaries
     tried after the row's (polyglotic-hq 337)."""
+    lines: tuple[Rect, ...] = ()
+    """Visible text lines on the card's surface (screen coordinates), so
+    `place` covers whole lines or sits clear of them."""
 
 
 def with_counterpart(
@@ -649,26 +652,24 @@ class Lookup:
             self.offer.learn_too(code)
             self._shown.added = code
 
-    def save(self) -> bool:
-        """Save on a pack's word whose language isn't learned (`Card.saves_to`):
-        that language learned too, as "Learn it too" adds it - once - and the
-        word kept in its first category (Saved) when its learning data opens,
-        a moment later (`finish_saves`). False on any other card: its Save
-        picks a category. A lookup alone keeps nothing (DECISIONS #65)."""
-        code = self.card().saves_to
+    def save(self) -> DictionaryEntry | None:
+        """Save the pinned entry, opening its learning data first when necessary."""
+        card = self.card()
         shown = self._shown
-        if not code or shown is None:
-            return False
+        if not card.actions or card.saved or shown is None:
+            return None
+        code = card.saves_to
+        if not code:
+            return self._save_entry()
         waiting = any(learned_code(s.language or "") == code for s in self._to_save)
         if shown.added != code and not waiting:  # not added by Learn it too, either
             self._learn_too(code)
         self._to_save.append(replace(shown, history=[]))
         self.finish_saves()
-        return True
+        return None  # the pack entry is resolved once its learning data opens
 
     def finish_saves(self) -> bool:
-        """The words Save kept waiting (`save`), each into its language's first
-        category once its learning data is open (`main` opens it after the
+        """The words Save kept waiting (`save`), each saved once its learning data is open (`main` opens it after the
         language is added), card up or not: `LearningTools.changed` reaches it
         via the card's `refresh` (M1). True while a word is shown: draw again."""
         ready = [s for s in self._to_save if not self.learner.is_basic(s.language)]
@@ -679,8 +680,7 @@ class Lookup:
         try:
             for each in ready:
                 self._shown, self.pinned = each, True
-                for first in self._tools().vocabulary.categories[:1]:
-                    self.save_to(first.id)
+                self._save_entry()
         finally:
             self._shown, self.pinned = shown, pinned
         return self._shown is not None
@@ -692,18 +692,8 @@ class Lookup:
             self.offer.not_now(code)
 
     def add_to_deck(self) -> DictionaryEntry | None:
-        """Into the deck, keeping the line it was in and that line's
-        translation (for the Anki file) - or, in it already, out of it
-        (back to new). The entry changed, or None."""
-        entry = self.entry()
-        if entry is None or self._shown is None:
-            return None
-        vocabulary = self._tools().vocabulary
-        if self._status(entry) is WordStatus.LEARNING:
-            vocabulary.set_status(entry.entry_id, WordStatus.NEW)
-        else:
-            vocabulary.learn(entry.entry_id, self._text(entry), self._shown.context)
-        return entry
+        """Merged into Save (2909): toggles Saved instead of deck."""
+        return self.remove() if self.card().saved else self.save()
 
     def known(self) -> DictionaryEntry | None:
         """Known - or, known already, back to new."""
@@ -716,16 +706,14 @@ class Lookup:
         )
         return entry
 
-    def save_to(self, category_id: str) -> DictionaryEntry | None:
-        """Saved into a category, or moved there if saved already."""
+    def _save_entry(self) -> DictionaryEntry | None:
         entry = self.entry()
-        vocabulary = self._tools().vocabulary
-        if (
-            entry is None
-            or self._shown is None
-            or vocabulary.category(category_id) is None
-        ):
+        shown = self._shown
+        if entry is None or shown is None:
             return None
+        vocabulary = self._tools().vocabulary
+        if vocabulary.saved_word(entry.entry_id) is not None:
+            return entry
         text = self._text(entry)
         vocabulary.save(
             entry.entry_id,
@@ -733,23 +721,9 @@ class Lookup:
             text.traditional,
             text.reading,
             text.meaning,
-            category_id,
-            self._shown.context,
+            shown.context,
         )
         return entry
-
-    def new_category(self, name: str) -> DictionaryEntry | None:
-        """A new category, named `name` (numbered if that's taken) in the
-        next colour, with the word saved in it - one click, nothing typed:
-        the card never takes the keyboard. Renamed on the Words page."""
-        if self.entry() is None:
-            return None
-        vocabulary = self._tools().vocabulary
-        taken = {c.name for c in vocabulary.categories}
-        named, n = name, 2
-        while named in taken:
-            named, n = f"{name} {n}", n + 1
-        return self.save_to(vocabulary.add_category(named).id)
 
     def remove(self) -> DictionaryEntry | None:
         """Out of the saved words."""
@@ -762,7 +736,7 @@ class Lookup:
     def _status(self, entry: DictionaryEntry) -> WordStatus:
         """The authoritative knowledge model's answer for an entry."""
         tools = self._tools()
-        return tools.vocabulary.knowledge.known(tools.facts(entry)).status
+        return tools.vocabulary.knowledge.status(tools.facts(entry))
 
     def _text(self, entry: DictionaryEntry) -> EntryText:
         """What the deck and saved words keep of it."""
@@ -839,7 +813,7 @@ class Lookup:
 
     def _found(self, shown: _Shown) -> Card:
         """Build the entry card with what the learner keeps of its word:
-        status, category, times heard and the line it was found in. A pack
+        status, whether it is saved, times heard and the line it was found in. A pack
         gets those details once its language is learned (decision 0175)."""
         word, language, pinned = shown.word, shown.language, self.pinned
         back_to = shown.history[-1] if shown.history and pinned else ""
@@ -905,9 +879,9 @@ class Lookup:
         return replace(
             found,
             status=self._status(entry),
-            saved_in=vocabulary.category(saved.category_id) if saved else None,
+            saved=saved is not None,
+            note=saved.note if saved is not None else "",
             heard=vocabulary.exposures(entry.entry_id).heard if pinned else 0,
-            categories=tuple(vocabulary.categories) if pinned else (),
             context=context,
             found_at=found_at,
         )
@@ -916,7 +890,7 @@ class Lookup:
         self, entry: DictionaryEntry, shown: _Shown, *, pack: bool, first: bool
     ) -> Reading:
         """The dictionary's reading and senses. The card marks pack readings
-        as basic and adds status, deck and categories for a learned language."""
+        as basic and adds status, deck and saved state for a learned language."""
         word, language = shown.word, shown.language
         senses, measure_words = display_senses(entry)
         if pack:
@@ -1075,29 +1049,47 @@ class Lookup:
 
 
 def place(
-    word: Rect, row: Rect, size: Size, area: Rect, side: bool | None = None
+    word: Rect,
+    row: Rect,
+    size: Size,
+    area: Rect,
+    side: bool | None = None,
+    lines: Sequence[Rect] = (),
 ) -> tuple[Rect, bool]:
     """Where a card of `size` goes for `word` (on screen), in `row` - the
     row being read - on the work area `area`; and whether it's above.
 
     Above the row, centred on the word; below the row when there's no room
-    above; kept on the work area. If it fits on neither side whole, the
-    side with more room, held on the area (it may then cover the row).
+    above; kept on the work area. When `lines` are given, places the card so
+    it never leaves a part-line showing: it covers whole lines or sits clear
+    of them. If it fits on neither side whole, the side with more room, held
+    on the area (it may then cover the row).
     `side`: the side an open card is on (True above) - kept while it fits
     there whole, so a card that grows in place doesn't jump across its
     word (polyglotic-hq 1111)."""
-    x = word.x + word.width // 2 - size.width // 2
-    x = min(max(x, area.x + MARGIN), area.right - MARGIN - size.width)
-    above = row.y - GAP - size.height
-    below = row.bottom + GAP
-    fits_below = below + size.height <= area.bottom - MARGIN
-    if side is False and fits_below:
-        return Rect(x, below, size.width, size.height), False
-    if above >= area.y + MARGIN:
-        return Rect(x, above, size.width, size.height), True
-    if fits_below:
-        return Rect(x, below, size.width, size.height), False
+    x = min(
+        max(word.x + word.width // 2 - size.width // 2, area.x + MARGIN),
+        area.right - MARGIN - size.width,
+    )
+    h, min_y, max_bottom = size.height, area.y + MARGIN, area.bottom - MARGIN
+    above, below = row.y - GAP - h, row.bottom + GAP
+    overlapping = tuple(
+        r for r in lines if r.height > 0 and r.x < x + size.width and x < r.right
+    )
+    up = fit_card_side(row, h, GAP, min_y, overlapping, above=True)
+    down = fit_card_side(row, h, GAP, max_bottom, overlapping, above=False)
+    if side is False and down is not None:
+        return Rect(x, down[0], size.width, down[1]), False
+    if up is not None:
+        return Rect(x, up[0], size.width, up[1]), True
+    if down is not None:
+        return Rect(x, down[0], size.width, down[1]), False
+    if side is False and below + h <= max_bottom:
+        return Rect(x, below, size.width, h), False
+    if above >= min_y:
+        return Rect(x, above, size.width, h), True
+    if below + h <= max_bottom:
+        return Rect(x, below, size.width, h), False
     if row.y - area.y >= area.bottom - row.bottom:
-        return Rect(x, area.y + MARGIN, size.width, size.height), True
-    y = max(area.y + MARGIN, area.bottom - MARGIN - size.height)
-    return Rect(x, y, size.width, size.height), False
+        return Rect(x, min_y, size.width, h), True
+    return Rect(x, max(min_y, max_bottom - h), size.width, h), False

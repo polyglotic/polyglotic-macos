@@ -1,19 +1,21 @@
 """Words' Saved sentences (polyglotic-hq 459; the user, 2026-11-14:
 "filtering for a given save word or plain text search, matching on both
 original / translation texts"): the search over both sides, the
-category and saved-word filters, Show more, Move to and Remove. Offscreen,
+saved-word filter, Show more and Remove. Offscreen,
 the sample dictionary, made-up sentences."""
 
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from time import perf_counter
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import Qt, QTranslator
-from PySide6.QtGui import QAccessible, QFont, QKeyEvent
+from PySide6.QtGui import QAccessible, QColor, QFont, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
+    QLabel,
     QPushButton,
     QStyle,
     QStyleOptionComboBox,
@@ -21,7 +23,7 @@ from PySide6.QtWidgets import (
 )
 from tests.learning.fakes import Clock
 from tests.local_zone import local_zone
-from tests.ui_next.test_words import act, entry, page, settle, tools, windows_deleted
+from tests.ui_next.test_words import entry, page, settle, tools, windows_deleted
 from tools.i18n import __main__ as i18n
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -59,8 +61,9 @@ def save(
     tools: LearningTools,
     original: str,
     translation: str,
-    category: str = "saved",
     language: str = "en",
+    *,
+    spoken_language: str = "",
 ) -> None:
     clock = tools.vocabulary._clock  # the made-up learner's: a second on each
     assert isinstance(clock, Clock)
@@ -69,13 +72,13 @@ def save(
         (SentencePart(original, translation, (), "Discord"),),
         original,
         translation,
-        category,
         language,
+        spoken_language=spoken_language,
     )
 
 
 def rows(page: WordsPage) -> list[SentenceRow]:
-    card = page.first.sentences
+    card = page.sentences
     found = [card.list.itemAt(n).widget() for n in range(card.list.count())]  # type: ignore[union-attr]
     return [r for r in found if isinstance(r, SentenceRow) and not r.isHidden()]
 
@@ -100,12 +103,23 @@ def test_empty_saved_help_uses_the_installed_language(
             assert rendered and rendered != "Save a caption to keep it here"
             assert card.empty.text() == rendered
             card.deleteLater()
+            page = WordsPage(tools, None)
+            page.show()
+            settle()
+            refreshed = page.sentences
+            assert refreshed.empty.isVisible() and refreshed.empty.text() == rendered
+            assert refreshed.subtitle is not None and not refreshed.subtitle.isVisible()
+            tip = refreshed.empty.toolTip()
+            assert tip and not tip.startswith("No saved sentences yet.")
+            assert refreshed.empty.accessibleDescription() == tip
+            page.close()
+            page.deleteLater()
         finally:
             qapp.removeTranslator(translator)
 
 
 def search(page: WordsPage, text: str) -> None:
-    card = page.first.sentences
+    card = page.sentences
     card.search.setText(text)
     card._searching.stop()
     card.refresh()
@@ -116,7 +130,7 @@ def test_saved_clips_still_play_while_recording_is_hidden(
     page: WordsPage,
     tools: LearningTools,
 ) -> None:
-    from unittest.mock import Mock
+    from unittest.mock import ANY, Mock
 
     clips = Mock()
     tools.vocabulary.sentence_clips = clips
@@ -124,19 +138,24 @@ def test_saved_clips_still_play_while_recording_is_hidden(
         (SentencePart("Public words", "", (), "Public fixture"),),
         "Public words",
         "",
-        "saved",
         "en",
         captions=(("app", "caption"),),
     )
     clips.save_sentence.assert_called_once_with(sentence.id, (("app", "caption"),))
-    heard = []
-    page.listen_wanted.connect(lambda lang, key, text: heard.append((lang, key, text)))
-    page.use_clips(lambda key: key == sentence.id)
-    page.first.sentences.refresh()
+    speaker = _Speaker()
+    line_speaker = LineSpeaker(speaker, lambda _: speaker.voice)
+    play_clip = Mock(return_value=True)
+    line_speaker.clip_first = play_clip
+    page.use_clips(lambda key: key == sentence.id, line_speaker)
+    page.sentences.refresh()
     row = rows(page)[0]
     row.play.click()  # the one Listen: the sentence's own clip first (1124, 1128)
-    assert heard == [(page.sections[0].language, sentence.id, sentence.original)]
+    language = page.learners[0].language
+    play_clip.assert_called_once_with(sentence.id, sentence.original, language, ANY)
+    assert line_speaker.playing(sentence.original, language, sentence.id)
+    assert not speaker.words
     row.remove.click()
+    assert not line_speaker.playing(sentence.original, language, sentence.id)
     clips.mark_sentence_removed.assert_called_once_with(sentence.id)
     clips.delete_sentence.assert_not_called()  # marked & hidden while Undo can restore it (1424)
     assert page.undo_stack.undo()
@@ -154,7 +173,6 @@ def test_saved_clip_button_stops_and_resets_when_the_clip_ends(
         (SentencePart("Public words", "", (), "Public fixture"),),
         "Public words",
         "",
-        "saved",
         "en",
     )
     speaker = _Speaker()
@@ -167,15 +185,15 @@ def test_saved_clip_button_stops_and_resets_when_the_clip_ends(
 
     line_speaker.clip_first = clip_first
     page.use_clips(lambda key: key == sentence.id, line_speaker)
-    page.first.sentences.refresh()
+    page.sentences.refresh()
     row = rows(page)[0]
     row.play.click()
     assert (row.play.text(), row.play.accessibleName()) == ("", "Stop")
     row.play.click()
-    assert row.play.accessibleName() == "Listen"
+    assert row.play.accessibleName() == "Play the recording"
     row.play.click()
     ended[-1](True)
-    assert row.play.accessibleName() == "Listen"
+    assert row.play.accessibleName() == "Play the recording"
 
 
 def originals(page: WordsPage) -> list[str]:
@@ -234,7 +252,7 @@ def test_play_uses_say_its_spoken_form_section_language_and_state(
     assert (row.play.text(), row.play.accessibleName()) == ("", "Stop")
     row.play.click()
     assert reading.reading is None and speaker.stops == 1
-    assert (row.play.text(), row.play.accessibleName()) == ("", "Listen")
+    assert (row.play.text(), row.play.accessibleName()) == ("", "Read aloud")
 
 
 def test_sentence_play_is_exclusive_and_escape_anywhere_stops(
@@ -248,7 +266,7 @@ def test_sentence_play_is_exclusive_and_escape_anywhere_stops(
     first.play.click()
     second.play.click()
     assert reading.reads(second, second.side)
-    assert first.play.accessibleName() == "Listen"
+    assert first.play.accessibleName() == "Read aloud"
     page.tabs.setFocus()
     page.keyPressEvent(
         QKeyEvent(
@@ -264,19 +282,19 @@ def test_a_saved_word_stops_the_sentence_and_tracks_play_state(
     save(tools, "我的电脑", "My computer")
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     settle()
-    speaker, reading, _ = _speech(page)
+    speaker, reading, speech = _speech(page)
     rows(page)[0].play.click()
-    act(page, "saved", Column.PLAY, computer)
+    page.select_tab(1)
+    page.open_word(computer)
+    settle()
+    page.word_detail.listen_button.click()
     assert reading.reading is None
     assert speaker.words == [("电脑", "zh-CN")]
-    model = page.first.saved.words
-    index = model.index(0, model.columns.index(Column.PLAY))
-    assert (model.data(index), model.tip(index)) == ("Stop", "Stop")
-    act(page, "saved", Column.PLAY, computer)
-    assert (model.data(index), model.tip(index)) == ("Play", "Play aloud")
+    page.word_detail.listen_button.click()
+    assert speech.speaking is None
 
 
 def test_leaving_the_page_stops_its_own_play_only(
@@ -304,9 +322,121 @@ def test_leaving_the_page_stops_its_own_play_only(
 
 @pytest.mark.row(39)
 def test_none_yet_says_how_to_save_one(page: WordsPage) -> None:
-    card = page.first.sentences
+    card = page.sentences
     assert card.isVisible() and card.empty.isVisible()
     assert not card.search.isVisible()
+
+
+def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QHelpEvent
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QToolTip
+    from tests.ui.fakes import Built, MemorySettingsStore
+    from tools.recorded_captions import clause, finished
+
+    from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
+    from polyglotic_desktop.main import wire_caption_windows
+    from polyglotic_desktop.ui_next.saved_sentences import SEARCH_AFTER_MS
+
+    cue = "Save a caption to keep it here"
+    help_text = (
+        "No saved sentences yet. Select several words in the caption "
+        "window, then choose Save sentence."
+    )
+    left = Qt.MouseButton.LeftButton
+    built = Built(
+        MemorySettingsStore({"apps": ["Web Browser"], "learning": "zh"}),
+        tools=True,
+        caption_learning=True,
+    )
+    try:
+        hub = built.hub
+        wire_caption_windows(built.windows, built.desktop, lambda: None)
+        app = SourceId("app-1")
+        built.windows.set_labels({app: SourceLabel("Web Browser", "#4dd0e1")}, "You")
+        built.windows.set_captioned([("Web Browser", app)])
+        window = built.windows.windows["Web Browser"]
+        hub.show(picker=False)
+        QTest.mouseClick(hub.window.nav_buttons["words"], left)
+        settle()
+        page = hub.words
+        assert page is not None and page.tabs.isVisible()
+        for index in (1, 0):
+            QTest.mouseClick(page.tabs, left, pos=page.tabs.tabRect(index).center())
+            settle()
+        assert page.tabs.tabText(0) == "Sentences (0)"
+        card = page.sentences
+
+        def cues() -> list[str]:
+            return [
+                label.text()
+                for label in card.findChildren(QLabel)
+                if label.isVisible() and label.text() in (cue, help_text)
+            ]
+
+        assert cues() == [cue]
+        empty = card.empty
+        assert empty.isVisible() and empty.text() == cue
+        assert not card.search.isVisible()
+        point = empty.rect().center()
+        QTest.mouseMove(empty, point)
+        assert not empty.focusPolicy() & Qt.FocusPolicy.TabFocus
+        qapp.sendEvent(
+            empty, QHelpEvent(QEvent.Type.ToolTip, point, empty.mapToGlobal(point))
+        )
+        assert QToolTip.isVisible() and QToolTip.text() == help_text
+        assert empty.accessibleDescription() == help_text
+        QToolTip.hideText()
+
+        QTest.mouseClick(hub.window.nav_buttons["home"], left)
+        built.desktop.feed.apply(
+            finished("boat", clause("纸船靠岸了", "The paper boat landed"), source=app)
+        )
+        window.show()
+        window.canvas.repaint()
+        settle()
+        QTest.mouseMove(window.canvas, window.canvas.placed[-1][2].center().toPoint())
+        settle()
+        assert window.line_save_button.isVisible()
+        QTest.mouseClick(window.line_save_button, left)
+        settle()
+        hub.window.activateWindow()
+        QTest.mouseClick(hub.window.nav_buttons["words"], left)
+        settle()
+        assert not cues() and not empty.isVisible()
+        assert page.tabs.tabText(0) == "Sentences (1)"
+        assert card.said.text() == "1 saved sentence"
+        assert card.search.isVisible() and not card.search.text()
+        assert originals(page) == ["纸船靠岸了"]
+        (row,) = rows(page)
+        source = row.about.text()
+        assert source.startswith("Web Browser · ")
+        for action in (row.play, row.edit, row.remove, row.more):
+            assert action.isVisible() and action.isEnabled()
+            assert action.focusPolicy() & Qt.FocusPolicy.TabFocus
+
+        QTest.mouseClick(card.search, left)
+        QTest.keyClicks(card.search, "missing")
+        QTest.qWait(SEARCH_AFTER_MS + 100)
+        assert card.search.text() == "missing" and not rows(page)
+        assert card.said.isVisible() and card.said.text() == "0 of 1 saved sentence"
+        assert not cues() and not empty.isVisible()
+        QTest.keyClick(card.search, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
+        QTest.keyClick(card.search, Qt.Key.Key_Backspace)
+        QTest.qWait(SEARCH_AFTER_MS + 100)
+        QTest.mouseClick(rows(page)[0].remove, left)
+        settle()
+        (tile,) = card.undo_tiles
+        assert tile.isVisible() and not cues() and not empty.isVisible()
+        QTest.mouseClick(tile.undo_button, left)
+        settle()
+        assert not card.undo_tiles and not cues()
+        assert originals(page) == ["纸船靠岸了"]
+        assert rows(page)[0].about.text() == source
+        assert card.said.text() == "1 saved sentence" and not card.search.text()
+    finally:
+        built.close()
 
 
 @pytest.mark.row(31)
@@ -320,9 +450,6 @@ def test_sentence_row_actions_use_the_shared_declaration(
     controls = {
         LineActionKey.LISTEN: row.play,
         LineActionKey.EDIT: row.edit,
-        LineActionKey.SAVE: row.remove,
-        LineActionKey.COPY: row.copy,
-        LineActionKey.SHOW_IN_TRANSCRIPT: row.show_in_transcript,
     }
     for key, control in controls.items():
         action = by_key(declared, key)
@@ -334,9 +461,48 @@ def test_sentence_row_actions_use_the_shared_declaration(
         assert label == action.name
         assert control.toolTip() == action.tooltip
         assert control.isEnabled() is action.enabled
+    assert row.remove.accessibleName() == "Delete"
+    assert row.remove.toolTip() == "Delete"
+    assert row.remove.isEnabled()
     show = by_key(declared, LineActionKey.SHOW_IN_TRANSCRIPT)
     assert not row.show_in_transcript.isEnabled()
-    assert show.reason in row.show_in_transcript.toolTip()
+    assert row.more.isVisible()
+    assert show.reason in row.show_in_transcript.text()
+    row.more.click()
+    assert row.menu.isVisible()
+    assert row.show_in_transcript in row.menu.actions()
+    row.menu.close()
+
+
+def test_saved_sentence_action_icons_follow_the_words_theme(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    previous = style.current()
+    dark = style.Theme()
+    light = style.Theme(
+        tokens={"TEXT_DIM": "#3d4961", "SURFACE_2": "#f1f3f8"},
+        dark=False,
+    )
+    try:
+        style.use(dark)
+        page.use_sheet(style.stylesheet(dark))
+        save(tools, "The paper boat", "Le bateau en papier")
+        settle()
+        row = rows(page)[0]
+        for theme in (dark, light):
+            style.use(theme)
+            page.use_sheet(style.stylesheet(theme))
+            settle()
+            for button in (row.play, row.more, row.remove, row.edit):
+                image = button.grab().toImage()
+                ink = QColor(theme["TEXT_DIM"])
+                assert any(
+                    image.pixelColor(x, y) == ink
+                    for y in range(image.height())
+                    for x in range(image.width())
+                ), button.accessibleName()
+    finally:
+        style.use(previous)
 
 
 def test_a_sentence_from_a_session_that_was_not_kept_says_why() -> None:
@@ -385,10 +551,10 @@ def test_a_saved_word_lists_its_edited_sentence_and_listen_uses_its_language(
     tools.vocabulary.edit_sentence(kept.id, "电脑在新句里", "The computer is here")
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     settle()
-    card = page.first.sentences
+    card = page.sentences
     card.word.setCurrentIndex(card.word.findData(computer))
     assert originals(page) == ["电脑在新句里"]
     speaker, _, _ = _speech(page)
@@ -405,15 +571,15 @@ def test_opened_word_shows_heard_in_newest_first(
     save(tools, "我们去吃饭吧", "Let's go and eat")
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     settle()
 
-    page.first.sentences.open_word(computer)
+    page.sentences.open_word(computer)
 
-    assert page.first.sentences.title is not None
-    assert page.first.sentences.word.currentText() == "电脑"
-    assert page.first.sentences.title.text() == "Heard in: 电脑"
+    assert page.sentences.title is not None
+    assert page.sentences.word.currentText() == "电脑"
+    assert page.sentences.title.text() == "Heard in: 电脑"
     assert originals(page) == ["电脑游戏很好玩", "我的电脑又卡了"]
 
 
@@ -423,16 +589,18 @@ def test_opened_word_with_no_saved_sentence_shows_empty_heard_in(
 ) -> None:
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     save(tools, "我们去吃饭吧", "Let's go and eat")
     settle()
 
-    page.first.sentences.open_word(computer)
+    page.sentences.open_word(computer)
 
     assert originals(page) == []
-    assert page.first.sentences.empty.text() == "No saved sentences with this word yet"
-    assert page.first.sentences.empty.isVisibleTo(page)
+    assert page.sentences.empty.text() == "No saved sentences with this word yet"
+    assert page.sentences.empty.isVisibleTo(page)
+    assert not page.sentences.empty.toolTip()
+    assert not page.sentences.empty.accessibleDescription()
 
 
 @pytest.mark.row(35)
@@ -441,7 +609,7 @@ def test_heard_in_200_sentences_is_answered_within_30_ms(
 ) -> None:
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     for n in range(200):
         save(tools, f"电脑句子{n}", f"Computer sentence {n}")
@@ -485,7 +653,6 @@ def test_words_save_repaints_the_open_sessions_marks(
         (SentencePart("电脑", "computer", (), "Video"),),
         "电脑",
         "computer",
-        "saved",
         "en",
         "kept",
         7,
@@ -499,10 +666,10 @@ def test_saved_sentences_list_newest_first_and_a_search_finds_either_side(
 ) -> None:
     save(tools, "我的电脑又卡了", "My computer froze again")
     save(tools, "我们去吃饭吧", "Let's go and eat")
-    save(tools, "电脑游戏很好玩", "Computer games are fun", "tricky")
+    save(tools, "电脑游戏很好玩", "Computer games are fun")
     settle()
     assert originals(page) == ["电脑游戏很好玩", "我们去吃饭吧", "我的电脑又卡了"]
-    card = page.first.sentences
+    card = page.sentences
     assert card.said.text() == "3 saved sentences"
     search(page, "电脑")  # what was said, character by character
     assert originals(page) == ["电脑游戏很好玩", "我的电脑又卡了"]
@@ -517,16 +684,16 @@ def test_a_category_and_a_saved_word_filter_it(
     page: WordsPage, tools: LearningTools
 ) -> None:
     save(tools, "我的电脑又卡了", "My computer froze again")
-    save(tools, "我们去吃饭吧", "Let's go and eat", "tricky")
+    save(tools, "我们去吃饭吧", "Let's go and eat")
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     settle()
-    card = page.first.sentences
-    card.category.setCurrentIndex(card.category.findData("tricky"))
-    assert originals(page) == ["我们去吃饭吧"]
-    card.category.setCurrentIndex(0)
+    card = page.sentences
+
+    assert originals(page) == ["我们去吃饭吧", "我的电脑又卡了"]
+
     card.word.showPopup()
     card.word.hidePopup()
     card.word.setCurrentIndex(card.word.findData(computer))
@@ -543,11 +710,9 @@ def test_the_saved_word_filter_is_built_when_opened_and_keeps_up(
     save(tools, "我的电脑又卡了", "My computer froze again")
     words = ["电脑", "游戏", "个人"]
     for word in words:
-        tools.vocabulary.save(
-            entry(tools, word), word, "", "", "", "saved", LookupContext("")
-        )
+        tools.vocabulary.save(entry(tools, word), word, "", "", "", LookupContext(""))
     settle()
-    card = page.first.sentences
+    card = page.sentences
 
     def choices() -> list[str]:
         return [card.word.itemText(n) for n in range(card.word.count())]
@@ -560,7 +725,7 @@ def test_the_saved_word_filter_is_built_when_opened_and_keeps_up(
     assert choices() == ["All saved words", *sorted(words)]
 
     later = entry(tools, "北京")
-    tools.vocabulary.save(later, "北京", "", "", "", "saved", LookupContext(""))
+    tools.vocabulary.save(later, "北京", "", "", "", LookupContext(""))
     settle()
     card.word.showPopup()
     card.word.hidePopup()
@@ -577,7 +742,7 @@ def test_newest_first_is_the_default(page: WordsPage, tools: LearningTools) -> N
     save(tools, "第一句", "First")
     save(tools, "第二句", "Second")
     settle()
-    assert page.first.sentences.sort.currentData() == "newest"
+    assert page.sentences.sort.currentData() == "newest"
     assert originals(page) == ["第二句", "第一句"]
 
 
@@ -591,7 +756,7 @@ def test_sentence_row_highlight_reaches_margin_without_moving_contents(
     page.resize(900, 700)
     page.show()
     settle()
-    card = page.first.sentences
+    card = page.sentences
     row = rows(page)[0]
     if selected:
         row.set_selected(True)
@@ -601,9 +766,13 @@ def test_sentence_row_highlight_reaches_margin_without_moving_contents(
     assert (
         row.original.mapTo(card, row.original.rect().topLeft()).x() == card.search.x()
     )
-    # The trailing action: Move to… since 1887 put the line actions first.
     assert (
-        row.move_to.mapTo(card, row.move_to.rect().topRight()).x()
+        row.remove.mapTo(card, row.remove.rect().topLeft()).x()
+        > row.original.mapTo(card, row.original.rect().topLeft()).x()
+    )
+    # The trailing actions menu should stay in place when the row is selected.
+    assert (
+        row.more.mapTo(card, row.more.rect().topRight()).x()
         == card.sort.geometry().right()
     )
 
@@ -617,7 +786,7 @@ def test_saved_selection_wash_extends_into_the_margin(
     page.resize(900, 700)
     page.show()
     settle()
-    card = page.first.sentences
+    card = page.sentences
     row = rows(page)[0]
 
     row.set_selected(False)
@@ -629,7 +798,7 @@ def test_saved_selection_wash_extends_into_the_margin(
 
     # Four pixels in is the former horizontal padding: deliberately outside
     # the text and buttons, but inside the row's rounded selection wash.
-    sample_x, sample_y = 4, row.height() // 2
+    sample_x, sample_y = 4, row.height() - 4
     assert plain.pixelColor(sample_x, sample_y) != selected.pixelColor(
         sample_x, sample_y
     )
@@ -637,9 +806,13 @@ def test_saved_selection_wash_extends_into_the_margin(
     assert (
         row.original.mapTo(card, row.original.rect().topLeft()).x() == card.search.x()
     )
-    # The trailing action: Move to… since 1887 put the line actions first.
     assert (
-        row.move_to.mapTo(card, row.move_to.rect().topRight()).x()
+        row.remove.mapTo(card, row.remove.rect().topLeft()).x()
+        > row.original.mapTo(card, row.original.rect().topLeft()).x()
+    )
+    # The trailing actions menu should stay in place when the row is selected.
+    assert (
+        row.more.mapTo(card, row.more.rect().topRight()).x()
         == card.sort.geometry().right()
     )
 
@@ -651,7 +824,7 @@ def test_open_saved_selects_and_reveals_the_most_recent_save(
     """The shared destination used by every caption-window entry point."""
     for n in range(SHOWN + 8):
         save(tools, f"第{n}句", f"Sentence {n}")
-    card = page.first.sentences
+    card = page.sentences
     card.sort.setCurrentIndex(card.sort.findData(sort))
     card.search.setText("not present")  # an old filter must not hide the save
     page.resize(760, 480)
@@ -674,8 +847,8 @@ def test_open_saved_selects_and_reveals_the_most_recent_save(
 def test_open_saved_with_no_sentences_has_no_selection(
     page: WordsPage,
 ) -> None:
-    assert page.first.sentences.select_newest() is None
-    assert page.first.sentences.selected_sentences() == []
+    assert page.sentences.select_newest() is None
+    assert page.sentences.selected_sentences() == []
 
 
 def test_open_saved_uses_save_order_when_times_are_equal(
@@ -686,20 +859,19 @@ def test_open_saved_uses_save_order_when_times_are_equal(
             (SentencePart(original, "", (), "Discord"),),
             original,
             "",
-            "saved",
             "en",
         )
     newest = tools.vocabulary.sentences[0]
-    page.first.sentences.select_newest()
+    page.sentences.select_newest()
     assert newest.original == "第三句"
-    assert page.first.sentences.selected_sentences() == [newest]
+    assert page.sentences.selected_sentences() == [newest]
 
 
 def test_oldest_first_sort(page: WordsPage, tools: LearningTools) -> None:
     save(tools, "第一句", "First")
     save(tools, "第二句", "Second")
     settle()
-    card = page.first.sentences
+    card = page.sentences
     card.sort.setCurrentIndex(card.sort.findData("oldest"))
     assert originals(page) == ["第一句", "第二句"]
 
@@ -708,7 +880,7 @@ def test_a_few_then_show_more(page: WordsPage, tools: LearningTools) -> None:
     for n in range(SHOWN + 5):
         save(tools, f"第{n}句", f"Sentence {n}")
     settle()
-    card = page.first.sentences
+    card = page.sentences
     assert len(rows(page)) == SHOWN and card.more.isVisible()
     card.more.click()
     settle()
@@ -724,14 +896,15 @@ def test_remove_and_move_to(page: WordsPage, tools: LearningTools) -> None:
     settle()
     assert originals(page) == ["我们去吃饭吧"]
     assert len(tools.vocabulary.sentences) == 1
-    rows(page)[0].move_to.click()
-    menu = page.first.sentences.menu
-    assert menu is not None
-    next(a for a in menu.actions() if a.text() == "Tricky").trigger()
-    settle()
-    assert tools.vocabulary.sentences[0].category_id == "tricky"
-    assert "Tricky" in rows(page)[0].about.text()
-    menu.close()
+    row = rows(page)[0]
+    row.more.click()
+    assert row.menu.isVisible()
+    assert [action.text() for action in row.menu.actions()] == [
+        "Copy",
+        "Show in transcript — No saved transcript for this sentence",
+    ]
+    assert row.copy.isEnabled() and not row.show_in_transcript.isEnabled()
+    row.menu.close()
 
 
 @pytest.mark.row(30)
@@ -740,8 +913,8 @@ def test_remove_keeps_scroll_and_moves_the_next_sentence_into_its_place(
 ) -> None:
     for n in range(80):
         save(tools, f"第{n}句", f"Sentence {n}")
-    page.first.sentences.shown = 80
-    page.first.sentences.refresh()
+    page.sentences.shown = 80
+    page.sentences.refresh()
     page.resize(760, 480)
     page.show()
     settle()
@@ -750,18 +923,34 @@ def test_remove_keeps_scroll_and_moves_the_next_sentence_into_its_place(
     settle()
     before_scroll = bar.value()
     before = rows(page)
+    viewport_height = page.viewport().height()
     under_pointer = next(
         row
         for row in before
-        if 100 <= row.mapTo(page.viewport(), row.rect().topLeft()).y() < 180
+        if viewport_height // 4
+        <= row.mapTo(page.viewport(), row.rect().topLeft()).y()
+        < viewport_height * 3 // 4
     )
     at = before.index(under_pointer)
     removed_y = under_pointer.mapTo(page.viewport(), under_pointer.rect().topLeft()).y()
+    removed_h = under_pointer.height()
     next_row = before[at + 1]
+    next_y_before = next_row.mapTo(page.viewport(), next_row.rect().topLeft()).y()
     next_text = next_row.original.text()
     under_pointer.remove.click()
     assert under_pointer.isHidden()
-    assert page.first.sentences.list.indexOf(next_row) == at
+    assert len(page.sentences.undo_tiles) == 1
+    tile = page.sentences.undo_tiles[0]
+    assert page.sentences.list.indexOf(tile) == at
+    assert tile.height() == removed_h
+    settle()
+    assert bar.value() == before_scroll
+    assert tile.mapTo(page.viewport(), tile.rect().topLeft()).y() == removed_y
+    assert (
+        next_row.mapTo(page.viewport(), next_row.rect().topLeft()).y() == next_y_before
+    )
+    # Once the undo tile clears, the next sentence moves into its place without jumping scroll.
+    page.sentences.dismiss_undo_tiles()
     settle()
     replacement = next(row for row in rows(page) if row.original.text() == next_text)
     replacement_y = replacement.mapTo(page.viewport(), replacement.rect().topLeft()).y()
@@ -816,8 +1005,7 @@ def test_a_sentence_shows_its_category_speaker_and_local_time(
         save(tools, "好吃吗", "Is it good?")
         settle()
         about = rows(page)[0].about.text()
-    assert about.startswith("Saved · Discord · ")
-    assert about.endswith(shown)
+    assert about == f"Discord · {shown}"
 
 
 @pytest.mark.row(29)
@@ -830,34 +1018,35 @@ def test_tabs_show_counts_and_switch_surfaces(
     vocabulary = tools.vocabulary
     assert [page.tabs.tabText(i) for i in range(page.tabs.count())] == [
         f"Sentences ({len(vocabulary.sentences)})",
-        f"Saved words ({len(vocabulary.saved_words)})",
-        f"Repeated ({len(vocabulary.keep_hearing(50))})",
+        f"Words ({len(vocabulary.saved_words)})",
         "Progress",
     ]
     assert page.tabs.currentIndex() == 0
-    for tab, surface in enumerate(
-        ("sentences", "saved_card", "hearing_card", "level_card")
-    ):
-        words = page.select_tab(tab)
+    for tab in range(3):
+        page.select_tab(tab)
         settle()
-        shown = getattr(words, surface)
-        assert shown.isVisible()
+        if tab == 0:
+            assert page.sentences.isVisible()
+        elif tab == 1:
+            assert page.words_card.isVisible()
+        else:
+            assert page.first_progress.level_card.isVisible()
 
 
 def test_tabs_build_only_when_first_opened(page: WordsPage) -> None:
     """The default surface alone pays its widget construction cost."""
-    names = ("words.sentences", "words.saved", "words.keep_hearing", "words.search")
+    names = ("words.sentences", "words.search", "words.change_level")
     for tab in range(len(names)):
         page.tabs.setCurrentIndex(tab)
         settle()
-        widgets = [page.first.findChild(QWidget, name) for name in names]
+        widgets = [page.findChild(QWidget, name) for name in names]
         assert {i for i, widget in enumerate(widgets) if widget is not None} == set(
             range(tab + 1)
         )
 
 
 def test_a_warm_return_to_a_kept_tab_does_not_refresh(
-    page: WordsPage, monkeypatch: pytest.MonkeyPatch
+    page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Switching visibility alone does not reread an already-current model."""
     page.tabs.setCurrentIndex(1)
@@ -865,17 +1054,54 @@ def test_a_warm_return_to_a_kept_tab_does_not_refresh(
     page.tabs.setCurrentIndex(0)
     settle()
     refreshes = 0
-    real = page.first.refresh
+    real = page._run_refresh
 
     def refresh() -> None:
         nonlocal refreshes
         refreshes += 1
         real()
 
-    monkeypatch.setattr(page.first, "refresh", refresh)
+    monkeypatch.setattr(page, "_run_refresh", refresh)
     page.tabs.setCurrentIndex(1)
     settle()
     assert refreshes == 0
+
+    page.tabs.setCurrentIndex(2)
+    settle()
+    page.first_progress.reveal_detail()
+    page.tabs.setCurrentIndex(0)
+    settle()
+    computer = tools.lookup("电脑")[0]
+    with patch.object(
+        page.first_progress.heard,
+        "refresh",
+        wraps=page.first_progress.heard.refresh,
+    ) as progress:
+        tools.vocabulary.save(
+            computer.entry_id,
+            computer.headword,
+            computer.traditional,
+            computer.reading,
+            "computer",
+            LookupContext("我的电脑"),
+        )
+        settle()
+        assert page.tabs.tabText(1) == "Words (1)"
+        progress.assert_not_called()
+
+        page.tabs.setCurrentIndex(1)
+        settle()
+        assert page.words.item(computer.entry_id) is not None
+        progress.assert_not_called()
+
+        page.tabs.setCurrentIndex(2)
+        settle()
+        progress.assert_called_once()
+        page.tabs.setCurrentIndex(0)
+        settle()
+        page.tabs.setCurrentIndex(2)
+        settle()
+        progress.assert_called_once()
 
 
 @pytest.mark.row(29)
@@ -890,14 +1116,13 @@ def test_tab_counts_follow_saved_words_and_sentences(
         computer.traditional,
         computer.reading,
         "computer",
-        "saved",
         LookupContext("我的电脑"),
     )
     settle()
-    assert page.tabs.tabText(1) == "Saved words (1)"
+    assert page.tabs.tabText(1) == "Words (1)"
     tools.vocabulary.unsave(computer.entry_id)
     settle()
-    assert page.tabs.tabText(1) == "Saved words (0)"
+    assert page.tabs.tabText(1) == "Words (0)"
 
     save(tools, "一句", "A sentence")
     settle()
@@ -948,8 +1173,7 @@ def test_each_accessible_tab_name_carries_its_count(page: WordsPage) -> None:
         for i in range(interface.childCount())
     ]
     assert "Sentences (0)" in names
-    assert "Saved words (0)" in names
-    assert any(name.startswith("Repeated (") for name in names)
+    assert "Words (0)" in names
     assert "Progress" in names
 
 
@@ -959,12 +1183,12 @@ def test_a_filter_box_has_room_for_its_widest_choice_as_drawn(
     """472: Qt sizes a box to its choices' ink but draws them by their
     advance - in Korean ("모든 저장한 단어", Malgun Gothic) 2 px wider, past
     the box's text room. The filters have room for what they draw."""
-    card = page.first.sentences
+    card = page.sentences
     card.setStyleSheet(style.stylesheet(style.current()))  # the app's, as in the lab
     font = QFont(card.word.font())
     font.setFamilies(["Segoe UI", "Malgun Gothic"])
     font.setPixelSize(13)
-    for box in (card.word, card.category):
+    for box in (card.word,):
         box.setFont(font)
         box.addItem("모든 저장한 단어")
         box.resize(box.sizeHint())
@@ -983,6 +1207,7 @@ def test_a_filter_box_has_room_for_its_widest_choice_as_drawn(
         assert room.width() >= widest, box.objectName()
 
 
+@pytest.mark.row(34)
 def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
     qapp: QApplication,
 ) -> None:
@@ -996,10 +1221,10 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
     from PySide6.QtTest import QTest
     from tests.ui.fakes import Built, MemorySettingsStore
     from tests.ui.test_every_dictionary_at_once import english
+    from tools.recorded_captions import EN, ZH, clause, finished
 
     from polyglotic_desktop.core.listening.sources import SourceId
     from polyglotic_desktop.main import wire_caption_windows
-    from polyglotic_desktop.ui.recorded_captions import EN, ZH, clause, finished
     from polyglotic_desktop.ui_next.toast import current_toast, toast_text
 
     app = SourceId("app-1")
@@ -1017,7 +1242,7 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
         en = english()
         tools.learn_beside(en)
         hub.language_opened(en)
-        assert [s.language for s in page.sections] == ["zh", "en"]
+        assert [l.language for l in page.learners] == ["zh", "en"]
         wire_caption_windows(built.windows, built.desktop, lambda: None)
         built.windows.set_captioned([("Web Browser", app)])
         window = built.windows.windows["Web Browser"]
@@ -1026,7 +1251,6 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
                 (SentencePart(f"Earlier line {number}", "", (), "Video Player"),),
                 f"Earlier line {number}",
                 f"更早 {number}",
-                "saved",
                 "zh",
             )
             en.vocabulary._clock.advance(seconds=1)  # type: ignore[attr-defined]
@@ -1035,14 +1259,28 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
                 (SentencePart(f"中文 {number}", "", (), "Video Player"),),
                 f"中文 {number}",
                 f"Chinese {number}",
-                "saved",
                 "en",
             )
         hub.show(picker=False)
         hub.window.resize(900, 520)
         hub.window.go_to("words")
-        card = page.sections[1].words.sentences
+        card = page.sentences
         card.sort.setCurrentIndex(card.sort.findData("oldest"))
+        run = en.lookup("run")[0].entry_id
+        en.vocabulary.save(run, "run", "", "", "to run", LookupContext(""))
+        page.select_tab(1)
+        qapp.processEvents()
+        table = page.words
+        at = next(i for i, item in enumerate(table.words.items) if item.entry_id == run)
+        cell = table.words.index(at, table.words.columns.index(Column.WORD))
+        page.ensureWidgetVisible(table)
+        qapp.processEvents()
+        point = table.visualRect(cell).center()
+        assert table.isVisible() and table.indexAt(point) == cell
+        QTest.mouseClick(table.viewport(), Qt.MouseButton.LeftButton, pos=point)
+        qapp.processEvents()
+        assert page.word_detail.isVisible()
+        assert page.word_detail.headword.text() == "run"
         hub.window.go_to("settings")
         qapp.processEvents()
 
@@ -1063,17 +1301,27 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
         qapp.processEvents()
         saved = en.vocabulary.sentences[0]
         assert saved.original == "they keep running"
+        assert not built.desktop.settings.value.history_enabled
+        assert (saved.session_id, saved.line_number) == (None, None)
         assert all(s.id != saved.id for s in tools.vocabulary.sentences)
         assert toast_text() == "Saved — Open in Polyglotic"
         toast = current_toast()
         assert toast is not None
-        QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
-        QTest.qWait(1000)  # every deferred refresh and reveal has run
+        with patch.object(
+            en.vocabulary, "find_sentences", wraps=en.vocabulary.find_sentences
+        ) as searches:
+            QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+            QTest.qWait(1000)  # every deferred refresh and reveal has run
 
+        assert all(
+            any(args) or any(kwargs.values())
+            for args, kwargs in searches.call_args_list
+        )
         assert hub.window.current == "words"
         assert page.tabs.currentIndex() == 0
-        section = page.sections[1]
-        assert section.heading.isChecked() and section.words.isVisible()
+        assert not page.word_detail.isVisible()
+        assert card.title is not None and card.title.text() == "Saved sentences"
+        assert card.word.currentData() is None
         assert [s.id for s in card.selected_sentences()] == [saved.id]
         row = next(r for r in card._row_list if r.sentence_id == saved.id)
         assert row is card._row_list[-1]  # oldest first: the bottom of its list
@@ -1082,5 +1330,205 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
         bottom = row.mapTo(viewport, row.rect().bottomLeft()).y()
         assert top >= 0 and bottom < viewport.height()
         assert row.property("lit") is True
+        assert row.more.isVisible()
+        assert not row.show_in_transcript.isEnabled()
+        assert row.play.isVisible() and row.play.isEnabled()
+        assert saved.spoken_language == "en"
+        pill = row.findChild(QLabel, "words.sentence_language")
+        assert pill is not None and pill.text() == "English"
+        row.more.click()
+        assert row.menu.isVisible()
+        assert not row.show_in_transcript.isEnabled()
+        assert row.show_in_transcript.text() == (
+            "Show in transcript — No saved transcript for this sentence"
+        )
+        row.menu.close()
     finally:
         built.close()
+
+
+def test_sentence_unsave_offers_6s_undo_restoring_category_edit_and_spoken_language(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    """1017 §5 / 2872 / 2934: deleting replaces the row with an in-place Undo tile
+    that stays open for UNDO_TILE_SEC (8 s) and restores edits and spoken language."""
+    from PySide6.QtTest import QTest
+
+    saved = tools.vocabulary.save_sentence(
+        (SentencePart("元の文", "Original", (), "Video"),),
+        "元の文",
+        "Original",
+        "en",
+        spoken_language="ja",
+    )
+    tools.vocabulary.edit_sentence(saved.id, "直した文", "Fixed")
+    settle()
+
+    rows(page)[0].remove.click()
+    settle()
+    assert tools.vocabulary.sentence(saved.id) is None
+    tiles = page.sentences.undo_tiles
+    assert len(tiles) == 1
+    tile = tiles[0]
+    assert tile.message.text() == "Sentence deleted"
+    assert tile.undo_button.text() == "Undo"
+    QTest.qWait(5200)
+    assert tile.isVisible()
+    QTest.mouseClick(tile.undo_button, Qt.MouseButton.LeftButton)
+    settle()
+
+    restored = tools.vocabulary.sentence(saved.id)
+    assert restored is not None
+    assert not page.sentences.undo_tiles
+
+    assert (restored.original, restored.translation) == ("直した文", "Fixed")
+    assert restored.spoken_language == "ja"
+    pill = rows(page)[0].findChild(QLabel, "words.sentence_language")
+    assert pill is not None and pill.text() == "Japanese"
+
+
+def test_delete_then_undo_restores_sentence_in_place_without_jumping(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    """2934: deleting a middle row replaces it in place with a same-height Undo tile;
+    neighbors do not jump or re-sort, and Undo restores the exact sentence there."""
+    from PySide6.QtTest import QTest
+
+    save(tools, "第一句", "First")
+    save(tools, "第二句", "Second")
+    save(tools, "第三句", "Third")
+    page.resize(820, 600)
+    page.show()
+    settle()
+    before_rows = rows(page)
+    assert [r.sentence.original for r in before_rows] == ["第三句", "第二句", "第一句"]
+    middle = before_rows[1]
+    middle_id = middle.sentence_id
+    middle_height = middle.height()
+    third_y = before_rows[2].mapTo(page.sentences, before_rows[2].rect().topLeft()).y()
+
+    QTest.mouseClick(middle.remove, Qt.MouseButton.LeftButton)
+    settle()
+
+    tiles = page.sentences.undo_tiles
+    assert len(tiles) == 1
+    tile = tiles[0]
+    assert tile.isVisible()
+    assert tile.height() == middle_height
+    assert tile.message.text() == "Sentence deleted"
+    assert tile.undo_button.text() == "Undo"
+    assert page.sentences.list.indexOf(tile) == 1
+    # Row below stays put (no vertical jump).
+    after_rows = rows(page)
+    assert [r.sentence.original for r in after_rows] == ["第三句", "第一句"]
+    assert (
+        after_rows[1].mapTo(page.sentences, after_rows[1].rect().topLeft()).y()
+        == third_y
+    )
+
+    QTest.mouseClick(tile.undo_button, Qt.MouseButton.LeftButton)
+    settle()
+    assert not page.sentences.undo_tiles
+    restored_rows = rows(page)
+    assert [r.sentence.original for r in restored_rows] == [
+        "第三句",
+        "第二句",
+        "第一句",
+    ]
+    assert restored_rows[1].sentence_id == middle_id
+
+
+def test_undo_tile_times_out_and_clears_when_leaving_page(
+    page: WordsPage, tools: LearningTools
+) -> None:
+    """2934: the undo tile disappears and finalizes clip deletion after UNDO_TILE_SEC
+    or when the learner leaves the page."""
+    from unittest.mock import Mock
+
+    from PySide6.QtTest import QTest
+
+    from polyglotic_desktop.ui_next.saved_sentences import UNDO_TILE_SEC
+
+    clips = Mock()
+    tools.vocabulary.sentence_clips = clips
+    save(tools, "第一句", "First")
+    save(tools, "第二句", "Second")
+    page.resize(820, 600)
+    page.show()
+    settle()
+    second_id, first_id = [s.id for s in tools.vocabulary.sentences]
+
+    # Timeout path: use the pending timer with a short interval to test real expiry.
+    rows(page)[0].remove.click()
+    settle()
+    assert len(page.sentences.undo_tiles) == 1
+    pending = page.sentences._undo_entries[-1]
+    assert pending.timer.interval() == round(UNDO_TILE_SEC.value * 1000)
+    pending.timer.start(40)
+    QTest.qWait(120)
+    settle()
+    assert not page.sentences.undo_tiles
+    clips.delete_sentence.assert_called_once_with(second_id)
+
+    # Leaving the page (hiding WordsPage) dismisses the tile and finalizes the clip.
+    rows(page)[0].remove.click()
+    settle()
+    assert len(page.sentences.undo_tiles) == 1
+    page.hide()
+    settle()
+    assert not page.sentences.undo_tiles
+    clips.delete_sentence.assert_any_call(first_id)
+    assert tools.vocabulary.sentences == []
+
+
+@pytest.mark.row(36)
+def test_row36_opened_word_hides_empty_copy_when_history_matches_exist(
+    page: WordsPage, tools: LearningTools, tmp_path: Path
+) -> None:
+    now = datetime(2026, 12, 10, 4, tzinfo=UTC)
+    computer = entry(tools, "电脑")
+    football = entry(tools, "足球")
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
+    tools.vocabulary.save(
+        football, "足球", "足球", "zú qiú", "football", LookupContext("")
+    )
+    archive = SqliteHistory(
+        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
+    )
+    header = SessionHeader(
+        "kept", now.isoformat(), None, "video", "Video Player", "zh", "", "", True
+    )
+    archive.add_session(header)
+    archive.add_lines(
+        header,
+        [SessionLine("kept", 1, now.isoformat(), "我的电脑坏了", "My computer broke")],
+        [(computer, 1)],
+    )
+    try:
+        page.use_history_lines(archive)
+        settle()
+
+        page.sentences.open_word(computer)
+        settle()
+        assert page.sentences.heard.isVisibleTo(page)
+        assert [h.line.original for h in page.sentences.heard.shown] == ["我的电脑坏了"]
+        assert not page.sentences.empty.isVisibleTo(page)
+        assert not page.sentences.empty.toolTip()
+        assert not page.sentences.empty.accessibleDescription()
+
+        page.sentences.open_word(football)
+        settle()
+        assert not page.sentences.heard.isVisibleTo(page)
+        assert page.sentences.empty.isVisibleTo(page)
+        assert page.sentences.empty.text() == "No saved sentences with this word yet"
+        page.sentences.back.click()
+        settle()
+        assert page.sentences.empty.isVisibleTo(page)
+        assert page.sentences.empty.text() == "Save a caption to keep it here"
+        assert page.sentences.subtitle is not None
+        assert not page.sentences.subtitle.isVisibleTo(page)
+        assert "Select several words" in page.sentences.empty.toolTip()
+    finally:
+        archive.close()

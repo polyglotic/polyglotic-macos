@@ -61,10 +61,17 @@ def test_the_manifest_names_the_store_identity_and_the_version() -> None:
     assert root.findtext("m:Properties/m:DisplayName", namespaces=NS) == "Polyglotic"
 
 
-def test_the_store_identity_is_a_placeholder_until_partner_center_gives_it() -> None:
-    # replaced by Partner Center's values in the pull request that fills them
-    assert STORE.placeholder
-    assert STORE.publisher.startswith("CN=")
+def test_the_release_manifest_uses_the_assigned_partner_center_identity() -> None:
+    root = parsed(version="0.2.0")
+    identity = root.find("m:Identity", NS)
+    assert identity is not None
+    assert identity.get("Name") == "Polyglotic.Polyglotic"
+    assert identity.get("Publisher") == "CN=9A604294-282E-4499-8ED2-5624B8259735"
+    assert identity.get("Version") == "1.2.0.0"
+    assert (
+        root.findtext("m:Properties/m:PublisherDisplayName", namespaces=NS)
+        == "Polyglotic"
+    )
 
 
 def test_the_app_is_a_desktop_app_started_as_polyglotic_exe() -> None:

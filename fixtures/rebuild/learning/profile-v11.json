@@ -1,13 +1,5 @@
 {
   "anki_exports": [],
-  "categories": [
-    {
-      "color": "#2f9e8f",
-      "id": "interesting",
-      "name": "Interesting",
-      "position": 0
-    }
-  ],
   "coverage": [],
   "curriculum_words": [],
   "deck_words": [],
@@ -93,7 +85,6 @@
   "lookups": [],
   "saved_words": [
     {
-      "category_id": "interesting",
       "entry_id": "fixture:en:tea",
       "headword": "tea",
       "meaning": "a drink",
@@ -106,7 +97,6 @@
       "traditional": ""
     },
     {
-      "category_id": "interesting",
       "entry_id": "fixture:ja:cha",
       "headword": "茶",
       "meaning": "tea",
@@ -119,7 +109,6 @@
       "traditional": ""
     },
     {
-      "category_id": "interesting",
       "entry_id": "fixture:vi:tra",
       "headword": "trà",
       "meaning": "tea",
@@ -132,7 +121,6 @@
       "traditional": ""
     },
     {
-      "category_id": "interesting",
       "entry_id": "fixture:zh:cha",
       "headword": "茶",
       "meaning": "tea",

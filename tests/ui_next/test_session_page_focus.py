@@ -93,10 +93,9 @@ def test_opening_a_kept_session_shows_no_window_but_the_main_one(qapp, tmp_path)
 
     session = history.session
     assert session is not None
-    assert session.suggested_key_word.text() == "hola"
     assert [w for w in shows.shown if w is not window] == [session]
-    assert session.isWindow() and not session.keep_suggested.isWindow()
-    assert session.keep_suggested.window() is session
+    assert session.isWindow() and not session.key_words.add_button.isWindow()
+    assert session.key_words.add_button.window() is session
     assert QApplication.activeWindow() is session
 
 
@@ -124,8 +123,14 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     with_word = history.session
     assert with_word is not None
     with_word.saved_tab.click()
-    assert with_word.keep_suggested.isVisible()
-    assert with_word.keep_suggested.window() is with_word
+    assert with_word.key_words.add_button.isVisible()
+    assert with_word.key_words.add_button.window() is with_word
+    assert not with_word.key_words.add_button.isEnabled()
+    with_word.key_words.add_input.setText("hola")
+    assert with_word.key_words.add_button.isEnabled()
+    with_word.key_words.add_button.click()
+    assert with_word.key_words.words() == ("hola",)
+    assert not with_word.key_words.add_button.isEnabled()
 
     window_no, history_no = _app_with_a_kept_session(qapp, tmp_path / "none", "... !?")
     assert history_no.open_session("one")
@@ -133,6 +138,7 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     without = history_no.session
     assert without is not None
     without.saved_tab.click()
-    assert without.suggested_key_word.text() == ""
-    assert not without.keep_suggested.isVisible()
-    assert not without.keep_suggested.isVisibleTo(window_no)
+    assert without.key_words.words() == ()
+    assert not without.key_words.add_button.isEnabled()
+    assert without.key_words.add_button.window() is without
+    assert without.key_words.add_button.window() is not window_no

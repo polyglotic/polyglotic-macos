@@ -9,12 +9,12 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.made_up import EN, ZH, at_one_moment, finished_updates
 from tests.ui_next.paint_detector import capture_frame
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.main import new_interface, wire_caption_windows
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.caption_surface import PAD
 
 WHEEL_DELTA = 15

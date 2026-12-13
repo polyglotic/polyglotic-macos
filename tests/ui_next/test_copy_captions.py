@@ -15,6 +15,7 @@ from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtWidgets import QApplication, QMenu, QPushButton
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -23,11 +24,10 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
-from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS, ROWS
+from polyglotic_desktop.ui_next.settings_popover import COLUMN_ROWS
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.placement import Rect
@@ -78,21 +78,21 @@ def paragraph(window: CaptionWindow, line: Line, who: str = "") -> str:
     return f"{head} {caption.original}\n    English: {translation}"
 
 
-def test_there_is_no_copy_the_newest_caption(
-    window: CaptionWindow, qapp: QApplication
-) -> None:
-    """339: neither the window's settings nor a joined column's offer it."""
+def test_caption_settings_omit_copy_newest_and_copy_all(window: CaptionWindow) -> None:
+    """Copy newest was removed (339) and Copy all moved to the transcript (593)."""
+    retired = {"copy", "copy_all"}
     assert "copy" not in window.controls
-    assert "copy" not in ROWS and "copy" not in COLUMN_ROWS
+    assert retired.isdisjoint(COLUMN_ROWS)
     window.hovered = True
     window._show_band(True)
     window.buttons["settings"].click()
     popover = window.popover
     assert popover is not None and popover.isVisible()
+    assert retired.isdisjoint(popover.rows)
     texts = [r.text() for r in popover.rows.values() if isinstance(r, QPushButton)]
-    assert "Copy all captions" not in texts  # the transcript's Copy all (593)
+    assert "Copy all captions" not in texts
     assert not any("newest" in text for text in texts)
-    popover.hide()
+    window.close_settings()
 
 
 def test_copy_all_copies_every_finished_caption_it_holds_oldest_first(
@@ -204,22 +204,6 @@ def test_with_nothing_finished_it_says_so_and_leaves_the_clipboard(
     finally:
         window.close()
         window.deleteLater()
-
-
-def test_copy_all_left_the_menu_for_the_transcripts_own(
-    window: CaptionWindow, qapp: QApplication
-) -> None:
-    """polyglotic-hq 593 (585's section 6): Copy all captions left the
-    caption window's menu - the transcript's Copy all does it, one step
-    further away for something done rarely."""
-    assert "copy_all" not in ROWS and "copy_all" not in COLUMN_ROWS
-    window.hovered = True
-    window._show_band(True)
-    window.buttons["settings"].click()
-    popover = window.popover
-    assert popover is not None and popover.isVisible()
-    assert "copy_all" not in popover.rows
-    window.close_settings()
 
 
 def test_a_joined_column_copies_its_own_and_the_window_says_so(

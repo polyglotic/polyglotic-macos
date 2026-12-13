@@ -18,9 +18,16 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakeCapture, FakePipeline
 
+from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import Sources
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
-from polyglotic_desktop.ports.capture import SoundDevice, SoundDevices
+from polyglotic_desktop.ports.capture import (
+    AppList,
+    PlayingApp,
+    SoundDevice,
+    SoundDevices,
+    SourceCategory,
+)
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.sound_card import SoundCard
@@ -175,16 +182,16 @@ def test_the_devices_are_saved_by_id_and_read_leniently() -> None:
     assert AppSettings().speaker_device is None and AppSettings().mic_device is None
 
 
-def _sources(pipeline: FakePipeline, settings: list[AppSettings]) -> Sources:
+def _sources(pipeline: FakePipeline, apps: AppList | None = None) -> Sources:
     """Sources whose system and mic captures name the device the settings
     chose when they start - as `main` makes them."""
     return Sources(
         pipeline,  # type: ignore[arg-type]
-        ChangingAppList(),
+        apps if apps is not None else ChangingAppList(),
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture(f"system {settings[-1].speaker_device}"),
-        lambda: FakeCapture(f"mic {settings[-1].mic_device}"),
+        lambda device: FakeCapture(f"system {device}"),
+        lambda device: FakeCapture(f"mic {device}"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
     )
 
@@ -192,7 +199,7 @@ def _sources(pipeline: FakePipeline, settings: list[AppSettings]) -> Sources:
 def test_choosing_another_device_restarts_what_captures_it() -> None:
     pipeline = FakePipeline()
     settings = [AppSettings(whole_system=True, caption_mic=True)]
-    sources = _sources(pipeline, settings)
+    sources = _sources(pipeline)
     sources.follow(settings[-1])
     assert pipeline.calls == [
         "system:system:system None:False",
@@ -223,16 +230,45 @@ def test_choosing_another_device_restarts_what_captures_it() -> None:
     ]
 
 
+def test_everything_else_changes_speakers_only_while_the_app_is_closed() -> None:
+    pipeline = FakePipeline()
+    apps = ChangingAppList()
+    sources = _sources(pipeline, apps)
+    value = AppSettings(whole_system=False, apps=("Chat App",), everything_else=True)
+    sources.follow(value)
+    assert pipeline.calls == ["everything_else:system:system None:False"]
+
+    pipeline.calls.clear()
+    value = replace(value, speaker_device="{out-2}")
+    sources.follow(value)
+    assert pipeline.calls == [
+        "remove:everything_else",
+        "everything_else:system:system {out-2}:False",
+    ]
+
+    apps.apps.append(PlayingApp(30, "Chat App", True, SourceCategory.CALL))
+    sources.follow(value)
+    assert "everything_else:system:all but 30:False" in pipeline.calls
+    pipeline.calls.clear()
+    value = replace(value, speaker_device="{out-3}")
+    sources.follow(value)
+    assert not pipeline.calls
+
+    apps.apps.clear()
+    sources.follow(value)
+    assert pipeline.calls[-1] == "everything_else:system:system {out-3}:False"
+
+
 def test_the_mics_peak_is_there_only_while_it_is_captured() -> None:
     pipeline = FakePipeline()
     settings = [AppSettings(whole_system=True)]
-    sources = _sources(pipeline, settings)
+    sources = _sources(pipeline)
     sources.follow(settings[-1])
     assert sources.mic_peak() is None
     settings.append(AppSettings(whole_system=True, caption_mic=True))
     sources.follow(settings[-1])
     assert sources.mic_peak() is None  # captured, nothing heard yet
-    sources._buffers["mic"].append(0.0, np.full(1600, 0.25, dtype=np.float32))  # type: ignore[index]
+    pipeline.buffers["mic"].append(0.0, np.full(1600, 0.25, dtype=np.float32))
     assert sources.mic_peak() == pytest.approx(0.25)
 
 
@@ -397,3 +433,129 @@ def test_a_device_plugged_in_later_is_in_the_list_when_it_opens(
     QTest.mouseClick(card.mics, Qt.MouseButton.LeftButton)
     card.mics.hidePopup()
     assert card.mics.count() == 3
+
+
+def test_long_device_names_elide_without_clipping_and_keep_a_tooltip(
+    qapp: QApplication,
+) -> None:
+    """Narrow Sound cards elide long speaker and mic names inside their combos
+    instead of clipping them past the edit field, while keeping the full name
+    in the combo's text and tooltip."""
+    from tools.ui_lab import checks
+
+    from polyglotic_desktop.ui_next import style
+
+    long_speakers = SoundDevice(
+        "{out-long}", "Speakers (High Definition USB Audio Interface Studio)"
+    )
+    long_mic = SoundDevice(
+        "{in-long}", "Microphone Array (Realtek High Definition Audio)"
+    )
+    devices = SoundDevices(
+        (HEADSET, long_speakers),
+        (HEADSET_MIC, long_mic),
+        long_speakers.id,
+        long_mic.id,
+    )
+    card = SoundCard(view_with(Sound(devices), Commands(devices)))
+    MADE.append(card)
+    card.setStyleSheet(style.stylesheet(style.current()))
+    card.resize(320, 400)
+    card.show()
+    qapp.processEvents()
+    inspected = checks.inspect(
+        "ui_next.w4_everything",
+        card,
+        lambda widget: widget.grab().toImage(),
+        windows=[card],
+    )
+    clipped = [
+        f"{finding.where}: {finding.detail}"
+        for finding in inspected.findings
+        if finding.check == "clipped_text" and not finding.waived
+    ]
+    assert clipped == []
+    assert long_speakers.name in card.speakers.currentText()
+    assert long_mic.name in card.mics.currentText()
+    assert card.speakers.toolTip() == card.speakers.currentText()
+    assert card.mics.toolTip() == card.mics.currentText()
+    card.mics.setCurrentIndex(1)
+    assert card.mics.toolTip() == HEADSET_MIC.name
+
+
+def test_every_window_switch_matches_picker_marks_and_summary(
+    qapp: QApplication,
+) -> None:
+    """With three captioned apps, enabling my speech on one leaves 'Show my
+    speech in every window' off; turning that switch on enables every row and
+    lists every window in the summary."""
+    built = Built(
+        MemorySettingsStore(
+            {
+                "apps": ["Discord", "Video Player", "Web Browser"],
+                "whole_system": False,
+            }
+        )
+    )
+    try:
+        hub = built.hub
+        built.windows.set_captioned(
+            [
+                (name, SourceId(f"app-{name}"))
+                for name in ("Discord", "Video Player", "Web Browser")
+            ]
+        )
+        hub.follow()
+        assert hub.home.sound is not None
+        switch = hub.home.sound.my_speech.switch
+        picker = hub.home.picker_card
+
+        built.windows.windows["Discord"].set_show_mic(True)
+        qapp.processEvents()
+        assert not switch.isChecked()
+        assert hub.sound.value.capturing_mic
+        assert [row.key for row in hub.picker.value.captioned if row.show_mic] == [
+            "Discord"
+        ]
+        assert picker.rows["Discord"].mic.isChecked()
+        assert not picker.rows["Video Player"].mic.isChecked()
+        assert not picker.rows["Web Browser"].mic.isChecked()
+        assert "shown in Discord." in picker.speech.text()
+
+        switch.click()
+        qapp.processEvents()
+        assert switch.isChecked()
+        assert all(w.choices.show_mic for w in built.windows.windows.values())
+        assert all(row.mic.isChecked() for row in picker.rows.values())
+        for name in ("Discord", "Video Player", "Web Browser"):
+            assert name in picker.speech.text()
+
+        hub.picker.set_show_mic("Video Player", False)
+        qapp.processEvents()
+        assert not switch.isChecked()
+        assert hub.sound.value.capturing_mic
+        assert picker.rows["Discord"].mic.isChecked()
+        assert not picker.rows["Video Player"].mic.isChecked()
+        assert picker.rows["Web Browser"].mic.isChecked()
+        assert "Video Player" not in picker.speech.text()
+    finally:
+        built.close()
+
+
+def test_sound_card_hides_idle_meter_and_elides_popup_without_horizontal_scrollbar(
+    qapp: QApplication,
+) -> None:
+    """2910 nit 3: Sound hides the idle mic meter bar and elides popup rows instead
+    of showing horizontal scrollbars."""
+    commands = Commands()
+    view = view_with(Sound(PLUGGED), commands)
+    card = card_of(view, qapp)
+    assert not card.meter.isVisibleTo(card)
+    for box in (card.speakers, card.mics):
+        popup = box.view()
+        assert (
+            popup.horizontalScrollBarPolicy() == Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+        )
+        assert popup.textElideMode() == Qt.TextElideMode.ElideRight
+    card.my_speech.switch.click()
+    assert card.meter.isVisibleTo(card)

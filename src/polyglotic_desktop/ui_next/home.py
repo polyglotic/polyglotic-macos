@@ -52,8 +52,10 @@ from PySide6.QtCore import (
     QObject,
     QPoint,
     QRectF,
+    QSize,
     Qt,
     QTimer,
+    QTimeZone,
     Signal,
 )
 from PySide6.QtGui import (
@@ -94,15 +96,14 @@ from PySide6.QtWidgets import (
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.hotkeys import OWN_MODIFIERS
 from polyglotic_desktop.core.listening.maintenance import Maintenance
-from polyglotic_desktop.core.listening.summary import ListeningSessionEnded
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.shared.papers import STATUS_PAGE
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
+from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ports.learning import SetAsideLearningData
 from polyglotic_desktop.ui_next import maintenance, style, wheel
 from polyglotic_desktop.ui_next.alpha_notice import AlphaNotice
-from polyglotic_desktop.ui_next.caption_window import notice_text, reduced_motion
 from polyglotic_desktop.ui_next.controls import (
     Card,
     Flow,
@@ -110,12 +111,12 @@ from polyglotic_desktop.ui_next.controls import (
     StatusDot,
     SwitchRow,
     WrapButton,
-    WrapRadioButton,
     label,
     page_button,
     swatch,
 )
-from polyglotic_desktop.ui_next.glyphs import Glyph, paint
+from polyglotic_desktop.ui_next.glyphs import Glyph, icon, paint
+from polyglotic_desktop.ui_next.heard_card import duration as format_duration
 from polyglotic_desktop.ui_next.languages import (
     in_sentence,
     language_name,
@@ -141,17 +142,22 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     minutes_used_up,
 )
 from polyglotic_desktop.ui_next.views.home import (
+    LIVE_CONTEXT_TICK_MS,
     Action,
     AddableApp,
     AppRow,
     AppStatus,
     Detail,
     HomeState,
+    JustEndedSession,
     ListeningState,
+    LiveSessionStats,
     Picker,
     PickerView,
     Sample,
     Title,
+    recent_session_rows,
+    session_duration_minutes,
     state_line,
     unreachable_line,
 )
@@ -620,10 +626,18 @@ class StateCard(Card):
         either. A planned maintenance window comes after the unstable
         connection: a day ahead, and during it while the state line doesn't
         say it (polyglotic-hq 319)."""
-        text = notice_text(Notice.FAILING, None) if self._failing else self._brief
+        text = self._brief
+        if self._failing:
+            from polyglotic_desktop.ui_next.caption_window import notice_text
+
+            text = notice_text(Notice.FAILING, None)
         if text is None and self._minutes_used:
+            from polyglotic_desktop.ui_next.caption_window import notice_text
+
             text = notice_text(Notice.MINUTES_USED, None)
         if text is None and self._unstable and self._state.unreachable is None:
+            from polyglotic_desktop.ui_next.caption_window import notice_text
+
             text = notice_text(Notice.UNSTABLE, None)
         if text is None and self._state.unreachable is not Unreachable.MAINTENANCE:
             text = maintenance.banner(self._maintenance, self._wall_clock())
@@ -1022,6 +1036,17 @@ def row_status(row: AppRow) -> str:
     return _status(row.status)
 
 
+def live_context_text(live: LiveSessionStats) -> str:
+    """Live session duration, saved count, and new-word count for one row."""
+    return " · ".join(
+        (
+            format_duration(live.elapsed_seconds),
+            _trn("%n saved", live.saved_count),
+            _trn("%n new word(s)", live.new_word_count),
+        )
+    )
+
+
 def _chip_text(code: str) -> str:
     return (_tr("Original only") if code == ORIGINAL_ONLY else code.upper()) + " ▾"
 
@@ -1055,8 +1080,10 @@ class AppRowWidget(QFrame):
         `stopping`: what its x goes through (one for every row)."""
         super().__init__()
         self.setObjectName("AppRow")
+        self._index = index
         self.key = ""
         self.view = view
+        self._show_keep: Callable[[str, str], None] | None = None
         # its buttons under its name where the room runs out (354): a long
         # language or a large text size at the main window's narrowest
         line = Flow(self, spacing=6)
@@ -1078,7 +1105,7 @@ class AppRowWidget(QFrame):
         self.colour.setMenu(menu)
         line.addWidget(self.colour)
 
-        words = QVBoxLayout()
+        words = self._words = QVBoxLayout()
         words.setSpacing(0)
         self.name = WrapButton()
         self.name.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1108,6 +1135,7 @@ class AppRowWidget(QFrame):
         )
         status_size.setHeightForWidth(True)
         self.status.setSizePolicy(status_size)
+        self.live_meta: QLabel | None = None
         words.addWidget(self.name)
         words.addWidget(self.edit)
         words.addWidget(self.status)
@@ -1116,6 +1144,7 @@ class AppRowWidget(QFrame):
         self.chip = QToolButton()
         self.chip.setObjectName(f"picker.language.{index}")
         self.chip.setToolTip(_tr("Translate into"))
+        self.chip.setProperty("kind", "ghost")
         self.chip.setProperty("chip", True)
         self.chip.setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.chip.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -1147,20 +1176,28 @@ class AppRowWidget(QFrame):
         self.mic.clicked.connect(lambda on: view.set_show_mic(self.key, on))
         line.addWidget(self.mic)
 
-        self.captions = _wrap_button(_tr("Captions"), "ghost")
+        self.captions = _wrap_button(_tr("Captions"), "quiet")
         self.captions.setObjectName(f"picker.captions.{index}")
         self.captions.clicked.connect(lambda: view.show_window(self.key))
         line.addWidget(self.captions)
-        self.transcript = _wrap_button(_tr("Transcript"), "ghost")
+        self.transcript = _wrap_button(_tr("Open session"), "quiet")
         self.transcript.setObjectName(f"picker.transcript.{index}")
         self.transcript.clicked.connect(lambda: view.open_transcript(self.key))
         line.addWidget(self.transcript)
-        self.stop = _wrap_button(_tr("Stop"), "ghost")
+        self.stop = _wrap_button(_tr("Stop"), "quiet")
         self.stop.setObjectName(f"picker.stop.{index}")
         once = stopping or OneClick()
         once.watch(self.stop)
         self.stop.clicked.connect(lambda: once(lambda: view.remove(self.key)))
         line.addWidget(self.stop)
+        self._live_actions = line
+
+    def use_live_keep(
+        self, button: QToolButton, show_source: Callable[[str, str], None]
+    ) -> None:
+        self._show_keep = show_source
+        button.hide()
+        self._live_actions.addWidget(button)
 
     def show_row(self, row: AppRow, hidden: bool, hide_key: bool = True) -> None:
         """This row shows `row`'s app (a row is reused for another app);
@@ -1171,9 +1208,24 @@ class AppRowWidget(QFrame):
             self.edit.hide()
             self.name.show()
         self.row = row
+        if self._show_keep is not None:
+            self._show_keep(row.key, row.label)
         self.colour.setIcon(swatch(row.colour, 14))
         self.name.setText(style.button_text(row.label))
         self.status.setText(row_status(row))
+        if row.live is None:
+            if self.live_meta is not None:
+                self.live_meta.clear()
+                self.live_meta.hide()
+        else:
+            if self.live_meta is None:
+                self.live_meta = label("", "Dim", wrap=True)
+                self.live_meta.setObjectName(f"picker.live_meta.{self._index}")
+                self.live_meta.setContentsMargins(5, 0, 0, 0)
+                self.live_meta.setSizePolicy(self.status.sizePolicy())
+                self._words.addWidget(self.live_meta)
+            self.live_meta.setText(live_context_text(row.live))
+            self.live_meta.show()
         self.chip.setText(_chip_text(row.translate_into))
         self.mic.setChecked(row.show_mic)
         self.mic.setToolTip(
@@ -1205,7 +1257,7 @@ class AppRowWidget(QFrame):
             _tr("Show {app}'s caption window").format(app=row.label)
         )
         self.transcript.setAccessibleName(
-            _tr("Open {app}'s transcript").format(app=row.label)
+            _tr("Open {app}'s session").format(app=row.label)
         )
 
     def _rename(self) -> None:
@@ -1248,7 +1300,9 @@ class PlayingWave(QWidget):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        if not reduced_motion():
+        hints = QGuiApplication.styleHints()  # held: its accessibility() is its child
+        preference = hints.accessibility().motionPreference()
+        if preference is not Qt.MotionPreference.ReducedMotion:
             self.timer.start()
 
     def hideEvent(self, event: QHideEvent) -> None:
@@ -1276,16 +1330,17 @@ class AddRow(QFrame):
         super().__init__()
         self.setObjectName("AddRow")
         self.name = app.name
+        self._app: AddableApp | None = None
         line = QHBoxLayout(self)
+        self._line = line
         line.setContentsMargins(0, 2, 0, 2)
         # a click anywhere on the row captions the app: its words don't take it
         self.title = label(app.title, copyable=False)
         self.title.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Fixed)
         line.addWidget(self.title, 1)
+        self._wave: PlayingWave | None = None
         playing = _tr("playing") if app.playing else _tr("not playing")
         self.status = label(playing, "Faint", copyable=False)
-        if app.playing:
-            line.addWidget(PlayingWave(self))
         line.addWidget(self.status)
         self.suggestion = label(_tr("Suggested"), "RowTitle", copyable=False)
         line.addWidget(self.suggestion)
@@ -1293,14 +1348,41 @@ class AddRow(QFrame):
         self.add = _button(
             _tr("Caption"), "primary" if app.playing else "small", caption
         )
-        self.add.setAccessibleName(caption)
-        self.add.setObjectName(f"picker.add.{app.name}")
         once = adding or OneClick()
         once.watch(self.add)
         self._add = lambda: once(lambda: view.add(self.name))
         self.add.clicked.connect(self._add)
         line.addWidget(self.add)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._show_app(app)
+
+    def _show_app(self, app: AddableApp) -> None:
+        """Reuse this row in place for `app` instead of rebuilding widgets."""
+        if app == self._app:
+            return
+        self._app = app
+        self.name = app.name
+        if self.title.text() != app.title:
+            self.title.setText(app.title)
+        playing = _tr("playing") if app.playing else _tr("not playing")
+        if self.status.text() != playing:
+            self.status.setText(playing)
+        if app.playing:
+            if self._wave is None:
+                self._wave = PlayingWave(self)
+                self._line.insertWidget(1, self._wave)
+            self._wave.show()
+        elif self._wave is not None:
+            self._wave.hide()
+        kind = "primary" if app.playing else "small"
+        if self.add.property("kind") != kind:
+            self.add.setProperty("kind", kind)
+            self.add.style().unpolish(self.add)
+            self.add.style().polish(self.add)
+        caption = _tr("Caption {app}").format(app=app.title)
+        self.add.setToolTip(caption)
+        self.add.setAccessibleName(caption)
+        self.add.setObjectName(f"picker.add.{app.name}")
         self.setToolTip(caption)
 
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
@@ -1337,6 +1419,23 @@ class HomePanelPair(QWidget):
             self.panels.setDirection(direction)
 
 
+def _set_button_kind(button: QPushButton, kind: str) -> None:
+    if button.property("kind") == kind:
+        return
+    button.setProperty("kind", kind)
+    widget_style = button.style()
+    widget_style.unpolish(button)
+    widget_style.polish(button)
+    button.update()
+
+
+def _tile_icon(glyph: Glyph, token: str) -> QLabel:
+    shown = QLabel()
+    side = style.px(16)
+    shown.setPixmap(icon(glyph, style.current()[token], side).pixmap(side, side))
+    return shown
+
+
 class PickerCard(Card):
     """Home's "Caption" card: the app picker (109's section 5)."""
 
@@ -1357,11 +1456,13 @@ class PickerCard(Card):
         self.add(self.captioning)
         self._hide_key = True
         """Ctrl+Alt+H works here (`show_hide_key`)."""
+        self._has_recent_sessions = False
         self.add_once = OneClick()
         """The + buttons' (a double-click captions one app)."""
         self.stop_once = OneClick()
         """The rows' x (a double-click stops one app)."""
         head = QHBoxLayout()
+        head.addWidget(_tile_icon(Glyph.LOOK, "NAV_HOME"))
         head.addWidget(label(_tr("What to caption"), "CardTitle"))
         self.nothing = label(_tr("Not captioning yet"), "CaptionIdle")
         head.addWidget(self.nothing)
@@ -1380,7 +1481,7 @@ class PickerCard(Card):
         self.start.setMinimumHeight(style.px(START_HEIGHT))
         self.add_once.watch(self.start)
         self.start.clicked.connect(lambda: self.add_once(view.start))
-        self.captioning.column.addWidget(self.start, 0, Qt.AlignmentFlag.AlignLeft)
+        self.captioning.add(self.start)
         # everything the PC plays - a new learner's from the first launch: what
         # that takes in, said plainly once, and the one click to an app instead
         # (polyglotic-hq 484)
@@ -1418,8 +1519,9 @@ class PickerCard(Card):
         # the list's order on hover, not beside it (151's P2, 176)
         self.add_title = label(_tr("Add an app"), "CardTitle", wrap=True)
         self.add_title.setToolTip(_tr("apps that can play sound, those playing first"))
+        add_head.addWidget(_tile_icon(Glyph.APP, "NAV_ACCOUNT"))
         add_head.addWidget(self.add_title, 1)
-        refresh = _wrap_button(_tr("Refresh"), "ghost")
+        refresh = _wrap_button(_tr("Refresh"), "quiet")
         refresh.setObjectName("picker.refresh")
         refresh.clicked.connect(view.refresh)
         add_head.addWidget(refresh)
@@ -1442,7 +1544,7 @@ class PickerCard(Card):
         self.sample.setObjectName("picker.sample")
         sample = QHBoxLayout(self.sample)
         sample.setContentsMargins(0, 2, 0, 0)
-        self.sample_button = _button(_tr("Try it on a sample"), "small")
+        self.sample_button = _button(_tr("Try it on a sample"))
         self.sample_button.setObjectName("picker.sample_button")
         self.sample_button.clicked.connect(
             lambda: view.try_sample(view.value.sample is not Sample.PLAYING)
@@ -1463,29 +1565,10 @@ class PickerCard(Card):
         self.sample_next.setContentsMargins(0, 6, 0, 0)  # apart from the apps
         adding.addWidget(self.sample_next)
         adding.addWidget(self.sample)
+        self._add_pool: list[AddRow] = []
         self.add_rows: dict[str, AddRow] = {}
         self._available: tuple[AddableApp, ...] | None = None
 
-        choices = QHBoxLayout()
-        self.pick_apps = WrapRadioButton(_tr("Pick apps"), self)
-        self.all_audio = WrapRadioButton(
-            pc_or_mac(_tr("Everything the PC plays"), _tr("Everything the Mac plays")),
-            self,
-        )
-        self.pick_apps.setObjectName("home.pick_apps")
-        self.all_audio.setObjectName("home.all_audio")
-        for button, detail in (
-            (self.pick_apps, _tr("Only the apps you choose, each in its own window.")),
-            (self.all_audio, _tr("All apps' sound together, in one window.")),
-        ):
-            column = QVBoxLayout()
-            column.addWidget(button)
-            column.addWidget(label(detail, "Faint", wrap=True))
-            choices.addLayout(column, 1)
-            button.setAccessibleDescription(detail)
-        self.pick_apps.clicked.connect(lambda: view.set_whole_system(False))
-        self.all_audio.clicked.connect(lambda: view.set_whole_system(True))
-        self.captioning.add(choices)
         everything = QHBoxLayout()
         self.everything_note = label("", "Faint", wrap=True)
         everything.addWidget(self.everything_note, 1)
@@ -1496,8 +1579,15 @@ class PickerCard(Card):
         everything.addWidget(self.apps_again)
         self.captioning.add(everything)
 
-        self.own_speech = Card(QApplication.translate("SoundCard", "What you say"))
+        self.own_speech = Card()
         self.own_speech.setProperty("homePanel", True)
+        speech_head = QHBoxLayout()
+        speech_head.addWidget(_tile_icon(Glyph.MIC, "NAV_LEARNING"))
+        speech_head.addWidget(
+            label(QApplication.translate("SoundCard", "What you say"), "CardTitle"),
+            1,
+        )
+        self.own_speech.add(speech_head)
         if speech_control is not None:
             self.own_speech.add(speech_control)
         you = QHBoxLayout()
@@ -1541,9 +1631,6 @@ class PickerCard(Card):
     def refresh(self) -> None:
         value = self.view.value
         self._rows(value)
-        self.all_audio.setChecked(value.whole_system)
-        self.pick_apps.setChecked(not value.whole_system)
-        self.pick_apps.setEnabled(value.per_app)
         self._note(value)
         if value.whole_system:  # its row says it: no count of apps
             self.count.setText("")
@@ -1587,25 +1674,37 @@ class PickerCard(Card):
                 )
             )
 
+    def set_has_recent_sessions(self, has_recent: bool) -> None:
+        if has_recent != self._has_recent_sessions:
+            self._has_recent_sessions = has_recent
+            self._sync_primary(self.view.value)
+
+    def _sync_primary(self, value: Picker) -> None:
+        sample_primary = value.sample_is_primary and not self._has_recent_sessions
+        _set_button_kind(self.start, "" if sample_primary else "startCaptioning")
+        _set_button_kind(
+            self.sample_button, "startCaptioning" if sample_primary else ""
+        )
+
     def _show_caption_state(self, value: Picker) -> None:
+        self._sync_primary(value)
         sample = value.sample is Sample.PLAYING
         idle = not value.captioned and not sample
         if self.property("captionIdle") != idle:
             self.setProperty("captionIdle", idle)
         self.nothing.setVisible(idle)
-        self.start.setVisible(idle)
-        suggested = self.view.suggested
-        if idle:
-            target = (
-                _tr("Caption {app}").format(app=suggested.title)
-                if suggested
-                else pc_or_mac(
-                    _tr("Caption everything the PC plays"),
-                    _tr("Caption everything the Mac plays"),
-                )
-            )
-            self.start.setText("▶ " + style.button_text(target))
-            self.start.setAccessibleName(target)
+        self.start.setVisible(
+            idle or (bool(value.captioned) and not value.whole_system)
+        )
+        target = pc_or_mac(
+            _tr("Caption everything the PC plays"),
+            _tr("Caption everything the Mac plays"),
+        )
+        self.start.setText("▶ " + style.button_text(target))
+        self.start.setAccessibleName(target)
+        self.start.setAccessibleDescription(
+            _tr("All apps' sound together, in one window.")
+        )
         listening_to = [
             row.label
             for row in value.captioned
@@ -1684,7 +1783,6 @@ class PickerCard(Card):
             )
         else:
             note = _tr("instead of apps")
-        self.pick_apps.setToolTip(note if not value.per_app else "")
         self.everything_note.setText(note)
         self.everything_note.setVisible(not value.per_app)
         self.apps_again.setVisible(value.fell_back)
@@ -1695,6 +1793,11 @@ class PickerCard(Card):
         if works != self._hide_key:
             self._hide_key = works
             self._rows(self.view.value)
+
+    @property
+    def has_live_rows(self) -> bool:
+        """Whether any active row currently displays live session context."""
+        return any(row.live is not None for row in self.view.value.captioned)
 
     def _rows(self, value: Picker) -> None:
         """A row per captioned app. The rows (at most LIMIT) are made once
@@ -1754,14 +1857,19 @@ class PickerCard(Card):
         )
         if value.available != self._available:
             self._available = value.available
-            for widget in self.add_rows.values():
-                widget.hide()
-                widget.deleteLater()
-            self.add_rows = {}
-            for app in value.available:
-                widget = AddRow(app, self.view, self.add_once)
+            while len(self._add_pool) < len(value.available):
+                widget = AddRow(
+                    value.available[len(self._add_pool)], self.view, self.add_once
+                )
                 self.add_box.addWidget(widget)
+                self._add_pool.append(widget)
+            self.add_rows = {}
+            for widget, app in zip(self._add_pool, value.available, strict=False):
+                widget._show_app(app)
+                widget.show()
                 self.add_rows[app.name] = widget
+            for widget in self._add_pool[len(value.available) :]:
+                widget.hide()
         suggested = self.view.suggested
         for widget in self.add_rows.values():
             widget.suggestion.setVisible(
@@ -1770,6 +1878,131 @@ class PickerCard(Card):
                 and widget.name == suggested.name
             )
             widget.setEnabled(not value.full)
+
+
+class _LastSessionButton(QPushButton):
+    """Clickable Last session row sized to its wrapped title and metadata."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        policy = self.sizePolicy()
+        policy.setHeightForWidth(True)
+        self.setSizePolicy(policy)
+
+    def _content_height(self, width: int) -> int:
+        layout = self.layout()
+        if layout is None:
+            return super().sizeHint().height()
+        if layout.hasHeightForWidth():
+            return layout.heightForWidth(max(1, width))
+        return layout.sizeHint().height()
+
+    def sizeHint(self) -> QSize:
+        layout = self.layout()
+        if layout is None:
+            return super().sizeHint()
+        width = (
+            self.width()
+            if self.isVisible() and self.width() > 0
+            else layout.sizeHint().width()
+        )
+        return QSize(layout.sizeHint().width(), self._content_height(width))
+
+    def minimumSizeHint(self) -> QSize:
+        layout = self.layout()
+        if layout is None:
+            return super().minimumSizeHint()
+        width = (
+            self.width()
+            if self.isVisible() and self.width() > 0
+            else layout.sizeHint().width()
+        )
+        return QSize(layout.minimumSize().width(), self._content_height(width))
+
+    def hasHeightForWidth(self) -> bool:
+        layout = self.layout()
+        return layout.hasHeightForWidth() if layout is not None else False
+
+    def heightForWidth(self, width: int) -> int:
+        layout = self.layout()
+        if layout is not None and layout.hasHeightForWidth():
+            return layout.heightForWidth(width)
+        return super().heightForWidth(width)
+
+
+class _RecentSessionRow(_LastSessionButton):
+    """Reusable clickable Recent session row with stable two-line geometry."""
+
+    def __init__(self, name: str, on_open: Callable[[str], None]) -> None:
+        super().__init__()
+        self.session_id: str | None = None
+        self._languages: tuple[str, ...] = ()
+        self.language_tags: list[QLabel] = []
+        self.setObjectName(name)
+        self.setProperty("lastSessionRow", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.clicked.connect(
+            lambda: on_open(self.session_id) if self.session_id else None
+        )
+        box = QVBoxLayout(self)
+        box.setContentsMargins(12, 8, 12, 8)
+        box.setSpacing(2)
+        self._head_row = QHBoxLayout()
+        self._head_row.setContentsMargins(0, 0, 0, 0)
+        self._head_row.setSpacing(6)
+        self.title_label = label("", "RowTitle", wrap=True, copyable=False)
+        self.title_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._head_row.addWidget(self.title_label, 1)
+        box.addLayout(self._head_row)
+        self.meta_label = label("", "Dim", wrap=True, copyable=False)
+        self.meta_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        box.addWidget(self.meta_label)
+
+    def _set_languages(self, languages: tuple[str, ...]) -> None:
+        if languages == self._languages:
+            return
+        self._languages = languages
+        while self.language_tags:
+            tag = self.language_tags.pop()
+            self._head_row.removeWidget(tag)
+            tag.hide()
+            tag.deleteLater()
+        if not languages:
+            return
+        from polyglotic_desktop.ui_next.language_tags import (
+            LanguageTag,
+            spoken_tag_text,
+        )
+
+        for code in languages:
+            text = spoken_tag_text(code) or language_name(code)
+            if not text:
+                continue
+            tag = LanguageTag(code, text, self)
+            tag.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+            self._head_row.addWidget(tag, 0, Qt.AlignmentFlag.AlignVCenter)
+            self.language_tags.append(tag)
+
+    def show_row(
+        self,
+        session_id: str,
+        title: str,
+        meta: str,
+        accessible: str,
+        *,
+        languages: tuple[str, ...] = (),
+    ) -> None:
+        self.session_id = session_id
+        self.title_label.setText(title)
+        self._set_languages(languages)
+        self.meta_label.setText(meta or " ")
+        self.setAccessibleName(accessible)
+        self.show()
+
+    def clear_row(self) -> None:
+        self.session_id = None
+        self._set_languages(())
+        self.hide()
 
 
 # -- Home ------------------------------------------------------------------------------
@@ -1791,6 +2024,7 @@ class HomePage(Page):
     reset_positions_wanted = Signal()
     level_wanted = Signal()
     """The level line's Set your level."""
+    add_language_wanted = Signal()
     level_dismissed = Signal()
     """The level line's Not now: never shown again."""
     join_wanted = Signal()
@@ -1804,6 +2038,14 @@ class HomePage(Page):
     open_app_folder_wanted = Signal()
     """The not-writable card's Open folder: `main` opens the folder holding
     this copy so the learner can move it to ~/Applications (640)."""
+    open_last_session = Signal(str)
+    """A History-backed Recent session row was clicked: open that session ID."""
+    review_just_ended = Signal(str)
+    """Review was clicked on the Just ended summary at the top of Recent."""
+    open_history_wanted = Signal()
+    """All of History was clicked: open the History page."""
+    live_context_tick = Signal()
+    """Elapsed-duration refresh tick while Home is visible with a live session."""
 
     def __init__(
         self,
@@ -1832,12 +2074,49 @@ class HomePage(Page):
         self.content.addWidget(self.picker_card)
         self._add_alpha_notice()
 
-        self.last_session = Card(_tr("Last session"))
+        self._last_session_id: str | None = None
+        self._just_ended: JustEndedSession | None = None
+        self.last_session = Card()
         self.last_session.setObjectName("home.last_session")
-        self.last_session_pace = label("", "Dim", wrap=True)
-        self.last_session.add(self.last_session_pace)
+        self.last_session.setProperty("homePanel", True)
+        self.recent_sessions = self.last_session
+        recent_head = QHBoxLayout()
+        recent_head.setContentsMargins(0, 0, 0, 0)
+        recent_head.setSpacing(8)
+        self.recent_title = label(_tr("Recent"), "CardTitle")
+        recent_head.addWidget(self.recent_title, 1)
+        self.all_history = _wrap_button(_tr("All of History"), "ghost")
+        self.all_history.setObjectName("home.recent.all_history")
+        self.all_history.clicked.connect(self.open_history_wanted)
+        recent_head.addWidget(self.all_history)
+        self.last_session.add(recent_head)
+        self.just_ended = QFrame()
+        self.just_ended.setObjectName("home.just_ended")
+        self.just_ended.setProperty("banner", True)
+        just_ended_row = QHBoxLayout(self.just_ended)
+        just_ended_row.setContentsMargins(12, 8, 12, 8)
+        just_ended_row.setSpacing(8)
+        self.just_ended_summary = label("", "RowTitle", wrap=True, copyable=False)
+        self.just_ended_summary.setObjectName("home.just_ended.summary")
+        just_ended_row.addWidget(self.just_ended_summary, 1)
+        self.just_ended_review = _wrap_button(_tr("Review"))
+        self.just_ended_review.setObjectName("home.just_ended.review")
+        self.just_ended_review.clicked.connect(self._open_just_ended_review)
+        just_ended_row.addWidget(self.just_ended_review)
+        self.just_ended.hide()
+        self.last_session.add(self.just_ended)
+        recent_list = self._recent_list = QVBoxLayout()
+        recent_list.setContentsMargins(0, 0, 0, 0)
+        recent_list.setSpacing(6)
+        first = _RecentSessionRow("home.last_session.open", self.open_last_session.emit)
+        first.hide()
+        recent_list.addWidget(first)
+        self.recent_rows = [first]
+        self.last_session_button = first
+        self.last_session_title = first.title_label
+        self.last_session_meta = first.meta_label
+        self.last_session.add(recent_list)
         self.last_session.hide()
-        self.content.addWidget(self.last_session)
 
         # the level, which the first run doesn't ask (polyglotic-hq 293):
         # one quiet line under the state until it's set or put off
@@ -1845,21 +2124,22 @@ class HomePage(Page):
         self.level_line.setObjectName("home.level")
         level = Flow(self.level_line, spacing=8)
         level.setContentsMargins(4, 0, 0, 0)
-        level.addWidget(
-            label(
-                _tr("Set your level so we know which words to explain"),
-                "Dim",
-                wrap=True,
-            ),
+        self.level_note = label(
+            _tr("Set your level so we know which words to explain"), "Dim", wrap=True
         )
-        set_level = _wrap_button(_tr("Set your level"))
-        set_level.setObjectName("home.level.set")
-        set_level.clicked.connect(self.level_wanted)
-        not_now = _wrap_button(_tr("Not now"), "ghost")
+        level.addWidget(self.level_note)
+        self.set_level = _wrap_button(_tr("Set your level"))
+        self.set_level.setObjectName("home.level.set")
+        self.set_level.clicked.connect(self.level_wanted)
+        self.add_language = _wrap_button(_tr("Add a language"))
+        self.add_language.setObjectName("home.add_language")
+        self.add_language.clicked.connect(self.add_language_wanted)
+        not_now = _wrap_button(_tr("Not now"), "quiet")
         not_now.setObjectName("home.level.not_now")
         not_now.clicked.connect(self.level_line.hide)
         not_now.clicked.connect(self.level_dismissed)
-        level.addWidget(set_level)
+        level.addWidget(self.set_level)
+        level.addWidget(self.add_language)
         level.addWidget(not_now)
         self.level_line.hide()
         self.content.addWidget(self.level_line)
@@ -1883,7 +2163,7 @@ class HomePage(Page):
         self.download_anyway.setObjectName("home.update.download_anyway")
         self.download_anyway.clicked.connect(self._downloading)
         self.download_anyway.clicked.connect(self.download_anyway_wanted)
-        later = _button(_tr("Later"), "ghost")
+        later = _button(_tr("Later"), "quiet")
         later.setObjectName("home.update.later")
         later.clicked.connect(self.update_card.hide)
         later.clicked.connect(self.update_later)
@@ -1957,6 +2237,7 @@ class HomePage(Page):
             self.content.addWidget(HomePanelPair(self.sound, windows))
         else:
             self.content.addWidget(windows)
+        self.content.addWidget(self.last_session)
         self.feedback = Flow(spacing=4)
         self.content.addLayout(self.feedback)
         self.content.addStretch(1)
@@ -1964,6 +2245,10 @@ class HomePage(Page):
         self._state = HomeState()
         self._looking = QTimer(self, interval=REFRESH_MS)
         self._looking.timeout.connect(picker.refresh)
+        self._live_timer = QTimer(self, interval=LIVE_CONTEXT_TICK_MS.value)
+        self._live_timer.timeout.connect(self.live_context_tick)
+        stop_live_watch = picker.subscribe(self._sync_live_timer)
+        self.destroyed.connect(lambda *_: stop_live_watch())
         self.show_state(self._state)
 
     def _add_alpha_notice(self) -> None:
@@ -2000,10 +2285,17 @@ class HomePage(Page):
             else _tr("With two apps or more")
         )
 
-    def show_level_line(self, shown: bool) -> None:
+    def show_level_line(self, shown: bool, *, add_language: bool = False) -> None:
         """The quiet line asking for the learner's level - words are
         estimated at a middle one until it's set (polyglotic-hq 293)."""
-        self.level_line.setVisible(shown)
+        self.level_note.setText(
+            _tr("Add a language for lookups and unknown-word marks.")
+            if add_language
+            else _tr("Set your level so we know which words to explain")
+        )
+        self.set_level.setVisible(not add_language)
+        self.add_language.setVisible(add_language)
+        self.level_line.setVisible(shown or add_language)
 
     def show_update(
         self,
@@ -2069,6 +2361,11 @@ class HomePage(Page):
         self._state = state
         self.state.show_state(state)
         self.moved.setVisible(state.connection is ListeningState.MOVED)
+        if (
+            state.connection is ListeningState.LISTENING
+            and self._just_ended is not None
+        ):
+            self.show_just_ended(None)
 
     def offer_crash_report(self, at_start: bool) -> None:
         """Polyglotic hit an error nothing caught last time: a quiet card
@@ -2085,7 +2382,7 @@ class HomePage(Page):
         row.addWidget(text, 1)
         send = _button(_tr("Send a report…"))
         send.setObjectName("home.crash.send")
-        no = _button(_tr("No thanks"), "ghost")
+        no = _button(_tr("No thanks"), "quiet")
         no.setObjectName("home.crash.dismiss")
         row.addWidget(send)
         row.addWidget(no)
@@ -2105,20 +2402,127 @@ class HomePage(Page):
         no.clicked.connect(card.hide)
         self.content.insertWidget(2, card)  # under the state
 
-    def show_last_session(self, summary: ListeningSessionEnded) -> None:
-        """Show both speakers' average and peak from the completed session."""
-        rows = [
-            _tr("Them {average} avg · {peak} peak").format(
-                average=summary.pace_them_mean, peak=summary.pace_them_peak
-            )
-        ]
-        rows.append(
-            _tr("You {average} avg · {peak} peak").format(
-                average=summary.pace_you_mean, peak=summary.pace_you_peak
-            )
+    def _open_just_ended_review(self) -> None:
+        if self._just_ended is not None:
+            self.review_just_ended.emit(self._just_ended.session_id)
+
+    @property
+    def just_ended_session_id(self) -> str | None:
+        return self._just_ended.session_id if self._just_ended is not None else None
+
+    def show_just_ended(self, summary: JustEndedSession | None) -> None:
+        """Show or clear the just-ended session summary at the top of Recent."""
+        self._just_ended = summary
+        if summary is None:
+            self.just_ended.hide()
+            if not any(slot.session_id for slot in self.recent_rows):
+                self.last_session.hide()
+            self.picker_card.set_has_recent_sessions(self._last_session_id is not None)
+            return
+        #: Summary at the top of Home's Recent after a session ends on window close or Stop.
+        text = _tr("Just ended · {saved} · {new_words}").format(
+            saved=_trn("%n saved", summary.saved_count),
+            new_words=_trn("%n new word(s)", summary.new_word_count),
         )
-        self.last_session_pace.setText("\n".join(rows))
+        self.just_ended_summary.setText(text)
+        self.just_ended.show()
         self.last_session.show()
+        self.picker_card.set_has_recent_sessions(True)
+
+    def show_last_session(
+        self,
+        header: SessionHeader | None,
+        *,
+        now: datetime | None = None,
+        zone: QTimeZone | None = None,
+    ) -> None:
+        """Show one History-backed session row, or hide Recent when absent."""
+        self.show_recent_sessions(
+            (header,) if header is not None else (), now=now, zone=zone
+        )
+
+    @property
+    def has_recent_sessions(self) -> bool:
+        """Whether Recent currently displays at least one History session."""
+        return self._last_session_id is not None or self._just_ended is not None
+
+    def show_recent_sessions(
+        self,
+        headers: Sequence[SessionHeader],
+        *,
+        now: datetime | None = None,
+        zone: QTimeZone | None = None,
+    ) -> None:
+        """Show up to the newest three History sessions in reusable slots."""
+        rows = recent_session_rows(headers)
+        if not rows:
+            self._last_session_id = None
+            for slot in self.recent_rows:
+                slot.clear_row()
+            self.last_session.setVisible(self._just_ended is not None)
+            self.picker_card.set_has_recent_sessions(self._just_ended is not None)
+            return
+        self._last_session_id = rows[0].session_id
+        self.picker_card.set_has_recent_sessions(True)
+        for index in range(len(self.recent_rows), len(rows)):
+            slot = _RecentSessionRow(
+                f"home.recent.open.{index}", self.open_last_session.emit
+            )
+            self._recent_list.addWidget(slot)
+            self.recent_rows.append(slot)
+        active_zone = zone or QTimeZone.systemTimeZone()
+        ref_now = now or datetime.now(UTC)
+        for index, slot in enumerate(self.recent_rows):
+            if index >= len(rows):
+                slot.clear_row()
+                continue
+            row = rows[index]
+            title = row.title or _tr("Untitled")
+            time_text = self._format_session_time(row.started_at, ref_now, active_zone)
+            minutes = session_duration_minutes(row)
+            length = format_duration(minutes * 60) if minutes > 0 else ""
+            word_count = row.new_word_count
+            counts = tuple(
+                part
+                for part in (
+                    _trn("%n saved", row.saved_count) if row.saved_count else "",
+                    #: Words saved during the session. Each grouped session counts separately.
+                    _trn("%n saved word(s)", word_count) if word_count else "",
+                )
+                if part
+            )
+            meta = " · ".join(
+                part for part in (time_text, length, row.app, *counts) if part
+            )
+            slot.show_row(
+                row.session_id,
+                title,
+                meta,
+                _tr("Open recent session: {title}").format(title=title),
+                languages=row.languages,
+            )
+        self.last_session.show()
+
+    @staticmethod
+    def _format_session_time(started_at: str, now: datetime, zone: QTimeZone) -> str:
+        try:
+            started = datetime.fromisoformat(started_at)
+        except ValueError:
+            return ""
+        locale = QLocale()
+        local = QDateTime.fromSecsSinceEpoch(
+            int(started.astimezone(UTC).timestamp()), zone
+        )
+        today = QDateTime.fromSecsSinceEpoch(
+            int(now.astimezone(UTC).timestamp()), zone
+        ).date()
+        clock = locale.toString(local.time(), QLocale.FormatType.ShortFormat)
+        if local.date() == today:
+            return _tr("Today · {time}").format(time=clock)
+        if local.date() == today.addDays(-1):
+            return _tr("Yesterday · {time}").format(time=clock)
+        date = locale.toString(local.date(), QLocale.FormatType.ShortFormat)
+        return f"{date} · {clock}"
 
     def offer_start_with_windows(self) -> None:
         """After a good session, once: a quiet card under the state asking
@@ -2145,7 +2549,7 @@ class HomePage(Page):
             )
         )
         yes.setObjectName("home.startup.yes")
-        no = _button(_tr("Not now"), "ghost")
+        no = _button(_tr("Not now"), "quiet")
         no.setObjectName("home.startup.no")
         row.addWidget(yes)
         row.addWidget(no)
@@ -2192,11 +2596,22 @@ class HomePage(Page):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             self.feedback.addWidget(button)
 
+    def _sync_live_timer(self) -> None:
+        should_run = self.isVisible() and self.picker_card.has_live_rows
+        if should_run and not self._live_timer.isActive():
+            self._live_timer.start()
+        elif not should_run and self._live_timer.isActive():
+            self._live_timer.stop()
+
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self.picker.refresh()
         self._looking.start()
+        self._sync_live_timer()
+        if self.picker_card.has_live_rows:
+            self.live_context_tick.emit()
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._looking.stop()
+        self._live_timer.stop()
         super().hideEvent(event)

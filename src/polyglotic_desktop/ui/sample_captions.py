@@ -180,6 +180,7 @@ class MadeCaptions:
         self._later = later
         self._cancel: Callable[[], None] | None = None
         self._stop_sound: Callable[[], None] | None = None
+        self._generation = 0
 
     @property
     def playing(self) -> bool:
@@ -196,6 +197,7 @@ class MadeCaptions:
 
     def stop(self) -> None:
         """The sound and the updates still to come, stopped."""
+        self._generation += 1
         if self._cancel is not None:
             self._cancel()
             self._cancel = None
@@ -208,10 +210,13 @@ class MadeCaptions:
             self._cancel = self._later(round((end - now) * 1000), self._end)
             return
         at, update = left[0]
+        generation = self._generation
 
         def show() -> None:
             self._show(update)
-            self._step(left[1:], at, end)
+            # Showing an update can stop or restart playback.
+            if generation == self._generation:
+                self._step(left[1:], at, end)
 
         self._cancel = self._later(round((at - now) * 1000), show)
 

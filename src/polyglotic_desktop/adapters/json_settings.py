@@ -44,6 +44,8 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
+from polyglotic_desktop.ports.settings import SettingsFileState, SettingsRead
+
 log = logging.getLogger(__name__)
 
 
@@ -65,9 +67,19 @@ class JsonSettingsStore:
         self._writer = ThreadPoolExecutor(1, thread_name_prefix="settings")
         self._last: Future[None] | None = None
         self._closed = False
+        self._memory_only = False
 
     def load(self) -> dict[str, object]:
         return self.load_for_save() or {}
+
+    def load_at_startup(self) -> SettingsRead:
+        """Read the raw profile on startup, before any consumer saves to it."""
+        return self._read_result(None)
+
+    def preserve_file(self) -> None:
+        """Keep this run's settings in memory while the original is unsafe to replace."""
+        with self._lock:
+            self._memory_only = True
 
     def load_for_save(self) -> dict[str, object] | None:
         with self._lock:
@@ -86,11 +98,19 @@ class JsonSettingsStore:
         return self._read(known)
 
     def _read(self, known: dict[str, object] | None) -> dict[str, object] | None:
+        return self._read_result(known).values
+
+    def _read_result(self, known: dict[str, object] | None) -> SettingsRead:
+        opened = False
+        state = SettingsFileState.UNREADABLE
         try:
             with self.path.open(encoding="utf-8") as f:
+                opened = True
                 values = json.load(f)
             stamp = _stamp(self.path)
         except FileNotFoundError:
+            if not opened:
+                state = SettingsFileState.MISSING
             problem = None
         except (OSError, ValueError) as error:
             problem = type(error).__name__
@@ -100,18 +120,18 @@ class JsonSettingsStore:
             else:
                 with self._lock:
                     self._known, self._seen = dict(values), stamp
-                return dict(values)
+                return SettingsRead(SettingsFileState.READABLE, values)
         if known is not None:
             log.warning(
                 "settings not read (%s), keeping what was last read or saved",
                 problem or "no file",
             )
-            return dict(known)
+            return SettingsRead(state, dict(known))
         if problem in ("JSONDecodeError", "NotAMapping"):
             self._set_aside(problem)
         elif problem is not None:
             log.warning("settings not read, using the defaults: %s", problem)
-        return None
+        return SettingsRead(state, None)
 
     def _set_aside(self, problem: str) -> None:
         """The file isn't settings: renamed beside the settings, with the
@@ -148,6 +168,9 @@ class JsonSettingsStore:
         crash report). After `close`, written here and now."""
         with self._lock:
             self._known = dict(values)
+            if self._memory_only:
+                self._unsaved = True
+                return
             if self._closed:
                 self._pending = True
                 flush = True

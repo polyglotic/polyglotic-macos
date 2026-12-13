@@ -8,6 +8,7 @@ import shiboken6
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.line_replay import glyphs
 from tests.ui_next.test_arrivals import FRAME, Clock, opened
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.core.listening.captions import (
@@ -23,7 +24,6 @@ from polyglotic_desktop.core.listening.display import (
     RowKind,
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -297,6 +297,31 @@ def test_an_arrival_uses_the_vacated_rows_before_lifting_earlier_text(
         first_y
     )
     assert old_top < min(y for key, y in after.items() if key[0] == latest) < old_bottom
+
+
+def test_arrivals_close_a_finished_shrink_gap_without_moving_its_prefix(
+    film: Film,
+) -> None:
+    window = film.window
+    window.set_language("")
+    window.receive(update("anchor", SHORT, kind=CaptionKind.FINISHED))
+    foot = min(film.frames(300).values())
+    long = update("tail", LONG)
+    window.receive(long)
+    before = film.frames(300)
+    tail = window.view.lines[-1].key
+    prefix = next(key for key in before if key[0] == tail and key[3] == 0)
+    window.receive(replace(long, kind=CaptionKind.FINISHED, clauses=(Clause(SHORT),)))
+    after = film.frames()
+    assert after[prefix] == pytest.approx(before[prefix], abs=1e-6, rel=0)
+
+    for n in range(8):
+        window.receive(update(f"next-{n}", SHORT, kind=CaptionKind.FINISHED))
+        after = film.frames(300)
+    latest = window.view.lines[-1].key
+    assert min(y for key, y in after.items() if key[0] == latest) == pytest.approx(
+        foot, abs=1e-6, rel=0
+    )
 
 
 def test_grouped_wrap_is_immediate_with_reduced_motion(

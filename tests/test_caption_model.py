@@ -4,6 +4,15 @@ Made-up captions."""
 
 from dataclasses import replace
 
+from tools.recorded_captions import (
+    COMPUTER,
+    OKAY,
+    RESTART,
+    WEEKEND,
+    finished,
+    live,
+)
+
 from polyglotic_desktop.core.listening.caption_model import (
     CaptionModel,
     Words,
@@ -13,14 +22,6 @@ from polyglotic_desktop.core.listening.caption_model import (
 from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import LinkDetail, RowKind
 from polyglotic_desktop.core.listening.history import CaptionHistory
-from polyglotic_desktop.ui.recorded_captions import (
-    COMPUTER,
-    OKAY,
-    RESTART,
-    WEEKEND,
-    finished,
-    live,
-)
 
 EN = Language("en")
 SAID, MEANT = RowKind.ORIGINAL, RowKind.TRANSLATION
@@ -110,7 +111,7 @@ def test_a_second_language_line_kept_under_the_target_is_in_the_second() -> None
     pinyin: a caption already in the target, its line in the second
     language kept under the target, is in the second - its links still the
     target's (polyglotic-hq 427)."""
-    from polyglotic_desktop.ui.recorded_captions import clause
+    from tools.recorded_captions import clause
 
     zh = Language("zh")
     history = CaptionHistory()

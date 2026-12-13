@@ -35,10 +35,8 @@ def test_statuses_saves_and_exposures_follow_a_merged_entry() -> None:
     store = MemoryLearningStore()
     clock = Clock()
     vocab = Vocabulary(store, before, "hsk-2025", clock)
-    vocab.set_status(OLD, WordStatus.LEARNING)
-    vocab.save(
-        OLD, "表带", "錶帶", "biǎo dài", "watchband", "saved", LookupContext("x")
-    )
+    vocab.set_status(OLD, WordStatus.IGNORED)
+    vocab.save(OLD, "表带", "錶帶", "biǎo dài", "watchband", LookupContext("x"))
     vocab.caption_finished("c1", [WordInLine(0, 2, facts("錶帶-old"))], by_you=False)
     vocab.caption_finished("c2", [WordInLine(0, 2, facts("錶帶"))], by_you=False)
     set_at = clock.now
@@ -47,14 +45,14 @@ def test_statuses_saves_and_exposures_follow_a_merged_entry() -> None:
     events: list[LearningEvent | VocabularyChanged] = []
     updated.subscribe(events.append)
     assert updated.follow_merged_entries([OLD]) == 1
-    assert updated.status_of_entry(NEW).status is WordStatus.LEARNING
+    assert updated.status_of_entry(NEW).status is WordStatus.IGNORED
     word = updated.saved_word(NEW)
     assert word is not None and word.traditional == "錶帶"
     assert updated.saved_word(OLD) is None
     assert updated.exposures(NEW).heard == 2  # added together
     sent = [e for e in events if not isinstance(e, VocabularyChanged)]
     assert sent == [
-        WordStatusChanged(NEW, WordStatus.LEARNING, set_at),
+        WordStatusChanged(NEW, WordStatus.IGNORED, set_at),
         WordSaved(NEW, word.saved_at),
     ]
     # kept: nothing left under the old ID, and nothing to move next time
@@ -87,7 +85,7 @@ def test_only_the_dictionarys_merged_ids_are_looked_up() -> None:
     vocab = Vocabulary(store, before, "hsk-2025", Clock())
     for n in range(1000):
         vocab.set_status(EntryId(f"test:{n}"), WordStatus.KNOWN)
-    vocab.set_status(OLD, WordStatus.LEARNING)
+    vocab.set_status(OLD, WordStatus.IGNORED)
     asked: list[EntryId] = []
 
     def counted(entry_id: EntryId, scheme: str) -> EntryFacts | None:
@@ -97,7 +95,7 @@ def test_only_the_dictionarys_merged_ids_are_looked_up() -> None:
     updated = Vocabulary(store, counted, "hsk-2025", Clock())
     assert updated.follow_merged_entries([OLD, EntryId("test:not-met")]) == 1
     assert asked == [OLD]
-    assert updated.status_of_entry(NEW).status is WordStatus.LEARNING
+    assert updated.status_of_entry(NEW).status is WordStatus.IGNORED
     asked.clear()
     assert Vocabulary(store, counted, "hsk-2025").follow_merged_entries([]) == 0
     assert asked == []

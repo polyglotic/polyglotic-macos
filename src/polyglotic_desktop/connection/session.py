@@ -84,8 +84,8 @@ and the capture threads never wait on the network: they call `start`,
 listener is called on the session's thread - `main` passes what the UI
 needs over to the Qt thread.
 
-Logs states, close codes and error codes only: never caption text,
-audio, settings or the token.
+Logs states, close and error codes, and aggregate listening counts.
+Never logs caption text, audio, settings or the token.
 """
 
 import asyncio
@@ -128,6 +128,7 @@ from polyglotic_desktop.connection.reconnect import (
     Stop,
     StopReason,
 )
+from polyglotic_desktop.connection.speech_watch import CaptureMonitor, SpeechWatch
 from polyglotic_desktop.connection.unanswered import Handed, UnansweredSpeech
 from polyglotic_desktop.core.listening import delays, unstable
 from polyglotic_desktop.core.listening import maintenance as planned
@@ -136,6 +137,7 @@ from polyglotic_desktop.core.listening.captions import (
     CaptionUpdate,
     SpeechTimes,
 )
+from polyglotic_desktop.core.listening.failing import FailingCaptions
 from polyglotic_desktop.core.listening.held_back import (
     LIVE_UPDATES_HELD_BACK,
     HeldBack,
@@ -317,6 +319,11 @@ class Timings:
     takes its version again (polyglotic-hq 137) - each refusal sends it to
     the updater again - or once the account has Plus again: nothing else
     is open to bring the new plan (polyglotic-hq 203)."""
+    speech_idle_after: float = 90.0
+    """Positive seconds of unpaused detected speech without a send. Allow many
+    normal segments before restarting capture, then as much again to reconnect."""
+    diagnostics_every: float = 60.0
+    """Positive listening seconds per log entry. One minute locates gaps cheaply."""
 
 
 def session_url(server: str) -> str:
@@ -359,6 +366,7 @@ class ListeningSession:
         maintenance: Maintenance | None = None,
         wall_clock: Callable[[], datetime] = lambda: datetime.now(UTC),
         capture_restarts: Callable[[], int] | None = None,
+        pipeline: CaptureMonitor | None = None,
         time_zone: str | None = None,
         count_words: WordCount = spaced_word_count,
     ) -> None:
@@ -420,6 +428,11 @@ class ListeningSession:
         self._loop: asyncio.AbstractEventLoop | None = None
         self._started = threading.Event()
         self._last_heard = 0.0
+        self._progress = SpeechWatch(
+            pipeline if isinstance(pipeline, CaptureMonitor) else None,
+            self._timings.diagnostics_every,
+        )
+        self._failures = FailingCaptions()
         self._stalled = False  # as last told (`connection_stalled`)
         self._listening = False
         self._closed_with: int | None = None
@@ -952,6 +965,8 @@ class ListeningSession:
     ) -> Ended:
         welcomed = time.monotonic()
         self._last_heard = welcomed
+        self._progress.opened(welcomed)
+        self._failures.captioned()
         self._listening = True
         self._restarting_since = None  # back: a restart's over
         self._going_away_told = False
@@ -961,6 +976,7 @@ class ListeningSession:
             )
         finally:
             self._listening = False
+            self._progress.closed(time.monotonic())
             if self._exchange is not None:
                 self._exchange.closed()
 
@@ -1065,8 +1081,7 @@ class ListeningSession:
             # choice. Unanswered finished speech is retained across the close.
             await websocket.close(NORMAL)
             return Ended(NORMAL, lasted=lasted, new_hello=True)
-        if self._closed_with is None:  # the watch: no message for too long
-            log.info("no message from the server for %.0fs", self._timings.dead_after)
+        if self._closed_with is None:  # local recovery, through the ordinary retry path
             with contextlib.suppress(Exception):
                 await asyncio.wait_for(websocket.close(), self._timings.close_within)
             return Ended(NO_CLOSE_FRAME, lasted=lasted)
@@ -1117,7 +1132,15 @@ class ListeningSession:
         elif isinstance(message, protocol.RecheckResult):
             self._notify(self._listener.rechecked, listening.recheck_result(message))
         elif isinstance(message, protocol.Error):
+            self._progress.errors += 1
             self._server_error(message)
+            if (
+                self._purpose == "listen"
+                and message.code == "processing_failed"
+                and self._failures.failed()
+            ):
+                log.info("reconnecting after consecutive failed captions")
+                return True
         elif self._exchange is not None and isinstance(
             message,
             protocol.Received | protocol.LearningState | protocol.LearningDeleted,
@@ -1141,6 +1164,8 @@ class ListeningSession:
     ) -> None:
         if message.kind != "live":
             self.unanswered.answered(message.caption_id, message.replaces or ())
+        if message.kind != "withdrawn":
+            self._failures.captioned()
         update = self._timed(listening.caption_update(message), message.trace)
         is_respoken = getattr(self._listener, "respoken", None)
         if is_respoken is not None and is_respoken(update.caption_id):
@@ -1265,6 +1290,7 @@ class ListeningSession:
                 again, self._again = self._again, []
                 for frame in again + self._take_handed():
                     await websocket.send(self._resend(frame))
+                    self._progress.sent()
                 rechecks, self._rechecks = self._rechecks, []
                 for asked, frame in rechecks:
                     if time.monotonic() - asked < ANSWER_WITHIN_SEC:
@@ -1305,6 +1331,8 @@ class ListeningSession:
                         self.unanswered.withdrawn(decision.caption_id)
                     self._sending(decision, out, seq)
                     await websocket.send(out)
+                    if isinstance(out, bytes):
+                        self._progress.sent()
                     trace.tracer().mark(seq, "sent")
         except ConnectionClosed as closed:
             self._closed_with = _close_code(closed)
@@ -1327,6 +1355,7 @@ class ListeningSession:
             again, self._again = self._again, []
             for frame in again + self._take_handed():
                 await websocket.send(self._resend(frame))
+                self._progress.sent()
             while (item := self._take_speech()) is not None:
                 decision, speech = item
                 if (
@@ -1350,6 +1379,8 @@ class ListeningSession:
                     self._summary.speech_sent(decision, time.perf_counter())
                 self._sending(decision, out, seq)
                 await websocket.send(out)
+                if isinstance(out, bytes):
+                    self._progress.sent()
                 trace.tracer().mark(seq, "sent")
             while (
                 len(self.unanswered)
@@ -1408,8 +1439,7 @@ class ListeningSession:
         log.info("sync session: not every answer came in time")
 
     async def _watch(self) -> None:
-        """Returns once the server has been silent for `dead_after`; until
-        then, says when the connection stalls and when it's over."""
+        """Watch for a dead connection, a stalled answer or an idle speech sender."""
         every = self._timings.ping_every or float(self._limits.ping_seconds)
         opened = time.monotonic()
         try:
@@ -1417,8 +1447,13 @@ class ListeningSession:
                 now = time.monotonic()
                 silent = now - self._last_heard
                 if silent >= self._timings.dead_after:
+                    log.info("no message from the server for %.0fs", silent)
                     return
                 if self._purpose == "listen":
+                    if await self._progress.needs_reconnect(
+                        now, self._timings.speech_idle_after
+                    ):
+                        return
                     self._give_up()
                     waiting = self.unanswered.waiting_since()
                     self._say_stalled(

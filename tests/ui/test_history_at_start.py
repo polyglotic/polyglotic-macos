@@ -31,6 +31,7 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 
 
 @pytest.fixture
@@ -212,7 +213,8 @@ def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
     store = MemorySettingsStore({"learning": "zh", "history_enabled": True})
     zoom = PlayingApp(30, "Zoom.exe", True, SourceCategory.CALL, "Zoom")
     player = PlayingApp(40, "player.exe", True, SourceCategory.VIDEO)
-    apps = ChangingAppList(zoom, player)
+    other_process = PlayingApp(41, "player.exe", True, SourceCategory.GAME)
+    apps = ChangingAppList(zoom, player, other_process)
     desktop = DesktopApp(store, None, apps)
     built = new_interface(desktop, store, None, per_app=True)
     history = built.history
@@ -220,7 +222,7 @@ def test_switched_on_every_apps_lines_are_kept_through_the_real_wiring(
     sources = sources_with_sample(FakePipeline(), apps)
     sources.follow(AppSettings(whole_system=False, apps=("Zoom.exe", "player.exe")))
     meeting, video = sources.app_id("Zoom.exe"), sources.app_id("player.exe")
-    tick = wire_history(history, sources, apps, lambda _process_id: None, desktop)
+    tick = wire_history(history, sources, desktop)
     assert tick.isActive()
     built.transcripts.apply(finished(meeting, "made-up words from Zoom"))
     built.transcripts.apply(finished(video, "made-up words of the video"))
@@ -282,7 +284,7 @@ def test_history_page_choices_reach_the_recorder_through_real_wiring(
     assert page is not None
     sources = sources_with_sample(FakePipeline(), apps)
     sources.follow(AppSettings(whole_system=False, apps=("player.exe",)))
-    wire_history(history, sources, apps, lambda _process_id: None, desktop)
+    wire_history(history, sources, desktop)
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
     assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
     built.transcripts.apply(
@@ -676,7 +678,14 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     failure_during_keep: bool,
 ) -> None:
     saved_choice = KeepFor.FOREVER if failure_during_keep else KeepFor.DAYS_30
-    kept_label = "Kept until you delete them" if failure_during_keep else "Change"
+    kept_label = (
+        pc_or_mac(
+            "On this PC only · Kept until you delete them",
+            "On this Mac only · Kept until you delete them",
+        )
+        if failure_during_keep
+        else pc_or_mac("On this PC only", "On this Mac only")
+    )
     settings_path = tmp_path / "failed-then-delete-settings.json"
     seed_settings = JsonSettingsStore(settings_path)
     Settings(seed_settings).update(
@@ -775,7 +784,9 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
             break
         threading.Event().wait(0.01)
     assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
-    assert page.kept.text() == "Not kept"
+    assert page.kept.text() == pc_or_mac(
+        "On this PC only · Not kept", "On this Mac only · Not kept"
+    )
     assert built.hub.settings.keep_for.currentText() == "Don't keep"
     assert built.history is not None
     assert built.history.recorder.flush()

@@ -224,8 +224,14 @@ def test_two_clean_process_equivalents_match_and_record_bounded_totals(
         ["Noto Naskh Arabic Captions", 18],
     ]
     assert manifest["device_scale"] == 1.0
-    # Native Windows controls leave six fewer pixels above this viewport.
-    viewport_height = 289 if sys.platform == "win32" else 295
+    # Chrome font metrics vary by platform/Linux font set across strip, tabs and foot:
+    # Segoe UI on Windows (289), Noto Sans on CI Linux (286), DejaVu Sans in minimal Linux (295).
+    if sys.platform == "win32":
+        viewport_height = 289
+    elif manifest["chrome_font"] == "DejaVu Sans":
+        viewport_height = 295
+    else:
+        viewport_height = 286
     assert manifest["viewport_px"] == [676, viewport_height]
     assert manifest["locale"] == "C"
     assert manifest["time_zone"] == "UTC"

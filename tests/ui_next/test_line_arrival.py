@@ -8,10 +8,10 @@ from dataclasses import replace
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN, finished_updates
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Clause
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, CaptionStyle
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 

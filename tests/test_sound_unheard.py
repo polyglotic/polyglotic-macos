@@ -92,7 +92,7 @@ def test_short_dips_under_the_floor_stay_inside_and_a_second_of_quiet_ends_it() 
     """The gaps between a missed speaker's words don't cut the stretch into
     pieces too short to count; a second under the floor ends it at its last
     sound."""
-    tracker = SoundUnheard("call")
+    tracker = SoundUnheard("video")
     frames = []
     at = 0.0
     for _ in range(4):  # 1.5 s of sound, 0.5 s of quiet, four times

@@ -12,7 +12,7 @@ dependencies = [
     "onnxruntime>=1.31.1",
     "pydantic>=2.14.2",
     "pynacl>=1.6.2",
-    "pyside6-essentials>=6.12.0",
+    "pyside6-essentials>=6.12.1",
     "soundfile>=0.14.0",
     "velopack>=1.2.161",
     "websockets>=17.4",
@@ -61,6 +61,12 @@ required-version = ">=0.13.5"
 # 0035) - in development and CI, not in the installer (`package` builds
 # with --no-default-groups) until the user decides on them (DECISIONS #65)
 default-groups = ["dev", "languages"]
+
+# Anki's import tests can use its stdlib JSON fallback (anki/utils.py).
+# Remove this when a fixed orjson is locked (PYSEC-2026-4403 through 4406).
+exclude-dependencies = [
+    { package = { name = "anki", version = "26.9.4" }, dependencies = ["orjson"] },
+]
 
 # ---------------------------------------------------------------------------
 # ruff: lint and format. Defaults plus import sorting (I), bugbear (B),
@@ -139,6 +145,7 @@ markers = [
     "internet: needs public DNS or a real Internet host; skipped in offline Codex Cloud",
     "timing: measures wall-clock performance; skipped on shared Codex Cloud and run on the performance lanes",
     "windows_only: needs Windows itself - its APIs, paths or file rules, or the app's OS adapters (decision 0038); skipped on macOS and Linux",
+    "windows_real_input: needs an interactive Windows desktop that accepts real OS mouse input (POLYGLOTIC_WINDOWS_REAL_INPUT=1, polyglotic-hq 2863); skipped everywhere else",
     "macos_only: needs macOS itself - its frameworks (the Keychain, Core Foundation) or file rules (polyglotic-hq 409); skipped on Windows and Linux",
     "linux_desktop: needs a Linux desktop session - a sound server, a session bus with a keyring (polyglotic-hq 550); run by linux.yml on GitHub's Ubuntu runner (POLYGLOTIC_LINUX_DESKTOP=1), skipped everywhere else",
 ]

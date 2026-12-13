@@ -193,15 +193,21 @@
   ],
   [
     "AudioClips",
+    "A sentence you save keeps its audio.",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
     "Audio clips",
     "",
     false
   ],
   [
     "AudioClips",
-    "Clip the last %n minute(s)",
+    "Clipping",
     "",
-    true
+    false
   ],
   [
     "AudioClips",
@@ -235,13 +241,31 @@
   ],
   [
     "AudioClips",
-    "Record audio",
+    "Record",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Record to History",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Record {source} to History",
     "",
     false
   ],
   [
     "AudioClips",
     "Recording stopped.",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Recording stopped. Free up disk space, then press Record again. Any saved audio is still there.",
     "",
     false
   ],
@@ -266,6 +290,24 @@
   [
     "AudioClips",
     "Saved sentences",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Stop",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Stop recording",
+    "",
+    false
+  ],
+  [
+    "AudioClips",
+    "Stop recording {source}",
     "",
     false
   ],
@@ -457,7 +499,7 @@
   ],
   [
     "CaptionWindow",
-    "Colours, font, word links, timing and the rest - for every window, in Settings",
+    "Colours, font, word links and the rest - for every window, in Settings",
     "",
     false
   ],
@@ -517,12 +559,6 @@
   ],
   [
     "CaptionWindow",
-    "Don't keep",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Drag the top edge for more lines",
     "",
     false
@@ -547,12 +583,6 @@
   ],
   [
     "CaptionWindow",
-    "Everything said in this app, to read back, search and save",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Everything the Mac plays is captioned here",
     "",
     false
@@ -566,6 +596,12 @@
   [
     "CaptionWindow",
     "Furigana above Japanese: turn it on in Settings, under Readings",
+    "",
+    false
+  ],
+  [
+    "CaptionWindow",
+    "Hover a caption and click the bookmark to save it",
     "",
     false
   ],
@@ -589,7 +625,7 @@
   ],
   [
     "CaptionWindow",
-    "Lock - clicks pass through to what's underneath, Ctrl+Alt+L",
+    "Lock - clicks pass through to what's underneath, {keys}",
     "",
     false
   ],
@@ -691,6 +727,12 @@
   ],
   [
     "CaptionWindow",
+    "OK",
+    "",
+    false
+  ],
+  [
+    "CaptionWindow",
     "Offline - trying again in {n} s",
     "",
     false
@@ -703,7 +745,7 @@
   ],
   [
     "CaptionWindow",
-    "Open Saved sentences on the Words page",
+    "Open in Polyglotic",
     "",
     false
   ],
@@ -716,12 +758,6 @@
   [
     "CaptionWindow",
     "Open on too many of your computers - see Home",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Open transcript",
     "",
     false
   ],
@@ -811,25 +847,19 @@
   ],
   [
     "CaptionWindow",
-    "Report a problem - with what was shown and heard, which you check first",
+    "Saved. Open the side panel to see it.",
     "",
     false
   ],
   [
     "CaptionWindow",
-    "Saved sentences",
+    "Sessions and their audio are kept on this Mac until you delete them.",
     "",
     false
   ],
   [
     "CaptionWindow",
-    "Sessions are kept on this Mac until you delete them.",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Sessions are kept on this PC until you delete them.",
+    "Sessions and their audio are kept on this PC until you delete them.",
     "",
     false
   ],
@@ -860,6 +890,12 @@
   [
     "CaptionWindow",
     "Show my speech here: on",
+    "",
+    false
+  ],
+  [
+    "CaptionWindow",
+    "Side panel",
     "",
     false
   ],
@@ -908,12 +944,6 @@
   [
     "CaptionWindow",
     "Stopped - quit from the tray and start again",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "This window's settings: its translation, timing and more",
     "",
     false
   ],
@@ -1022,6 +1052,12 @@
   [
     "CaptionWindows",
     "Copied the newest caption",
+    "",
+    false
+  ],
+  [
+    "CaptionWindows",
+    "Get Plus",
     "",
     false
   ],
@@ -1273,7 +1309,13 @@
   ],
   [
     "ConsentDialog",
-    "Your words and transcripts, until you delete them. Recordings only of sessions and lines you keep. Change in Settings.",
+    "Your words and kept sessions, with their audio, stay on this Mac until you delete them. Change how long sessions are kept, or turn keeping off, in Settings.",
+    "",
+    false
+  ],
+  [
+    "ConsentDialog",
+    "Your words and kept sessions, with their audio, stay on this PC until you delete them. Change how long sessions are kept, or turn keeping off, in Settings.",
     "",
     false
   ],
@@ -2203,6 +2245,18 @@
   ],
   [
     "EndSessionCard",
+    "%n new word(s)",
+    "",
+    true
+  ],
+  [
+    "EndSessionCard",
+    "%n saved",
+    "",
+    true
+  ],
+  [
+    "EndSessionCard",
     "Don't keep",
     "",
     false
@@ -2221,6 +2275,12 @@
   ],
   [
     "EndSessionCard",
+    "Review",
+    "",
+    false
+  ],
+  [
+    "EndSessionCard",
     "Session kept in History",
     "",
     false
@@ -2228,6 +2288,18 @@
   [
     "EndSessionCard",
     "Undo",
+    "",
+    false
+  ],
+  [
+    "EndSessionCard",
+    "{saved} · {new_words}",
+    "",
+    false
+  ],
+  [
+    "Explain",
+    "More about this",
     "",
     false
   ],
@@ -2917,13 +2989,19 @@
   ],
   [
     "HistoryPage",
-    "%n new word(s)",
+    "%n saved",
     "",
     true
   ],
   [
     "HistoryPage",
-    "%n saved",
+    "%n saved word(s)",
+    "",
+    true
+  ],
+  [
+    "HistoryPage",
+    "%n sessions deleted — Undo",
     "",
     true
   ],
@@ -2935,7 +3013,7 @@
   ],
   [
     "HistoryPage",
-    "At the same time",
+    "Cancel",
     "",
     false
   ],
@@ -2959,6 +3037,12 @@
   ],
   [
     "HistoryPage",
+    "Delete %n sessions?",
+    "",
+    true
+  ],
+  [
+    "HistoryPage",
     "Delete the sessions already kept?",
     "",
     false
@@ -2972,6 +3056,12 @@
   [
     "HistoryPage",
     "Don't keep",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Has saved",
     "",
     false
   ],
@@ -3025,6 +3115,12 @@
   ],
   [
     "HistoryPage",
+    "Kept",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
     "Kept for %n days",
     "",
     true
@@ -3037,7 +3133,85 @@
   ],
   [
     "HistoryPage",
+    "Kept — click to unpin",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Live now",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "New sessions and their audio aren't kept unless you press Keep on one. You're asked about the ones already kept.",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "No matching sessions.",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
     "Not kept",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Nothing expires: every session, with its audio, stays in History until you delete it.",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "On this Mac only",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "On this Mac only · {policy}",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "On this PC only",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "On this PC only · {policy}",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Open",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Quit anyway",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Recorded audio",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Recording",
     "",
     false
   ],
@@ -3079,7 +3253,19 @@
   ],
   [
     "HistoryPage",
+    "Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
     "Start captioning",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "The session could not be deleted and may still be in History after you quit.",
     "",
     false
   ],
@@ -3097,7 +3283,13 @@
   ],
   [
     "HistoryPage",
-    "Today",
+    "Today · {date}",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Unpin",
     "",
     false
   ],
@@ -3115,7 +3307,7 @@
   ],
   [
     "HistoryPage",
-    "Yesterday",
+    "Yesterday · {date}",
     "",
     false
   ],
@@ -3126,14 +3318,38 @@
     false
   ],
   [
-    "HistoryPage",
-    "{minutes} min",
+    "Home",
+    "%n new word(s)",
+    "",
+    true
+  ],
+  [
+    "Home",
+    "%n saved",
+    "",
+    true
+  ],
+  [
+    "Home",
+    "%n saved word(s)",
+    "",
+    true
+  ],
+  [
+    "Home",
+    "1 app + everything else",
     "",
     false
   ],
   [
     "Home",
-    "1 app + everything else",
+    "Add a language",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Add a language for lookups and unknown-word marks.",
     "",
     false
   ],
@@ -3146,6 +3362,12 @@
   [
     "Home",
     "All apps' sound together, in one window.",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "All of History",
     "",
     false
   ],
@@ -3289,12 +3511,6 @@
   ],
   [
     "Home",
-    "Everything the Mac plays",
-    "",
-    false
-  ],
-  [
-    "Home",
     "Everything the Mac plays except {app}, in a window of its own",
     "",
     false
@@ -3308,12 +3524,6 @@
   [
     "Home",
     "Everything the Mac plays is captioned. To caption one app instead, choose it below.",
-    "",
-    false
-  ],
-  [
-    "Home",
-    "Everything the PC plays",
     "",
     false
   ],
@@ -3391,7 +3601,7 @@
   ],
   [
     "Home",
-    "Last session",
+    "Just ended · {saved} · {new_words}",
     "",
     false
   ],
@@ -3511,12 +3721,6 @@
   ],
   [
     "Home",
-    "Only the apps you choose, each in its own window.",
-    "",
-    false
-  ],
-  [
-    "Home",
     "Open Polyglotic when you log in?",
     "",
     false
@@ -3535,7 +3739,19 @@
   ],
   [
     "Home",
-    "Open {app}'s transcript",
+    "Open recent session: {title}",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Open session",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Open {app}'s session",
     "",
     false
   ],
@@ -3566,12 +3782,6 @@
   [
     "Home",
     "Paused",
-    "",
-    false
-  ],
-  [
-    "Home",
-    "Pick apps",
     "",
     false
   ],
@@ -3643,6 +3853,12 @@
   ],
   [
     "Home",
+    "Recent",
+    "",
+    false
+  ],
+  [
+    "Home",
     "Reconnecting",
     "",
     false
@@ -3674,6 +3890,12 @@
   [
     "Home",
     "Restart now",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Review",
     "",
     false
   ],
@@ -3835,12 +4057,6 @@
   ],
   [
     "Home",
-    "Them {average} avg · {peak} peak",
-    "",
-    false
-  ],
-  [
-    "Home",
     "This Mac's date or time looks wrong: it says {date}, {time}. Captions work; to set it, turn on Set time and date automatically in System Settings, General, Date & Time.",
     "",
     false
@@ -3865,13 +4081,13 @@
   ],
   [
     "Home",
-    "Too many sign-in tries",
+    "Today · {time}",
     "",
     false
   ],
   [
     "Home",
-    "Transcript",
+    "Too many sign-in tries",
     "",
     false
   ],
@@ -3890,6 +4106,12 @@
   [
     "Home",
     "Try it on a sample",
+    "",
+    false
+  ],
+  [
+    "Home",
+    "Untitled",
     "",
     false
   ],
@@ -3955,7 +4177,7 @@
   ],
   [
     "Home",
-    "You {average} avg · {peak} peak",
+    "Yesterday · {time}",
     "",
     false
   ],
@@ -4663,12 +4885,6 @@
   ],
   [
     "Hotkeys",
-    "Search a transcript",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
     "Show in transcript",
     "",
     false
@@ -4700,12 +4916,6 @@
   [
     "Hotkeys",
     "Use {key}",
-    "",
-    false
-  ],
-  [
-    "Hotkeys",
-    "While a caption window, a transcript or a word's card is the active window.",
     "",
     false
   ],
@@ -5119,7 +5329,7 @@
   ],
   [
     "Learning",
-    "About %Ln word(s) you marked known in bulk will count as new again, and your level goes back to: {level}. Words you marked yourself stay as you set them.",
+    "About %Ln word(s) you marked known in bulk will count as unknown again, and your level goes back to: {level}. Words you marked yourself stay as you set them.",
     "",
     true
   ],
@@ -5131,7 +5341,7 @@
   ],
   [
     "Learning",
-    "Add language",
+    "Add a language",
     "",
     false
   ],
@@ -5167,6 +5377,12 @@
   ],
   [
     "Learning",
+    "Captions and translation work in every language without adding it.",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Captions and translation work without one, and a word you look up says what it is in that line's translation.",
     "",
     false
@@ -5174,6 +5390,12 @@
   [
     "Learning",
     "Captions and translation work; there are no lookups yet. We'll add a dictionary when one passes our check.",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "Change",
     "",
     false
   ],
@@ -5198,12 +5420,6 @@
   [
     "Learning",
     "Choose a language",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Choose what you're learning and set your level. Your level estimates the words you know. Captions and translation work in every language without these choices.",
     "",
     false
   ],
@@ -5269,7 +5485,13 @@
   ],
   [
     "Learning",
-    "Get it now",
+    "Full dictionary · CC-CEDICT",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "Full dictionary · ECDICT",
     "",
     false
   ],
@@ -5281,19 +5503,7 @@
   ],
   [
     "Learning",
-    "How to import into Anki",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "It frees {size} on this Mac. It downloads again if you learn {language} later.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "It frees {size} on this PC. It downloads again if you learn {language} later.",
+    "Installed · {size}",
     "",
     false
   ],
@@ -5335,25 +5545,7 @@
   ],
   [
     "Learning",
-    "Keep it",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Keeps its words; delete them on Account",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Languages you're learning",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Learn another language",
     "",
     false
   ],
@@ -5383,7 +5575,19 @@
   ],
   [
     "Learning",
+    "Mark the first … words as known",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Marked in bulk. Reset takes your level back to: {level}.",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "More about this",
     "",
     false
   ],
@@ -5407,12 +5611,6 @@
   ],
   [
     "Learning",
-    "None yet. Pick one above for lookups and your level.",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Not enough room on this Mac: it needs {size} free.",
     "",
     false
@@ -5420,30 +5618,6 @@
   [
     "Learning",
     "Not enough room on this PC: it needs {size} free.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "On this Mac: version {version}, {size}.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "On this PC: version {version}, {size}.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Open Words",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Open Words to manage your deck, saved words and Repeated words. Each language has its own Anki export.",
     "",
     false
   ],
@@ -5473,6 +5647,18 @@
   ],
   [
     "Learning",
+    "Reading options…",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "Readings for {language}",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Refused: the file didn't match our list, so it was deleted.",
     "",
     false
@@ -5497,19 +5683,7 @@
   ],
   [
     "Learning",
-    "Remove it",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Remove only its dictionary",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Remove the {language} dictionary too?",
     "",
     false
   ],
@@ -5534,6 +5708,12 @@
   [
     "Learning",
     "Retry",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "Set it",
     "",
     false
   ],
@@ -5569,18 +5749,6 @@
   ],
   [
     "Learning",
-    "The words you look up, save and mark are kept on this Mac, and on our server as dictionary words and times. You can delete them, in every language you learn - the same as on Account.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "The words you look up, save and mark are kept on this PC, and on our server as dictionary words and times. You can delete them, in every language you learn - the same as on Account.",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "The {language} dictionary couldn't be downloaded: see Learning.",
     "",
     false
@@ -5599,12 +5767,6 @@
   ],
   [
     "Learning",
-    "These dictionaries are stored on this device. Removing one frees space and disables its lookups until you download it again.",
-    "",
-    false
-  ],
-  [
-    "Learning",
     "Trying again in {seconds} s (try {tries} of {total}).",
     "",
     false
@@ -5617,31 +5779,31 @@
   ],
   [
     "Learning",
+    "Update",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "Version {version}",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "Waiting for another dictionary to finish.",
     "",
     false
   ],
   [
     "Learning",
-    "Words",
+    "Words at or below your level count as known, and the next ones are pointed out. Nothing is tested: you can mark any word yourself.",
     "",
     false
   ],
   [
     "Learning",
     "You can change it while {language} is in use.",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Your learning data",
-    "",
-    false
-  ],
-  [
-    "Learning",
-    "Your level",
     "",
     false
   ],
@@ -5665,19 +5827,37 @@
   ],
   [
     "Learning",
+    "{language} dictionary left on this Mac ({size})",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "{language} dictionary left on this PC ({size})",
+    "",
+    false
+  ],
+  [
+    "Learning",
     "{language} lookups aren't in this version yet. Captions and translation work.",
     "",
     false
   ],
   [
     "Learning",
-    "{language}: version {version}, {size}",
+    "{language} removed. Its words are kept. · Undo",
     "",
     false
   ],
   [
     "Learning",
     "{size} MB",
+    "",
+    false
+  ],
+  [
+    "Learning",
+    "{size} · Up to date",
     "",
     false
   ],
@@ -5725,7 +5905,7 @@
   ],
   [
     "LevelPicker",
-    "The most common words up to here count as known, the next ones are pointed out, and rarer ones are left alone. Nothing is tested: change it any time, and a click on any word corrects it.",
+    "The most common words up to your chosen level count as known. Nothing is tested. You can change your level at any time.",
     "",
     false
   ],
@@ -5767,13 +5947,43 @@
   ],
   [
     "LineActions",
-    "Save caption",
+    "More actions",
     "",
     false
   ],
   [
     "LineActions",
-    "Saved before transcripts were kept",
+    "No saved transcript for this sentence",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "Play the recording",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "Read aloud",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "Read by a voice on this Mac",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "Read by a voice on this PC",
+    "",
+    false
+  ],
+  [
+    "LineActions",
+    "Save caption",
     "",
     false
   ],
@@ -5828,12 +6038,6 @@
   [
     "LookupCard",
     "Add it to the languages on your Learning page",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
-    "Add to deck",
     "",
     false
   ],
@@ -5947,12 +6151,6 @@
   ],
   [
     "LookupCard",
-    "I know this word - don't highlight it",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
     "Known",
     "",
     false
@@ -5983,6 +6181,18 @@
   ],
   [
     "LookupCard",
+    "Mark known",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
+    "Mark unknown",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
     "Measure word: {words}",
     "",
     false
@@ -5990,12 +6200,6 @@
   [
     "LookupCard",
     "Moroccan",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
-    "New category",
     "",
     false
   ],
@@ -6085,19 +6289,7 @@
   ],
   [
     "LookupCard",
-    "Put it in the words you're learning",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
     "Reinstall Polyglotic to repair it (ask us for the installer). Your words and settings are kept.",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
-    "Remove",
     "",
     false
   ],
@@ -6109,13 +6301,13 @@
   ],
   [
     "LookupCard",
-    "Save to",
+    "Save",
     "",
     false
   ],
   [
     "LookupCard",
-    "Save to {category}",
+    "Saved",
     "",
     false
   ],
@@ -6235,25 +6427,19 @@
   ],
   [
     "LookupCard",
-    "in your deck",
-    "",
-    false
-  ],
-  [
-    "LookupCard",
     "known",
     "",
     false
   ],
   [
     "LookupCard",
-    "new",
+    "not in the dictionary",
     "",
     false
   ],
   [
     "LookupCard",
-    "not in the dictionary",
+    "unknown",
     "",
     false
   ],
@@ -6308,6 +6494,18 @@
   [
     "MainWindow",
     "Languages",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Live · {name}",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Live · {name} · {app}",
     "",
     false
   ],
@@ -6553,6 +6751,12 @@
   ],
   [
     "OpenBeta",
+    "Polyglotic couldn't read your sign-in from the Mac keychain. Select Sign in and choose Always Allow when macOS asks.",
+    "",
+    false
+  ],
+  [
+    "OpenBeta",
     "Polyglotic couldn’t complete that request. Please try again.",
     "",
     false
@@ -6734,6 +6938,30 @@
   [
     "Panels",
     "Chinese readings in",
+    "",
+    false
+  ],
+  [
+    "Panels",
+    "Colour original text",
+    "",
+    false
+  ],
+  [
+    "Panels",
+    "Colour readings",
+    "",
+    false
+  ],
+  [
+    "Panels",
+    "Colour translations",
+    "",
+    false
+  ],
+  [
+    "Panels",
+    "Default: Every word with Arrows (on by default). Choose Words beyond your level to link only unfamiliar words, or Off.",
     "",
     false
   ],
@@ -7327,18 +7555,6 @@
   ],
   [
     "SavedSentences",
-    "%Ln sentence(s) removed — Undo",
-    "",
-    true
-  ],
-  [
-    "SavedSentences",
-    "All categories",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
     "All saved words",
     "",
     false
@@ -7369,19 +7585,19 @@
   ],
   [
     "SavedSentences",
+    "Cancel",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
     "Clear search",
     "",
     false
   ],
   [
     "SavedSentences",
-    "Examples",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
-    "Filter by category",
+    "Delete",
     "",
     false
   ],
@@ -7405,12 +7621,6 @@
   ],
   [
     "SavedSentences",
-    "Move to…",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
     "Newest first",
     "",
     false
@@ -7423,13 +7633,19 @@
   ],
   [
     "SavedSentences",
-    "No saved sentences yet. Select several words in the caption window, then choose a category.",
+    "No saved sentences yet. Select several words in the caption window, then choose Save sentence.",
     "",
     false
   ],
   [
     "SavedSentences",
     "Oldest first",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Save",
     "",
     false
   ],
@@ -7459,13 +7675,31 @@
   ],
   [
     "SavedSentences",
+    "Sentence deleted",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
     "Show more",
     "",
     false
   ],
   [
     "SavedSentences",
+    "Text-to-speech",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
     "Translation",
+    "",
+    false
+  ],
+  [
+    "SavedSentences",
+    "Undo",
     "",
     false
   ],
@@ -7513,13 +7747,7 @@
   ],
   [
     "SentenceCard",
-    "Save sentence to",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Saved to {category}",
+    "Save sentence",
     "",
     false
   ],
@@ -7549,7 +7777,43 @@
   ],
   [
     "SessionPage",
+    "%Ln line(s)",
+    "",
+    true
+  ],
+  [
+    "SessionPage",
+    "%n new word(s)",
+    "",
+    true
+  ],
+  [
+    "SessionPage",
+    "%n saved",
+    "",
+    true
+  ],
+  [
+    "SessionPage",
+    "Add",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Add a key word",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Add a note",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "All",
     "",
     false
   ],
@@ -7567,7 +7831,49 @@
   ],
   [
     "SessionPage",
+    "Back to as heard",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Cancel",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Delete audio",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Delete audio ({size})",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Delete session",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Delete this session from History?",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Edit",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Export",
     "",
     false
   ],
@@ -7591,13 +7897,13 @@
   ],
   [
     "SessionPage",
-    "Keep key word",
+    "Key words",
     "",
     false
   ],
   [
     "SessionPage",
-    "Key words",
+    "Known",
     "",
     false
   ],
@@ -7609,13 +7915,49 @@
   ],
   [
     "SessionPage",
-    "New words from this session",
+    "More actions",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "New words",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Note",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Remove {word}",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Review",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Save",
     "",
     false
   ],
   [
     "SessionPage",
     "Save edit",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Saved",
     "",
     false
   ],
@@ -7645,6 +7987,12 @@
   ],
   [
     "SessionPage",
+    "Show edited copy",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Show the fix",
     "",
     false
@@ -7669,13 +8017,19 @@
   ],
   [
     "SessionPage",
-    "{count} lines",
+    "Untitled",
     "",
     false
   ],
   [
     "SessionPage",
-    "{count} lines · in the line as heard",
+    "in the line as heard",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "{word} · {count}",
     "",
     false
   ],
@@ -7693,6 +8047,12 @@
   ],
   [
     "SessionPlayback",
+    "Dashed marks show stretches that weren't recorded",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
     "Delete audio",
     "",
     false
@@ -7705,7 +8065,31 @@
   ],
   [
     "SessionPlayback",
-    "Gaps not recorded",
+    "Double speed, for skimming.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Faster, for reviewing a session.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Half speed, for fast or dense speech.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Next caption",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Normal speed, as recorded.",
     "",
     false
   ],
@@ -7724,6 +8108,36 @@
   [
     "SessionPlayback",
     "Playback speed",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Previous caption",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Skip silences",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Skip stretches with no captions",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Slightly faster than recorded.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Slower, to catch every word.",
     "",
     false
   ],
@@ -7759,13 +8173,13 @@
   ],
   [
     "SessionRecall",
-    "Quick recall",
+    "Recall complete",
     "",
     false
   ],
   [
     "SessionRecall",
-    "Recall complete",
+    "Review these",
     "",
     false
   ],
@@ -7794,6 +8208,84 @@
     false
   ],
   [
+    "SessionRetention",
+    "Add an app",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Ask before quitting",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Don't keep this session",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Keep it until I delete it",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Keep sessions from {app} again",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Kept",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Never keep sessions from",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Never keep sessions from {app}",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "No recent apps",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Not kept",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "These apps are still captioned.",
+    "",
+    false
+  ],
+  [
+    "SessionRetention",
+    "Undo",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "%n found",
+    "",
+    true
+  ],
+  [
     "Settings",
     "%n kept session(s)",
     "",
@@ -7801,7 +8293,49 @@
   ],
   [
     "Settings",
+    "%n reading script(s) on",
+    "",
+    true
+  ],
+  [
+    "Settings",
     "A few parts change at the next start.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "A label on every caption.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "A label on the first caption and whenever the language changes.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "About",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Adjusts how strongly captions stand out, from {low} (softer) to {high} (crisper). Default: Standard ({default}).",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "All readings off",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Always",
     "",
     false
   ],
@@ -7814,6 +8348,12 @@
   [
     "Settings",
     "Another program has {key}: kept {kept}.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "App",
     "",
     false
   ],
@@ -7838,6 +8378,12 @@
   [
     "Settings",
     "Back to {key}",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Browse all settings",
     "",
     false
   ],
@@ -7873,13 +8419,37 @@
   ],
   [
     "Settings",
+    "Clipping off",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Clipping on",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Could not finish deleting History. Try again.",
     "",
     false
   ],
   [
     "Settings",
+    "Crisper contrast",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Dark",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Default: On a change (choices: On a change, Always, Never). Controls when each caption shows its spoken language tag.",
     "",
     false
   ],
@@ -7921,6 +8491,48 @@
   ],
   [
     "Settings",
+    "Dictation off",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Dictation on",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Drag a caption window's side panel edge to set its side and width; each window remembers its own.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Drag it: each caption window keeps its own",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Each language you add on Languages uses its own level until you pick a word limit here.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Follows this Mac's language for menus, buttons and help. Changes at the next start.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Follows this PC's language for menus, buttons and help. Changes at the next start.",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "From the next start",
     "",
     false
@@ -7957,7 +8569,25 @@
   ],
   [
     "Settings",
+    "Its language",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Keep sessions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Kept sessions and their audio stay on this Mac only. Nothing in History is sent to us or anyone else.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Kept sessions and their audio stay on this PC only. Nothing in History is sent to us or anyone else.",
     "",
     false
   ],
@@ -7975,13 +8605,61 @@
   ],
   [
     "Settings",
+    "Keys and dictation",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Language label always",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Language label never",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Language label on a change",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Language like this Mac",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Language like this PC",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Larger",
     "",
     false
   ],
   [
     "Settings",
+    "Larger text",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Largest",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Largest text",
     "",
     false
   ],
@@ -8017,13 +8695,43 @@
   ],
   [
     "Settings",
+    "Lines you speak are kept in History only while Show my speech is on, under the same Keep sessions choice.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Link limit for {language}",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Listening",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Lock all caption windows",
     "",
     false
   ],
   [
     "Settings",
+    "Look",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Machine draft",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Measured in words per minute (wpm; default on for session summaries). Live caption pace display is kept on hold pending confirmation.",
     "",
     false
   ],
@@ -8041,7 +8749,43 @@
   ],
   [
     "Settings",
+    "More settings",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Never",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "New sessions and their audio aren't kept unless you press Keep on one. You're asked about the ones already kept.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "New words",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "No language label.",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "No native speaker has checked the app's text in this language yet.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "No setting matches “{query}”.",
     "",
     false
   ],
@@ -8053,7 +8797,43 @@
   ],
   [
     "Settings",
+    "Normal text",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Nothing expires: every session, with its audio, stays in History until you delete it. This row shows the space they use.",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Nothing kept",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "On a change",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "On each caption window's language chip",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "On each caption window's settings menu",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Open Sound on Home",
     "",
     false
   ],
@@ -8065,7 +8845,43 @@
   ],
   [
     "Settings",
+    "Opens beside a caption window (default tab: Saved; choices: Saved, Words, Transcript). Drag its edge to resize; each caption window keeps its own side and width.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Opens on the lines you saved in this session (default).",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Opens on the live transcript of this session.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Opens on the unfamiliar words heard in this session.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Past %Ln word(s)",
+    "",
+    true
+  ],
+  [
+    "Settings",
     "Pause captions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Per-language link limits",
     "",
     false
   ],
@@ -8077,7 +8893,31 @@
   ],
   [
     "Settings",
-    "Recording mode",
+    "Reading lines above captions (default on for learned scripts). Each language's quick Readings switch also lives on Languages.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Reading options…",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Readings",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Readings off",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Readings on",
     "",
     false
   ],
@@ -8095,9 +8935,87 @@
   ],
   [
     "Settings",
+    "Saved",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Search Help for it",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Search settings",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Sessions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Sessions and their audio are kept while Polyglotic runs. When you quit, you choose whether History keeps them.",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Settings",
     "",
     false
+  ],
+  [
+    "Settings",
+    "Show Mandarin in",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Shows menus, buttons and help in English from the next start. Captions keep their own.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Shows menus, buttons and help in this language from the next start. Captions keep their own.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Side panel",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Side panel tab",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Simplified",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Simplified ({sample})",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Skips the %Ln commonest word(s) and links rarer words.",
+    "",
+    true
   ],
   [
     "Settings",
@@ -8107,7 +9025,55 @@
   ],
   [
     "Settings",
+    "Smaller text",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Softer contrast",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Sound and speech",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Sound on Home",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Speakers, microphone and your own speech live on Home, in its Sound card.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Speaking pace",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Standard contrast",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Start Polyglotic when you sign in to your computer",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Starts linking past the level set on Languages (default).",
     "",
     false
   ],
@@ -8131,7 +9097,67 @@
   ],
   [
     "Settings",
+    "The characters Mandarin captions are written in, with Detect too.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "The side panel's side and width",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Theme like this Mac",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Theme like this PC",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Third-party notices",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Tracked in words per minute (wpm) for session summaries; live caption pace display is held while its format is confirmed.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Tracks unfamiliar words against your level (default: on via Words beyond your level). Older profiles' saved choice is kept on disk pending confirmation.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Traditional",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Traditional ({sample})",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Transcript",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Unfamiliar words appear in the side panel's Words tab and in History; choose Words beyond your level to focus links on them.",
     "",
     false
   ],
@@ -8150,6 +9176,258 @@
   [
     "Settings",
     "Want to help build Polyglotic?",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "When you caption your own speech, those lines are labelled You and follow Keep sessions on this Mac only. Turning it off stops sending your microphone.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "When you caption your own speech, those lines are labelled You and follow Keep sessions on this PC only. Turning it off stops sending your microphone.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Word links · Off",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Word links · {value}",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Word links · {value} · Beyond your level",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Words",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Words in captions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Your level",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Your level and dictionaries",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Your own speech",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "arrows underline lines between words",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "clear erase space disk storage",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "erase privacy data",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "font size bigger smaller zoom",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "font text bigger smaller",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "history retention delete transcripts saved",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "hotkeys keys keyboard dictation",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "input mic device",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "interface menus language translation",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "kana romaji furigana pinyin zhuyin bopomofo jyutping romanization pronunciation respelling",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "language label tag show language",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "level hsk jlpt dictionary download pack",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "licences licenses open source credits",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "link limit per language common words beyond level",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "lyrics songs singing music",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "mandarin chinese simplified traditional characters script",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "my speech mic you",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "new words unfamiliar unknown highlight introductions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "opacity transparent background see-through",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "output headphones device audio",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "own speech my speech microphone history sessions",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "pace wpm words per minute speed rate",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "panel position left right width side",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "readable background outline shadow",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "record recording sound audio",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "second language also translate",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "side panel tab saved words transcript default",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "startup login boot",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "theme appearance dark mode light mode",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "they speak detect source language heard",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "translation target language",
     "",
     false
   ],
@@ -8197,19 +9475,7 @@
   ],
   [
     "SettingsPopover",
-    "Display new lines",
-    "",
-    false
-  ],
-  [
-    "SettingsPopover",
     "Don't see your app? Play some sound in it.",
-    "",
-    false
-  ],
-  [
-    "SettingsPopover",
-    "Grouped",
     "",
     false
   ],
@@ -8234,12 +9500,6 @@
   [
     "SettingsPopover",
     "Lines already in {language}",
-    "",
-    false
-  ],
-  [
-    "SettingsPopover",
-    "Long lines",
     "",
     false
   ],
@@ -8359,7 +9619,235 @@
   ],
   [
     "SidePanel",
+    "%Ln match(es)",
+    "",
+    true
+  ],
+  [
+    "SidePanel",
+    "All",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Also fix it in the transcript",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "As heard: {sentence}",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Back",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Back to as heard",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Back to live",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Back to live · {n} new",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Cancel",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Close side panel",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Copy",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Edit",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Edited copy",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Find in transcript",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Fixed line",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Fixed translation",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Looked up",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Next occurrence",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Next saved line",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "No new words this session yet",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Nothing saved yet - click Save on a caption to save it.",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Nothing saved yet - press {key} on a caption to save it.",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
     "Open in Polyglotic",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Previous occurrence",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Previous saved line",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Save",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Save edit",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Saved",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Saved ({count})",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Saved line marks: {count}",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Saved words",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Show in transcript",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Side panel",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Transcript",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Unsave caption",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Words",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "Words ({count})",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "{position} of {total}",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
+    "{position} of {total} saved",
     "",
     false
   ],
@@ -8664,6 +10152,186 @@
     false
   ],
   [
+    "StudyPage",
+    "Bring the floating captions back into Polyglotic",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Captions",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Captions are floating in their own window",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Captions only",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Expand Side panel to fill the window",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Expand captions to fill the window",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Float captions in their own window while the panel stays here",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Live",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Panel only",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Pop out captions",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Return captions",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Show both",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Show captions and Side panel together",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Swap sides",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Switch captions and Side panel left and right",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Also fix it in the transcript",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "As heard: {sentence}",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Back to as heard",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Cancel",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Edited copy",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Save",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Sentence",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Show as heard",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Show edited copy",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Show the fix",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "The saved copy was edited; the transcript stays as heard.",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "Translation",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "in the as-heard and edited texts",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "in the edited text",
+    "",
+    false
+  ],
+  [
+    "TranscriptEditing",
+    "in the line as heard",
+    "",
+    false
+  ],
+  [
     "TranscriptWindow",
     "%Ln line(s)",
     "",
@@ -8768,6 +10436,12 @@
   [
     "TranscriptWindow",
     "No matches.",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
+    "Nothing saved yet - click Save on a caption to save it.",
     "",
     false
   ],
@@ -8930,6 +10604,12 @@
   [
     "TranscriptWindow",
     "{app} - shows my speech",
+    "",
+    false
+  ],
+  [
+    "TranscriptWindow",
+    "{position} of {total} saved",
     "",
     false
   ],
@@ -9565,13 +11245,31 @@
   ],
   [
     "Usage",
-    "This month’s hours are used up. Upgrade in Polyglotic to keep listening.",
+    "This month’s hours are used up.",
     "",
     false
   ],
   [
     "Usage",
-    "Today’s free captions are used up. Upgrade in Polyglotic to keep listening.",
+    "This month’s hours are used up. They’re back on {date}.",
+    "",
+    false
+  ],
+  [
+    "Usage",
+    "Today’s free captions are used up.",
+    "",
+    false
+  ],
+  [
+    "Usage",
+    "Today’s free captions are used up. They’re back at {time} on {date}.",
+    "",
+    false
+  ],
+  [
+    "Usage",
+    "Today’s free captions are used up. They’re back at {time}.",
     "",
     false
   ],
@@ -9584,12 +11282,6 @@
   [
     "Usage",
     "{percent}% of today’s free captions left",
-    "",
-    false
-  ],
-  [
-    "Usage",
-    "{percent}% of today’s free captions left. Upgrade for more listening.",
     "",
     false
   ],
@@ -9661,12 +11353,6 @@
   ],
   [
     "Words",
-    "%Ln word(s) in {total} was new to you.",
-    "",
-    true
-  ],
-  [
-    "Words",
     "%Ln word(s) removed — Undo",
     "",
     true
@@ -9691,19 +11377,19 @@
   ],
   [
     "Words",
-    "Add",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Add to deck",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Add your note",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "All",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "All languages",
     "",
     false
   ],
@@ -9733,7 +11419,7 @@
   ],
   [
     "Words",
-    "Any status",
+    "A–Z",
     "",
     false
   ],
@@ -9751,13 +11437,7 @@
   ],
   [
     "Words",
-    "Category name",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Change status",
+    "Change",
     "",
     false
   ],
@@ -9775,12 +11455,6 @@
   ],
   [
     "Words",
-    "Choose colour",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Clear",
     "",
     false
@@ -9788,12 +11462,6 @@
   [
     "Words",
     "Clear search",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Colour for {name}",
     "",
     false
   ],
@@ -9823,13 +11491,7 @@
   ],
   [
     "Words",
-    "Delete",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Delete this category and remove its saved words",
+    "Edit note",
     "",
     false
   ],
@@ -9841,31 +11503,19 @@
   ],
   [
     "Words",
-    "Estimated from your level. Choose a status to change it.",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Every word available to export was already exported in this format. {name} is empty.",
     "",
     false
   ],
   [
     "Words",
-    "Every word you have heard, saved or given a status.",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Every word you heard was new to you.",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Every word you heard, you knew.",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Examples",
     "",
     false
   ],
@@ -9883,13 +11533,25 @@
   ],
   [
     "Words",
+    "Export to Anki…",
+    "",
+    false
+  ],
+  [
+    "Words",
     "Export words to Anki",
     "",
     false
   ],
   [
     "Words",
-    "Filter by status",
+    "Filter by language",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Find in History",
     "",
     false
   ],
@@ -9931,13 +11593,13 @@
   ],
   [
     "Words",
-    "Heard in a finished caption at least once; names and your own speech don't count.",
+    "Heard in",
     "",
     false
   ],
   [
     "Words",
-    "Heard in: {sentence}",
+    "Heard in a finished caption at least once; names and your own speech don't count.",
     "",
     false
   ],
@@ -9950,12 +11612,6 @@
   [
     "Words",
     "Ignored",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "In deck",
     "",
     false
   ],
@@ -9997,37 +11653,13 @@
   ],
   [
     "Words",
-    "Mark new",
+    "Mark unknown",
     "",
     false
   ],
   [
     "Words",
-    "Most words you heard were new to you.",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Move to another category",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Move to…",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "New",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "New words you hear often, most frequent first. Add useful ones to your deck.",
+    "Most heard",
     "",
     false
   ],
@@ -10039,13 +11671,7 @@
   ],
   [
     "Words",
-    "No repeated words yet. New words appear here after you hear them a few times.",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "No saved words yet. Select a word in a caption, then choose a category.",
+    "No saved words yet. Select a word in a caption, then choose Save.",
     "",
     false
   ],
@@ -10057,7 +11683,7 @@
   ],
   [
     "Words",
-    "No words to export. Save a word or add one to your deck first. {name} is empty.",
+    "No words to export. Save a word first. {name} is empty.",
     "",
     false
   ],
@@ -10087,19 +11713,7 @@
   ],
   [
     "Words",
-    "Open dictionary",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Play",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Play aloud",
     "",
     false
   ],
@@ -10117,6 +11731,12 @@
   ],
   [
     "Words",
+    "Recent",
+    "",
+    false
+  ],
+  [
+    "Words",
     "Remove",
     "",
     false
@@ -10129,43 +11749,19 @@
   ],
   [
     "Words",
-    "Remove from saved words",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Remove saved words",
     "",
     false
   ],
   [
     "Words",
-    "Repeated",
+    "Save",
     "",
     false
   ],
   [
     "Words",
-    "Repeated words",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Save your saved words, deck words and their sentences as a CSV to import into Anki, or as an Anki deck to open in Anki.",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Saved words",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Saved words use their category colour in captions. Avoid yellow and white because captions use them for translations and speech.",
+    "Saved",
     "",
     false
   ],
@@ -10207,7 +11803,7 @@
   ],
   [
     "Words",
-    "Show more",
+    "Show words",
     "",
     false
   ],
@@ -10216,6 +11812,12 @@
     "Shows once you've heard %Ln word(s) {period}, so one short session doesn't swing it.",
     "",
     true
+  ],
+  [
+    "Words",
+    "Sort words",
+    "",
+    false
   ],
   [
     "Words",
@@ -10250,6 +11852,12 @@
   [
     "Words",
     "Top {last}",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Unknown",
     "",
     false
   ],
@@ -10291,19 +11899,31 @@
   ],
   [
     "Words",
-    "Your level",
+    "You didn't know any of the words you heard.",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "You didn't know most of the words you heard.",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "You didn't know {one} word in {total}.",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Your level: {level}",
     "",
     false
   ],
   [
     "Words",
     "Your note",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Your words",
     "",
     false
   ],
@@ -10327,12 +11947,6 @@
   ],
   [
     "Words",
-    "in deck",
-    "",
-    false
-  ],
-  [
-    "Words",
     "in the last %Ln day(s)",
     "",
     true
@@ -10340,12 +11954,6 @@
   [
     "Words",
     "known",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "new",
     "",
     false
   ],
@@ -10363,7 +11971,19 @@
   ],
   [
     "Words",
+    "note",
+    "",
+    false
+  ],
+  [
+    "Words",
     "of the words you heard, you knew",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "unknown",
     "",
     false
   ],
@@ -10417,13 +12037,13 @@
   ],
   [
     "Words",
-    "{known} known · {deck} in deck · {new} new",
+    "{known} known · {new} unknown",
     "",
     false
   ],
   [
     "Words",
-    "{known} known · {deck} in deck · {new} new · {unheard} not heard",
+    "{known} known · {new} unknown · {unheard} not heard",
     "",
     false
   ],
@@ -10442,12 +12062,6 @@
   [
     "Words",
     "{minutes} min",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "{n} since added to your deck",
     "",
     false
   ],

@@ -1,0 +1,8 @@
+{
+  "by": 121,
+  "date": "2026-12-11",
+  "dimension": "physical_lines",
+  "new_ceiling": 156481,
+  "prior_ceiling": 156360,
+  "reason": "2930: lazy local imports and SidePanels event-filter guard to cut startup creep"
+}

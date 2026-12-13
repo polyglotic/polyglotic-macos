@@ -444,90 +444,7 @@ lookup and selection can remain per-window interaction state.
 
 </details>
 
-## 11. The transcript is a reading page
-
-**What you see.** Transcript lines use their own quiet 16 px regular type, with a heading and a
-small gap. A long row wraps inside its line instead of becoming another
-caption row.
-
-**When.** A finished caption is added to the transcript, or the transcript is resized.
-
-**Where.** In the transcript window. Not in caption windows (Everyday, Conversation, Learning): caption rows use the selected live look and carry overflow into another single-line row. Not in the joined window: each column is its original caption window and uses the live caption layout.
-
-**Conflicts with.**
-
-- *Every row is a single line*: A long transcript row wraps inside one transcript line; every live-caption row is required to remain one line. **Which wins:** The transcript's private page layout wins in the transcript today.
-
-**What was said before.**
-
-- The founder, 2026-11-25 ~22:12, asked for the transcript to have the same style as real-time captions.
-
-**Recommendation.** Change. The separate page style is readable, but its wrapping directly differs
-from the already-kept rule that every caption row is a single line. Change the
-line layout to the live caption style while retaining headings and transcript
-spacing; the scene must decide that policy before paint.
-
-**Your mark.** [ ] keep [ ] change [ ] drop
-
-<details><summary>For engineers</summary>
-
-- Rule id: `transcript.reading-page-style`
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas.__init__` (outside the paint) - creates the transcript's private layout engine with its page style
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
-- Shaped by: project 116: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
-- Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_uses_its_quiet_reading_style`
-- Planted break: `tests/ui_next/rules/test_transcript.py::test_caption_overlay_type_is_seen_as_the_wrong_transcript_style`
-
-</details>
-
-## 12. Every row is a single line
-
-**What you see.** Each row of a caption is one line of text. A caption too long for the window
-carries on in a new row of its own, under the first. A row is never wrapped
-inside itself.
-
-![Every row is a single line](pictures/wrapping.every-row-is-a-single-line.png)
-
-*A caption far wider than a narrow window: it carries on in new rows, each one line, with its translation's rows under them.*
-
-**When.** A caption, or its translation, is wider than the window's room for text.
-
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window. Not in the transcript window: a long row wraps inside itself there, on the older layout.
-
-**Conflicts with.**
-
-- *unwritten: the transcript wraps a long row inside itself (the transcript family)*: The same caption in the transcript window is one row that wraps. **Which wins:** Each window keeps its own way today; they do not meet on one screen.
-
-  ![both firing](pictures/wrapping.every-row-is-a-single-line.transcript.png)
-
-  *The same caption in the transcript: one row, wrapped inside itself.*
-
-**What was said before.**
-
-- 827's SPEC, rule 4: "Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself."
-- The founder, 2026-11-25 22:12, on the transcript: it should have "the same style as the real time captions".
-
-**Recommendation.** Keep. It holds in every Instant caption window. The transcript is the one place that
-still wraps a long row inside itself; moving it to the live style is already planned, and that would make this one rule everywhere.
-
-**Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
-
-<details><summary>For engineers</summary>
-
-- Rule id: `wrapping.every-row-is-a-single-line`
-- Decided in `ui_next/caption_layout.py::_single_line_rows` (outside the paint) - cuts a composed row into one item per line
-- Decided in `ui_next/caption_layout.py::CaptionLayout._flowed` (outside the paint) - the composer's rows, for every caption window
-- Decided in `ui_next/caption_layout.py::CaptionLayout._lay_out` (outside the paint) - which layout path a line takes
-- Decided in `ui_next/caption_layout.py::_laid_text` (outside the paint) - the transcript's rows: Qt wraps them inside the row
-- Shaped by: 832 (commit 75b0de437): no line wraps; long translations become new rows; 340 (decision 0132): the one layout, the composer
-- Test: `tests/ui_next/rules/test_wrapping.py::test_every_row_is_a_single_line`
-- Test: `tests/ui_next/rules/test_wrapping.py::test_a_long_caption_carries_on_in_rows_of_its_own`
-- Test: `tests/ui_next/rules/test_wrapping.py::test_the_transcript_is_where_a_row_does_wrap`
-- Planted break: `tests/ui_next/rules/test_wrapping.py::test_a_row_left_wrapped_is_seen`
-
-</details>
-
-## 13. A live caption's breaks follow its newest text
+## 11. A live caption's breaks follow its newest text
 
 **What you see.** While a live caption is still changing, its words are fitted again from its
 newest text. A word may move from the end of one row to the start of the next.
@@ -568,7 +485,7 @@ in place. The transcript is separate: its older layout wraps each row itself.
 
 </details>
 
-## 14. The newest caption brightest, older ones a step back
+## 12. The newest caption brightest, older ones a step back
 
 **What you see.** The newest caption is drawn in full ink. Each caption before it keeps a
 little less of its contrast, a step at a time, down to 85 % of it five
@@ -620,7 +537,7 @@ later display unit, and you see it in a preview before it ships.
 
 </details>
 
-## 15. Newness repaints only the row whose ink changed
+## 13. Newness repaints only the row whose ink changed
 
 **What you see.** When a caption's newness ink changes, only that caption's painted rectangle is
 invalidated. Newness must never repaint the whole canvas on every animation tick.
@@ -649,7 +566,7 @@ invalidated. Newness must never repaint the whole canvas on every animation tick
 
 </details>
 
-## 16. A drag selects across rows
+## 14. A drag selects across rows
 
 **What you see.** A drag that starts on caption text selects exactly the characters passed over,
 in visual reading order, across wrapped rows and captions and on both sides.
@@ -680,7 +597,7 @@ text.
 
 </details>
 
-## 17. A pointer move cannot continue a lost drag
+## 15. A pointer move cannot continue a lost drag
 
 **What you see.** If the window sees a pointer move with no primary button held while it still
 remembers a move, resize or selection press, that gesture ends at once. The
@@ -710,7 +627,7 @@ pointer's own background moves can never move or resize the caption window.
 
 </details>
 
-## 18. Blank space moves; the edge resizes
+## 16. Blank space moves; the edge resizes
 
 **What you see.** With the caption window unlocked, a primary-button drag on blank panel moves
 the window. A drag beginning in any edge or corner resizes it instead. Text,
@@ -741,7 +658,7 @@ the window move.
 
 </details>
 
-## 19. A finished gesture restores the pointer
+## 17. A finished gesture restores the pointer
 
 **What you see.** Immediately after any click, selection, move or resize ends, hover follows the
 character under the pointer and the resize cursor appears only at an edge.
@@ -771,7 +688,7 @@ The next blank-space move or edge resize starts normally.
 
 </details>
 
-## 20. Hover does not replace an underline
+## 18. Hover does not replace an underline
 
 **What you see.** Hover tints the pointed word and its counterpart behind the text. Any solid
 link bar, unfamiliar dots or deck dashes already belonging to the word remain
@@ -802,7 +719,7 @@ unchanged; hover adds no fourth underline.
 
 </details>
 
-## 21. Linked words have a solid underline
+## 19. Linked words have a solid underline
 
 **What you see.** Each linked word on both sides has one solid rounded underline in that link's
 colour, below its descenders. Every-word and past-what-I-know links use the same
@@ -833,7 +750,7 @@ mark; On hover keeps the hovered word and counterpart's own link mark.
 
 </details>
 
-## 22. New and deck words have different underlines
+## 20. New and deck words have different underlines
 
 **What you see.** On a finished caption in a learned language, an unfamiliar word has amber dots
 and a word already in the deck has green dashes. Live and provisional captions
@@ -864,7 +781,7 @@ do not show either. Learning load replaces both with knownness text colours.
 
 </details>
 
-## 23. Joined sources are columns in one window
+## 21. Joined sources are columns in one window
 
 **What you see.** Each captioned source keeps its own caption window as one full-height column.
 Columns fill the joined width in source order and no column becomes narrower
@@ -897,7 +814,7 @@ predictable and testable; keep it.
 
 </details>
 
-## 24. A joined window has one hover band
+## 22. A joined window has one hover band
 
 **What you see.** Hovering anywhere in a joined window reveals every column's strip and the
 joined controls together; leaving hides them together. A locked joined window
@@ -926,7 +843,7 @@ selection remain owned by the individual source window; only chrome is shared.
 
 </details>
 
-## 25. Divider widths belong to that source count
+## 23. Divider widths belong to that source count
 
 **What you see.** Dragged column-width shares are reused only while the joined window has the
 same number of sources. If the number changes, its columns return to equal
@@ -955,7 +872,37 @@ departed source's width to a neighbour.
 
 </details>
 
-## 26. Text still being spoken is fainter
+## 24. The transcript is a reading page
+
+**What you see.** Transcript lines use regular 16 px type, with a heading and a small gap.
+The shared composer continues a long clause in new single-line rows.
+
+**When.** A finished caption is added to the transcript, or the transcript is resized.
+
+**Where.** In the transcript window. Not in caption windows (Everyday, Conversation, Learning): caption rows use the selected live look and carry overflow into another single-line row. Not in the joined window: each column is its original caption window and uses the live caption layout.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- The founder, 2026-11-25 ~22:12, asked for the transcript to have the same style as real-time captions.
+
+**Recommendation.** Keep. The reading page keeps its headings and spacing and uses the same caption row composition.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `transcript.reading-page-style`
+- Decided in `ui_next/transcript_window.py::CaptionLineCanvas.__init__` (outside the paint) - creates the common layout engine with the Transcript page style
+- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
+- Shaped by: project 116: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
+- Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_uses_its_quiet_reading_style`
+- Planted break: `tests/ui_next/rules/test_transcript.py::test_caption_overlay_type_is_seen_as_the_wrong_transcript_style`
+
+</details>
+
+## 25. Text still being spoken is fainter
 
 **What you see.** A caption still being spoken is drawn fainter than a finished one. The
 moment it is finished it is drawn in full ink.
@@ -987,7 +934,7 @@ finished.
 
 </details>
 
-## 27. A link's colour never looks like the text's
+## 26. A link's colour never looks like the text's
 
 **What you see.** No word link is drawn in a colour that looks like its rows' own text. A link
 colour too near the text colour or the translation colour is skipped, and
@@ -1028,7 +975,7 @@ try the other looks.
 
 </details>
 
-## 28. No word links on words still being spoken
+## 27. No word links on words still being spoken
 
 **What you see.** The clause still being spoken has no word links. Its links come when it is
 finished, or when the next clause begins; clauses of the same caption that
@@ -1060,7 +1007,7 @@ spoken keep theirs, so a long caption is not bare while it lasts.
 
 </details>
 
-## 29. No sideways slide
+## 28. No sideways slide
 
 **What you see.** Text never slides in from the side. A new row appears in its own place, and
 rows already on screen do not travel left or right.
@@ -1094,7 +1041,7 @@ replays.
 
 </details>
 
-## 30. Click looks up; drag selects
+## 29. Click looks up; drag selects
 
 **What you see.** Pressing and releasing on the same word pins one lookup for that word. Moving
 far enough before release changes the gesture into phrase selection and does
@@ -1125,7 +1072,7 @@ not perform the click's lookup. A double-click is still one lookup, not two.
 
 </details>
 
-## 31. Known words may lose their readings
+## 30. Known words may lose their readings
 
 **What you see.** With Show over every word, known and new words both keep readings. With Show
 past what I know, a word loses its reading when marked Known and regains it if
@@ -1156,7 +1103,7 @@ marked New; other words keep theirs.
 
 </details>
 
-## 32. Only chosen languages carry readings
+## 31. Only chosen languages carry readings
 
 **What you see.** A reading row is absent until the learner switches it on for that language.
 Mandarin in Simplified or Traditional Chinese has pinyin or zhuyin; Japanese
@@ -1188,7 +1135,7 @@ today, so switching Chinese or Japanese readings on does not mark them.
 
 </details>
 
-## 33. A reading has its chosen colour
+## 32. A reading has its chosen colour
 
 **What you see.** A reading uses muted grey by default, or the learner may choose its row's
 colour, its linked word's colour, or a custom colour. It keeps the same
@@ -1218,7 +1165,7 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 
 </details>
 
-## 34. A reading travels and wraps with its word
+## 33. A reading travels and wraps with its word
 
 **What you see.** Each reading is centred on its own characters and keeps those characters when
 the caption wraps. It is never cut off at an edge and neighbouring readings do
@@ -1249,7 +1196,7 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 
 </details>
 
-## 35. Readings have two smaller sizes
+## 34. Readings have two smaller sizes
 
 **What you see.** Readings are Small or Medium. Both are smaller than their word, and Medium is larger than Small.
 
@@ -1274,5 +1221,45 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 - Shaped by: 369: one saved reading-size choice
 - Test: `tests/ui_next/rules/test_readings.py::test_reading_sizes_have_two_distinct_scales`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_equal_reading_sizes_are_seen`
+
+</details>
+
+## 35. Every row is a single line
+
+**What you see.** Each row of a caption is one line of text. A caption too long for the window
+carries on in a new row of its own, under the first. A row is never wrapped
+inside itself.
+
+![Every row is a single line](pictures/wrapping.every-row-is-a-single-line.png)
+
+*A caption far wider than a narrow window: it carries on in new rows, each one line, with its translation's rows under them.*
+
+**When.** A caption, or its translation, is wider than the window's room for text.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- 827's SPEC, rule 4: "Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself."
+- The founder, 2026-11-25 22:12, on the transcript: it should have "the same style as the real time captions".
+
+**Recommendation.** Keep. Caption and Transcript paint the same one-line rows. The composer decides
+where a long source or translation continues, preserving source offsets.
+
+**Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
+
+<details><summary>For engineers</summary>
+
+- Rule id: `wrapping.every-row-is-a-single-line`
+- Decided in `ui_next/caption_layout.py::_single_line_rows` (outside the paint) - cuts a composed row into one item per line
+- Decided in `ui_next/caption_layout.py::CaptionLayout._flowed` (outside the paint) - the shared rows for Caption and Transcript
+- Decided in `ui_next/caption_layout.py::CaptionLayout._lay_out` (outside the paint) - which layout path a line takes
+- Shaped by: 832 (commit 75b0de437): no line wraps; long translations become new rows; 340 (decision 0132): the one layout, the composer
+- Test: `tests/ui_next/rules/test_wrapping.py::test_every_row_is_a_single_line`
+- Test: `tests/ui_next/rules/test_wrapping.py::test_a_long_caption_carries_on_in_rows_of_its_own`
+- Test: `tests/ui_next/rules/test_wrapping.py::test_the_transcript_is_where_a_row_does_wrap`
+- Planted break: `tests/ui_next/rules/test_wrapping.py::test_a_row_left_wrapped_is_seen`
 
 </details>

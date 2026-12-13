@@ -15,17 +15,18 @@ from tests.ui_next.test_attached_transcript_rows import (
     Attached,
 )
 from tests.ui_next.test_lookup_card import chinese_tools
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import MIC as SOURCE_MIC
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.main import wire_caption_windows, wire_transcripts
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import line_actions
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_actions import LineActionKey, LineSpeaker
+from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import DOCK_GAP_PX, Transcripts
 
@@ -52,10 +53,12 @@ class SpeakerFake:
 def opened(made: Attached) -> TranscriptWindow:
     """The transcript, opened from its caption window's Transcript button,
     as `main` wires it."""
-    made.windows.transcript_wanted.connect(made.transcripts.show)
-    made.caption.controls["transcript"].trigger()
+    made.transcripts.show(KEY)
+    shown = made.transcripts.shown[KEY]
+    if shown.parentWidget() is None:
+        shown.attach.click()
     made.qapp.processEvents()
-    return made.transcripts.shown[KEY]
+    return shown
 
 
 @pytest.fixture
@@ -83,13 +86,15 @@ def test_row13_the_line_menu_offers_save_listen_copy_first_with_their_keys(
         for update in finished_updates(30):
             windows.apply(update)
             transcripts.apply(update)
-        windows.transcript_wanted.connect(transcripts.show)  # as `main`
-        windows.windows[KEY].controls["transcript"].trigger()
-        shown = transcripts.shown[KEY]
-        shown.list.repaint()
+        caption = windows.windows[KEY]
+        caption.controls["transcript"].trigger()
+        shown = caption.window().findChild(SidePanel)
+        assert shown is not None
+        shown.tabs["transcript"].click()
+        shown.canvas.repaint()
         qapp.processEvents()
-        line, _laid, at = shown.list.drawn[-1]
-        menu = shown.list.menu_at(at.y() + 1)  # the line under the pointer
+        line, _laid, at = shown.canvas.drawn[-1]
+        menu = shown.canvas.menu_at(at.y() + 1)  # the line under the pointer
         assert menu is not None
         bar = line_actions.actions()  # the caption's hover bar's declarations
         wanted = [
@@ -102,7 +107,7 @@ def test_row13_the_line_menu_offers_save_listen_copy_first_with_their_keys(
         ]
         assert [a.text() for a in items[3:]][:1] == ["Copy what was said"]
         menu.deleteLater()
-        assert line.key in {drawn.key for drawn, _, _ in shown.list.drawn}
+        assert line.key in {drawn.key for drawn, _, _ in shown.canvas.drawn}
     finally:
         transcripts.close()
         windows.close()
@@ -198,8 +203,9 @@ def test_row14_the_arrangement_and_close_each_do_one_thing_and_survive_a_restart
     qapp = restartable.qapp
     windows, transcripts = restartable.start()
     caption = windows.windows[KEY]
-    caption.controls["transcript"].trigger()
+    transcripts.show(KEY)
     shown = transcripts.shown[KEY]
+    shown.attach.click()
     assert shown.parentWidget() is caption
     shown.attach.click()  # Pop out: it only moves the transcript
     assert shown.parentWidget() is None
@@ -217,7 +223,7 @@ def test_row14_the_arrangement_and_close_each_do_one_thing_and_survive_a_restart
     restartable.stop()
 
     windows, transcripts = restartable.start()  # the restart
-    windows.windows[KEY].controls["transcript"].trigger()
+    transcripts.show(KEY)
     qapp.processEvents()
     restored = transcripts.shown[KEY]
     assert restored.parentWidget() is None  # still popped out

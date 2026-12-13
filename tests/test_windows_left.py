@@ -8,7 +8,9 @@ from tests import windows_left
 pytest_plugins = ("pytester",)
 
 
-def _can_import_plugin(monkeypatch: pytest.MonkeyPatch) -> None:
+def _isolate_plugin(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) -> None:
+    # Node IDs and the window baseline belong to the synthetic suite.
+    pytester.makeini("[pytest]\n")
     assert windows_left.__file__ is not None
     monkeypatch.setenv("PYTHONPATH", str(Path(windows_left.__file__).parents[1]))
 
@@ -18,7 +20,7 @@ def test_ui_fixture_removes_a_window_before_the_next_test(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, lane: str
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     source = Path(__file__).parent / lane / "conftest.py"
     target = pytester.path / lane
     target.mkdir()
@@ -68,7 +70,7 @@ def test_per_test_sweep_preserves_lazily_created_module_fixture_windows(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, lane: str
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     source = Path(__file__).parent / lane / "conftest.py"
     target = pytester.path / lane
     target.mkdir()
@@ -158,7 +160,7 @@ def test_a_file_that_leaves_a_window_fails_with_its_class_and_test(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     pytester.makepyfile(
         test_leaker="""
@@ -189,7 +191,7 @@ def test_a_leaking_ui_file_is_reported_then_swept(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     ui = pytester.path / "ui"
     ui.mkdir()
@@ -243,7 +245,7 @@ def test_a_ui_file_above_its_window_baseline_fails(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     ui = pytester.path / "ui"
     ui.mkdir()
@@ -296,7 +298,7 @@ def test_a_ui_file_reports_windows_without_failing(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     ui = pytester.path / "ui"
     ui.mkdir()
@@ -349,7 +351,7 @@ def test_a_leaking_window_making_tools_file_is_reported_then_swept(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     tools = pytester.path / "tools"
     tools.mkdir()
@@ -405,7 +407,7 @@ def test_ui_report_works_without_pytest_cache(
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     monkeypatch.delenv("POLYGLOTIC_WINDOWS_LEFT_REPORT", raising=False)
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     ui = pytester.path / "ui"
     ui.mkdir()
@@ -464,7 +466,7 @@ def test_leaks_one_window():
 def test_a_non_qt_run_does_not_load_qt(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     pytester.makepyfile(
         test_plain="""
@@ -487,7 +489,7 @@ def test_a_file_that_deletes_its_window_passes(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _can_import_plugin(monkeypatch)
+    _isolate_plugin(pytester, monkeypatch)
     pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
     pytester.makepyfile(
         test_clean="""

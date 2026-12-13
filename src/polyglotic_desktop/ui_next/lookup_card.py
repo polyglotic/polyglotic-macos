@@ -11,7 +11,7 @@ lookup (`ui.lookup`) in 109's shape:
   mouse through to the window under it, so it never takes the hover from
   the words; it goes `HIDE_MS` after the mouse leaves the word.
 - **Pinned** by a click on a word, or a drag across a phrase: the
-  actions (Add to deck, Known, Save to - with New category - Remove, and
+  actions (Add to deck, Known, Save, Remove, and
   Copy: the word, its reading and meaning to the clipboard, "✓ Copied"
   until the next click, Ctrl+C while one of the app's windows has the
   keyboard - polyglotic-hq 333),
@@ -114,13 +114,14 @@ from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.core.shared.language_rules import Han, rules
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
+from polyglotic_desktop.ports.system import KeyState
 from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.above_all import ABOVE_ALL, set_click_through
-from polyglotic_desktop.ui_next.caption_layout import CJK_FAMILIES, LATIN_FAMILIES
 from polyglotic_desktop.ui_next.copying import Painted, TextSelection, copy_quietly
+from polyglotic_desktop.ui_next.fonts import CJK_FAMILIES, LATIN_FAMILIES
 from polyglotic_desktop.ui_next.languages import an_before, in_sentence, learned_name
+from polyglotic_desktop.ui_next.line_actions import edited_mark
 from polyglotic_desktop.ui_next.os_words import hotkeys_here, on_linux, pc_or_mac
-from polyglotic_desktop.ui_next.settings_popover import KeyState
 from polyglotic_desktop.ui_next.views.lookup import (
     Card,
     Learner,
@@ -133,6 +134,7 @@ from polyglotic_desktop.ui_next.views.lookup import (
 )
 from polyglotic_desktop.ui_next.views.placement import Size
 from polyglotic_desktop.ui_next.views.speech import Say, notice_language, word_language
+from polyglotic_desktop.ui_next.views.tone import SAVED_WORD_INK
 from polyglotic_desktop.ui_next.word_classes import class_name
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
@@ -170,11 +172,11 @@ SELECTED = 0.35
 """Selected text's background: the accent, this opaque under the text."""
 STATUS_COLORS = {
     WordStatus.NEW: "#ffd27a",
-    WordStatus.LEARNING: "#7ee0a8",
+    WordStatus.LEARNING: "#ffd27a",
     WordStatus.KNOWN: DIM,
     WordStatus.IGNORED: FAINT,
 }
-"""A status chip's colour: new and in the deck as the captions mark them."""
+"""Colours of the lookup's status chips."""
 CHENGYU = "#ffb86b"
 ROW = "part:"
 """A part row's hit: a click looks the part up, a drag selects its words."""
@@ -416,8 +418,8 @@ def _run(action: Action) -> None:
 def _status_name(status: WordStatus) -> str:
     """Today's words for a status."""
     return {
-        WordStatus.NEW: _tr("new"),
-        WordStatus.LEARNING: _tr("in your deck"),
+        WordStatus.NEW: _tr("unknown"),
+        WordStatus.LEARNING: _tr("unknown"),
         WordStatus.KNOWN: _tr("known"),
         WordStatus.IGNORED: _tr("ignored"),
     }[status]
@@ -710,6 +712,7 @@ class LookupCard(QWidget):
     looked up - hovered until the card showed, or pinned."""
 
     opened = Signal()
+    word_looked_up = Signal(object)
 
     def __init__(
         self,
@@ -749,7 +752,6 @@ class LookupCard(QWidget):
         """The caption window or transcript the word shown came from: what
         it re-reads there after an update is followed (`follow`)."""
         self._pending_source: QObject | None = None
-        self._saving = False  # the categories open under Save to
         self._copied = False  # Copy says "Copied" until the next action or word
         self._painted = _Painted(style.px(WIDTH))
         self.selection = TextSelection()
@@ -884,8 +886,21 @@ class LookupCard(QWidget):
                 or not _same_word(shown, word)
             ):
                 return
-            self.request = replace(shown, context=word.context)
-            if self.model.follow(word.context):
+            geom = self.geometry()
+            far = geom.y() if self.above else geom.y() + geom.height()
+            sliced = any(
+                line.height > 0
+                and line.x < geom.x() + geom.width()
+                and geom.x() < line.right
+                and line.y < far < line.bottom
+                for line in word.lines
+            )
+            self.request = replace(
+                shown,
+                context=word.context,
+                lines=word.lines if sliced else shown.lines,
+            )
+            if self.model.follow(word.context) or sliced:
                 self._render(keep_side=True)
         elif (
             self._pending is not None
@@ -916,7 +931,6 @@ class LookupCard(QWidget):
         self._source = None
         self._pending = None
         self._pending_source = None
-        self._saving = False
         self._voice_help = False
         self._never_again = False
         self._end_press()
@@ -942,7 +956,6 @@ class LookupCard(QWidget):
         with spans.span("lookup_card.pin" if pinned else "lookup_card.hover"):
             self.request = word
             self._source = source
-            self._saving = False
             self._copied = False
             self._hot = None
             self._voice_help = False
@@ -969,6 +982,9 @@ class LookupCard(QWidget):
             self._render()
             self.show()  # on top already, and never raise_()d: that activates
             self._watch(pinned)
+            entry = self.model.entry()
+            if entry is not None:
+                self.word_looked_up.emit(entry.entry_id)
             self.opened.emit()
 
     def _watch(self, on: bool) -> None:
@@ -1022,6 +1038,7 @@ class LookupCard(QWidget):
             Size(painted.width, painted.height()),
             word.area,
             self.above if keep_side else None,
+            word.lines,
         )
         self.setGeometry(QRect(rect.x, rect.y, rect.width, rect.height))
         self.update()
@@ -1109,6 +1126,8 @@ class LookupCard(QWidget):
         if card.answered_by:
             self._answered_by(painted, card)
         if card.shows is Shows.ENTRY:
+            if card.pinned and card.note:
+                self._note(painted, card)
             self._readings(painted, card)
             if card.actions:
                 self._actions(painted, card)
@@ -1316,8 +1335,8 @@ class LookupCard(QWidget):
             pieces.append(
                 self._chip(_status_name(card.status), STATUS_COLORS[card.status])
             )
-        if card.saved_in is not None:
-            pieces.append(self._chip(card.saved_in.name, card.saved_in.color))
+        if card.saved and not card.actions:
+            pieces.append(self._chip(_tr("Saved"), SAVED_WORD_INK))
         if card.chengyu:
             pieces.append(self._chip(_tr("chengyu"), CHENGYU))
         if card.basic:
@@ -1346,6 +1365,18 @@ class LookupCard(QWidget):
         a fallback found the word (polyglotic-hq 337): faint, one line."""
         painted.space(3)
         painted.text(answered_by(card.answered_by), _ui(12), FAINT)
+
+    def _note(self, painted: _Painted, card: Card) -> None:
+        """The learner's own note with the faint Edited mark above the senses."""
+        mark = edited_mark()
+        prefix = f"{card.note}  "
+        text = f"{prefix}{mark}"
+        faint = QTextCharFormat()
+        faint.setForeground(QColor(FAINT))
+        start = len(prefix.encode("utf-16-le")) // 2
+        end = len(text.encode("utf-16-le")) // 2
+        painted.space(3)
+        painted.text(text, _ui(13), TEXT, formats=[(start, end, faint)])
 
     def _readings(self, painted: _Painted, card: Card) -> None:
         meanings = _font(13, _meanings(card))
@@ -1421,44 +1452,36 @@ class LookupCard(QWidget):
         painted.text(fix, _ui(12), DIM)
 
     def _actions(self, painted: _Painted, card: Card) -> None:
-        """Add to deck (first, the primary), Known, Save to, Remove."""
+        """Save, Known and Copy (2909: Add to deck merged into Save)."""
         painted.space(8)
-        deck = STATUS_COLORS[WordStatus.LEARNING]
-        add = (
+        save = (
             _Piece(
-                f"✓ {_tr('Add to deck')}",
+                f"✓ {_tr('Saved')}",
                 _ui(12, bold=True),
-                deck,
-                (_alpha(deck, 0.18), _alpha(deck, 0.8)),
-                "deck",
+                SAVED_WORD_INK,
+                (_alpha(SAVED_WORD_INK, 0.18), _alpha(SAVED_WORD_INK, 0.8)),
+                "remove",
             )
-            if card.in_deck
+            if card.saved
             else _Piece(
-                _tr("Add to deck"),
+                _tr("Save"),
                 _ui(12, bold=True),
                 ACCENT_TEXT,
                 (QColor(ACCENT), QColor(ACCENT)),
-                "deck",
+                "save",
             )
         )
-        known = _Piece(
-            f"✓ {_tr('Known')}" if card.known else _tr("Known"),
-            _ui(12),
-            TEXT,
-            (_alpha(DIM, 0.2) if card.known else None, QColor(LINE)),
-            "known",
-        )
-        saved = card.saved_in
-        save = _Piece(
-            f"{_tr('Save to')} {'▴' if self._saving else '▾'}",
-            _ui(12),
-            saved.color if saved else TEXT,
-            (None, QColor(saved.color) if saved else QColor(LINE)),
-            "save",
-        )
-        pieces = [add, known, save] if card.status is not None else [save]
-        if saved is not None:
-            pieces.append(_Piece(_tr("Remove"), _ui(12), DIM, (None, None), "remove"))
+        pieces = [save]
+        if card.status is not None:
+            pieces.append(
+                _Piece(
+                    f"✓ {_tr('Known')}" if card.known else _tr("Known"),
+                    _ui(12),
+                    TEXT,
+                    (_alpha(DIM, 0.2) if card.known else None, QColor(LINE)),
+                    "known",
+                )
+            )
         pieces.append(  # the word, its reading and meaning (333)
             _Piece(
                 f"✓ {_tr('Copied')}" if self._copied else _tr("Copy"),
@@ -1469,33 +1492,6 @@ class LookupCard(QWidget):
             )
         )
         painted.row(pieces, gap=6)
-        if self._saving:
-            painted.space(2)
-            chips = []
-            for category in card.categories:
-                current = saved is not None and saved.id == category.id
-                chips.append(
-                    _Piece(
-                        f"✓ {category.name}" if current else category.name,
-                        _ui(12, bold=current),
-                        category.color,
-                        (
-                            _alpha(category.color, 0.22 if current else 0.08),
-                            _alpha(category.color, 0.9 if current else 0.35),
-                        ),
-                        f"save:{category.id}",
-                    )
-                )
-            chips.append(
-                _Piece(
-                    f"+ {_tr('New category')}",
-                    _ui(12),
-                    DIM,
-                    (None, QColor(LINE)),
-                    "new_category",
-                )
-            )
-            painted.row(chips, gap=6)
 
     def _parts(self, painted: _Painted, card: Card) -> None:
         title = {
@@ -1665,24 +1661,16 @@ class LookupCard(QWidget):
         """A button's or row's tooltip: today's words."""
         if what == "say":
             return self._say_tip(self.model.card())
+        if what == "known":
+            return _tr("Mark unknown") if self.model.card().known else _tr("Mark known")
         if what.startswith("part:"):
             parts = self.model.card().parts
             index = int(what.removeprefix("part:"))
             if index < len(parts):
                 return _tr("Look up {word}").format(word=parts[index].word)
             return ""
-        if what.startswith("save:"):
-            category = next(
-                (c for c in self.model.card().categories if c.id == what[5:]), None
-            )
-            return (
-                _tr("Save to {category}").format(category=category.name)
-                if category
-                else ""
-            )
         return {
-            "deck": _tr("Put it in the words you're learning"),
-            "known": _tr("I know this word - don't highlight it"),
+            "save": _tr("Save"),
             "remove": _tr("Remove from your saved words"),
             "learn_too": _tr("Add it to the languages on your Learning page"),
             "not_now": _tr("Don't ask about this language again"),
@@ -1768,7 +1756,7 @@ class LookupCard(QWidget):
             elif what == "back":
                 model.back()
             elif what == "save":
-                self._saving = not (model.save() or self._saving)
+                self.act(model.save)
             elif what.startswith("part:"):
                 index = int(what.removeprefix("part:"))
 
@@ -1777,19 +1765,11 @@ class LookupCard(QWidget):
                     return model.entry()
 
                 self.act(part)
-            elif what.startswith("save:"):
-                category = what.removeprefix("save:")
-                self.act(lambda: model.save_to(category))
-                self._saving = False
             elif what in ("learn_too", "not_now"):
                 (model.learn_too if what == "learn_too" else model.not_now)()
-            elif what == "new_category":
-                self.act(lambda: model.new_category(_tr("New category")))
-                self._saving = False
             else:
                 self.act(
                     {
-                        "deck": model.add_to_deck,
                         "known": model.known,
                         "remove": model.remove,
                     }[what]

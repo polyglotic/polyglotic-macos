@@ -5,7 +5,7 @@ A language being learned is one the app keeps learning data for. Every
 caption language can be learned, in one of three tiers - where its
 dictionary comes from:
 - **full** (Chinese, English): a dictionary inside the app - lookups, a
-  level, word introductions, the words heard and saved, an Anki deck;
+  level, the words heard and saved, and an Anki deck;
 - **basic** (#65's ten for the public launch, and each batch since): a
   pack from open data, downloaded when it's ready, its meanings checked
   by no person. Learned, with its pack here, it keeps learning data like
@@ -191,6 +191,18 @@ class LearningLanguages:
 
     def can_stop(self, code: str) -> bool:
         return code in self.also
+
+    def restored(self, code: str, before: "LearningLanguages") -> "LearningLanguages":
+        """Undo a stop after any intervening choices, in its original relative slot."""
+        if not before.can_stop(code) or self.learns(code):
+            return self
+        earlier = set(before.all[: before.all.index(code)])
+        at = max(
+            (i + 1 for i, existing in enumerate(self.also) if existing in earlier),
+            default=0,
+        )
+        also = (*self.also[:at], code, *self.also[at:])
+        return LearningLanguages.of(self.main, also, self.not_now)
 
     def switched_to(self, code: str) -> "LearningLanguages":
         """`code` the main language, from the next start (a full dictionary

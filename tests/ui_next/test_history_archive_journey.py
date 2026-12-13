@@ -3,6 +3,7 @@
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
@@ -150,8 +151,14 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
 
 
 def test_history_metadata_scroll_reaches_the_next_result_batch(
-    history_app: Interface,
+    history_app: Interface, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    archive = history_app.history_archive
+    assert archive is not None
+    classify = Mock(wraps=archive.search_match_kinds)
+    space_used = Mock(wraps=archive.space_used)
+    monkeypatch.setattr(archive, "search_match_kinds", classify)
+    monkeypatch.setattr(archive, "space_used", space_used)
     _seed(
         history_app,
         1002,
@@ -160,12 +167,23 @@ def test_history_metadata_scroll_reaches_the_next_result_batch(
     window = history_app.hub.window
     QTest.mouseClick(window.nav_buttons["history"], Qt.MouseButton.LeftButton)
     page = _history(history_app)
+    page.refresh()
     first = _search(page, "needle")
     assert len(first) == page.BATCH_SIZE
     assert first[:2] == ["session-0001", "session-0000"]
+    chosen = next(
+        page.list.item(row)
+        for row in range(page.list.count())
+        if page.list.item(row).data(Qt.ItemDataRole.UserRole) == "session-0000"
+    )
+    page.list.setCurrentItem(chosen)
+    before = classify.call_count, space_used.call_count
+    assert before[0] and before[1]
 
     page.list.scrollToBottom()
     QApplication.processEvents()
+    assert (classify.call_count, space_used.call_count) == before
+    assert page.list.currentItem().data(Qt.ItemDataRole.UserRole) == "session-0000"
     all_ids = _ids(page)
     assert len(all_ids) == 1002
     assert len(set(all_ids)) == 1002
@@ -177,11 +195,15 @@ def test_history_metadata_scroll_reaches_the_next_result_batch(
         if page.list.item(row).data(Qt.ItemDataRole.UserRole) == "session-1001"
     )
     page.list.setCurrentItem(oldest)
+    bar = page.list.verticalScrollBar()
+    scroll = bar.value()
     QTest.keyClick(page.list, Qt.Key.Key_Return)
     QApplication.processEvents()
     assert page.session is not None and page.session.header.id == "session-1001"
     page.session.back.click()
 
+    assert page.list.currentItem().data(Qt.ItemDataRole.UserRole) == "session-1001"
+    assert bar.value() == scroll
     assert len(_search(page, "needle")) == page.BATCH_SIZE
     assert _ids(page) == first
 

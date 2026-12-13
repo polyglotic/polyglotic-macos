@@ -84,7 +84,6 @@ from PySide6.QtCore import (
 from PySide6.QtGui import QAction, QCursor, QGuiApplication, QIcon, QKeySequence
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from polyglotic_desktop.core.learning.curriculum import chosen_from
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.check import Facts, SourceActivity, Ticked
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey
@@ -336,18 +335,16 @@ class DesktopApp(QObject):
     ) -> None:
         super().__init__()
         self.settings = Settings(store, self)
+        value = self.settings.value
         # the window's theme first: what's built next takes its colours
-        self._look = (self.settings.value.theme, self.settings.value.window_theme)
+        self._look = (value.theme, value.window_theme)
         theme.apply(self._look[1], self._look[0])
-        QGuiApplication.styleHints().colorSchemeChanged.connect(self._system_theme)
+        hints = QGuiApplication.styleHints()
+        hints.colorSchemeChanged.connect(self._system_theme)
         self.tools = tools
         if tools is not None:  # the learner's choices for its language (323)
             self._follow_language_choices()
             self.settings.changed.connect(self._follow_language_choices)
-            # and the quiet view's chosen words, our curriculum's set (477) -
-            # the set filled once the window is up (`fill_curriculum`, 509)
-            self._follow_chosen_words(fill=False)
-            self.settings.changed.connect(self._follow_chosen_words)
         self.history = history or CaptionHistory(your_sources=your_sources)
         self.feed = CaptionFeed(self.history, tools, self)
         self.feed.captioned.connect(self._captioned)
@@ -364,8 +361,6 @@ class DesktopApp(QObject):
         self.unreachable: Unreachable | None = None
         """Why the server can't be reached, while the session waits to try
         again (`set_connection`; None: not known, or not waiting)."""
-        value = self.settings.value
-
         self.open_window = self._action("app.open", self.tr("Open Polyglotic"))
         self.pause = self._action(
             "app.pause", self.tr("Pause captions"), checkable=True
@@ -396,7 +391,7 @@ class DesktopApp(QObject):
         )
         self.start_at_sign_in.setVisible(False)
         self.quit = self._action("app.quit", self.tr("Quit"))
-        self.before_quit: Callable[[], None] | None = None
+        self.before_quit: Callable[[Callable[[], None]], None] | None = None
         self.install_update = self._action("app.install_update", "")
         """The tray's "Restart to install version X", while an update is
         downloaded (polyglotic-hq 299): `main` quits and installs it."""
@@ -1151,24 +1146,6 @@ class DesktopApp(QObject):
                 {c: value.choices_for(c) for c in value.learning_languages.all},
             )
 
-    def _follow_chosen_words(self, fill: bool = True) -> None:
-        """The learner's vocabulary keeps up the quiet view's chosen words
-        - our curriculum's set while it's chosen, at its size - as the
-        settings keep them (polyglotic-hq 477). `fill` False at the start:
-        the set fills at `fill_curriculum`."""
-        if self.tools is not None:
-            value = self.settings.value
-            self.tools.vocabulary.set_chosen(
-                chosen_from(value.quiet_words), value.curriculum_size, fill
-            )
-
-    def fill_curriculum(self) -> None:
-        """Our curriculum's set filled, after the start (`main`): it looks
-        through every word heard - 31 ms at 30,000 words met on the main
-        PC, which the start's budget had no room for (polyglotic-hq 509)."""
-        if self.tools is not None:
-            self.tools.vocabulary.fill_curriculum()
-
     def _captioned(self, _source_id: str) -> None:
         self._last_caption = time.monotonic()
 
@@ -1216,9 +1193,11 @@ class DesktopApp(QObject):
         self.themed.emit()
 
     def _quit(self) -> None:
-        """The learner's Quit ends the app, whatever its windows say.
-        History asks here only when the learner has chosen Ask before
-        quitting. Forced shutdown still uses the recoverable on-disk session.
+        self.request_quit()
+
+    def request_quit(self, on_approval: Callable[[], None] | None = None) -> None:
+        """Close after confirming any History choice or unresolved discard.
+        Forced shutdown still uses the recoverable on-disk session.
 
         `exit()`, not `quit()`: Qt 6's `quit()` first asks every window to
         close and gives up if one refuses while another still shows - the
@@ -1227,12 +1206,18 @@ class DesktopApp(QObject):
         screen the app then ran on, its tray icon already gone and nothing
         left to quit it with (polyglotic-hq 141). `main`'s `aboutToQuit`
         closes and saves every window as before."""
-        if self.before_quit is not None:
-            self.before_quit()
-        self.close()
-        app = QApplication.instance()
-        if app is not None:
-            app.exit(0)
+
+        def finish() -> None:
+            if on_approval is not None:
+                on_approval()
+            app = QApplication.instance()
+            if app is not None:
+                app.exit(0)
+
+        if self.before_quit is None:
+            finish()
+        else:
+            self.before_quit(finish)
 
     def close(self) -> None:
         self._taskbar_check.stop()

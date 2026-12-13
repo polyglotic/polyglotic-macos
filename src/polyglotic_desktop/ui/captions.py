@@ -84,9 +84,12 @@ class CaptionFeed(QObject):
     def show_answer(self, update: CaptionUpdate) -> None:
         """Show this answer on the Qt thread, including a standalone audio refresh."""
         for shown in self.groups.project(update):
-            if self.record.apply(shown):
-                self.changed.emit()
-            self.applied.emit(shown)
+            try:
+                if self.record.apply(shown):
+                    self.changed.emit()
+                self.applied.emit(shown)
+            finally:
+                self.record.clear_last_split()
 
     def _log_shown(self, update: CaptionUpdate) -> None:
         """The caption log's line for an update the windows now show (they

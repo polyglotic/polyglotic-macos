@@ -48,6 +48,7 @@ is `main`'s to answer (`closed_without_tray`, polyglotic-hq 571).
 """
 
 import math
+from collections.abc import Sequence
 from functools import partial
 from itertools import pairwise
 from typing import Protocol, runtime_checkable
@@ -90,7 +91,7 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
+from polyglotic_desktop.ui_next.controls import WrapButton, label
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
 from polyglotic_desktop.ui_next.home import COLUMN
@@ -127,7 +128,7 @@ SIDEBAR_GLYPHS = {
     "home": Glyph.HOME,
     "words": Glyph.WORDS,
     "learning": Glyph.LEARNING,
-    "history": Glyph.LEARNING,
+    "history": Glyph.HISTORY,
     "account": Glyph.ACCOUNT,
     "settings": Glyph.SETTINGS,
     "help": Glyph.HELP,
@@ -259,6 +260,35 @@ class SidebarQuitButton(QToolButton):
         painter.end()
 
 
+SIDEBAR_LIVE_DOT_PX = 7
+"""Logical pixels (range 5–10) for the live indicator dot on the sidebar strip."""
+
+
+class SidebarLiveStrip(WrapButton):
+    """Status strip above Home while captioning (1017 §3); hidden when idle."""
+
+    def __init__(self, name: str = "sidebar.live_strip") -> None:
+        super().__init__()
+        self.source_key = ""
+        self.setObjectName(name)
+        self.setProperty("liveStrip", True)
+        self.setCheckable(True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.hide()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
+        # Keep the dot vertically centred within the strip body (excluding bottom margin).
+        y = (self.height() - 8 - dot) / 2
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(style.current()["SUCCESS"]))
+        painter.drawEllipse(QRectF(style.px(12), y, dot, dot))
+        painter.end()
+
+
 @runtime_checkable
 class InParts(Protocol):
     """A page that takes the window's stylesheet on its parts, not on
@@ -358,6 +388,10 @@ class MainWindow(QMainWindow):
     """The text size changed while it ran - Windows' (`follows_text_size`)
     or the app's own (`set_app_text_size`): the window is restyled; `main`
     restyles the others."""
+    live_session_wanted = Signal()
+    """The sidebar live strip was clicked: open the live session."""
+    live_source_wanted = Signal(str)
+    """A sidebar live strip was clicked with its source key."""
 
     def __init__(self, quit_action: QAction) -> None:
         super().__init__()
@@ -411,6 +445,19 @@ class MainWindow(QMainWindow):
         brand.addStretch(1)
         side.addLayout(brand)
         side.addSpacing(18)
+        self._enter_clicks = EnterClicks(self)
+        self._live_box = QVBoxLayout()
+        self._live_box.setContentsMargins(0, 0, 0, 0)
+        self._live_box.setSpacing(0)
+        self.live_strip = SidebarLiveStrip()
+        self.live_strip.clicked.connect(
+            partial(self._live_strip_clicked, self.live_strip)
+        )
+        self.live_strip.installEventFilter(self._enter_clicks)
+        self._live_box.addWidget(self.live_strip)
+        self.live_strips: list[SidebarLiveStrip] = [self.live_strip]
+        self._active_live_key: str | None = None
+        side.addLayout(self._live_box)
         self.top = QVBoxLayout()
         self.top.setSpacing(2)
         side.addLayout(self.top)
@@ -434,7 +481,6 @@ class MainWindow(QMainWindow):
         self.quit_button.setProperty("kind", "ghost")
         self.quit_button.setCursor(Qt.CursorShape.PointingHandCursor)
         side.addWidget(self.quit_button)
-        self._enter_clicks = EnterClicks(self)
         self.quit_button.installEventFilter(self._enter_clicks)
 
         self.stack = QStackedWidget()
@@ -533,7 +579,11 @@ class MainWindow(QMainWindow):
         anchor: the buttons go after it, Quit goes to the cycle's end
         (after the pages' last control), then back after the last button
         - a move Qt would skip while the last button's next was Quit."""
-        buttons = self.top_buttons + self.foot_buttons
+        buttons: list[QAbstractButton] = [
+            *self.live_strips,
+            *self.top_buttons,
+            *self.foot_buttons,
+        ]
         QWidget.setTabOrder(self.quit_button, buttons[0])
         for before, after in pairwise(buttons):
             QWidget.setTabOrder(before, after)
@@ -548,6 +598,103 @@ class MainWindow(QMainWindow):
             QWidget.setTabOrder(last, self.quit_button)
         QWidget.setTabOrder(buttons[-1], self.quit_button)
 
+    def _live_strip_clicked(self, strip: SidebarLiveStrip) -> None:
+        self._sync_live_checked()
+        self.live_source_wanted.emit(strip.source_key)
+        self.live_session_wanted.emit()
+
+    def _ensure_live_strips(self, count: int) -> None:
+        added = False
+        while len(self.live_strips) < count:
+            strip = SidebarLiveStrip(f"sidebar.live_strip_{len(self.live_strips)}")
+            strip.clicked.connect(partial(self._live_strip_clicked, strip))
+            strip.installEventFilter(self._enter_clicks)
+            self._live_box.addWidget(strip)
+            self.live_strips.append(strip)
+            added = True
+        if added:
+            self._chain_sidebar()
+
+    def _format_live_strip(self, name: str, app: str) -> str:
+        clean_name = name.strip()
+        clean_app = app.strip()
+        if clean_name and clean_app and clean_name != clean_app:
+            return _tr("Live · {name} · {app}").format(name=clean_name, app=clean_app)
+        return _tr("Live · {name}").format(name=clean_name or clean_app)
+
+    def _sync_live_checked(self) -> None:
+        on_study = self.current == "study"
+        visible = [strip for strip in self.live_strips if not strip.isHidden()]
+        for index, strip in enumerate(self.live_strips):
+            if not on_study or strip.isHidden():
+                strip.setChecked(False)
+            elif len(visible) == 1:
+                strip.setChecked(True)
+            elif self._active_live_key:
+                strip.setChecked(strip.source_key == self._active_live_key)
+            else:
+                strip.setChecked(index == 0)
+
+    def set_active_live_source(self, key: str | None) -> None:
+        self._active_live_key = key
+        self._sync_live_checked()
+
+    def set_live_session(self, name: str | None, app: str | None = None) -> None:
+        """Show or hide the sidebar live strip above Home (1017 §3)."""
+        clean_name = (name or "").strip()
+        clean_app = (app or "").strip()
+        if not clean_name and not clean_app:
+            self.set_live_sessions(())
+            return
+        self.set_live_sessions((("", clean_name, clean_app),))
+
+    def set_live_sessions(
+        self,
+        items: Sequence[tuple[str, str, str]],
+        *,
+        joined: bool = False,
+        active_key: str | None = None,
+    ) -> None:
+        """Show one strip per separate live source, or one combined joined strip."""
+        clean = [
+            (key, name.strip(), app.strip())
+            for key, name, app in items
+            if name.strip() or app.strip()
+        ]
+        if active_key is not None:
+            self._active_live_key = active_key
+        if not clean:
+            for strip in self.live_strips:
+                strip.source_key = ""
+                strip.setChecked(False)
+                strip.hide()
+                strip.setText("")
+                strip.setAccessibleName("")
+            return
+        if joined and len(clean) > 1:
+            names = [name or app for _, name, app in clean]
+            text = _tr("Live · {name}").format(name=" · ".join(names))
+            entries = [(clean[0][0], text)]
+        else:
+            entries = [
+                (key, self._format_live_strip(name, app)) for key, name, app in clean
+            ]
+        self._ensure_live_strips(len(entries))
+        for index, strip in enumerate(self.live_strips):
+            if index < len(entries):
+                key, text = entries[index]
+                strip.source_key = key
+                strip.setText(style.button_text(text))
+                strip.setAccessibleName(text)
+                strip.show()
+            else:
+                strip.source_key = ""
+                strip.setChecked(False)
+                strip.hide()
+                strip.setText("")
+                strip.setAccessibleName("")
+        self._sync_live_checked()
+
     def go_to(self, key: str) -> None:
         """Shows page `key` (each keeps where it was scrolled to)."""
         if key not in self.pages:
@@ -555,9 +702,11 @@ class MainWindow(QMainWindow):
         for each, button in self.nav_buttons.items():  # a click toggled it
             button.setChecked(each == key)  # (a page with no button: none)
         if key == self.current:
+            self._sync_live_checked()
             return
         with spans.span("main_window.page"):
             self.current = key
+            self._sync_live_checked()
             self._styled(self.pages[key])
             self.stack.setCurrentWidget(self.pages[key])
 

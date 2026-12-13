@@ -585,8 +585,11 @@ def test_the_start_installs_the_chosen_language(qapp: QApplication) -> None:
     """main's start: English's counts at least, whatever is chosen (here
     English, so nothing else)."""
     store = MemorySettingsStore()
-    Settings(store).update(interface_language="en")
-    installed = start_interface_language(qapp, store)
+    settings = Settings(store)
+    settings.update(interface_language="en")
+    installed = start_interface_language(
+        qapp, settings.value.interface_language, ["de-DE"]
+    )
     try:
         assert [Path(t.filePath()).name for t in installed] == ["polyglotic_en.qm"]
     finally:

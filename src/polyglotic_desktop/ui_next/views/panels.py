@@ -36,6 +36,7 @@ from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.pack_download import PackProgress
 from polyglotic_desktop.core.listening.display import (
     JapaneseReading,
+    LanguageLabel,
     ReadingColour,
     ReadingSystem,
     WordLinks,
@@ -299,9 +300,32 @@ class LookView(Shared[CaptionLook]):
         low, high = CONTRAST_RANGE
         self.change(replace(self.value, contrast=max(low, min(high, value))))
 
+    def set_language_label(self, label: LanguageLabel) -> None:
+        """When each caption names the language spoken (PARITY row 57)."""
+        chosen = LanguageLabel(label)
+        self.change(
+            replace(
+                self.value,
+                language_label=chosen,
+                show_language=chosen is not LanguageLabel.NEVER,
+            )
+        )
+
     def set_word_links(self, links: WordLinks) -> None:
         """Change how ordinary paired word links are shown."""
         self.change(replace(self.value, word_links=links))
+
+    def set_link_colours(
+        self, original: bool, translation: bool, readings: bool
+    ) -> None:
+        self.change(
+            replace(
+                self.value,
+                said_in_link_colours=original,
+                translation_in_link_colours=translation,
+                readings_in_link_colours=readings,
+            )
+        )
 
     def set_word_link_coverage(self, coverage: LinkChoice) -> None:
         self.change(replace(self.value, word_link_coverage=coverage))
@@ -351,3 +375,8 @@ class LookView(Shared[CaptionLook]):
         that retired representation into a second source of truth.
         """
         self.change(replace(self.value, japanese_reading=reading))
+
+
+def link_text_colours(look: CaptionLook) -> tuple[bool, bool]:
+    """Whether original and translation linked words take link colours."""
+    return (look.said_in_link_colours, look.translation_in_link_colours)

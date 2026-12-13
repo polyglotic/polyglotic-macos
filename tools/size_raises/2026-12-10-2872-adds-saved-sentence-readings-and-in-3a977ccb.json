@@ -1,0 +1,8 @@
+{
+  "by": 948,
+  "date": "2026-12-10",
+  "dimension": "physical_lines",
+  "new_ceiling": 147748,
+  "prior_ceiling": 146800,
+  "reason": "2872 adds Saved sentence readings and inline editing, shared pills and an additive SQLite migration"
+}

@@ -42,6 +42,14 @@ TRANSLATION_WIDTH_RATIO = tunable(
 )
 """Estimated translation width over the original, at equal text sizes."""
 
+OWN_BAR_INSET_PX = tunable(
+    "caption_window.own_bar_inset",
+    16,
+    "pixels",
+    (10.0, 24.0),
+    source="2968: keep the You bar just inside the scroll lane, even when it fades",
+)
+
 CARD_BAR_PX = tunable(
     "caption_window.card_bar",
     6,
@@ -129,3 +137,39 @@ TOAST_FADE_SEC = tunable(
     source="950 hover copy and save toast",
 )
 """Fade-out duration at the end of a copy or save toast."""
+
+LARGE_GLYPH_MIN_PX = tunable(
+    "caption_window.large_glyph_min_px",
+    64,
+    "pixels",
+    (32.0, 128.0),
+    source="2907: Qt 6 bypasses its raster glyph cache above 64 physical px",
+)
+"""Physical font pixel size above which caption glyphs are cached as pixmaps."""
+
+LARGE_GLYPH_CACHE_MB = tunable(
+    "caption_window.large_glyph_cache_mb",
+    16,
+    "megabytes",
+    (4.0, 64.0),
+    source="2907: byte ceiling at 1.0x DPR for cached large-text caption glyph pixmaps",
+)
+"""Base pixmap memory ceiling at 1.0x DPR for cached large-text caption glyphs."""
+
+LARGE_GLYPH_CACHE_MAX_MB = tunable(
+    "caption_window.large_glyph_cache_max_mb",
+    64,
+    "megabytes",
+    (16.0, 128.0),
+    source="2924: hard byte ceiling for DPR-scaled large-glyph cache (4x pixel area at 2.0x DPR)",
+)
+"""Maximum pixmap memory held for cached large-text glyphs at high DPR."""
+
+LARGE_GLYPH_CACHE_ENTRIES = tunable(
+    "caption_window.large_glyph_cache_entries",
+    4096,
+    "entries",
+    (256.0, 16384.0),
+    source="2924: entry cap so 0-byte empty-rect glyphs cannot grow unbounded",
+)
+"""Maximum number of cached large-glyph entries (including empty-rect spaces)."""

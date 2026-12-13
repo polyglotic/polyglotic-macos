@@ -10,7 +10,8 @@ from tests.budget_judge import sampled, within
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui_next.line_replay import FIXTURES, glyphs, load, measure
 from tests.ui_next.made_up import finished_updates
-from tests.ui_next.test_caption_window import _on_words, areas, window_of
+from tests.ui_next.test_caption_window import _move, _on_words, areas, window_of
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -22,7 +23,6 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui.settings import ARRIVALS, AppSettings, Settings
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_surface import PAD
@@ -424,7 +424,7 @@ def test_the_mouse_coming_over_mid_slide_shows_the_newest_caption_whole(
     tops(window)
     assert canvas.placed[-1][2].bottom() > clip + 1  # mid-slide: rising into view
     window.came_over()  # the mouse comes over it, onto a caption's words
-    window._hold_on_words(_on_words(window))
+    _move(window, _on_words(window))
     held = tops(window)
     assert canvas.placed[-1][2].bottom() <= clip + 0.5  # the newest whole
     assert not window.arriving
@@ -432,7 +432,7 @@ def test_the_mouse_coming_over_mid_slide_shows_the_newest_caption_whole(
     window.receive(later)  # in at once (583): the view holds instead
     assert window.view.lines[-1].caption_id == later.caption_id
     clock.now += 1.5
-    window._hold_on_words(_on_words(window))  # still moving over them
+    _move(window, _on_words(window))  # still moving over them
     assert {k: v for k, v in tops(window).items() if k in held} == held
     window.leaveEvent(None)  # it left: a moment later the view goes live
     window._hold_timer.timeout.emit()
@@ -446,17 +446,27 @@ def test_back_at_the_newest_it_slides_from_what_was_last_seen(
     pile up into the first slide back at the newest: it slides only by
     what changed since the window last showed the newest."""
     window.resize(window.width(), 900)  # room: no slide is too long to follow
+    for update in finished_updates(16, start=10):
+        window.view.apply(update)
+    window.apply_changed(new_caption=True)
+    clock.now += GLIDE_SETTLE_SEC
     window.canvas.repaint()
-    window.canvas.scroll_by(300)
+    window.canvas.scroll_by(75)
+    assert not window.view.scroll.following
+    window.canvas.repaint()
     arrive(window, 0)  # read later
     window.go_live()
+    sweep = window.canvas._live_return
+    sweep.setCurrentTime(sweep.duration())
     clock.now += 2.0
     key = arrive(window, 1)  # before the window paints again
     first = tops(window)
     assert window.arriving
     clock.now += GLIDE_SETTLE_SEC
     rest = tops(window)
-    for old in first.keys() & rest.keys() - {key}:
+    older = first.keys() & rest.keys() - {key}
+    assert older
+    for old in older:
         assert first[old] == pytest.approx(rest[old])
     assert first[key] - rest[key] == pytest.approx(
         ENTRY_GAP_PX.value * window.view.text_size
@@ -650,3 +660,35 @@ def test_the_spring_keeps_its_pace_at_each_speech_cadence(
             window.close()
     assert samples[0] > 0
     assert samples == pytest.approx([samples[0]] * len(samples))
+
+
+def test_unrelated_source_updates_do_not_toggle_other_columns_canvas_updates(
+    qapp: QApplication, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """In a joined window, an update for another source skips setUpdatesEnabled."""
+    from polyglotic_desktop.core.listening.sources import SourceId
+
+    window = opened(qapp, clock)
+    try:
+        toggled = 0
+        original = window.canvas.setUpdatesEnabled
+
+        def counted(enable: bool) -> None:
+            nonlocal toggled
+            toggled += 1
+            original(enable)
+
+        monkeypatch.setattr(window.canvas, "setUpdatesEnabled", counted)
+        other = CaptionUpdate(
+            CaptionId("other-1"),
+            SourceId("other-app"),
+            CaptionKind.FINISHED,
+            (Clause("Ignored.", {Language("en"): "Ignored."}),),
+            Language("fr"),
+            (Language("fr"),),
+        )
+        assert not window.receive(other)
+        assert toggled == 0
+        assert not window.view.has_corrected
+    finally:
+        window.close()

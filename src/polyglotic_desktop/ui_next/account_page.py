@@ -58,9 +58,10 @@ def _tr(text: str) -> str:
     return QApplication.translate("Account", text)
 
 
-def _button(action: QAction) -> QPushButton:
+def _button(action: QAction, kind: str = "secondary") -> QPushButton:
     """A button showing `action`: its text, and whether it shows and works."""
     button = QPushButton(action.text())
+    button.setProperty("kind", kind)
     button.setObjectName(action.objectName())
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     button.clicked.connect(action.trigger)
@@ -99,7 +100,7 @@ class AccountPage(Page):
         self.state = label("", wrap=True)
         self.state.setObjectName("account.state")
         row.add_widget(self.state, stretch=1)
-        self.sign_in_button = _button(self.sign_in)
+        self.sign_in_button = _button(self.sign_in, "primary")
         self.sign_out_button = _button(self.sign_out)
         self.have_code_button = _button(self.have_code)
         self.add_email_button = _button(self.add_email)
@@ -120,6 +121,7 @@ class AccountPage(Page):
         self.plan.setObjectName("account.plan")
         plan_row.addWidget(self.plan, 1)
         self.get_plus = page_button(get_plus_text(), plus, "account.get_plus")
+        self.get_plus.setProperty("kind", "primary")
         plan_row.addWidget(self.get_plus)
         self.plan_card.add(plan_row)
         self.plan_card.hide()  # until a session brings the plan
@@ -128,7 +130,7 @@ class AccountPage(Page):
         self.beta_card = Card(_tr("Your plan"))
         self.beta_plan = label("", wrap=True)
         self.beta_card.add(self.beta_plan)
-        self.beta_card.add(right_row(_button(self.upgrade)))
+        self.beta_card.add(right_row(_button(self.upgrade, "primary")))
         self.beta_card.hide()
         self.content.addWidget(self.beta_card)
 
@@ -250,11 +252,6 @@ class AccountPage(Page):
         self.have_code.setVisible(signed_in)
         self.add_email.setVisible(False)
         self.delete_learning.setEnabled(signed_in)
-        # the buttons follow their actions; set here too for the first show
-        self.sign_in_button.setHidden(signed_in)
-        self.sign_out_button.setHidden(not signed_in)
-        self.have_code_button.setHidden(not signed_in)
-        self.add_email_button.hide()
         if not signed_in:
             self.account_id.clear()
             self.account_id.setHidden(True)
@@ -266,9 +263,7 @@ class AccountPage(Page):
             account is not None and account.registered and account.plan != "alpha"
         )
         self.beta_card.setVisible(show_plan)
-        self.upgrade.setVisible(
-            account is not None and account.registered and account.plan != "alpha"
-        )
+        self.upgrade.setVisible(show_plan)
         if account is not None:
             self.plan_card.hide()
             if show_plan:
@@ -278,7 +273,6 @@ class AccountPage(Page):
             elif not account.registered:
                 self.state.setText(_tr("Signed in with invite code"))
             self.add_email.setVisible(not account.registered)
-            self.add_email_button.setVisible(not account.registered)
             self.show_account(account.id)
 
     def show_plan(self, line: PlanLine | None) -> None:

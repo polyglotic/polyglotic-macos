@@ -233,7 +233,12 @@ def test_the_app_starts_and_quits_on_a_desktop_of_its_own(tmp_path: Path) -> Non
             picture = QImage(str(picture_file))
             assert picture.width() > 300
             across = range(0, picture.width(), 7)
-            assert len({picture.pixel(x, picture.height() // 2) for x in across}) > 3
+            rows = (
+                picture.height() // 4,
+                picture.height() // 2,
+                3 * picture.height() // 4,
+            )
+            assert len({picture.pixel(x, y) for y in rows for x in across}) > 3
 
             (out / "captions").touch()  # an app captioned: its window up
             _until(
@@ -397,7 +402,15 @@ def test_a_second_start_brings_the_window_back_from_the_tray_and_minimised(
     log, second_log = tmp_path / "app.txt", tmp_path / "second.txt"
 
     def said() -> dict[str, bool]:
-        found: dict[str, bool] = json.loads((out / "main.json").read_text("utf-8"))
+        for _ in range(25):
+            try:
+                found: dict[str, bool] = json.loads(
+                    (out / "main.json").read_text("utf-8")
+                )
+                return found
+            except (PermissionError, json.JSONDecodeError):
+                time.sleep(0.02)
+        found = json.loads((out / "main.json").read_text("utf-8"))
         return found
 
     def started_again(desktop: PrivateDesktop) -> None:

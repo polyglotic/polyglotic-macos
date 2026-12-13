@@ -150,7 +150,7 @@ def test_a_sources_first_update_nothing_held_is_no_hang() -> None:
     found = summarise(
         [
             update(1, 10.0, 10.2, audio=6.0),  # nothing asked for 6 s
-            update(2, 13.0, 13.2, "call", audio=4.0),  # nor for 4 s here
+            update(2, 13.0, 13.2, "browser", audio=4.0),  # nor for 4 s here
         ]
     )
     assert found.hangs == []

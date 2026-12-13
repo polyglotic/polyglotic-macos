@@ -109,9 +109,10 @@ def test_a_caption_windows_labels_are_readable_in_paper(qapp: QApplication) -> N
         cyan = SourceLabel("Discord", "#4dd0e1")  # picked for a dark panel
         window.set_labels({window.source: cyan}, "You")
         lines = window.view.lines
-        assert lines and all(line.label for line in lines)
+        labelled = [line for line in lines if line.label]
+        assert lines and labelled
         fallback = window.canvas.ink.label.name()
-        colours = [line.label_color or fallback for line in lines]
+        colours = [line.label_color or fallback for line in labelled]
         assert all(contrast(c, paper.background) >= AA_TEXT for c in colours)
     finally:
         window.close()

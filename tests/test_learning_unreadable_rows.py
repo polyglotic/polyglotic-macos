@@ -22,7 +22,6 @@ from polyglotic_desktop.adapters.sqlite_learning import (
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.ports.learning import (
     StoredAnkiExport,
-    StoredCategory,
     StoredCoverage,
     StoredDeckWord,
     StoredExposures,
@@ -41,15 +40,12 @@ def filled(path: Path) -> None:
     """A learning store with something in every table."""
     store = SqliteLearningStore(path)
     store.save_level(StoredLevel("hsk-2025", 3.5))
-    store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
-    store.save_category(StoredCategory("tricky", "Tricky", "#ff9f6f", 1))
     for n in range(STATUSES):
         store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
     for n in range(3):
         store.save_word(
             StoredSavedWord(
-                f"cedict:w{n}", "电脑", "電腦", "diàn nǎo", "computer", "saved",
-                SENTENCE, "My computer froze again", AT,
+                f"cedict:w{n}", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
             )
         )  # fmt: skip
         store.save_deck_word(
@@ -190,8 +186,8 @@ def test_a_garbled_row_is_left_out_and_the_rest_loads(
 
     assert vocabulary.line is not None
     assert len(snapshot.statuses) == STATUSES
-    assert [c.id for c in snapshot.categories] == ["saved", "tricky"]
-    assert len(snapshot.saved_words) == len(snapshot.deck_words) == 3
+    assert len(snapshot.saved_words) == 6
+    assert len(snapshot.deck_words) == 3
     assert len(snapshot.anki_exports) == len(snapshot.exposures) == 3
     assert {row.first_heard for row in snapshot.exposures} == {date(2026, 11, 7)}
     assert [row.day.day for row in snapshot.coverage] == [5, 6, 7]
@@ -204,10 +200,15 @@ def test_a_garbled_row_is_left_out_and_the_rest_loads(
         *(row.entry_id for row in snapshot.exposures),
     }
     assert "cedict:bad" not in entry_ids
-    assert rows_in(path, table) == before  # kept in the file, as it was
-    assert f"1 row(s) that can't be read left out, kept in the file ({table} 1 of" in (
-        caplog.text
-    )
+    expected_rows = before + (3 if table == "saved_words" else 0)
+    assert rows_in(path, table) == expected_rows  # kept in the file, as it was
+    if table == "categories":
+        assert table not in caplog.text
+    else:
+        assert (
+            f"1 row(s) that can't be read left out, kept in the file ({table} 1 of"
+            in (caplog.text)
+        )
     assert SENTENCE not in caplog.text and "cedict:bad" not in caplog.text
 
 

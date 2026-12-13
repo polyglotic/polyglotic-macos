@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui.test_main_wiring import FakePipeline
 from tests.ui.test_sample import sources_with_sample
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import (
     WHOLE_SYSTEM,
@@ -31,7 +32,6 @@ from polyglotic_desktop.main import (
     wire_caption_windows,
 )
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui.settings import FOLLOW_DEFAULT, AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_window import whose_captions
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -239,8 +239,11 @@ def test_start_and_stop_on_home_follow_the_real_capture_choice(
         assert built.home.state.pause.isHidden()
         desktop.apps._take(FakeAppList().playing_apps())  # the next discovery result
         built.follow()
-        assert card.start.accessibleName() == "Caption Web Browser"
-        QTest.keyClick(card.start, Qt.Key.Key_Space)
+        assert card.start.accessibleName() == pc_or_mac(
+            "Caption everything the PC plays", "Caption everything the Mac plays"
+        )
+        assert "Web Browser" in card.add_rows
+        QTest.keyClick(card.add_rows["Web Browser"].add, Qt.Key.Key_Space)
         assert desktop.settings.value.apps == ("Web Browser",)
         assert not desktop.settings.value.whole_system
         assert not built.home.state.pause.isHidden()

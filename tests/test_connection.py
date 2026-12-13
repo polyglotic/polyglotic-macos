@@ -1,9 +1,9 @@
 """The connection (connection.client) against a stand-in server: sync sessions and the outbox.
 
 Real WebSockets on 127.0.0.1 (tests/fake_server.py): a sync session when
-the app starts and when something waits with nobody listening; what waits
-going out on the listening session while it's open; nothing lost while the
-server can't be reached, and nothing sent twice once it can.
+something waits with nobody listening, and what waits going out on the
+listening session while it's open. Nothing is lost while the server can't
+be reached or sent twice once it can.
 """
 
 import socket
@@ -89,19 +89,6 @@ def server() -> Iterator[FakeServer]:
     fake = FakeServer()
     yield fake
     fake.stop()
-
-
-def test_a_sync_session_when_the_app_starts(server: FakeServer) -> None:
-    app = App(server.url)
-    app.exchange.choose_consent(usage=False, crashes=False, exposures=False)
-    app.exchange.learning(WordSaved(WORD, AT))
-    app.connection.start()
-    wait_until(lambda: server.app_closes == [1000])
-    assert server.hellos[0]["purpose"] == "sync"
-    assert server.types() == ["consent", "learning", "learning_sync"]
-    assert not app.exchange.has_waiting()
-    assert server.connections == 1
-    app.connection.close()
 
 
 def test_whats_new_while_nobody_listens_goes_in_a_sync_session(

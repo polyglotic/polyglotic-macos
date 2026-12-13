@@ -7,10 +7,13 @@ for a whole sitting gives up its place; the chosen words are kept as a
 named set; every status change and line move is kept in order."""
 
 from collections.abc import Sequence
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from tests.learning.fakes import Clock, MemoryLearningStore, facts, words_of
 
+from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.learning.curriculum import (
     RETIRE_DAYS,
     Came,
@@ -18,10 +21,10 @@ from polyglotic_desktop.core.learning.curriculum import (
     chosen_from,
 )
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.saved_words import DEFAULT_CATEGORIES, CategoryId
 from polyglotic_desktop.core.learning.vocabulary import (
     QUIET_SET,
     Changed,
+    EntryText,
     LineSource,
     Vocabulary,
     VocabularyChanged,
@@ -30,9 +33,11 @@ from polyglotic_desktop.core.shared import (
     EntryFacts,
     EntryId,
     LearningEvent,
+    WordSaved,
     WordStatus,
     WordStatusChanged,
 )
+from polyglotic_desktop.ports.learning import StoredCurriculumWord, StoredSetWord
 
 ENTRIES = {f"w{n}": facts(f"w{n}", level=None, rank=n) for n in range(1, 81)}
 ENTRIES["Bob"] = facts("Bob", level=None, rank=12, is_name=True)
@@ -199,6 +204,85 @@ def test_off_counts_nothing_and_chooses_nothing() -> None:
     assert not setup.vocab.chosen(ENTRIES["w11"])
 
 
+def test_normal_learning_leaves_the_old_curriculum_and_quiet_set_passive(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "learning.sqlite"
+    at = datetime(2026, 11, 18, 9, 0, tzinfo=UTC)
+    clock = Clock(at)
+    old_words = [
+        StoredCurriculumWord(eid(word), "in", "order", at)
+        for word in ("w11", "w12", "w13")
+    ]
+    old_selected = [
+        StoredSetWord(QUIET_SET, word.entry_id, ("curriculum",), at)
+        for word in old_words
+    ]
+    store = SqliteLearningStore(path)
+    store.save_curriculum_words(old_words)
+    store.save_set_words(old_selected)
+    store.close()
+
+    store = SqliteLearningStore(path)
+    try:
+        vocabulary = Vocabulary(store, lookup, "en-frequency", clock, placed)
+        assert not vocabulary.curriculum.on
+        vocabulary.set_known_words(11)
+        vocabulary.set_status(eid("w12"), WordStatus.IGNORED)
+        vocabulary.caption_finished(
+            "still-counted", words_of("w11 w14", ENTRIES), False
+        )
+        vocabulary.caption_finished("withdrawn", words_of("w15", ENTRIES), False)
+        vocabulary.caption_withdrawn("withdrawn")
+        assert vocabulary.exposures(eid("w14")).heard == 1
+        assert vocabulary.exposures(eid("w15")).heard == 0
+        assert vocabulary.status_of_entry(eid("w11")).status is WordStatus.KNOWN
+        assert vocabulary.status_of_entry(eid("w12")).status is WordStatus.IGNORED
+        assert vocabulary.status_of_entry(eid("w14")).status is WordStatus.NEW
+        assert (
+            vocabulary.apply_from_server(
+                [
+                    WordStatusChanged(eid("w13"), WordStatus.KNOWN, at),
+                    WordSaved(eid("w14"), at),
+                ],
+                lambda _: EntryText("w14", "", "", "a word"),
+            )
+            == 2
+        )
+    finally:
+        store.close()
+
+    store = SqliteLearningStore(path)
+    try:
+        found = store.load()
+        assert list(found.curriculum_words) == old_words
+        assert list(found.set_words) == old_selected
+        again = Vocabulary(store, lookup, "en-frequency", clock, placed)
+        assert again.saved_word(eid("w14")) is not None
+        assert again.exposures(eid("w14")).heard == 1
+        assert again.status_of_entry(eid("w13")).status is WordStatus.KNOWN
+
+        def merged(entry_id: EntryId, scheme: str) -> EntryFacts | None:
+            return (
+                ENTRIES["w30"] if entry_id == eid("w13") else lookup(entry_id, scheme)
+            )
+
+        updated = Vocabulary(store, merged, "en-frequency", clock, placed)
+        assert updated.follow_merged_entries([eid("w13")]) == 1
+        moved = store.load()
+        assert list(moved.curriculum_words) == [
+            *old_words[:2],
+            old_words[2]._replace(entry_id=eid("w30")),
+        ]
+        assert list(moved.set_words) == [
+            *old_selected[:2],
+            replace(old_selected[2], entry_id=eid("w30")),
+        ]
+        assert updated.status_of_entry(eid("w30")).status is WordStatus.KNOWN
+    finally:
+        store.close()
+
+
 def test_the_chosen_words_are_the_union_of_whats_ticked() -> None:
     setup = Setup(size=2)
     setup.vocab.save(eid("w70"), *_saved_text())
@@ -237,7 +321,7 @@ def test_the_chosen_words_are_kept_as_a_named_set_with_their_sources() -> None:
 
 def test_every_status_change_is_kept_in_order_with_its_source() -> None:
     setup = Setup()
-    setup.vocab.set_status(eid("w30"), WordStatus.LEARNING)
+    setup.vocab.set_status(eid("w30"), WordStatus.IGNORED)
     setup.vocab.set_statuses([eid("w31"), eid("w5")], WordStatus.KNOWN)
     setup.vocab.apply_from_server(
         [WordStatusChanged(eid("w31"), WordStatus.NEW, setup.clock() + timedelta(1))],
@@ -246,7 +330,7 @@ def test_every_status_change_is_kept_in_order_with_its_source() -> None:
     assert [
         (c.entry_id, c.before, c.after, c.source) for c in setup.store.status_history
     ] == [
-        (eid("w30"), "new", "learning", "learner"),
+        (eid("w30"), "new", "ignored", "learner"),
         (eid("w31"), "new", "known", "learner"),
         (eid("w5"), "known", "known", "learner"),
         (eid("w31"), "known", "new", "server"),
@@ -288,8 +372,8 @@ def test_choices_kept_are_read_leniently() -> None:
     assert chosen_from([]) == frozenset()
 
 
-def _saved_text() -> tuple[str, str, str, str, CategoryId, LookupContext]:
-    return ("w", "", "", "a word", DEFAULT_CATEGORIES[0].id, LookupContext(""))
+def _saved_text() -> tuple[str, str, str, str, LookupContext]:
+    return ("w", "", "", "a word", LookupContext(""))
 
 
 def test_a_meeting_that_moves_no_word_tells_no_view() -> None:

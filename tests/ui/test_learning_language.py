@@ -5,6 +5,7 @@ Windows' display languages, and new settings translate into the first of
 them captions are translated into. Each language keeps its own learning
 data. Offscreen."""
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -26,6 +27,7 @@ from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.learning import StoredLevel
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.languages import caption_language_of, own_targets
+from polyglotic_desktop.ui_next.toast import current_toast
 
 AT = datetime(2026, 11, 16, 9, tzinfo=UTC)
 AGREED = ConsentChoice(
@@ -74,6 +76,7 @@ def pack(code: str) -> PackOffer:
     )
 
 
+@pytest.mark.row(70)
 @pytest.mark.parametrize("code", ["sv", "es"])
 def test_adding_a_published_pack_language_downloads_it_and_survives_restart(
     qapp: QApplication, tmp_path: Path, code: str
@@ -99,6 +102,69 @@ def test_adding_a_published_pack_language_downloads_it_and_survives_restart(
         assert deliveries.wanted == [(code, "en")]
         restarted = main.Settings(store).value
         assert restarted.learning_languages.learns(code)
+    finally:
+        packs.close()
+        built.close()
+
+
+@pytest.mark.row(67)
+@pytest.mark.parametrize(
+    "runtime", [True, False], ids=["dictionary-missing", "runtime-unavailable"]
+)
+def test_japanese_languages_card_offers_only_the_actions_that_can_work(
+    qapp: QApplication, tmp_path: Path, runtime: bool
+) -> None:
+    store = MemorySettingsStore({"learning": "en", "also_learning": ["ja"]})
+    built = Built(store)
+    reader = main.pack_reader(FROM_SOURCE)
+    available = (
+        reader.splits | {"japanese"} if runtime else reader.splits - {"japanese"}
+    )
+    packs = main.PackDelivery(
+        tmp_path / "packs", {}, "en", replace(reader, splits=available)
+    )
+    deliveries = RecordingDeliveries()
+    packs.deliveries = deliveries  # type: ignore[assignment]
+    offer = replace(
+        pack("ja"),
+        dictionary="jmdict",
+        split="japanese",
+        size=65_000_000,
+        gz_size=42_439_181,
+    )
+    try:
+        built.hub.use_packs(packs)
+        window = built.hub.window
+        window.show()
+        window.nav_buttons["learning"].click()
+        page = built.hub.learning
+        page.choices.setCurrentIndex(page.choices.findData("es"))
+        packs._list((offer,), None)  # the worker's accepted signed-list result
+        japanese = page.card("ja")
+        assert japanese is not None and japanese.pack is not None
+        assert japanese.readings is not None
+        page.ensureWidgetVisible(japanese.pack)
+        qapp.processEvents()
+        assert japanese.isVisible() and japanese.pack.said.isVisible()
+        assert japanese.readings.isVisible() and japanese.readings.isEnabled()
+        buttons = japanese.pack.buttons
+        if runtime:
+            assert japanese.pack.said.text() == "Its dictionary: 42.4 MB to download."
+            assert (
+                not buttons["download"].isHidden() and buttons["download"].isEnabled()
+            )
+            QTest.mouseClick(buttons["download"], Qt.MouseButton.LeftButton)
+            assert deliveries.wanted == [("ja", "en")]
+        else:
+            assert japanese.pack.said.text() == (
+                "Japanese lookups aren't in this version yet. Captions and translation work."
+            )
+            assert "once it's downloaded" not in japanese.gives.text()
+            assert all(button.isHidden() for button in buttons.values())
+            assert deliveries.wanted == []
+        assert not japanese.pack.bar.isVisible()
+        assert page.choices.currentData() == "es"
+        assert main.Settings(store).value.learning_languages.also == ("ja",)
     finally:
         packs.close()
         built.close()
@@ -202,6 +268,7 @@ def test_windows_languages_are_read_as_caption_languages() -> None:
     assert own_targets(["en-AU", "en-GB", "ja-JP", "sw"]) == ["en", "ja"]
 
 
+@pytest.mark.row(69)
 def test_learning_switches_it_for_next_time(qapp: QApplication) -> None:
     """On Learning (polyglotic-hq 262; it was Home's Languages panel): English
     learned too, then used instead - from the next start, Chinese still
@@ -230,15 +297,51 @@ def test_learning_switches_it_for_next_time(qapp: QApplication) -> None:
         built.close()
 
 
+@pytest.mark.parametrize("fails", [False, True])
+def test_languages_removal_without_a_saved_change_does_not_offer_undo(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, fails: bool
+) -> None:
+    store = MemorySettingsStore({"learning": "en", "also_learning": ["es"]})
+    built = Built(store)
+    try:
+        built.hub.window.go_to("learning")
+        built.hub.window.show()
+        page = built.hub.learning
+        qapp.processEvents()
+        card = page.card("es")
+        assert card is not None and card.stop is not None
+        toast = current_toast()
+
+        def decline_update(**changes: object) -> None:
+            assert changes["also_learning"] == ()
+            if fails:
+                raise OSError("settings write failed")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(built.desktop.settings, "update", decline_update)
+            if fails:
+                with pytest.raises(OSError, match="settings write failed"):
+                    built.hub._languages_wanted(page.languages.stopped("es"))
+            else:
+                QTest.mouseClick(card.stop, Qt.MouseButton.LeftButton)
+        assert page.card("es") is card
+        assert store.values["also_learning"] == ["es"]
+        assert current_toast() is toast
+    finally:
+        built.close()
+
+
+@pytest.mark.row(72)
 def test_with_none_chosen_learning_says_so_and_offers_every_language(
     qapp: QApplication,
 ) -> None:
-    """Where the language is chosen now (293): Learning, with none yet, says
-    so and offers them; a full dictionary picked is the one learned."""
+    """Where the language is chosen now (293, 1032 §2): Learning, with none
+    yet, shows no empty placeholder card and offers every language in Add a
+    language; a full dictionary picked is the one learned."""
     store = MemorySettingsStore()
     built = Built(store)
     page = built.hub.learning
-    assert page.cards == [] and not page.none_yet.isHidden()
+    assert page.cards == [] and not page.another.isHidden()
     assert page.choices.findData("ja") >= 0 and page.choices.findData("zh") >= 0
     page.choices.setCurrentIndex(page.choices.findData("zh"))
     page.add.click()

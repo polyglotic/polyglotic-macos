@@ -10,11 +10,20 @@ from __future__ import annotations
 
 import sqlite3
 from collections import Counter
+from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, QLocale, Qt, QTime, QTimeZone
+from PySide6.QtCore import (
+    QCoreApplication,
+    QDate,
+    QEvent,
+    QLocale,
+    Qt,
+    QTime,
+    QTimeZone,
+)
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -25,13 +34,23 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
 )
 from tests.budget_judge import sampled, within
+from tests.learning.fakes import Clock
+from tests.lexicon.sample import english_sample
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.core.learning.vocabulary import Vocabulary
+from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
+from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.archive_canvas import ArchiveList
 from polyglotic_desktop.ui_next.history_page import HistoryPage
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.toast import current_toast
 
@@ -69,6 +88,27 @@ def _session(
             header, [SessionLine(session_id, 1, start.isoformat(), line, "hello")]
         )
     return header
+
+
+def _spoken_languages(
+    archive: SqliteHistory, session_id: str, languages: list[str]
+) -> None:
+    header = archive.get_session(session_id)
+    assert header is not None
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                session_id,
+                number,
+                header.started_at,
+                "Caption",
+                "",
+                spoken_language=language,
+            )
+            for number, language in enumerate(languages, 1)
+        ],
+    )
 
 
 def _ids(path: Path) -> list[str]:
@@ -131,6 +171,8 @@ def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_ch
     _session(archive, "a", datetime(2026, 11, 28, 9, tzinfo=UTC), "Lesson one")
     _session(archive, "c", datetime(2026, 11, 29, 15, tzinfo=UTC), "Lesson three")
     _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Lesson two")
+    for session_id in ("a", "b", "c"):
+        _spoken_languages(archive, session_id, ["es"] * 11 + ["en"] * 10)
     for line in range(3):
         archive.add_mark(SessionMark("b", line, "sentence", f"sentence-{line}", 0, 4))
     for line in range(12):
@@ -143,32 +185,36 @@ def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_ch
             for i in range(page.list.count())
         ]
         assert ids == [None, "c", "b", None, "a"]
-        assert texts[0] == "Today"
-        assert texts[3] == "Yesterday"
-        details = ["4 min", "Spanish, English"]
+        locale = QLocale()
+        assert texts[0] == (
+            f"Today · {locale.toString(QDate(2026, 11, 29), QLocale.FormatType.LongFormat)}"
+        )
+        assert texts[3] == (
+            f"Yesterday · {locale.toString(QDate(2026, 11, 28), QLocale.FormatType.LongFormat)}"
+        )
+        details = ["4 min", "player", "Spanish, English"]
         assert texts[1].split(" · ") == [
-            _short_time(15, 0),
+            f"{_short_time(15, 0)}-{_short_time(15, 4)}",
             "Lesson three",
-            "player",
             *details,
         ]
         assert texts[2].split(" · ") == [
-            _short_time(12, 0),
+            f"{_short_time(12, 0)}-{_short_time(12, 4)}",
             "Lesson two",
-            "player",
             *details,
             "3 saved",
         ]
-        # The store counts every mark as saved, words included (see the report).
+        # Sentence and word marks have separate counts.
         assert texts[4].split(" · ") == [
-            _short_time(9, 0),
+            f"{_short_time(9, 0)}-{_short_time(9, 4)}",
             "Lesson one",
-            "player",
             *details,
-            "12 saved",
-            "12 new words",
+            "12 saved words",
         ]
-        assert "Kept until you delete them" in _visible_labels(page)
+        assert pc_or_mac(
+            "On this PC only · Kept until you delete them",
+            "On this Mac only · Kept until you delete them",
+        ) in _visible_labels(page)
         assert page.change.isVisible()
     finally:
         page.close()
@@ -177,7 +223,8 @@ def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_ch
     try:
         assert seven.keep_for.currentData() is KeepFor.FOREVER
         labels = _visible_labels(seven)
-        assert "Change" in labels
+        assert pc_or_mac("On this PC only", "On this Mac only") in labels
+        assert "Change" not in labels
         assert "Kept until you delete them" not in labels
         assert seven.keep_question.isVisible()
         assert seven.change.isVisible()
@@ -191,12 +238,62 @@ def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_ch
     )
     try:
         assert never.keep_for.currentData() is KeepFor.NEVER
-        assert "Not kept" in _visible_labels(never)
+        assert pc_or_mac(
+            "On this PC only · Not kept", "On this Mac only · Not kept"
+        ) in _visible_labels(never)
         assert not never.keep_question.isVisible()
         assert written == []
     finally:
         never.close()
         archive.close()
+
+
+@pytest.mark.row(16)
+def test_row16_has_saved_chip_filters_to_sessions_with_saved_items_and_preserves_empty_state(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    archive = _store(tmp_path / "history.db")
+    _session(archive, "plain", datetime(2026, 11, 29, 15, tzinfo=UTC), "Plain")
+    _session(archive, "with_line", datetime(2026, 11, 29, 12, tzinfo=UTC), "Saved line")
+    _session(archive, "with_word", datetime(2026, 11, 28, 9, tzinfo=UTC), "Saved word")
+    archive.add_mark(SessionMark("with_line", 1, "sentence", "s-1", 0, 4))
+    archive.add_mark(SessionMark("with_word", 1, "word", "w-1", 0, 4))
+    page = _page(archive)
+    try:
+        assert page.has_saved.isVisible() and not page.has_saved.isChecked()
+        QTest.mouseClick(page.has_saved, Qt.MouseButton.LeftButton)
+        assert page.has_saved.isChecked()
+        shown_ids = [
+            page.list.item(i).data(Qt.ItemDataRole.UserRole)
+            for i in range(page.list.count())
+            if page.list.item(i).data(Qt.ItemDataRole.UserRole)
+        ]
+        assert shown_ids == ["with_line", "with_word"]
+        assert not page.no_matches.isVisible()
+
+        QTest.mouseClick(page.has_saved, Qt.MouseButton.LeftButton)
+        assert not page.has_saved.isChecked()
+        all_ids = [
+            page.list.item(i).data(Qt.ItemDataRole.UserRole)
+            for i in range(page.list.count())
+            if page.list.item(i).data(Qt.ItemDataRole.UserRole)
+        ]
+        assert all_ids == ["plain", "with_line", "with_word"]
+    finally:
+        page.close()
+        archive.close()
+
+    unsaved_only = _store(tmp_path / "unsaved.db")
+    _session(unsaved_only, "plain", datetime(2026, 11, 29, 15, tzinfo=UTC), "Plain")
+    filtered_page = _page(unsaved_only)
+    try:
+        QTest.mouseClick(filtered_page.has_saved, Qt.MouseButton.LeftButton)
+        assert not filtered_page.list.isVisible()
+        assert not filtered_page.empty.isVisible()
+        assert filtered_page.no_matches.isVisible()
+    finally:
+        filtered_page.close()
+        unsaved_only.close()
 
 
 @pytest.mark.row(19)
@@ -207,6 +304,7 @@ def test_row19_f2_enter_keeps_and_escape_leaves_the_row_as_it_was(
     path = tmp_path / "history.db"
     archive = _store(path)
     _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Lesson two")
+    _spoken_languages(archive, "b", ["es"] * 11 + ["en"] * 10)
     page = _page(archive)
     wanted = QSignalSpy(page.session_wanted)
     try:
@@ -236,8 +334,8 @@ def test_row19_f2_enter_keeps_and_escape_leaves_the_row_as_it_was(
             assert item.text() == before.replace("Lesson two", "Market walk")
             assert item.text().split(" · ")[1:] == [
                 "Market walk",
-                "player",
                 "4 min",
+                "player",
                 "Spanish, English",
             ]
         else:
@@ -245,10 +343,10 @@ def test_row19_f2_enter_keeps_and_escape_leaves_the_row_as_it_was(
             assert item.text() == before
         assert not item.flags() & Qt.ItemFlag.ItemIsEditable
 
-        # The visible Rename button opens the same editor.
+        # The visible per-tile Rename button opens the same editor.
         after = _click_row(page, "b").text()
-        assert page.rename.isVisible()
-        QTest.mouseClick(page.rename, Qt.MouseButton.LeftButton)
+        assert page.tile_actions.rename_button.isVisible()
+        QTest.mouseClick(page.tile_actions.rename_button, Qt.MouseButton.LeftButton)
         assert page.list.state() is QAbstractItemView.State.EditingState
         editor = page.list.findChild(QLineEdit)
         assert editor is not None
@@ -290,8 +388,8 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
     page = _page(archive)
     try:
         _click_row(page, "b")
-        assert page.delete.isVisible()
-        QTest.mouseClick(page.delete, Qt.MouseButton.LeftButton)
+        assert page.tile_actions.delete_button.isVisible()
+        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert "b" not in [
             page.list.item(i).data(Qt.ItemDataRole.UserRole)
             for i in range(page.list.count())
@@ -308,7 +406,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
         _row(page, "b")
 
         _click_row(page, "b")
-        QTest.mouseClick(page.delete, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         toast = current_toast()
         assert toast is not None
         toast.dismiss()
@@ -331,7 +429,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
             (KeepFor.NEVER, False),
         ):
             page.keep_for.setCurrentIndex(page.keep_for.findData(choice))
-            assert page.keep.isVisible() is offered, choice
+            assert page.tile_actions.keep_button.isVisible() is offered, choice
         page.keep_current()
         reopened = _store(path)
         kept = {header.id: header.keep for header in reopened.list_sessions()}
@@ -355,7 +453,7 @@ def test_row21_empty_history_is_one_line_and_starts_captioning(
         assert len(page.empty.findChildren(QLabel)) == 1
         assert page.start_captioning.isVisible()
         assert page.start_captioning.text() == "Start captioning"
-        for button in (page.rename, page.delete, page.keep):
+        for button in page.tile_actions.buttons:
             assert not button.isVisible()
         QTest.mouseClick(page.start_captioning, Qt.MouseButton.LeftButton)
         assert started == [None]
@@ -369,7 +467,7 @@ def test_row21_empty_history_is_one_line_and_starts_captioning(
     try:
         assert page.list.isVisible() and not page.empty.isVisible()
         _click_row(page, "b")
-        QTest.mouseClick(page.delete, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert page.empty.isVisible() and not page.list.isVisible()
         toast = current_toast()
         assert toast is not None
@@ -432,8 +530,33 @@ def _activate(page: HistoryPage) -> None:
     assert QTest.qWaitForWindowActive(window)
 
 
-def _texts(widget: QListWidget) -> list[str]:
-    return [widget.item(index).text() for index in range(widget.count())]
+def test_rename_editor_fits_styled_history_row(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    archive = _store(tmp_path / "history.db")
+    _session(archive, "b", NOW, "Spanish language practice")
+    page = _page(archive)
+    try:
+        page.setStyleSheet(style.stylesheet(style.Theme()))
+        item = _click_row(page, "b")
+        QTest.mouseClick(page.tile_actions.rename_button, Qt.MouseButton.LeftButton)
+        _flush()
+        editor = page.list.findChild(QLineEdit)
+        assert editor is not None
+        assert editor.height() >= editor.sizeHint().height()
+        assert page.list.visualItemRect(item).contains(editor.geometry())
+    finally:
+        page.close()
+        archive.close()
+
+
+def _texts(widget: QListWidget | ArchiveList) -> list[str]:
+    texts = []
+    for index in range(widget.count()):
+        item = widget.item(index)
+        assert item is not None
+        texts.append(item.text())
+    return texts
 
 
 def _lines(
@@ -510,14 +633,15 @@ def test_row26_note_typed_in_place_and_key_word_kept_with_one_press(
     try:
         session = _open(page, "b")
         QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
-        assert session.notes.isVisible() and session.keep_suggested.isVisible()
-        assert session.suggested_key_word.text() == "Naranjas"
+        assert session.notes.isVisible() and session.key_words.add_input.isVisible()
         QTest.mouseClick(session.notes.viewport(), Qt.MouseButton.LeftButton)
         QTest.keyClicks(session.notes, "ask for the price")
         assert session.notes.toPlainText() == "ask for the price"
-        QTest.mouseClick(session.keep_suggested, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(session.key_words.add_input, Qt.MouseButton.LeftButton)
+        QTest.keyClicks(session.key_words.add_input, "Naranjas")
+        QTest.mouseClick(session.key_words.add_button, Qt.MouseButton.LeftButton)
         assert session.key_words.text() == "Naranjas"
-        assert not session.keep_suggested.isVisible()
+        assert session.key_words.words() == ("Naranjas",)
     finally:
         page.close()
         archive.close()
@@ -566,7 +690,7 @@ def test_row27_ctrl_f_shows_the_count_and_enter_steps_and_wraps(
         def current() -> str:
             item = session.transcript.currentItem()
             assert item is not None
-            return str(item.data(Qt.ItemDataRole.UserRole)[0])
+            return item.text().splitlines()[0].split("    ", 1)[-1].strip()
 
         seen = [current()]
         for _ in range(3):
@@ -580,7 +704,7 @@ def test_row27_ctrl_f_shows_the_count_and_enter_steps_and_wraps(
 
 def _number(session: SessionPage) -> int | None:
     item = session.transcript.currentItem()
-    return None if item is None else int(item.data(Qt.ItemDataRole.UserRole)[2])
+    return None if item is None else int(item.data(Qt.ItemDataRole.UserRole))
 
 
 def _press(session: SessionPage, key: Qt.Key, modifier: Qt.KeyboardModifier) -> None:
@@ -620,13 +744,15 @@ def test_row24_marks_on_the_right_edge_and_brackets_step_both_ways(
             rect = view.visualItemRect(view.item(index))
             assert view.viewport().rect().contains(rect), "the row is on screen"
             image = view.viewport().grab().toImage()
-            y = rect.center().y()
-            # The mark is a 6 px dot 12 px in from the row's right edge.
-            dot = image.pixelColor(rect.right() - 9, y)
-            beside = image.pixelColor(rect.right() - 30, y)
-            if dot != beside:
-                drawn.append(int(view.item(index).data(Qt.ItemDataRole.UserRole)[2]))
-            assert image.pixelColor(rect.right() - 2, y) == beside, "inside the edge"
+            number = int(view.item(index).data(Qt.ItemDataRole.UserRole))
+            mark = view._save_rect(number).toAlignedRect()
+            assert rect.contains(mark)
+            if any(
+                image.pixelColor(x, y) != image.pixelColor(mark.left() - 4, y)
+                for x in range(mark.left(), mark.right() + 1)
+                for y in range(mark.top(), mark.bottom() + 1)
+            ):
+                drawn.append(number)
         assert drawn == list(ROW24_SAVED)
 
         _activate(page)
@@ -698,7 +824,7 @@ def test_row25_opened_at_a_line_is_tinted_and_alt_left_returns(
         assert current is not None
         assert view.viewport().rect().contains(view.visualItemRect(current))
         tinted = [
-            int(view.item(i).data(Qt.ItemDataRole.UserRole)[2])
+            int(view.item(i).data(Qt.ItemDataRole.UserRole))
             for i in range(view.count())
             if view.item(i).background().style() != Qt.BrushStyle.NoBrush
         ]
@@ -856,7 +982,7 @@ def test_row28_every_one_of_4000_lines_is_there_after_first_paint(
         view.viewport().repaint()
         assert view.count() == ROW28_LINES
         assert [
-            view.item(i).data(Qt.ItemDataRole.UserRole)[2] for i in range(view.count())
+            view.item(i).data(Qt.ItemDataRole.UserRole) for i in range(view.count())
         ] == list(range(1, ROW28_LINES + 1))
         assert all(
             f"línea {i + 1}\n" in view.item(i).text() for i in range(view.count())
@@ -865,9 +991,7 @@ def test_row28_every_one_of_4000_lines_is_there_after_first_paint(
         QApplication.processEvents()
         view.viewport().repaint()
         last = view.currentItem()
-        assert (
-            last is not None and last.data(Qt.ItemDataRole.UserRole)[2] == ROW28_LINES
-        )
+        assert last is not None and last.data(Qt.ItemDataRole.UserRole) == ROW28_LINES
         assert view.viewport().rect().intersects(view.visualItemRect(last))
         assert last.text().endswith(f"línea {ROW28_LINES}\n        line {ROW28_LINES}")
     finally:
@@ -1092,13 +1216,13 @@ def test_row101_session_find_finds_both_words_and_says_in_the_line_as_heard(
         )
         assert session.find_box.hasFocus()
         QTest.keyClicks(session.find_box, "casa")
-        assert session.count.text() == "1 lines · in the line as heard"
+        assert session.count.text() == "1 line · in the line as heard"
         assert session.transcript.currentRow() == 0
         QTest.keyClick(
             session.find_box, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier
         )
         QTest.keyClicks(session.find_box, "cosa")
-        assert session.count.text() == "1 lines"
+        assert session.count.text() == "1 line"
         assert session.transcript.currentRow() == 0
     finally:
         page.close()
@@ -1111,7 +1235,16 @@ def _heard_session(archive: SqliteHistory, *, saved: bool = False) -> SessionHea
     header = _session(archive, "f", datetime(2026, 11, 29, 12, tzinfo=UTC), "Market")
     archive.add_lines(
         header,
-        [SessionLine("f", 1, header.started_at, "la casa roja", "the red house")],
+        [
+            SessionLine(
+                "f",
+                1,
+                header.started_at,
+                "la casa roja",
+                "the red house",
+                spoken_language="es",
+            )
+        ],
     )
     if saved:
         archive.add_mark(SessionMark("f", 1, "sentence", "saved-f1", 0, 12))
@@ -1148,23 +1281,48 @@ def _type_fix(session: SessionPage, text: str) -> None:
     _flush()
 
 
+@pytest.fixture
+def edit_learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learner = LearningTools(
+        Vocabulary(store, lambda *_: None, "unknown", Clock()),
+        EnglishDictionary(english_sample()),
+        pack="es",
+    )
+    try:
+        yield learner
+    finally:
+        store.close()
+
+
 @pytest.mark.row(97)
 def test_row97_e_saves_the_line_and_opens_the_editor_ticked_with_as_heard_beneath(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
 ) -> None:
     """Row 97: E on a selected line saves it as a sentence once and opens the
     editor, "Also fix it in the transcript" ticked, "As heard: ..." beneath
     the text being fixed."""
     archive = _store(tmp_path / "history.db")
     _heard_session(archive)
-    page = _page(archive)
+    vocabulary = edit_learner.vocabulary
+    partial = vocabulary.save_sentence(
+        (SentencePart("casa", "house"),), "casa", "house", "en", "f", 1
+    )
+    page = _page(
+        archive, learner=edit_learner, saved_sentences=vocabulary.sentences_saved_in
+    )
     try:
         session = _open(page, "f")
-        saves = QSignalSpy(session.sentence_save_wanted)
         assert not session.editor.isVisible()
         _press_e(page, session)
-        assert saves.count() == 1
-        assert saves.at(0) == ["f", 1, "la casa roja", "the red house"]
+        (whole,) = [s for s in vocabulary.sentences_saved_in("f") if s.id != partial.id]
+        assert (whole.line_number, whole.heard_original, whole.heard_translation) == (
+            1,
+            "la casa roja",
+            "the red house",
+        )
+        assert whole.original == "la casa roja"
+        assert session.transcript.item(0).data(Qt.ItemDataRole.UserRole + 1)
         assert session.editor.isVisible()
         assert session.editor_original.hasFocus()
         assert session.editor_original.text() == "la casa roja"
@@ -1176,6 +1334,11 @@ def test_row97_e_saves_the_line_and_opens_the_editor_ticked_with_as_heard_beneat
         assert session.as_heard.geometry().top() > (
             session.editor_original.geometry().bottom()
         )
+        session.edit_line.click()
+        assert {s.id for s in vocabulary.sentences_saved_in("f")} == {
+            whole.id,
+            partial.id,
+        }
     finally:
         page.close()
         archive.close()
@@ -1305,28 +1468,50 @@ def test_row99_show_as_heard_and_show_the_fix_toggle_and_lines_stay_byte_for_byt
 
 @pytest.mark.row(100)
 def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
 ) -> None:
     """Row 100: with "Also fix it in the transcript" unticked, a saved edit
     leaves the line as heard with its bookmark and a small "edited copy"
     mark, and the saved card takes the same mark; nothing is fixed on disk."""
     path = tmp_path / "history.db"
     archive = _store(path)
-    _heard_session(archive, saved=True)
+    header = _heard_session(archive, saved=True)
+    archive.add_lines(
+        header, [SessionLine("f", 2, header.started_at, "otra línea", "another line")]
+    )
     stored = _raw_lines(path)
-    page = _page(archive)
+    vocabulary = edit_learner.vocabulary
+    whole = vocabulary.save_sentence(
+        (SentencePart("la casa roja", "the red house"),),
+        "la casa roja",
+        "the red house",
+        "en",
+        "f",
+        1,
+    )
+    page = _page(
+        archive, learner=edit_learner, saved_sentences=vocabulary.sentences_saved_in
+    )
     try:
         session = _open(page, "f")
-        edits = QSignalSpy(session.sentence_edit_wanted)
         _press_e(page, session)
         # Untick from the keyboard: the box spans the panel, so its middle
         # is past the clickable label.
         session.fix_transcript.setFocus()
         QTest.keyClick(session.fix_transcript, Qt.Key.Key_Space)
         assert not session.fix_transcript.isChecked()
+        session.transcript.setCurrentRow(1)
+        selected = session.transcript.currentItem()
+        assert selected is not None
+        other_line = selected.text()
         _type_fix(session, "la cosa roja")
-        assert edits.count() == 1
-        assert edits.at(0) == ["f", 1, "la cosa roja", "the red house"]
+        (corrected,) = vocabulary.sentences_saved_in("f")
+        assert (corrected.id, corrected.line_number) == (whole.id, 1)
+        assert (corrected.original, corrected.heard_original) == (
+            "la cosa roja",
+            "la casa roja",
+        )
+        assert session.transcript.item(1).text() == other_line
         line = _first_line(session)
         assert line.split("\n")[0].endswith("la casa roja")
         assert line.endswith(" · edited copy")
@@ -1334,7 +1519,7 @@ def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
         assert session.transcript.item(0).toolTip() == (
             "The saved copy was edited; the transcript stays as heard."
         )
-        assert _texts(session.saved) == ["la casa roja\nthe red house · edited copy"]
+        assert _texts(session.saved) == ["la cosa roja\nthe red house · edited copy"]
         assert [mark.line for mark in archive.marks("f")] == [1]
     finally:
         page.close()
@@ -1342,7 +1527,383 @@ def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
     assert _raw_lines(path) == stored
     reopened = _store(path)
     try:
-        (row,) = reopened.open_at("f", 1)
+        (row,) = reopened.open_at("f", 1, limit=1)
         assert (row.original, row.edited_original) == ("la casa roja", None)
     finally:
         reopened.close()
+    saved_again = SqliteLearningStore(tmp_path / "learning.sqlite")
+    try:
+        stored_sentence = saved_again.saved_sentence_at("f", 1)
+        assert stored_sentence is not None
+        assert (stored_sentence.id, stored_sentence.original) == (
+            whole.id,
+            "la cosa roja",
+        )
+    finally:
+        saved_again.close()
+
+
+def test_day_headers_use_locale_date_and_midnight_session_groups_on_start_day(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """Day headers format dates with Qt's locale (Today/Yesterday + date,
+    then date alone) and a midnight-crossing session belongs to its start day."""
+    now = datetime(2026, 12, 10, 18, 0, tzinfo=UTC)
+    archive = SqliteHistory(
+        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
+    )
+    rows = (
+        (
+            "today",
+            datetime(2026, 12, 10, 10, 0, tzinfo=UTC),
+            datetime(2026, 12, 10, 10, 49, tzinfo=UTC),
+            "Morning study",
+        ),
+        (
+            "midnight",
+            datetime(2026, 12, 9, 23, 40, tzinfo=UTC),
+            datetime(2026, 12, 10, 0, 15, tzinfo=UTC),
+            "Late stream",
+        ),
+        (
+            "yesterday",
+            datetime(2026, 12, 9, 18, 30, tzinfo=UTC),
+            datetime(2026, 12, 9, 19, 12, tzinfo=UTC),
+            "Evening vlog",
+        ),
+        (
+            "older",
+            datetime(2026, 12, 7, 20, 0, tzinfo=UTC),
+            datetime(2026, 12, 7, 21, 35, tzinfo=UTC),
+            "Monday match",
+        ),
+    )
+    for session_id, started, ended, title in rows:
+        archive.add_session(
+            SessionHeader(
+                session_id,
+                started.isoformat(),
+                ended.isoformat(),
+                "video",
+                "Video player",
+                "ja",
+                title,
+                "",
+                True,
+            )
+        )
+
+    previous_locale = QLocale()
+    try:
+        for locale in (previous_locale, QLocale("de_DE")):
+            QLocale.setDefault(locale)
+            page = HistoryPage(archive, now=now, zone=UTC_ZONE)
+            try:
+                ids = [
+                    page.list.item(i).data(Qt.ItemDataRole.UserRole)
+                    for i in range(page.list.count())
+                ]
+                texts = [page.list.item(i).text() for i in range(page.list.count())]
+                assert ids == [
+                    None,
+                    "today",
+                    None,
+                    "midnight",
+                    "yesterday",
+                    None,
+                    "older",
+                ]
+                assert texts[0] == (
+                    f"Today · {locale.toString(QDate(2026, 12, 10), QLocale.FormatType.LongFormat)}"
+                )
+                assert texts[2] == (
+                    f"Yesterday · {locale.toString(QDate(2026, 12, 9), QLocale.FormatType.LongFormat)}"
+                )
+                assert texts[5] == locale.toString(
+                    QDate(2026, 12, 7), QLocale.FormatType.LongFormat
+                )
+            finally:
+                page.close()
+    finally:
+        QLocale.setDefault(previous_locale)
+        archive.close()
+
+
+def test_row_shows_time_range_length_live_now_note_key_words_and_searches_app(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """Each row shows time range, title, length or Live now, app, languages,
+    and stored note/key words; search matches app alongside title, note,
+    key words and transcript lines."""
+    now = datetime(2026, 12, 10, 21, 30, tzinfo=UTC)
+    archive = SqliteHistory(
+        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
+    )
+    archive.add_session(
+        SessionHeader(
+            "live",
+            datetime(2026, 12, 10, 21, 2, tzinfo=UTC).isoformat(),
+            None,
+            "browser",
+            "YouTube",
+            "ja,en",
+            "Cooking stream",
+            "",
+            True,
+            "カレー",
+        )
+    )
+    archive.add_session(
+        SessionHeader(
+            "vlog",
+            datetime(2026, 12, 9, 20, 15, tzinfo=UTC).isoformat(),
+            datetime(2026, 12, 9, 21, 4, tzinfo=UTC).isoformat(),
+            "video",
+            "Video player",
+            "zh",
+            "Street food vlog",
+            "Hotpot words",
+            True,
+            "火锅, 排队",
+        )
+    )
+    archive.add_session(
+        SessionHeader(
+            "match",
+            datetime(2026, 12, 7, 22, 10, tzinfo=UTC).isoformat(),
+            datetime(2026, 12, 7, 23, 45, tzinfo=UTC).isoformat(),
+            "game",
+            "Game",
+            "ja",
+            "Ranked match",
+            "",
+            True,
+            "",
+        )
+    )
+    _spoken_languages(archive, "live", ["ja"] * 11 + ["en"] * 10)
+    _spoken_languages(archive, "vlog", ["zh"])
+    _spoken_languages(archive, "match", ["ja"])
+    page = HistoryPage(archive, now=now, zone=UTC_ZONE)
+    page.resize(900, 600)
+    page.show()
+    QApplication.processEvents()
+    try:
+        live_parts = _row(page, "live").text().split(" · ")
+        assert live_parts == [
+            _short_time(21, 2),
+            "Cooking stream",
+            "Live now",
+            "YouTube",
+            "Japanese, English",
+            "カレー",
+        ]
+        vlog_parts = _row(page, "vlog").text().split(" · ")
+        assert vlog_parts == [
+            f"{_short_time(20, 15)}-{_short_time(21, 4)}",
+            "Street food vlog",
+            "49 min",
+            "Video player",
+            "Chinese",
+            "Hotpot words",
+            "火锅, 排队",
+        ]
+        match_parts = _row(page, "match").text().split(" · ")
+        assert match_parts == [
+            f"{_short_time(22, 10)}-{_short_time(23, 45)}",
+            "Ranked match",
+            "1 h 35 min",
+            "Game",
+            "Japanese",
+        ]
+        # Rows with note and key-word chips take more vertical room than plain ones.
+        vlog_height = page.list.visualItemRect(_row(page, "vlog")).height()
+        match_height = page.list.visualItemRect(_row(page, "match")).height()
+        day_height = page.list.visualItemRect(page.list.item(0)).height()
+        assert vlog_height > match_height > day_height
+
+        _activate(page)
+        _type_search(page, "youtube")
+        assert _listed(page) == ["live"]
+        _type_search(page, "hotpot")
+        assert _listed(page) == ["vlog"]
+        page.search.setText("排队")
+        QApplication.processEvents()
+        assert _listed(page) == ["vlog"]
+        _type_search(page, "ranked")
+        assert _listed(page) == ["match"]
+    finally:
+        page.close()
+        archive.close()
+
+
+@pytest.mark.row(97)
+def test_row97_session_e_guarded_in_text_inputs_and_editor_cancel_esc_ctrl_enter_restore(
+    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
+) -> None:
+    """Row 97 polish: E does not hijack text inputs; editor supports Cancel, Esc,
+    Ctrl+Enter, and Back to as heard while leaving the lines table untouched."""
+    path = tmp_path / "history.db"
+    archive = _store(path)
+    _heard_session(archive)
+    stored = _raw_lines(path)
+    vocabulary = edit_learner.vocabulary
+    page = _page(
+        archive, learner=edit_learner, saved_sentences=vocabulary.sentences_saved_in
+    )
+    try:
+        session = _open(page, "f")
+        _activate(page)
+        session.transcript.setCurrentRow(0)
+
+        # Typing 'e' in text inputs inserts 'e' and never opens the line editor.
+        for field in (session.find_box, session.title, session.key_words.add_input):
+            field.clear()
+            field.setFocus()
+            QTest.keyClick(field, Qt.Key.Key_E)
+            _flush()
+            assert not session.editor.isVisible()
+            assert field.text() == "e"
+            field.clear()
+        session.notes.clear()
+        session.notes.setFocus()
+        QTest.keyClick(session.notes, Qt.Key.Key_E)
+        _flush()
+        assert not session.editor.isVisible()
+        assert session.notes.toPlainText() == "e"
+
+        # Open editor with E on transcript; Cancel and Esc dismiss cleanly.
+        _press_e(page, session)
+        assert session.editor.isVisible()
+        assert session.cancel_edit.isVisible()
+        assert not session.restore_edit.isVisible()
+        session.editor_original.setText("temporary")
+        QTest.keyClick(session.editor_original, Qt.Key.Key_Escape)
+        _flush()
+        assert not session.editor.isVisible()
+        assert "la casa roja" in _first_line(session)
+
+        _press_e(page, session)
+        QTest.mouseClick(session.cancel_edit, Qt.MouseButton.LeftButton)
+        _flush()
+        assert not session.editor.isVisible()
+
+        # Ctrl+Enter saves the fix; Back to as heard restores both archive and saved sentence.
+        _press_e(page, session)
+        session.editor_original.setText("la cosa roja")
+        QTest.keyClick(
+            session.editor_original,
+            Qt.Key.Key_Return,
+            Qt.KeyboardModifier.ControlModifier,
+        )
+        _flush()
+        assert not session.editor.isVisible()
+        assert "la cosa roja · Edited" in _first_line(session)
+
+        _press_e(page, session)
+        assert session.restore_edit.isVisible()
+        QTest.mouseClick(session.restore_edit, Qt.MouseButton.LeftButton)
+        _flush()
+        assert not session.editor.isVisible()
+        assert "la casa roja" in _first_line(session)
+        assert "Edited" not in _first_line(session)
+        (sentence,) = vocabulary.sentences_saved_in("f")
+        assert not sentence.edited and sentence.original == "la casa roja"
+    finally:
+        page.close()
+        archive.close()
+    assert _raw_lines(path) == stored
+
+
+@pytest.mark.row(100)
+def test_row100_session_clicking_edited_copy_reveals_and_lights_saved_card(
+    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
+) -> None:
+    """Row 100 polish: clicking 'edited copy' in SessionPage's heading opens the
+    Saved rail and selects and lights the corresponding saved card."""
+    from typing import cast
+
+    from PySide6.QtCore import QPoint
+
+    from polyglotic_desktop.ui_next.transcript_window import PAD
+
+    archive = _store(tmp_path / "history.db")
+    _heard_session(archive, saved=True)
+    vocabulary = edit_learner.vocabulary
+    vocabulary.save_sentence(
+        (SentencePart("la casa roja", "the red house"),),
+        "la casa roja",
+        "the red house",
+        "en",
+        "f",
+        1,
+    )
+    page = _page(
+        archive, learner=edit_learner, saved_sentences=vocabulary.sentences_saved_in
+    )
+    try:
+        session = _open(page, "f")
+        _press_e(page, session)
+        session.fix_transcript.setChecked(False)
+        _type_fix(session, "la cosa roja")
+        # Close the Saved rail so clicking "edited copy" proves it opens and lights the card.
+        if session._saved_open:
+            session._show_tab(False)
+        assert not session._saved_open
+        session.transcript.repaint()
+        line, rect = session.transcript.placed[0]
+        heading = session.transcript._heading(line)
+        text = heading.layout.text()
+        assert "edited copy" in text
+        index = text.index("edited copy") + len("edited copy") // 2
+        x, _ = cast(tuple[float, int], heading.layout.lineAt(0).cursorToX(index))
+        pos = QPoint(round(PAD + x), round(rect.top() + heading.height / 2))
+
+        QTest.mouseClick(session.transcript, Qt.MouseButton.LeftButton, pos=pos)
+        _flush()
+        assert session._saved_open
+        assert session.saved.currentRow() == 0
+        assert session.saved.item(0).background().color().name() == "#fff1a8"
+    finally:
+        page.close()
+        archive.close()
+
+
+@pytest.mark.row(101)
+def test_row101_session_find_checks_translation_plurals_and_avoids_false_as_heard(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """Row 101 polish: singular/plural line counts, translation-only as-heard hits,
+    no false as-heard on unchanged shared words, and per-row qualifier on Enter."""
+    archive = _store(tmp_path / "history.db")
+    header = _fixed_session(archive)
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                "f",
+                2,
+                header.started_at,
+                "otra frase",
+                "the blue house",
+            )
+        ],
+    )
+    archive.edit_line("f", 2, "otra frase", "the blue home", header.started_at)
+    page = _page(archive)
+    try:
+        session = _open(page, "f")
+        # Shared unchanged word in an edited line must NOT say "in the line as heard".
+        session.find_box.setText("roja")
+        assert session.count.text() == "1 line"
+
+        # Translation-only edit matches as-heard translation and says "in the line as heard".
+        session.find_box.setText("house")
+        assert session.count.text() == "2 lines · in the line as heard"
+
+        # Fixed translation does not say "in the line as heard".
+        session.find_box.setText("home")
+        assert session.count.text() == "1 line"
+    finally:
+        page.close()
+        archive.close()

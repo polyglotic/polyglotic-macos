@@ -15,7 +15,7 @@ hardware or Windows identifier.
 """
 
 from dataclasses import dataclass, field
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 
 @dataclass(frozen=True, slots=True)
@@ -43,3 +43,17 @@ class CredentialStore(Protocol):
         """Forgets the device token (signed out, or the token was refused);
         the install id stays. Nothing happens if there's no token."""
         ...
+
+
+@runtime_checkable
+class InteractiveCredentialStore(CredentialStore, Protocol):
+    """A `CredentialStore` whose OS prompt can block or be refused
+    (macOS Keychain, polyglotic-hq 2840)."""
+
+    @property
+    def access_refused(self) -> bool: ...
+
+    @property
+    def loaded(self) -> bool: ...
+
+    def allow_retry(self) -> None: ...

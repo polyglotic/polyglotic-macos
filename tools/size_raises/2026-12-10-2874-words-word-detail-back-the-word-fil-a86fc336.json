@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-10",
+  "file": "src/polyglotic_desktop/ui_next/saved_sentences.py",
+  "new_ceiling": 1034,
+  "reason": "2874: Words' word detail (Back, the word filter leaving the view, kept Heard-in lines); the Back button and the History read moved to ui_next/heard_lines.py"
+}

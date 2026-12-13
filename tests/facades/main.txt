@@ -52,6 +52,7 @@ TASKBAR_ID	polyglotic_desktop.main	TASKBAR_ID
 TRACE_DETAIL	polyglotic_desktop.main	TRACE_DETAIL
 UPDATES	polyglotic_desktop.main	UPDATES
 UpdateShown	polyglotic_desktop.main	UpdateShown
+_LAZY_EXPORTS	polyglotic_desktop.main	_LAZY_EXPORTS
 __file__	polyglotic_desktop.main	__file__
 _diagnostic_services	polyglotic_desktop.main	_diagnostic_services
 _start_run_evidence	polyglotic_desktop.main	_start_run_evidence
@@ -67,10 +68,10 @@ caption_look	polyglotic_desktop.main.settings_projection	caption_look
 caption_word_breaks	polyglotic_desktop.main	caption_word_breaks
 captioned_apps	polyglotic_desktop.main.settings_projection	captioned_apps
 captioning	polyglotic_desktop.main	captioning
-captured	polyglotic_desktop.main.settings_projection	captured
 characters_of	polyglotic_desktop.main	characters_of
 chosen_capture	polyglotic_desktop.main.settings_projection	chosen_capture
 cohort_known	polyglotic_desktop.main	cohort_known
+command_line	polyglotic_desktop.main	command_line
 connection_state	polyglotic_desktop.main	connection_state
 credentials_entry	polyglotic_desktop.main	credentials_entry
 device_facts	polyglotic_desktop.main	device_facts
@@ -87,6 +88,7 @@ follow_settings	polyglotic_desktop.main	follow_settings
 follow_transcripts	polyglotic_desktop.main	follow_transcripts
 follow_unlock_spot	polyglotic_desktop.main	follow_unlock_spot
 importlib	polyglotic_desktop.main	importlib
+interface_language	polyglotic_desktop.ui	interface_language
 is_tester	polyglotic_desktop.main	is_tester
 languages_settings	polyglotic_desktop.main	languages_settings
 last_crash	polyglotic_desktop.main	last_crash
@@ -151,10 +153,12 @@ start_parts	polyglotic_desktop.perf	start_parts
 start_trace	polyglotic_desktop.main	start_trace
 stop_captioning	polyglotic_desktop.main.settings_projection	stop_captioning
 store_copy_here	polyglotic_desktop.main	store_copy_here
+style	polyglotic_desktop.ui_next	style
 submit_report_dialog	polyglotic_desktop.main	submit_report_dialog
 switching_app	polyglotic_desktop.main.settings_projection	switching_app
 sys	polyglotic_desktop.main	sys
 tell_how_to_unlock	polyglotic_desktop.main	tell_how_to_unlock
+theme	polyglotic_desktop.ui	theme
 this_copy	polyglotic_desktop.main	this_copy
 this_copys_release	polyglotic_desktop.main	this_copys_release
 type_in_app	polyglotic_desktop.main	type_in_app

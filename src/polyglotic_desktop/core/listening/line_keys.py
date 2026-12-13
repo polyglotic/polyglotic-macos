@@ -34,7 +34,7 @@ WindowKey = WindowAction
 _LINE_DEFAULTS = {
     LineKey.SAVE: "s",
     LineKey.LISTEN: "l",
-    LineKey.COPY: "ctrl+c",
+    LineKey.COPY: "c",
     LineKey.EDIT: "e",
     LineKey.SHOW_IN_TRANSCRIPT: "t",
     LineKey.PREVIOUS_SAVED: "bracket_left",

@@ -11,7 +11,7 @@ import pytest
 from PySide6.QtWidgets import QLabel, QWidget
 from tests.tools.test_ui_lab import LabClock, clicks_taking
 from tools.ui_lab import __main__ as cli
-from tools.ui_lab import lab, new_parts, reference
+from tools.ui_lab import lab, machines, new_parts, reference
 
 from tools import busy_pc, timing_record
 
@@ -53,6 +53,11 @@ def gate(
     return code, capsys.readouterr().err
 
 
+def _record_machine() -> str | None:
+    current = machines.detect()
+    return current.timing_record if current is not None else None
+
+
 def mains_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: bool) -> None:
     """Main's clicks at 30 ms - on a PC whose reference step took 2 ms, if
     `step` (a record kept before 0169 has none)."""
@@ -60,7 +65,7 @@ def mains_record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, step: bool) ->
     timings = {CLICK: timing_record.Timing(30.0, 30.0)}
     if step:
         timings[STEP] = timing_record.Timing(2.0, 2.0)
-    timing_record.save(MAIN, timings, "1234abcd")
+    timing_record.save(MAIN, timings, "1234abcd", machine=_record_machine())
 
 
 @pytest.mark.parametrize(
@@ -123,7 +128,7 @@ def test_main_keeps_each_gated_states_reference_step_in_its_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     gate(tmp_path, monkeypatch, clicks_taking(5), "push", 2.5, 0.1, capsys)
-    record = timing_record.load(MAIN)
+    record = timing_record.load(MAIN, machine=_record_machine())
     assert record is not None
     assert record.timings[STEP] == timing_record.Timing(2.5, 2.5)
     assert CLICK in record.timings
@@ -137,7 +142,7 @@ def test_genuinely_busy_samples_are_warned_and_not_recorded(
     )
     assert code == 0
     assert "timing not measured (busy)" in said
-    assert timing_record.load(MAIN) is None
+    assert timing_record.load(MAIN, machine=_record_machine()) is None
 
 
 def test_the_reference_step_is_timed_before_a_gated_state_only(

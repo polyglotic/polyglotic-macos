@@ -34,6 +34,8 @@ remember an answer, so the denied one comes last):
 - not_asked: the rows removed (never asked: macOS may hold the tap's start
   for an answer, 419's run 1); the same within about 11 s; the rows are
   written back allowed after.
+- permission_restored: a fresh process sees afplay in the normal picker
+  and captures its clip again.
 
 Never the user's PC: this runs only on GitHub's macOS machine, which has
 no microphone or speakers of its own - only BlackHole, a virtual device -
@@ -266,6 +268,7 @@ def plan(app: Path | None, drift_minutes: float) -> list[str]:
             f"not_asked: DELETE {macos_measure.SERVICE} rows; a new process's"
             " AppCapture of afplay; the rows written back allowed"
         ),
+        "permission_restored: fresh process lists afplay and hears its clip again",
     ]
     return steps
 
@@ -674,53 +677,76 @@ class Run:
             verdict = (UNKNOWN, f"started, but heard {heard}: the app's permission")
         self.add("packed", verdict, report=found, exit=done.get("code"))
 
-    # -- 5, last: denied, then never asked
+    # -- 5: denied, then never asked, then a cold restore
     def not_allowed(self) -> None:
         """The permission denied (its rows say so): the tap opens and hears
         zeros."""
         self.grant(allowed=False)
-        self.denied_check("not_allowed")
+        self._permission_check("not_allowed")
 
     def not_asked(self) -> None:
         """The permission never asked (its rows removed): run 1 found the
         tap's start held while macOS waits for an answer nobody gives."""
         self.facts["revoked"] = self.revoke()
         try:
-            self.denied_check("not_asked")
+            self._permission_check("not_asked")
         finally:
             self.grant()
 
-    def denied_check(self, check: str) -> None:
-        child = self.out.parent / f"{check.replace('_', '-')}.json"
-        sh(
+    def permission_restored(self) -> None:
+        """Repeat the picker and tap in a fresh process after the restore."""
+        self._permission_check("permission_restored", restored=True)
+
+    def _permission_check(self, check: str, *, restored: bool = False) -> None:
+        child = self.work / f"{check.replace('_', '-')}.json"
+        done = sh(
             [
                 sys.executable,
                 "-m",
                 "tools.macos_capture_checks",
                 str(child),
-                "--child-not-allowed",
+                "--child-picker-tap",
             ],
             90,
         )
-        found = json.loads(child.read_text(encoding="utf-8")) if child.is_file() else {}
-        if not found:
-            self.add(check, (UNKNOWN, "the child process wrote nothing"))
+        if not done.get("ok") or not child.is_file():
+            self.add(
+                check,
+                (UNKNOWN, "the child process wrote no result"),
+                exit=done.get("code"),
+            )
             return
-        self.add(
-            check,
-            not_allowed_verdict(
-                found["peak"],
-                found["not_allowed_after"],
-                found["playing"],
-                found["error"],
-            ),
-            **found,
-        )
+        found = json.loads(child.read_text(encoding="utf-8"))
+        shutil.copyfile(child, self.out.parent / child.name)
+
+        picker = found.get("picker")
+        if picker != "playing":
+            reason = {
+                "unavailable": "the Core Audio picker was unavailable",
+                "absent": "the fixture player was absent from the picker",
+                "idle": "the picker listed the fixture player as quiet",
+            }.get(picker, "the child reported no picker state")
+            self.add(check, (UNKNOWN, reason), **found)
+            return
+
+        peak, error = found["peak"], found["error"]
+        if restored:
+            like = found.get("like")
+            if peak > 0 and error == "not allowed":
+                verdict = (FAIL, "sound returned but capture still says NOT_ALLOWED")
+            elif peak > 0 and like is None:
+                verdict = (UNKNOWN, "no comparison with the fixture clip")
+            else:
+                verdict = heard_verdict(peak, like, error)
+        else:
+            verdict = not_allowed_verdict(
+                peak, found["not_allowed_after"], found["playing"], error
+            )
+        self.add(check, verdict, **found)
 
 
-def child_not_allowed(out: Path) -> int:
-    """In a process of its own (`capture.TAPS` is per process): afplay's
-    tap, with the permission's rows removed."""
+def child_picker_tap(out: Path) -> int:
+    """Use the normal picker and tap in a process with its own permission state."""
     from polyglotic_desktop.platform.macos import apps
     from polyglotic_desktop.platform.macos.capture import AppCapture
     from polyglotic_desktop.platform.replay import read_clip
@@ -728,25 +754,39 @@ def child_not_allowed(out: Path) -> int:
 
     sample = sample_file("zh")
     assert sample is not None
-    found: dict[str, Any] = {"playing": False}
-    work = Path(tempfile.mkdtemp(prefix="polyglotic-412-"))
+    found: dict[str, Any] = {
+        "playing": False,
+        "peak": 0.0,
+        "not_allowed_after": None,
+        "error": None,
+    }
     clip = np.asarray(read_clip(sample), dtype=np.float32).reshape(-1)
-    wav = write_wav(work / "clip.wav", looped(clip, 16_000, 40), 16_000)
-    with playing("afplay", wav) as player:
-        time.sleep(1.5)
-        groups = apps.grouped(apps.audio_processes())
-        key = next(
-            (k for k, m in groups.items() if any(p.pid == player.pid for p in m)), None
-        )
-        found["playing"] = key is not None and any(p.playing for p in groups[key])
-        if key is not None:
-            got = listen(AppCapture(player.pid, key), WAIT_NOT_ALLOWED)
-            found.update(got.facts())
-    found.setdefault("peak", 0.0)
-    found.setdefault("not_allowed_after", None)
-    found.setdefault("error", None)
+    played = looped(clip, RATE, 40)
+    with tempfile.TemporaryDirectory(prefix="polyglotic-412-") as work:
+        wav = write_wav(Path(work) / "clip.wav", played, RATE)
+        with playing("afplay", wav) as player:
+            time.sleep(1.5)
+            try:
+                listed = apps.MacAppList().playing_apps()
+            except OSError:
+                found["picker"] = "unavailable"
+            else:
+                app = next(
+                    (app for app in listed if app.process_id == player.pid), None
+                )
+                if app is None:
+                    found["picker"] = "absent"
+                elif not app.playing:
+                    found["picker"] = "idle"
+                else:
+                    found["picker"], found["playing"] = "playing", True
+                    got = listen(AppCapture(app.process_id, app.name), WAIT_NOT_ALLOWED)
+                    found.update(got.facts())
+                    if found["peak"] > 0:
+                        found["like"] = likeness(
+                            envelope(got.audio, RATE), envelope(played, RATE)
+                        )
     out.write_text(json.dumps(found, indent=1), encoding="utf-8")
-    shutil.rmtree(work, ignore_errors=True)
     return 0
 
 
@@ -757,7 +797,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--drift-minutes", type=float, default=3.0)
     parser.add_argument("--dry-run", action="store_true", help="print the plan")
     parser.add_argument(
-        "--child-not-allowed", action="store_true", help=argparse.SUPPRESS
+        "--child-picker-tap",
+        "--child-not-allowed",
+        action="store_true",
+        help=argparse.SUPPRESS,
     )
     args = parser.parse_args(argv)
     if args.dry_run:
@@ -766,8 +809,8 @@ def main(argv: list[str] | None = None) -> int:
     if sys.platform != "darwin":
         print("macOS only: GitHub's macOS machine (the macOS job's capture part)")
         return 2
-    if args.child_not_allowed:
-        return child_not_allowed(args.out)
+    if args.child_picker_tap:
+        return child_picker_tap(args.out)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     run = Run(args.out, args.app, args.drift_minutes)
     steps: list[Callable[[], None]] = [
@@ -778,6 +821,7 @@ def main(argv: list[str] | None = None) -> int:
         run.while_looped,
         run.not_allowed,
         run.not_asked,
+        run.permission_restored,
     ]
     for step in steps:
         if step != run.blackhole and run.blackhole_uid is None:

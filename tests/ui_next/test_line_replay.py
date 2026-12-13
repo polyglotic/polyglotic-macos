@@ -1071,6 +1071,7 @@ def test_rapid_live_caption_keeps_content_near_the_foot(
         window.set_listening(True)
         next_event = 0
         previous = None
+        catching_up = False
         last_frame = round(3.5 / FRAME)
         with patch(
             "polyglotic_desktop.ui_next.caption_window.reduced_motion",
@@ -1094,8 +1095,13 @@ def test_rapid_live_caption_keeps_content_near_the_foot(
                         ),
                         None,
                     )
+                    was_catching_up = catching_up
+                    catching_up = window.canvas.glide.catching_up
                     if previous is not None and first is not None:
-                        assert abs(first - previous) <= GLIDE_FASTEST.value * FRAME + 1
+                        rise = previous - first
+                        assert rise >= -1.0
+                        if not (was_catching_up or catching_up):
+                            assert rise <= GLIDE_FASTEST.value * FRAME + 1
                     previous = first
 
         snapshot, _ = capture_frame(window, last_frame, now)

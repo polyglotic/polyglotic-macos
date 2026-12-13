@@ -31,6 +31,7 @@ def pull_request(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: 0.1)  # calm
     monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
 
 
 def this_test() -> str:

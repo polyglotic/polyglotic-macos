@@ -390,8 +390,15 @@ def copy_key_is_ours(event: QKeyEvent, selection_window: QWidget | None = None) 
     copies those. The caption's own `hasSelectedText` describes the painted
     selection passed as `selection_window`, so it remains ours after that
     window takes focus."""
-    if not event.matches(QKeySequence.StandardKey.Copy) or event.isAutoRepeat():
-        return False
+    return (
+        event.matches(QKeySequence.StandardKey.Copy)
+        and not event.isAutoRepeat()
+        and copy_focus_is_ours(selection_window)
+    )
+
+
+def copy_focus_is_ours(selection_window: QWidget | None = None) -> bool:
+    """Leave the key to text input and selected text in other widgets."""
     focus = QApplication.focusWidget()
     if isinstance(focus, TYPING):
         return False

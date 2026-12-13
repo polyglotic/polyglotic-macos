@@ -12,9 +12,9 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import SEPARATE, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_windows as caption_windows_module
 from polyglotic_desktop.ui_next.caption_windows import ON_TOP_EVERY_SEC, CaptionWindows
 from polyglotic_desktop.ui_next.views.placement import Rect

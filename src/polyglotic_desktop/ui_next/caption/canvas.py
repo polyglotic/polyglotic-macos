@@ -70,15 +70,17 @@ from polyglotic_desktop.perf import spans, trace
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import (
     LINK_MARK,
+    OWN_BAR_GAP_PX,
     CaptionLayout,
     Ink,
     LaidLine,
     LaidRow,
     Marks,
-    char_under,
     draw_text_edge,
     move_wrapped_lines,
     moving_layout,
+    painted_char_under,
+    painted_row,
     reserve_translation_space,
     row_text_width,
 )
@@ -119,6 +121,7 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.card_window_defaults import (
     CAPTION_HOVER_ALPHA,
+    OWN_BAR_INSET_PX,
     PAINT_ERROR_LOG_INTERVAL_SEC,
     TRANSLATION_WAIT_SEC,
     TRANSLATION_WIDTH_RATIO,
@@ -145,6 +148,7 @@ from polyglotic_desktop.ui_next.views.row_positions import (
     run_on_stack,
 )
 from polyglotic_desktop.ui_next.views.scroll import Anchor, Placed, Scroll
+from polyglotic_desktop.ui_next.views.sentences import saved_key
 
 if TYPE_CHECKING:
     CaptionWindow = Any
@@ -208,6 +212,11 @@ HOVER_BLOCK_PAD_Y = 3.0
 
 
 LINE_ACTION_SIDE = 22
+
+
+def bookmark_reserve() -> int:
+    """Trailing width reserved for the resting bookmark (1017 §5)."""
+    return style.px(LINE_ACTION_SIDE) + 2 * (LINE_ACTION_MARGIN + LINE_ACTION_BORDER)
 
 
 SELECTED = QColor(124, 156, 255, 90)
@@ -352,6 +361,7 @@ class Marked:
         caption: Caption | None,
         geometry: tuple[Rect, Rect, Rect],
         fallbacks: tuple[str, ...],
+        lines: tuple[Rect, ...] = (),
     ) -> WordAt:
         """The word at this span and its context, using the renderer's bounds."""
         span = self.start, self.end
@@ -368,6 +378,7 @@ class Marked:
             (self.key, self.row, self.start, self.end),
             row.language,
             fallbacks,
+            lines,
         )
 
     @staticmethod
@@ -391,6 +402,7 @@ type RowKey = tuple[int, tuple[int, int]]
 
 
 type Page = list[tuple[Line, LaidLine, float]]
+type CharacterHit = tuple[Line, LaidRow, QPointF, int]
 
 
 UNLESS_COVERED = -math.inf
@@ -454,6 +466,7 @@ class Canvas(QWidget):
         self.marks: Marks | None = None
         self.shown = 0
         self._drawn_revision = -1
+        self._drawn_clear_top = -1.0
         self.owner = window
         self._motion_reduced = motion_reduced
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
@@ -473,6 +486,8 @@ class Canvas(QWidget):
         self.clear_top = float(PAD)
         """Where the last paint's captions started (below the band, if shown)."""
         self.mark_rect: QRect | None = None
+        self.hover_time_rect: QRectF | None = None
+        self.hover_time_text: str = ""
         self._dirty = QRectF()
         """What the paint under way was asked to draw: lines outside it are
         placed, not painted (a hovered word repaints its line alone)."""
@@ -517,6 +532,7 @@ class Canvas(QWidget):
         self._prior_layouts: dict[int, tuple[Line, LaidLine]] = {}
         self._crossed: dict[RowKey, set[RowKey]] = {}
         self._reading_page: Page | None = None
+        self._rest_page: Page = []
         self._vacated_top: float | None = None
         self._dismissed_top: set[tuple[int, int, RowKind, int]] = set()
         self._translation_slots: dict[int, _TranslationSlot] = {}
@@ -534,7 +550,13 @@ class Canvas(QWidget):
         window slides."""
 
     def _width(self) -> int:
-        return max(1, self.width() - 2 * PAD)
+        return max(1, self.width() - 2 * PAD - bookmark_reserve())
+
+    def _line_left(self, line: Line, width: int) -> float:
+        # On right-aligned lines the bookmark lives on the left instead.
+        if line.by_you and self.engine.style.own_right:
+            return self.width() - width - OWN_BAR_GAP_PX - OWN_BAR_INSET_PX.value
+        return PAD
 
     def _gap(self) -> float:
         return self.engine.style.caption_gap * self.view.text_size
@@ -735,8 +757,10 @@ class Canvas(QWidget):
                     self._schedule_translation_expiry(now)
             if grow_slot:
                 room = self._translation_room()
-                # The estimate must not push the original out of a short window.
-                available = max(0.0, self._view_height() - laid.height)
+                # Keep one row ready without displacing several visible
+                # rows for translation that has yet to arrive.
+                available = min(room, max(0.0, self._view_height() - laid.height))
+                slot.spaces.clear()
                 size = self.view.text_size
                 scale = (
                     (style.translation_size or size) * style.translation_factor / size
@@ -950,8 +974,12 @@ class Canvas(QWidget):
             if not QRegion(self.rect()).subtracted(event.region()).isEmpty():
                 self.update()  # Qt clipped this event to only part of the canvas.
         else:
-            fresh = self._drawn_revision != self.view.revision
+            fresh = (
+                self._drawn_revision != self.view.revision
+                or self._drawn_clear_top != self.clear_top
+            )
             self._drawn_revision = self.view.revision
+            self._drawn_clear_top = self.clear_top
             if fresh:  # what's drawn changed: an open card's word, as it is now
                 self.owner.follow_card()
 
@@ -960,6 +988,9 @@ class Canvas(QWidget):
             trace.tracer().painted()  # what was put in a view shows now
             self._paint_panel(painter)
             self._paint_saved_marks(painter)
+            self.hover_time_rect, self.hover_time_text = self.owner.paint_hover_time(
+                painter, self.placed, self.ink
+            )
             if self.owner.band_shown:
                 self._paint_band(painter)
             elif self.owner.record_button.isChecked():
@@ -968,26 +999,13 @@ class Canvas(QWidget):
                 painter.drawEllipse(4, 4, 10, 10)
 
     def _paint_saved_marks(self, painter: QPainter) -> None:
-        """A saved caption's filled bookmark, where the hover bar's Save sits
-        over it, drawn at rest too (0.2.0 rows 3 and 88); the hovered one's
+        """A saved caption's filled bookmark in the reserved trailing gutter,
+        drawn at rest too (0.2.0 rows 3 and 88, 1017 §5); the hovered one's
         is the bar's own. Unsaved captions draw none."""
-        owner = self.owner
-        if not owner._saved_occurrences:
-            return
-        side = style.px(GLYPH_PX)
-        inset = LINE_ACTION_MARGIN + (style.px(LINE_ACTION_SIDE) - side) / 2
-        width = owner.line_actions.sizeHint().width()
-        own_right = self.engine.style.own_right
-        colour = QColor(owner.bar.text)
-        for line, _, rect in self.placed:
-            if line.key == owner.hovered_line or not owner._saved_line(line.key):
-                continue
-            if line.by_you and own_right:  # the bar goes on the left (950)
-                left = rect.left() - HOVER_BLOCK_PAD_X + 2
-            else:
-                left = rect.right() + HOVER_BLOCK_PAD_X - 2 - width
-            box = QRectF(max(PAD, left) + inset, rect.top() + 2 + inset, side, side)
-            paint(painter, Glyph.SAVE_FILLED, box, colour)
+        self.owner.paint_saved_marks(painter, self.placed, self._saved)
+
+    def _saved(self, line: Line) -> bool:
+        return saved_key(line) in self.owner._saved_occurrences
 
     def _log_paint_failure(self, error: Exception) -> None:
         canvas = self.owner.canvas  # one limit for the window
@@ -1063,7 +1081,7 @@ class Canvas(QWidget):
                 laid = layouts.get(line.key)
                 if laid is None:
                     continue
-                at = QPointF(PAD, top + item.top)
+                at = QPointF(self._line_left(line, width), top + item.top)
                 # Only copy a caption once all of its drawing has succeeded.
                 picture = QPicture()
                 try:
@@ -1091,31 +1109,41 @@ class Canvas(QWidget):
         color.setAlphaF(look.opacity)
         edge = shade(self.owner.bar, 46) if whole else None
         left, right = self._sides()
-        if not self.owner.locked:  # every corner takes the mouse (398)
-            painter.fillRect(self.rect(), HIT_TESTED)
+        hit_tested = not self.owner.locked
         divider = shade(self.owner.bar, 38) if left else None
         width = self.width()
         area = QRectF(-left, top, width + left + right, bottom - top)
         if not copies_exactly(painter):
             # painted scaled (the UI lab's screen of windows) or recorded
             # (its design check reads the shapes): drawn there, as it was
+            if hit_tested:  # every corner takes the mouse (398)
+                painter.fillRect(self.rect(), HIT_TESTED)
             draw_panel(painter, area, color, edge, divider)
             return
         ratio = painter.device().devicePixelRatioF()
+        height = max(self.height(), math.ceil(bottom))
         drawn = (
-            width, top, bottom, ratio, color.rgba(),
+            width, height, top, bottom, ratio, color.rgba(),
             edge.rgba() if edge else None, left, right,
-            divider.rgba() if divider else None,
+            divider.rgba() if divider else None, hit_tested,
         )  # fmt: skip
         kept = self._panel_kept
         if kept is None or kept[0] != drawn:
             if self.owner.host is not None and self.owner.host.dragging:
                 # The next drag step has another size. Draw the three panels
                 # straight onto the window instead of allocating three pixmaps.
+                if hit_tested:
+                    painter.fillRect(self.rect(), HIT_TESTED)
                 draw_panel(painter, area, color, edge, divider)
                 return
             picture = panel_picture(
-                QSize(width, math.ceil(bottom)), ratio, area, color, edge, divider
+                QSize(width, height),
+                ratio,
+                area,
+                color,
+                edge,
+                divider,
+                hit_tested,
             )
             kept = self._panel_kept = (drawn, picture)
         painter.drawPixmap(QPointF(0.0, 0.0), kept[1])
@@ -1204,6 +1232,7 @@ class Canvas(QWidget):
         else:
             page = self._glide_page
         self._burst_pending = False
+        self._rest_page = page
         self.shown = len(page)
         drawn = self._moved(page, offset)
         if travel:
@@ -1315,17 +1344,20 @@ class Canvas(QWidget):
             ),
         )
         lines = self.lines_in_view()
-        newest = next(
-            (line.key for line in reversed(lines) if not line.provisional), None
-        )
         # step by step (305): each caption's place back from the newest - by
-        # place, so it changes only when a caption comes
-        places = {
-            key: back
-            for back, key in enumerate(
-                reversed([line.key for line in lines if not line.provisional])
-            )
-        }
+        # place, so it changes only when a caption comes. Only the newest
+        # OLDER_STEPS lines step back; everything older shares OLDER_STEPS.
+        newest: int | None = None
+        places: dict[int, int] = {}
+        for line in reversed(lines):
+            if line.provisional:
+                continue
+            back = len(places)
+            if back == 0:
+                newest = line.key
+            places[line.key] = back
+            if back + 1 >= OLDER_STEPS:
+                break
         now = self.owner.clock()
         chosen = self.owner.held.selection
         self._held = held_words((ln for ln, _, _ in shown), chosen) if chosen else {}
@@ -1335,7 +1367,7 @@ class Canvas(QWidget):
                 for row in laid.rows
             ):
                 continue  # every row above the top: none drawn (W3)
-            at = QPointF(PAD, y)
+            at = QPointF(self._line_left(line, width), y)
             alpha = translation = 1.0
             if newest is not None and line.key < newest:
                 new = newness(self.owner.age_of(line.key, now))
@@ -1350,7 +1382,7 @@ class Canvas(QWidget):
                 ink = replace(ink, correction=correction)
             height = self._height(line, laid)
             rect = QRectF(at.x(), at.y(), width, height)
-            asked = whole or self._dirty.intersects(rect.adjusted(*AROUND))
+            asked = whole or self._dirty.intersects(self._line_area(rect))
             if asked:  # else outside what this paint redraws: placed, not painted
                 link_fades = self.owner.link_fades(line)
                 highlighted = (
@@ -1366,7 +1398,7 @@ class Canvas(QWidget):
                         QRectF(0.0, y, float(self.width()), height),
                         Qt.ClipOperation.IntersectClip,
                     )
-                self._paint_hovered_line(painter, line, rect)
+                self._paint_line_tint(painter, line, rect)
                 if highlighted:
                     self._paint_marked(painter, line, laid, at)
                 fades = None
@@ -1407,6 +1439,7 @@ class Canvas(QWidget):
                     painter.restore()
             self.placed.append((line, laid, rect))
         painter.restore()
+        self._pin_drawn()
         if not view.lines:
             self._paint_empty(painter)
         self.mark_rect = self._paint_mark(painter) if listening else None
@@ -1528,7 +1561,7 @@ class Canvas(QWidget):
                     if source in self._pinned:
                         self._crossed.setdefault(dest, set()).add(source)
 
-    def _place_rows(self, page: Page, *, recovering: bool = False) -> Page:
+    def _place_rows(self, page: Page) -> Page:
         owner = self.owner
         anchor = self.view.scroll.anchor
         viewport = (
@@ -1536,6 +1569,7 @@ class Canvas(QWidget):
             owner.pos(),
             self.view.text_size,
             owner.choices.translation_size,
+            self.engine.style.language_sizes,
             anchor,
             self.engine.style.flow,
         )
@@ -1563,34 +1597,49 @@ class Canvas(QWidget):
             self._vacated_top = None
         ceilings = self._pinned.copy() if self._crossed else self._pinned
         for dest, sources in self._crossed.items():
-            ceilings[dest] = min(
+            ceiling = min(
                 ceilings.get(dest, math.inf), *(self._pinned[k] for k in sources)
             )
-        pinned = row_tops(raw, ceilings)
-        if (
-            pinned is not raw
-            and (recovering or not owner.sliding)
-            and not page[-1][0].live
-        ):
-            newest = max(raw, key=raw.__getitem__)
-            # After a large shrink, the usual one-way bounds can leave a
-            # fixed empty tail. Let the finished caption's target return to
-            # the foot; the same glide carries visible rows down to it.
-            row_height = max(
-                (
-                    row.layout.lineAt(0).height()
-                    for row in page[-1][1].rows
-                    if row.layout.lineCount()
-                ),
-                default=self._gap(),
-            )
-            if raw[newest] - pinned[newest] > 2 * row_height:
-                pinned = raw
-        self._pinned = pinned
-        if pinned is raw:
+            ceilings[dest] = self._pinned[dest] = ceiling
+        # Keep the ceilings of rows already drawn after a shrink. Next rows use
+        # vacated space before lifting surviving rows, while an unreached glide
+        # target never pins rows above the foot.
+        placed = row_tops(raw, ceilings)
+        if placed is raw:
             return page
-        shifts = {k: self._pinned[k] - y for k, y in raw.items()}
+        shifts = {k: placed[k] - y for k, y in raw.items()}
         return self._shift_rows(page, shifts, 0.0, 1.0)
+
+    def _pin_drawn(self) -> None:
+        """Pin each painted row at the highest screen y it has actually reached."""
+        if (
+            self.view.scroll.anchor is not None
+            or self._live_return.state() == QAbstractAnimation.State.Running
+        ):
+            return
+        live_keys = {
+            _row_key(line, row, n)
+            for line, laid, _ in self._rest_page
+            for row in laid.rows
+            for n in range(row.layout.lineCount())
+        }
+        pinned = {k: y for k, y in self._pinned.items() if k in live_keys}
+        top = float(self.mapToGlobal(QPoint()).y())
+        clear = self.clear_top
+        bottom = float(self.height())
+        for line, laid, rect in self.placed:
+            y = rect.y()
+            for row in laid.rows:
+                if getattr(row, "opacity", 1.0) <= 0.0:
+                    continue
+                for n in range(row.layout.lineCount()):
+                    text_line = row.layout.lineAt(n)
+                    local_y = y + row.top + text_line.y()
+                    if local_y + text_line.height() > clear and local_y < bottom:
+                        key = _row_key(line, row, n)
+                        screen_y = top + local_y
+                        pinned[key] = min(pinned.get(key, screen_y), screen_y)
+        self._pinned = pinned
 
     def _reveal_wraps(self, page: Page, rest: Page, *, moving: bool) -> Page:
         """A new row waits at its destination until the rows in its place,
@@ -1712,17 +1761,10 @@ class Canvas(QWidget):
             and self.view.scroll.following
             and self._live_return.state() != QAbstractAnimation.State.Running
         ):
-            style = self.engine.style
-            scale = max(
-                self.view.text_size,
-                style.translation_size or 1.0,
-                max((size for _, size in style.language_sizes or ()), default=1.0),
-            )
-            # Large type fills the available space sooner during the glide.
-            headroom = most * min(1.0, scale - 1.0)
-            normal_travel = GLIDE_FASTEST.value * (LIVE_ROW_CLEAR_SEC.value - headroom)
-            if self.glide.catching_up or abs(self.glide.px) > normal_travel:
-                finish_by = oldest + LIVE_ROW_CLEAR_SEC.value
+            deadline = oldest + LIVE_ROW_CLEAR_SEC.value - FRAME_MS / 1000
+            remaining = abs(self.glide.px) / GLIDE_FASTEST.value
+            if self.glide.catching_up or now + remaining > deadline:
+                finish_by = deadline
         self.glide.hurry(now, on=pressed, finish_by=finish_by)
         result = []
         for n, (line, laid, y) in enumerate(page):
@@ -1794,19 +1836,24 @@ class Canvas(QWidget):
             if kept
             else self._stack_travel
         )
-        stack = left * anchor_share + risen
+        stack = max(0.0, left * anchor_share + risen)
         if stack > self.height() or self._burst_pending:
             self._settle_burst()
             return
         gap = ENTRY_GAP_PX.value * self.view.text_size
         travel = {}
+        entry_stack = stack
         for row, top in rest.items():
             if row in before:
-                travel[row] = (
+                travel[row] = max(
+                    0.0,
                     before[row]
                     - top
-                    + left * self._row_travel.get(row, self._stack_travel)
+                    + left * self._row_travel.get(row, self._stack_travel),
                 )
+                # A shrink can leave different travel on the pinned rows.
+                # The incoming caption follows the last retained row's travel.
+                entry_stack = max(stack, travel[row])
             elif row[1][1] and row[0] not in new and not self.engine.style.paired_lines:
                 # A grouped overflow enters at its final position after the lift.
                 self._wrap_fades[row] = None
@@ -1814,7 +1861,8 @@ class Canvas(QWidget):
             else:
                 # A row first seen in an existing caption gets the same gap as
                 # a new caption. A translation filling reserved room stays put.
-                travel[row] = stack + (
+                start = entry_stack if row[0] in new else stack
+                travel[row] = start + (
                     gap if risen > 0 or row[0] in new or row[1][1] > 0 else 0.0
                 )
         on_its_source = set()
@@ -1840,8 +1888,11 @@ class Canvas(QWidget):
             and not rest.keys() - before.keys()
         ):
             return
-        distance = max((stack, *travel.values()), key=abs, default=0.0)
+        distance = max((stack, *travel.values()))
         if not distance:
+            self.glide.stop()
+            self._row_travel.clear()
+            self._stack_travel = 1.0
             return
         self._stack_travel = stack / distance
         self._row_travel = {
@@ -1851,16 +1902,10 @@ class Canvas(QWidget):
             for row, px in travel.items()
             if not math.isclose(px, stack, abs_tol=1e-9)
         }
-        longest = max(abs(px) for px in travel.values())
         # QTextLine stores independently moved wraps in 1/64 px steps. Their
         # painted displacement can gain one such step between animation frames.
         rounding_speed = (1 / 64) / (FRAME_MS / 1000) if self._row_travel else 0.0
-        self.glide.push(
-            now,
-            distance - left,
-            travel_share=max(1.0, longest / abs(distance)),
-            rounding_speed=rounding_speed,
-        )
+        self.glide.push(now, distance - left, rounding_speed=rounding_speed)
 
     def _settle_burst(self) -> None:
         if not self._burst_pending:
@@ -1927,12 +1972,10 @@ class Canvas(QWidget):
                 self._stack_travel,
             )
             if not 0.0 < offset <= self.height():
-                return self._place_rows(page, recovering=True)
+                return self._place_rows(page)
         if offset and placed:
             placed = self._run_on(placed, offset)
-        return self._place_rows(
-            self._page_of(placed, measured), recovering=arrival_left is not None
-        )
+        return self._place_rows(self._page_of(placed, measured))
 
     def _page_of(
         self, placed: list[Placed[Line]], measured: dict[int, LaidLine]
@@ -1947,23 +1990,29 @@ class Canvas(QWidget):
             for item in placed
         ]
 
+    def _line_area(self, rect: QRectF) -> QRectF:
+        return rect.adjusted(
+            -rect.left(), AROUND[1], self.width() - rect.right(), AROUND[3]
+        )
+
     def _block_rect(self, rect: QRectF) -> QRectF:
         """The soft hover highlight rectangle around a caption block."""
-        left = max(2.0, rect.left() - HOVER_BLOCK_PAD_X)
-        right = min(float(self.width()) - 2.0, rect.right() + HOVER_BLOCK_PAD_X)
+        left = max(2.0, PAD - HOVER_BLOCK_PAD_X)
         return QRectF(
             left,
             rect.top() - HOVER_BLOCK_PAD_Y,
-            max(0.0, right - left),
+            max(0.0, self.width() - 2 * left),
             rect.height() + 2.0 * HOVER_BLOCK_PAD_Y,
         )
 
-    def _paint_hovered_line(self, painter: QPainter, line: Line, rect: QRectF) -> None:
-        """A soft theme-matched tint behind the hovered caption block,
-        honouring panel opacity."""
-        if self.hovered_line != line.key or self.owner.locked:
+    def _paint_line_tint(self, painter: QPainter, line: Line, rect: QRectF) -> None:
+        """Keep saved captions tinted after the pointer moves away."""
+        hovered = self.hovered_line == line.key and not self.owner.locked
+        if not hovered and not self._saved(line):
             return
-        alpha = round(255 * CAPTION_HOVER_ALPHA.value * self.owner.look.opacity)
+        alpha = round(
+            255 * CAPTION_HOVER_ALPHA.value * self.owner.look.opacity
+        )  # constant: 8-bit alpha scale
         if alpha <= 0:
             return
         painter.setPen(Qt.PenStyle.NoPen)
@@ -2029,7 +2078,9 @@ class Canvas(QWidget):
         to that line alone repaints. None if it wasn't drawn."""
         for line, _, rect in self._all_placed():
             if line.key == key:
-                return rect.adjusted(*AROUND).toAlignedRect()
+                area = self._line_area(rect)
+                bar = self.owner._line_actions_rect(line, rect).translated(-self.pos())
+                return area.united(QRectF(bar)).toAlignedRect()
         return None
 
     def link_area(
@@ -2068,41 +2119,35 @@ class Canvas(QWidget):
             return area.adjusted(-4.0, -6.0, 4.0, 6.0).toAlignedRect()
         return None
 
-    def hit(self, pos: QPointF) -> tuple[Line, LaidRow, QPointF, int] | None:
+    def hit(self, pos: QPointF) -> CharacterHit | None:
         """The character under `pos`: its line, row, the row's top left
         (in the canvas) and its index in the row's text - or None."""
         if pos.y() < self.clear_top:
             return None  # under the band: not drawn
-        for line, laid, rect in self._all_placed():
-            if not rect.top() <= pos.y() < rect.bottom():
-                continue
-            rows = ((row, QPointF(rect.x(), rect.y() + row.top)) for row in laid.rows)
-            found = char_under(rows, pos)
-            if found is not None:
-                return (line, *found)
-            # else the next caption's, where they share a line pair (run-on)
-        return None
+        # Run-on captions can share a line pair. Keep looking in the next
+        # eligible caption if the first one did not paint a character here.
+        return painted_char_under(
+            (
+                (line, laid, rect.topLeft())
+                for line, laid, rect in self._all_placed()
+                if rect.top() <= pos.y() < rect.bottom()
+            ),
+            pos,
+        )
 
     def shown_row(
         self, key: int, index: int, span: tuple[int, int] | None = None
     ) -> tuple[Line, LaidRow, QPointF] | None:
         """The drawn fragment of the row and span, with its top left."""
-        for line, laid, rect in self._all_placed():
-            if line.key == key:
-                for row in laid.rows:
-                    if row.index == index and (
-                        span is None
-                        or (
-                            row.start < span[1]
-                            and span[0] < row.start + len(row.row.text)
-                        )
-                    ):
-                        return (
-                            line,
-                            row,
-                            QPointF(rect.x(), rect.y() + row.top),
-                        )
-        return None
+        return painted_row(
+            (
+                (line, laid, rect.topLeft())
+                for line, laid, rect in self._all_placed()
+                if line.key == key
+            ),
+            index,
+            span,
+        )
 
     def row_of(self, key: int, clause: int, side: RowKind) -> LaidRow | None:
         """The drawn row of line `key` showing `clause` on `side`."""
@@ -2129,11 +2174,7 @@ class Canvas(QWidget):
         return min(row.source_index(index), row.start + max(0, len(row.row.text) - 1))
 
     def _under(self, lines: Sequence[tuple[Line, LaidLine, float]] = ()) -> float:
-        """The one layout (340): how far under a line of text its word
-        links' bars reach - and a new word's dots, links or not, in the
-        `lines` drawn (polyglotic-hq 402) - so a line cut off at the top
-        takes them with it: none are left over the first line that shows.
-        0 in today's layouts."""
+        """The space to clip beneath a row, including deck dashes and links."""
         style = self.engine.style
         if style.flow is None:
             return 0.0
@@ -2358,7 +2399,7 @@ class Canvas(QWidget):
         (`paint_loading`, 284). In the window's original colour."""
         scale = min(self.view.text_size, 1.6)
         thick = MARK_THICK * scale
-        still = reduced_motion()
+        still = self._motion_reduced()
         return paint_loading(
             painter,
             QPointF(PAD + 3, self.height() - PAD / 2 - thick / 2 - 1),
@@ -2549,13 +2590,14 @@ def panel_picture(
     color: QColor,
     edge: QColor | None,
     divider: QColor | None,
+    hit_tested: bool = False,
 ) -> QPixmap:
     """The panel (`draw_panel`) drawn once into a transparent picture
     `size` wide and high at the screen's scale `ratio`: copied onto a
     window painted at that scale, the same pixels as drawn there."""
     picture = QPixmap(math.ceil(size.width() * ratio), math.ceil(size.height() * ratio))
     picture.setDevicePixelRatio(ratio)
-    picture.fill(Qt.GlobalColor.transparent)
+    picture.fill(HIT_TESTED if hit_tested else Qt.GlobalColor.transparent)
     painter = QPainter(picture)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
     draw_panel(painter, area, color, edge, divider)

@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QEvent, QObject, Qt, QTimer
+from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -14,16 +14,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next import style
-
-END_CARD_SEC = tunable(
-    "history.end_card",
-    12.0,
-    "seconds",
-    (5.0, 30.0),
-    source="1137: enough time to read the session result and undo Don't keep",
-)
+from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
+from polyglotic_desktop.ui_next.views.caption_window import END_CARD_SEC
 
 
 def _tr(text: str) -> str:
@@ -34,16 +27,28 @@ def _trn(text: str, count: int) -> str:
     return QApplication.translate("EndSessionCard", text, None, count)
 
 
+def caption_area(parent: QWidget) -> QRect:
+    """Where the card goes: the captions' own rectangle, never an attached
+    Side panel's (1017 part 1 section 4: the panel stays beside the card as
+    the session's review)."""
+    return (
+        parent.caption_rect() if isinstance(parent, CaptionTopLevel) else parent.rect()
+    )
+
+
 class EndSessionCard(QFrame):
     """A non-focusing overlay; deletion is committed only when it leaves."""
 
     def __init__(
         self,
         parent: QWidget,
-        captions: int,
+        captions: int | None,
         *,
         kept: bool,
         delete: Callable[[], None],
+        saved: int = 0,
+        new_words: int = 0,
+        review: Callable[[], None] | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("caption.end_session")
@@ -68,16 +73,37 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         self._discard = False
         self._quiet_row: QWidget | None = None
         parent.installEventFilter(self)
-        self.setGeometry(parent.rect())
+        self.setGeometry(caption_area(parent))
 
         layout = QVBoxLayout(self)
         layout.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        count = QLabel(_trn("%n caption(s)", captions), self)
-        count.setObjectName("caption.end_session.count")
-        count.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        count.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        count.setWordWrap(True)
-        layout.addWidget(count)
+        if captions is not None:
+            count = QLabel(_trn("%n caption(s)", captions), self)
+            count.setObjectName("caption.end_session.count")
+            count.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            count.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            count.setWordWrap(True)
+            layout.addWidget(count)
+
+        if saved or new_words or review is not None:
+            summary = QHBoxLayout()
+            summary.setAlignment(Qt.AlignmentFlag.AlignCenter)
+            if saved or new_words:
+                #: Two counts for the just-ended session, separated by a middle dot.
+                text = _tr("{saved} · {new_words}").format(
+                    saved=_trn("%n saved", saved),
+                    new_words=_trn("%n new word(s)", new_words),
+                )
+                totals = QLabel(text, self)
+                totals.setObjectName("caption.end_session.totals")
+                totals.setAlignment(Qt.AlignmentFlag.AlignCenter)
+                totals.setWordWrap(True)
+                summary.addWidget(totals)
+            if review is not None:
+                summary.addWidget(
+                    self._button(_tr("Review"), review, "caption.end_session.review")
+                )
+            layout.addLayout(summary)
 
         self.line = QVBoxLayout()
         self.line.setSpacing(0)
@@ -86,7 +112,7 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         if kept:
             self._show_kept()
         else:
-            message = QLabel(_tr("Not kept: this app is on your never-keep list"), self)
+            message = QLabel(self.never_keep_reason(), self)
             message.setObjectName("caption.end_session.status")
             message.setFocusPolicy(Qt.FocusPolicy.NoFocus)
             message.setWordWrap(True)
@@ -98,12 +124,25 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         self._timer.timeout.connect(self.finish)
         self._timer.start()
 
+    @staticmethod
+    def never_keep_reason() -> str:
+        return _tr("Not kept: this app is on your never-keep list")
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if watched is self.parent() and event.type() == QEvent.Type.Resize:
+        # A panel opening, closing or changing sides moves the captions inside
+        # their window, so a move is followed as well as a resize.
+        if watched is self.parent() and event.type() in (
+            QEvent.Type.Resize,
+            QEvent.Type.Move,
+        ):
             parent = self.parentWidget()
             if parent is not None:
-                self.setGeometry(parent.rect())
-                self._layout_quiet_line()
+                area = caption_area(parent)
+                if area != self.geometry():
+                    resized = area.size() != self.size()
+                    self.setGeometry(area)
+                    if resized:
+                        self._layout_quiet_line()
         return super().eventFilter(watched, event)
 
     def _clear_line(self) -> None:
@@ -187,7 +226,7 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         button.setObjectName(name)
         button.setProperty("kind", "small")
         button.setMinimumWidth(button.sizeHint().width() + 24)
-        button.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         button.clicked.connect(action)
         return button
 
@@ -199,10 +238,14 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
             "caption.end_session.dont_keep",
         )
 
+    @staticmethod
+    def not_kept_reason() -> str:
+        return _tr("Not kept")
+
     def dont_keep(self) -> None:
         self._discard = True
         self._quiet_line(
-            _tr("Not kept"),
+            self.not_kept_reason(),
             _tr("Undo"),
             self.undo,
             "caption.end_session.undo",
@@ -213,6 +256,7 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         self._show_kept()
 
     def finish(self) -> None:
+        self._timer.stop()
         if self._discard:
             self._delete()
             self._discard = False

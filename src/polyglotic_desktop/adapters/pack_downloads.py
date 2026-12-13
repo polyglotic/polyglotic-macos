@@ -206,9 +206,12 @@ class PackFolder:
             pass  # valid now; a read-only data folder merely means checking again
         return True
 
-    def installed(self) -> dict[tuple[str, str], tuple[InstalledPack, Path]]:
-        """The newest pack per language and meanings language."""
+    def inventory(
+        self,
+    ) -> tuple[dict[tuple[str, str], tuple[InstalledPack, Path]], list[Path]]:
+        """The newest pack per language and meanings, with superseded local files."""
         found: dict[tuple[str, str], tuple[InstalledPack, Path]] = {}
+        local: set[Path] = set()
         for folder in (self.folder, *self.also):
             for path in sorted(folder.glob("*.sqlite")) if folder.is_dir() else ():
                 if folder != self.folder and not self._verified_bundled(path):
@@ -216,31 +219,24 @@ class PackFolder:
                 pack = _pack_of(path)
                 if pack is None:
                     continue
+                if folder == self.folder:
+                    local.add(path)
                 key = (pack.language, pack.meanings)
                 held = found.get(key)
                 if held is None or (version_key(pack.version) or ()) > (
                     version_key(held[0].version) or ()
                 ):
                     found[key] = (pack, path)
-        return found
+        return found, sorted(local - {path for _, path in found.values()})
 
-    def outdated(self) -> list[Path]:
-        """Files in the folder (never `also`) an `installed` one of the same
-        language and meanings supersedes: left by an update that couldn't
-        delete them while they were open."""
-        inventory = self.installed()
-        newest = {path for _, path in inventory.values()}
-        return [
-            path
-            for path in sorted(self.folder.glob("*.sqlite"))
-            if path not in newest and (pack := _pack_of(path)) is not None
-            if (pack.language, pack.meanings) in inventory
-        ]
+    def installed(self) -> dict[tuple[str, str], tuple[InstalledPack, Path]]:
+        """The newest pack per language and meanings language."""
+        return self.inventory()[0]
 
     def remove(self, paths: Iterable[Path]) -> int:
         """Deletes `paths` (in the folder, never `also`); the bytes freed. A
         file Windows won't let go of yet stays, and goes at a later start
-        (`outdated`)."""
+        (`inventory`)."""
         freed = 0
         for path in paths:
             if path.parent != self.folder:
@@ -322,8 +318,8 @@ class PackDeliveries:
     step (`on_progress`, from that thread) and handing each installed pack
     over (`on_installed`, from that thread too: the caller moves both to
     its own). `metered`: whether Windows calls the connection metered.
-    `on_listed`: a refresh's list - the one kept if it couldn't be read -
-    and why it couldn't (None: read now)."""
+    `on_listed`: each checked list, including during a download, or the
+    list kept when an explicit refresh fails and its reason."""
 
     def __init__(
         self,
@@ -484,15 +480,13 @@ class PackDeliveries:
         than promise one; polyglotic-hq 330), and asked again the next time
         Learning wants it: a refresh never ends this thread (a list refused,
         missing, or a failure of any kind)."""
-        problem: Problem | None = None
         try:
-            offers: tuple[PackOffer, ...] | None = self._list()
+            self._list()
         except PackFailed as failed:
-            offers, problem = self.offers, failed.problem
+            self._listed(self.offers, failed.problem)
         except Exception as e:  # noqa: BLE001 - a refresh never ends the thread
             log.error("packs list: unexpected failure: %s", failure_of(e))
-            offers, problem = self.offers, Problem.OFFLINE
-        self._listed(offers, problem)
+            self._listed(self.offers, Problem.OFFLINE)
 
     def _list(self) -> tuple[PackOffer, ...]:
         """The list fetched and checked; a failure is a `PackFailed`. None
@@ -518,6 +512,7 @@ class PackDeliveries:
             len(offers),
             1000 * (self._clock() - started),
         )
+        self._listed(offers, None)
         return offers
 
     def _deliver(self, wanted: Wanted) -> PackProgress | None:

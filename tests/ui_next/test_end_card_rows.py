@@ -11,26 +11,37 @@ freshly opened archive. Made-up captions only.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from types import SimpleNamespace
+from statistics import median
+from time import perf_counter
+from unittest.mock import patch
 
+import numpy as np
 import pytest
-from PySide6.QtCore import QCoreApplication, QEvent, Qt
-from PySide6.QtTest import QTest
+from PySide6.QtCore import QCoreApplication, QEvent, QPoint, QRect, Qt, QTimer
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QApplication,
     QDialog,
+    QFileDialog,
     QLabel,
     QLineEdit,
     QPushButton,
     QVBoxLayout,
     QWidget,
 )
-from tests.ui.fakes import MemorySettingsStore
+from tests.learning.fakes import Clock
+from tests.test_anki_package import read_apkg
+from tests.ui.fakes import MemorySettingsStore, chinese_tools
 
+from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_archive
 from polyglotic_desktop.core.history import (
     AppCategory,
@@ -39,23 +50,36 @@ from polyglotic_desktop.core.history import (
     Retention,
     SourceFacts,
 )
+from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
     Clause,
     Language,
 )
+from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import show_history_session_end
+from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+from polyglotic_desktop.platform.clip_store import ClipStore
+from polyglotic_desktop.platform.session_audio import SessionAudio
+from polyglotic_desktop.ports.history import LineRef
+from polyglotic_desktop.ui.learning import LearningTools
+from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
-from polyglotic_desktop.ui_next.views.placement import Rect
+from polyglotic_desktop.ui_next.session_review import SessionReview
+from polyglotic_desktop.ui_next.side_panel import SidePanel
+from polyglotic_desktop.ui_next.transcripts import Transcripts
+from polyglotic_desktop.ui_next.views.placement import Preset, Rect
 
 NOW = datetime(2026, 11, 29, tzinfo=UTC)
+VIDEO = SourceId("video")
 PLAYER = ("Video Player", SourceId("app"))
 OTHER = ("Music Player", SourceId("other"))
 LINE = "learner's made-up line"
+OTHER_LINE = "another source's made-up line"
 
 
 @pytest.fixture(autouse=True)
@@ -69,13 +93,22 @@ def close_the_tests_windows(qapp: QApplication) -> Iterator[None]:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def _history(path: Path) -> CaptionArchiveSubscription:
-    """A real archive with History on, fed one finished caption."""
-    rules = Retention(KeepFor.FOREVER)
+def _history(
+    path: Path,
+    source: SourceId = PLAYER[1],
+    *,
+    never_keep: bool = False,
+    now: Callable[[], datetime] | None = None,
+    two_sources: bool = False,
+) -> CaptionArchiveSubscription:
+    """A real archive with History on, fed one finished caption per source."""
+    rules = Retention(
+        KeepFor.FOREVER, frozenset({"player.exe"}) if never_keep else frozenset()
+    )
     history = caption_archive(
         lambda: SqliteHistory(path, rules=rules, now=NOW),
         rules=rules,
-        now=lambda: NOW,
+        now=now or (lambda: NOW),
         enabled=True,
     )
     assert history is not None
@@ -83,16 +116,20 @@ def _history(path: Path) -> CaptionArchiveSubscription:
         AppFacts(AppCategory.VIDEO, ("player.exe",))
     )
     language = Language("en")
-    history(
-        CaptionUpdate(
-            CaptionId("line-1"),
-            SourceId("video"),
-            CaptionKind.FINISHED,
-            (Clause(LINE, {language: "invented translation"}),),
-            language,
-            (language,),
+    captions = [(source, LINE)]
+    if two_sources:
+        captions.append((OTHER[1], OTHER_LINE))
+    for each_source, original in captions:
+        history(
+            CaptionUpdate(
+                CaptionId(f"line-{each_source}"),
+                each_source,
+                CaptionKind.FINISHED,
+                (Clause(original, {language: "invented translation"}),),
+                language,
+                (language,),
+            )
         )
-    )
     return history
 
 
@@ -111,7 +148,7 @@ def _end(
 ) -> list[EndSessionCard]:
     # no game notice to pass: it went in 1872 (polyglotic-hq DECISIONS #301),
     # so a first session and a later one take the one path
-    show_history_session_end(SimpleNamespace(captions=1), history, windows)
+    show_history_session_end(history, windows)
     assert history.recorder.flush()
     QApplication.processEvents()
     cards = [
@@ -161,10 +198,382 @@ def _kept(history: CaptionArchiveSubscription, path: Path) -> tuple[int, list[st
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     try:
         sessions = archive._db.execute("SELECT count(*) FROM sessions").fetchone()[0]
-        lines = [row[0] for row in archive._db.execute("SELECT original FROM lines")]
+        lines = [
+            row[0]
+            for row in archive._db.execute("SELECT original FROM lines ORDER BY 1")
+        ]
         return sessions, lines
     finally:
         archive.close()
+
+
+def _host(windows: CaptionWindows) -> CaptionTopLevel:
+    window = windows.windows[PLAYER[0]]
+    return window.host or window
+
+
+def _panel(windows: CaptionWindows) -> SidePanel | None:
+    return _host(windows).findChild(SidePanel)
+
+
+def _caption_pixels(host: CaptionTopLevel) -> QRect:
+    local = host.caption_rect()
+    return QRect(host.mapToGlobal(local.topLeft()), local.size())
+
+
+def _on_screen(widget: QWidget) -> QRect:
+    return QRect(widget.mapToGlobal(QPoint()), widget.size())
+
+
+@dataclass
+class Reviewable:
+    """A session ended through `main`'s path with one line saved from it."""
+
+    card: EndSessionCard
+    """The card on the saved line's window."""
+    cards: list[EndSessionCard]
+    windows: CaptionWindows
+    transcripts: Transcripts
+    history: CaptionArchiveSubscription
+    path: Path
+    line: LineRef | None
+    caption: CaptionId
+    learner: LearningTools
+    sentence: SavedSentence
+    recorded: Path | None
+    """The session's recorded audio folder, when it was recorded."""
+    clips: ClipRecorder | None
+    ended_ms: float
+    """The session's end to its cards drawn, in milliseconds."""
+
+
+@contextmanager
+def _reviewable(
+    qapp: QApplication,
+    tmp_path: Path,
+    *,
+    never_keep: bool = False,
+    panel_open: bool = False,
+    recorded: bool = False,
+    joined: bool = False,
+) -> Iterator[Reviewable]:
+    path = tmp_path / "history.db"
+    clock = Clock()
+    history = _history(
+        path, PLAYER[1], never_keep=never_keep, now=clock, two_sources=joined
+    )
+    assert history.recorder.flush()
+    windows = _windows(qapp, PLAYER, OTHER) if joined else _windows(qapp, PLAYER)
+    if joined:
+        windows.join(PLAYER[0])
+        qapp.processEvents()
+        assert windows.joined_window is not None
+    learner = chinese_tools()
+    learner.deck_writer = GenankiDeckWriter()
+    vocabulary = learner.vocabulary
+
+    def keep_caption(update: CaptionUpdate) -> None:
+        history(update)
+
+    transcripts = Transcripts(
+        windows, None, learner=learner, finished_caption=keep_caption
+    )
+    transcripts.follow()
+    caption = CaptionId("saved-caption")
+    language = Language("en")
+    transcripts.apply(
+        CaptionUpdate(
+            caption,
+            PLAYER[1],
+            CaptionKind.FINISHED,
+            (Clause("the saved caption", {language: "saved translation"}),),
+            language,
+            (language,),
+        )
+    )
+    line = history.line_for(caption)
+    assert (line is None) == never_keep
+    vocabulary.save_sentence(
+        (),
+        "another session's caption",
+        "",
+        session_id="another-session",
+        line_number=1,
+    )
+    sentence = vocabulary.save_sentence(
+        (),
+        "the saved caption",
+        "saved translation",
+        session_id=line.session_id if line is not None else None,
+        line_number=line.line_number if line is not None else None,
+    )
+    windows.saved_occurrences.entries[PLAYER[1], caption] = (vocabulary, sentence.id)
+    clips = folder = None
+    if recorded:  # the session's audio, as Record keeps it (2875)
+        assert line is not None
+        audio = SessionAudio(tmp_path / "session-recordings")
+        clips = ClipRecorder(ClipStore(tmp_path / "clips.db"), session_audio=audio)
+        writer = audio.open(line.session_id, str(PLAYER[1]), PLAYER[0], 0)
+        writer.write(np.array([0.25, -0.25] * 128, dtype=np.float32))
+        writer.close()
+        history.recording = clips
+        folder = audio.root / line.session_id
+    record = CaptionSessionRecord(CaptionHistory(), learner)
+    windows.session_review = SessionReview(record, transcripts, learner)
+    if panel_open:  # opened from the bar while captions ran
+        window = windows.windows[PLAYER[0]]
+        window._show_band(True)
+        QTest.mouseClick(window.buttons["transcript"], Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert (panel := _panel(windows)) is not None and panel.isVisible()
+    try:
+        clock.advance(seconds=1)
+        start = perf_counter()
+        cards = _end(history, windows)
+        for each in cards:
+            each.repaint()
+        ended_ms = (perf_counter() - start) * 1000
+        (card,) = (
+            each for each in cards if each.parent() is windows.windows[PLAYER[0]]
+        )
+        yield Reviewable(
+            card,
+            cards,
+            windows,
+            transcripts,
+            history,
+            path,
+            line,
+            caption,
+            learner,
+            sentence,
+            folder,
+            clips,
+            ended_ms,
+        )
+    finally:
+        history.close()
+        transcripts.close()
+        if clips is not None:
+            clips.close()
+
+
+@pytest.fixture
+def reviewable_end(
+    qapp: QApplication, tmp_path: Path, request: pytest.FixtureRequest
+) -> Iterator[Reviewable]:
+    with _reviewable(
+        qapp, tmp_path, never_keep=getattr(request, "param", False)
+    ) as made:
+        yield made
+
+
+def _reviewed(end: Reviewable) -> SidePanel:
+    """Review pressed: the caption window's own panel, on Saved at the line."""
+    before = _caption_pixels(_host(end.windows))
+    _click(end.card, "caption.end_session.review")
+    panel = _panel(end.windows)
+    assert panel is not None and panel.isVisible()
+    assert panel.tabs["saved"].isChecked()
+    line = panel.model.line_for(end.caption)
+    assert line is not None and panel.canvas.focused_line == line.key
+    assert [each.caption_id for each in panel.canvas.lines] == [end.caption]
+    assert _caption_pixels(_host(end.windows)) == before  # no caption moves
+    assert not end.transcripts.shown  # no separate Transcript window
+    return panel
+
+
+def _export(panel: SidePanel) -> QPushButton | None:
+    found = panel.review_box.findChild(QPushButton, "session_review.export_anki")
+    return found if found is not None and found.isVisibleTo(panel) else None
+
+
+@pytest.mark.row(12)
+def test_review_opens_the_side_panel_at_the_saved_line(
+    reviewable_end: Reviewable,
+) -> None:
+    end = reviewable_end
+    assert end.line is not None
+    panel = _reviewed(end)
+    export = _export(panel)
+    assert export is not None and export.isEnabled()
+    assert _quiet_line(end.card) == ["Session kept in History", "·", "Don't keep"]
+
+
+@pytest.mark.row(12)
+@pytest.mark.parametrize(
+    "reviewable_end", [False, True], indirect=True, ids=["discard", "never-keep"]
+)
+def test_review_panel_exports_the_sessions_saved_line(
+    reviewable_end: Reviewable, tmp_path: Path
+) -> None:
+    end = reviewable_end
+    if end.line is not None:
+        _click(end.card, "caption.end_session.dont_keep")
+    panel = _reviewed(end)
+    export = _export(panel)
+    assert export is not None and export.isEnabled()
+    path = tmp_path / "review.apkg"
+    with patch.object(QFileDialog, "getSaveFileName", return_value=(str(path), "")):
+        QTest.mouseClick(export, Qt.MouseButton.LeftButton)
+    assert not export.isEnabled()
+    deadline = time.monotonic() + 5
+    while not export.isEnabled() and time.monotonic() < deadline:
+        QApplication.processEvents()
+        time.sleep(0.01)
+    assert export.isEnabled()
+    notes = read_apkg(path.read_bytes()).notes
+    (fields,) = notes.values()
+    assert "the saved caption" in fields.values()
+    assert "saved translation" in fields.values()
+    assert "another session's caption" not in fields.values()
+
+
+@pytest.mark.row(108)
+def test_undo_with_review_showing_keeps_the_panel_review(
+    reviewable_end: Reviewable,
+) -> None:
+    end = reviewable_end
+    assert end.line is not None
+    _click(end.card, "caption.end_session.dont_keep")
+    _click(end.card, "caption.end_session.undo")
+    assert _quiet_line(end.card) == ["Session kept in History", "·", "Don't keep"]
+    panel = _reviewed(end)
+    assert _export(panel) is not None
+    _card_goes([end.card])
+    assert _kept(end.history, end.path)[0] == 1
+
+
+@pytest.mark.row(12)
+@pytest.mark.parametrize("joined", [False, True], ids=["alone", "joined"])
+def test_the_card_stays_on_the_captions_beside_an_open_panel(
+    qapp: QApplication, tmp_path: Path, joined: bool
+) -> None:
+    """The panel open while captions ran stays the review: every card covers
+    only its captions, and Review keeps the panel open without a caption
+    pixel moving."""
+    with _reviewable(qapp, tmp_path, panel_open=True, joined=joined) as end:
+        host = _host(end.windows)
+        panel = _panel(end.windows)
+        assert panel is not None and panel.isVisible()
+        captions = _caption_pixels(host)
+        for card in end.cards:
+            assert card.isVisible() and captions.contains(_on_screen(card))
+            assert not _on_screen(card).intersects(_on_screen(panel))
+        _click(end.card, "caption.end_session.review")
+        assert panel.isVisible()  # Review opens it, never toggles it shut
+        assert _caption_pixels(host) == captions
+        for card in end.cards:
+            assert card.isVisible() and captions.contains(_on_screen(card))
+            assert not _on_screen(card).intersects(_on_screen(panel))
+        _click(end.card, "caption.end_session.review")
+        assert panel.isVisible()
+        end.windows.windows[PLAYER[0]].controls["transcript"].trigger()
+        qapp.processEvents()
+        assert panel.isHidden()  # closed: each card covers its captions again
+        for card in end.cards:
+            parent = card.parentWidget()
+            assert parent is not None and _on_screen(card) == _on_screen(parent)
+
+
+@pytest.mark.row(12)
+def test_the_card_follows_the_captions_when_the_panel_changes_sides(
+    reviewable_end: Reviewable,
+) -> None:
+    """Review opens the panel on the left of captions at the screen's right
+    edge; moving the captions to Bottom left puts it on their right, in a
+    frame of the same size, and the card moves with the captions."""
+    end = reviewable_end
+    window = end.windows.windows[PLAYER[0]]
+    window.move(1920 - window.width(), 700)
+    QApplication.processEvents()
+    panel = _reviewed(end)
+    assert panel.geometry().right() < window.caption_rect().left()
+    size = window.size()
+    window.set_preset(Preset.BOTTOM_LEFT)
+    QApplication.processEvents()
+    assert panel.isVisible() and panel.geometry().left() > window.caption_rect().right()
+    assert window.size() == size
+    assert end.card.geometry() == window.caption_rect()
+    assert not _on_screen(end.card).intersects(_on_screen(panel))
+
+
+@pytest.mark.row(12)
+def test_the_review_ends_when_the_next_session_begins(
+    reviewable_end: Reviewable,
+) -> None:
+    end = reviewable_end
+    panel = _reviewed(end)
+    assert _export(panel) is not None
+    panel.refresh()  # an idle refresh keeps the review
+    assert _export(panel) is not None
+    _card_goes([end.card])
+    language = Language("en")
+    end.transcripts.apply(
+        CaptionUpdate(
+            CaptionId("next-session"),
+            PLAYER[1],
+            CaptionKind.FINISHED,
+            (Clause("the next session's line", {language: "next"}),),
+            language,
+            (language,),
+        )
+    )
+    deadline = time.monotonic() + 2
+    while _export(panel) is not None and time.monotonic() < deadline:
+        QApplication.processEvents()
+        time.sleep(0.01)
+    assert _export(panel) is None
+    assert panel.review_box.isHidden()
+
+
+def _audio_kept(end: Reviewable) -> bool:
+    assert end.recorded is not None and end.clips is not None
+    end.clips.close()  # its queued deletes done
+    audio = SessionAudio(end.recorded.parent)
+    return (
+        end.recorded.is_dir() and audio.recorded_session(end.recorded.name) is not None
+    )
+
+
+@pytest.mark.row(107)
+@pytest.mark.row(108)
+@pytest.mark.parametrize("path", ["kept", "undone", "unkept", "saved-only"])
+def test_each_end_reviews_in_the_panel_and_keeps_what_it_says(
+    qapp: QApplication, tmp_path: Path, path: str
+) -> None:
+    """Every way a session ends, with Record's audio where it was kept: the
+    card's words, the panel's review, and what the archive, the recording
+    and the learner's saves hold once the card goes."""
+    never = path == "saved-only"
+    with _reviewable(qapp, tmp_path, never_keep=never, recorded=not never) as end:
+        if path in ("undone", "unkept"):
+            _click(end.card, "caption.end_session.dont_keep")
+        if path == "undone":
+            _click(end.card, "caption.end_session.undo")
+        words = {
+            "kept": ["Session kept in History", "·", "Don't keep"],
+            "undone": ["Session kept in History", "·", "Don't keep"],
+            "unkept": ["Not kept", "·", "Undo"],
+            "saved-only": ["Not kept: this app is on your never-keep list"],
+        }
+        assert _quiet_line(end.card) == words[path]
+        panel = _reviewed(end)
+        assert _export(panel) is not None
+        _card_goes([end.card])
+        assert not end.card.isVisible()
+        assert panel.isVisible()  # the panel stays as the review
+        line = panel.model.line_for(end.caption)
+        assert line is not None and panel.canvas.focused_line == line.key
+        sessions, lines = _kept(end.history, end.path)
+        assert end.sentence in end.learner.vocabulary.sentences
+        if path in ("kept", "undone"):
+            assert (sessions, "the saved caption" in lines) == (1, True)
+            assert _audio_kept(end)
+        else:  # not kept: the whole session goes, its saves stay
+            assert (sessions, lines) == (0, [])
+            if path == "unkept":
+                assert not _audio_kept(end)
 
 
 @pytest.mark.row(107)
@@ -255,21 +664,18 @@ def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
 ) -> None:
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
-        StoredCategory,
         StoredSentence,
         StoredSentencePart,
     )
 
     learning_path = tmp_path / "learning.sqlite"
     learning = SqliteLearningStore(learning_path)
-    learning.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     saved = StoredSentence(
         "saved-line-1",
         LINE,
         "invented translation",
         (StoredSentencePart(LINE, "invented translation", (), ""),),
         "en",
-        "saved",
         NOW,
     )
     learning.save_sentence(saved)
@@ -319,14 +725,21 @@ def test_the_first_session_ends_with_the_same_card_as_any_other(
 def test_two_windows_one_dont_keep_reads_not_kept_on_both(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    first, second = _end(
-        _history(tmp_path / "history.db"), _windows(qapp, PLAYER, OTHER)
-    )
+    path = tmp_path / "history.db"
+    history = _history(path, two_sources=True)
+    first, second = _end(history, _windows(qapp, PLAYER, OTHER))
+    for card in (first, second):
+        count = card.findChild(QLabel, "caption.end_session.count")
+        assert count is not None and count.text().startswith("1 ")
 
     _click(first, "caption.end_session.dont_keep")
 
     assert _quiet_line(first) == ["Not kept", "·", "Undo"]
+    assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
+    _click(second, "caption.end_session.dont_keep")
     assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+    _card_goes([first, second])
+    assert _kept(history, path)[1] == []
 
 
 @pytest.mark.row(108)
@@ -337,11 +750,12 @@ def test_undo_on_the_other_window_keeps_the_session(
     qapp: QApplication, tmp_path: Path, close_first: bool
 ) -> None:
     path = tmp_path / "history.db"
-    history = _history(path)
+    history = _history(path, two_sources=True)
     windows = _windows(qapp, PLAYER, OTHER)
     first, second = _end(history, windows)
 
     _click(first, "caption.end_session.dont_keep")
+    _click(second, "caption.end_session.dont_keep")
     if close_first:
         windows.set_captioned([OTHER])
         assert _quiet_line(second) == ["Not kept", "·", "Undo"]
@@ -350,16 +764,17 @@ def test_undo_on_the_other_window_keeps_the_session(
     if close_first:
         _card_goes([second])
     else:
-        assert _quiet_line(first) == ["Session kept in History", "·", "Don't keep"]
+        assert _quiet_line(first) == ["Not kept", "·", "Undo"]
         _card_goes([first, second])
 
-    assert _kept(history, path) == (1, [LINE])
+    assert _kept(history, path)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_one_end_deletes_once(qapp: QApplication, tmp_path: Path) -> None:
     path = tmp_path / "history.db"
-    history = _history(path)
+    history = _history(path, two_sources=True)
+    first_id = history.session_id_for(PLAYER[1])
     deleted: list[str] = []
     real_delete = history.delete_session
 
@@ -373,5 +788,105 @@ def test_one_end_deletes_once(qapp: QApplication, tmp_path: Path) -> None:
     _click(first, "caption.end_session.dont_keep")
     _card_goes([first, second])
 
-    assert len(deleted) == 1
-    assert _kept(history, path)[1] == []
+    assert deleted == [first_id]
+    assert _kept(history, path)[1] == [OTHER_LINE]
+
+
+@pytest.mark.row(108)
+def test_first_card_finishing_does_not_delete_while_second_still_offers_undo(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    path = tmp_path / "history.db"
+    history = _history(path, two_sources=True)
+    first, second = _end(history, _windows(qapp, PLAYER, OTHER))
+
+    _click(first, "caption.end_session.dont_keep")
+    _click(second, "caption.end_session.dont_keep")
+    _card_goes([first])
+
+    assert second.isVisible()
+    assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+    assert history.recorder.flush()
+    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    try:
+        lines = [row[0] for row in archive._db.execute("SELECT original FROM lines")]
+        assert lines == [OTHER_LINE]
+    finally:
+        archive.close()
+    _click(second, "caption.end_session.undo")
+    assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
+    _card_goes([second])
+
+    assert _kept(history, path)[1] == [OTHER_LINE]
+
+
+@pytest.mark.row(108)
+def test_reopened_window_offers_undo_until_the_shared_timer_expires(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    path = tmp_path / "history.db"
+    history = _history(path, two_sources=True)
+    windows = _windows(qapp, PLAYER, OTHER)
+    first, second = _end(history, windows)
+    window = windows.windows[OTHER[0]]
+    _click(second, "caption.end_session.dont_keep")
+    window.hide()
+    windows.show_window(OTHER[0])
+    assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+    _click(second, "caption.end_session.undo")
+    assert second._timer.isActive()
+    expired = QSignalSpy(second._timer.timeout)
+    second._timer.start(1)
+    assert expired.wait(1000)
+    assert not second.isVisible()
+    assert first.isVisible() and first._timer.isActive()
+    _card_goes([first])
+    assert _kept(history, path) == (2, [OTHER_LINE, LINE])
+
+
+def test_session_end_releases_its_timer_when_the_windows_stay_open(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    history = _history(tmp_path / "history.db")
+    windows = _windows(qapp, PLAYER)
+    window = windows.windows[PLAYER[0]]
+    old_timers = window.findChildren(QTimer)
+    _end(history, windows)
+    assert len(window.findChildren(QTimer)) == len(old_timers) + 1
+    windows.finish_session_end()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    history.close()
+    assert window.findChildren(QTimer) == old_timers
+
+
+@pytest.mark.timing
+def test_end_card_and_review_budgets(qapp: QApplication, tmp_path: Path) -> None:
+    """The card within 50 ms of the session's end (REDESIGN-2 section 9),
+    Review's panel within the panel's 30 ms (2891), and no caption moving."""
+    ends, reviews, drifts = [], [], []
+    for run in range(5):
+        with _reviewable(qapp, tmp_path / str(run), recorded=True) as end:
+            ends.append(end.ended_ms)
+            host = _host(end.windows)
+            before = _caption_pixels(host)
+            review = end.card.findChild(QPushButton, "caption.end_session.review")
+            assert review is not None
+            start = perf_counter()
+            QTest.mouseClick(review, Qt.MouseButton.LeftButton)
+            panel = _panel(end.windows)
+            assert panel is not None
+            panel.repaint()
+            qapp.processEvents()
+            reviews.append((perf_counter() - start) * 1000)
+            after = _caption_pixels(host)
+            drifts.append((after.topLeft() - before.topLeft()).manhattanLength())
+            assert after.size() == before.size()
+            assert before.contains(_on_screen(end.card))
+    print(
+        f"2894: end card={median(ends):.2f}ms (max {max(ends):.2f}) "
+        f"review={median(reviews):.2f}ms (max {max(reviews):.2f}) "
+        f"drift={max(drifts)}px"
+    )
+    assert max(drifts) == 0
+    assert median(ends) <= 50
+    assert median(reviews) <= 30

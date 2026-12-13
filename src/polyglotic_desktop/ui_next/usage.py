@@ -22,7 +22,7 @@ from polyglotic_desktop.core.shared.open_beta import (
     UsageMeter,
 )
 from polyglotic_desktop.core.shared.tunables import tunable
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import maintenance, style
 from polyglotic_desktop.ui_next.maintenance import clock_time, pc_zone
 
 RING_STROKE = tunable(
@@ -110,24 +110,37 @@ def tray_line(meter: UsageMeter) -> str:
 
 
 def warning_text(meter: UsageMeter) -> str:
-    """What a warning level says once (20 % and 5 % left)."""
-    if meter.daily:
-        return _tr(
-            "{percent}% of today’s free captions left. Upgrade for more listening."
-        ).format(percent=meter.percent)
+    """What a warning level says once (20 % and 5 % left); a caption
+    window's notice adds Get Plus after it (1893)."""
     return tray_line(meter)
 
 
-def exhausted_text(meter: UsageMeter) -> str:
-    """What's said once when the allowance runs out while listening."""
-    if meter.daily:
-        return _tr(
-            "Today’s free captions are used up. Upgrade in Polyglotic to keep"
-            " listening."
+def exhausted_text(
+    meter: UsageMeter, zone: QTimeZone | None = None, now: datetime | None = None
+) -> str:
+    """What's said once when the allowance runs out while listening, with
+    when it comes back on this PC's clock (1893): its time, and its date
+    whenever that isn't today here - the coming midnight's too. A caption
+    window's notice adds Get Plus after it. `zone` and `now`: another clock
+    than this PC's zone and `maintenance.wall_clock` (tests, the UI lab)."""
+    reset = meter.resets_at
+    zone = maintenance.pc_zone() if zone is None else zone
+    if not meter.daily:
+        if reset is None:
+            return _tr("This month’s hours are used up.")
+        return _tr("This month’s hours are used up. They’re back on {date}.").format(
+            date=reset_day(reset, zone)
+        )
+    if reset is None:
+        return _tr("Today’s free captions are used up.")
+    today = _on_clock(maintenance.wall_clock() if now is None else now, zone).date()
+    if _on_clock(reset, zone).date() == today:
+        return _tr("Today’s free captions are used up. They’re back at {time}.").format(
+            time=clock_time(reset, zone)
         )
     return _tr(
-        "This month’s hours are used up. Upgrade in Polyglotic to keep listening."
-    )
+        "Today’s free captions are used up. They’re back at {time} on {date}."
+    ).format(time=clock_time(reset, zone), date=reset_day(reset, zone))
 
 
 class UsageRing(QWidget):

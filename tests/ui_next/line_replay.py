@@ -231,7 +231,6 @@ def measure(
         look,
         reading_lines=("zh",) if readings else (),
         word_links=WordLinks.ARROWS if options.get("arrows") else look.word_links,
-        lab=replace(look.lab, own_right=options.get("own_right", True)),
     )
     window = window_of(qapp, captions=0, look=look, show_mic=True)
     try:

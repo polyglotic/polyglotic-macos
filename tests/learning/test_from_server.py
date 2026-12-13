@@ -1,7 +1,7 @@
 """Learning data from the server, deleting it, and handing over finished
 days' exposure counts (core.learning.vocabulary): what another PC set is
 applied by the latest-wins rule and never published back; deleting
-empties this PC's data but keeps the level and categories."""
+empties this PC's data but keeps the level."""
 
 from datetime import UTC, date, datetime, timedelta
 
@@ -63,10 +63,10 @@ def test_a_status_from_another_pc_is_applied_and_not_sent_back() -> None:
 
 def test_the_latest_status_wins() -> None:
     s = Setup()
-    s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)  # at the clock: 2026-11-04
+    s.vocab.set_status(eid("酸奶"), WordStatus.IGNORED)  # at the clock: 2026-11-04
     stale = WordStatusChanged(eid("酸奶"), WordStatus.KNOWN, EARLIER)
     assert s.vocab.apply_from_server([stale], describe) == 0
-    assert s.vocab.status_of_entry(eid("酸奶")).status is WordStatus.LEARNING
+    assert s.vocab.status_of_entry(eid("酸奶")).status is WordStatus.IGNORED
     newer = WordStatusChanged(eid("酸奶"), WordStatus.KNOWN, LATER)
     assert s.vocab.apply_from_server([newer], describe) == 1
     assert s.vocab.status_of_entry(eid("酸奶")).status is WordStatus.KNOWN
@@ -95,7 +95,6 @@ def test_a_word_saved_on_another_pc() -> None:
         "liú lián",
         "durian",
     )
-    assert word.category_id == s.vocab.categories[0].id
     assert (word.source_sentence, word.saved_at) == ("", EARLIER)
     assert s.sent() == []
     spans = s.vocab.saved_spans(LINE, words_of(LINE, ENTRIES))
@@ -104,20 +103,16 @@ def test_a_word_saved_on_another_pc() -> None:
 
 def test_a_word_saved_here_keeps_its_sentence() -> None:
     s = Setup()
-    category = s.vocab.categories[1].id
-    s.vocab.save(
-        eid("榴莲"), "榴莲", "", "", "", category, LookupContext("我 买 榴莲", "")
-    )
+    s.vocab.save(eid("榴莲"), "榴莲", "", "", "", LookupContext("我 买 榴莲", ""))
     s.vocab.apply_from_server([WordSaved(eid("榴莲"), EARLIER)], describe)
     word = s.vocab.saved_word(eid("榴莲"))
     assert word is not None
-    assert (word.category_id, word.source_sentence) == (category, "我 买 榴莲")
+    assert word.source_sentence == "我 买 榴莲"
 
 
 def test_a_word_unsaved_elsewhere_later_is_unsaved_here() -> None:
     s = Setup()
-    category = s.vocab.categories[0].id
-    s.vocab.save(eid("榴莲"), "榴莲", "", "", "", category, LookupContext("", ""))
+    s.vocab.save(eid("榴莲"), "榴莲", "", "", "", LookupContext("", ""))
     stale = WordUnsaved(eid("榴莲"), EARLIER)
     assert s.vocab.apply_from_server([stale], describe) == 0
     assert s.vocab.saved_word(eid("榴莲")) is not None
@@ -132,17 +127,16 @@ def test_deleting_the_learning_data_on_this_pc() -> None:
     s = Setup(store)
     s.vocab.set_level(Level("hsk-2025", 2))
     s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
-    category = s.vocab.categories[0].id
-    s.vocab.save(eid("榴莲"), "榴莲", "", "", "", category, LookupContext("x", ""))
+    s.vocab.save(eid("榴莲"), "榴莲", "", "", "", LookupContext("x", ""))
     s.vocab.caption_finished("c1", words_of(LINE, ENTRIES), by_you=False)
     s.sent()
     s.vocab.delete_learning_data()
     assert s.vocab.saved_words == [] and s.vocab.vocabulary_list() == []
     assert s.vocab.exposures(eid("酸奶")).heard == 0
-    assert s.vocab.line is not None and len(s.vocab.categories) == 2
+    assert s.vocab.line is not None
     assert s.sent() == []  # no unsaves or statuses published
     assert not store.statuses and not store.words and not store.exposures
-    assert not store.daily and store.level is not None and store.categories
+    assert not store.daily and store.level is not None
 
 
 def test_finished_days_are_handed_over_once() -> None:

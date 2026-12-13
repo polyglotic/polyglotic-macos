@@ -32,12 +32,13 @@ class Clock:
 
 @pytest.fixture
 def hub(
-    qapp: QApplication, request: pytest.FixtureRequest
+    qapp: QApplication,
+    request: pytest.FixtureRequest,
+    profile_store: MemorySettingsStore,
 ) -> Iterator[tuple[DesktopApp, CaptionWindows, Hub, Clock]]:
     old_values = getattr(request, "param", {})
-    store = MemorySettingsStore(
-        {"apps": ["Browser", "Game"], "targets": ["en"], **old_values}
-    )
+    store = profile_store
+    store.values.update({"apps": ["Browser", "Game"], "targets": ["en"], **old_values})
     desktop = DesktopApp(store, None, FakeAppList())
     windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
     windows.clock = clock = Clock()
@@ -218,14 +219,14 @@ def test_a_hidden_window_comes_back_when_speech_starts_if_asked(
 )
 def test_what_a_hidden_window_does_is_fixed_and_the_files_values_kept(
     hub: tuple[DesktopApp, CaptionWindows, Hub, Clock],
+    profile_store: MemorySettingsStore,
 ) -> None:
     """Behaviour's rows went with the flattened Settings (decision 0306): a
     hidden window pauses after 15 minutes and comes back when its app
     speaks, whatever the file holds - and a look saved writes neither, so
     the learner's old values stay on disk."""
     desktop, windows, built, _ = hub
-    store = desktop.settings._store
-    assert isinstance(store, MemorySettingsStore)
+    store = profile_store
     look = caption_look(desktop.settings.value)
     assert look.pause_hidden_after == 15 and look.show_on_speech
     windows.set_look(look)

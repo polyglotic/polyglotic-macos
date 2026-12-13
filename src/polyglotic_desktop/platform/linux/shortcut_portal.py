@@ -8,19 +8,12 @@ import uuid
 from collections.abc import Callable, Iterator
 from typing import Any
 
+from polyglotic_desktop.core.listening import dictation_keys
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey, Modifier
-from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.platform.linux.hints import PORTAL, TIMEOUT, ask_dbus
 
 log = logging.getLogger(__name__)
 
-PORTAL_POLL_SEC = tunable(
-    "shortcut_portal.stop_poll",
-    0.1,
-    "seconds",
-    (0.05, 0.5),
-    source="2584: let a pending portal dialog or hold be cancelled on rebinding",
-)
 INTERFACE = "org.freedesktop.portal.GlobalShortcuts"
 REQUEST = "org.freedesktop.portal.Request"
 SESSION = "org.freedesktop.portal.Session"
@@ -98,7 +91,7 @@ class HoldShortcut:
     def stop(self) -> None:
         self._stop.set()
         if self._thread is not None:
-            self._thread.join(TIMEOUT + PORTAL_POLL_SEC.value)
+            self._thread.join(TIMEOUT + dictation_keys.PORTAL_POLL_SEC.value)
 
     def _run(self) -> None:
         from jeepney import HeaderFields, MatchRule, message_bus
@@ -182,7 +175,9 @@ class HoldShortcut:
     def _signals(self, bus: Any, signals: Any) -> Iterator[Any]:
         while not self._stop.is_set():
             try:
-                yield bus.recv_until_filtered(signals, timeout=PORTAL_POLL_SEC.value)
+                yield bus.recv_until_filtered(
+                    signals, timeout=dictation_keys.PORTAL_POLL_SEC.value
+                )
             except TimeoutError:
                 continue
 

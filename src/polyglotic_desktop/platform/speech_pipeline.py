@@ -62,6 +62,7 @@ from polyglotic_desktop.core.listening.recent_speech import HeldSpeech, RecentSp
 from polyglotic_desktop.core.listening.songs import SongsMode
 from polyglotic_desktop.core.listening.sources import Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
+    FRAME_SEC,
     VAD_SAMPLE_RATE,
     CaptionId,
     CaptionTiming,
@@ -160,6 +161,9 @@ class SpeechPipeline:
         self._on_ready = on_ready
         self._lock = threading.Lock()
         self._captures: dict[SourceId, AudioCapture] = {}
+        self._lifecycle = threading.Lock()  # never join a capture under _lock
+        self._restart: dict[SourceId, Callable[[], None]] = {}
+        self._callbacks = self._detected = self._unpaused = 0
         self._restarts_taken: dict[SourceId, int] = {}  # `take_restarts`
         self._restarts_left = 0  # removed captures' restarts not yet taken
         self._buffers: dict[SourceId, AudioBuffer] = {}
@@ -237,6 +241,8 @@ class SpeechPipeline:
         def on_audio(start: float, samples: bytes) -> None:
             nonlocal detector
             delivered = time.perf_counter()  # the capture's lag: perf.trace
+            with self._lock:
+                self._callbacks += 1
             if detector is None:  # on the capture's thread, not the caller's
                 detector = new_detector()
             audio = np.frombuffer(samples, dtype=np.float32)
@@ -259,16 +265,24 @@ class SpeechPipeline:
         ) -> list[Decision]:
             buffer.append(start, audio)
             frames = detector.feed(start, audio)
+            # Count the detector itself, before songs mode promotes other sound.
+            detected = sum(frame.speech for frame in frames) if frames else 0
             songs.on = source.id in self._songs
             if songs.on:
                 frames = [
                     replace(f, speech=songs.frame(f.speech, f.peak)) for f in frames
                 ]
-            self._note(source.id, audio, any(f.speech for f in frames))
+            speech_heard = bool(detected) or (
+                songs.on and any(f.speech for f in frames)
+            )
+            self._note(source.id, audio, speech_heard)
             if not frames:
                 return []
             _count_unheard(unheard, frames, sounding_at)
             with self._lock:
+                self._detected += detected
+                if self.timing.captioning(source.id):
+                    self._unpaused += detected
                 heard = [
                     (decision, frame.end)
                     for frame in frames
@@ -311,13 +325,39 @@ class SpeechPipeline:
             self._on_ready()
             return decisions
 
+        def restart() -> None:
+            nonlocal detector
+            capture.stop()
+            detector = None
+            capture.start(on_audio)
+
         with self._lock:
             self._activity[source.id] = SourceActivity(time.monotonic())
-        self._captures[source.id] = capture
-        self._buffers[source.id] = buffer
-        self._unheard[source.id] = unheard
-        capture.start(on_audio)
+        with self._lifecycle:
+            self._captures[source.id] = capture
+            self._restart[source.id] = restart
+            self._buffers[source.id] = buffer
+            self._unheard[source.id] = unheard
+            capture.start(on_audio)
         return buffer
+
+    def capture_totals(self) -> tuple[int, float, float]:
+        """Cumulative callbacks and detector seconds, all and unpaused."""
+        with self._lock:
+            return (
+                self._callbacks,
+                self._detected * FRAME_SEC,
+                self._unpaused * FRAME_SEC,
+            )
+
+    def restart_capture(self) -> None:
+        """Reopen active caption sources without reviving ones the learner removed."""
+        with self._lifecycle:
+            for source, restart in self._restart.items():
+                with self._lock:
+                    active = self.timing.captioning(source)
+                if active:
+                    restart()
 
     def _log_checked(self, bleed: MicBleed) -> None:
         """The caption log's line for each stretch `bleed` checked since
@@ -419,7 +459,9 @@ class SpeechPipeline:
     def remove_source(self, source_id: SourceId) -> None:
         if self.clips is not None:
             self.clips.stop(source_id)
-        capture = self._captures.pop(source_id, None)
+        with self._lifecycle:
+            self._restart.pop(source_id, None)
+            capture = self._captures.pop(source_id, None)
         if capture is not None:
             self._retire(capture)
         self._buffers.pop(source_id, None)

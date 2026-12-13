@@ -31,7 +31,8 @@ OLD = "older-kept-unmarked"
 OLDER_TEXT = "Older synthetic History, with its original unmarked state."
 EXCLUDED = "Excluded player.exe"
 TARGET = "Synthetic player.exe"
-NOTICE = "Sessions are kept on this PC until you delete them."
+NEIGHBOUR = "Neighbour player.exe"
+NOTICE = "Sessions and their audio are kept on this PC until you delete them."
 
 
 def probe(work: Path, action: str, *, reopening: bool) -> None:
@@ -58,8 +59,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                 "history_never_keep_from": [EXCLUDED],
                 "source_chosen": True,
                 "whole_system": False,
-                "apps": [EXCLUDED, TARGET],
-                "audio_clip_mode": ClipMode.SESSION.value,
+                "apps": [EXCLUDED, TARGET, NEIGHBOUR],
                 "audio_clip_notice_seen": True,
             },
             **kwargs,
@@ -78,6 +78,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
         return [
             PlayingApp(101, EXCLUDED, True, SourceCategory.GAME),
             PlayingApp(102, TARGET, True, category),
+            PlayingApp(103, NEIGHBOUR, True, SourceCategory.OTHER),
         ]
 
     def observe_server():
@@ -131,9 +132,15 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     )
                     return history.line_for(key)
 
+                def visible_kept_notices() -> list:
+                    bars = [w.kept_notice for w in windows.values()]
+                    if interface.windows.joined_window is not None:
+                        bars.append(interface.windows.joined_window.kept_notice)
+                    return [bar for bar in bars if bar.isVisible()]
+
                 if reopening:
                     caption(TARGET, "Later synthetic caption after restart.")
-                    assert not any(w.kept_notice.isVisible() for w in windows.values())
+                    assert not visible_kept_notices()
                     return
 
                 def record(name: str) -> str:
@@ -145,7 +152,8 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     )
                     button = window.record_button
                     _wait_for(button.isVisible, "the Caption Record control is hidden")
-                    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+                    if not button.isChecked():
+                        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
                     assert button.isChecked()
                     assert capture.mode(window.source) == ClipMode.SESSION
                     session_id = history.session_id_for(window.source)
@@ -158,11 +166,11 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     return session_id
 
                 recording_id = None
-                if action == "discard":
+                if action == "ok":
                     assert caption(EXCLUDED, "Excluded synthetic caption.") is None
-                    assert not any(
-                        w.kept_notice.isVisible() for w in windows.values()
-                    ), "A source excluded from History consumed the first-kept notice"
+                    assert not visible_kept_notices(), (
+                        "A source excluded from History consumed the first-kept notice"
+                    )
                     assert not desktop.settings.value.kept_session_notice_shown
                     desktop.show_window()
                     interface.hub.window.go_to("home")
@@ -172,7 +180,8 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     )
                     QTest.mouseClick(separate, Qt.MouseButton.LeftButton)
                     assert interface.windows.joined_window is None
-                    record(EXCLUDED)
+                    assert not windows[EXCLUDED].record_button.isEnabled()
+                    record(NEIGHBOUR)
                     recording_id = record(TARGET)
 
                 reference = caption(TARGET, "Notice-triggering synthetic caption.")
@@ -181,17 +190,24 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     assert reference.session_id == recording_id
                 identity.write_text(reference.session_id, encoding="utf-8")
                 _wait_for(
-                    lambda: any(w.kept_notice.isVisible() for w in windows.values()),
+                    lambda: bool(visible_kept_notices()),
                     "first kept caption did not show its notice",
                 )
-                notice = next(
-                    w.kept_notice for w in windows.values() if w.kept_notice.isVisible()
-                )
+                shown_notices = visible_kept_notices()
+                if interface.windows.joined_window is not None:
+                    assert len(shown_notices) == 1, [
+                        b.objectName() for b in shown_notices
+                    ]
+                notice = shown_notices[0]
                 assert notice.findChild(QLabel).text() == NOTICE
                 buttons = {
                     button.text(): button for button in notice.findChildren(QPushButton)
                 }
-                assert set(buttons) == {"Change", "Don't keep"}, set(buttons)
+                assert set(buttons) == {"Change", "OK"}, set(buttons)
+                assert all(
+                    button.focusPolicy() == Qt.FocusPolicy.NoFocus
+                    for button in buttons.values()
+                )
                 assert desktop.settings.value.kept_session_notice_shown
                 store = ClipStore(data / "audio-clips.sqlite")
                 for key, mode in [
@@ -207,35 +223,23 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                     assert interface.hub.window.current == "settings"
                     assert interface.hub.settings.keep_for.isVisible()
                 else:
-                    QTest.mouseClick(buttons["Don't keep"], Qt.MouseButton.LeftButton)
-                    _wait_for(
-                        lambda: (
-                            desktop.settings.value.history_keep_for
-                            == KeepFor.NEVER.value
-                        ),
-                        "Don't keep did not switch the visible preference",
+                    QTest.mouseClick(buttons["OK"], Qt.MouseButton.LeftButton)
+                    assert (
+                        desktop.settings.value.history_keep_for == KeepFor.FOREVER.value
                     )
                     target = windows[TARGET]
-                    neighbour = windows[EXCLUDED]
-                    _wait_for(
-                        lambda: capture.mode(target.source) is None,
-                        "Don't keep did not stop recording",
-                    )
-                    assert not target.record_button.isChecked(), (
-                        "Don't keep left the stopped Record control checked"
-                    )
+                    neighbour = windows[NEIGHBOUR]
+                    assert capture.mode(target.source) == ClipMode.SESSION
+                    assert target.record_button.isChecked()
                     assert capture.mode(neighbour.source) == ClipMode.SESSION
                     assert neighbour.record_button.isChecked()
                     capture.frame(
                         target.source, capture.clock(), PCM.astype(np.float32) / 32768
                     )
-                    assert caption(TARGET, "Caption after opting out.") is None
+                    assert caption(TARGET, "Caption after acknowledging.") is not None
                     assert history.recorder.flush()
                     capture.drain()
-                    assert not (
-                        data / "session-recordings" / reference.session_id
-                    ).exists()
-                assert not any(w.kept_notice.isVisible() for w in windows.values())
+                assert not visible_kept_notices()
             except (AssertionError, AttributeError, KeyError, RuntimeError) as error:
                 failures.append(error)
             finally:
@@ -257,7 +261,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
 
     session = identity.read_text(encoding="utf-8")
     settings = json.loads((data / "settings.json").read_bytes())
-    expected = KeepFor.FOREVER if action == "change" else KeepFor.NEVER
+    expected = KeepFor.FOREVER
     assert settings["history_keep_for"] == expected.value
     archive = SqliteHistory(
         data / "history.db", rules=Retention(expected), now=datetime.now(UTC)
@@ -267,22 +271,16 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
         assert old is not None and not old.keep
         assert archive.open_at(OLD, 0)[0].original == OLDER_TEXT
         heard = archive.get_session(session)
-        if action == "change":
-            assert heard is not None and heard.app_category == category.value
-        else:
-            assert heard is None
-            assert archive.list_sessions() == [old]
+        assert heard is not None and heard.app_category == category.value
     finally:
         archive.close()
 
     store = ClipStore(data / "audio-clips.sqlite")
-    assert store.has("notice-session-audio") == (action == "change")
+    assert store.has("notice-session-audio")
     assert list(store.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
-    if action == "discard":
-        assert not list((data / "session-recordings").glob("*/*.json"))
 
 
-@pytest.mark.parametrize("action", ["change", "discard"])
+@pytest.mark.parametrize("action", ["change", "ok"])
 def test_first_kept_notice_and_selective_discard_survive_restart(
     tmp_path: Path, action: str
 ) -> None:

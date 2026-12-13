@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.test_cantonese_cards import tools_with
 from tests.ui_next.made_up import EN
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
@@ -25,7 +26,6 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow

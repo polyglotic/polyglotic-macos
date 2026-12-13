@@ -501,11 +501,8 @@ def verify_round_trip_batch(
     batch_input: list[tuple[str, dict[str, Any]]] = []
     for name, raw in cases:
         snap = resolve_stored(raw)
-        # as `Settings` saves it (`saved_file`)
-        written: dict[str, Any] = {
-            **saved_file(snap.foreign_keys, snap.value),
-            **snap.stored,
-        }
+        # The real Settings serializer, normalized as the JSON store writes it.
+        written: dict[str, Any] = json.loads(json.dumps(saved_file(raw, snap.value)))
         prepared.append((name, snap, written))
         batch_input.append((name, written))
 

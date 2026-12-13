@@ -93,3 +93,12 @@ def opens_on(offered: tuple[Choice, ...], line: KnownLine | None) -> int | None:
     this version doesn't know."""
     known = words_known(line) if line is not None else None
     return None if known is None else nearest(offered, known)
+
+
+def exactly(offered: tuple[Choice, ...], line: KnownLine | None) -> int | None:
+    """The index of the choice that is `line` itself - ticked in a language
+    card's level list (polyglotic-hq 1032 §2); None with no line, or a line
+    between two choices (2,500 words after "Mark the first 2,500"): no
+    choice is ticked that the learner isn't at."""
+    known = words_known(line) if line is not None else None
+    return next((n for n, c in enumerate(offered) if c.known == known), None)

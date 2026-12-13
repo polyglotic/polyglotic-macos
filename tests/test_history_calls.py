@@ -3,16 +3,18 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from functools import partial
 from pathlib import Path
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_archive
+from polyglotic_desktop.app.sessions import (
+    CaptionArchiveSubscription,
+    caption_archive,
+    source_facts,
+)
 from polyglotic_desktop.core.history import (
-    AppCategory,
-    AppFacts,
     KeepFor,
     Retention,
-    SourceFacts,
 )
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -20,8 +22,9 @@ from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
 )
-from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.core.listening.sources import MIC, WHOLE_SYSTEM, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 
 START = datetime(2026, 11, 29, 9, tzinfo=UTC)
 
@@ -72,20 +75,47 @@ def lines(path: Path) -> list[tuple[str, str]]:
 def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -> None:
     path = tmp_path / "history.db"
     clock = Clock()
-    live = open_live(path, clock)
-    live.describe = lambda source: SourceFacts(
-        AppFacts(
-            AppCategory.MICROPHONE if source == "mic" else AppCategory.OTHER, (source,)
+    live = open_live(path, clock, Retention(never_keep_from=frozenset({"bystander"})))
+    lookups = 0
+
+    def app_of(source: str) -> PlayingApp | None:
+        nonlocal lookups
+        if source == "video":
+            lookups += 1
+            return PlayingApp(1, "video", True, SourceCategory.BROWSER)
+        return None
+
+    live.describe = partial(
+        source_facts,
+        app_of=app_of,
+        category_of=lambda source: (
+            SourceCategory.SYSTEM if source == WHOLE_SYSTEM else SourceCategory.OTHER
         ),
-        mine=source == "mic",
     )
     live(update("video", "one"))
     clock.now += timedelta(seconds=1)
-    live(update("mic", "mine"))
+    live(update(MIC, "mine"))
     clock.now += timedelta(seconds=1)
     live(update("video", "two"))
+    clock.now += timedelta(seconds=1)
+    live(update(WHOLE_SYSTEM, "mixed"))
     live.close()
-    assert lines(path) == [("video", "one"), ("mic", "mine"), ("video", "two")]
+    assert lookups == 2
+    assert lines(path) == [
+        ("video", "one"),
+        ("mic", "mine"),
+        ("video", "two"),
+        ("system", "mixed"),
+    ]
+    archive = SqliteHistory(path, rules=Retention(), now=START)
+    try:
+        assert {row.source_id: row.app_category for row in archive.list_sessions()} == {
+            "video": "browser",
+            "mic": "microphone",
+            "system": "system",
+        }
+    finally:
+        archive.close()
 
 
 def test_finished_caption_identity_is_the_number_written(tmp_path: Path) -> None:
@@ -116,18 +146,52 @@ def test_finished_caption_identity_is_the_number_written(tmp_path: Path) -> None
 
 
 def test_dont_keep_and_never_keep_app_write_nothing(tmp_path: Path) -> None:
-    for name, rules in (
-        ("off", Retention(KeepFor.NEVER)),
-        ("blocked", Retention(never_keep_from=frozenset({"blocked"}))),
+    for name, source_id, rules in (
+        ("off", "browser", Retention(KeepFor.NEVER)),
+        (
+            "app-name",
+            "browser",
+            Retention(never_keep_from=frozenset({"browser.exe"})),
+        ),
+        ("known-name", "browser", Retention(never_keep_from=frozenset({"Browser"}))),
+        ("own-name", "browser", Retention(never_keep_from=frozenset({"Reading app"}))),
+        (
+            "fallback-name",
+            "fallback",
+            Retention(never_keep_from=frozenset({"unlisted-browser.exe"})),
+        ),
+        ("system", WHOLE_SYSTEM, Retention(never_keep_from=frozenset({WHOLE_SYSTEM}))),
     ):
         path = tmp_path / f"{name}.db"
         clock = Clock()
         live = open_live(path, clock, rules)
 
-        def describe(_source: str, source_name: str = name) -> SourceFacts:
-            return SourceFacts(AppFacts(AppCategory.OTHER, (source_name,)))
-
-        live.describe = describe
-        live(update(name, "nothing"))
+        sources = {
+            "browser": PlayingApp(
+                1, "browser.exe", True, SourceCategory.BROWSER, "Browser", "Reading app"
+            ),
+            "fallback": PlayingApp(
+                2, "unlisted-browser.exe", True, SourceCategory.BROWSER
+            ),
+        }
+        live.describe = partial(
+            source_facts,
+            app_of=sources.get,
+            category_of=lambda source: (
+                SourceCategory.SYSTEM
+                if source == WHOLE_SYSTEM
+                else SourceCategory.BROWSER
+            ),
+        )
+        live(update(source_id, "nothing"))
         live.close()
         assert lines(path) == []
+
+
+def test_source_facts_never_exposes_opaque_app_id() -> None:
+    facts = source_facts(
+        "app-1",
+        app_of=lambda _source: None,
+        category_of=lambda _source: SourceCategory.OTHER,
+    )
+    assert facts.app.names == ()

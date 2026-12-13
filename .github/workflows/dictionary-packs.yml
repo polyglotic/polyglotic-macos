@@ -87,14 +87,13 @@ on:
       - "src/polyglotic_desktop/core/lexicon/chinese.py"
       - "src/polyglotic_desktop/core/lexicon/compounds.py"
       - "src/polyglotic_desktop/core/lexicon/english.py"
-      - "src/polyglotic_desktop/core/lexicon/furigana.py"
+      - "src/polyglotic_desktop/core/lexicon/dictionary.py"
       - "src/polyglotic_desktop/core/lexicon/han.py"
       - "src/polyglotic_desktop/core/lexicon/japanese_grammar.py"
       - "src/polyglotic_desktop/core/lexicon/korean_forms.py"
       - "src/polyglotic_desktop/core/lexicon/entries.py"
       - "src/polyglotic_desktop/core/lexicon/pinyin.py"
       - "src/polyglotic_desktop/core/lexicon/readings.py"
-      - "src/polyglotic_desktop/core/lexicon/romaji.py"
       - "src/polyglotic_desktop/core/lexicon/spoken.py"
       - "src/polyglotic_desktop/core/lexicon/spoken_ranks.py"
       - "src/polyglotic_desktop/core/lexicon/thai.py"
@@ -136,9 +135,11 @@ jobs:
       ${{ github.event_name != 'pull_request' || (
       contains(github.event.pull_request.labels.*.name, 'train')
       && !github.event.pull_request.draft) }}
-    # On the user's PC, as the runner's own account (decision 0025)
-    runs-on: [self-hosted, windows]
-    timeout-minutes: 45  # 17-26 min on 2026-11-16 as the pack rules grew; 30 cut two runs under load
+    # On GPUbox (gpubox-windows, polyglotic-hq 2977, DECISIONS #355)
+    runs-on: [gpubox]
+    # 3016 cold run at 231 kB/s: 108 min downloads, 26 builds, 20 retries,
+    # 10 setup and checks, 15 cache. Allow 180-210 min as the pins grow.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -149,16 +150,31 @@ jobs:
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked
 
-      # The checksums in sources.py are what make a build reproducible;
-      # the cache only saves downloading
-      - name: Cache the pinned sources
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Restore the newest downloads for these pins. The build rechecks each checksum.
+      - name: Restore the pinned sources
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: build/dictionary-sources
-          key: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}
+          path: |
+            build/dictionary-sources/*
+            !build/dictionary-sources/*.part
+            !build/dictionary-sources/*.bad
+          key: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}-
 
       - name: Build the packs (fails under the basic floor)
         run: uv run --no-sync python -m tools.dictionaries.packs
+
+      # Cache entries are immutable. Give each attempt a fresh key so a retry
+      # can keep more downloads even if a later source fails.
+      - name: Save verified sources
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: ${{ always() }}
+        with:
+          path: |
+            build/dictionary-sources/*
+            !build/dictionary-sources/*.part
+            !build/dictionary-sources/*.bad
+          key: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: The coverage probe and 174's hard Spanish forms, as tests
         env:

@@ -26,16 +26,34 @@ structure, sections 5 and 7).
 Holds apps' names, which stay on this PC; no caption text.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from datetime import datetime
 from enum import StrEnum
 from typing import Protocol
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.unreachable import Side, Unreachable, side
 from polyglotic_desktop.core.releases.updates import UpdateNow
+from polyglotic_desktop.core.shared.tunables import tunable
+from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui_next.views.caption_window import LIMIT, ORIGINAL_ONLY
 from polyglotic_desktop.ui_next.views.panels import Shared
+
+RECENT_SESSIONS_LIMIT = tunable(
+    "home.recent_sessions_limit",
+    3,
+    "sessions",
+    (1, 10),
+    source="2888: Part 2 §3 Recent sessions card shows the newest three sessions",
+)
+LIVE_CONTEXT_TICK_MS = tunable(
+    "home.live_context_tick_ms",
+    15_000,
+    "ms",
+    (1_000, 60_000),
+    source="2888: refresh live session elapsed minutes on Home while visible without waking faster than IDLE_TIMER",
+)
 
 SYSTEM = "system"
 """The key of everything the PC plays (today's `SOURCE_KEY_SYSTEM`)."""
@@ -386,6 +404,77 @@ class AppStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class LiveSessionStats:
+    """Live session duration and learning counts for one active source (1032 §3)."""
+
+    elapsed_seconds: int = 0
+    saved_count: int = 0
+    new_word_count: int = 0
+
+
+class LiveSessionTracker:
+    """Plain-Python per-source live session clock for Home's active rows."""
+
+    def __init__(self) -> None:
+        self._mono_started: dict[str, float] = {}
+        self._wall_started: dict[str, datetime] = {}
+
+    def sync(
+        self,
+        captioned_keys: Sequence[str],
+        *,
+        listening: bool,
+        mono_now: float,
+        wall_now: datetime,
+    ) -> None:
+        """Follow active source keys; start newly live keys and drop stopped ones."""
+        active = set(captioned_keys)
+        for key in tuple(self._mono_started):
+            if key not in active:
+                self._mono_started.pop(key, None)
+                self._wall_started.pop(key, None)
+        if not active:
+            self.reset()
+            return
+        if listening:
+            for key in captioned_keys:
+                if key not in self._mono_started:
+                    self._mono_started[key] = mono_now
+                    self._wall_started[key] = wall_now
+
+    def reset(self) -> None:
+        """Clear all tracked live sessions when listening stops."""
+        self._mono_started.clear()
+        self._wall_started.clear()
+
+    def active_keys(self) -> tuple[str, ...]:
+        """Keys that currently have a live session start time."""
+        return tuple(self._mono_started)
+
+    def started_at(self, key: str) -> datetime | None:
+        """Wall-clock UTC start time for `key`, or None if not live."""
+        return self._wall_started.get(key)
+
+    def stats_for(
+        self,
+        key: str,
+        *,
+        mono_now: float,
+        saved_count: int = 0,
+        new_word_count: int = 0,
+    ) -> LiveSessionStats | None:
+        """Current duration and counts for `key`, or None if not live."""
+        started = self._mono_started.get(key)
+        if started is None:
+            return None
+        return LiveSessionStats(
+            elapsed_seconds=max(0, int(mono_now - started)),
+            saved_count=max(0, saved_count),
+            new_word_count=max(0, new_word_count),
+        )
+
+
+@dataclass(frozen=True, slots=True)
 class AppRow:
     """A captioned app's row: its key (the app's name, SYSTEM or
     EVERYTHING_ELSE), its label and colour as the learner set them,
@@ -402,6 +491,7 @@ class AppRow:
     show_mic: bool = False
     sight: Sight = Sight.SHOWN
     paused_after: int | None = None
+    live: LiveSessionStats | None = None
 
     @property
     def original_only(self) -> bool:
@@ -458,6 +548,14 @@ class Picker:
     everything_else: bool = False
     sample: Sample = Sample.NONE
     listening: bool = True  # the session can currently caption the selected sources
+    had_session: bool = False
+    """Whether the learner has already completed or started a real session."""
+
+    @property
+    def sample_is_primary(self) -> bool:
+        """Keep one primary CTA on Home: Try it on a sample leads only before
+        the first session while offered; otherwise Caption everything leads."""
+        return self.sample is Sample.OFFERED and not self.had_session
 
     @property
     def apps(self) -> tuple[AppRow, ...]:
@@ -592,10 +690,11 @@ class PickerView(Shared[Picker]):
         return None
 
     def start(self) -> None:
-        if self.value.captioned or self.value.sample is Sample.PLAYING:
+        if self.value.sample is Sample.PLAYING:
             return
-        app = self.suggested
-        self.commands.start_captioning(app.name if app else None)
+        if self.value.captioned and self.value.whole_system:
+            return
+        self.commands.start_captioning(None)
 
     def add(self, name: str) -> None:
         if not self.value.full:
@@ -649,3 +748,153 @@ class PickerView(Shared[Picker]):
         """Capturing apps one by one tried again, where it failed (0076)."""
         if self.value.fell_back:
             self.commands.try_apps_again()
+
+
+# -- sidebar live strip ---------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class LiveStripSource:
+    """One live captioned source shown in the sidebar live strip."""
+
+    key: str
+    name: str = ""
+    app: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class LiveStripState:
+    """Sidebar live strip state while captioning (1017 §3)."""
+
+    active: bool = False
+    key: str = ""
+    name: str = ""
+    app: str = ""
+    sources: tuple[LiveStripSource, ...] = ()
+    joined: bool = False
+
+
+def _live_source(
+    row: AppRow, session_titles: Mapping[str, str] | None
+) -> LiveStripSource:
+    titled = (session_titles or {}).get(row.key, "").strip()
+    if titled and titled != row.label:
+        return LiveStripSource(row.key, titled, row.label)
+    if row.key not in (SYSTEM, EVERYTHING_ELSE) and row.label != row.key:
+        return LiveStripSource(row.key, row.label, row.key)
+    return LiveStripSource(row.key, "", row.label)
+
+
+def live_strip_state(
+    state: HomeState,
+    captioned: Sequence[AppRow],
+    *,
+    session_titles: Mapping[str, str] | None = None,
+    joined: bool = False,
+) -> LiveStripState:
+    """Return the sidebar live strip's state from Home's state and active rows."""
+    if (
+        state.connection is not ListeningState.LISTENING
+        or state.paused
+        or state.windows_paused_after is not None
+        or not captioned
+    ):
+        return LiveStripState()
+    sources = tuple(_live_source(each, session_titles) for each in captioned)
+    primary = next(
+        (
+            source
+            for each, source in zip(captioned, sources, strict=True)
+            if each.status is AppStatus.PLAYING
+        ),
+        sources[0],
+    )
+    return LiveStripState(
+        True,
+        primary.key,
+        primary.name,
+        primary.app,
+        sources=sources,
+        joined=joined and len(sources) > 1,
+    )
+
+
+# -- last session ---------------------------------------------------------------------
+
+
+@dataclass(frozen=True, slots=True)
+class JustEndedSession:
+    """Summary at the top of Home's Recent after a closed-window session ends."""
+
+    session_id: str
+    saved_count: int = 0
+    new_word_count: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class LastSessionRow:
+    """Home's clickable History-backed Last session row (1017 §3)."""
+
+    session_id: str
+    title: str
+    started_at: str
+    ended_at: str | None
+    app: str
+    saved_count: int = 0
+    new_word_count: int = 0
+    duration_minutes: int = 0
+    languages: tuple[str, ...] = ()
+
+
+def last_session_row(header: SessionHeader | None) -> LastSessionRow | None:
+    """Project one `SessionHeader` for Home's Last session row, or None."""
+    if header is None:
+        return None
+    languages = tuple(
+        dict.fromkeys(
+            code for raw in header.languages.split(",") if (code := raw.strip())
+        )
+    )
+    return LastSessionRow(
+        session_id=header.id,
+        title=header.title.strip(),
+        started_at=header.started_at,
+        ended_at=header.ended_at,
+        app=header.source_id.strip(),
+        saved_count=header.saved_count,
+        new_word_count=header.new_word_count,
+        duration_minutes=header.duration_minutes,
+        languages=languages,
+    )
+
+
+def recent_session_rows(
+    headers: Sequence[SessionHeader], *, limit: int | None = None
+) -> tuple[LastSessionRow, ...]:
+    """Project up to `limit` newest `SessionHeader`s for Home's Recent card."""
+    cap = RECENT_SESSIONS_LIMIT.value if limit is None else max(0, limit)
+    if cap == 0:
+        return ()
+    rows: list[LastSessionRow] = []
+    for header in headers:
+        row = last_session_row(header)
+        if row is not None:
+            rows.append(row)
+            if len(rows) >= cap:
+                break
+    return tuple(rows)
+
+
+def session_duration_minutes(row: LastSessionRow) -> int:
+    """Whole session duration in minutes, falling back to start/end timestamps."""
+    if row.duration_minutes > 0:
+        return row.duration_minutes
+    if not row.ended_at:
+        return 0
+    try:
+        started = datetime.fromisoformat(row.started_at)
+        ended = datetime.fromisoformat(row.ended_at)
+    except ValueError:
+        return 0
+    seconds = (ended - started).total_seconds()
+    return max(1, round(seconds / 60)) if seconds > 0 else 0

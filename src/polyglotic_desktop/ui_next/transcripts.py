@@ -35,10 +35,12 @@ window, Home's app row.
 Holds caption text through its transcripts: never log it.
 """
 
+from __future__ import annotations
+
 from collections.abc import Callable
 from datetime import datetime
 from functools import partial
-from typing import Protocol
+from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
@@ -46,13 +48,13 @@ from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.learning.vocabulary import Changed
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
-from polyglotic_desktop.core.listening.sources import SourceLabel
+from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import spans
+from polyglotic_desktop.ports.history import LineRef, SessionIndex, SessionLine
 from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.caption_marks import Learner
-from polyglotic_desktop.ui_next.caption_window import (
+from polyglotic_desktop.ui_next.above_all import (
     ScreenWorkArea,
     screen_work_areas,
     to_rect,
@@ -62,8 +64,10 @@ from polyglotic_desktop.ui_next.line_actions import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.transcript_window import YOU, TranscriptWindow
+from polyglotic_desktop.ui_next.side_panels import SidePanels
 from polyglotic_desktop.ui_next.views.caption_window import Notice
+from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.lookup import Learner
 from polyglotic_desktop.ui_next.views.panels import (
     LanguagesView,
     LookView,
@@ -71,6 +75,7 @@ from polyglotic_desktop.ui_next.views.panels import (
     WindowLanguageView,
 )
 from polyglotic_desktop.ui_next.views.placement import Rect, Size, area_for
+from polyglotic_desktop.ui_next.views.sentences import SavedKey
 from polyglotic_desktop.ui_next.views.transcript import (
     DEFAULT_SIZE,
     GAP,
@@ -78,11 +83,20 @@ from polyglotic_desktop.ui_next.views.transcript import (
     StoredTranscripts,
     Transcript,
     TranscriptChoices,
+    TranscriptEdit,
     beside,
     clear_of,
 )
 
+if TYPE_CHECKING:
+    from polyglotic_desktop.app.transcript_player import RecordedSession
+    from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding
+    from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+
+_YOU_COLOUR = "#7c9cff"
+
 SAVE_AFTER_MS = 400
+RECORDING_CAPTION_REFRESH_MS = 100
 ATTACHED_KEY = "transcript_attached"
 FREE_PLACES_KEY = "transcript_free_places"
 DOCK_GAP_PX = GAP
@@ -116,6 +130,8 @@ class Transcripts(QObject):
     opened = Signal()
     """A transcript window was opened or brought forward (the listening
     session's usage statistics count it; polyglotic-hq project 134)."""
+    links_wanted = Signal(bool)
+    """Word links toggled in a transcript window or side panel."""
 
     def __init__(
         self,
@@ -129,6 +145,7 @@ class Transcripts(QObject):
         save_folder: SaveFolder | None = None,
         finished_caption: Callable[[CaptionUpdate], None] | None = None,
         kept: bool = True,
+        edit_line: Callable[[LineRef, tuple[str, str] | None], None] | None = None,
     ) -> None:
         """`windows`: the caption windows each app's transcript follows;
         `learner`: the learning tools, for saved words' colours; `clock`:
@@ -137,6 +154,8 @@ class Transcripts(QObject):
         share it: `main`)."""
         self._clock = clock
         self._finished_caption = finished_caption
+        self._persist_line_edit = edit_line
+        self._line_edits: dict[SavedKey, TranscriptEdit] = {}
         self.kept = kept
         super().__init__(parent)
         self.windows = windows
@@ -161,6 +180,16 @@ class Transcripts(QObject):
         self.say_it: SelectionReading | None = None
         self.line_speaker: LineSpeaker | None = None
         """Reads a selection aloud from its menu (polyglotic-hq 495)."""
+        self.open_recorded_line: Callable[[LineRef, TranscriptWindow], bool] | None = (
+            None
+        )
+        self._recording_sessions: dict[SourceId, str] = {}
+        self._recordings: SessionIndex | None = None
+        self._read_recording: (
+            Callable[[str, SourceId], RecordedSession | None] | None
+        ) = None
+        self._recording_speaker: ClipSpeaker | None = None
+        self._recording_sounding: Sounding | None = None
         if areas is not None and screens is not None:
             raise ValueError("supply areas or screens, not both")
         self._screens = screens or (
@@ -170,7 +199,7 @@ class Transcripts(QObject):
         )
         self._settings = SettingsSection(store)
         """The settings file as last read, for `save_now`."""
-        self.attached = self._settings.values.get(ATTACHED_KEY, True) is not False
+        self.attached = self._settings.values.get(ATTACHED_KEY) is True
         self._anchors: dict[QObject, set[str]] = {}
         raw_places = self._settings.values.get(FREE_PLACES_KEY, {})
         self._free_places: dict[str, tuple[int, int, int, int]] = (
@@ -192,8 +221,10 @@ class Transcripts(QObject):
         self._save = QTimer(self, singleShot=True, interval=SAVE_AFTER_MS)
         self._save.timeout.connect(self.save_now)
         windows.languages_changed.connect(self.follow)
+        windows.labels_changed.connect(self.follow)
         windows.look_changed.connect(self._follow_look)
         windows.joined_changed.connect(self._joined_changed)
+        self.side_panels = SidePanels(self, self._settings)
         self.follow()
 
     # -- in step with the caption windows ---------------------------------------------
@@ -201,10 +232,11 @@ class Transcripts(QObject):
     def _you(self) -> SourceLabel:
         mic = self.windows.mic
         found = self.windows.labels.get(mic) if mic else None
-        return found or SourceLabel(self.windows.you, YOU)
+        return found or SourceLabel(self.windows.you, _YOU_COLOUR)
 
     def _joined_changed(self, _joined: bool) -> None:
         """Move open attached transcripts to the joined window (or back)."""
+        self.side_panels.follow()
         if not self.attached:
             return
         for key, shown in self.shown.items():
@@ -239,6 +271,7 @@ class Transcripts(QObject):
                     text_size=self._choices(key).text_size,
                     clock=self._clock,
                 )
+                found.edits = self._line_edits
             found.set_language(target, second)
             found.set_settle_after(windows.settle_after)
             found.set_show_mic(choices.show_mic)
@@ -256,6 +289,7 @@ class Transcripts(QObject):
         for key in [k for k in self.shown if k not in windows.windows]:
             self._close(key)
         self._fill_menu()
+        self.side_panels.follow()
 
     def _fill_menu(self) -> None:
         """The tray's Transcript menu: an entry per app captioned."""
@@ -271,6 +305,20 @@ class Transcripts(QObject):
     def _choices(self, key: str) -> TranscriptChoices:
         return self.stored.by_key.get(key) or TranscriptChoices()
 
+    def _persist_edit(self, ref: LineRef, values: tuple[str, str] | None) -> None:
+        if self._persist_line_edit is not None:
+            self._persist_line_edit(ref, values)
+
+    def _line_edit_changed(self) -> None:
+        for transcript in self.transcripts.values():
+            transcript.edits_changed()
+        for shown in self.shown.values():
+            shown.list.anchor = shown.list.head = None
+            shown.refresh()
+        for panel in self.side_panels.shown.values():
+            panel.canvas.anchor = panel.canvas.head = None
+            panel.refresh()
+
     # -- captions ---------------------------------------------------------------------
 
     def apply(self, update: CaptionUpdate) -> None:
@@ -283,12 +331,17 @@ class Transcripts(QObject):
             ):
                 # The subscriber only enqueues; history storage never runs here.
                 self._finished_caption(update)
+            changed = False
             for key in self.windows.windows:
                 found = self.transcripts.get(key)
                 if found is not None and found.apply(update):
+                    changed = True
                     shown = self.shown.get(key)
                     if shown is not None and shown.isVisible():
                         shown.refresh()
+            if changed:
+                for panel in self.side_panels.shown.values():
+                    panel.refresh_soon()
 
     # -- the session's ----------------------------------------------------------------
 
@@ -298,12 +351,16 @@ class Transcripts(QObject):
         self.live_keys = keys
         for window in self.shown.values():
             window.set_live_keys(keys)
+        for panel in self.side_panels.shown.values():
+            panel.set_live_keys(keys)
 
     def go_live(self) -> None:
         """Every open transcript back to its newest line, as its Back to
         live does (the hotkey's: polyglotic-hq 567)."""
         for window in self.shown.values():
             window.go_live()
+        for panel in self.side_panels.shown.values():
+            panel.go_live()
 
     def is_open(self, key: str) -> bool:
         """Whether app `key`'s transcript window is open and not minimised:
@@ -314,34 +371,46 @@ class Transcripts(QObject):
 
     def _follow_look(self) -> None:
         """The caption windows' look changed: each transcript's reading
-        lines follow it - pinyin above Chinese there too (369) - and its
-        contrast and vibrance (481)."""
+        lines, word links, contrast and vibrance follow it."""
+        look = self.windows.look
         for shown in self.shown.values():
-            shown.list.set_reading(self.windows.look)
-            shown.list.set_tone(self.windows.look)
+            shown.follow_look(look)
+        for panel in self.side_panels.shown.values():
+            panel.follow_look(look)
+
+    def _links_wanted(self, on: bool) -> None:
+        self.links_wanted.emit(bool(on))
 
     def dictionary_ready(self) -> None:
         """The dictionary's word-split data is read (`CaptionFeed`): saved
         words are found in the lines shown before it, and pinyin comes."""
         for shown in self.shown.values():
             shown.list.dictionary_ready()
+        for panel in self.side_panels.shown.values():
+            panel.dictionary_ready()
         self.learning_changed(Changed.SAVED_WORDS.value)
 
     def learning_changed(self, what: str) -> None:
         """Learning changed: saved words' colours drawn again."""
         for shown in self.shown.values():
             shown.list.learning_changed(what)
+        for panel in self.side_panels.shown.values():
+            panel.learning_changed(what)
 
     def set_theme(self, theme: style.Theme) -> None:
         """The window theme (today's, from `main`)."""
         self.theme = theme
         for shown in self.shown.values():
             shown.set_theme(theme)
+        for panel in self.side_panels.shown.values():
+            panel.set_theme(theme)
 
     def restyle(self) -> None:
         """Windows' text size changed while they were open."""
         for shown in self.shown.values():
             shown.restyle()
+        for panel in self.side_panels.shown.values():
+            panel.set_theme(self.theme)
 
     def set_paused(self, paused: bool) -> None:
         self.paused = paused
@@ -361,6 +430,17 @@ class Transcripts(QObject):
             shown.set_notice(self._notice())
 
     # -- the windows -------------------------------------------------------------------
+
+    def toggle(self, key: str) -> None:
+        shown = self.shown.get(key)
+        visible = shown is not None and shown.isVisible() and not shown.isMinimized()
+        # The caption button always uses a normal, taskbar-minimizable window.
+        if self.attached:
+            self._set_attachment(False)
+        if visible and shown is not None:
+            shown.showMinimized()
+        else:
+            self.show(key)
 
     def show(self, key: str, line: CaptionId | None = None) -> None:
         """App `key`'s transcript window, opened beside its caption window -
@@ -392,7 +472,10 @@ class Transcripts(QObject):
             shown.winId()
             self._place(key, shown)
             shown.installEventFilter(self)
-            shown.show()
+            if shown.isMinimized():
+                shown.showNormal()
+            else:
+                shown.show()
             if line is not None:
                 shown.show_caption(line)
             # A newly mapped window is already raised and activated by Qt.
@@ -407,6 +490,11 @@ class Transcripts(QObject):
         """App `key`'s transcript window, made (not shown) - with no caption
         window left for it (Quit's Save... for an app no longer captioned),
         named as its window last was, without the rail's panels."""
+        from polyglotic_desktop.ui_next.transcript_window import (
+            TranscriptWindow,
+            live_playback,
+        )
+
         window = self.windows.windows.get(key)
         shown = TranscriptWindow(
             key,
@@ -422,9 +510,116 @@ class Transcripts(QObject):
             self.kept,
             self.windows.look,
             defer_secondary_controls=True,
+            saved_occurrences=self.windows.saved_occurrences,
+            local_keys=self.windows.local_keys,
         )
+        if shown.list.editing is not None:
+            shown.list.editing.persist = self._persist_edit
+            shown.list.editing.changed = self._line_edit_changed
         shown.set_live_keys(self.live_keys)
-        shown.list.line_speaker = self.line_speaker
+        shown.recording_key = lambda: self._recording_session(shown)
+        if (read := self._read_recording) is not None:
+            shown.read_recording = lambda session: read(session, found.source)
+        if self._recording_speaker is not None and self._recording_sounding is not None:
+            shown.make_playback = partial(
+                live_playback,
+                speaker=self._recording_speaker,
+                sounding=self._recording_sounding,
+            )
+        cached: tuple[str, SessionLine, object, Line | None, int] | None = None
+
+        def follow_recording(position: int | None) -> None:
+            nonlocal cached
+            if position is None:
+                cached = None
+                if shown.list.said_now:
+                    shown.list.said_now = {}
+                    shown.list.update()
+                return
+            archive, session = self._recordings, self._recording_session(shown)
+            if archive is None or session is None:
+                return
+            from polyglotic_desktop.app.transcript_player import TimedLine, current_word
+            from polyglotic_desktop.core.listening.caption_model import Words
+            from polyglotic_desktop.core.listening.display import RowKind
+
+            if (
+                cached is not None
+                and cached[0] == session
+                and cached[4] == shown.transcript.revision
+                and cached[1].start_ms is not None
+                and cached[1].end_ms is not None
+                and cached[1].start_ms <= position < cached[1].end_ms
+            ):
+                _, row, timed_obj, line, _ = cached
+                timed = timed_obj if isinstance(timed_obj, TimedLine) else None
+            else:
+                number = archive.timed_line_at(session, position)
+                if number is None:
+                    cached = None
+                    if shown.list.said_now:
+                        shown.list.said_now = {}
+                        shown.list.update()
+                    return
+                rows = archive.open_at(session, number, limit=1)
+                if not rows or rows[0].number != number:
+                    cached = None
+                    return
+                row = rows[0]
+                from polyglotic_desktop.ui_next.archive_presentation import _timed_line
+
+                timed = _timed_line(row)
+                reference = LineRef(session, number)
+                line = next(
+                    (
+                        item
+                        for item in shown.list.lines
+                        if self.windows.line_for(item.caption_id) == reference
+                    ),
+                    None,
+                )
+                cached = (session, row, timed, line, shown.transcript.revision)
+                if line is not None:
+                    shown.list.show_line(line.key)
+            if line is None or not line.rows:
+                return
+            edited = (
+                shown.list.editing is not None
+                and line.caption_id in shown.transcript.edits
+            )
+            if timed is not None and not edited:
+                match = current_word((timed,), position)
+                span = match.span if match is not None else None
+            else:
+                text = line.rows[0].text
+                span = (0, len(text)) if text else None
+            if span is not None:
+                lit = [Words(RowKind.ORIGINAL, 0, *span)]
+                if (
+                    shown._links.active
+                    and len(line.rows) >= 2
+                    and line.rows[0].links
+                    and line.rows[1].links
+                ):
+                    from polyglotic_desktop.ui_next.views.sentence_links import (
+                        linked_translation_spans,
+                    )
+
+                    for t_start, t_end in linked_translation_spans(
+                        line.rows[0].links, line.rows[1].links, span
+                    ):
+                        lit.append(Words(RowKind.TRANSLATION, 0, t_start, t_end))
+                words = {line.key: lit}
+            else:
+                words = {}
+            if words != shown.list.said_now:
+                shown.list.said_now = words
+                shown.list.update()
+
+        shown.recording_position = follow_recording
+        shown.list.use_line_speaker(self.line_speaker)
+        shown.list.recorded_listen = partial(self._recorded_listen, shown)
+        shown.list.has_recorded_line = partial(self._has_recorded_line, shown)
         # As for live caption windows, History can be wired after this window
         # exists; do not retain the manager's start-up placeholder.
         shown.list.line_for = lambda caption_id: self.windows.line_for(caption_id)
@@ -457,10 +652,65 @@ class Transcripts(QObject):
         shown.changed.connect(lambda: self._changed(shown))
         shown.attach_wanted.connect(lambda: self._toggle_attachment(key))
         shown.language_wanted.connect(lambda code: self._language(key, code))
+        shown.links_wanted.connect(self._links_wanted)
         shown.set_notice(self._notice())
         shown.list.set_tone(self.windows.look)
         shown.list.use_say_it(self.say_it)
         return shown
+
+    def _has_recorded_line(self, shown: TranscriptWindow, line: Line) -> bool:
+        if line.live or line.source != shown.transcript.source:
+            return False
+        reference = self.windows.line_for(line.caption_id)
+        if reference is None or self._recordings is None:
+            return False
+        player = shown.live_player
+        if player is None or reference.session_id != self._recording_session(shown):
+            return False
+        lines = self._recordings.open_at(
+            reference.session_id, reference.line_number, limit=1
+        )
+        if not lines or lines[0].number != reference.line_number:
+            return False
+        return player.covers(lines[0].start_ms, lines[0].end_ms)
+
+    def _recorded_listen(self, shown: TranscriptWindow, line: Line) -> bool:
+        if line.source != shown.transcript.source:
+            return False
+        reference = self.windows.line_for(line.caption_id)
+        if reference is None:
+            return False
+        if self._recordings is None:
+            opener = self.open_recorded_line
+            return opener is not None and opener(reference, shown)
+        player = shown.live_player
+        if player is None or reference.session_id != self._recording_session(shown):
+            return False
+        lines = self._recordings.open_at(
+            reference.session_id, reference.line_number, limit=1
+        )
+        if not lines or lines[0].number != reference.line_number:
+            return False
+        return player.play_sentence(lines[0], self.line_speaker)
+
+    def use_live_recordings(
+        self,
+        archive: SessionIndex,
+        read: Callable[[str, SourceId], RecordedSession | None],
+        speaker: ClipSpeaker,
+        sounding: Sounding,
+    ) -> None:
+        self._recordings, self._read_recording = archive, read
+        self._recording_speaker, self._recording_sounding = speaker, sounding
+
+    def recording_started(self, source: SourceId, session: str) -> None:
+        self._recording_sessions[source] = session
+        for shown in self.shown.values():
+            if shown.transcript.source == source:
+                shown.poll_recording()
+
+    def _recording_session(self, shown: TranscriptWindow) -> str | None:
+        return self._recording_sessions.get(shown.transcript.source)
 
     def _anchor(self, key: str) -> QWidget | None:
         joined = self.windows.joined_window
@@ -579,20 +829,20 @@ class Transcripts(QObject):
 
     def _toggle_attachment(self, key: str) -> None:
         shown = self.shown[key]
-        if shown.parentWidget() is not None:
-            self.attached = False
-        else:
-            self.attached = True
+        self._set_attachment(shown.parentWidget() is None)
+
+    def _set_attachment(self, attached: bool) -> None:
+        self.attached = attached
         for shown_key, open_window in self.shown.items():
             visible = open_window.isVisible()
             self._place(shown_key, open_window)
             if visible:
                 open_window.show()
-        self._changed(shown)
+        self._save.start()
 
     def _remember_free_place(self, shown: TranscriptWindow) -> None:
         """Remember the learner's actual independent frame rectangle."""
-        if shown.parentWidget() is not None:
+        if shown.parentWidget() is not None or shown.isMinimized():
             return
         geometry = shown.frameGeometry()
         self._free_places[shown.key] = (
@@ -619,11 +869,14 @@ class Transcripts(QObject):
         shown.move(shown.x() + x - frame.x(), shown.y() + y - frame.y())
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if isinstance(watched, TranscriptWindow):
+        transcript_window = next(
+            (shown for shown in self.shown.values() if shown is watched), None
+        )
+        if transcript_window is not None:
             if event.type() == QEvent.Type.Close:
-                self._closed_windows.add(watched.key)
+                self._closed_windows.add(transcript_window.key)
             elif event.type() in (QEvent.Type.Move, QEvent.Type.Resize):
-                self._remember_free_place(watched)
+                self._remember_free_place(transcript_window)
             return super().eventFilter(watched, event)
         keys = self._anchors.get(watched, set())
         if self.attached:
@@ -721,7 +974,7 @@ class Transcripts(QObject):
         window = self.windows.windows.get(key)
         if window is not None:
             return window.label
-        return self._labels.get(key) or SourceLabel(key, YOU)
+        return self._labels.get(key) or SourceLabel(key, _YOU_COLOUR)
 
     def save_now(self) -> None:
         """The transcripts' choices into the settings, beside today's."""
@@ -740,6 +993,7 @@ class Transcripts(QObject):
         )
 
     def close(self) -> None:
+        self.side_panels.close()
         if self._save.isActive():
             self.save_now()
         for key in list(self.shown):

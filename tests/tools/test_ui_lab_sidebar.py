@@ -26,6 +26,8 @@ def test_sidebar_states_cover_the_required_visual_variants() -> None:
         "ui_next.sidebar_selected_account",
         "ui_next.sidebar_selected_settings",
         "ui_next.sidebar_selected_help",
+        "ui_next.sidebar_live_strip",
+        "ui_next.sidebar_live_two",
         "ui_next.sidebar_largest",
         "ui_next.sidebar_windows_200",
         "ui_next.sidebar_narrow",
@@ -50,7 +52,7 @@ def test_floor_home_has_no_clipped_visible_text(
 ) -> None:
     """838: the real floor wraps a source name instead of cutting its ink."""
     lab = Lab(qapp, tmp_path)
-    window = sidebar._sidebar(lab, light=light)
+    window = sidebar._sidebar(lab, theme="light" if light else None)
     window.resize(*sidebar.minimum_size())
     lab.pump()
 
@@ -68,7 +70,7 @@ def test_settings_preview_visible_text_meets_the_floor(
 ) -> None:
     """838: Settings' real preview never paints type below the 12 px floor."""
     lab = Lab(qapp, tmp_path)
-    window = sidebar._sidebar(lab, "settings", light=light)
+    window = sidebar._sidebar(lab, "settings", theme="light" if light else None)
 
     findings = checks.inspect(
         "ui_next.sidebar_selected_settings",

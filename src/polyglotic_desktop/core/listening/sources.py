@@ -38,9 +38,7 @@ SAMPLE = SourceId("sample")
 app itself (polyglotic-hq 176). Its category is `other`: the server learns
 no more of it than of an app."""
 DICTATION = SourceId("dictation")
-TYPE_THEIRS = SourceId("type_theirs")
-TYPED_SOURCES = frozenset({DICTATION, TYPE_THEIRS})
-"""Held clips that are only typed when there is no active caption source
+"""Held dictation is only typed when there is no active caption source
 for the same audio (polyglotic-hq 703)."""
 
 

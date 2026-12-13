@@ -54,9 +54,7 @@ def test_caption_say_it_uses_bundled_fillers_and_regional_voice(
     )
 
     try:
-        card.offer(
-            (), lambda _category: "", QPoint(20, 20), QRect(0, 0, 640, 360), (side,)
-        )
+        card.offer(lambda: False, QPoint(20, 20), QRect(0, 0, 640, 360), (side,))
         qapp.processEvents()
         picture = main_window.grab()
         assert not picture.isNull()

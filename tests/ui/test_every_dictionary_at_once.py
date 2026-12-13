@@ -2,7 +2,7 @@
 decision 0095): with Chinese and English both learned, a word on a Chinese
 line is looked up, marked, counted and saved in Chinese's dictionary and
 learning data, and one on an English line in English's - whichever is
-main. Each keeps its own categories; one dictionary out leaves the other
+main. Each keeps its own saved words; one dictionary out leaves the other
 working. Made-up text and the sample dictionaries; offscreen. (Here with
 today's `ui.learning.LearningTools`, which `main` hands over.)"""
 
@@ -14,6 +14,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample, english_sample
 from tests.ui.fakes import tools_beside, tools_for
 from tests.ui.test_check_install import sample_dictionaries
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.languages import LearningLanguages
@@ -30,7 +31,6 @@ from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.captions import CaptionFeed
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
@@ -119,37 +119,31 @@ def test_a_word_saved_from_either_line_goes_into_its_own_languages_words(
     lookup.show("run", LookupContext("they run"), pinned=True, language="en")
     card = lookup.card()
     assert card.shows is Shows.ENTRY and card.actions
-    assert card.categories == tuple(en.vocabulary.categories)  # English's own
-    saved = lookup.save_to(en.vocabulary.categories[1].id)
+    saved = lookup.save()
     assert saved is not None and saved.entry_id == RUN
     assert en.vocabulary.saved_word(RUN) is not None
     assert zh.vocabulary.saved_words == []
     lookup.show("电脑", LookupContext("我的电脑"), pinned=True, language="zh")
     assert lookup.add_to_deck() is not None
-    assert zh.vocabulary.status_of_entry(computer()).status is WordStatus.LEARNING
+    assert zh.vocabulary.saved_word(computer()) is not None
+    assert zh.vocabulary.status_of_entry(computer()).status is WordStatus.NEW
     assert en.vocabulary.status_of_entry(computer()).status is not WordStatus.LEARNING
     # a lookup is reported to its own language's learning data too
     lookup.show("run", LookupContext("they run"), pinned=False, language="en")
-    assert lookup.card().saved_in
+    assert lookup.card().saved
     assert en.vocabulary.lookups(RUN).pinned == 1  # English's (one click: still
     assert zh.vocabulary.lookups(RUN).pinned == 0  # known, 397)
 
 
 def test_each_language_keeps_its_own_categories(qapp: QApplication) -> None:
-    """The plainest rule that never loses a learner's data: each language's
-    categories are in its own learning data file, as they always were - a
-    category made from an English word is English's; Chinese's are as they
-    were. Nothing is copied, merged or moved."""
     tools, zh, en = both()
-    before = list(zh.vocabulary.categories)
     lookup = Lookup(tools)
     lookup.show("run", LookupContext("they run"), pinned=True, language="en")
-    assert lookup.new_category("Verbs") is not None
-    assert "Verbs" in [c.name for c in en.vocabulary.categories]
-    assert zh.vocabulary.categories == before
-
-
-# -- what's heard, and the marks -----------------------------------------------------------
+    lookup.save()
+    lookup.show("电脑", LookupContext("我的电脑"), pinned=True, language="zh")
+    lookup.save()
+    assert [word.entry_id for word in en.vocabulary.saved_words] == [RUN]
+    assert [word.entry_id for word in zh.vocabulary.saved_words] == [computer()]
 
 
 def test_what_is_heard_counts_toward_the_language_it_was_heard_in(
@@ -175,14 +169,10 @@ def test_what_is_heard_counts_toward_the_language_it_was_heard_in(
 def test_both_lines_are_marked_in_their_own_languages_colours(
     qapp: QApplication,
 ) -> None:
-    """Saved words in both learned languages keep data but ordinary row ink."""
+    """Both learned languages use the same saved-word tint."""
     tools, zh, en = both()
-    zh_category, en_category = zh.vocabulary.categories[0], en.vocabulary.categories[1]
-    assert zh_category.color != en_category.color
-    zh.vocabulary.save(
-        computer(), "电脑", "電腦", "", "computer", zh_category.id, LookupContext("")
-    )
-    en.vocabulary.save(RUN, "run", "", "", "跑", en_category.id, LookupContext(""))
+    zh.vocabulary.save(computer(), "电脑", "電腦", "", "computer", LookupContext(""))
+    en.vocabulary.save(RUN, "run", "", "", "跑", LookupContext(""))
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(finished("a", clause("我的电脑", "they run my computer"), language=ZH))
     line = view.lines[0]
@@ -197,9 +187,8 @@ def test_both_lines_are_marked_in_their_own_languages_colours(
             and format_.hasProperty(QTextCharFormat.Property.ForegroundBrush)
         ]
 
-    assert coloured(0) == [] and coloured(1) == []
-    assert zh.vocabulary.saved_word(computer()).category_id == zh_category.id  # type: ignore[union-attr]
-    assert en.vocabulary.saved_word(RUN).category_id == en_category.id  # type: ignore[union-attr]
+    assert coloured(0) == [(2, 4, "#6fc3ff")]
+    assert coloured(1) == [(5, 8, "#6fc3ff")]
 
 
 def test_another_languages_changes_and_readiness_come_out_of_the_main(
@@ -385,16 +374,15 @@ def test_the_hub_shows_a_language_opened_during_the_run(qapp: QApplication) -> N
     try:
         hub, tools = built.hub, built.desktop.tools
         assert tools is not None and hub.words is not None
-        assert [s.language for s in hub.words.sections] == ["zh"]
-        assert not hub.words.sections[0].heading.isVisibleTo(hub.words)
+        assert [l.language for l in hub.words.learners] == ["zh"]
+        assert not hub.words.language_filter.isVisibleTo(hub.words)
         card = hub.learning.card("en")
         assert card is not None and card.change_level is None  # not open yet
         en = english()
         tools.learn_beside(en)
         hub.language_opened(en)
-        assert [s.language for s in hub.words.sections] == ["zh", "en"]
-        assert hub.words.sections[0].heading.isVisibleTo(hub.words)
-        assert not hub.words.sections[1].words.isVisibleTo(hub.words)  # closed
+        assert [l.language for l in hub.words.learners] == ["zh", "en"]
+        assert hub.words.language_filter.isVisibleTo(hub.words)
         card = hub.learning.card("en")
         assert card is not None and card.change_level is not None
     finally:
@@ -517,7 +505,7 @@ def test_with_the_load_mode_on_another_languages_row_is_drawn_as_without_it(
     en.vocabulary.set_status(run, WordStatus.LEARNING)  # dashes
     en.vocabulary.save(
         en.lookup("keep")[0].entry_id, "keep", "", "", "",
-        en.vocabulary.categories[0].id, LookupContext(""),
+        LookupContext(""),
     )  # fmt: skip
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(finished("a", clause("我的电脑", "they keep running"), language=ZH))
@@ -563,22 +551,26 @@ def test_a_full_language_added_is_asked_its_level_once_it_opens(
 def test_the_quiet_view_marks_the_line_being_learned_unless_asked(
     qapp: QApplication,
 ) -> None:
-    """Saved words in either learned language retain ordinary row ink."""
+    """The saved-word tint works with word links turned off."""
     from polyglotic_desktop.core.listening.display import WordLinks
     from polyglotic_desktop.ui_next.caption_marks import Panel
 
     tools, zh, en = both()
     zh.vocabulary.save(
         computer(), "电脑", "電腦", "", "computer",
-        zh.vocabulary.categories[0].id, LookupContext(""),
+        LookupContext(""),
     )  # fmt: skip
-    en.vocabulary.save(
-        RUN, "run", "", "", "跑", en.vocabulary.categories[1].id, LookupContext("")
-    )
+    en.vocabulary.save(RUN, "run", "", "", "跑", LookupContext(""))
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(finished("a", clause("我的电脑", "they run my computer"), language=ZH))
     line = view.lines[0]
     marks = CaptionMarks(tools)
 
     marks.set_look(WordLinks.OFF, Panel())
-    assert not marks(line, 0) and not marks(line, 1)
+    for row in (0, 1):
+        assert [
+            f.foreground().color().name()
+            for _, _, f in marks(line, row)
+            if isinstance(f, QTextCharFormat)
+            and f.hasProperty(QTextCharFormat.Property.ForegroundBrush)
+        ] == ["#6fc3ff"]

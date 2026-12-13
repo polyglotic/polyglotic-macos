@@ -1,21 +1,27 @@
 import math
 import time
 import tracemalloc
+from contextlib import closing
 from pathlib import Path
+from threading import Event
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-from polyglotic_desktop.adapters.opus_reader import OpusReader
 from polyglotic_desktop.app.transcript_player import (
     CurrentWord,
+    PlaybackSpan,
+    RecordedSession,
     Stretch,
     TimedLine,
     TranscriptPlayer,
     WordSpan,
     current_word,
+    played_position,
 )
+from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+from polyglotic_desktop.platform.session_audio import SessionAudio
 
 RATE = 8_000
 
@@ -34,6 +40,7 @@ def all_pcm(player: TranscriptPlayer, block: int = 997) -> np.ndarray:
     return np.concatenate(chunks) if chunks else np.empty(0, np.float32)
 
 
+@pytest.mark.row(116)
 def test_gaps_longer_than_the_setting_are_skipped_and_shorter_ones_kept() -> None:
     sound = np.ones(RATE, np.float32) * 0.25
     player = TranscriptPlayer(
@@ -51,7 +58,8 @@ def test_gaps_longer_than_the_setting_are_skipped_and_shorter_ones_kept() -> Non
     assert np.all(pcm[3 * RATE :] != 0)
 
 
-@pytest.mark.parametrize("speed", [0.5, 2.0])
+@pytest.mark.row(116)
+@pytest.mark.parametrize("speed", [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
 def test_each_speed_keeps_pitch(speed: float) -> None:
     seconds = 2
     at = np.arange(seconds * RATE) / RATE
@@ -76,6 +84,7 @@ def test_two_sources_overlapping_are_mixed_on_one_clock() -> None:
     assert len(pcm) == RATE + RATE // 2
 
 
+@pytest.mark.row(116)
 def test_the_clock_after_a_seek_into_a_gap_is_the_next_audio() -> None:
     sound = np.ones(RATE, np.float32) * 0.25
     player = TranscriptPlayer(
@@ -85,6 +94,34 @@ def test_the_clock_after_a_seek_into_a_gap_is_the_next_audio() -> None:
     assert player.seek(2_000) == 5_000
     player.read(RATE // 4)
     assert player.position_ms == pytest.approx(5_500)
+
+
+def test_one_output_block_maps_fast_words_across_a_skipped_gap() -> None:
+    first = stretch("pc", 0, np.full(960, 0.25, np.float32))
+    second = stretch("pc", 3500, np.full(3200, -0.25, np.float32))
+    session = RecordedSession((first, second), RATE, has_history_timing=True)
+    prepared: list[tuple[PlaybackSpan, ...]] = []
+    with closing(
+        session.playback(
+            0, Event(), lambda _: None, speed=2.0, prepared=prepared.append
+        )
+    ) as player:
+        chunk, rate = next(player)
+        (spans,) = prepared
+    assert rate == RATE
+    assert sum(span.frames for span in spans) == len(chunk) // 2
+    assert played_position(spans, 479) == pytest.approx(119.75)
+    assert played_position(spans, 480) == 3500
+    assert played_position(spans, 1600) is None
+
+    line = TimedLine(
+        (0, 12), 0, 120, (WordSpan((0, 3), 0, 35), WordSpan((4, 7), 40, 76))
+    )
+    first_word = played_position(spans, 80)
+    next_word = played_position(spans, 216)
+    assert first_word is not None and next_word is not None
+    assert current_word((line,), int(first_word)) == CurrentWord(0, 0, (0, 3))
+    assert current_word((line,), int(next_word)) == CurrentWord(0, 1, (4, 7))
 
 
 def test_current_word_at_word_boundaries_gaps_and_untimed_lines() -> None:
@@ -104,19 +141,25 @@ def test_current_word_at_word_boundaries_gaps_and_untimed_lines() -> None:
     assert current_word(lines, 700) is None
 
 
+@pytest.mark.row(114)
 def test_reading_an_opus_file_from_an_offset(tmp_path: Path) -> None:
-    path = tmp_path / "1321-recording.ogg"
-    samples = np.linspace(-0.8, 0.8, RATE, dtype=np.float32)
-    sf.write(path, samples, RATE, format="OGG", subtype="OPUS")
-    decoded, _ = sf.read(path, dtype="float32")
+    store = SessionAudio(tmp_path)
+    samples = np.linspace(-0.8, 0.8, VAD_SAMPLE_RATE, dtype=np.float32)
+    with closing(store.open("recorded", "system", "Fixture", 2_000)) as writer:
+        writer.write(samples)
+    decoded, rate = sf.read(writer.path, dtype="float32")
 
-    with OpusReader(path) as reader:
-        block = reader.read(RATE // 2, 80)
-        assert reader.sample_rate == RATE
-        assert reader.frame_count == RATE
-    assert block == pytest.approx(decoded[RATE // 2 : RATE // 2 + 80], abs=1e-6)
+    audio = SessionAudio(tmp_path).recorded_session("recorded")
+    assert audio is not None
+    (recording,) = audio.stretches
+    assert recording.start_ms == 2_000
+    assert recording.sample_rate == rate
+    assert recording.frame_count == len(decoded)
+    block = recording.read(rate // 2, 80)
+    assert block == pytest.approx(decoded[rate // 2 : rate // 2 + 80], abs=1e-6)
 
 
+@pytest.mark.row(116)
 def test_a_three_hour_session_starts_at_once_and_stays_small() -> None:
     reads: list[tuple[int, int]] = []
 

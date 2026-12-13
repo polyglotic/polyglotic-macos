@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-10",
+  "file": "src/polyglotic_desktop/ui_next/home.py",
+  "new_ceiling": 2346,
+  "reason": "2855: replace pace-only Last session card with clickable History-backed row"
+}

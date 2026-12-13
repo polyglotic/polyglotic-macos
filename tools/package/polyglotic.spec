@@ -120,10 +120,18 @@ DROP = [
 NATIVE = []
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_submodules
 
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from tools.package.lazy_imports import hidden_imports as lazy_hidden_imports
+
 # SudachiPy is imported only when a Japanese pack opens; collect its native
 # extension explicitly on Windows, macOS and Linux (HQ 896).
+# Modules loaded dynamically via main/__init__.py's _LAZY_EXPORTS have no
+# static import, so collect them from source via AST (HQ 2963).
 NATIVE += collect_dynamic_libs("sudachipy")
-HIDDEN_IMPORTS = collect_submodules("sudachipy")
+HIDDEN_IMPORTS = collect_submodules("sudachipy") + lazy_hidden_imports(
+    APP / "main" / "__init__.py"
+)
 if MACOS:
     NATIVE += collect_dynamic_libs("catap")
 

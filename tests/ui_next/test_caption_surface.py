@@ -7,9 +7,9 @@ import pytest
 from PySide6.QtGui import QColor, QTextCharFormat
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN, finished_updates
+from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP
 from polyglotic_desktop.ui_next.caption_layout import Mark
 from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices

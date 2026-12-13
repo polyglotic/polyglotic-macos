@@ -32,6 +32,79 @@ presets the file has."""
 SHARED = {"preset"}
 """Retired names that are also another thing's: a caption window's
 position (`views.caption_window.Preset`) and the retired hotkey's name."""
+LINK_INK_FIELDS = {"said_in_link_colours", "translation_in_link_colours"}
+OTHER_USES = {
+    "core/listening/sources.py": {"type_theirs"},  # saved source identity
+    "ui_next/caption_layout.py": LINK_INK_FIELDS,
+    "ui_next/caption_window.py": LINK_INK_FIELDS,
+    "ui_next/views/panels.py": LINK_INK_FIELDS,
+}
+"""These names still belong to the source enum and the in-memory link inks."""
+
+
+# These typed renderer and wire fields share earlier settings' spellings.
+# The exact receiver or constructor still matters: value.link_gap and
+# raw strings such as "link_gap" are forbidden in these same modules.
+RUNTIME_READS = {
+    "connection/listening.py": {"chosen.translate_live"},
+    "core/listening/display.py": {"options.link_detail"},
+    "main/__init__.py": {
+        "look.said_in_link_colours",
+        "look.translation_in_link_colours",
+    },
+    "ui_next/archive_presentation.py": {
+        "look.link_detail",
+        "look.link_line",
+        "look.link_gap",
+        "look.said_in_link_colours",
+        "look.translation_in_link_colours",
+    },
+    "ui_next/caption/canvas.py": {"style.link_gap"},
+    "ui_next/caption_layout.py": {
+        "style.link_gap",
+        "self.style.link_gap",
+        "ink.said_in_link_colours",
+        "ink.translation_in_link_colours",
+    },
+    "ui_next/caption_window.py": {
+        "look.link_detail",
+        "look.link_line",
+        "look.link_gap",
+        "look.reading_size",
+        "look.said_in_link_colours",
+        "look.translation_in_link_colours",
+    },
+    "ui_next/panels.py": {
+        "look.said_in_link_colours",
+        "look.translation_in_link_colours",
+    },
+    "ui_next/transcript_window.py": {"look.reading_size"},
+    "ui_next/views/panels.py": {
+        "before.said_in_link_colours",
+        "before.translation_in_link_colours",
+    },
+}
+RUNTIME_WRITES = {
+    "connection/listening.py": {"protocol.Settings": {"translate_live"}},
+    "main/settings_projection.py": {
+        "CaptionLook": {"said_in_link_colours", "translation_in_link_colours"},
+        "ListeningSettings": {"translate_live"},
+    },
+    "ui_next/archive_presentation.py": {
+        "replace(_style_for(look))": {"link_gap"},
+        "Ink": {"said_in_link_colours", "translation_in_link_colours"},
+    },
+    "ui_next/caption_window.py": {
+        "CaptionStyle": {"link_gap"},
+        "replace(unfinished_ink(ink))": {
+            "said_in_link_colours",
+            "translation_in_link_colours",
+        },
+    },
+    "ui_next/views/panels.py": {
+        "replace(look)": {"said_in_link_colours", "translation_in_link_colours"},
+    },
+}
 
 
 def test_no_retired_setting_is_a_setting_today() -> None:
@@ -178,13 +251,36 @@ def registry(tree: ast.Module) -> set[int]:
     return found
 
 
+def runtime_fields(here: str, tree: ast.Module) -> set[int]:
+    reads = RUNTIME_READS.get(here, set())
+    writes = RUNTIME_WRITES.get(here, {})
+    if not reads and not writes:
+        return set()
+    found: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and reads and ast.unparse(node) in reads:
+            found.add(id(node))
+        elif isinstance(node, ast.Call) and writes:
+            call = ast.unparse(node.func)
+            if call == "replace" and node.args:
+                call = f"replace({ast.unparse(node.args[0])})"
+            fields = writes.get(call, set())
+            found.update(
+                id(keyword) for keyword in node.keywords if keyword.arg in fields
+            )
+    return found
+
+
 def test_no_module_reads_a_retired_setting() -> None:
     found = []
     for path in sorted(SRC.rglob("*.py")):
         here = path.relative_to(SRC).as_posix()
-        retired = RETIRED - READ_HERE.get(here, set()) - SHARED
+        retired = (
+            RETIRED - READ_HERE.get(here, set()) - OTHER_USES.get(here, set()) - SHARED
+        )
         tree = ast.parse(path.read_bytes(), filename=str(path))
         skip = registry(tree) if here == "ui/settings.py" else set()
+        skip |= runtime_fields(here, tree)
         for node in ast.walk(tree):
             if id(node) in skip:
                 continue
@@ -198,3 +294,17 @@ def test_no_module_reads_a_retired_setting() -> None:
                 continue
             found.append(f"{here}:{getattr(node, 'lineno', '?')}: {name}")
     assert found == []
+
+
+def test_older_recording_modes_open_with_clipping_on() -> None:
+    """Every older recording mode opens with Clipping on (#350), the mode
+    kept as filed for a rollback; a learner's off stays off (2875)."""
+    assert AppSettings().audio_clipping is True
+    for mode in ("sentence", "recent", "session"):
+        older = AppSettings.from_stored({"audio_clip_mode": mode})
+        assert older.audio_clipping is True
+    assert AppSettings.from_stored({"audio_clipping": False}).audio_clipping is False
+    store = MemorySettingsStore({"audio_clip_mode": "recent"})
+    Settings(store).update(opacity=0.5)
+    assert store.values["audio_clip_mode"] == "recent"
+    assert store.values["audio_clipping"] is True

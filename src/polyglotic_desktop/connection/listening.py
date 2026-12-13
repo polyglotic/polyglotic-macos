@@ -158,7 +158,6 @@ def settings(chosen: ListeningSettings, limit: int) -> protocol.Settings:
         second_languages={
             str(k): str(v) for k, v in chosen.second_languages.items() if k in targets
         },
-        spelling_hints=chosen.spelling_hints,
         translate_live=chosen.translate_live,
         join_pause_fragments=True,
     )

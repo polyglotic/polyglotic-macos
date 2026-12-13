@@ -143,3 +143,18 @@ def test_a_held_line_that_shrank_past_the_top_is_skipped() -> None:
     scroll.anchor = Anchor(3, -25.0)
     shrunk = [Row(line.key, 20.0) for line in lines]  # wider window, say
     assert scroll.placed(shrunk, Measured(), VIEW, GAP)[0].line.key == 4
+
+
+def test_align_top_places_short_lists_at_top_and_keeps_long_lists_filled() -> None:
+    short = rows(2)
+    scroll = Scroll()
+    placed = scroll.placed(short, Measured(), VIEW, GAP, align_top=True)
+    assert [item.line.key for item in placed] == [1, 2]
+    assert placed[0].top == 0.0
+    assert placed[1].top == 40.0
+
+    # Long lists still fill the viewport to the bottom while following.
+    long = rows(10)
+    filled = scroll.placed(long, Measured(), VIEW, GAP, align_top=True)
+    assert [item.line.key for item in filled] == [8, 9, 10]
+    assert filled[-1].top + 30 == VIEW

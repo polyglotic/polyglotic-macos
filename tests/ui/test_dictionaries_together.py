@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.test_sqlite_dictionary import write_sample
 from tests.ui.fakes import tools_beside
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
@@ -39,11 +40,9 @@ from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.lab import CaptionLab
 from polyglotic_desktop.ui_next.views.lookup import Lookup, Shows
 
 ROWS: list[tuple[str | None, str]] = [
@@ -219,9 +218,10 @@ def test_a_word_is_saved_in_its_own_languages_learning_data(
     lookup.show("English", LookupContext("这个English游戏"), True, (2, 9), "zh")
     english = lookup.add_to_deck()
     assert english is not None
-    assert zh.vocabulary.status(zh.facts(saved)).status.value == "learning"
-    assert en.vocabulary.status(en.facts(english)).status.value == "learning"
+    assert zh.vocabulary.saved_word(saved.entry_id) is not None
+    assert en.vocabulary.saved_word(english.entry_id) is not None
     assert zh.vocabulary.saved_word(english.entry_id) is None
+    assert en.vocabulary.saved_word(saved.entry_id) is None
     assert not any(e == saved.entry_id for e in en.vocabulary.met_entries())
 
 
@@ -339,10 +339,7 @@ def test_a_chinese_word_in_an_english_caption_is_clicked_in_a_caption_window(
         windows.close()
 
 
-LAYOUTS = {
-    "today's": CaptionLab(),
-    "display new lines": CaptionLab(),
-}
+LAYOUTS = ("today's", "display new lines")
 """Today's layout (polyglotic-hq 340, decision 0132; runs
 on and lined-up parts went with the Lab in 0.2.0, 2405; line by line
 with Steady, 2301)."""
@@ -365,7 +362,7 @@ def test_every_word_of_a_mixed_caption_opens_its_own_languages_card_in_every_lay
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=both)
     try:
         windows.set_captioned([("app", APP)])
-        windows.set_look(CaptionLook(lab=LAYOUTS[layout]))
+        windows.set_look(CaptionLook())
         shown = windows.windows["app"]
         clock = Clock()
         shown.clock = clock

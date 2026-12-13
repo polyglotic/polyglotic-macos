@@ -1,13 +1,11 @@
-"""Saving a word updates learning data without changing caption text ink.
+"""Saving a word marks its occurrences in live, provisional and finished captions.
 
-The production Caption and Transcript surfaces are exercised together: a save,
-move, remove, or new category remains immediate in storage while finished,
-live, and provisional lines retain their ordinary row ink.
+The production Caption and Transcript surfaces are exercised together. Live,
+provisional and finished caption rows carry the saved cue, while transcript
+rows retain their ordinary ink.
 
-The windows are left to paint themselves (`processEvents`), as on screen:
-no repaint is forced, and what each paint drew is read from the layout's
-own paint. Nothing is laid out again. Offscreen, made-up captions, the
-sample dictionary."""
+The windows are left to paint themselves as on screen. Nothing is laid out
+again. Offscreen, made-up captions, the sample dictionary."""
 
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
@@ -15,24 +13,28 @@ from itertools import cycle
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, Qt
-from PySide6.QtGui import QMouseEvent, QTextCharFormat
+from PySide6.QtGui import QImage, QMouseEvent, QTextCharFormat
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import chinese_tools
-from tests.ui.test_caption_marks import EN, dashed, dotted
+from tests.ui.test_caption_marks import EN, colours, dashed, dotted, saved_in
+from tests.ui_next.colour_palettes import BY_KEY
 from tests.ui_next.made_up import SEPARATE
+from tools.recorded_captions import APP, MIC, clause, finished, live
 
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.listening.display import DisplayOptions
+from polyglotic_desktop.core.listening.display import DisplayOptions, WordLinks
+from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished, live
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, cursor_x
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.captions import CaptionLines
 from polyglotic_desktop.ui_next.views.placement import Rect
 
@@ -70,7 +72,7 @@ def painted(monkeypatch: pytest.MonkeyPatch) -> Painted:
                     format_.foreground().style() is not Qt.BrushStyle.NoBrush
                 ):
                     colours.add(format_.foreground().color().name())
-        found.seen[(id(painter.device()), line.key)] = frozenset(colours)
+        found.seen[(id(self), line.key)] = frozenset(colours)
         return paint(self, painter, line, laid, at, ink, marks, **kwargs)
 
     monkeypatch.setattr(CaptionLayout, "paint", recorded)
@@ -181,26 +183,44 @@ def drawn_at_once(
     painted: Painted,
     qapp: QApplication,
     action: Callable[[], object],
-    colour: Callable[[], str | None],
+    saved: bool,
 ) -> None:
-    """Run a learner action and prove both production surfaces keep normal ink."""
+    """Check the colour on each completed caption that holds the word."""
     laid = [w.canvas.engine.laid_out for w in shown.windows.windows.values()]
-    del painted  # paint recording remains useful to the performance cases below
+    painted.clear()
     action()
     for _ in range(3):
         qapp.processEvents()
-    colour()  # category must still exist after a save or move
     for window in (shown.window, shown.other):
+        visible_words = holding(window)
+        assert visible_words
         for line in window.view.lines:
+            if line.key in visible_words:
+                expected = {"#6fc3ff"} if saved else set()
+                assert painted.seen[(id(window.canvas.engine), line.key)] == expected
             for row, text in enumerate(line.rows):
-                if WORD in text.text:
-                    assert window.marks(line, row) == []
+                at = text.text.find(WORD)
+                if at >= 0:
+                    found_colours = [
+                        (start, stop, fmt.foreground().color().name())
+                        for start, stop, fmt in window.marks(line, row)
+                        if fmt.hasProperty(QTextCharFormat.Property.ForegroundBrush)
+                    ]
+                    if saved:
+                        assert (at, at + len(WORD), "#6fc3ff") in found_colours
+                    else:
+                        assert not found_colours
     transcript = shown.transcripts.shown["app"].list
     for line in transcript.lines:
         for row, text in enumerate(line.rows):
             if WORD in text.text:
                 assert transcript.marks(line, row) == []
     assert [w.canvas.engine.laid_out for w in shown.windows.windows.values()] == laid
+
+
+def click_card_action(card: LookupCard, action: str) -> None:
+    (rect,) = (rect for rect, hit in card._hits if hit == action)
+    QTest.mouseClick(card, Qt.MouseButton.LeftButton, pos=rect.center().toPoint())
 
 
 PREVIEW = (CaptionLook(preview=True, arrival=Arrival.STEP), "live")
@@ -221,24 +241,9 @@ def test_saving_from_the_card_colours_every_showing_line_at_once(
     pin(shown, qapp)
     card = shown.windows.card
     assert card is not None
-    vocabulary = shown.tools.vocabulary
-
-    def colour_of(category: str) -> Callable[[], str]:
-        return lambda: vocabulary.category(category).color  # type: ignore[union-attr]
-
+    drawn_at_once(shown, painted, qapp, lambda: click_card_action(card, "save"), True)
     drawn_at_once(
-        shown, painted, qapp, lambda: card.do("save:saved"), colour_of("saved")
-    )
-    drawn_at_once(
-        shown, painted, qapp, lambda: card.do("save:tricky"), colour_of("tricky")
-    )
-    drawn_at_once(shown, painted, qapp, lambda: card.do("remove"), lambda: None)
-    drawn_at_once(
-        shown,
-        painted,
-        qapp,
-        lambda: card.do("new_category"),
-        lambda: vocabulary.categories[-1].color,
+        shown, painted, qapp, lambda: click_card_action(card, "remove"), False
     )
 
 
@@ -260,13 +265,12 @@ def test_saving_or_unsaving_elsewhere_colours_every_showing_line_at_once(
             entry.traditional,
             entry.reading,
             "",
-            "saved",
             LookupContext(""),
         ),
-        lambda: vocabulary.category("saved").color,  # type: ignore[union-attr]
+        True,
     )
     drawn_at_once(
-        shown, painted, qapp, lambda: vocabulary.unsave(entry.entry_id), lambda: None
+        shown, painted, qapp, lambda: vocabulary.unsave(entry.entry_id), False
     )
 
 
@@ -278,10 +282,15 @@ def test_joined_columns_take_the_colour_at_once(
         shown.windows.join()
         joined = shown.windows.joined_window
         assert joined is not None
-        joined.setGeometry(100, 150, 900, 420)
+        joined.setGeometry(100, 150, 760, 420)
         joined.show()
         qapp.processEvents()
         transcript = shown.transcripts.shown["app"]
+        # Joining initially takes both columns' full widths. Request Attach
+        # once the joined window leaves room for the companion.
+        if transcript.parentWidget() is None:
+            transcript.attach.click()
+            qapp.processEvents()
         assert transcript.parentWidget() is joined
         for each in shown.windows.windows.values():
             each.canvas.repaint()
@@ -293,8 +302,8 @@ def test_joined_columns_take_the_colour_at_once(
             shown,
             painted,
             qapp,
-            lambda: card.do("save:saved"),
-            lambda: shown.tools.vocabulary.category("saved").color,  # type: ignore[union-attr]
+            lambda: click_card_action(card, "save"),
+            True,
         )
     finally:
         shown.transcripts.close()
@@ -318,7 +327,7 @@ def test_a_provisional_line_changing_with_saved_words_within_its_budget(
         entry = tools.lookup(word)[0]
         tools.vocabulary.save(
             entry.entry_id, entry.headword, entry.traditional, entry.reading, "",
-            "saved", LookupContext(""),
+            LookupContext(""),
         )  # fmt: skip
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=tools)
     windows.set_look(CaptionLook(preview=True, arrival=Arrival.STEP))
@@ -341,7 +350,10 @@ def test_a_provisional_line_changing_with_saved_words_within_its_budget(
         within(budgets.NEW_CAPTION, lambda: sampled(qapp, [changes] * 10))
         provisional = window.view.lines[-1]
         assert provisional.provisional
-        assert window.marks(provisional, 0) == []
+        assert [(s, e) for s, e, _, _ in colours(window.marks(provisional, 0))] == [
+            (2, 4),
+            (15, 17),
+        ]
     finally:
         windows.close()
 
@@ -366,12 +378,12 @@ def test_the_provisional_line_budget_has_text_for_every_judge_try(
 def test_the_provisional_line_shows_saved_words_and_nothing_else(
     qapp: QApplication,
 ) -> None:
-    """A changing line keeps ordinary ink after a word has been saved."""
+    """A changing line marks saved words and nothing else."""
     tools = chinese_tools()
     computer = tools.lookup("电脑")[0]
     tools.vocabulary.save(
         computer.entry_id, computer.headword, computer.traditional,
-        computer.reading, "", "saved", LookupContext(""),
+        computer.reading, "", LookupContext(""),
     )  # fmt: skip
     tools.vocabulary.set_status(tools.lookup("游戏")[0].entry_id, WordStatus.LEARNING)
     view = CaptionLines((APP,), EN, keep=10, options=DisplayOptions(preview=True))
@@ -380,6 +392,145 @@ def test_the_provisional_line_shows_saved_words_and_nothing_else(
     assert line.provisional
     marks = CaptionMarks(tools)
     found = marks(line, 0)
-    assert tools.vocabulary.category("saved") is not None
-    assert found == []
+    assert tools.vocabulary.saved_word(computer.entry_id) is not None
+    assert [(s, e, colour) for s, e, colour, _ in colours(found)] == [(2, 4, "#6fc3ff")]
     assert dashed(found) == [] and dotted(found) == []
+
+
+def _box_diff_pixels(
+    a: QImage, b: QImage, x0: int, y0: int, x1: int, y1: int, threshold: int = 12
+) -> int:
+    """Count pixels in `[x0, x1) x [y0, y1)` differing by > `threshold` in RGB."""
+    x0, y0 = max(0, x0), max(0, y0)
+    x1, y1 = min(a.width(), b.width(), x1), min(a.height(), b.height(), y1)
+    diff = 0
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            ca, cb = a.pixelColor(x, y), b.pixelColor(x, y)
+            if (
+                max(
+                    abs(ca.red() - cb.red()),
+                    abs(ca.green() - cb.green()),
+                    abs(ca.blue() - cb.blue()),
+                )
+                > threshold
+            ):
+                diff += 1
+    return diff
+
+
+@pytest.mark.parametrize("theme_key", ["classic", "paper"])
+def test_saved_mark_survives_colour_links_in_both_themes_and_at_half_scale(
+    qapp: QApplication, theme_key: str
+) -> None:
+    """2945: with colour links on, a linked saved word keeps a visible saved cue
+    in both themes and at 0.5x ad scale without disturbing neighbouring linked
+    words, and a live caption paints the saved mark before it finishes."""
+    preset = BY_KEY[theme_key]
+    look = CaptionLook(
+        background=preset.background,
+        original=preset.original,
+        translation=preset.translation,
+        opacity=preset.opacity,
+        word_links=WordLinks.COLOURS,
+        said_in_link_colours=True,
+        translation_in_link_colours=True,
+        arrival=Arrival.STEP,
+        show_source=False,
+        show_language=False,
+    )
+
+    def render(
+        save_word: bool,
+    ) -> tuple[QImage, QImage, dict[str, tuple[int, int, int, int]]]:
+        tools = chinese_tools()
+        if save_word:
+            saved_in(tools, "电脑")
+        window = CaptionWindow(
+            "saved-links",
+            APP,
+            WindowChoices(),
+            SourceLabel("Discord", "#4dd0e1"),
+            look,
+            areas=lambda: [AREA],
+            learner=tools,
+        )
+        try:
+            now = 1_000.0
+            window.clock = lambda: now
+            window.always_shown = True
+            window.setGeometry(100, 100, 720, 260)
+            window.view.apply(
+                finished(
+                    "linked-saved",
+                    clause(
+                        "我的电脑又卡了，",
+                        "My computer froze again,",
+                        (("电脑", "computer"), ("卡", "froze")),
+                    ),
+                )
+            )
+            window.view.apply(
+                live("live-saved", clause("电脑又卡了", "Computer froze"))
+            )
+            window.apply_changed(new_caption=True)
+            window.show()
+            qapp.processEvents()
+            window.canvas.repaint()
+            now += 2.0  # settle link fade-in
+            window.canvas.repaint()
+
+            full = window.grab().toImage().convertToFormat(QImage.Format.Format_ARGB32)
+            half = full.scaled(
+                full.width() // 2,
+                full.height() // 2,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation,
+            ).convertToFormat(QImage.Format.Format_ARGB32)
+            finished_entry = next(
+                entry for entry in window.canvas.placed if not entry[0].live
+            )
+            live_entry = next(entry for entry in window.canvas.placed if entry[0].live)
+
+            def word_box(entry, token: str) -> tuple[int, int, int, int]:
+                _, laid, rect = entry
+                row = laid.rows[0]
+                start = row.row.text.index(token)
+                boxes = row.rectangles(start, start + len(token))
+                assert boxes
+                b = boxes[0].translated(
+                    window.canvas.x() + rect.x(), window.canvas.y() + rect.y() + row.top
+                )
+                return (
+                    int(b.left()) - 3,
+                    int(b.top()) - 2,
+                    int(b.right()) + 4,
+                    int(b.bottom()) + 2,
+                )
+
+            boxes = {
+                "linked_saved": word_box(finished_entry, "电脑"),
+                "linked_unsaved": word_box(finished_entry, "卡"),
+                "live_saved": word_box(live_entry, "电脑"),
+                "live_unsaved": word_box(live_entry, "卡"),
+            }
+            return full, half, boxes
+        finally:
+            window.close()
+
+    unsaved_full, unsaved_half, _ = render(False)
+    saved_full, saved_half, boxes = render(True)
+
+    # 1.0x: saved pill visibly changes the linked saved word and live saved word,
+    # while leaving unsaved words untouched.
+    assert _box_diff_pixels(saved_full, unsaved_full, *boxes["linked_saved"]) >= 120
+    assert _box_diff_pixels(saved_full, unsaved_full, *boxes["live_saved"]) >= 120
+    assert _box_diff_pixels(saved_full, unsaved_full, *boxes["linked_unsaved"]) == 0
+    assert _box_diff_pixels(saved_full, unsaved_full, *boxes["live_unsaved"]) == 0
+
+    # 0.5x phone-ad scale: saved cue stays clearly visible on both finished linked
+    # and live words in both dark and light themes.
+    half_linked = tuple(v // 2 for v in boxes["linked_saved"])
+    half_live = tuple(v // 2 for v in boxes["live_saved"])
+    assert _box_diff_pixels(saved_half, unsaved_half, *half_linked) >= 30
+    assert _box_diff_pixels(saved_half, unsaved_half, *half_live) >= 30

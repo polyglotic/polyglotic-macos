@@ -90,38 +90,38 @@ def test_with_one_language_the_page_has_no_heading_and_is_open(
     qapp: QApplication,
 ) -> None:
     page = shown([chinese()], OpenLanguages())
-    open_tab(page, 3)
-    (section,) = page.sections
-    assert not section.heading.isVisible()
-    assert section.words.isVisible() and page.first.words.isVisible()
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All met words
+    settle()
+    assert not page.language_filter.isVisible()
+    assert page.words.isVisible()
 
 
 def test_each_language_has_a_heading_with_its_count_and_opens_and_closes(
     qapp: QApplication,
 ) -> None:
+    """2909: one unified list across languages with a language filter when 2+."""
     zh, en = chinese(), english()
     page = shown([zh, en], OpenLanguages())
-    open_tab(page, 2)
-    first, second = page.sections
-    assert first.heading.isVisible() and second.heading.isVisible()
-    assert first.words.isVisible() and not second.words.isVisible()
-    open_tab(page, 3)
-    met = page.first.heard.words_met
-    assert met > 0 and first.heading.text() == f"▾  {heading('zh', met)}"
+    assert page.language_filter.isVisible()
+    assert [
+        page.language_filter.itemText(i) for i in range(page.language_filter.count())
+    ] == ["All languages", "Chinese", "English"]
     assert heading("zh", 1) == "Chinese · 1 word met"
     assert heading("en", 2) == "English · 2 words met"
-    second.heading.click()  # opened: its words show, counted
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All words
     settle()
-    assert second.words.isVisible()
-    assert second.heading.text().startswith("▾  English · ")
-    open_tab(page, 2)
-    assert (
-        page.languages[1].hearing.isVisible()
-        or page.languages[1].hearing_empty.isVisible()
-    )
-    first.heading.click()  # closed
+    all_langs = {item.language for item in page.words.words.items}
+    assert all_langs == {"zh", "en"}
+    # Filter to English only
+    page.language_filter.setCurrentIndex(page.language_filter.findData("en"))
     settle()
-    assert not first.words.isVisible() and first.heading.text().startswith("▸  ")
+    assert {item.language for item in page.words.words.items} == {"en"}
+    # Filter back to All languages
+    page.language_filter.setCurrentIndex(0)
+    settle()
+    assert {item.language for item in page.words.words.items} == {"zh", "en"}
 
 
 @pytest.mark.row(29)
@@ -130,24 +130,18 @@ def test_two_languages_contribute_to_each_tab_and_to_the_counts(
 ) -> None:
     zh, en = chinese(), english()
     page = shown([zh, en], OpenLanguages())
-    page.sections[1].heading.click()
     settle()
     expected = (
         sum(len(learner.vocabulary.sentences) for learner in (zh, en)),
         sum(len(learner.vocabulary.saved_words) for learner in (zh, en)),
-        sum(len(learner.vocabulary.keep_hearing(50)) for learner in (zh, en)),
     )
     for tab, count in enumerate(expected):
         assert page.tabs.tabText(tab).endswith(f"({count})")
-    surfaces = (
-        "sentences",
-        "saved_card",
-        "hearing_card",
-        "level_card",
-    )
-    for tab, surface in enumerate(surfaces):
+    assert page.tabs.tabText(2) == "Progress"
+    for tab in range(3):
         open_tab(page, tab)
-        assert all(getattr(words, surface).isVisible() for words in page.languages)
+    assert len(page._progress_sections) == 2
+    assert all(section.level_card.isVisible() for section in page._progress_sections)
 
 
 @pytest.mark.row(39)
@@ -156,11 +150,10 @@ def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
     page = shown([tools], OpenLanguages())
     assert [page.tabs.tabText(i) for i in range(page.tabs.count())] == [
         "Sentences (0)",
-        "Saved words (0)",
-        "Repeated (0)",
+        "Words (0)",
         "Progress",
     ]
-    assert page.first.sentences.empty.isVisible()
+    assert page.sentences.empty.isVisible()
 
 
 def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> None:
@@ -175,8 +168,8 @@ def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> N
 
     assert [page.tabs.tabText(i) for i in range(3)] == [
         "Sentences (0)",
-        "Saved words (0)",
-        "Repeated (0)",
+        "Words (0)",
+        "Progress",
     ]
 
 
@@ -216,73 +209,55 @@ def test_start_waits_for_read_ahead_before_counting_vocabulary(
     page.learning_changed()  # as read_ahead_done is wired in main
     qapp.processEvents()
     assert refreshes > during_construction
-    assert page.tabs.tabText(2).startswith("Repeated (")
+    assert page.tabs.tabText(1).startswith("Words (")
 
 
 def test_the_open_state_is_kept_for_next_time(qapp: QApplication) -> None:
     store = MemorySettingsStore({"learning": "zh"})
-    page = shown([chinese(), english()], OpenLanguages(store))
-    page.sections[0].heading.click()  # Chinese closed
-    page.sections[1].heading.click()  # English opened
+    opened = OpenLanguages(store)
+    opened.set("zh", False)
+    opened.set("en", True)
     assert store.values[OPEN_KEY] == {"zh": False, "en": True}
     assert store.values["learning"] == "zh"  # the other settings kept
-    page.close()
-    again = shown([chinese(), english()], OpenLanguages(store))
-    assert not again.sections[0].words.isVisible()
-    assert again.sections[1].words.isVisible()
+    again = OpenLanguages(store)
+    assert again.opened == {"zh": False, "en": True}
 
 
 def test_a_closed_language_refreshes_when_opened(qapp: QApplication) -> None:
-    """Words heard while it's closed show when it's opened (it isn't
-    refreshed while hidden)."""
+    """2909: words heard in a filtered-out language appear when selected again."""
     zh, en = chinese(), english()
     page = shown([zh, en], OpenLanguages())
-    english_words = page.languages[1]
-    en.changed.connect(english_words.learning_changed)
-    page.sections[1].heading.click()  # opened: counted
-    settle()
-    open_tab(page, 3)
-    before = english_words.heard.words_met
-    page.sections[1].heading.click()  # closed again
+    en.changed.connect(page.learning_changed)
+    open_tab(page, 2)
+    for sec in page._progress_sections:
+        sec.reveal_detail()
+    english_sec = next(s for s in page._progress_sections if s.language == "en")
+    before = english_sec.heard.words_met
+    page.language_filter.setCurrentIndex(page.language_filter.findData("zh"))
     settle()
     en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
     settle()
-    assert english_words.heard.words_met == before  # not while it's closed
-    page.sections[1].heading.click()
+    assert english_sec.heard.words_met == before  # hidden while filtered to zh
+    page.language_filter.setCurrentIndex(0)  # All languages
     settle()
-    assert english_words.heard.words_met == len(en.vocabulary.met_words()) > before
-    assert (
-        page.sections[1]
-        .heading.text()
-        .endswith(f"{english_words.heard.words_met} words met")
-    )
+    assert english_sec.heard.words_met == len(en.vocabulary.met_words()) > before
 
 
 def test_a_word_in_the_english_section_is_looked_up_in_english(
     qapp: QApplication,
 ) -> None:
-    """306: with both open (English beside Chinese, Chinese main), a word in
-    English's section pins the shared card in ECDICT - not in CC-CEDICT's
-    "Chinese for it" - and the card shows English's own learning data."""
-    from PySide6.QtCore import QRect
-
-    from polyglotic_desktop.ui_next.lookup_card import LookupCard
-    from polyglotic_desktop.ui_next.views.lookup import Shows
-
+    """306 / 2909: with both open, opening an English word opens its English detail."""
     zh, en = chinese(), english()
     zh.learn_beside(en)
-    card = LookupCard(zh)
-    page = WordsPage(list(zh.every), card)
+    page = WordsPage(list(zh.every), None)
+    page.resize(900, 700)
+    page.show()
     run = en.lookup("run")[0].entry_id
-    page.languages[1].look_up(run, QRect(10, 10, 80, 20))
-    shown = card.model.card()
-    assert card.pinned and card.model.word == "run"
-    assert shown.shows is Shows.ENTRY and shown.categories == tuple(
-        en.vocabulary.categories
-    )
-    assert not card.model.is_chinese
-    card.close_card()
-    card.close()
+    page.open_word(run, "en")
+    settle()
+    assert page.word_detail.isVisible()
+    assert page.word_detail.headword.text() == "run"
+    assert page.word_detail._language_tag is not None
     page.close()
 
 
@@ -303,36 +278,30 @@ def test_the_in_use_line_shows_only_for_a_main_language_not_open(
 
 
 def test_a_closed_section_says_how_many_words_it_holds(qapp: QApplication) -> None:
-    """306: English beside Chinese, folded away, said "English · 0 words
-    met" until opened - closed sections aren't refreshed (250). Its heading
-    is counted when the page shows, and again on a Learning change while it
-    shows; before it's counted it names the language alone."""
+    """2909: Progress waits for read-ahead, then shows both languages' counts."""
     zh, en = chinese(), english()
-    en.reading_ahead = True  # its words still being read, as at the start
+    en.reading_ahead = True
     page = shown([zh, en], OpenLanguages())
-    english_section = page.sections[1]
-    assert english_section.heading.text() == "▸  English"  # not "0 words met"
+    open_tab(page, 2)
+    english_sec = next(s for s in page._progress_sections if s.language == "en")
+    assert english_sec.reading.isVisible()
     en.reading_ahead = False
-    page.hide()
-    page.show()  # shown again: counted
+    page.learning_changed()
+    english_sec.reveal_detail()
     settle()
     met = len(en.vocabulary.met_words())
-    assert met > 0
-    assert english_section.heading.text() == f"▸  {heading('en', met)}"
+    assert met > 0 and english_sec.heard.words_met == met
     en.changed.connect(page.learning_changed)
     en.vocabulary.set_status(en.lookup("keep")[0].entry_id, WordStatus.KNOWN)
     en.vocabulary.caption_finished("c2", en.words_in("they keep running"), False)
     page.learning_changed("statuses")
     settle()
-    assert english_section.heading.text() == (
-        f"▸  {heading('en', len(en.vocabulary.met_words()))}"
-    )
+    assert english_sec.heard.words_met == len(en.vocabulary.met_words())
     assert heading("en", None) == "English"
 
 
 def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:
-    """1272: neither open nor closed heading reads vocabulary at startup;
-    both acquire their count when read-ahead announces that it is done."""
+    """1272 / 2909: startup waits for read-ahead across open languages."""
     zh, en = chinese(), english()
     zh.reading_ahead = en.reading_ahead = True
     reads = [0, 0]
@@ -349,15 +318,11 @@ def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:
     en.vocabulary.met_words = counted(1)  # type: ignore[method-assign]
     page = shown([zh, en], OpenLanguages())
     assert reads == [0, 0]
-    assert [section.heading.text() for section in page.sections] == [
-        "▾  Chinese",
-        "▸  English",
-    ]
+    assert page.tabs.tabText(0) == "Sentences"
 
     zh.reading_ahead = en.reading_ahead = False
     page.learning_changed()
     settle()
 
-    assert reads == [1, 1]
-    assert page.sections[0].heading.text().startswith("▾  Chinese · ")
-    assert page.sections[1].heading.text().startswith("▸  English · ")
+    assert page.tabs.tabText(0) == "Sentences (0)"
+    assert page.tabs.tabText(1) == "Words (0)"

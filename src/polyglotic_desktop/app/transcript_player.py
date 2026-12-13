@@ -8,13 +8,20 @@ output adapter.
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Generator, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from math import ceil
+from operator import attrgetter
 from threading import Event
 
 import numpy as np
 from numpy.typing import NDArray
+
+from polyglotic_desktop.core.listening.clip_limits import (
+    SKIP_SILENCE_AFTER_SECONDS,
+    SKIP_SILENCE_LEAD_IN_SECONDS,
+)
 
 FloatPcm = NDArray[np.float32]
 
@@ -27,6 +34,84 @@ PLAYBACK_SPEEDS = (0.5, 0.75, 1.0, 1.25, 1.5, 2.0)
 # playback.render_block_seconds: seconds, 0.1..0.25.  Two tenths keeps device
 # buffers fed promptly while bounding each mix and WSOLA operation.
 RENDER_BLOCK_SECONDS = 0.2
+
+
+def merge_caption_ranges(
+    caption_ranges: Sequence[tuple[int, int]],
+) -> tuple[tuple[int, int], ...]:
+    """Return sorted, merged ``(start_ms, end_ms)`` intervals with positive length."""
+    ordered = sorted(
+        (max(0, start), end) for start, end in caption_ranges if end > max(0, start)
+    )
+    if not ordered:
+        return ()
+    merged: list[tuple[int, int]] = [ordered[0]]
+    for start, end in ordered[1:]:
+        prev_start, prev_end = merged[-1]
+        if start <= prev_end:
+            merged[-1] = (prev_start, max(prev_end, end))
+        else:
+            merged.append((start, end))
+    return tuple(merged)
+
+
+def silence_skips(
+    caption_ranges: Sequence[tuple[int, int]],
+    *,
+    after_ms: float | None = None,
+    lead_in_ms: float | None = None,
+) -> tuple[tuple[float, float], ...]:
+    """Compute caption-free silence stretches to jump across during playback.
+
+    Any stretch before the next caption line strictly longer than ``after_ms``
+    jumps to ``next_start - lead_in_ms``.  Trailing silence after the last
+    caption is left intact because there is no next line to jump to.
+    """
+    merged = merge_caption_ranges(caption_ranges)
+    if not merged:
+        return ()
+    threshold = (
+        SKIP_SILENCE_AFTER_SECONDS.value * 1000.0 if after_ms is None else after_ms
+    )
+    lead_in = (
+        SKIP_SILENCE_LEAD_IN_SECONDS.value * 1000.0
+        if lead_in_ms is None
+        else lead_in_ms
+    )
+    skips: list[tuple[float, float]] = []
+    first_start = merged[0][0]
+    if first_start > threshold:
+        target = max(0.0, first_start - lead_in)
+        if target > 0.0:
+            skips.append((0.0, target))
+    for (_, prev_end), (next_start, _) in pairwise(merged):
+        if next_start - prev_end > threshold:
+            target = max(float(prev_end), next_start - lead_in)
+            if target > prev_end:
+                skips.append((float(prev_end), target))
+    return tuple(skips)
+
+
+def adjacent_caption_start(
+    caption_ranges: Sequence[tuple[int, int]],
+    position_ms: int,
+    direction: int,
+) -> int | None:
+    """Return the start time of the previous (``< 0``) or next (``> 0``) caption."""
+    ordered = sorted((max(0, s), max(0, e)) for s, e in caption_ranges if e >= s)
+    if not ordered or direction == 0:
+        return None
+    starts = [start for start, _ in ordered]
+    idx = bisect_right(starts, position_ms) - 1
+    if direction > 0:
+        return ordered[idx + 1][0] if idx + 1 < len(ordered) else None
+    if idx < 0:
+        return None
+    if position_ms >= ordered[idx][1]:
+        return ordered[idx][0]
+    if idx > 0:
+        return ordered[idx - 1][0]
+    return ordered[0][0] if position_ms > ordered[0][0] else None
 
 
 @dataclass(frozen=True)
@@ -49,12 +134,32 @@ class Stretch:
         return self.start_ms + self.frame_count * 1000 / self.sample_rate
 
 
+@dataclass(frozen=True, slots=True)
+class PlaybackSpan:
+    """One uninterrupted part of the session clock in an output block."""
+
+    frames: int
+    start_ms: float
+    end_ms: float
+
+
+def played_position(spans: Sequence[PlaybackSpan], frames: float) -> float | None:
+    """Project an output frame onto recorded time, including skipped gaps."""
+    for span in spans:
+        if frames < span.frames:
+            fraction = max(0.0, frames) / span.frames
+            return span.start_ms + fraction * (span.end_ms - span.start_ms)
+        frames -= span.frames
+    return None
+
+
 @dataclass(frozen=True)
 class RecordedSession:
     stretches: tuple[Stretch, ...]
     output_rate: int
     # Legacy FLAC can replay without a durable reference to the transcript.
     has_history_timing: bool = False
+    encoded_bytes: int | None = None
 
     @property
     def duration_ms(self) -> int:
@@ -78,14 +183,31 @@ class RecordedSession:
         progress: Callable[[int], None],
         *,
         speed: float = 1.0,
-    ) -> Iterator[tuple[bytes, int]]:
-        player = TranscriptPlayer(self.stretches, self.output_rate, speed=speed)
+        prepared: Callable[[tuple[PlaybackSpan, ...]], None] | None = None,
+        end_ms: int | None = None,
+        skip_ranges: Sequence[tuple[float, float]] = (),
+    ) -> Generator[tuple[bytes, int], None, None]:
+        player = TranscriptPlayer(
+            self.stretches, self.output_rate, speed=speed, skip_ranges=skip_ranges
+        )
         progress(round(player.seek(at_ms)))
-        while not stopped.is_set():
-            pcm = player.read(round(self.output_rate * RENDER_BLOCK_SECONDS))
-            if not pcm.size:
+        while not stopped.is_set() and (end_ms is None or player.position_ms < end_ms):
+            spans: list[PlaybackSpan] | None = [] if prepared is not None else None
+            block_frames = round(self.output_rate * RENDER_BLOCK_SECONDS)
+            if end_ms is not None:
+                remaining_ms = end_ms - player.position_ms
+                if remaining_ms <= 0:
+                    break
+                block_frames = min(
+                    block_frames,
+                    max(1, round(remaining_ms * self.output_rate / (1000 * speed))),
+                )
+            pcm = player.read(block_frames, spans=spans)
+            if stopped.is_set() or not pcm.size:
                 break
             samples = np.rint(np.clip(pcm, -1, 32767 / 32768) * 32768)
+            if prepared is not None and spans is not None:
+                prepared(tuple(spans))
             yield samples.astype("<i2").tobytes(), self.output_rate
             progress(round(player.position_ms))
 
@@ -115,8 +237,7 @@ class CurrentWord:
 def current_word(lines: Sequence[TimedLine], position_ms: int) -> CurrentWord | None:
     """Find the half-open line/word containing ``position_ms`` in O(log n)."""
 
-    line_starts = [line.start_ms for line in lines]
-    line_index = bisect_right(line_starts, position_ms) - 1
+    line_index = bisect_right(lines, position_ms, key=attrgetter("start_ms")) - 1
     if line_index < 0:
         return None
     line = lines[line_index]
@@ -124,8 +245,7 @@ def current_word(lines: Sequence[TimedLine], position_ms: int) -> CurrentWord | 
         return None
     if not line.words:
         return CurrentWord(line_index, None, line.span)
-    word_starts = [word.start_ms for word in line.words]
-    word_index = bisect_right(word_starts, position_ms) - 1
+    word_index = bisect_right(line.words, position_ms, key=attrgetter("start_ms")) - 1
     if word_index < 0:
         return None
     word = line.words[word_index]
@@ -205,6 +325,7 @@ class TranscriptPlayer:
         speed: float = 1.0,
         skip_gap_seconds: float = SKIP_GAP_SECONDS,
         render_block_seconds: float = RENDER_BLOCK_SECONDS,
+        skip_ranges: Sequence[tuple[float, float]] = (),
     ) -> None:
         if speed not in PLAYBACK_SPEEDS:
             raise ValueError(f"unsupported playback speed: {speed}")
@@ -217,7 +338,9 @@ class TranscriptPlayer:
         self.output_rate = output_rate
         self._speed = speed
         self._stretches = tuple(sorted(stretches, key=lambda stretch: stretch.start_ms))
-        self._pieces = self._timeline(skip_gap_seconds * 1000)
+        self._pieces = self._apply_skips(
+            self._timeline(skip_gap_seconds * 1000), skip_ranges
+        )
         self._piece_starts = [piece[0] for piece in self._pieces]
         self._piece = 0
         self._position_ms = self._pieces[0][0] if self._pieces else 0.0
@@ -250,6 +373,29 @@ class TranscriptPlayer:
                 active[index] = self._stretches[index]
             cursor = boundary
         return pieces
+
+    @staticmethod
+    def _apply_skips(
+        pieces: list[tuple[float, float, tuple[Stretch, ...]]],
+        skip_ranges: Sequence[tuple[float, float]],
+    ) -> list[tuple[float, float, tuple[Stretch, ...]]]:
+        """Subtract silence ``skip_ranges`` from timeline pieces."""
+        valid = sorted((s, e) for s, e in skip_ranges if e > s)
+        if not valid or not pieces:
+            return pieces
+        result = pieces
+        for skip_start, skip_end in valid:
+            next_pieces: list[tuple[float, float, tuple[Stretch, ...]]] = []
+            for start, end, active in result:
+                if skip_end <= start or skip_start >= end:
+                    next_pieces.append((start, end, active))
+                else:
+                    if start < skip_start:
+                        next_pieces.append((start, skip_start, active))
+                    if skip_end < end:
+                        next_pieces.append((skip_end, end, active))
+            result = next_pieces
+        return result
 
     @property
     def speed(self) -> float:
@@ -308,11 +454,19 @@ class TranscriptPlayer:
                 block = block[:output_frames]
             elif len(block) < output_frames:
                 block = np.pad(block, (0, output_frames - len(block)))
-            if self._speed != 1 and self._last_sample is not None and len(block):
-                # Carry a short synthesis transition across WSOLA windows.
-                blend = min(round(self.output_rate * 0.005), len(block))
-                block[:blend] = np.linspace(
-                    self._last_sample, block[blend - 1], blend, dtype=np.float32
+            transition_frames = min(round(self.output_rate * 0.005), len(block))
+            if self._speed != 1 and self._last_sample is not None and transition_frames:
+                # Rejoin the incoming waveform as soon as its slope can
+                # bridge the seam. A fixed ramp can erase several cycles.
+                transition = block[:transition_frames]
+                sample_step = np.abs(np.diff(transition)).max(initial=0)
+                reachable = np.flatnonzero(
+                    np.abs(transition - self._last_sample)
+                    <= sample_step * np.arange(len(transition))
+                )
+                blend = int(reachable[0]) + 1 if reachable.size else len(transition)
+                transition[:blend] = np.linspace(
+                    self._last_sample, transition[blend - 1], blend, dtype=np.float32
                 )
             self._pending = block
             self._pending_start_ms = at
@@ -341,7 +495,7 @@ class TranscriptPlayer:
             self._position_ms = 0.0
         return self._position_ms
 
-    def read(self, frames: int) -> FloatPcm:
+    def read(self, frames: int, *, spans: list[PlaybackSpan] | None = None) -> FloatPcm:
         if frames < 0:
             raise ValueError("frames must not be negative")
         returned: list[FloatPcm] = []
@@ -358,6 +512,10 @@ class TranscriptPlayer:
                 self._pending_end_ms - self._pending_start_ms
             )
             self._pending = self._pending[taken:]
+            if spans is not None:
+                spans.append(
+                    PlaybackSpan(taken, self._pending_start_ms, self._position_ms)
+                )
             self._pending_start_ms = self._position_ms
             remaining -= taken
             if returned[-1].size:

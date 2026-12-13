@@ -16,6 +16,7 @@ from threading import Event
 
 import pytest
 from tests.shell import recorder
+from tests.shell import test_delete_unkept_recordings as bulk
 from tests.shell import test_opus_recovery_startup as archived
 from tests.shell import test_recording_retention_quit as live
 from tools.settings_corpus.reopen import (
@@ -64,6 +65,8 @@ def _start(work: Path, stage: str, action: str) -> None:
         if stage == "interrupt":
             if action == "audio":
                 archived.probe(work, "delete-audio")
+            elif action == "bulk":
+                bulk.probe(work, fail_audio=False, reopening=False, late_caption=False)
             else:
                 live.probe(work, "ask-discard", stop_first=False)
         else:
@@ -119,7 +122,8 @@ def _interrupt_after_confirming(work: Path, action: str) -> str:
     return identity.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("action", ["audio", "discard"])
+@pytest.mark.parametrize("action", ["audio", "discard", "bulk"])
+@pytest.mark.row(118)
 def test_confirmed_deletion_retries_after_process_exit(
     action: str, tmp_path: Path
 ) -> None:
@@ -133,6 +137,9 @@ def test_confirmed_deletion_retries_after_process_exit(
         try:
             assert archive.pending_audio_deletions() == ((identity,) if pending else ())
             assert (archive.get_session(identity) is not None) == (action == "audio")
+            if action == "bulk":
+                assert identity == bulk.UNKEPT
+                assert archive.get_session(bulk.KEPT) is not None
             if action == "audio":
                 (line,) = archive.lines_after(identity, None, limit=2)
                 assert (
@@ -142,7 +149,7 @@ def test_confirmed_deletion_retries_after_process_exit(
             archive.close()
 
     saved = "saved" if action == "audio" else "saved-copy"
-    samples = live.PCM if action == "audio" else live.SAVED_PCM
+    samples = live.SAVED_PCM if action == "discard" else live.PCM
     audio_files = {p.name: p.read_bytes() for p in folder.iterdir()}
     assert len(audio_files) == 2 and any(name.endswith(".opus") for name in audio_files)
     if action == "discard":
@@ -177,6 +184,9 @@ def test_confirmed_deletion_retries_after_process_exit(
     assert list(store.playback(saved)) == [(samples.tobytes(), VAD_SAMPLE_RATE)]
     if action == "audio":
         assert store.session_audio(archived.LEGACY) is not None
+    elif action == "bulk":
+        assert store.has("kept-legacy") and not store.has("unkept-legacy")
+        assert (folder.parent / bulk.KEPT).is_dir()
 
 
 def test_pending_deletion_table_upgrades_the_actual_old_writer_database(

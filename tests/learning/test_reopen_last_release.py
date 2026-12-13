@@ -29,7 +29,6 @@ from tools.settings_corpus.reopen import (
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
 from polyglotic_desktop.ports.learning import (
-    StoredCategory,
     StoredSavedWord,
     StoredSentence,
     StoredSentencePart,
@@ -159,17 +158,15 @@ def test_after_the_last_release_opens_todays_learning_data_today_still_opens_it(
     source = _release_source(tmp_path)
     path = tmp_path / "learning.sqlite"
     word = StoredSavedWord(
-        "e1", "吃饭", "吃飯", "chī fàn", "to eat", "saved",
-        "我们去吃饭吧", "Let's go and eat.", AT,
+        "e1", "吃饭", "吃飯", "chī fàn", "to eat", "我们去吃饭吧", "Let's go and eat.", AT,
         note="a made-up note", note_edited_at=AT,
     )  # fmt: skip
     sentence = StoredSentence(
         "s1", "我们去吃饭吧", "Let's go and eat.",
         (StoredSentencePart("我们去吃饭吧", "Let's go and eat.", ((3, 5, 13, 16, True),), "You"),),
-        "en", "saved", AT, session_id="session-1", line_number=7,
+        "en", AT, session_id="session-1", line_number=7,
     )  # fmt: skip
     store = SqliteLearningStore(path)
-    store.save_category(StoredCategory("saved", "Saved", "#6fc3ff", 0))
     store.save_word(word)
     store.save_sentence(sentence)
     store.close()

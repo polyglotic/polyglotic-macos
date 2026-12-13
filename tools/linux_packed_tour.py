@@ -97,7 +97,7 @@ VOICE_WAIT_SEC = 10.0
 """Seconds to wait for speech-dispatcher to start on demand or speak a word."""
 ANKI_EXPORT_BUTTON = "Anki deck (.apkg)"
 ANKI_EXPORT_TITLE = "Export an Anki deck"
-ANKI_EXPORT_STEPS = ("?Words", "prefix:Saved words", ANKI_EXPORT_BUTTON)
+ANKI_EXPORT_STEPS = ("?Words", "Export to Anki…", ANKI_EXPORT_BUTTON)
 """AT-SPI route from Home (or an already-open Words page) to Anki export."""
 
 RESULTS: dict[str, Any] = {"checks": [], "facts": {}, "pictures": []}

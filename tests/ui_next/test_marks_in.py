@@ -3,9 +3,7 @@ being learned (polyglotic-hq 526; the user, 2026-11-19: with English
 learned too, an English translation of Mandarin speech had its words
 highlighted) - with an option for both lines, or what was said only."""
 
-from dataclasses import replace
-
-from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui.settings import AppSettings, saved_file
 from polyglotic_desktop.ui_next.views.caption_window import (
     CaptionLook,
     MarksIn,
@@ -42,7 +40,9 @@ def test_a_row_in_a_language_not_learned_is_never_marked() -> None:
 
 
 def test_the_choice_is_kept_and_read_leniently() -> None:
-    assert AppSettings().marks_in == "learned"
-    kept = AppSettings.from_stored(replace(AppSettings(), marks_in="both").to_stored())
-    assert kept.marks_in == "both"
-    assert AppSettings.from_stored({"marks_in": "everywhere"}).marks_in == "learned"
+    assert CaptionLook().marks_in is MarksIn.LEARNED
+    for old in ("both", "everywhere"):
+        filed = {"marks_in": old}
+        value = AppSettings.from_stored(filed)
+        assert not hasattr(value, "marks_in")
+        assert saved_file(filed, value)["marks_in"] == old

@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-12",
+  "dimension": "files",
+  "new_ceiling": 470,
+  "prior_ceiling": 469,
+  "reason": "2975: measure listening and restart capture before reconnecting after unsent speech."
+}

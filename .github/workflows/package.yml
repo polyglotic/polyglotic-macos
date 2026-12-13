@@ -69,9 +69,9 @@ env:
 jobs:
   package:
     name: PyInstaller and Velopack (Windows)
-    # On the user's PC, as the user: a self-hosted runner (polyglotic-hq
-    # project 069, decision 0025) - or GitHub's, by hand (github_hosted).
-    runs-on: ${{ inputs.github_hosted && 'windows-latest' || fromJSON('["self-hosted", "windows"]') }}
+    # On GPUbox (gpubox-windows, polyglotic-hq 2977, DECISIONS #355) - or
+    # GitHub's, by hand (github_hosted).
+    runs-on: ${{ inputs.github_hosted && 'windows-latest' || fromJSON('["gpubox"]') }}
     timeout-minutes: 40
     defaults:
       run:

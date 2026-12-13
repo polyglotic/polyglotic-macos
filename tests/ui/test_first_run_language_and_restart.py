@@ -12,6 +12,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NoReturn
 
 import pytest
 from PySide6.QtCore import Qt
@@ -28,6 +29,7 @@ from tests.ui.first_run_script import (
     scripted,
 )
 
+from polyglotic_desktop import main as main_module
 from polyglotic_desktop.adapters import relaunch
 from polyglotic_desktop.core.shared import papers
 from polyglotic_desktop.main import (
@@ -328,6 +330,39 @@ def test_back_from_step_2_after_relaunch_can_change_language_again(
     assert store.values["first_run_step"] == "consent"
 
 
+def test_returning_learner_does_not_prepare_setup(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = MemorySettingsStore(
+        {
+            "first_run_step": "done",
+            "interface_language": "en",
+            "targets": ["de"],
+            "changed": ["targets"],
+            "history_enabled": False,
+            "retained_unknown": {"selection": 3},
+        }
+    )
+    before = dict(store.values)
+    nothing_asked(monkeypatch)
+
+    def unexpected_setup(*_args: object) -> NoReturn:
+        pytest.fail("a returning learner does not need a setup dialog")
+
+    monkeypatch.setattr(main_module.style, "stylesheet", unexpected_setup)
+    started = first_run(
+        store,
+        Built(),
+        AGREED,
+        first_run_invite(never_code),
+        sign_in_needed=unexpected_setup,
+        windows_languages=["en-AU"],
+        running_language="en",
+    )
+    assert started.first is None and not started.code_asked and not started.new
+    assert store.values == before
+
+
 def test_back_keeps_the_language_and_data_choices(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -348,10 +383,17 @@ def test_back_keeps_the_language_and_data_choices(
         dialog.accept()
         return 1
 
+    route: list[str] = []
+
     def data_is_kept_then_continue(dialog: ConsentDialog) -> int:
         assert dialog.choices() == (False, True, True, False)
+        route.append("accept data")
         dialog.accept()
         return 1
+
+    def sign_in_needed() -> bool:
+        route.append("check credentials")
+        return True
 
     seen = scripted(
         monkeypatch,
@@ -371,10 +413,12 @@ def test_back_keeps_the_language_and_data_choices(
         Built(),
         None,
         first_run_invite(never_code),
+        sign_in_needed=sign_in_needed,
         windows_languages=["de-DE"],
         running_language="de",
     )
 
+    assert route == ["accept data", "check credentials", "accept data"]
     assert started.first is not None
     assert started.first.choices == (False, True, True, False)
     assert seen == [
@@ -551,6 +595,7 @@ def test_settings_language_picker_offers_restart_now_and_later(
         page.show_interface_language("")
         page.resize(1200, 700)
         page.show()
+        page.show_section("app_language")
         qapp.processEvents()
 
         assert not page.language_restart.isVisible()

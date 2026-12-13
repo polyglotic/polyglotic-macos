@@ -5,12 +5,12 @@ import random
 from pathlib import Path
 
 import pytest
+from tools.recorded_captions import clause, live
 
 from polyglotic_desktop.core.listening.caption_model import CaptionModel, caption_model
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.history import CaptionHistory
-from polyglotic_desktop.ui.recorded_captions import clause, live
 from polyglotic_desktop.ui_next.views.flow import Flow, Flowed, FlowOptions
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "lines"

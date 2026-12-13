@@ -12,6 +12,7 @@ import pytest
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.app_log import RUN_LOG
+from polyglotic_desktop.adapters.crash_trace import CRASH_TRACE_NAME, header
 from polyglotic_desktop.platform.windows.content import log_warnings, move_content
 
 
@@ -124,8 +125,12 @@ def test_a_clash_warning_reaches_the_new_local_log(
     assert "content migration kept differing roaming file: learning.sqlite" in written
 
 
+@pytest.mark.parametrize(
+    "version",
+    [pytest.param("0.1.15", id="updated"), pytest.param("0.1.14", id="same-version")],
+)
 def test_first_start_after_upgrade_moves_evidence_before_reading_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, version: str
 ) -> None:
     roaming, local = tmp_path / "roaming", tmp_path / "local"
     logs = roaming / "logs"
@@ -150,18 +155,32 @@ def test_first_start_after_upgrade_moves_evidence_before_reading_it(
         "2026-11-29 10:00:01,000 INFO polyglotic_desktop.main: old log line\n",
         "utf-8",
     )
+    trace = (
+        header(failed)
+        + "Fatal Python error: Segmentation fault\n"
+        + '  File "polyglotic_desktop/main.py", line 42 in caption_worker\n'
+    )
+    (logs / CRASH_TRACE_NAME).write_text(trace, "utf-8")
     database(roaming / "learning.sqlite")
     monkeypatch.setattr(logging.getLogger(), "handlers", [])
 
-    _, _, previous, report = main._start_run_evidence(
-        local, roaming, "0.1.15", "Windows 11", migrate=True
-    )
-    _close_log_handlers()
+    try:
+        _, _, previous, report = main._start_run_evidence(
+            local, roaming, version, "Windows 11", migrate=True
+        )
+    finally:
+        _close_log_handlers()
 
     assert previous is not None and previous.version == "0.1.14"
-    assert report is not None and "old log line" in report
+    assert previous.run_id == failed
+    if version == "0.1.14":
+        assert report is not None and "old log line" in report
+        assert "main.py:42 in caption_worker" in report
+    else:
+        assert report is None
     assert (local / "learning.sqlite").is_file()
-    assert (local / "logs" / "polyglotic.log").is_file()
+    assert "old log line" in (local / "logs" / "polyglotic.log").read_text("utf-8")
+    assert (local / "logs" / CRASH_TRACE_NAME).read_text("utf-8") == trace
     assert settings.is_file() and settings.read_text("utf-8") == (
         '{"interface_language":"en"}'
     )

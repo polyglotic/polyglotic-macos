@@ -15,7 +15,7 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
 from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ui_next.controls import Card, Combo
+from polyglotic_desktop.ui_next.controls import Card, SwitchRow
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 
 
@@ -33,46 +33,68 @@ def first_notice() -> str:
     )
 
 
-def recording_stopped_notice() -> str:
+def recording_stopped_notice(*, low_space: bool = False) -> str:
+    if low_space:
+        return _tr(
+            "Recording stopped. Free up disk space, then press Record again. "
+            "Any saved audio is still there."
+        )
     return _tr("Recording stopped.")
 
 
 class RecordButton(QToolButton):
-    recent = Signal()
-    menu_changed = Signal()
+    """Record/Stop for one caption source: what it records goes to History."""
+
+    label_changed = Signal()
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setObjectName("caption_window.band.record")
         self.setCheckable(True)
-        self.setText("○")
-        self.setAccessibleName(_tr("Record audio"))
-        self.setToolTip(_tr("Record audio"))
+        self.source = ""
+        self._unavailable_reason = ""
         self.setStyleSheet("QToolButton:checked { color: #ff5050; }")
-        self.toggled.connect(lambda on: self.setText("●" if on else "○"))
-        self.recent_menu = QMenu(self)
-        minutes = RECENT_SECONDS // 60
-        self.recent_menu.addAction(
-            _trn("Clip the last %n minute(s)", minutes), self.recent.emit
-        )
+        self.toggled.connect(lambda _on: self._label())
+        self._label()
+
+    def set_source(self, name: str) -> None:
+        """Name the source Record captures, for its tooltip and reader."""
+        self.source = name
+        self._label()
+
+    def _label(self) -> None:
+        recording = self.isChecked()
+        text = _tr("Stop") if recording else _tr("Record")
+        if self.source:
+            tip = (
+                _tr("Stop recording {source}")
+                if recording
+                else _tr("Record {source} to History")
+            ).format(source=self.source)
+        else:
+            tip = _tr("Stop recording") if recording else _tr("Record to History")
+        mark = "● " if recording else "○ "
+        if self.text() != mark + text:
+            self.setText(mark + text)
+            self.label_changed.emit()
+        self.setAccessibleName(self._unavailable_reason or tip)
+        self.setToolTip(self._unavailable_reason or tip)
+
+    def explain_unavailable(self, reason: str) -> None:
+        if reason != self._unavailable_reason:
+            self._unavailable_reason = reason
+            self.setEnabled(not reason)
+            self._label()
 
     def show_mode(self, mode: str | None) -> None:
         self.setChecked(mode is not None)
-        menu = self.recent_menu if mode == ClipMode.RECENT else None
-        if self.menu() is not menu:
-            self.setMenu(menu)  # type: ignore[arg-type]  # Qt accepts a null menu to detach it.
-            # A split popup reserves and frames an arrow even after its menu is
-            # detached. Only split the ring when Recent supplies that content.
-            self.setPopupMode(
-                QToolButton.ToolButtonPopupMode.MenuButtonPopup
-                if menu is not None
-                else QToolButton.ToolButtonPopupMode.DelayedPopup
-            )
-            self.menu_changed.emit()
 
 
 class ClipSettings(Card):
-    mode_chosen = Signal(str)
+    """Clipping's switch and the saved audio (#349): Record's session audio
+    lives in History, so only clips are listed here."""
+
+    clipping_chosen = Signal(bool)
     play_wanted = Signal(str)
     delete_wanted = Signal(object)
     deletion_finished = Signal()
@@ -81,19 +103,19 @@ class ClipSettings(Card):
         super().__init__(_tr("Audio clips"))
         self.recordings: Callable[[], list[Recording]] = list
         self.recording_available = False
-        self.mode = Combo()
-        self.mode.setAccessibleName(_tr("Record audio"))
+        self.clipping = SwitchRow(
+            _tr("Clipping"),
+            _tr("A sentence you save keeps its audio."),
+            "settings.clipping",
+        )
+        self.clipping.switch.toggled.connect(self.clipping_chosen)
+        # an older profile's clips keep their names in Saved audio
         self.names = {
             ClipMode.SENTENCE: _tr("Saved sentences"),
             ClipMode.RECENT: _trn("Last %n minute(s)", RECENT_SECONDS // 60),
             ClipMode.SESSION: _tr("Whole session"),
         }
-        for choice, name in self.names.items():
-            self.mode.addItem(name, choice.value)
-        self.mode.activated.connect(
-            lambda _: self.mode_chosen.emit(self.mode.currentData())
-        )
-        self.add(self.mode)
+        self.add(self.clipping)
         self.manage = QPushButton(_tr("Saved audio"))
         self.menu = QMenu(self.manage)
         self.menu.aboutToShow.connect(self._fill)
@@ -119,7 +141,7 @@ class ClipSettings(Card):
     def refresh_visibility(self) -> None:
         """Keep management available for clips from an older profile."""
         saved = bool(self.recordings())
-        self.mode.setVisible(self.recording_available)
+        self.clipping.setVisible(self.recording_available)
         self.manage.setVisible(self.recording_available or saved)
         self.setVisible(self.recording_available or saved)
 

@@ -23,6 +23,7 @@ from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_furigana_shown import JAPANESE
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.languages import LearningLanguages
@@ -32,7 +33,6 @@ from polyglotic_desktop.core.listening.display import JapaneseReading, RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices

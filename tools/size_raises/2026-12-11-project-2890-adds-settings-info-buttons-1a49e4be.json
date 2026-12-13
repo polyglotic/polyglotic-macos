@@ -1,0 +1,8 @@
+{
+  "by": 545,
+  "date": "2026-12-11",
+  "dimension": "physical_lines",
+  "new_ceiling": 149851,
+  "prior_ceiling": 149306,
+  "reason": "Project 2890 adds Settings' info buttons and choice explanations (ui_next.explain), translated search words, outside destinations and the landed row's light."
+}

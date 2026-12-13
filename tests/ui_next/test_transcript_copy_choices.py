@@ -1,10 +1,9 @@
-"""A transcript line's right-click Copy choices (polyglotic-hq 333): the
-line as Copy all writes it, what was said alone, or its translation alone
+"""A transcript line's right-click Copy choices (polyglotic-hq 333): both
+texts, what was said alone, or its translation alone
 - the text that lands on the clipboard for each. A real window,
 offscreen."""
 
 from collections.abc import Callable, Iterator
-from datetime import datetime
 from functools import partial
 
 import pytest
@@ -12,9 +11,9 @@ from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import EN, finished_updates
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.languages import language_name, target_languages
 from polyglotic_desktop.ui_next.toast import hide_toast, toast_text
@@ -76,11 +75,8 @@ def test_each_copy_puts_its_own_text_on_the_clipboard(
 ) -> None:
     line = window.transcript.lines[1]
     [caption] = window.transcript.captions.captions_of([line])
-    at = caption.started_at.astimezone(datetime.now().astimezone().tzinfo)
     translation = caption.translation(EN)
-    assert choose(window, "Copy") == (
-        f"[{at:%H:%M:%S}] {caption.original}\n    English: {translation}\n"
-    )
+    assert choose(window, "Copy") == f"{caption.original}\n{translation}"
     assert choose(window, "Copy what was said") == caption.original
     assert choose(window, "Copy the translation") == translation
 

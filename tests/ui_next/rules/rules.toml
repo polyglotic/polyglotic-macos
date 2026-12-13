@@ -139,12 +139,11 @@ inside itself.
 trigger = """
 A caption, or its translation, is wider than the window's room for text.
 """
-applies = ["panel", "joined"]
+applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/caption_layout.py::_single_line_rows", in_paint = false, note = "cuts a composed row into one item per line" },
-    { function = "ui_next/caption_layout.py::CaptionLayout._flowed", in_paint = false, note = "the composer's rows, for every caption window" },
+    { function = "ui_next/caption_layout.py::CaptionLayout._flowed", in_paint = false, note = "the shared rows for Caption and Transcript" },
     { function = "ui_next/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes" },
-    { function = "ui_next/caption_layout.py::_laid_text", in_paint = false, note = "the transcript's rows: Qt wraps them inside the row" },
 ]
 shaped_by = [
     "832 (commit 75b0de437): no line wraps; long translations become new rows",
@@ -156,12 +155,9 @@ said_before = [
 ]
 recommendation = "keep"
 why = """
-It holds in every Instant caption window. The transcript is the one place that
-still wraps a long row inside itself; moving it to the live style is already planned, and that would make this one rule everywhere.
+Caption and Transcript paint the same one-line rows. The composer decides
+where a long source or translation continues, preserving source offsets.
 """
-
-[rule.not_here]
-transcript = "a long row wraps inside itself there, on the older layout."
 
 [rule.picture]
 file = "wrapping.every-row-is-a-single-line.png"
@@ -169,18 +165,6 @@ stream = "rules/one-long-line"
 setup = "panel+narrow"
 frames = [60]
 caption = "A caption far wider than a narrow window: it carries on in new rows, each one line, with its translation's rows under them."
-
-[[rule.conflicts]]
-with = "unwritten: the transcript wraps a long row inside itself (the transcript family)"
-what = "The same caption in the transcript window is one row that wraps."
-wins = "Each window keeps its own way today; they do not meet on one screen."
-
-[rule.conflicts.picture]
-file = "wrapping.every-row-is-a-single-line.transcript.png"
-stream = "rules/one-long-line"
-setup = "transcript+narrow"
-frames = [60]
-caption = "The same caption in the transcript: one row, wrapped inside itself."
 
 [[rule]]
 id = "movement.no-sideways-slide"
@@ -1033,16 +1017,15 @@ transcript = "the transcript has no newest-caption fade."
 id = "transcript.reading-page-style"
 title = "The transcript is a reading page"
 statement = """
-Transcript lines use their own quiet 16 px regular type, with a heading and a
-small gap. A long row wraps inside its line instead of becoming another
-caption row.
+Transcript lines use regular 16 px type, with a heading and a small gap.
+The shared composer continues a long clause in new single-line rows.
 """
 trigger = """
 A finished caption is added to the transcript, or the transcript is resized.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the transcript's private layout engine with its page style" },
+    { function = "ui_next/transcript_window.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the common layout engine with the Transcript page style" },
     { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
 ]
 shaped_by = [
@@ -1052,22 +1035,12 @@ shaped_by = [
 said_before = [
     "The founder, 2026-11-25 ~22:12, asked for the transcript to have the same style as real-time captions.",
 ]
-recommendation = "change"
-why = """
-The separate page style is readable, but its wrapping directly differs
-from the already-kept rule that every caption row is a single line. Change the
-line layout to the live caption style while retaining headings and transcript
-spacing; the scene must decide that policy before paint.
-"""
+recommendation = "keep"
+why = "The reading page keeps its headings and spacing and uses the same caption row composition."
 
 [rule.not_here]
 panel = "caption rows use the selected live look and carry overflow into another single-line row."
 joined = "each column is its original caption window and uses the live caption layout."
-
-[[rule.conflicts]]
-with = "wrapping.every-row-is-a-single-line"
-what = "A long transcript row wraps inside one transcript line; every live-caption row is required to remain one line."
-wins = "The transcript's private page layout wins in the transcript today."
 
 [[rule]]
 id = "transcript.interface-colours"

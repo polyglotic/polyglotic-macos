@@ -18,7 +18,6 @@ whichever is main. Their changes reach the main one's `changed` and
 `dictionary_ready`, so a view connects to the main one only.
 """
 
-import bisect
 import threading
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
@@ -75,56 +74,6 @@ class _ReadAhead:
 
     facts: FactsRead
     band_sizes: tuple[str, list[int], Mapping[int, int]]
-
-
-class PlacedAhead:
-    """The dictionary's words in the order of their places, kept once
-    read, for our curriculum (polyglotic-hq 477): it asks on the interface
-    thread, and a read of the dictionary's file is 50-100 ms there
-    (measured 2026-11-14), so a run read once answers again from what is
-    kept.
-
-    It keeps one run of words: those placed past `_start` up to `_end`,
-    every one of them. Asked from inside that run, it answers from it and
-    reads on from its end; asked from anywhere else (the known line
-    moved, another level scheme), it starts again from there. An answer
-    ends at a place's last word, as the dictionary's own do."""
-
-    BATCH = 200
-    """The fewest words read from the dictionary at a time."""
-
-    def __init__(
-        self, read: Callable[[int, int, str], Sequence[tuple[int, EntryFacts]]]
-    ) -> None:
-        self._read = read
-        self._lock = threading.Lock()
-        self._scheme: str | None = None
-        self._start = self._end = 0
-        self._words: list[tuple[int, EntryFacts]] = []
-        self._all = False  # the dictionary has no more
-
-    def __call__(
-        self, after: int, limit: int, scheme: str
-    ) -> Sequence[tuple[int, EntryFacts]]:
-        with self._lock:
-            if scheme != self._scheme or not self._start <= after <= self._end:
-                self._scheme, self._start, self._end = scheme, after, after
-                self._words, self._all = [], False
-            first = bisect.bisect_right(self._words, after, key=lambda word: word[0])
-            while len(self._words) - first < limit and not self._all:
-                batch = self._read(self._end, max(limit, self.BATCH), scheme)
-                if not batch:
-                    self._all = True
-                    break
-                self._words += batch
-                self._end = max(self._end, batch[-1][0])
-            last = first + limit
-            if last >= len(self._words):
-                return self._words[first:]
-            place = self._words[last - 1][0]
-            while last < len(self._words) and self._words[last][0] == place:
-                last += 1
-            return self._words[first:last]
 
 
 class LearningTools(QObject):
@@ -224,6 +173,8 @@ class LearningTools(QObject):
         self._texts: dict[EntryId, EntryText] = {}
         self._search_lines: dict[EntryId, str] = {}
         """Each text read ahead's search line (`search_line`), made with it."""
+        self._az_keys: dict[EntryId, tuple[str, str, str]] = {}
+        """Each text read ahead's A–Z sort key, made off the interface thread."""
         self.texts_read_ahead = False
         """Every word met's text (`describe`) has been read ahead (`prepare`)
         and handed over: Words' first search reads nothing from the
@@ -278,14 +229,35 @@ class LearningTools(QObject):
         other.changed.connect(self.changed)
         other.dictionary_ready.connect(self.dictionary_ready)
 
+    def _has_own(self, language: str) -> bool:
+        code = learned_code(language)
+        return (
+            code == self.language
+            or code in self.also
+            or language in self.basic
+            or code in self.basic
+        )
+
+    def _resolve_language(self, language: str | None) -> str | None:
+        """The language whose tools look up a line in `language`: its own,
+        or a close one's where it has none here (`LanguageRules.close_to`:
+        a line labelled Malay in an Indonesian stream; polyglotic-hq 2878)."""
+        if not language or self._has_own(language):
+            return language
+        fallback = rules(language).close_to
+        if fallback is not None and self._has_own(fallback):
+            return fallback
+        return language
+
     def of(self, language: str | None) -> "LearningTools":
         """The tools for a line in `language`: its own language's if that's
         learned too and open (`also`: a full dictionary's, or a pack's),
         else these - the main language's, which also look up a pack's
         language that isn't learned and say "Learn it too?". Unknown
         (None): these."""
-        if language is not None:
-            found = self.also.get(learned_code(language))
+        resolved = self._resolve_language(language)
+        if resolved is not None:
+            found = self.also.get(learned_code(resolved))
             if found is not None:
                 return found
         return self
@@ -310,14 +282,15 @@ class LearningTools(QObject):
     def has_dictionary(self, language: str | None) -> bool:
         """Whether a word in `language` can be looked up here: its full
         dictionary is open (these' or `also`), or its basic pack is."""
-        if not language:
+        resolved = self._resolve_language(language)
+        if not resolved:
             return False
-        code = learned_code(language)
+        code = learned_code(resolved)
         other = self.also.get(code)
         return (
             code == self.language
             or (other is not None and other._pack is None)
-            or language in self.basic
+            or resolved in self.basic
             or code in self.basic
         )
 
@@ -455,7 +428,7 @@ class LearningTools(QObject):
                 ahead = _ReadAhead(facts(), sizes)
             finally:  # failed too: Words isn't left waiting
                 self._read.emit(ahead)
-            texts, lines = {}, {}
+            texts, lines, az = {}, {}, {}
             for entry_id in met:
                 text = _text(dictionary, entry_id)
                 if text is not None:
@@ -463,7 +436,12 @@ class LearningTools(QObject):
                     lines[entry_id] = search_line(
                         text.headword, text.traditional, text.reading, text.meaning
                     )
-            self._described.emit((texts, lines))
+                    az[entry_id] = (
+                        text.headword.casefold(),
+                        text.reading.casefold(),
+                        entry_id,
+                    )
+            self._described.emit((texts, lines, az))
 
         self.reading_ahead = True
         threading.Thread(target=read, name="dictionary", daemon=True).start()
@@ -480,15 +458,21 @@ class LearningTools(QObject):
 
     @Slot(object)
     def _know_texts(
-        self, read: tuple[Mapping[EntryId, EntryText], Mapping[EntryId, str]]
+        self,
+        read: tuple[
+            Mapping[EntryId, EntryText],
+            Mapping[EntryId, str],
+            Mapping[EntryId, tuple[str, str, str]],
+        ],
     ) -> None:
-        """Texts read ahead, and their search lines. A word the read didn't
-        find is asked for again when wanted - the dictionary may have been
-        out."""
-        texts, lines = read
+        """Texts read ahead, and their search lines and A–Z sort keys. A word
+        the read didn't find is asked for again when wanted - the dictionary
+        may have been out."""
+        texts, lines, az = read
         for entry_id, text in texts.items():
             if self._texts.setdefault(entry_id, text) is text:
                 self._search_lines[entry_id] = lines[entry_id]
+                self._az_keys[entry_id] = az[entry_id]
         self.texts_read_ahead = True
 
     @property
@@ -496,6 +480,11 @@ class LearningTools(QObject):
         """Each word's search line, from the text read ahead for it
         (`WordsLearner.search_lines`)."""
         return self._search_lines
+
+    @property
+    def az_keys(self) -> Mapping[EntryId, tuple[str, str, str]]:
+        """Each word's A–Z sort key, from the text read ahead for it."""
+        return self._az_keys
 
     def _warm_basic(self) -> None:
         """Each basic dictionary's word split reads its data on first use -
@@ -574,6 +563,7 @@ class LearningTools(QObject):
         (start, end, its word link's words): a Chinese word it writes by
         its sound is a name (`ChineseDictionary.named_by_sound`: 万里 of
         黄万里, "Huang Wanli"; polyglotic-hq 496)."""
+        language = self._resolve_language(language)
         if language is not None and self.is_basic(language):
             basic_dictionary = self.basic[language]
             return list(
@@ -601,9 +591,10 @@ class LearningTools(QObject):
         mixed Cantonese, Japanese and English stream showed none). One
         pack either way: a learned one's tools hold the same `basic` (327).
         None: no pack of its language here."""
-        if not language:
+        resolved = self._resolve_language(language)
+        if not resolved:
             return None
-        return self.basic.get(language) or self.basic.get(learned_code(language))
+        return self.basic.get(resolved) or self.basic.get(learned_code(resolved))
 
     def is_basic(self, language: str | None) -> bool:
         """Whether a row in `language` is looked up in a pack only - no
@@ -611,9 +602,10 @@ class LearningTools(QObject):
         after the start and its data opens in a moment): nothing is kept
         of its words. A pack's language learned and open is its own tools'
         (`of`), like Chinese and English (decision 0175)."""
-        if language is None or language not in self.basic:
+        resolved = self._resolve_language(language)
+        if resolved is None or resolved not in self.basic:
             return False
-        code = learned_code(language)
+        code = learned_code(resolved)
         return code != self.language and code not in self.also
 
     def knowledge_of(self, language: str | None) -> WordKnowledge | None:
@@ -623,10 +615,11 @@ class LearningTools(QObject):
         and a line only (nothing is kept for it; "Start links at" moves
         it, `UNKNOWN_LEVEL_LINKS_FROM` until then);
         None where no dictionary here knows its words."""
-        if self.is_basic(language):
+        resolved = self._resolve_language(language)
+        if self.is_basic(resolved):
             return _BASIC_KNOWLEDGE
-        tools = self.of(language)
-        return tools.vocabulary.knowledge if tools.learns(language) else None
+        tools = self.of(resolved)
+        return tools.vocabulary.knowledge if tools.learns(resolved) else None
 
     def word_at(
         self, line: str, index: int, language: str | None = None
@@ -640,6 +633,7 @@ class LearningTools(QObject):
         Russian one in an English row by its pack's. A basic row keeps its
         own split for its own words and for Latin ones (Japanese's splits
         "OKです" where English's wouldn't)."""
+        language = self._resolve_language(language)
         here = self.word_language(line[index : index + 1], language)
         if language is not None and language in self.basic and here in (language, "en"):
             pack_dictionary = self.basic[language]
@@ -669,23 +663,26 @@ class LearningTools(QObject):
         """The entries for `word` from a row in `language`: in its basic
         dictionary if there's one, else its own full language's if that's
         learned (`of`), else the main language's."""
-        if language is not None and language in self.basic:
-            return self.basic[language].lookup(word)
-        return self.of(language).dictionary.lookup(word)
+        resolved = self._resolve_language(language)
+        if resolved is not None and resolved in self.basic:
+            return self.basic[resolved].lookup(word)
+        return self.of(resolved).dictionary.lookup(word)
 
     def form_reading(self, word: str, language: str | None = None) -> str:
         """How `word` itself is said, where a basic dictionary's pack marks
         it (Russian's stress on an inflected form) - "" otherwise."""
-        if language is not None and language in self.basic:
-            return self.basic[language].form_reading(word)
+        resolved = self._resolve_language(language)
+        if resolved is not None and resolved in self.basic:
+            return self.basic[resolved].form_reading(word)
         return ""
 
     def parts(self, word: str, language: str | None = None) -> list[compounds.Part]:
         """The words a word a basic dictionary hasn't got is made of (a
         hyphenated word, a German compound: `BasicDictionary.parts`) - []
         in any other row."""
-        if language is not None and language in self.basic:
-            return self.basic[language].parts(word)
+        resolved = self._resolve_language(language)
+        if resolved is not None and resolved in self.basic:
+            return self.basic[resolved].parts(word)
         return []
 
     def entry(self, entry_id: EntryId) -> DictionaryEntry | None:
@@ -706,7 +703,7 @@ class LearningTools(QObject):
         return entry.facts(self.vocabulary.scheme)
 
 
-def _text(
+def describe_entry(
     dictionary: ChineseDictionary | EnglishDictionary | BasicDictionary,
     entry_id: EntryId,
 ) -> EntryText | None:
@@ -717,3 +714,6 @@ def _text(
     return EntryText(
         entry.headword, entry.traditional, entry.reading, short_meaning([entry])
     )
+
+
+_text = describe_entry

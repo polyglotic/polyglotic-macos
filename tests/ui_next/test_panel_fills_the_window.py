@@ -10,9 +10,9 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import finished_updates, live_update
 from tests.ui_next.test_caption_window import areas, window_of
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows

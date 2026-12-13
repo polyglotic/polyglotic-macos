@@ -5,9 +5,8 @@ git config, where every later step can read it - and so can anything a
 dependency runs during `uv sync`, the tests or the build. No job here
 fetches or pushes with the checkout's credentials (the secret scan lists a
 pull request's commits through the API with its own `GITHUB_TOKEN`; the
-release's publish job uses `GH_TOKEN` for `gh release create`; Checks
-(Linux) pushes to the public copy with that copy's own token, through
-git's environment), so every checkout says `persist-credentials: false`.
+release's publish job uses `GH_TOKEN` for `gh release create`), so every
+checkout says `persist-credentials: false`.
 Read as the YAML GitHub reads.
 """
 
@@ -15,6 +14,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 from tools import ci_lock
@@ -45,37 +45,19 @@ def test_every_checkout_keeps_no_credentials() -> None:
     assert keeping == [], "add `persist-credentials: false` to their checkout"
 
 
-def test_the_linux_checks_run_on_the_public_copy_from_the_light_runner() -> None:
-    """Decision 0038 (polyglotic-hq 179): the tests that don't need Windows
-    run on Linux. Since polyglotic-hq 981 (DECISIONS #266, #267) on the
-    public test copy's free machines: Checks (Linux) runs on the light
-    runner and only sends the tree and waits (tools/public_copy_checks.py),
-    the copy's own workflow unpacking Qt's libraries with
-    `tools/linux_qt_libs.sh` from the tree. Its token and the owner's
-    patterns are secrets, and a cancelled job still cleans up the copy."""
+def test_the_linux_checks_use_a_private_desktop_runner() -> None:
     linux = workflow("ci.yml")["jobs"]["linux"]
-    assert (
-        linux["name"] == "Checks (Linux)"
-    )  # the name the train and the merge gate read
-    assert linux["runs-on"] == ["light"]
-    steps = linux["steps"]
-    runs = [str(step.get("run", "")) for step in steps]
-    check = next(
-        s for s in steps if runs[steps.index(s)].endswith("-m tools.public_copy_checks")
-    )
-    assert check["env"]["PUBLIC_COPY_TOKEN"] == "${{ secrets.PUBLIC_COPY_TOKEN }}"
-    assert check["env"]["PUBLIC_COPY_SCAN"] == "${{ secrets.PUBLIC_COPY_SCAN }}"
-    clean = next(
-        s
-        for s in steps
-        if runs[steps.index(s)].endswith("-m tools.public_copy_checks --clean-up")
-    )
-    assert clean["if"] == "${{ always() }}"
-    assert steps.index(clean) > steps.index(check)
-    assert not any("pytest" in run or "uv sync" in run for run in runs), (
-        "the light runner doesn't test"
-    )
-    assert (WORKFLOWS.parents[1] / "tools" / "linux_qt_libs.sh").is_file()
+    assert linux["name"] == "Checks (Linux)"
+    assert linux["runs-on"] == ["desktop-full-linux"]
+    assert workflow("ci.yml")["permissions"] == {"contents": "read"}
+    assert not runs("ci.yml", "linux", "pull_request", same_repository=False)
+    steps = {step.get("name"): step.get("run", "") for step in linux["steps"]}
+    assert "uv sync --locked" in steps["Install"]
+    assert "tools/linux_qt_libs.sh" in steps["Qt's system libraries"]
+    assert "tools.i18n build" in steps["The interface's translations (.qm)"]
+    assert "python -m tools.linux_ci functional" in steps["Functional tests"]
+    assert "python -m tools.linux_ci timing" in steps["Timing tests"]
+    assert "PUBLIC_COPY_" not in str(linux)
 
 
 OFFLINE_ONLY = {"linux"}
@@ -107,22 +89,98 @@ def test_no_job_waits_on_an_offline_runner() -> None:
 
 
 def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
-    """Decision 0232 (polyglotic-hq 504): the second PC's runner carries only
-    labels of its own (`gpubox`, `checks`), never `self-hosted` or
-    `windows`, so it takes Checks (Windows) once it has `checks` and no
-    other job: the UI lab's goldens and timings, and the release's secrets,
-    stay on the user's PC by its labels alone. Its pytest took 16 minutes
-    there (12-13 on the user's PC) when the job had 30; on 2026-11-28 and
-    2026-11-29 it took 29 there, a minute short, so the job has 45
-    (polyglotic-hq 1108)."""
+    """Decision 0232 (polyglotic-hq 504) and DECISIONS #355 (polyglotic-hq
+    2977): Checks (Windows) runs on any runner labelled `checks`, and the
+    remaining self-hosted Windows jobs (UI lab, audit, dictionary packs and
+    package) run on GPUbox (`[gpubox]`), keeping CI off the live PC; the
+    release stays on the founder's runner (DECISIONS #362). Its pytest
+    timeout is 60 minutes (polyglotic-hq 2958)."""
     windows = yaml.safe_load((WORKFLOWS / "windows.yml").read_text(encoding="utf-8"))
     release = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
     assert windows["jobs"]["checks"]["runs-on"] == ["checks"]
-    assert windows["jobs"]["checks"]["timeout-minutes"] >= 45
-    on_this_pc = ["self-hosted", "windows"]
-    assert windows["jobs"]["ui-lab"]["runs-on"] == on_this_pc
-    assert release["jobs"]["release"]["runs-on"] == on_this_pc
+    assert windows["jobs"]["checks"]["timeout-minutes"] >= 60
+    assert windows["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
+    # The release keeps its secrets on the founder's runner (DECISIONS #362).
+    assert release["jobs"]["release"]["runs-on"] == ["self-hosted", "windows"]
     assert release["jobs"]["tag"]["runs-on"] == ["light"]  # 963a, 981
+
+
+def test_windows_ci_jobs_target_gpubox() -> None:
+    """2977 (DECISIONS #355): self-hosted Windows CI jobs run on GPUbox, except the release."""
+    assert workflow("windows.yml")["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
+    assert workflow("audit.yml")["jobs"]["pip-audit"]["runs-on"] == ["gpubox"]
+    assert workflow("dictionary-packs.yml")["jobs"]["packs"]["runs-on"] == ["gpubox"]
+    # The release job holds the feed-signing key and the upload token; it stays
+    # on the founder's own runner until they decide (polyglotic-hq DECISIONS #362).
+    assert workflow("release.yml")["jobs"]["release"]["runs-on"] == [
+        "self-hosted",
+        "windows",
+    ]
+    package_runs_on = str(workflow("package.yml")["jobs"]["package"]["runs-on"])
+    assert '["gpubox"]' in package_runs_on
+    assert "self-hosted" not in package_runs_on
+
+
+def test_cold_pack_budget_fits() -> None:
+    # 3016 counted 93 distinct pinned downloads at the slow Spanish link rate.
+    download_seconds = 1_484_206_394 / 231_000
+    # Minutes for builds, retries, setup, checks and cache transfers.
+    other_minutes = 26 + 20 + 5 + 5 + 15
+    job = workflow("dictionary-packs.yml")["jobs"]["packs"]
+    assert job["timeout-minutes"] * 60 >= download_seconds + other_minutes * 60
+
+
+def test_packs_save_verified_sources_after_failed_build() -> None:
+    """A failed build must still publish its progress and fail the job."""
+    job = workflow("dictionary-packs.yml")["jobs"]["packs"]
+    steps = job["steps"]
+    pin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+    actions = [step.get("uses") for step in steps]
+    build = next(
+        i
+        for i, step in enumerate(steps)
+        if step.get("run") == "uv run --no-sync python -m tools.dictionaries.packs"
+    )
+    restore = actions.index(f"actions/cache/restore@{pin}")
+    save = actions.index(f"actions/cache/save@{pin}")
+    assert restore < build < save
+    assert steps[save].get("if") == "${{ always() }}"
+    assert not job.get("continue-on-error")
+    assert not steps[build].get("continue-on-error")
+
+
+def test_packs_can_extend_a_partial_cache() -> None:
+    """Model immutable entries, newest prefix match first, across a retry and a new run."""
+    steps = workflow("dictionary-packs.yml")["jobs"]["packs"]["steps"]
+    restore = next(s["with"] for s in steps if uses(s, "actions/cache/restore@"))
+    save = next(s["with"] for s in steps if uses(s, "actions/cache/save@"))
+    for inputs in (restore, save):
+        assert inputs["path"].splitlines() == [
+            "build/dictionary-sources/*",
+            "!build/dictionary-sources/*.part",
+            "!build/dictionary-sources/*.bad",
+        ]
+
+    pins = "${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}"
+    prefix = f"dictionary-pack-sources-{pins}-"
+    assert restore["restore-keys"].splitlines() == [prefix]
+    assert restore["key"] == save["key"]
+    entries: dict[str, set[str]] = {}
+
+    def attempt(run: int, number: int, finished: str) -> set[str]:
+        key = save["key"].replace("${{ github.run_id }}", str(run))
+        key = key.replace("${{ github.run_attempt }}", str(number))
+        assert key.startswith(prefix)
+        assert key not in entries, "a cache entry cannot be overwritten"
+        restored = next(
+            (entries[k] for k in reversed(entries) if k.startswith(prefix)), set()
+        )
+        entries[key] = restored | {finished}
+        return restored
+
+    assert attempt(10, 1, "first") == set()  # then the next download fails
+    assert attempt(10, 2, "second") == {"first"}
+    assert attempt(11, 1, "third") == {"first", "second"}
 
 
 def test_the_linux_tests_draw_chinese_with_a_real_font() -> None:
@@ -455,19 +513,21 @@ def test_every_upload_is_kept_a_week_at_most_and_can_fail_nothing() -> None:
         ):
             continue
         assert step.get("continue-on-error") is True, (name, step)
-    scans = [
-        step
-        for job in workflow("secrets.yml")["jobs"].values()
-        for step in job.get("steps", [])
-        if uses(step, "gitleaks/gitleaks-action@")
-    ]
-    assert scans and all(
-        s["env"]["GITLEAKS_ENABLE_UPLOAD_ARTIFACT"] == "false" for s in scans
+    secrets_steps = workflow("secrets.yml")["jobs"]["secrets"]["steps"]
+    assert not any(uses(step, "actions/upload-artifact@") for step in secrets_steps)
+    scan = next(
+        step["run"] for step in secrets_steps if step.get("name") == "Scan Git history"
     )
+    assert "gitleaks" in scan and "--redact=100" in scan
 
 
 def runs(
-    workflow_name: str, job: str, event: str, *labels: str, draft: bool = False
+    workflow_name: str,
+    job: str,
+    event: str,
+    *labels: str,
+    draft: bool = False,
+    same_repository: bool = True,
 ) -> bool:
     """Whether a job's `if` lets it run for this event, read as GitHub would
     for the few forms the workflows use: `github.event_name`, the pull
@@ -481,6 +541,10 @@ def runs(
         expression,
     )
     expression = expression.replace("github.event.pull_request.draft", "draft")
+    expression = expression.replace(
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "same_repository",
+    )
     expression = expression.replace("github.event_name", "event")
     expression = expression.replace("&&", " and ").replace("||", " or ")
     expression = expression.replace("!=", " NOT_EQUAL ").replace("==", " EQUAL ")
@@ -495,6 +559,7 @@ def runs(
         {"__builtins__": {}},
         {
             "event": event,
+            "same_repository": same_repository,
             "labels": list(labels) if pull_request else [],
             "draft": draft if pull_request else None,
         },
@@ -550,10 +615,11 @@ def test_the_windows_jobs_are_written_once() -> None:
 def test_lint_and_types_run_on_every_pull_request_once() -> None:
     """They need no Windows (mypy checks as win32 on any machine,
     pyproject.toml), so they moved from Checks (Windows) to Checks (Linux):
-    every pull request gets them - on the public copy since polyglotic-hq
-    981, as its static checks - and the Windows runner doesn't repeat
-    them."""
-    from tools.public_copy_checks import STATIC
+    the private Linux job runs them once and Windows doesn't repeat them."""
+    linux = "\n".join(
+        str(step.get("run", ""))
+        for step in workflow("ci.yml")["jobs"]["linux"]["steps"]
+    )
 
     heavy = [
         str(s.get("run", ""))
@@ -566,7 +632,7 @@ def test_lint_and_types_run_on_every_pull_request_once() -> None:
         "uv run --no-sync python -m tools.mypy_platforms",
         "uv run --no-sync lint-imports",
     ):
-        assert command in STATIC and command not in heavy, command
+        assert command in linux.splitlines() and command not in heavy, command
 
 
 def github_path(pattern: str) -> re.Pattern[str]:
@@ -776,5 +842,82 @@ def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
     assert "tools.size_ledger" in ledger["run"]
     assert '--base "$SIZE_BASE"' in ledger["run"]
     assert ledger["env"]["SIZE_BASE"] == "${{ github.event.pull_request.base.sha }}"
-    assert ledger["if"] == "${{ github.event_name == 'pull_request' }}"
+    assert ledger["if"] == "${{ !cancelled() && github.event_name == 'pull_request' }}"
     assert "continue-on-error" not in ledger
+
+
+def test_a_failing_check_leaves_the_later_checks_running() -> None:
+    """One run shows every failure (polyglotic-hq 2831, 2026-12-09): a step
+    that failed used to skip every step after it, so the Windows job's
+    evening memory, and Linux's tests after lint, surfaced a run later. Each
+    later check runs unless the run was cancelled, once what it needs is in."""
+    linux = {s.get("name", ""): s for s in workflow("ci.yml")["jobs"]["linux"]["steps"]}
+    for name in (
+        "Lint, format, types and import contracts",
+        "Functional tests",
+        "Timing tests",
+    ):
+        assert "!cancelled()" in linux[name]["if"], name
+        assert "steps.install.outcome == 'success'" in linux[name]["if"] or (
+            "steps.qm.outcome == 'success'" in linux[name]["if"]
+        ), name
+    windows = {
+        s.get("name", ""): s for s in workflow("windows.yml")["jobs"]["checks"]["steps"]
+    }
+    memory = windows["An evening's memory (pytest, its own process)"]
+    assert memory["if"] == "${{ !cancelled() && steps.qm.outcome == 'success' }}"
+    assert windows["The interface's translations (.qm)"]["id"] == "qm"
+
+
+def test_ci_on_main_is_never_cancelled() -> None:
+    """Trunk-based development (polyglotic-hq 2841, 2026-12-10): a newer
+    push cancels only a superseded pull request run; every merge to main
+    gets its own CI result."""
+    concurrency = workflow("ci.yml")["concurrency"]
+    assert (
+        concurrency["cancel-in-progress"]
+        == "${{ github.event_name == 'pull_request' }}"
+    )
+
+
+LINUX_HOSTED_WORKFLOWS = ("linux-release.yml", "linux-manners.yml", "linux.yml")
+
+
+@pytest.mark.parametrize("name", LINUX_HOSTED_WORKFLOWS)
+def test_the_linux_hosted_workflows_trigger_only_by_workflow_dispatch(
+    name: str,
+) -> None:
+    """DECISIONS #346 (polyglotic-hq 2845): these Linux workflows run on
+    GitHub's hosted ubuntu-24.04 in the private desktop repo, where runs use
+    metered minutes, so only manual workflow_dispatch may start them."""
+    on = workflow(name)[True]
+    assert set(on) == {"workflow_dispatch"}, (name, sorted(on))
+
+
+@pytest.mark.parametrize("name", LINUX_HOSTED_WORKFLOWS)
+def test_the_linux_hosted_workflows_have_no_public_repo_guard(name: str) -> None:
+    """DECISIONS #346 (polyglotic-hq 2845): polyglotic-linux-spike is private
+    and archived; the Linux workflows run in the private desktop repo without
+    a public-repo guard."""
+    guarded = [
+        job_id
+        for job_id, job in workflow(name)["jobs"].items()
+        if "repository.private" in str(job.get("if", ""))
+    ]
+    assert guarded == [], (name, guarded)
+
+
+def test_linux_release_workflow_takes_version_input_and_drops_snapshot_branch_assumptions() -> (
+    None
+):
+    """DECISIONS #346 (polyglotic-hq 2845): linux-release.yml takes version
+    (and channel) via workflow_dispatch inputs and checks out the dispatched
+    ref instead of parsing snapshot branch names."""
+    found = workflow("linux-release.yml")
+    inputs = found[True]["workflow_dispatch"]["inputs"]
+    assert "version" in inputs
+    assert "channel" in inputs
+    raw = (WORKFLOWS / "linux-release.yml").read_text(encoding="utf-8")
+    assert "GITHUB_REF_NAME#linux-release-" not in raw
+    assert "linux-release-*" not in raw
+    assert "polyglotic-linux-spike" not in raw

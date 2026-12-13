@@ -510,8 +510,8 @@ class WaveOut:
 
     def __init__(self) -> None:
         self._device = c_void_p()
-        self._header: _WAVEHDR | None = None
-        self._data: ctypes.Array[ctypes.c_char] | None = None  # held while it plays
+        # WinMM retains both pointers until it returns the prepared header.
+        self._buffers: list[tuple[_WAVEHDR, ctypes.Array[ctypes.c_char]]] = []
 
     def start(self, clip: Clip) -> bool:
         fmt = _format(clip)
@@ -523,33 +523,44 @@ class WaveOut:
         ):
             self._device = c_void_p()
             return False
-        self._data = ctypes.create_string_buffer(clip.pcm, len(clip.pcm))
+        return self.queue(clip)
+
+    def queue(self, clip: Clip) -> bool:
+        data = ctypes.create_string_buffer(clip.pcm, len(clip.pcm))
         header = _WAVEHDR()
-        header.lpData = ctypes.cast(self._data, c_void_p)
+        header.lpData = ctypes.cast(data, c_void_p)
         header.dwBufferLength = len(clip.pcm)
         size = ctypes.sizeof(_WAVEHDR)
         if _winmm.waveOutPrepareHeader(self._device, byref(header), size):
             self.stop()
             return False
-        self._header = header
+        self._buffers.append((header, data))
         if _winmm.waveOutWrite(self._device, byref(header), size):
             self.stop()
             return False
         return True
 
+    def pending(self) -> int:
+        while self._buffers and self._buffers[0][0].dwFlags & _WHDR_DONE:
+            header, _ = self._buffers[0]
+            if _winmm.waveOutUnprepareHeader(
+                self._device, byref(header), ctypes.sizeof(header)
+            ):
+                break
+            self._buffers.pop(0)
+        return len(self._buffers)
+
     def playing(self) -> bool:
-        header = self._header
-        return header is not None and not header.dwFlags & _WHDR_DONE
+        return bool(self.pending())
 
     def stop(self) -> None:
         if not self._device:
             return
         _winmm.waveOutReset(self._device)  # marks the header done
-        if self._header is not None:
+        for header, _ in self._buffers:
             _winmm.waveOutUnprepareHeader(
-                self._device, byref(self._header), ctypes.sizeof(_WAVEHDR)
+                self._device, byref(header), ctypes.sizeof(header)
             )
         _winmm.waveOutClose(self._device)
         self._device = c_void_p()
-        self._header = None
-        self._data = None
+        self._buffers.clear()

@@ -1,9 +1,9 @@
-"""A setting changed on Learning, or a category renamed on Words, leaves the
+"""A setting changed on Learning, or a saved word note edited on Words, leaves the
 page where it was: scrolled as it was, and the keyboard on the same control
 (polyglotic-hq 480; the user, 2026-11-18: "pressing each setting resets the
 page view to the center of the screen, really unusable").
 
-Each change makes the language's card (or the category rows) again, and the
+Each change makes the language's card (or the saved word rows) again, and the
 control that had the keyboard went with its old card. Qt hands the keyboard
 of a widget that hides to the next control along, and a scroll area scrolls
 that one into view - one card after another as each old one hid, so the
@@ -14,17 +14,26 @@ from collections.abc import Callable, Iterator
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QPoint, Qt
-from PySide6.QtGui import QAction
+from PySide6.QtCore import QPoint, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QLineEdit, QPushButton, QWidget
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QDialogButtonBox,
+    QPlainTextEdit,
+    QPushButton,
+    QWidget,
+)
 from tests.ui.fakes import Built, MemorySettingsStore
 
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import KnownLine
+from polyglotic_desktop.core.learning.lookups import LookupContext
+from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.learning_page import LanguageCardView, LearningPage
 from polyglotic_desktop.ui_next.views.learning import InstalledPackLine, cards
+from polyglotic_desktop.ui_next.word_table import Column
 
 
 def settle(qapp: QApplication) -> None:
@@ -65,7 +74,30 @@ def learning(qapp: QApplication) -> Iterator[Built]:
         MemorySettingsStore(
             {
                 "learning": "zh",
-                "also_learning": ["vi", "ja", "en", "fr", "ko", "es", "de", "ru"],
+                "also_learning": [
+                    "vi",
+                    "ja",
+                    "en",
+                    "fr",
+                    "ko",
+                    "es",
+                    "de",
+                    "ru",
+                    "it",
+                    "pt",
+                    "yue",
+                    "ar",
+                    "nl",
+                    "pl",
+                    "tr",
+                    "uk",
+                    "hi",
+                    "th",
+                    "id",
+                    "sv",
+                    "el",
+                    "ro",
+                ],
             }
         ),
         tools=True,
@@ -103,12 +135,42 @@ def test_the_page_was_long_enough_to_scroll(learning: Built) -> None:
         "es",
         "de",
         "ru",
+        "it",
+        "pt",
+        "yue",
+        "ar",
+        "nl",
+        "pl",
+        "tr",
+        "uk",
+        "hi",
+        "th",
+        "id",
+        "sv",
+        "el",
+        "ro",
     ]
+
+
+def open_common_words(qapp: QApplication, built: Built) -> None:
+    current = card(built, "zh")
+    action = current.bulk
+    assert action is not None and current.more.isVisible()
+    assert current.bulk_panel is not None and current.bulk_panel.isHidden()
+    clicked(qapp, lambda: current.more)
+    assert current.menu.isVisible()
+    QTest.mouseClick(
+        current.menu,
+        Qt.MouseButton.LeftButton,
+        pos=current.menu.actionGeometry(action).center(),
+    )
+    settle(qapp)
+    assert current.bulk_panel.isVisible()
 
 
 def mark_known(built: Built) -> QWidget:
     button = card(built, "zh").mark_known
-    assert button is not None and button.isEnabled()
+    assert button is not None and button.isEnabled() and button.isVisible()
     return button
 
 
@@ -129,10 +191,15 @@ def test_a_click_on_learning_leaves_the_page_and_the_keyboard_where_they_were(
     qapp: QApplication, learning: Built, count: int
 ) -> None:
     page = learning.hub.learning
+    open_common_words(qapp, learning)
     choose_mark_count(learning, count)
+    settle(qapp)
     before = list(page.cards)
-    at = scrolled_to(qapp, page, mark_known(learning))
-    clicked(qapp, lambda: mark_known(learning))
+    button = mark_known(learning)
+    at = scrolled_to(qapp, page, button)
+    viewport = page.viewport()
+    assert viewport.rect().contains(button.mapTo(viewport, button.rect().center()))
+    clicked(qapp, lambda: button)
     assert page.verticalScrollBar().value() == at
     assert QApplication.focusWidget() is mark_known(learning)
     assert page.cards != before  # made again: what the bug needed
@@ -145,8 +212,9 @@ def test_where_links_start_chosen_from_its_list_leaves_the_page_where_it_was(
 ) -> None:
     """Choosing from the remaining word-count menu keeps scroll and focus."""
     page = learning.hub.learning
+    open_common_words(qapp, learning)
     combo = card(learning, "zh").first
-    assert combo is not None
+    assert combo is not None and combo.isVisible()
     at = scrolled_to(qapp, page, combo)
     combo.setFocus()
     settle(qapp)
@@ -162,13 +230,19 @@ def test_where_links_start_chosen_from_its_list_leaves_the_page_where_it_was(
 
 @pytest.fixture
 def words(qapp: QApplication) -> Iterator[Built]:
-    """Words with a long list of categories: the next control after them
-    (New category) well below the view."""
+    """Words with a saved list long enough to scroll."""
     built = Built(MemorySettingsStore({"learning": "zh"}), tools=True)
     tools = built.desktop.tools
     assert tools is not None
     for n in range(30):
-        tools.vocabulary.add_category(f"Category {n}")
+        tools.vocabulary.save(
+            EntryId(f"cedict:example-{n}"),
+            f"Example {n}",
+            "",
+            "",
+            "Meaning",
+            LookupContext(""),
+        )
     shown(qapp, built, "words")
     assert built.hub.words is not None
     built.hub.words.tabs.setCurrentIndex(1)
@@ -177,35 +251,56 @@ def words(qapp: QApplication) -> Iterator[Built]:
     built.close()
 
 
-def name_field(built: Built, n: int) -> QLineEdit:
-    fields = [
-        f
-        for f in built.hub.window.findChildren(QLineEdit)
-        if f.objectName().startswith("category.name.")
-        and f.isVisibleTo(built.hub.window)
-    ]
-    return fields[n]
-
-
 def test_a_category_renamed_leaves_the_page_and_the_keyboard_where_they_were(
     qapp: QApplication, words: Built
 ) -> None:
     page = words.hub.words
-    assert page is not None
-    field = name_field(words, 20)
-    name = field.objectName()
-    # Categories now have their own compact tab, which need not make the
-    # outer page scroll even with a long category list.
-    at = page.verticalScrollBar().value()
-    QTest.mouseClick(field, Qt.MouseButton.LeftButton)
-    field.selectAll()
-    QTest.keyClicks(field, "Verbs")
-    QTest.keyClick(field, Qt.Key.Key_Return)
+    tools = words.desktop.tools
+    assert page is not None and tools is not None
+    page.words_all.click()
     settle(qapp)
+    table = page.words
+    assert table.words.rowCount() > 20
+    index = table.words.index(20, table.words.columns.index(Column.MEANING))
+    table.setCurrentIndex(index)
+    table.setFocus()
+    cell = table.visualRect(index)
+    inner = page.widget()
+    assert inner is not None
+    top = table.viewport().mapTo(inner, cell.center()).y()
+    page.verticalScrollBar().setValue(top - 200)
+    settle(qapp)
+    at = page.verticalScrollBar().value()
+    assert at > 0
+    entry = table.words.items[index.row()].entry_id
+
+    def save_note() -> None:
+        dialog = QApplication.activeModalWidget()
+        if not isinstance(dialog, QDialog):
+            return
+        field = dialog.findChild(QPlainTextEdit, "words.note_editor.text")
+        buttons = dialog.findChild(QDialogButtonBox)
+        if field is None or buttons is None:
+            dialog.reject()
+            return
+        field.setPlainText("Practice this")
+        QTest.mouseClick(
+            buttons.button(QDialogButtonBox.StandardButton.Save),
+            Qt.MouseButton.LeftButton,
+        )
+
+    QTimer.singleShot(0, save_note)
+    page._word_acted(Column.EDIT, str(entry), cell)
+    settle(qapp)
+    word = tools.vocabulary.saved_word(entry)
+    assert word is not None and word.note == "Practice this"
     assert page.verticalScrollBar().value() == at
-    focused = QApplication.focusWidget()
-    assert focused is not field and isinstance(focused, QLineEdit)  # made again
-    assert focused.objectName() == name and focused.text() == "Verbs"
+    # Offscreen Qt can leave the main window inactive after the modal closes.
+    assert words.hub.window.focusWidget() is table
+    words.hub.window.activateWindow()
+    settle(qapp)
+    assert QApplication.focusWidget() is table
+    assert page.verticalScrollBar().value() == at
 
 
 # -- the page stays put whatever it is given -------------------------------------------------
@@ -264,11 +359,9 @@ def test_cards_made_again_behind_another_window_keep_its_keyboard_for_its_return
 def test_a_dictionary_removed_leaves_learning_where_it_was(qapp: QApplication) -> None:
     """Dictionaries on this PC are made again when one is removed: its
     Remove's keyboard was handed on down the rows, and the page scrolled
-    after it (729 to 803 here). Now it's handed to nothing - not on to
-    Delete learning data either - and the page stays."""
-    delete = QAction("Delete learning data…")
-    delete.setObjectName("delete")  # as Account's: its button learning.delete
-    page = LearningPage(delete)
+    after it (729 to 803 here). The page keeps its place without moving
+    keyboard focus to the Account shortcut."""
+    page = LearningPage()
     try:
         languages = LearningLanguages("zh")
         page.show_learning(
@@ -280,29 +373,29 @@ def test_a_dictionary_removed_leaves_learning_where_it_was(qapp: QApplication) -
             for c in ("vi", "ru", "es", "fr", "de", "it", "pt", "ko", "th", "id")
         ]
         page.show_installed(here)
-        page.resize(800, 500)
+        page.resize(800, 320)
         page.show()
         page.activateWindow()
         settle(qapp)
-        remove = page.findChild(QPushButton, "learning.ru.pack_remove")
+        remove = page.findChild(QPushButton, "learning.es.pack_remove")
         assert remove is not None
         inner = page.widget()
         assert inner is not None
         bar = page.verticalScrollBar()
-        bar.setValue(remove.mapTo(inner, QPoint(0, 0)).y() - 300)  # low in the view
+        bar.setValue(remove.mapTo(inner, QPoint(0, 0)).y() - 200)  # low in the view
         settle(qapp)
         at = bar.value()
         assert 0 < at < bar.maximum() - 100  # room for the page to get shorter
         remove.setFocus()
         settle(qapp)
-        page.show_installed([p for p in here if p.code != "ru"])
+        page.show_installed([p for p in here if p.code != "es"])
         settle(qapp)
-        removes = page.findChildren(QPushButton, "learning.ru.pack_remove")
+        removes = page.findChildren(QPushButton, "learning.es.pack_remove")
         assert not [b for b in removes if b.isVisibleTo(page)]  # its row gone
         assert page.verticalScrollBar().value() == at
-        delete_button = page.findChild(QPushButton, "learning.delete")
-        assert delete_button is not None
-        assert QApplication.focusWidget() is not delete_button
+        account = page.findChild(QPushButton, "learning.account")
+        assert account is not None
+        assert QApplication.focusWidget() is not account
     finally:
         page.close()
         shiboken6.delete(page)

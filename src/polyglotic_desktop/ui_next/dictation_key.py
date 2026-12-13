@@ -13,8 +13,8 @@
   or combination (Esc stops it) and says what was pressed (`pressed`).
 """
 
-from PySide6.QtCore import QEvent, Qt, Signal
-from PySide6.QtGui import QFocusEvent, QHideEvent, QKeyEvent
+from PySide6.QtCore import QEvent, QKeyCombination, Qt, Signal
+from PySide6.QtGui import QFocusEvent, QHideEvent, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QPushButton
 
 from polyglotic_desktop import os_words
@@ -128,7 +128,7 @@ def _name(part: str) -> str:
     return names.get(part) or part.upper()
 
 
-def key_words(key: DictationKey | str) -> str:
+def key_words(key: DictationKey | str, *, separator: str = " + ") -> str:
     """The key as its keys are labelled: "Right Ctrl", "Ctrl + Alt + D"; on
     a Mac as its menus write it: "Right ⌘", "⌃⌘D"."""
     parsed = DictationKey.parse(key) if isinstance(key, str) else key
@@ -141,7 +141,7 @@ def key_words(key: DictationKey | str) -> str:
             if Modifier(name) in parsed.modifiers
         )
         return held + (_name(parsed.key) if parsed.key else "")
-    return " + ".join(_name(part) for part in parsed.parts)
+    return separator.join(_name(part) for part in parsed.parts)
 
 
 def refusal_words(refusal: Refusal | None) -> str:
@@ -351,6 +351,36 @@ def modifiers_of(event: QKeyEvent) -> frozenset[Modifier]:
     return frozenset(held)
 
 
+_NAME_TO_QT_KEYS: dict[str, list[Qt.Key]] = {}
+for _qt_k, _key_name in _QT_KEYS.items():
+    _NAME_TO_QT_KEYS.setdefault(_key_name, []).append(_qt_k)
+_UNSHIFTED_ALIASES = frozenset({"enter", "media_play"})
+_MODIFIER_TO_QT: dict[Modifier, Qt.KeyboardModifier] = {
+    Modifier.CTRL: Qt.KeyboardModifier.ControlModifier,
+    Modifier.ALT: Qt.KeyboardModifier.AltModifier,
+    Modifier.SHIFT: Qt.KeyboardModifier.ShiftModifier,
+    Modifier.WIN: Qt.KeyboardModifier.MetaModifier,
+}
+
+
+def key_sequences(key: DictationKey | None) -> tuple[QKeySequence, ...]:
+    """Convert a `DictationKey` to all matching `QKeySequence` aliases."""
+    if key is None or key.key is None or not (qt_keys := _NAME_TO_QT_KEYS.get(key.key)):
+        return ()
+    mods = Qt.KeyboardModifier.NoModifier
+    for mod in key.modifiers:
+        mods |= _MODIFIER_TO_QT[mod]
+    use_all = Modifier.SHIFT in key.modifiers or key.key in _UNSHIFTED_ALIASES
+    chosen = qt_keys if use_all else qt_keys[:1]
+    return tuple(QKeySequence(QKeyCombination(mods, qt_key)) for qt_key in chosen)
+
+
+def key_sequence(key: DictationKey | None) -> QKeySequence:
+    """Convert a `DictationKey` to a `QKeySequence`, or an empty sequence."""
+    seqs = key_sequences(key)
+    return seqs[0] if seqs else QKeySequence()
+
+
 def event_key(event: QKeyEvent) -> DictationKey | None:
     """A pressed `QKeyEvent` as a `DictationKey`, or None for a bare modifier
     or unknown key."""
@@ -478,6 +508,9 @@ class KeyBox(QPushButton):
     def event(self, event: QEvent) -> bool:
         """Tab and Backtab too, which would otherwise move the focus."""
         if self.isChecked() and isinstance(event, QKeyEvent):
+            if event.type() is QEvent.Type.ShortcutOverride:
+                event.accept()
+                return True
             if event.type() is QEvent.Type.KeyPress:
                 self.keyPressEvent(event)
                 return True

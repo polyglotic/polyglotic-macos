@@ -10,9 +10,9 @@ from collections.abc import Iterator
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_joined_window import Store
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.transcripts import Transcripts

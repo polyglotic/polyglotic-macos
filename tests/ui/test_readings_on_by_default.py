@@ -7,6 +7,7 @@ default, as decision 0220's switches do; a change is kept."""
 
 from dataclasses import replace
 
+import pytest
 from tests.ui.fakes import MemorySettingsStore
 
 from polyglotic_desktop.core.listening.display import READING_LANGUAGES
@@ -76,15 +77,46 @@ def test_another_look_change_leaves_the_default_unchosen() -> None:
     assert "reading_lines" not in settings.value.changed
 
 
-def test_quiet_view_puts_following_the_default_back() -> None:
-    settings = Settings(
-        MemorySettingsStore({"interface_language": "en", "changed": []})
+def test_a_retired_quiet_view_setting_leaves_the_readings_default_alone() -> None:
+    store = MemorySettingsStore(
+        {"interface_language": "en", "changed": [], "quiet_view": True}
     )
+    settings = Settings(store)
     before = caption_look(settings.value)
-    settings.update(quiet_view=True)
+    assert "zh" in before.reading_lines
+    settings.update(opacity=0.6)
+    assert store.values["quiet_view"] is True  # retained for rollback
+
+
+@pytest.mark.parametrize("chosen_readings", [False, True])
+def test_quiet_view_puts_following_the_default_back(chosen_readings: bool) -> None:
+    """A 0.1.x quiet view file keeps its actual reading choice on Instant."""
+    changed = ["quiet_view"]
+    if chosen_readings:
+        changed.append("reading_lines")
+    store = MemorySettingsStore(
+        {
+            "interface_language": "en",
+            "quiet_view": True,
+            "caption_mode_chosen": "steady",
+            "reading_lines": [],
+            "changed": changed,
+        }
+    )
+    settings = Settings(store)
     assert settings.value.reading_lines == ()
-    assert "reading_lines" not in settings.value.changed
-    assert caption_look(settings.value).reading_lines == before.reading_lines
+    assert ("reading_lines" in settings.value.changed) == chosen_readings
+    expected = (
+        ()
+        if chosen_readings
+        else caption_look(ENGLISH_LEARNER_OF_CHINESE).reading_lines
+    )
+    assert caption_look(settings.value).reading_lines == expected
+
+    settings.update(caption_contrast=30)
+    assert store.values["quiet_view"] is True
+    assert store.values["caption_mode_chosen"] == "steady"
+    assert caption_look(Settings(store).value).reading_lines == expected
 
 
 # -- files from before the record (0.1.7) ---------------------------------------------

@@ -9,18 +9,13 @@
         "back_to": "",
         "base": "",
         "basic": false,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-en",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with hello.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-en",
@@ -34,6 +29,7 @@
         "language": null,
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -53,7 +49,7 @@
             "reading": "/hə-LOH/"
           }
         ],
-        "saved_in": null,
+        "saved": false,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
@@ -72,18 +68,13 @@
         "back_to": "",
         "base": "",
         "basic": false,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-en",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with tea.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-en",
@@ -97,6 +88,7 @@
         "language": null,
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -116,15 +108,11 @@
             "reading": "/tee/"
           }
         ],
-        "saved_in": {
-          "color": "#2f9e8f",
-          "id": "interesting",
-          "name": "Interesting"
-        },
+        "saved": true,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
-        "status": "learning",
+        "status": "new",
         "traditional": false,
         "word": "tea"
       },
@@ -141,18 +129,13 @@
         "back_to": "",
         "base": "",
         "basic": true,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-ja",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with こんにちは.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-ja",
@@ -166,6 +149,7 @@
         "language": "ja",
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -185,7 +169,7 @@
             "reading": "konnichiwa"
           }
         ],
-        "saved_in": null,
+        "saved": false,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
@@ -204,18 +188,13 @@
         "back_to": "",
         "base": "",
         "basic": true,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-ja",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with 茶.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-ja",
@@ -229,6 +208,7 @@
         "language": "ja",
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -248,15 +228,11 @@
             "reading": "cha"
           }
         ],
-        "saved_in": {
-          "color": "#2f9e8f",
-          "id": "interesting",
-          "name": "Interesting"
-        },
+        "saved": true,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
-        "status": "learning",
+        "status": "new",
         "traditional": false,
         "word": "茶"
       },
@@ -273,18 +249,13 @@
         "back_to": "",
         "base": "",
         "basic": true,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-vi",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with xin chào.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-vi",
@@ -298,6 +269,7 @@
         "language": "vi",
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -317,7 +289,7 @@
             "reading": "sin chow"
           }
         ],
-        "saved_in": null,
+        "saved": false,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
@@ -336,18 +308,13 @@
         "back_to": "",
         "base": "",
         "basic": true,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-vi",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with trà.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-vi",
@@ -361,6 +328,7 @@
         "language": "vi",
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -380,15 +348,11 @@
             "reading": "cha"
           }
         ],
-        "saved_in": {
-          "color": "#2f9e8f",
-          "id": "interesting",
-          "name": "Interesting"
-        },
+        "saved": true,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
-        "status": "learning",
+        "status": "new",
         "traditional": false,
         "word": "trà"
       },
@@ -405,18 +369,13 @@
         "back_to": "",
         "base": "",
         "basic": false,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-zh",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with 你.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-zh",
@@ -430,6 +389,7 @@
         "language": null,
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -449,7 +409,7 @@
             "reading": "nǐ"
           }
         ],
-        "saved_in": null,
+        "saved": false,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
@@ -468,18 +428,13 @@
         "back_to": "",
         "base": "",
         "basic": false,
-        "categories": [
-          {
-            "color": "#2f9e8f",
-            "id": "interesting",
-            "name": "Interesting"
-          }
-        ],
         "chengyu": false,
         "context": {
           "counterpart": "counterpart-zh",
           "counterpart_language": "en",
+          "line_number": null,
           "sentence": "Fixture line with 茶.",
+          "session_id": null,
           "translation": "Synthetic translation."
         },
         "counterpart": "counterpart-zh",
@@ -493,6 +448,7 @@
         "language": null,
         "meaning": "",
         "more_readings": 0,
+        "note": "",
         "offer": "",
         "other": "",
         "parts": [],
@@ -512,15 +468,11 @@
             "reading": "chá"
           }
         ],
-        "saved_in": {
-          "color": "#2f9e8f",
-          "id": "interesting",
-          "name": "Interesting"
-        },
+        "saved": true,
         "saves_to": "",
         "shows": "entry",
         "simplified": [],
-        "status": "learning",
+        "status": "new",
         "traditional": false,
         "word": "茶"
       },

@@ -1,0 +1,8 @@
+{
+  "by": 3,
+  "date": "2026-12-12",
+  "dimension": "physical_lines",
+  "new_ceiling": 168856,
+  "prior_ceiling": 168853,
+  "reason": "2988 repairs 2977's train regressions: the reading floor's upper line grows for paired glyphs (3 lines in reading_lines.py)"
+}

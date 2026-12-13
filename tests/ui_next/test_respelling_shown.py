@@ -14,8 +14,8 @@ from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import chinese_tools, tools_for
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
-from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.lexicon.entries import ENGLISH_FREQUENCY
 from polyglotic_desktop.core.listening.captions import Language
@@ -23,7 +23,6 @@ from polyglotic_desktop.core.listening.display import JapaneseReading, RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -55,7 +54,7 @@ def english_tools(known_line: int = 1000) -> LearningTools:
     file = english_sample()
     file.form_readings.update(SOUNDS)
     tools = tools_for(EnglishDictionary(file), ENGLISH_FREQUENCY.id)
-    tools.set_choices(LanguageChoices(links_from=known_line), {})
+    tools.vocabulary.set_known_words(known_line)
     return tools
 
 

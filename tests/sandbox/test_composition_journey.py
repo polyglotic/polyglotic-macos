@@ -24,13 +24,13 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QObject
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui_next import languages
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 

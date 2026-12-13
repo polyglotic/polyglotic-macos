@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-13",
+  "file": "src/polyglotic_desktop/ui_next/history_page.py",
+  "new_ceiling": 2087,
+  "reason": "2969 - Follow committed live sessions and label visible recordings without resetting the editor or scrolling the list."
+}

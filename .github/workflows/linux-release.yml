@@ -1,11 +1,11 @@
-# Linux, tested without a person (polyglotic-hq 546's section 3, 574): the
-# release's own AppImage - built here as a release builds it, then started
-# as a learner starts it - checked on GitHub's own runners. Only on the
-# public Linux copy (a snapshot pushed to hughnhugh/polyglotic-linux-spike),
-# where GitHub's runners are free: every job checks the repo is public. The
-# release script (polyglotic-hq's publish-alpha.sh, `linux-check`) starts it
-# by pushing a snapshot of what's being released to a `linux-release-X.Y.Z`
-# branch - X.Y.Z the version it's built as - waits, and stops on red.
+# Linux, tested without a person (polyglotic-hq 546's section 3, 574, 2845):
+# the release's own AppImage - built here as a release builds it, then started
+# as a learner starts it - checked on GitHub's hosted ubuntu-24.04 runners in
+# this private repository (DECISIONS #346, 2026-12-10). Triggered by hand only
+# (`workflow_dispatch`, once per release, inside the included minutes): the
+# release script (polyglotic-hq's publish-alpha.sh, `linux-check`) dispatches
+# it on the release ref with `version` and `channel` inputs, waits, and stops
+# on red.
 #
 # - build: the app built and packed in ubuntu:22.04 as two versions, 0.0.1
 #   and VERSION, from one build (tools/package/linux_build.sh), kept a day as
@@ -56,8 +56,6 @@ on:
       channel:
         description: The Linux update channel (linux-x64-alpha or linux-x64-rehearsal)
         default: "linux-x64-alpha"
-  push:
-    branches: ["linux-copy-574*", "linux-release-*"]
 
 permissions:
   contents: read
@@ -79,7 +77,6 @@ env:
 jobs:
   build:
     name: The AppImage, built as a release builds it
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -87,26 +84,14 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - name: The version and channel - asked for by hand, or the release branch's (linux-release-X.Y.Z or linux-release-CHANNEL-X.Y.Z), or 0.0.2
+      - name: The version and channel (from workflow_dispatch inputs, or defaults)
         id: version
         env:
           ASKED: ${{ inputs.version }}
           ASKED_CHANNEL: ${{ inputs.channel }}
         run: |
-          v="$ASKED"
-          ch="$ASKED_CHANNEL"
-          case "$GITHUB_REF_NAME" in
-            linux-release-linux-*)
-              rest="${GITHUB_REF_NAME#linux-release-}"
-              v="${v:-${rest##*-}}"
-              ch="${ch:-${rest%-*}}"
-              ;;
-            linux-release-*)
-              v="${v:-${GITHUB_REF_NAME#linux-release-}}"
-              ;;
-          esac
-          v="${v:-0.0.2}"
-          ch="${ch:-linux-x64-alpha}"
+          v="${ASKED:-0.0.2}"
+          ch="${ASKED_CHANNEL:-linux-x64-alpha}"
           case "$v" in *[!0-9.]*|"") echo "not a version: $v"; exit 1 ;; esac
           case "$ch" in linux-x64-alpha|linux-x64-beta|linux-x64-stable|linux-x64-rehearsal) ;; *) echo "not a Linux channel: $ch"; exit 1 ;; esac
           echo "version=$v" >> "$GITHUB_OUTPUT"
@@ -182,7 +167,6 @@ jobs:
   package:
     name: Linkage, the update, and Fedora 45
     needs: build
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -244,7 +228,6 @@ jobs:
 
   capture:
     name: The sound server's and the keyring's own tests
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -331,7 +314,6 @@ jobs:
   desktops:
     name: The packed AppImage on ${{ matrix.name }}
     needs: build
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     strategy:
@@ -436,7 +418,7 @@ jobs:
   verdict:
     name: The seven checks, as one answer
     needs: [build, package, capture, desktops]
-    if: ${{ always() && !github.event.repository.private }}
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:

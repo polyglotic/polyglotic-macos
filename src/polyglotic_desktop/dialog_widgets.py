@@ -1,11 +1,11 @@
-from collections.abc import Sequence
-
 """Small controls shared by dialogs on both sides of the interface migration.
 
 These controls live outside both interface generations so migrated dialogs and
 their remaining compatibility callers use one implementation without creating a
 cross-generation dependency.
 """
+
+from collections.abc import Sequence
 
 from PySide6.QtCore import (
     QCoreApplication,
@@ -484,7 +484,7 @@ class Segmented(QFrame):
         if event.type() is QEvent.Type.StyleChange:
             # A parent's style reaches this frame before it reaches the buttons.
             # Measure on the next event-loop turn, once their new hints are known.
-            QTimer.singleShot(0, self._remeasure_after_style)
+            QTimer.singleShot(0, self, self._remeasure_after_style)
 
     def _remeasure_after_style(self) -> None:
         self._remeasure_buttons()

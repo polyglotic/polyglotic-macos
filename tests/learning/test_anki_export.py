@@ -105,20 +105,23 @@ class Setup:
 
 
 def test_learn_keeps_the_sentence_its_translation_and_the_time() -> None:
+    """2909: learn() merges into save() and writes nothing to deck_words."""
     s = Setup()
     s.vocab.learn(
         DURIAN, TEXTS[DURIAN], LookupContext("他爱吃榴莲。", "He loves durian.")
     )
-    word = s.vocab.deck_word(DURIAN)
+    word = s.vocab.saved_word(DURIAN)
     assert word is not None
-    assert (word.sentence, word.translation) == ("他爱吃榴莲。", "He loves durian.")
-    assert word.learned_at == s.clock.now and word.reading == "liú lián"
-    assert s.vocab.status_of_entry(DURIAN).status is WordStatus.LEARNING
+    assert (word.source_sentence, word.source_translation) == (
+        "他爱吃榴莲。",
+        "He loves durian.",
+    )
+    assert word.saved_at == s.clock.now and word.reading == "liú lián"
+    assert s.vocab.status_of_entry(DURIAN).status is not WordStatus.LEARNING
+    assert s.vocab.deck_word(DURIAN) is None and not s.store.deck_words
     # on the PC, and back after a restart
     again = Vocabulary(s.store, known_facts, "hsk-2025", s.clock)
-    assert again.deck_word(DURIAN) == word
-    # it is not a saved word
-    assert s.vocab.saved_word(DURIAN) is None and not s.vocab.saved_words
+    assert again.saved_word(DURIAN) == word
 
 
 def test_learn_sends_only_the_status_to_the_server() -> None:
@@ -130,26 +133,23 @@ def test_learn_sends_only_the_status_to_the_server() -> None:
 
 
 def test_learning_again_keeps_the_line_unless_there_is_a_new_one() -> None:
+    """2909: learn() delegates to save(), which keeps its first saved line."""
     s = Setup()
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("第一句榴莲", "first"))
     s.clock.advance(minutes=1)
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext(""))  # no line this time
-    word = s.vocab.deck_word(DURIAN)
-    assert word is not None and word.sentence == "第一句榴莲"
-    s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("第二句榴莲", "second"))
-    word = s.vocab.deck_word(DURIAN)
-    assert word is not None and word.translation == "second"
+    word = s.vocab.saved_word(DURIAN)
+    assert word is not None and word.source_sentence == "第一句榴莲"
+    assert word.source_translation == "first"
 
 
 def test_a_note_changes_only_when_its_word_does() -> None:
-    """A deck note's time is when its word last changed in the app (its
-    text or its line), so Anki keeps the learner's edits to the notes of
-    words that haven't (project 162)."""
+    """A saved word note's changed time moves when its note changes."""
     s = Setup()
     durian, saved_at = TEXTS[DURIAN], s.clock.now
     s.vocab.save(
         DURIAN, durian.headword, durian.traditional, durian.reading,
-        durian.meaning, "saved", LookupContext("榴莲好吃", "yum"),
+        durian.meaning, LookupContext("榴莲好吃", "yum"),
     )  # fmt: skip
 
     def changed() -> object:
@@ -157,42 +157,35 @@ def test_a_note_changes_only_when_its_word_does() -> None:
 
     assert changed() == saved_at
     s.clock.advance(minutes=1)
-    s.vocab.learn(DURIAN, durian, LookupContext("他爱吃榴莲。", "He loves durian."))
-    learned_at = s.clock.now
-    assert changed() == learned_at  # the line it went into the deck with
-    s.clock.advance(minutes=1)
-    s.vocab.learn(DURIAN, durian, LookupContext("他爱吃榴莲。", "He loves durian."))
-    s.vocab.learn(DURIAN, durian, LookupContext("榴莲"))  # from Words: no line
     s.vocab.save(
         DURIAN,
         durian.headword,
         durian.traditional,
         durian.reading,
         durian.meaning,
-        "tricky",
         LookupContext(""),
-    )  # fmt: skip  (moved to another category)
-    assert changed() == learned_at  # the same word: unchanged
+    )  # fmt: skip
+    assert changed() == saved_at  # the same word: unchanged
     s.clock.advance(minutes=1)
-    s.vocab.learn(DURIAN, durian, LookupContext("他爱吃榴莲。", "He likes durian."))
-    assert changed() == s.clock.now  # a new translation of the line
-    s.clock.advance(minutes=1)
-    newer = EntryText("榴莲", "榴槤", "liú lián", "durian (fruit)")
-    s.vocab.learn(DURIAN, newer, LookupContext("他爱吃榴莲。", "He likes durian."))
-    assert changed() == s.clock.now  # a new meaning in the dictionary
+    s.vocab.edit_saved_word_note(DURIAN, "Remember this fruit")
+    assert changed() == s.clock.now  # a note edit moves changed
 
 
 def test_a_deck_word_from_another_pc_changes_with_its_status() -> None:
+    """2909: incoming WordStatusChanged(LEARNING) from server saves the word."""
+    from polyglotic_desktop.core.shared import WordStatusChanged
+
     s = Setup()
-    s.vocab.set_status(XING, WordStatus.LEARNING)
+    s.vocab.apply_from_server(
+        [WordStatusChanged(XING, WordStatus.LEARNING, s.clock.now)], describe
+    )
     note = s.vocab.export_anki(describe).notes[0]
-    assert note.changed == s.vocab.status_of_entry(XING).at == s.clock.now
+    assert note.changed == s.clock.now
 
 
 def test_the_word_on_its_own_is_no_line() -> None:
     """Words hands its lookup the headword as its context when the word has
-    no line; "Learn" there keeps no line, so the card doesn't show the word
-    twice - and a word in the deck keeps the line it has (projects 135, 152)."""
+    no line; learn() keeps no line when sentence is just the headword."""
     s = Setup()
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("榴莲"))  # from Words
     note = read_like_anki(s.vocab.export_anki(describe).text).notes[0]
@@ -201,20 +194,21 @@ def test_the_word_on_its_own_is_no_line() -> None:
     s.vocab.learn(HANG, TEXTS[HANG], LookupContext("我去银行。", "the bank"))
     s.clock.advance(minutes=1)
     s.vocab.learn(HANG, TEXTS[HANG], LookupContext(" 行 "))  # again, from Words
-    word = s.vocab.deck_word(HANG)
-    assert word is not None and word.sentence == "我去银行。"
+    word = s.vocab.saved_word(HANG)
+    assert word is not None and word.source_sentence == "我去银行。"
     s.vocab.learn(XING, TEXTS[XING], LookupContext("榴槤"))  # another word: a line
-    s.vocab.set_status(DURIAN, WordStatus.NEW)  # out of the deck
+    s.vocab.unsave(DURIAN)
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("榴槤", "durian"))  # traditional
-    lines = {w: s.vocab.deck_word(w) for w in (XING, DURIAN)}
-    assert [w.sentence if w else None for w in lines.values()] == ["榴槤", ""]
+    lines = {w: s.vocab.saved_word(w) for w in (XING, DURIAN)}
+    assert [w.source_sentence if w else None for w in lines.values()] == ["榴槤", ""]
 
 
 def test_taking_a_word_out_of_the_deck_forgets_its_line() -> None:
+    """2909: unsaving removes the word and drops it from export."""
     s = Setup()
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("榴莲", "durian"))
-    s.vocab.set_status(DURIAN, WordStatus.NEW)
-    assert s.vocab.deck_word(DURIAN) is None and not s.store.deck_words
+    s.vocab.unsave(DURIAN)
+    assert s.vocab.saved_word(DURIAN) is None and not s.store.deck_words
     assert not s.vocab.export_anki(describe).entry_ids
 
 
@@ -234,9 +228,7 @@ def test_the_file_has_deck_words_and_saved_words_with_marked_sentences() -> None
         DURIAN, TEXTS[DURIAN], LookupContext("他爱吃榴莲, <很> 臭。", "He loves it")
     )
     s.clock.advance(minutes=1)
-    s.vocab.save(
-        HANG, "行", "行", "háng", "row", "tricky", LookupContext("银行不行", "A bank")
-    )
+    s.vocab.save(HANG, "行", "行", "háng", "row", LookupContext("银行不行", "A bank"))
     file = read_like_anki(s.vocab.export_anki(describe).text)
     assert file.columns == [
         "Front", "Back", "Tags",
@@ -253,7 +245,7 @@ def test_the_file_has_deck_words_and_saved_words_with_marked_sentences() -> None
     assert sentence == "他爱吃<b>榴莲</b>, &lt;很&gt; 臭。"
     assert translation == "He loves it"
     assert sentence in back and translation in back and "<hr>" in back
-    assert hang.tags == ["polyglotic", "polyglotic::Tricky"]  # its category
+    assert hang.tags == ["polyglotic"]
 
 
 def test_words_with_one_headword_do_not_clash_and_reimport_updates() -> None:
@@ -266,12 +258,12 @@ def test_words_with_one_headword_do_not_clash_and_reimport_updates() -> None:
     collection: dict[str, list[str]] = {}
     import_into(collection, first)
     assert len(collection) == 2
-    # a new sentence, exported again: the same two notes, one changed
-    s.vocab.learn(HANG, TEXTS[HANG], LookupContext("行业", "industry"))
+    # a note edit, exported again: the same two notes, one changed
+    s.vocab.edit_saved_word_note(HANG, "industry note")
     second = read_like_anki(s.vocab.export_anki(describe).text)
     import_into(collection, second)
     assert len(collection) == 2
-    assert "<b>行</b>业" in collection[guid(HANG)][4]  # the Sentence field
+    assert "industry note" in collection[guid(HANG)][1]
     assert guid(HANG) != guid(XING)
 
 
@@ -320,13 +312,16 @@ def test_each_kind_of_file_remembers_its_own_exports() -> None:
 
 
 def test_a_deck_word_set_elsewhere_exports_without_a_sentence() -> None:
+    from polyglotic_desktop.core.shared import WordStatusChanged
+
     s = Setup()
-    s.vocab.set_status(XING, WordStatus.LEARNING)  # no lookup here
+    s.vocab.apply_from_server(
+        [WordStatusChanged(XING, WordStatus.LEARNING, s.clock.now)], describe
+    )
     export = s.vocab.export_anki(describe)
     note = read_like_anki(export.text).notes[0]
     assert note.fields[5] == ""
     assert "<hr>" not in note.fields[1]
-    assert not s.vocab.export_anki(None).entry_ids  # nothing to say about it
 
 
 def test_a_saved_word_in_the_deck_uses_the_line_it_was_saved_from() -> None:
@@ -337,19 +332,18 @@ def test_a_saved_word_in_the_deck_uses_the_line_it_was_saved_from() -> None:
         "榴槤",
         "liú lián",
         "durian",
-        "saved",
         LookupContext("榴槤好吃", "yum"),
     )
     s.vocab.set_status(DURIAN, WordStatus.LEARNING)
     note = read_like_anki(s.vocab.export_anki(describe).text).notes[0]
     assert note.fields[4] == "<b>榴槤</b>好吃"  # traditional form found
-    assert note.tags == ["polyglotic", "polyglotic::Saved"]
+    assert note.tags == ["polyglotic"]
 
 
 def test_marking_the_word_in_its_sentence() -> None:
     def note(headword: str, traditional: str, sentence: str) -> AnkiNote:
         return AnkiNote(
-            "x", headword, traditional, "", "", sentence, "", "", Clock().now,
+            "x", headword, traditional, "", "", sentence, "", Clock().now,
             Clock().now,
         )  # fmt: skip
 
@@ -372,7 +366,7 @@ def test_marking_a_pack_languages_word_in_its_sentence() -> None:
 
     def note(headword: str, sentence: str) -> AnkiNote:
         return AnkiNote(
-            "x", headword, "", "", "", sentence, "", "", Clock().now, Clock().now
+            "x", headword, "", "", "", sentence, "", Clock().now, Clock().now
         )  # fmt: skip
 
     assert marked_sentence(note("дом", "Дом стоит у реки")) == (
@@ -418,13 +412,11 @@ def test_a_merged_entry_takes_its_line_and_export_mark_along() -> None:
     clock.advance(minutes=1)
     updated = Vocabulary(store, after, "hsk-2025", clock)
     assert updated.follow_merged_entries([old]) == 1
-    word = updated.deck_word(new)
-    assert word is not None and word.sentence == "旧书" and word.entry_id == new
-    assert updated.deck_word(old) is None
+    word = updated.saved_word(new)
+    assert word is not None and word.source_sentence == "旧书" and word.entry_id == new
+    assert updated.saved_word(old) is None
     assert updated.is_exported(new) and not updated.is_exported(old)
-    assert set(store.deck_words) == {new} and {e for e, _ in store.anki_exports} == {
-        new
-    }
+    assert not store.deck_words and {e for e, _ in store.anki_exports} == {new}
 
 
 def test_no_cell_starts_like_a_spreadsheet_formula() -> None:
@@ -470,9 +462,7 @@ def test_a_saved_word_outlives_its_entry_in_a_new_dictionary() -> None:
     store = MemoryLearningStore()
     clock = Clock()
     vocab = Vocabulary(store, before, "hsk-2025", clock)
-    vocab.save(
-        gone, "旧", "舊", "jiù", "old", "saved", LookupContext("旧书", "old book")
-    )
+    vocab.save(gone, "旧", "舊", "jiù", "old", LookupContext("旧书", "old book"))
     updated = Vocabulary(store, after, "hsk-2025", clock)
     assert updated.follow_merged_entries([]) == 0
     word = updated.saved_word(gone)
@@ -498,7 +488,6 @@ def test_a_saved_word_note_exports_under_the_meaning_without_changing_no_note() 
         text.traditional,
         text.reading,
         text.meaning,
-        "saved",
         LookupContext("榴莲好吃", "Durian is tasty"),
     )
     before = s.vocab.export_anki(describe).text

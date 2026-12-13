@@ -12,6 +12,8 @@ from tools.package import build as package_build
 from tools.package import promote
 from tools.package.promote import NotTheBuild, compare, recorded_sha256, sha256, unpack
 
+from polyglotic_desktop.core.releases.identity import from_stamp
+
 STAMP = "lib/app/_internal/polyglotic_desktop/release.json"
 
 
@@ -104,47 +106,59 @@ def test_a_non_release_build_is_refused(
 
 @pytest.mark.usefixtures("no_qt")
 def test_a_release_build_is_promoted_with_its_flavour_unchanged(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
-    build = package(tmp_path / "release.nupkg", "win-x64-alpha")
-    stamped_flavours: list[str] = []
-    real_stamp = promote.stamp.stamp
-
-    def recording_stamp(
-        version: str, channel: str, built: str | None, *, flavour: str
-    ) -> str:
-        stamped_flavours.append(flavour)
-        return real_stamp(version, channel, built, flavour=flavour)
-
-    monkeypatch.setattr(promote.stamp, "stamp", recording_stamp)
+    stamped = {"version": "0.1.0", "channel": "win-x64-alpha", "flavour": "release"}
+    build = package(
+        tmp_path / "release.nupkg",
+        "win-x64-alpha",
+        **{promote.STAMP: json.dumps(stamped).encode()},
+    )
     app = unpack(build, "win-x64-beta", tmp_path / "out", expected=None)
 
-    assert stamped_flavours == ["release"]
     assert json.loads((app / promote.STAMP).read_text(encoding="utf-8")) == {
-        "version": "0.1.0",
+        **stamped,
         "channel": "win-x64-beta",
     }
 
 
 @pytest.mark.usefixtures("no_qt")
-def test_a_promoted_build_keeps_the_time_it_was_built(tmp_path: Path) -> None:
-    """The stamp's `built` (decision 0104) is the build's, not the promotion's."""
+@pytest.mark.parametrize(
+    ("notice", "accepted"), [(None, None), ("3.5", "3.5"), ("future", None)]
+)
+def test_a_promoted_build_keeps_the_time_it_was_built(
+    tmp_path: Path, notice: str | None, accepted: str | None
+) -> None:
+    """The promoted build keeps its time and its optional History notice."""
     stamped = {
         "version": "0.1.0",
         "channel": "win-x64-alpha",
         "built": "2026-11-14T05:12:00Z",
     }
+    if notice is not None:
+        stamped["history_notice"] = notice
     build = package(
         tmp_path / "Polyglotic-0.1.0-win-x64-alpha-full.nupkg",
         "win-x64-alpha",
         **{promote.STAMP: json.dumps(stamped).encode()},
     )
     app = unpack(build, "win-x64-beta", tmp_path / "out", expected=None)
-    assert json.loads((app / promote.STAMP).read_text(encoding="utf-8")) == {
-        "version": "0.1.0",
-        "channel": "win-x64-beta",
-        "built": "2026-11-14T05:12:00Z",
-    }
+    promoted_stamp = (app / promote.STAMP).read_bytes()
+    fields = json.loads(promoted_stamp)
+    assert fields == {**stamped, "channel": "win-x64-beta"}
+    assert from_stamp(fields).history_notice == accepted
+    promoted = package(
+        tmp_path / "beta.nupkg", "win-x64-beta", **{promote.STAMP: promoted_stamp}
+    )
+    assert compare(build, promoted, "win-x64-beta") == []
+    if notice is not None:
+        del fields["history_notice"]
+        package(
+            promoted, "win-x64-beta", **{promote.STAMP: json.dumps(fields).encode()}
+        )
+        assert "not the build's stamp on win-x64-beta" in " ".join(
+            compare(build, promoted, "win-x64-beta")
+        )
 
 
 def test_a_build_that_isnt_the_recorded_one_isnt_unpacked(tmp_path: Path) -> None:

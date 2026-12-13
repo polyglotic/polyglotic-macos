@@ -14,6 +14,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
+import shiboken6
 from PySide6.QtCore import (
     QPoint,
     QRectF,
@@ -25,6 +26,7 @@ from PySide6.QtGui import (
     QColor,
     QFont,
     QFontMetrics,
+    QFontMetricsF,
     QIcon,
     QPainter,
     QPaintEvent,
@@ -43,9 +45,11 @@ from PySide6.QtWidgets import (
     QLayout,
     QPushButton,
     QRadioButton,
+    QScrollArea,
     QSizePolicy,
     QStyle,
     QStyleOptionButton,
+    QStyleOptionComboBox,
     QStylePainter,
     QToolButton,
     QVBoxLayout,
@@ -277,8 +281,7 @@ def label(
 
 @contextmanager
 def focus_kept(within: QWidget) -> Iterator[None]:
-    """Rows inside `within` made again - a language's card on Learning, a
-    category's row on Words - with the keyboard where it was: on the same
+    """Rows inside `within` made again with the keyboard where it was: on the same
     control of the row made again (or the same one, not made again), found
     by its object name and which of its parts had the keyboard (a
     `Segmented`'s choice); with none, on nothing. Wrap the making again in
@@ -395,7 +398,7 @@ class Row(QWidget):
         super().__init__()
         self.control = control
         if tip:
-            tipped(self, control, tip)
+            explain_on_hover(self, control, tip, shown=detail)
         words = QVBoxLayout()
         words.setContentsMargins(1, 0, 0, 0)  # with the control's border: INSET
         words.setSpacing(2)
@@ -477,7 +480,8 @@ class Combo(QComboBox):
     at its right, in its text's colour - where Qt's own style draws a
     bevelled arrow box that pokes past the field's rounded border
     (polyglotic-hq 376, 403). The stylesheet leaves the arrow's room empty
-    (`QComboBox[drop="own"]`); this draws the mark in it."""
+    (`QComboBox[drop="own"]`); this draws the mark in it, and elides a label
+    that is wider than its field."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -489,15 +493,52 @@ class Combo(QComboBox):
         room = style.px(DROP_ROOM)
         return QRectF(self.width() - room, 0, room - DROP_INSET, self.height())
 
+    def _text_room(self, option: QStyleOptionComboBox) -> float:
+        """Available width in px for the selected label inside the edit field."""
+        edit = self.style().subControlRect(
+            QStyle.ComplexControl.CC_ComboBox,
+            option,
+            QStyle.SubControl.SC_ComboBoxEditField,
+            self,
+        )
+        # QCommonStyle draws CE_ComboBoxLabel in editRect.adjusted(1, 0, -1, 0)
+        # and shifts past the icon when one is present.
+        room = min(edit.width(), int(self.drop_rect().left()) - edit.left()) - 2
+        if not option.currentIcon.isNull():
+            room -= option.iconSize.width() + 4
+        return float(max(0, room))
+
     def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
+        painter = QStylePainter(self)
         group = (
             QPalette.ColorGroup.Normal
             if self.isEnabled()
             else QPalette.ColorGroup.Disabled
         )
-        painter = QPainter(self)
-        painter.setPen(self.palette().color(group, QPalette.ColorRole.Text))
+        text_color = self.palette().color(group, QPalette.ColorRole.Text)
+        painter.setPen(text_color)
+        option = QStyleOptionComboBox()
+        self.initStyleOption(option)
+        painter.drawComplexControl(QStyle.ComplexControl.CC_ComboBox, option)
+        if self.currentIndex() < 0 and self.placeholderText():
+            option.palette.setBrush(
+                QPalette.ColorRole.ButtonText,
+                option.palette.placeholderText(),
+            )
+            option.currentText = self.placeholderText()
+        if option.currentText and not self.isEditable():
+            metrics = QFontMetricsF(painter.font())
+            room = self._text_room(option)
+            if metrics.horizontalAdvance(option.currentText) > room:
+                option.currentText = metrics.elidedText(
+                    option.currentText,
+                    Qt.TextElideMode.ElideRight,
+                    max(0.0, room - 1.0),
+                )
+        painter.save()
+        painter.drawControl(QStyle.ControlElement.CE_ComboBoxLabel, option)
+        painter.restore()
+        painter.setPen(text_color)
         painter.drawText(
             self.drop_rect(),
             Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
@@ -529,6 +570,7 @@ class GlyphButton(QToolButton):
     ) -> None:
         super().__init__(parent)
         self.glyph, self.ink = glyph, ink
+        self.setProperty("kind", "icon")
 
     def sizeHint(self) -> QSize:
         """As wide as the icon font's glyph made a button (`glyphs.text_width`)
@@ -597,21 +639,46 @@ class SwitchButton(WrapButton):
         painter.end()
 
 
-def tipped(row: QWidget, control: QWidget, tip: str) -> None:
-    """`tip` on `row` and its control - or, when the control holds others
-    (a slider and its value), each of them that takes the focus: on hover,
-    and to a screen reader."""
-    row.setToolTip(tip)
-    held = [  # a selectable label takes it from a click only: not one of them
-        w
-        for w in control.findChildren(QWidget)
-        if w.focusPolicy() & Qt.FocusPolicy.TabFocus
+def _focus_takers(control: QWidget) -> list[QWidget]:
+    """`control` and, when it holds others (a slider and its value), each
+    of them that takes the focus - a selectable label takes it from a click
+    only: not one of them."""
+    return [
+        control,
+        *(
+            w
+            for w in control.findChildren(QWidget)
+            if w.focusPolicy() & Qt.FocusPolicy.TabFocus
+        ),
     ]
-    for each in [control, *held]:
+
+
+def tipped(row: QWidget, control: QWidget, tip: str) -> None:
+    """`tip` on `row` and its control (`_focus_takers`): on hover, and to a
+    screen reader."""
+    row.setToolTip(tip)
+    for each in _focus_takers(control):
         if not each.toolTip():
             each.setToolTip(tip)
+    described(control, tip)
+
+
+def explain_on_hover(row: QWidget, control: QWidget, tip: str, shown: str) -> None:
+    """`tip` on hover (`tipped`) unless it's `shown`, the line already under
+    the row's name: then to a screen reader only (`described`)."""
+    if tip == shown:
+        described(control, tip)
+    else:
+        tipped(row, control, tip)
+
+
+def described(control: QWidget, text: str) -> None:
+    """`text` read by a screen reader on `control` (`_focus_takers`), not
+    shown on hover: for a line already on the screen under its name (1013:
+    no tooltip repeats what's shown)."""
+    for each in _focus_takers(control):
         if not each.accessibleDescription():
-            each.setAccessibleDescription(tip)
+            each.setAccessibleDescription(text)
 
 
 class SwitchRow(QWidget):
@@ -628,7 +695,7 @@ class SwitchRow(QWidget):
         self.switch.setObjectName(name)
         self.switch.setText(title)
         if tip:
-            tipped(self, self.switch, tip)
+            explain_on_hover(self, self.switch, tip, shown=detail)
         column.addWidget(self.switch)
         self.detail = label(detail, "Faint", wrap=True)
         self.detail.setContentsMargins(INSET, 0, SWITCH[0] + INSET, 0)
@@ -709,3 +776,56 @@ class StatusDot(QWidget):
         painter.setOpacity(self.opacity)  # alpha only: nothing moves
         painter.drawEllipse(self.rect())
         painter.end()
+
+
+class ScrollAnchor:
+    """Keep a collapsing section's footer button at the same viewport y across
+    asynchronous Qt layout passes and page switches, without wall-clock races."""
+
+    def __init__(self) -> None:
+        self._pending: tuple[QAbstractButton, int, int] | None = None
+
+    def clear(self) -> None:
+        self._pending = None
+
+    def capture(
+        self, page: QScrollArea | None, button: QAbstractButton
+    ) -> tuple[int, int, int]:
+        self._pending = None
+        if page is None or (inner := page.widget()) is None:
+            return 0, 0, 0
+        return (
+            page.verticalScrollBar().value(),
+            button.mapTo(page.viewport(), QPoint()).y(),
+            inner.height(),
+        )
+
+    def arm(self, button: QAbstractButton, before_y: int, before_height: int) -> None:
+        self._pending = (button, before_y, before_height)
+
+    def apply(self, page: QScrollArea | None, *, finish: bool = False) -> bool:
+        pending = self._pending
+        if pending is None:
+            return False
+        button, before_y, before_height = pending
+        if (
+            not shiboken6.isValid(button)
+            or button.isChecked()
+            or page is None
+            or not shiboken6.isValid(page)
+            or (inner := page.widget()) is None
+        ):
+            self._pending = None
+            return False
+        if (
+            not page.isVisible()
+            or not button.isVisibleTo(inner)
+            or inner.height() == before_height
+        ):
+            return False
+        page.verticalScrollBar().setValue(
+            max(0, button.mapTo(inner, QPoint()).y() - before_y)
+        )
+        if finish:
+            self._pending = None
+        return True

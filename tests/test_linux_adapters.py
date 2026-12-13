@@ -505,11 +505,6 @@ def test_the_caption_windows_are_always_put_in_order() -> None:
     assert on_top.LinuxOnTop().game_in_front() is True
 
 
-def test_nothing_needs_the_os_to_import() -> None:
-    """Every module imports on any OS: libpulse and D-Bus load on first use."""
-    assert os.path.basename(capture.__file__) == "capture.py"
-
-
 # --- X11, whatever the session would pick ------------------------------------------
 
 

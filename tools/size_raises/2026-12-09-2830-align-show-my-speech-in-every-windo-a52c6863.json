@@ -1,0 +1,8 @@
+{
+  "by": 20,
+  "date": "2026-12-09",
+  "dimension": "physical_lines",
+  "new_ceiling": 142212,
+  "prior_ceiling": 142192,
+  "reason": "2830: Align Show my speech in every window switch with picker marks and summary"
+}

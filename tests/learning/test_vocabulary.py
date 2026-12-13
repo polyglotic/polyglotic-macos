@@ -30,7 +30,6 @@ from polyglotic_desktop.core.shared import (
     WordSaved,
     WordStatus,
     WordStatusChanged,
-    WordUnsaved,
 )
 from polyglotic_desktop.ports.learning import StoredLevel
 
@@ -81,8 +80,7 @@ LINE = "我 今天 去 超市 买 水果 和 酸奶 还有 榴莲 张伟"
 def test_first_run_starts_with_no_level_and_the_default_categories() -> None:
     s = Setup()
     assert s.vocab.line is None and s.vocab.scheme == "hsk-2025"
-    assert [c.name for c in s.vocab.categories] == ["Saved", "Tricky"]
-    assert len(s.store.categories) == 2  # kept, so they can be renamed
+    assert not s.vocab.saved_words and not s.store.load().saved_words
 
 
 def test_sync_payload_has_no_note() -> None:
@@ -95,7 +93,6 @@ def test_sync_payload_has_no_note() -> None:
         "榴蓮",
         "liú lián",
         "durian",
-        "saved",
         LookupContext("榴莲好吃", "Durian is tasty"),
     )
     s.clock.advance(minutes=1)
@@ -162,11 +159,10 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     looked = WordLookedUp(eid("超市"), s.clock.now)
     assert s.sent() == [looked, looked]  # estimate not sent
 
-    # saved: drawn in its category's colour wherever it's heard
+    # saved: marked as saved wherever it is heard
     s.clock.advance(seconds=5)
     s.vocab.save(
-        eid("超市"), "超市", "超市", "chāo shì", "supermarket", "saved",
-        LookupContext("我今天去超市", "I went to the supermarket today"),
+        eid("超市"), "超市", "超市", "chāo shì", "supermarket", LookupContext("我今天去超市", "I went to the supermarket today"),
     )  # fmt: skip
     assert s.sent() == [WordSaved(eid("超市"), s.clock.now)]
     spans = s.vocab.saved_spans(LINE, words_of(LINE, ENTRIES))
@@ -179,28 +175,27 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     s.vocab.set_status(eid("超市"), WordStatus.KNOWN)
     assert s.sent() == [WordStatusChanged(eid("超市"), WordStatus.KNOWN, s.clock.now)]
 
-    # or adds it to the deck
+    # 2909: legacy LEARNING reads/writes as Unknown (NEW)
     s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
     words = words_of(LINE, ENTRIES)
     answers = s.vocab.knowledge.each([word.entry for word in words])
     assert [
         LINE[word.start : word.end]
         for word, answer in zip(words, answers, strict=True)
-        if answer.status is WordStatus.LEARNING
+        if word.entry.entry_id == eid("酸奶") and answer.status is WordStatus.NEW
     ] == ["酸奶"]
 
 
 def test_word_introductions_off_points_out_no_new_word_but_keeps_the_learners_own() -> (
     None
 ):
-    """The active Saved and deck marks are independent of old caption preferences."""
+    """The active Saved mark is independent of old caption preferences."""
     s = Setup()
     s.vocab.set_level(Level("hsk-2025", 1))
     s.vocab.save(
-        eid("超市"), "超市", "超市", "chāo shì", "supermarket", "saved",
-        LookupContext("我今天去超市", "I went to the supermarket today"),
+        eid("超市"), "超市", "超市", "chāo shì", "supermarket", LookupContext("我今天去超市", "I went to the supermarket today"),
     )  # fmt: skip
-    s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
+    s.vocab.set_status(eid("酸奶"), WordStatus.KNOWN)
     words = words_of(LINE, ENTRIES)
     saved = s.vocab.saved_spans(LINE, words)
     answers = s.vocab.knowledge.each([word.entry for word in words])
@@ -208,7 +203,7 @@ def test_word_introductions_off_points_out_no_new_word_but_keeps_the_learners_ow
     assert [
         LINE[word.start : word.end]
         for word, answer in zip(words, answers, strict=True)
-        if answer.status is WordStatus.LEARNING
+        if word.entry.entry_id == eid("酸奶") and answer.status is WordStatus.KNOWN
     ] == ["酸奶"]
 
 
@@ -247,10 +242,10 @@ def test_exposures_and_words_you_keep_hearing_count_correctly() -> None:
     # unfamiliar words, most heard first; known words and the mic don't count
     assert [e for e, _ in s.vocab.keep_hearing()] == [eid("超市"), eid("酸奶")]
 
-    s.vocab.set_status(eid("超市"), WordStatus.LEARNING)
+    s.vocab.set_status(eid("超市"), WordStatus.KNOWN)
     assert [e for e, _ in s.vocab.keep_hearing()] == [eid("酸奶")]
     s.vocab.caption_finished("c5", words_of("超市", ENTRIES), by_you=False)
-    assert s.vocab.exposures(eid("超市")).heard_in_deck == 1
+    assert s.vocab.exposures(eid("超市")).heard_in_deck == 0
     assert s.vocab.exposures(eid("超市")).heard == 4
 
     s.vocab.caption_withdrawn("c5")  # e.g. mic bleed
@@ -280,46 +275,35 @@ def test_the_vocabulary_list_shows_every_word_met_with_its_status() -> None:
         eid("我")
     ]
     # corrected by hand
-    s.vocab.set_status(eid("我"), WordStatus.LEARNING)
-    assert [r.entry_id for r in s.vocab.vocabulary_list(WordStatus.LEARNING)] == [
-        eid("我")
-    ]
+    s.vocab.set_status(eid("我"), WordStatus.NEW)
+    assert eid("我") in [r.entry_id for r in s.vocab.vocabulary_list(WordStatus.NEW)]
 
 
 def test_categories_are_added_renamed_and_deleted_with_their_words() -> None:
     s = Setup()
-    food = s.vocab.add_category("Food")
-    assert food.color not in {c.color for c in s.vocab.categories if c != food}
-    s.vocab.change_category(food.id, name="Food words", color="#123456")
-    assert s.vocab.category(food.id) is not None
-    assert s.vocab.category(food.id).name == "Food words"  # type: ignore[union-attr]
-    ctx = LookupContext("吃榴莲")
-    s.vocab.save(eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", food.id, ctx)
-    s.vocab.save(eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", "tricky", ctx)
-    assert s.vocab.saved_word(eid("榴莲")).category_id == "tricky"  # type: ignore[union-attr]
-    s.vocab.save(eid("酸奶"), "酸奶", "酸奶", "suān nǎi", "yogurt", food.id, ctx)
-    s.sent()
-    s.vocab.remove_category(food.id)
-    assert s.sent() == [WordUnsaved(eid("酸奶"), s.clock.now)]
-    assert [w.entry_id for w in s.vocab.saved_words] == [eid("榴莲")]
-    s.vocab.unsave(eid("榴莲"))
-    s.vocab.remove_category("tricky")
-    s.vocab.remove_category("saved")  # the last one stays
-    assert [c.id for c in s.vocab.categories] == ["saved"]
-    again = Vocabulary(s.store, lookup, "hsk-2025")
-    assert [c.id for c in again.categories] == ["saved"] and not again.saved_words
+    s.vocab.save(eid("我"), "我", "", "wǒ", "I", LookupContext(""))
+    s.vocab.save(eid("去"), "去", "", "qù", "go", LookupContext(""))
+    assert {w.entry_id for w in s.vocab.saved_words} == {
+        eid("我"),
+        eid("去"),
+    }
+    first = next(w for w in s.vocab.saved_words if w.entry_id == eid("我"))
+    s.vocab.unsave(first.entry_id)
+    assert [w.entry_id for w in s.vocab.saved_words] == [eid("去")]
+    s.vocab.restore_word(first)
+    assert {w.entry_id for w in s.vocab.saved_words} == {
+        eid("我"),
+        eid("去"),
+    }
 
 
 def test_saved_words_export_as_a_csv_anki_imports() -> None:
     s = Setup()
     s.vocab.save(
-        eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", "saved",
-        LookupContext("他说：“榴莲, 很臭”", 'He said: "durian, smelly"'),
+        eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", LookupContext("他说：“榴莲, 很臭”", 'He said: "durian, smelly"'),
     )  # fmt: skip
     s.clock.advance(minutes=1)
-    s.vocab.save(
-        eid("酸奶"), "酸奶", "酸奶", "suān nǎi", "yogurt", "tricky", LookupContext("")
-    )
+    s.vocab.save(eid("酸奶"), "酸奶", "酸奶", "suān nǎi", "yogurt", LookupContext(""))
     file = s.vocab.export_anki()
     assert file.entry_ids == (eid("榴莲"), eid("酸奶"))
     lines = file.text.splitlines()
@@ -330,12 +314,12 @@ def test_saved_words_export_as_a_csv_anki_imports() -> None:
         f"polyglotic:{eid('榴莲')}",
         f"polyglotic:{eid('酸奶')}",
     ]
-    assert rows[0][0:3:2] == ["榴莲 (榴槤)", "polyglotic polyglotic::Saved"]
+    assert rows[0][0:3:2] == ["榴莲 (榴槤)", "polyglotic"]
     assert rows[0][3:7] == [
         "liú lián", "durian", "他说：“<b>榴莲</b>, 很臭”",
         'He said: "durian, smelly"',
     ]  # fmt: skip
-    assert rows[1][0:3:2] == ["酸奶", "polyglotic polyglotic::Tricky"]
+    assert rows[1][0:3:2] == ["酸奶", "polyglotic"]
     assert rows[1][5:7] == ["", ""]  # saved with no sentence
 
 
@@ -349,8 +333,8 @@ def test_the_whole_learning_state_is_what_was_published_last_per_word() -> None:
     s.vocab.set_status(eid("超市"), WordStatus.LEARNING)
     s.clock.advance(seconds=5)
     s.vocab.set_status(eid("超市"), WordStatus.KNOWN)
-    s.vocab.save(eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", "saved", ctx)
-    s.vocab.save(eid("酸奶"), "酸奶", "酸奶", "suān nǎi", "yoghurt", "saved", ctx)
+    s.vocab.save(eid("榴莲"), "榴莲", "榴槤", "liú lián", "durian", ctx)
+    s.vocab.save(eid("酸奶"), "酸奶", "酸奶", "suān nǎi", "yoghurt", ctx)
     s.vocab.unsave(eid("酸奶"))
     s.vocab.set_status(eid("水果"), WordStatus.KNOWN, StatusSource.ESTIMATED)
     published = s.sent()

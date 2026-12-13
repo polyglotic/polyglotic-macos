@@ -629,7 +629,7 @@ class Flow:
                             piece.measured.dots
                             + (
                                 0.0
-                                if _tight(piece.measured.text)
+                                if _tight(piece.measured.text) and not right
                                 else piece.measured.space
                             ),
                         )

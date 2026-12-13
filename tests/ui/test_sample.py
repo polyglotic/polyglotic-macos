@@ -93,8 +93,8 @@ def sources_with_sample(pipeline: FakePipeline, apps: AppList) -> Sources:
         apps,
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
         sample_capture=lambda: FakeCapture("sample"),
     )
@@ -160,8 +160,8 @@ def test_played_to_its_end_it_ends_and_its_window_stays() -> None:
         ChangingAppList(PlayingApp(30, "Chat App", True, SourceCategory.CALL)),
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
         sample_capture=recorded,
     )
@@ -266,8 +266,8 @@ def test_nothing_is_played_while_signed_out_or_with_no_sample() -> None:
         ChangingAppList(),
         True,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
         sample_capture=lambda: None,  # none in the language learned
     )
@@ -404,6 +404,31 @@ def test_once_it_has_ended_home_names_no_language_for_its_window(
     assert "without translation" not in detail
     built.close()
     desktop.close()
+
+
+def test_first_caption_hands_primary_button_from_sample_to_caption_everything(
+    qapp: QApplication,
+) -> None:
+    """2910 nit 4: Try it on a sample is primary only until the first session."""
+    store = MemorySettingsStore({"learning": "zh", "whole_system": False})
+    desktop = DesktopApp(store, None, QuietApps())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        hub = built.hub
+        hub.sources = sources = sources_with_sample(FakePipeline(), QuietApps())
+        sources.follow(NOTHING)
+        hub.sample = lambda on: None
+        hub.follow()
+        card = hub.home.picker_card
+        assert card.sample_button.property("kind") == "startCaptioning"
+        assert card.start.property("kind") != "startCaptioning"
+
+        desktop.feed.captioned.emit("app-1")
+        assert card.start.property("kind") == "startCaptioning"
+        assert card.sample_button.property("kind") != "startCaptioning"
+    finally:
+        built.close()
+        desktop.close()
 
 
 @pytest.mark.windows_only  # Windows' PlaySound (0038)

@@ -9,20 +9,23 @@ import sys
 import time
 from collections.abc import Iterator
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
 from PySide6.QtCore import (
+    QDate,
     QEvent,
+    QLocale,
     QObject,
     QPoint,
     QPointF,
     QRect,
     Qt,
-    QTimer,
+    QTime,
+    QTimeZone,
     Signal,
 )
 from PySide6.QtGui import (
@@ -36,14 +39,13 @@ from PySide6.QtGui import (
     QMouseEvent,
     QPainter,
     QRegion,
+    QTextDocument,
     QTextOption,
     QWheelEvent,
 )
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
-    QDialog,
-    QDialogButtonBox,
     QLabel,
     QLineEdit,
     QMenu,
@@ -57,7 +59,7 @@ from tests.lexicon.sample import chinese_sample
 from tests.test_connection import App
 from tests.test_session import SETTINGS
 from tests.test_session import finished as finished_speech
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_for
 from tests.ui_next.hand_clock import wheel
 from tests.ui_next.made_up import (
     EN,
@@ -68,6 +70,7 @@ from tests.ui_next.made_up import (
     live_update,
 )
 from tests.ui_next.paint_detector import capture_frame
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -102,14 +105,16 @@ from polyglotic_desktop.core.listening.timing import (
     TranscriptionRequest,
 )
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level
+from polyglotic_desktop.core.shared.open_beta import Account, Allowance, UsageWarnings
+from polyglotic_desktop.main import show_usage_meter
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.ports.capture import CaptureIssue, SourceCategory
 from polyglotic_desktop.ports.clips import CaptionRefs
 from polyglotic_desktop.ports.speaker import Voice
+from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
-from polyglotic_desktop.ui_next import capture_status, style
+from polyglotic_desktop.ui_next import capture_status, maintenance, style
 from polyglotic_desktop.ui_next.caption import canvas as caption_canvas_module
 from polyglotic_desktop.ui_next.caption_selection import word_rects
 from polyglotic_desktop.ui_next.caption_window import (
@@ -128,6 +133,7 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.languages import not_offered_note
 from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.maintenance import clock_time
 from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
 from polyglotic_desktop.ui_next.settings_popover import ROWS, beside
@@ -145,7 +151,8 @@ from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_WINDOW_LINES,
     Line,
 )
-from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect
+from polyglotic_desktop.ui_next.views.placement import MIN_COLUMN, Edge, Preset, Rect
+from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 
@@ -349,7 +356,7 @@ def test_listen_button_uses_the_main_wired_speaker_port(
     assert shown.line_listen_button.accessibleName() == "Stop"
     shown.line_listen_button.click()
     assert speaker.stops >= 2
-    assert shown.line_listen_button.accessibleName() == "Listen"
+    assert shown.line_listen_button.accessibleName() == "Read aloud"
     windows.close()
 
 
@@ -475,8 +482,6 @@ def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
 ) -> None:
     path = tmp_path / "learning.sqlite"
     tools, clips = _stored_tools(path)
-    category = tools.vocabulary.category("saved")
-    assert category is not None
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 2, tzinfo=UTC)
     history = caption_archive(
@@ -493,7 +498,6 @@ def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
         (),
         "Like I will",
         "我会",
-        category.id,
         "zh",
         first_ref.session_id,
         first_ref.line_number,
@@ -564,38 +568,24 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     tools.changed.connect(words.learning_changed)
     words.resize(900, 700)
     words.show()
-    words.first.sentences.refresh()
+    words.sentences.refresh()
     qapp.processEvents()
     row = next(
         item.widget()
-        for position in range(words.first.sentences.list.count())
-        if (item := words.first.sentences.list.itemAt(position)) is not None
+        for position in range(words.sentences.list.count())
+        if (item := words.sentences.list.itemAt(position)) is not None
         and isinstance(item.widget(), SentenceRow)
     )
     assert isinstance(row, SentenceRow)
 
-    errors: list[Exception] = []
-
-    def edit_when_shown() -> None:
-        dialog = QApplication.activeModalWidget()
-        try:
-            assert isinstance(dialog, QDialog)
-            fields = dialog.findChildren(QLineEdit)
-            assert len(fields) == 2
-            fields[0].setText("Edited line")
-            fields[1].setText("编辑后的句子")
-            buttons = dialog.findChild(QDialogButtonBox)
-            assert buttons is not None
-            buttons.button(QDialogButtonBox.StandardButton.Save).click()
-        except Exception as error:  # noqa: BLE001 - Qt swallows callback errors
-            errors.append(error)
-            if isinstance(dialog, QDialog):
-                dialog.reject()
-
-    QTimer.singleShot(0, edit_when_shown)
     row.edit.click()
-    if errors:
-        raise errors[0]
+    original = row.findChild(QLineEdit, "words.sentence_editor.original")
+    translation = row.findChild(QLineEdit, "words.sentence_editor.translation")
+    save = row.findChild(QPushButton, "words.sentence_editor.save")
+    assert original is not None and translation is not None and save is not None
+    original.setText("Edited line")
+    translation.setText("编辑后的句子")
+    save.click()
     (edited,) = tools.vocabulary.sentences
     assert (edited.original, edited.translation) == ("Edited line", "编辑后的句子")
     assert (edited.session_id, edited.line_number) == original_location
@@ -606,11 +596,11 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     assert (persisted.session_id, persisted.line_number) == original_location
     assert shown._line_save_glyph() is Glyph.SAVE_FILLED
 
-    words.first.sentences.refresh()
+    words.sentences.refresh()
     edited_row = next(
         item.widget()
-        for position in range(words.first.sentences.list.count())
-        if (item := words.first.sentences.list.itemAt(position)) is not None
+        for position in range(words.sentences.list.count())
+        if (item := words.sentences.list.itemAt(position)) is not None
         and isinstance(item.widget(), SentenceRow)
     )
     assert isinstance(edited_row, SentenceRow)
@@ -729,13 +719,16 @@ def test_unsave_toast_undo_restores_the_same_caption_occurrence_and_id(
     key = shown.view.lines[-1].key
 
     assert shown.save_line(key)
-    vocabulary, sentence_id = shown._saved_occurrences[key]
+    vocabulary, sentence_id = shown._saved_occurrences[saved_key(shown.view.lines[-1])]
     assert shown.save_line(key)
     assert vocabulary.sentence(sentence_id) is None
     toast = current_toast()
     assert toast is not None and "Undo" in toast.text()
     QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
-    assert shown._saved_occurrences[key] == (vocabulary, sentence_id)
+    assert shown._saved_occurrences[saved_key(shown.view.lines[-1])] == (
+        vocabulary,
+        sentence_id,
+    )
     assert vocabulary.sentence(sentence_id) is not None
 
     assert shown.save_line(key)
@@ -1386,10 +1379,12 @@ def test_a_busy_runners_pause_never_slides_a_tests_captions(
     paused = [0.0]
     real = time.monotonic
     monkeypatch.setattr(time, "monotonic", lambda: real() + paused[0])
-    first, second = finished_updates(2, start=40)
+    first, second, third = finished_updates(3, start=40)
     window.receive(first)
     paused[0] += 0.1  # the runner pauses
     window.receive(second)
+    paused[0] += 0.1  # another runner pause before the batch exceeds window height
+    window.receive(third)
     window.canvas.repaint()
     assert not window.canvas.glide.moving(window.clock())
     assert any(rect.bottom() <= window.height() for _, _, rect in window.placed())
@@ -1667,9 +1662,9 @@ def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     font = window.font()
     font.setPointSizeF(font.pointSizeF() * text_scale)
     window.setFont(font)
-    window.controls["transcript"].setText("Open transcript")
+    window.controls["transcript"].setText("Side panel")
     assert list(window.buttons) == ["links", *DESTINATIONS, *STRIP[1:]]
-    assert DESTINATIONS == ("transcript",)
+    assert DESTINATIONS == ("transcript", "saved_sentences")
     assert "main_window" not in window.buttons
     assert "main_window" not in window.controls
     assert list(window.buttons)[-1] == "stop"
@@ -2160,10 +2155,10 @@ def test_show_my_speech_here_adds_my_lines(window: CaptionWindow) -> None:
     window.set_show_mic(True)
     assert window.view.apply(mine)
     assert window.view.lines[-1].by_you
-    # Mandarin, as the line before: named only when it changes (1010)
-    assert window.view.lines[-1].label.startswith("You \u00b7 ")
+    # Mandarin, as the line before: named only when it changes (1010/1017), no HH:MM at rest
+    assert window.view.lines[-1].label == "You"
     assert "Mandarin" not in window.view.lines[-1].label
-    assert window.view.lines[-1].label_color == ""
+    assert window.view.lines[-1].label_color != ""
     assert window.mic_button.isChecked() and not window.tag.mic
 
 
@@ -2220,7 +2215,7 @@ def test_notices_paused_first_then_brief_ones(window: CaptionWindow) -> None:
     assert window.notice.text() == "Polyglotic's server is restarting"
 
 
-@pytest.mark.parametrize("answer", ["discard", "change"])
+@pytest.mark.parametrize("answer", ["ok", "change"])
 @pytest.mark.parametrize(
     "band_was_shown", [False, True], ids=["bar-hidden", "bar-shown"]
 )
@@ -2246,12 +2241,12 @@ def test_kept_session_notice_answers_once_without_focus_or_caption_motion(
         kept_text = window.kept_notice.findChild(QLabel)
         assert kept_text is not None and kept_text.text() == (
             pc_or_mac(
-                "Sessions are kept on this PC until you delete them.",
-                "Sessions are kept on this Mac until you delete them.",
+                "Sessions and their audio are kept on this PC until you delete them.",
+                "Sessions and their audio are kept on this Mac until you delete them.",
             )
         )
         assert window.kept_change.text() == "Change"
-        assert window.kept_discard.text() == "Don't keep"
+        assert window.kept_ok.text() == "OK"
         assert not window.band.isVisible()
         assert all(
             not control.isVisibleTo(window)
@@ -2260,7 +2255,7 @@ def test_kept_session_notice_answers_once_without_focus_or_caption_motion(
         )
         assert tuple(item[2] for item in window.canvas.placed) == before
         assert QApplication.focusWidget() is focus
-        button = window.kept_discard if answer == "discard" else window.kept_change
+        button = window.kept_ok if answer == "ok" else window.kept_change
         button.click()
         button.click()
         assert not window.kept_notice.isVisible()
@@ -2288,7 +2283,7 @@ def test_kept_notice_actions_remain_inside_a_narrow_caption_window(
             window.resize(width, 320)
             qapp.processEvents()
             assert window.rect().contains(window.kept_notice.geometry())
-            for button in (window.kept_change, window.kept_discard):
+            for button in (window.kept_change, window.kept_ok):
                 assert button.isVisible()
                 assert window.kept_notice.rect().contains(button.geometry())
     finally:
@@ -2352,7 +2347,7 @@ def test_project_1190_surfaces_pass_the_lab_contrast_check_in_all_six_themes(
 
                 window.show_kept_notice(lambda _change: None)
                 failures += contrast_findings(f"{key}.notice", window.kept_notice)
-                window.kept_discard.click()
+                window.kept_ok.click()
                 counts[key] = len(failures)
                 assert failures == [], (key, failures)
                 qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
@@ -3042,9 +3037,9 @@ def _release_after(window: CaptionWindow, snapped: Preset) -> QMouseEvent:
 
 
 def test_a_renamed_app_is_renamed_on_its_window(window: CaptionWindow) -> None:
-    window.set_labels({APP: SourceLabel("Mei's call", "#4dd0e1")}, "You")
-    assert window.windowTitle() == "Mei's call captions"
-    assert window.buttons["stop"].toolTip() == "Stop captioning Mei's call"
+    window.set_labels({APP: SourceLabel("Mei's video", "#4dd0e1")}, "You")
+    assert window.windowTitle() == "Mei's video captions"
+    assert window.buttons["stop"].toolTip() == "Stop captioning Mei's video"
 
 
 # -- W1's first polish (project 113) ----------------------------------------------------
@@ -3054,7 +3049,7 @@ def test_the_band_covers_whole_rows_never_half_a_label(window: CaptionWindow) ->
     """On hover the strip half-covered the top line's label (112's
     screenshots): now what it would cut isn't drawn - whole rows."""
     window.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
-    line = window.view.lines[-1]
+    line = next(ln for ln in window.view.lines if ln.label)
     laid = window.canvas.laid_at(line, window.width() - 28)
     assert laid.label is not None
     straddling = BAND_HEIGHT - 10.0  # the label's top under the band, its foot below
@@ -3112,7 +3107,8 @@ def test_the_strips_buttons_have_names_a_screen_reader_can_say(
         "report": "Report a problem",
         "settings": "Settings",
         "stop": "Stop captioning Discord",
-        "transcript": "Open transcript",
+        "transcript": "Side panel",
+        "saved_sentences": "Open in Polyglotic",
     }
     chip = QAccessible.queryAccessibleInterface(window.chip)
     assert chip.text(QAccessible.Text.Name) == "Languages: Detect → English"  # (593)
@@ -3298,6 +3294,26 @@ def test_reduced_motion_is_windows_animation_effects_off(
     assert caption_window_module.reduced_motion()
 
 
+def test_the_listening_dots_follow_the_windows_motion_preference(
+    window: CaptionWindow, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = 0.0
+    reduced = False
+    monkeypatch.setattr(
+        caption_canvas_module, "time", SimpleNamespace(monotonic=lambda: now)
+    )
+    monkeypatch.setattr(caption_window_module, "reduced_motion", lambda: reduced)
+    window.set_listening(True)
+    window.canvas.grab()
+    mark = window.canvas.mark_rect
+    assert mark is not None
+    first = window.canvas.grab(mark).toImage()
+    now = 0.4
+    assert window.canvas.grab(mark).toImage() != first
+    reduced = True
+    assert window.canvas.grab(mark).toImage() == first
+
+
 def test_a_look_change_that_leaves_the_labels_keeps_every_line(
     window: CaptionWindow,
 ) -> None:
@@ -3348,9 +3364,9 @@ def test_pc_plays_header_omits_source_keeps_you_and_second_source(
 
         labels = [line.label for line in shown.view.lines]
         assert pc_plays not in labels[0] and "wpm" not in labels[0]
-        assert labels[1].startswith("You · ") and "wpm" not in labels[1]
+        assert labels[1] == "You" and "wpm" not in labels[1]
         assert pc_plays not in labels[2] and "wpm" not in labels[2]
-        assert labels[3].startswith("Video Player · ") and "wpm" not in labels[3]
+        assert labels[3] == "Video Player" and "wpm" not in labels[3]
 
     finally:
         shown.close()
@@ -3386,8 +3402,8 @@ def test_joined_window_second_source_keeps_name_while_own_source_is_omitted(
         qapp.processEvents()
 
         assert pc_plays not in first.view.lines[0].label
-        assert first.view.lines[1].label.startswith("You · ")
-        assert first.view.lines[2].label.startswith("Video Player · ")
+        assert first.view.lines[1].label == "You"
+        assert first.view.lines[2].label == "Video Player"
         assert "Video Player" not in second.view.lines[0].label
 
     finally:
@@ -3437,3 +3453,156 @@ def test_a_revealed_caption_strip_shows_its_move_cursor_under_a_stationary_point
     assert window.band.isVisible()
     assert window.band.childAt(window.band.mapFrom(window, point)) is None
     assert window.cursor().shape() == Qt.CursorShape.SizeAllCursor
+
+
+def test_exhausted_allowance_link_raises_upgrade_and_shows_the_reset(
+    qapp: QApplication,
+) -> None:
+    """1893 (1718's): the real windows, given the cap as `main` gives it
+    (`show_usage_meter`); the used-up notice says when captions come back on
+    this PC's clock, and its Get Plus asks for Upgrade."""
+    store = MemorySettingsStore({"apps": ["Browser"], "targets": ["en"]})
+    desktop = DesktopApp(store, None, FakeAppList())
+    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows.set_captioned([("Browser", APP)])
+    window = windows.windows["Browser"]
+    window.show()
+    qapp.processEvents()
+    wanted: list[bool] = []
+    windows.upgrade_wanted.connect(lambda: wanted.append(True))
+    reset = datetime.now(UTC).replace(second=0, microsecond=0) + timedelta(hours=3)
+
+    def left(percent: int) -> Account:
+        allowance = Allowance(percent, reset)
+        return Account("account", "open_beta", True, "beta_free", allowance)
+
+    warnings = UsageWarnings()
+    try:
+        assert show_usage_meter(left(30), warnings, windows, desktop) is None
+        assert show_usage_meter(left(0), warnings, windows, desktop) == 0
+        notice = window.findChild(QLabel, "caption_window.notice")
+        assert notice is not None and notice.isVisible()
+        assert "used up" in notice.text()
+        assert clock_time(reset) in notice.text()
+        assert 'href="upgrade"' in notice.text() and "Get Plus" in notice.text()
+        assert not notice.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        notice.linkActivated.emit("upgrade")  # the click on Get Plus
+        assert wanted == [True]
+    finally:
+        windows.close()
+        desktop.deleteLater()
+
+
+def spaced(text: str) -> str:
+    """`text`'s words one plain space apart: a locale's narrow no-break
+    space ("12:00 AM") and the notice's own before Get Plus read alike."""
+    return " ".join(text.split())
+
+
+def shown_words(label: QLabel) -> str:
+    """What `label` says, as read - its rich text's words, not its HTML."""
+    document = QTextDocument()
+    document.setHtml(label.text())
+    return spaced(document.toPlainText())
+
+
+def link_point(label: QLabel, href: str) -> QPoint | None:
+    """Where `label` draws its link to `href`, as Qt's own hit test finds it
+    under a moving mouse (`linkHovered`), looked for only inside the label's
+    window - a link drawn past its edge can't be clicked - from the end of
+    its text, where a notice's link is; None where it isn't."""
+    window = label.window()
+    seen: list[str] = []
+
+    def hovered(link: str) -> None:
+        seen.append(link)
+
+    label.linkHovered.connect(hovered)
+    try:
+        inside = label.rect() & QRect(
+            label.mapFrom(window, QPoint(0, 0)), window.size()
+        )
+        for y in range(inside.bottom() - 1, inside.top(), -3):
+            for x in range(inside.right() - 1, inside.left(), -3):
+                QTest.mouseMove(label, QPoint(x, y))
+                if seen and seen[-1] == href:
+                    return QPoint(x, y)
+        return None
+    finally:
+        label.linkHovered.disconnect(hovered)
+
+
+@pytest.mark.parametrize(
+    ("joined", "width"),
+    [(False, 640), (False, MIN_PANEL.width), (True, 1280), (True, 2 * MIN_COLUMN)],
+    ids=["separate-default", "separate-least", "joined-default", "joined-least"],
+)
+def test_get_plus_stays_inside_the_window_and_takes_a_real_click(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, joined: bool, width: int
+) -> None:
+    """1893 (desk codex-d2218's FIX 1 on #1658): the used-up notice with a
+    dated reset, given as `main` gives it, on a fixed clock - in a separate or
+    a joined window, at a 1280 px screen's default width and at the least -
+    stays inside the window, and a mouse click where Get Plus is drawn asks
+    for Upgrade. An 840 px line at x = -100 in a 640 px window clipped it."""
+    melbourne = QTimeZone(b"Australia/Melbourne")
+    reset = datetime(2026, 11, 22, 20, 30, tzinfo=UTC)  # Melbourne's 23rd, 7:30
+    monkeypatch.setattr(maintenance, "pc_zone", lambda: melbourne)
+    monkeypatch.setattr(  # Melbourne's 22nd, 20:00: the reset is tomorrow there
+        maintenance, "wall_clock", lambda: datetime(2026, 11, 22, 9, tzinfo=UTC)
+    )
+    store = MemorySettingsStore({"apps": ["Browser"], "targets": ["en"]})
+    desktop = DesktopApp(store, None, FakeAppList())
+    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    sources = (
+        [("Browser", APP), ("second", SECOND_APP)] if joined else [("Browser", APP)]
+    )
+    windows.set_captioned(sources)
+    if joined:
+        windows.join()
+    host = windows.joined_window if joined else windows.windows["Browser"]
+    assert host is not None
+    width = max(width, host.minimumWidth())  # the least it can be made
+    host.resize(width, host.height())
+    host.show()
+    qapp.processEvents()
+    assert host.width() == width
+    wanted: list[bool] = []
+    windows.upgrade_wanted.connect(lambda: wanted.append(True))
+
+    def left(percent: int) -> Account:
+        allowance = Allowance(percent, reset)
+        return Account("account", "open_beta", True, "beta_free", allowance)
+
+    warnings = UsageWarnings()
+    try:
+        show_usage_meter(left(30), warnings, windows, desktop)
+        assert show_usage_meter(left(0), warnings, windows, desktop) == 0
+        qapp.processEvents()
+        name = "joined_window.notice" if joined else "caption_window.notice"
+        notice = host.findChild(QLabel, name)
+        assert notice is not None and notice.isVisible()
+        seven_thirty = QLocale().toString(QTime(7, 30), QLocale.FormatType.ShortFormat)
+        day = QLocale().toString(QDate(2026, 11, 23), QLocale.FormatType.LongFormat)
+        assert shown_words(notice) == spaced(
+            f"Today’s free captions are used up. They’re back at {seven_thirty} on {day}."
+            " Get Plus"
+        )
+        words = shown_words(notice).removesuffix(" Get Plus")
+        # and twice those words, as a longer language's may be: the joined
+        # window's least width holds this English line on Linux's fonts
+        for clicks, said in ((1, words), (2, f"{words} {words}")):
+            if clicks == 2:
+                windows.offer_upgrade(said)
+                qapp.processEvents()
+                assert shown_words(notice) == f"{said} Get Plus"
+            assert host.rect().contains(notice.geometry()), (notice.geometry(), width)
+            at = link_point(notice, "upgrade")
+            assert at is not None, f"no Get Plus inside the window: {notice.geometry()}"
+            QTest.mouseClick(
+                notice, Qt.MouseButton.LeftButton, Qt.KeyboardModifier.NoModifier, at
+            )
+            assert wanted == [True] * clicks
+    finally:
+        windows.close()
+        desktop.deleteLater()

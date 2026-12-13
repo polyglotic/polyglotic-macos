@@ -38,8 +38,8 @@ class DeckSentence:
     what was said with its saved words in <b>; `original` and
     `translation` have their linked words underlined (HTML, escaped);
     `speakers` who said it. `language` - the language it was spoken in -
-    picks the sentence note type and the sub-deck; `changed` is when it
-    was saved."""
+    picks the sentence note type and the sub-deck. `changed` is its saved
+    time or the time of the last correction or restore."""
 
     guid: str
     language: str

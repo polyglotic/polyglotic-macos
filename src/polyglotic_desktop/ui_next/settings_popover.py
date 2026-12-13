@@ -90,7 +90,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.core.listening.display import LongLines
 from polyglotic_desktop.ports.system import KeyState  # theirs: the OS's
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import ABOVE_ALL, POPOVERS_TAKE_THE_KEYBOARD
@@ -146,7 +145,6 @@ ROWS = (
     *BAR_ROWS,
     "text_size",
     "translation_size",
-    "long_lines",
     "opacity",
     "transcript",
     "join",
@@ -156,15 +154,13 @@ ROWS = (
 """The popover's rows, top to bottom (polyglotic-hq 593, 635, 655): its app,
 the bar's languages chip when it's folded away at narrow widths
 (`BAR_ROWS` - shown only when overflowed or reached by keyboard), independent
-Caption size and Translation size (with Match), Long lines, panel opacity, the
-and its actions. Join windows shows
-only with two or more windows."""
+Caption size and Translation size (with Match), panel opacity, and its
+actions. Join windows shows only with two or more windows."""
 COLUMN_ROWS = (
     "app",
     *BAR_ROWS,
     "text_size",
     "translation_size",
-    "long_lines",
     "opacity",
     "transcript",
     "stop",
@@ -198,7 +194,8 @@ QPushButton {{ background: transparent; border: 1px solid transparent; border-ra
   padding: 4px 8px; text-align: left; }}
 QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
 QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
-QPushButton:hover {{ background: rgba(255,255,255,0.10); }}
+QPushButton:hover:enabled {{ background: rgba(255,255,255,0.10); }}
+QPushButton:pressed:enabled {{ background: rgba(124,156,255,0.28); }}
 QPushButton:focus {{ border-color: {ACCENT}; }}
 QPushButton:disabled {{ color: #6c7484; }}
 QPushButton[segment="true"] {{ border: 1px solid {LINE}; padding: 3px 10px; text-align: center; }}
@@ -223,21 +220,9 @@ def _tr(text: str) -> str:
     return QApplication.translate("SettingsPopover", text)
 
 
-def long_lines_title() -> str:
-    return _tr("Long lines")
-
-
-def long_lines_name(choice: LongLines) -> str:
-    if choice is LongLines.DISPLAY_NEW_LINES:
-        #: Each original row is followed by its translation.
-        return _tr("Display new lines")
-    #: All original rows together, then their translation.
-    return _tr("Grouped")
-
-
 def _chip_text(value: str, open_: bool) -> str:
     """A value chip's words: the choice made, and an arrow - down to open
-    its choices, up while they're open (as the lookup card's Save to)."""
+    its choices, up while they're open."""
     return f"{style.button_text(value)} {'▴' if open_ else '▾'}"
 
 
@@ -311,11 +296,11 @@ def beside(
     y = anchor.bottom() + 1 + GAP
     if y + height > area.bottom:
         y = anchor.top() - GAP - height
-    x = min(max(x, area.x), area.right - width)
-    y = min(max(y, area.y), area.bottom - height)
+    x = max(area.x, min(x, area.right - width))
+    y = max(area.y, min(y, area.bottom - height))
     if clear_of is None or not QRect(x, y, width, height).intersects(clear_of):
         return QPoint(x, y)
-    side_y = min(max(anchor.top(), area.y), area.bottom - height)
+    side_y = max(area.y, min(anchor.top(), area.bottom - height))
     for at in (
         QPoint(x, clear_of.bottom() + 1 + GAP),  # below the window
         QPoint(x, clear_of.top() - GAP - height),  # above it
@@ -480,6 +465,8 @@ class SettingsPopover(QWidget):
         button.setProperty("segment", segment)
         button.setProperty("tick", action.isCheckable() and not segment and not switch)
         button.setProperty("switch", switch)
+        if not segment and not switch:
+            button.setProperty("kind", "ghost")
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setObjectName(f"settings_popover.{action.objectName()}")
         _Follows(button, action)
@@ -532,6 +519,7 @@ class SettingsPopover(QWidget):
 
     def _bar_chip(self, open_chip: Callable[..., None]) -> QPushButton:
         button = QPushButton(self)
+        button.setProperty("kind", "ghost")
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.clicked.connect(lambda: open_chip(keyboard=self.keyboard))
         return button
@@ -698,36 +686,6 @@ class SettingsPopover(QWidget):
         self.second_choices.setObjectName("settings_popover.second_choices")
         column.addWidget(self.second_choices)
         return row
-
-    def _long_lines_row(self) -> QWidget:
-        title = long_lines_title()
-        row, column, self.long_lines = self._value_row(
-            title, "long_lines_button", self._toggle_long_lines
-        )
-        choices = self.long_lines_choices = self._list(
-            row, title, self._long_lines_chosen
-        )
-        choices.setObjectName("settings_popover.long_lines_choices")
-        for choice in LongLines:
-            item = QListWidgetItem(long_lines_name(choice))
-            item.setData(Qt.ItemDataRole.UserRole, choice.value)
-            choices.addItem(item)
-        column.addWidget(choices)
-        return row
-
-    def _toggle_long_lines(self) -> None:
-        choices = self.long_lines_choices
-        choices.setVisible(choices.isHidden())
-        choices.setFixedHeight(
-            sum(choices.sizeHintForRow(i) for i in range(choices.count()))
-            + 2 * choices.frameWidth()
-        )
-        self.refresh()
-
-    def _long_lines_chosen(self, item: QListWidgetItem) -> None:
-        self.long_lines_choices.hide()
-        self._window.long_lines_wanted.emit(item.data(Qt.ItemDataRole.UserRole))
-        self.refresh()
 
     def _app_row(self) -> QWidget:
         """Captioning: the app this window captions, and the apps it can
@@ -966,16 +924,6 @@ class SettingsPopover(QWidget):
                 item = self.languages.item(index)
                 item.setSelected(item.data(Qt.ItemDataRole.UserRole) == chosen)
             self.not_offered.setHidden(self.languages.isHidden())
-        if "long_lines" in self.rows:
-            choice = self._window.line_choices.long_lines
-            choices = self.long_lines_choices
-            self.long_lines.setText(
-                _chip_text(long_lines_name(choice), choices.isVisible())
-            )
-            for index in range(choices.count()):
-                if choices.item(index).data(Qt.ItemDataRole.UserRole) == choice.value:
-                    choices.setCurrentRow(index)
-                    break
         if "opacity" in self.rows:
             percent = round(self.owner.look.opacity * 100)
             blocked = self.opacity_slider.blockSignals(True)
@@ -1115,7 +1063,6 @@ class SettingsPopover(QWidget):
             "apps",
             "spoken_choices",
             "second_choices",
-            "long_lines_choices",
         ):
             if hasattr(self, opened):
                 getattr(self, opened).hide()

@@ -34,7 +34,8 @@ from tests.ui_next.colour_palettes import PRESETS
 from tests.ui_next.made_up import EN, finished_updates, live_update
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_reading_lines import made_up
-from tests.ui_next.test_reading_lines_shown import LABS, PINYIN, read_window
+from tests.ui_next.test_reading_lines_shown import PINYIN, read_window
+from tools.recorded_captions import APP, MIC, clause, finished
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
     PROVISION_COMMAND,
@@ -49,7 +50,6 @@ from polyglotic_desktop.core.listening.display import ReadingColour, WordLinks
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -232,7 +232,13 @@ COLOURS = [QColor(c) for c in LINK_COLORS[: len(WORDS)]]
 
 
 def side_by_side(
-    layout: str, width: int, pinyin: bool, readings: ReadingColour | None = None
+    layout: str,
+    width: int,
+    pinyin: bool,
+    readings: ReadingColour | None = None,
+    *,
+    colour_readings: bool = True,
+    colour_words: bool = True,
 ) -> tuple[QImage, LaidRow]:
     """`WORDS` linked side by side, each in its link's colour (`COLOURS`),
     painted in `layout` at `width` (0: narrow, poured or wrapped over two
@@ -266,7 +272,8 @@ def side_by_side(
     ink = Ink(
         QColor("#ffffff"),
         QColor("#ffd76e"),
-        said_in_link_colours=True,
+        said_in_link_colours=colour_words,
+        readings_in_link_colours=colour_readings,
         panel="#101014",
     )
     if readings is not None:
@@ -511,6 +518,24 @@ def test_a_caption_windows_ink_follows_the_look(qapp: QApplication) -> None:
     assert look_ink(Ink(), replace(look, reading_colour=ReadingColour.CUSTOM)).reading
 
 
+def test_colour_readings_changes_only_the_readings_on_screen(
+    qapp: QApplication,
+) -> None:
+    def picture(
+        mode: ReadingColour, *, readings: bool = True, words: bool = True
+    ) -> QImage:
+        image, row = side_by_side(
+            "rows", 900, True, mode, colour_readings=readings, colour_words=words
+        )
+        assert row.above
+        return image
+
+    plain_readings = picture(ReadingColour.LINK, readings=False)
+    assert plain_readings == picture(ReadingColour.SAME)
+    assert plain_readings != picture(ReadingColour.LINK)
+    assert plain_readings != picture(ReadingColour.SAME, words=False)
+
+
 # -- the settings ----------------------------------------------------------------------
 
 
@@ -628,7 +653,7 @@ def test_a_live_update_with_both_sides_coloured_is_within_a_new_captions_budget(
         translation_in_link_colours=True,
         reading_colour=ReadingColour.LINK,
     )
-    window = read_window(qapp, LABS["today"], 150, look)
+    window = read_window(qapp, 150, look)
     MADE.append(window)
     pool = finished_updates(8)
     grown = [
@@ -675,7 +700,7 @@ def grey_window(qapp: QApplication) -> CaptionWindow:
     """The real caption window with pinyin, word links off and readings in
     their default Grey (`read_window`'s), 150 captions: every row's
     readings share one muted grey."""
-    window = read_window(qapp, LABS["today"], 150)
+    window = read_window(qapp, 150)
     MADE.append(window)
     assert window.look.word_links is WordLinks.OFF
     assert window.look.reading_colour is ReadingColour.GREY

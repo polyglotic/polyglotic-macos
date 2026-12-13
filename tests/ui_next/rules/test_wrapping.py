@@ -44,9 +44,13 @@ def test_a_long_caption_carries_on_in_rows_of_its_own(qapp: QApplication) -> Non
 
 @pins("wrapping.every-row-is-a-single-line")
 def test_the_transcript_is_where_a_row_does_wrap(qapp: QApplication) -> None:
-    """The rule's one exception, pinned so it is seen when it goes: the
-    transcript's rows are wrapped by Qt inside the row."""
-    assert properties.single_line(replay("rules/one-long-line", "transcript+narrow"))
+    """A long Transcript line continues in separate composed rows."""
+    frames = replay("rules/one-long-line", "transcript+narrow")
+    originals = [row for row in frames[-1].rows if row.kind == "original"]
+    assert len(originals) > 1
+    assert len({row.key for row in originals}) == 1
+    assert len({row.top for row in originals}) == len(originals)
+    assert properties.single_line(frames) == []
 
 
 @breaks("wrapping.every-row-is-a-single-line")

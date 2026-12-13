@@ -17,26 +17,26 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import live_update
 from tests.ui_next.test_caption_window import window_of
 
-from polyglotic_desktop.ui_next import caption_window
-from polyglotic_desktop.ui_next.caption_window import (
-    CaptionWindow,
+from polyglotic_desktop.ui_next.caption import canvas
+from polyglotic_desktop.ui_next.caption.canvas import (
     copies_exactly,
     draw_panel,
     panel_picture,
 )
+from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 
 
 @pytest.fixture
 def drawn(monkeypatch: pytest.MonkeyPatch) -> list[QSize]:
     """Each time the panel is drawn (not copied): the size it was for."""
     sizes: list[QSize] = []
-    real = caption_window.panel_picture
+    real = canvas.panel_picture
 
     def counted(size: QSize, *rest: object) -> object:
         sizes.append(size)
         return real(size, *rest)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(caption_window, "panel_picture", counted)
+    monkeypatch.setattr(canvas, "panel_picture", counted)
     return sizes
 
 
@@ -153,13 +153,13 @@ def test_a_scaled_or_recording_painter_gets_the_drawing_not_the_copy(
     painter.end()
     window = window_of(qapp, captions=2)
     seen: list[bool] = []
-    real = caption_window.copies_exactly
+    real = canvas.copies_exactly
 
     def spied(painter: QPainter) -> bool:
         seen.append(real(painter))
         return seen[-1]
 
-    monkeypatch.setattr(caption_window, "copies_exactly", spied)
+    monkeypatch.setattr(canvas, "copies_exactly", spied)
     small = QImage(480, 260, QImage.Format.Format_ARGB32_Premultiplied)
     painter = QPainter(small)
     painter.scale(0.5, 0.5)  # as the lab's screen draws its windows

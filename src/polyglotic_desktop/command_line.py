@@ -1,3 +1,5 @@
+"""Declare the desktop command-line options and their argument types."""
+
 import argparse
 from pathlib import Path
 

@@ -12,12 +12,15 @@ import json
 import sqlite3
 import tempfile
 import zipfile
+from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+from anki.collection import Collection as AnkiCollection
+from anki.collection import ImportAnkiPackageRequest
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.learning.test_anki_export import read_like_anki
 
@@ -26,9 +29,15 @@ from polyglotic_desktop.adapters.anki_package import (
     NOTE_TYPES_CHANGED,
     GenankiDeckWriter,
 )
+from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
 from polyglotic_desktop.core.learning.anki import AnkiNote, deck_notes, guid
 from polyglotic_desktop.core.learning.lookups import LookupContext
-from polyglotic_desktop.core.learning.vocabulary import EntryText, Vocabulary
+from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.core.learning.vocabulary import (
+    AnkiFormat,
+    EntryText,
+    Vocabulary,
+)
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
 from polyglotic_desktop.ports.anki_deck import DeckSentence
 
@@ -107,7 +116,7 @@ def note(entry_id: EntryId, sentence: str = "", translation: str = "") -> AnkiNo
     t = TEXTS[entry_id]
     return AnkiNote(
         entry_id, t.headword, t.traditional, t.reading, t.meaning,
-        sentence, translation, "", WHEN, WHEN,
+        sentence, translation, WHEN, WHEN,
     )  # fmt: skip
 
 
@@ -325,6 +334,7 @@ def test_the_csv_and_the_deck_file_carry_the_same_words_and_guids() -> None:
     assert vocab.export_anki(only_new=True).notes == ()
 
 
+@pytest.mark.row(106)
 def test_saved_word_note_reexports_under_meaning_in_csv_and_apkg() -> None:
     clock = Clock()
     vocab = Vocabulary(MemoryLearningStore(), _facts, "hsk-2025", clock)
@@ -336,7 +346,6 @@ def test_saved_word_note_reexports_under_meaning_in_csv_and_apkg() -> None:
             text.traditional,
             text.reading,
             text.meaning,
-            "saved",
             LookupContext(""),
         )
 
@@ -483,3 +492,90 @@ def test_a_changed_sentence_card_carries_a_new_note_types_changed() -> None:
     assert (NOTE_TYPES_CHANGED, digest) == SENTENCE_TYPE
     assert c.note_models == {"polyglotic:sentence:a": "Polyglotic Chinese sentence"}
     assert c.decks[str(1_791_606_101)] == "Polyglotic::Chinese"
+
+
+@pytest.mark.row(33)
+def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
+    tmp_path: Path,
+) -> None:
+    learning = tmp_path / "learning.sqlite"
+    clock = Clock(WHEN)
+    writer = GenankiDeckWriter()
+    deck_path = tmp_path / "sentences.apkg"
+
+    with closing(AnkiCollection(str(tmp_path / "anki.anki2"))) as anki:
+        options = anki._backend.get_import_anki_package_presets()
+        assert options.update_notes == 0  # the default updates notes only when newer
+
+        def export_and_import(
+            vocabulary: Vocabulary, *, only_new: bool = False
+        ) -> tuple[int, int, int]:
+            snapshot = vocabulary.anki_words(only_new, AnkiFormat.DECK)
+            result = snapshot.export(language="en")
+            deck_path.write_bytes(
+                writer.build(result.notes, sentences=result.sentences)
+            )
+            vocabulary.mark_exported(
+                result.entry_ids, AnkiFormat.DECK, snapshot=snapshot
+            )
+            imported = anki.import_anki_package(
+                ImportAnkiPackageRequest(package_path=str(deck_path), options=options)
+            ).log
+            return len(imported.new), len(imported.updated), len(imported.duplicate)
+
+        def collection_notes() -> dict[str, tuple[int, str, int]]:
+            by_guid = {}
+            for note_id in anki.find_notes(""):
+                note = anki.get_note(note_id)
+                by_guid[note.guid] = (int(note.id), note["Sentence"], note.mod)
+            return by_guid
+
+        with closing(SqliteLearningStore(learning)) as store:
+            vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
+            sentence = vocabulary.save_sentence(
+                (SentencePart("As heard.", "Comme entendu."),),
+                "As heard.",
+                "Comme entendu.",
+                session_id="kept",
+                line_number=4,
+            )
+            untouched = vocabulary.save_sentence(
+                (SentencePart("Unchanged."),), "Unchanged.", ""
+            )
+            key, other = [f"polyglotic:sentence:{s.id}" for s in (sentence, untouched)]
+            assert export_and_import(vocabulary) == (2, 0, 0)
+            first = collection_notes()
+            assert first[key][1:] == ("As heard.", int(WHEN.timestamp()))
+            assert store._db.execute("PRAGMA user_version").fetchone() == (VERSION,)
+            vocabulary.edit_sentence(sentence.id, "Edited.", "Corrigé.")
+
+        with closing(SqliteLearningStore(learning)) as store:
+            vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
+            saved = store.saved_sentence_at("kept", 4)
+            assert saved is not None and saved.saved_at == WHEN
+            assert (
+                saved.parts[0].original == "As heard." and saved.original == "Edited."
+            )
+            assert export_and_import(vocabulary, only_new=True) == (0, 1, 0)
+            changed = collection_notes()
+            expected_mod = first[key][2] + 1
+            assert changed == {
+                key: (first[key][0], "Edited.", expected_mod),
+                other: first[other],
+            }
+            vocabulary.edit_sentence(sentence.id, " Edited. ", "Corrigé.")
+            assert export_and_import(vocabulary, only_new=True) == (0, 0, 0)
+            assert export_and_import(vocabulary) == (0, 0, 2)
+            assert collection_notes() == changed
+            vocabulary.restore_as_heard(sentence.id)
+
+        with closing(SqliteLearningStore(learning)) as store:
+            vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
+            assert export_and_import(vocabulary, only_new=True) == (0, 1, 0)
+            assert collection_notes() == {
+                key: (first[key][0], "As heard.", expected_mod + 1),
+                other: first[other],
+            }
+            assert export_and_import(vocabulary) == (0, 0, 2)
+            assert list(store.saved_sentence_lines("kept")) == [4]
+            assert store._db.execute("PRAGMA user_version").fetchone() == (VERSION,)

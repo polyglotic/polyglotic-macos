@@ -15,6 +15,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -353,11 +354,14 @@ def test_stop_ends_the_thread_and_closes_the_connection() -> None:
     def ignore_audio(_at: float, _samples: bytes) -> None:
         pass
 
+    def has_recorded(expected: int) -> bool:
+        return len(server.recordings) >= expected
+
     for run in (1, 2):
         try:
             system.start(ignore_audio)
             system.start(ignore_audio)
-            wait_for(lambda run=run: len(server.recordings) >= run)
+            wait_for(partial(has_recorded, run))
         finally:
             system.stop()
         assert len(server.recordings) == server.closed == run

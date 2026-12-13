@@ -224,8 +224,8 @@ def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back(
         FakeAppList(),
         per_app,
         lambda pid, name: FakeCapture(f"app {pid}"),
-        lambda: FakeCapture("system"),
-        lambda: FakeCapture("mic"),
+        lambda _device: FakeCapture("system"),
+        lambda _device: FakeCapture("mic"),
         everything_else_capture=lambda pid: FakeCapture(f"all but {pid}"),
     )
     value = AppSettings(whole_system=False, apps=("Web Browser",))
@@ -270,11 +270,7 @@ def test_homes_note_says_why_apps_are_off(
     note, again = built.everything_note, built.apps_again
     # apps one by one (Windows 11, or a Windows 10 where it works): on hover
     assert note.isHidden() and again.isHidden()
-    assert (
-        built.pick_apps.accessibleDescription()
-        == "Only the apps you choose, each in its own window."
-    )
-    assert built.pick_apps.isEnabled()
+    assert not built.adding.isHidden()
     # Windows 10 before version 2004
     view.follow(Picker(captioned=(SYSTEM_ROW,), whole_system=True, per_app=False))
     assert not note.isHidden() and again.isHidden()
@@ -286,7 +282,7 @@ def test_homes_note_says_why_apps_are_off(
             "instead of apps (the only choice on this version of macOS)",
         )
     )
-    assert not built.pick_apps.isEnabled()
+    assert built.adding.isHidden()
     # tried here and failed: said, with "Try apps again"
     failed = Picker(captioned=(SYSTEM_ROW,), per_app=False, fell_back=True)
     view.follow(failed)

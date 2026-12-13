@@ -10,9 +10,9 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import SEPARATE
 from tests.ui_next.test_caption_window import Store
 from tests.ui_next.test_joined_window import THREE, areas, joined
+from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import APP, MIC
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.settings_popover import (
     COLUMN_ROWS,

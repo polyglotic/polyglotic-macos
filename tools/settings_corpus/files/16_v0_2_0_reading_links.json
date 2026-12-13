@@ -1,0 +1,8 @@
+{
+  "changed": [
+    "colour_reading_links",
+    "reading_lines"
+  ],
+  "colour_reading_links": false,
+  "reading_lines": ["zh"]
+}

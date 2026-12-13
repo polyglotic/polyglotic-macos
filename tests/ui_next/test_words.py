@@ -13,9 +13,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QObject, QPoint
+from PySide6.QtCore import QEvent, QItemSelectionModel, QObject, QPoint
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QDialog, QMenu, QPlainTextEdit, QWidget
+from PySide6.QtWidgets import QApplication, QDialog, QPlainTextEdit, QWidget
 from tests.budget_judge import Sampled, timed, within
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
@@ -37,12 +37,10 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style, words_page
 from polyglotic_desktop.ui_next.lookup_card import LookupCard, heard_in, more_readings
 from polyglotic_desktop.ui_next.views.words import (
-    KEEP_HEARING_FIRST,
-    KEEP_HEARING_STEP,
     MAX_ROWS,
     SAVED_WORDS_ROWS,
-    YOUR_WORDS_ROWS,
     WordRows,
+    WordSort,
     WordText,
     level_line,
     word_text,
@@ -52,7 +50,6 @@ from polyglotic_desktop.ui_next.words_page import (
     BELOW_FOLD_DELAY_MS,
     HEARD_EVERY_MS,
     WordsPage,
-    export_csv,
     export_said,
     heard_line,
     heard_times,
@@ -83,7 +80,7 @@ def test_a_rows_text_is_the_dictionarys_or_what_was_saved() -> None:
     computer = tools.describe(entry(tools, "电脑"))
     assert word_text(computer, None) == WordText("电脑", "電腦", "diàn nǎo", "computer")
     kept = SavedWord(
-        EntryId("gone"), "旧", "舊", "jiù", "old", "saved", "", "", datetime.now(UTC)
+        EntryId("gone"), "旧", "舊", "jiù", "old", "", "", datetime.now(UTC)
     )
     assert word_text(None, kept) == WordText("旧", "舊", "jiù", "old")
     assert word_text(None, None) is None
@@ -161,11 +158,11 @@ def open_tab(page: WordsPage, tab: int) -> None:
 
 
 def progress_parts(page: WordsPage) -> tuple[QWidget, ...]:
+    section = page.first_progress
     return (
-        page.first.summary,
-        page.first.level_card,
-        page.first.heard,
-        page.first.words_card,
+        section.summary,
+        section.level_card,
+        section.heard,
     )
 
 
@@ -187,13 +184,13 @@ def test_settled_progress_stays_settled_when_reopened(
     page: WordsPage,
 ) -> None:
     """1258: changing tabs must not restore Progress's loading line."""
-    open_tab(page, 3)
-    loading_shows = ShowCounter(page.first.reading)
     open_tab(page, 2)
-    open_tab(page, 3)
+    loading_shows = ShowCounter(page.first_progress.reading)
+    open_tab(page, 1)
+    open_tab(page, 2)
 
     assert loading_shows.count == 0
-    assert not page.first.reading.isVisible()
+    assert not page.first_progress.reading.isVisible()
     assert all(part.isVisible() for part in progress_parts(page))
 
 
@@ -202,43 +199,40 @@ def test_read_ahead_stays_on_progress_and_completion_restores_all_parts(
 ) -> None:
     """1258: a reopened Progress swaps loading for every part immediately."""
     tools.reading_ahead = True
-    open_tab(page, 3)
+    open_tab(page, 2)
     open_tab(page, 1)
 
-    assert not page.first.reading.isVisible()
+    assert not page.first_progress.reading.isVisible()
     assert not any(part.isVisible() for part in progress_parts(page))
 
-    open_tab(page, 3)
+    open_tab(page, 2)
 
-    assert page.first.reading.isVisible()
+    assert page.first_progress.reading.isVisible()
     assert not any(part.isVisible() for part in progress_parts(page))
 
     tools.reading_ahead = False
     page.learning_changed()
     settle()
 
-    assert not page.first.reading.isVisible()
+    assert not page.first_progress.reading.isVisible()
     assert all(part.isVisible() for part in progress_parts(page))
 
 
 def test_cold_progress_keeps_its_detail_hidden_while_reading_ahead(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """The train's UI lab (w4_words_reading, 2026-12-01): Progress opened cold
-    while the read ahead ran showed its heard card and word table, blank,
-    under the loading line once the one-frame reveal ran."""
+    """Progress opened cold while read-ahead runs keeps its heard card hidden."""
     tools.reading_ahead = True
-    open_tab(page, 3)  # settle() waits past the one-frame reveal
+    open_tab(page, 2)  # settle() waits past the one-frame reveal
 
-    assert page.first.reading.isVisible()
-    assert not page.first.heard.isVisible()
-    assert not page.first.words_card.isVisible()
+    assert page.first_progress.reading.isVisible()
+    assert not page.first_progress.heard.isVisible()
 
     tools.reading_ahead = False
     page.learning_changed()
     settle()
 
-    assert not page.first.reading.isVisible()
+    assert not page.first_progress.reading.isVisible()
     assert all(part.isVisible() for part in progress_parts(page))
 
 
@@ -248,16 +242,19 @@ def test_read_ahead_completion_waits_for_cold_progress_delay(
     """1258: completion before 16 ms cannot build or reveal detail early."""
     tools.reading_ahead = True
     refreshes = 0
-    refresh = page.select_tab(3).heard.refresh
+    page.select_tab(2)
+    section = page.first_progress
+    refresh = section.heard.refresh
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
         refreshes += 1
         refresh(learner)
 
-    monkeypatch.setattr(page.first.heard, "refresh", counted_refresh)
-    open_tab(page, 3)
-    page.first._progress_detail_pending = True
+    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
+    open_tab(page, 2)
+    section._detail_pending = True
+    section._sync_visibility()
     QApplication.processEvents()
 
     tools.reading_ahead = False
@@ -265,14 +262,12 @@ def test_read_ahead_completion_waits_for_cold_progress_delay(
     QApplication.processEvents()
 
     assert refreshes == 0
-    assert not page.first.heard.isVisible()
-    assert not page.first.words_card.isVisible()
+    assert not section.heard.isVisible()
 
-    page.first._progress_delay_finished()
+    section.reveal_detail()
 
     assert refreshes == 1
-    assert page.first.heard.isVisible()
-    assert page.first.words_card.isVisible()
+    assert section.heard.isVisible()
 
 
 def test_cold_progress_delay_can_finish_before_read_ahead(
@@ -281,19 +276,21 @@ def test_cold_progress_delay_can_finish_before_read_ahead(
     """1258: an elapsed delay reveals detail once read-ahead later completes."""
     tools.reading_ahead = True
     refreshes = 0
-    refresh = page.select_tab(3).heard.refresh
+    page.select_tab(2)
+    section = page.first_progress
+    refresh = section.heard.refresh
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
         refreshes += 1
         refresh(learner)
 
-    monkeypatch.setattr(page.first.heard, "refresh", counted_refresh)
-    open_tab(page, 3)
-    page.first._progress_detail_pending = True
-    page.first._sync_progress_visibility()
+    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
+    open_tab(page, 2)
+    section._detail_pending = True
+    section._sync_visibility()
     QApplication.processEvents()
-    page.first._progress_delay_finished()
+    section.reveal_detail()
     assert refreshes == 0
 
     tools.reading_ahead = False
@@ -301,8 +298,7 @@ def test_cold_progress_delay_can_finish_before_read_ahead(
     QApplication.processEvents()
 
     assert refreshes == 1
-    assert page.first.heard.isVisible()
-    assert page.first.words_card.isVisible()
+    assert section.heard.isVisible()
 
 
 def test_cold_progress_delay_survives_a_sentences_round_trip(
@@ -310,7 +306,9 @@ def test_cold_progress_delay_survives_a_sentences_round_trip(
 ) -> None:
     """1258: navigation cannot cancel the cold Progress detail deferral."""
     refreshes = 0
-    refresh = page.select_tab(3).heard.refresh
+    page.select_tab(2)
+    section = page.first_progress
+    refresh = section.heard.refresh
     settle()
 
     def counted_refresh(learner: LearningTools) -> None:
@@ -318,28 +316,28 @@ def test_cold_progress_delay_survives_a_sentences_round_trip(
         refreshes += 1
         refresh(learner)
 
-    monkeypatch.setattr(page.first.heard, "refresh", counted_refresh)
-    open_tab(page, 3)
-    page.first._progress_detail_pending = True
-    page.first._sync_progress_visibility()
+    monkeypatch.setattr(section.heard, "refresh", counted_refresh)
+    open_tab(page, 2)
+    section._detail_pending = True
+    section._sync_visibility()
     QApplication.processEvents()
     page.tabs.setCurrentIndex(0)
-    page.tabs.setCurrentIndex(3)
+    page.tabs.setCurrentIndex(2)
     QApplication.processEvents()
 
     assert refreshes == 0
-    assert not page.first.heard.isVisible()
-    page.first._progress_delay_finished()
+    assert not section.heard.isVisible()
+    section.reveal_detail()
     assert refreshes == 1
-    assert page.first.heard.isVisible()
+    assert section.heard.isVisible()
 
 
 def test_read_ahead_completion_on_saved_keeps_progress_hidden(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1258: completion refreshes data, but cannot leak Progress onto Saved."""
+    """1258: completion refreshes data, but cannot leak Progress onto Words."""
     tools.reading_ahead = True
-    open_tab(page, 3)
+    open_tab(page, 2)
     open_tab(page, 1)
     progress_shows = [ShowCounter(part) for part in progress_parts(page)]
 
@@ -347,34 +345,30 @@ def test_read_ahead_completion_on_saved_keeps_progress_hidden(
     page.learning_changed()
     settle()
 
-    assert not page.first.reading.isVisible()
+    assert not page.first_progress.reading.isVisible()
     assert not any(part.isVisible() for part in progress_parts(page))
-    assert page.first.saved_card.isVisible()
-    assert page.first.export_card.isVisible()
+    assert page.words_card.isVisible()
+    assert page.export_anki.isVisible()
     assert all(counter.count == 0 for counter in progress_shows)
 
 
 def test_cold_progress_and_saved_below_fold_cards_wait_one_frame(
     page: WordsPage,
 ) -> None:
-    """The 16 ms first-paint deferrals remain independent of refreshed data."""
-    page.tabs.setCurrentIndex(3)
+    """Progress's 16 ms first-paint deferral reveals HeardCard on the next frame."""
+    page.tabs.setCurrentIndex(2)
     QApplication.processEvents()
 
-    assert page.first.level_card.isVisible()
-    assert not page.first.heard.isVisible()
-    assert not page.first.words_card.isVisible()
+    assert page.first_progress.level_card.isVisible()
+    assert not page.first_progress.heard.isVisible()
 
     QTest.qWait(BELOW_FOLD_DELAY_MS + 20)
-    assert page.first.heard.isVisible()
-    assert page.first.words_card.isVisible()
+    assert page.first_progress.heard.isVisible()
 
     page.tabs.setCurrentIndex(1)
     QApplication.processEvents()
-    assert not page.first.export_card.isVisible()
-
-    QTest.qWait(BELOW_FOLD_DELAY_MS + 20)
-    assert page.first.export_card.isVisible()
+    assert page.words_card.isVisible()
+    assert page.export_anki.isVisible()
 
 
 @pytest.fixture
@@ -408,9 +402,16 @@ def entry(tools: LearningTools, word: str) -> EntryId:
 
 
 def act(page: WordsPage, table_name: str, column: Column, entry_id: EntryId) -> None:
-    tab = {"hearing": 2, "words": 3, "saved": 1}[table_name]
-    open_tab(page, tab)
-    table = getattr(page.first, table_name)
+    open_tab(page, 1)
+    if table_name == "hearing":
+        page.show_filter.buttons[1].click()  # Unknown
+        page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
+    elif table_name == "words":
+        page.show_filter.buttons[3].click()  # All
+    else:
+        page.show_filter.buttons[0].click()  # Saved
+    settle()
+    table = page.words
     row = [i.entry_id for i in table.words.items].index(entry_id)
     table.act(table.words.index(row, table.words.columns.index(column)))
     settle()
@@ -454,38 +455,36 @@ def test_the_lab_editing_state_returns_the_note_editor(
 
 
 def test_the_level_and_change(page: WordsPage) -> None:
-    open_tab(page, 3)
-    assert "HSK" in page.first.level.text()
-    asked: list[bool] = []
-    page.change_level_wanted.connect(lambda: asked.append(True))
-    page.first.change_level.click()
-    assert asked == [True]
+    open_tab(page, 2)
+    assert "HSK" in page.first_progress.level.text()
+    asked: list[str] = []
+    page.change_level_wanted.connect(asked.append)
+    page.first_progress.change_level.click()
+    assert asked == ["zh"]
 
 
 @pytest.mark.row(37)
 def test_words_you_keep_hearing_go_into_the_deck_in_one_click(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    open_tab(page, 2)
+    """2909: Unknown sorted by Most heard replaces Repeated; Save replaces Add to deck."""
+    open_tab(page, 1)
+    page.show_filter.buttons[1].click()  # Unknown
+    page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
+    settle()
     computer = entry(tools, "电脑")
-    assert page.first.hearing.accessibleName() == "Repeated words"
-    assert [i.entry_id for i in page.first.hearing.words.items] == [computer]
-    act(page, "hearing", Column.ADD, computer)
-    assert tools.vocabulary.status_of_entry(computer).status is WordStatus.LEARNING
-    assert page.first.hearing.words.items == []  # in the deck: no longer new
-    assert page.first.hearing_empty.isVisible()
-    assert page.first.hearing_empty.text() == (
-        "No repeated words yet. New words appear here after you hear them a few times."
-    )
+    assert [i.entry_id for i in page.words.words.items] == [computer]
+    act(page, "hearing", Column.SAVE, computer)
+    assert tools.vocabulary.saved_word(computer) is not None
+    assert tools.vocabulary.deck_word(computer) is None
+    assert tools.vocabulary.status_of_entry(computer).status is WordStatus.NEW
 
 
 @pytest.mark.row(37)
 def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     qapp: QApplication,
 ) -> None:
-    """A few, then Show more adds a step at a time, and Show fewer goes
-    back (polyglotic-hq 250, the user's F26); a word added to the deck
-    makes room for the next."""
+    """2909: Unknown sorted by Most heard lists SAVED_WORDS_ROWS, then Show all / Show fewer."""
     from tools.ui_lab.pages import full_tools
 
     tools = full_tools()
@@ -494,130 +493,176 @@ def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     page.resize(900, 700)
     page.show()
     settle()
-    open_tab(page, 2)
-    every = tools.vocabulary.keep_hearing(MAX_ROWS)
-    assert len(every) > KEEP_HEARING_FIRST + KEEP_HEARING_STEP  # room for 2 steps
-    shown = lambda: [i.entry_id for i in page.first.hearing.words.items]
-    assert shown() == [e for e, _ in every[:KEEP_HEARING_FIRST]]
-    assert (
-        page.first.hearing_more.isVisible() and not page.first.hearing_fewer.isVisible()
-    )
-    page.first.hearing_more.click()
+    open_tab(page, 1)
+    page.show_filter.buttons[1].click()  # Unknown
+    page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
     settle()
-    assert len(shown()) == KEEP_HEARING_FIRST + KEEP_HEARING_STEP
-    assert page.first.hearing_fewer.isVisible()
-    act(page, "hearing", Column.ADD, shown()[0])  # into the deck: the next moves up
-    assert len(shown()) == KEEP_HEARING_FIRST + KEEP_HEARING_STEP
-    while page.first.hearing_more.isVisible():
-        page.first.hearing_more.click()
-        settle()
-    assert len(shown()) == len(every) - 1  # all of them, the one in the deck gone
+    shown = lambda: [i.entry_id for i in page.words.words.items]
+    assert len(shown()) == SAVED_WORDS_ROWS
+    assert page.words_all.isVisible()
+    page.words_all.click()
+    settle()
+    assert len(shown()) > SAVED_WORDS_ROWS
+    assert page.words_all.text() == "Show fewer"
     height = inner(page).height()
-    page.first.hearing_fewer.click()
+    page.words_all.click()
     laid_out(page, height)
-    assert len(shown()) == KEEP_HEARING_FIRST
-    assert (
-        page.first.hearing_more.isVisible() and not page.first.hearing_fewer.isVisible()
-    )
+    assert len(shown()) == SAVED_WORDS_ROWS
     page.close()
 
 
 def test_a_status_is_corrected_from_its_menu(
     page: WordsPage, tools: LearningTools
 ) -> None:
+    """2909: Known toggle and bulk Mark unknown work without In deck / LEARNING."""
     computer = entry(tools, "电脑")
-    act(page, "words", Column.STATUS, computer)
-    menu = page.findChild(QMenu, "words.status_menu")
-    assert menu is not None
-    known = next(a for a in menu.actions() if a.objectName() == "words.status.known")
-    known.trigger()
-    settle()
+    act(page, "words", Column.KNOWN, computer)
     assert tools.vocabulary.status_of_entry(computer).status is WordStatus.KNOWN
-    item = page.first.words.item(computer)
+    item = page.words.item(computer)
     assert item is not None and item.status is WordStatus.KNOWN and item.own
-    menu.close()
+    game = entry(tools, "游戏")
+    tools.vocabulary.caption_finished("bulk-extra", tools.words_in("游戏"), False)
+    tools.vocabulary.set_status(game, WordStatus.KNOWN)
+    settle()
+    table = page.words
+    select = QItemSelectionModel.SelectionFlag
+    wanted = {computer, game}
+    for row, word in enumerate(table.words.items):
+        if word.entry_id in wanted:
+            table.selectionModel().select(
+                table.words.index(row, 0), select.Select | select.Rows
+            )
+    picked = table.picked_entries()
+    assert set(picked) == wanted
+    mark_unknown = page.words_bar.buttons["new"]
+    assert mark_unknown.isVisible() and mark_unknown.text() == "Mark unknown"
+    mark_unknown.click()
+    assert not table.picked_entries()
+    assert all(
+        tools.vocabulary.status_of_entry(entry_id).status is WordStatus.NEW
+        for entry_id in picked
+    )
+    stored = {
+        status.entry_id: status.status
+        for status in tools.vocabulary._store.load().statuses
+    }
+    assert {stored[entry_id] for entry_id in picked} == {"new"}
 
 
 def test_the_list_filters_by_status_and_search(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    open_tab(page, 3)
-    shown = {i.entry_id for i in page.first.words.words.items}
-    assert entry(tools, "电脑") in shown
-    page.first.search.setText("computer")
-    page.first._searching.timeout.emit()
-    assert [i.entry_id for i in page.first.words.words.items] == [entry(tools, "电脑")]
-    page.first.search.setText("no such word")
-    page.first._searching.timeout.emit()
-    assert (
-        page.first.words.words.items == []
-        and page.first.words_note.text() == "No words match."
-    )
-    assert not page.first.words.isVisible()
+    open_tab(page, 1)
+    assert [b.text() for b in page.show_filter.buttons] == [
+        "Saved",
+        "Unknown",
+        "Known",
+        "All",
+    ]
+    page.show_filter.buttons[1].click()  # Unknown
+    settle()
+    shown = {i.entry_id for i in page.words.words.items}
+    assert shown == {entry(tools, "电脑")}
+    page.search.setText("computer")
+    page._searching.timeout.emit()
+    assert [i.entry_id for i in page.words.words.items] == [entry(tools, "电脑")]
+    page.search.setText("no such word")
+    page._searching.timeout.emit()
+    assert page.words.words.items == [] and page.words_note.text() == "No words match."
 
 
 def test_your_words_lists_a_few_then_show_all_then_show_fewer(
     qapp: QApplication,
 ) -> None:
-    """Every word met, listed, ran the page's length: a few rows, then Show
-    all (how many) - or the search (polyglotic-hq 250, the user's F24)."""
+    """Every word met: SAVED_WORDS_ROWS, then Show all (360) up to MAX_ROWS, then Show fewer."""
     from tools.ui_lab.pages import full_tools
 
     tools = full_tools()  # 360 words met
     page = WordsPage(tools, None)
     page.show()
     settle()
-    open_tab(page, 3)
-    assert len(page.first.words.words.items) == YOUR_WORDS_ROWS
-    assert page.first.words.height() == YOUR_WORDS_ROWS * ROW
-    assert (
-        page.first.words_all.isVisible()
-        and page.first.words_all.text() == "Show all (360)"
-    )
-    assert not page.first.words_note.isVisible()  # no "N more" under a short list
-    page.first.words_all.click()
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All
     settle()
-    assert len(page.first.words.words.items) == MAX_ROWS
-    assert page.first.words_note.text().startswith("60 more")
-    assert (
-        page.first.words.height() == MAX_ROWS * ROW
-    )  # the page scrolls, not the table
-    assert page.first.words_all.text() == "Show fewer"
+    assert len(page.words.words.items) == SAVED_WORDS_ROWS
+    assert page.words.height() == SAVED_WORDS_ROWS * ROW
+    assert page.words_all.isVisible() and page.words_all.text() == "Show all (360)"
+    assert not page.words_note.isVisible()  # no "N more" under a short list
+    page.words_all.click()
+    settle()
+    assert len(page.words.words.items) == MAX_ROWS
+    assert page.words_note.text().startswith("60 more")
+    assert page.words.height() == MAX_ROWS * ROW  # the page scrolls, not the table
+    assert page.words_all.text() == "Show fewer"
     page.learning_changed()  # a refresh keeps what was asked
     settle()
-    assert len(page.first.words.words.items) == MAX_ROWS
-    page.first.words_all.click()
+    assert len(page.words.words.items) == MAX_ROWS
+    page.words_all.click()
     settle()
-    assert len(page.first.words.words.items) == YOUR_WORDS_ROWS
-    assert not page.first.words_note.isVisible()
+    assert len(page.words.words.items) == SAVED_WORDS_ROWS
+    assert not page.words_note.isVisible()
     page.close()
 
 
 def test_show_fewer_from_far_down_keeps_the_button_where_it_was(
     qapp: QApplication,
 ) -> None:
-    """Show fewer at the end of 300 rows: the button stays where it was on
-    the screen - not the page's end, a few thousand pixels further on."""
+    """Show fewer at the end of 300 rows keeps the button where it was on screen."""
     from tools.ui_lab.pages import full_tools
 
     page = WordsPage(full_tools(), None)
-    page.resize(900, 700)
+    page.resize(900, 480)
     page.show()
     settle()
-    open_tab(page, 3)
-    height = inner(page).height()
-    page.first.words_all.click()
-    laid_out(page, height)
-    page.ensureWidgetVisible(page.first.words_all)
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All
     settle()
-    at = page.first.words_all.mapTo(page, QPoint()).y()
+    height = inner(page).height()
+    page.words_all.click()
+    laid_out(page, height)
+    page.ensureWidgetVisible(page.words_all)
+    settle()
+    at = page.words_all.mapTo(page, QPoint()).y()
     assert 0 <= at < page.height()
     height = inner(page).height()
-    page.first.words_all.click()
+    page.words_all.click()
     laid_out(page, height)
-    assert page.first.words_all.text().startswith("Show all")
-    assert page.first.words_all.mapTo(page, QPoint()).y() == at
+    assert page.words_all.text().startswith("Show all")
+    assert page.words_all.mapTo(page, QPoint()).y() == at
     page.close()
+
+
+def test_deleting_words_page_while_anchor_restore_is_queued_is_safe(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Deleting WordsPage while Show fewer's delayed settle timer is queued is safe."""
+    import sys
+
+    import shiboken6
+    from tools.ui_lab.pages import full_tools
+
+    errors: list[BaseException] = []
+    monkeypatch.setattr(
+        sys, "excepthook", lambda _kind, value, _tb: errors.append(value)
+    )
+    page = WordsPage(full_tools(), None)
+    page.resize(900, 480)
+    page.show()
+    settle()
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All
+    settle()
+    button = page.words_all
+    button.click()
+    settle()
+    assert button.isChecked()
+    button.click()  # Show fewer: queues anchor settle
+    assert not button.isChecked()
+    page.close()
+    shiboken6.delete(page)
+    QTest.qWait(50)
+    assert not shiboken6.isValid(button)
+    assert errors == []
 
 
 def inner(page: WordsPage) -> QWidget:
@@ -647,19 +692,22 @@ def test_a_search_lists_its_first_few_and_says_how_many_it_found(
     page = WordsPage(full_tools(), None)
     page.show()
     settle()
-    open_tab(page, 3)
-    page.first.search.setText("sky")
-    page.first._searching.timeout.emit()
-    found = page.first.rows.found(
-        page.first.learner.vocabulary.met_entries(None), "sky"
+    open_tab(page, 1)
+    page.show_filter.buttons[3].click()  # All
+    settle()
+    page.search.setText("sky")
+    page._searching.timeout.emit()
+    zh = page.learners[0]
+    found = page._rows_by_language[zh.language].found(
+        zh.vocabulary.met_entries(None), "sky"
     )
-    assert len(found) > YOUR_WORDS_ROWS
-    assert len(page.first.words.words.items) == YOUR_WORDS_ROWS
-    assert page.first.words_all.text() == f"Show all ({len(found)})"
-    page.first.search.setText("天山")
-    page.first._searching.timeout.emit()
-    assert len(page.first.words.words.items) == 1
-    assert not page.first.words_all.isVisible()  # all of it is listed
+    assert len(found) > SAVED_WORDS_ROWS
+    assert len(page.words.words.items) == SAVED_WORDS_ROWS
+    assert page.words_all.text() == f"Show all ({len(found)})"
+    page.search.setText("天山")
+    page._searching.timeout.emit()
+    assert len(page.words.words.items) == 1
+    assert not page.words_all.isVisible()  # all of it is listed
     page.close()
 
 
@@ -671,66 +719,57 @@ def test_saved_words_move_between_categories_and_are_removed(
     vocabulary = tools.vocabulary
     vocabulary.save(
         computer.entry_id, computer.headword, computer.traditional, computer.reading,
-        "computer", "saved", LookupContext("我的电脑"),
+        "computer", LookupContext("我的电脑"),
     )  # fmt: skip
     settle()
-    item = page.first.saved.item(computer.entry_id)
-    assert item is not None and item.category is not None
-    assert item.category.id == "saved" and item.sentence == "我的电脑"
-    act(page, "saved", Column.CATEGORY, computer.entry_id)
-    menu = page.findChild(QMenu, "words.category_menu")
-    assert menu is not None
-    tricky = next(
-        a for a in menu.actions() if a.objectName() == "words.category.tricky"
-    )
-    tricky.trigger()
+    item = page.words.item(computer.entry_id)
+    assert item is not None and item.sentence == "我的电脑"
+    act(page, "saved", Column.MORE, computer.entry_id)
+    menu = page.menu
+    assert menu is not None and menu.isVisible()
+    texts = [action.text() for action in menu.actions() if not action.isSeparator()]
+    assert "Edit note" in texts and "Find in History" in texts and "Remove" in texts
+    remove = next(a for a in menu.actions() if a.text() == "Remove")
+    remove.trigger()
     settle()
-    moved = vocabulary.saved_word(computer.entry_id)
-    assert moved is not None and moved.category_id == "tricky"
-    assert moved.source_sentence == "我的电脑"  # kept
-    menu.close()
-    act(page, "saved", Column.REMOVE, computer.entry_id)
     assert vocabulary.saved_word(computer.entry_id) is None
-    assert page.first.saved_empty.isVisible()
+    assert page.words_note.isVisible()
 
 
 def test_saved_words_lists_a_few_then_show_all_then_show_fewer(
     qapp: QApplication,
 ) -> None:
-    """Every saved word, listed, ran the page's length, as Your words had: a
-    few rows, then Show all (how many) (polyglotic-hq 258; the user's F24,
-    250)."""
+    """Every saved word: SAVED_WORDS_ROWS, then Show all (how many), then Show fewer."""
     from tools.ui_lab.pages import full_tools
 
     page = WordsPage(full_tools(), None)
     page.show()
     settle()
     open_tab(page, 1)
-    first = page.first
-    saved = len(first.learner.vocabulary.saved_words)
+    saved = len(page.learners[0].vocabulary.saved_words)
     assert saved > SAVED_WORDS_ROWS
-    assert len(first.saved.words.items) == SAVED_WORDS_ROWS
-    assert first.saved.height() == SAVED_WORDS_ROWS * ROW
-    assert first.saved_all.isVisible()
-    assert first.saved_all.text() == f"Show all ({saved})"
-    first.saved_all.click()
+    assert len(page.words.words.items) == SAVED_WORDS_ROWS
+    assert page.words.height() == SAVED_WORDS_ROWS * ROW
+    assert page.words_all.isVisible()
+    assert page.words_all.text() == f"Show all ({saved})"
+    page.words_all.click()
     settle()
-    assert len(first.saved.words.items) == saved
-    assert first.saved.height() == saved * ROW  # the page scrolls, not the table
-    assert first.saved_all.text() == "Show fewer"
+    assert len(page.words.words.items) == saved
+    assert page.words.height() == saved * ROW  # the page scrolls, not the table
+    assert page.words_all.text() == "Show fewer"
     page.learning_changed()  # a refresh keeps what was asked
     settle()
-    assert len(first.saved.words.items) == saved
-    page.ensureWidgetVisible(first.saved_all)
+    assert len(page.words.words.items) == saved
+    page.ensureWidgetVisible(page.words_all)
     settle()
-    at = first.saved_all.mapTo(page, QPoint()).y()
+    at = page.words_all.mapTo(page, QPoint()).y()
     assert 0 <= at < page.height()
     height = inner(page).height()
-    first.saved_all.click()
+    page.words_all.click()
     laid_out(page, height)
-    assert len(first.saved.words.items) == SAVED_WORDS_ROWS
-    assert first.saved_all.text() == f"Show all ({saved})"
-    assert first.saved_all.mapTo(page, QPoint()).y() == at
+    assert len(page.words.words.items) == SAVED_WORDS_ROWS
+    assert page.words_all.text() == f"Show all ({saved})"
+    assert page.words_all.mapTo(page, QPoint()).y() == at
     page.close()
 
 
@@ -741,24 +780,25 @@ def test_a_few_saved_words_need_no_show_all(
     computer = tools.lookup("电脑")[0]
     tools.vocabulary.save(
         computer.entry_id, computer.headword, computer.traditional, computer.reading,
-        "computer", "saved", LookupContext("我的电脑"),
+        "computer", LookupContext("我的电脑"),
     )  # fmt: skip
     settle()
-    assert len(page.first.saved.words.items) == 1
-    assert not page.first.saved_all.isVisible()
+    assert len(page.words.words.items) == 1
+    assert not page.words_all.isVisible()
 
 
 def test_unchanged_saved_rows_refresh_without_resetting_the_model(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """Account/focus refreshes keep the same Saved model and selection."""
+    """Account/focus refreshes keep the same Words model and selection."""
     computer = tools.lookup("电脑")[0]
     tools.vocabulary.save(
         computer.entry_id, computer.headword, computer.traditional, computer.reading,
-        "computer", "saved", LookupContext("我的电脑"),
+        "computer", LookupContext("我的电脑"),
     )  # fmt: skip
     settle()
-    table = page.select_tab(1).saved
+    page.select_tab(1)
+    table = page.words
     table.selectRow(0)
     resets = 0
 
@@ -782,70 +822,100 @@ def test_unchanged_saved_rows_refresh_without_resetting_the_model(
 def test_categories_are_added_renamed_and_deleted(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    vocabulary = tools.vocabulary
-    page.select_tab(1).new_category.setText("  Food ")
-    page.first.add_category.click()
-    settle()
-    food = next(c for c in vocabulary.categories if c.name == "Food")
-    row = next(
-        r
-        for r in page.first.categories.children()
-        if getattr(r, "category", None) == food
+    open_tab(page, 1)
+    assert page.words_note.isVisible()
+    assert not any("category" in w.objectName() for w in page.findChildren(QWidget))
+    computer = tools.lookup("电脑")[0]
+    tools.vocabulary.save(
+        computer.entry_id,
+        computer.headword,
+        computer.traditional,
+        computer.reading,
+        "computer",
+        LookupContext("我的电脑"),
     )
-    row.name.setText("Cooking")  # type: ignore[attr-defined]
-    row.name.editingFinished.emit()  # type: ignore[attr-defined]
     settle()
-    assert vocabulary.category(food.id).name == "Cooking"  # type: ignore[union-attr]
-    row = next(
-        r
-        for r in page.first.categories.children()
-        if getattr(getattr(r, "category", None), "id", None) == food.id
-    )
-    row.delete.click()  # type: ignore[attr-defined]
-    settle()
-    assert vocabulary.category(food.id) is None
+    assert not page.words_note.isVisible()
+    assert page.words.item(computer.entry_id) is not None
 
 
 def test_category_rows_are_reached_between_the_tab_bar_and_new_category(
     page: WordsPage,
 ) -> None:
-    """The rows are rebuilt after the page; Tab still reaches them inside
-    Saved words, not after that tab's remaining controls (131)."""
     from tests.ui_next.made_up import tab_stops
 
     open_tab(page, 1)
-
     stops = tab_stops(page)
-    rows = [s for s in stops if s.objectName().startswith("category.")]
-    assert len(rows) >= 3
-    assert stops.index(page.tabs) < stops.index(rows[0])
-    assert stops.index(rows[-1]) < stops.index(page.first.new_category)
+    assert stops.index(page.tabs) < stops.index(page.export_anki)
+    assert not [w for w in stops if "category" in w.objectName()]
 
 
 def test_learning_changed_while_hidden_shows_when_the_page_next_shows(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    open_tab(page, 2)
+    open_tab(page, 1)
+    page.show_filter.buttons[1].click()  # Unknown
+    settle()
     page.hide()
     computer = entry(tools, "电脑")
     tools.vocabulary.set_status(computer, WordStatus.KNOWN)
     settle()
-    assert page.first.hearing.words.items  # not refreshed while hidden
+    assert page.words.words.items  # not refreshed while hidden
     page.show()
     settle()
-    assert page.first.hearing.words.items == []
+    assert page.words.words.items == []
+
+
+def _trigger_export(page: WordsPage, action_name: str) -> None:
+    page.export_anki.click()
+    action = next(
+        a for a in page.export_menu.actions() if a.objectName() == action_name
+    )
+    action.trigger()
+    page.export_menu.close()
+
+
+def _set_only_new(page: WordsPage, checked: bool) -> None:
+    page.export_anki.click()
+    action = next(
+        a
+        for a in page.export_menu.actions()
+        if a.objectName() == "words.export_only_new"
+    )
+    action.setChecked(checked)
+    page.export_menu.close()
 
 
 def test_the_csv_export_writes_the_words_and_remembers(
-    page: WordsPage, tools: LearningTools, tmp_path: Path
+    page: WordsPage,
+    tools: LearningTools,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     computer = entry(tools, "电脑")
-    tools.vocabulary.set_status(computer, WordStatus.LEARNING)
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
     path = tmp_path / "words.csv"
-    assert export_csv(tools, path) == 1
+    chosen_file(monkeypatch, path)
+    page.select_tab(1)
+    _trigger_export(page, "words.export_csv")
+    written(page)
     assert "电脑" in path.read_text(encoding="utf-8")
-    assert export_csv(tools, tmp_path / "again.csv", only_new=True) == 0
-    assert not page.select_tab(1).export_deck.isEnabled()  # no deck writer handed over
+    assert page.export_result.text().startswith("1 word written")
+    again = tmp_path / "again.csv"
+    chosen_file(monkeypatch, again)
+    _set_only_new(page, True)
+    _trigger_export(page, "words.export_csv")
+    written(page)
+    assert "电脑" not in again.read_text(encoding="utf-8")
+    assert page.export_result.text().startswith("Every word available")
+    page.export_anki.click()
+    deck_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_deck"
+    )
+    assert not deck_action.isEnabled()  # no deck writer handed over
+    page.export_menu.close()
 
 
 def test_linux_packed_tour_can_find_the_anki_export_button_and_dialog(
@@ -860,10 +930,14 @@ def test_linux_packed_tour_can_find_the_anki_export_button_and_dialog(
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", cancel_save)
     tools.deck_writer = GenankiDeckWriter()
     page = WordsPage(tools, None)
-    button = page.select_tab(1).export_deck
-    button.click()
+    page.export_anki.click()
+    action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.export_deck"
+    )
+    action.trigger()
+    page.export_menu.close()
 
-    assert (button.accessibleName() or button.text(), titles) == (
+    assert (action.text(), titles) == (
         ANKI_EXPORT_BUTTON,
         [ANKI_EXPORT_TITLE],
     )
@@ -886,19 +960,22 @@ def test_an_export_says_how_many_words_went_and_where(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     open_tab(page, 1)
-    tools.vocabulary.set_status(entry(tools, "电脑"), WordStatus.LEARNING)
-    assert not page.first.export_result.isVisible()
+    computer = entry(tools, "电脑")
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
+    assert not page.export_result.isVisible()
     chosen_file(monkeypatch, tmp_path / "words.csv")
-    page.first.export_csv.click()
+    _trigger_export(page, "words.export_csv")
     written(page)
-    assert page.first.export_result.isVisible()
+    assert page.export_result.isVisible()
     where = str(tmp_path / "words.csv")  # the full path: where it went (273)
-    assert page.first.export_result.text() == f"1 word written to {where}."
-    page.first.only_new.setChecked(True)
+    assert page.export_result.text() == f"1 word written to {where}."
+    _set_only_new(page, True)
     chosen_file(monkeypatch, tmp_path / "again.csv")
-    page.first.export_csv.click()
+    _trigger_export(page, "words.export_csv")
     written(page)
-    assert page.first.export_result.text() == (
+    assert page.export_result.text() == (
         "Every word available to export was already exported in this format. "
         f"{tmp_path / 'again.csv'} is empty."
     )
@@ -910,11 +987,11 @@ def test_an_export_writes_off_the_interface_thread_with_the_buttons_busy(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The deck file took 5.4 s and the CSV 1.6-1.8 s on the interface
-    thread in the user's log (polyglotic-hq 273): the click now returns at
-    once, the buttons busy and the page saying it's writing, and the file is
-    written on a thread of its own."""
-    tools.vocabulary.set_status(entry(tools, "电脑"), WordStatus.LEARNING)
+    """Export runs on a background thread while the Export to Anki… button is disabled."""
+    computer = entry(tools, "电脑")
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
     release, threads = threading.Event(), []
     write_csv = words_page.write_csv
 
@@ -925,19 +1002,17 @@ def test_an_export_writes_off_the_interface_thread_with_the_buttons_busy(
 
     monkeypatch.setattr(words_page, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
-    page.select_tab(1).export_csv.click()  # returns while the file is written
+    _trigger_export(page, "words.export_csv")  # returns while the file is written
     assert threads and threads[0] is not threading.main_thread()
-    busy = (page.first.export_csv, page.first.export_deck, page.first.only_new)
-    assert not any(b.isEnabled() for b in busy)
-    assert page.first.export_result.text() == "Saving words.csv…"
-    page.first.export_csv.click()  # a second click meanwhile: nothing more
+    assert not page.export_anki.isEnabled()
+    assert page.export_result.text() == "Saving words.csv…"
+    page._save_export(AnkiFormat.CSV)  # a second attempt meanwhile: ignored
     release.set()
     written(page)
     assert len(threads) == 1
-    assert page.first.export_csv.isEnabled() and page.first.only_new.isEnabled()
-    assert not page.select_tab(1).export_deck.isEnabled()  # no deck writer, as before
-    assert page.first.export_result.text().startswith("1 word written to")
-    assert tools.vocabulary.is_exported(entry(tools, "电脑"))  # marked once written
+    assert page.export_anki.isEnabled()
+    assert page.export_result.text().startswith("1 word written to")
+    assert tools.vocabulary.is_exported(computer)  # marked once written
 
 
 def test_a_csv_of_only_new_words_after_a_deck_file_has_them(
@@ -949,25 +1024,28 @@ def test_a_csv_of_only_new_words_after_a_deck_file_has_them(
     """368 (QA 361's B5): after an .apkg, Export CSV with words not yet
     exported in this format still includes them; each format has its own record."""
     computer = entry(tools, "电脑")
-    tools.vocabulary.set_status(computer, WordStatus.LEARNING)
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
     tools.vocabulary.mark_exported([computer], AnkiFormat.DECK)  # an .apkg had it
-    assert (
-        page.select_tab(1).only_new.text()
-        == "Only words not yet exported in this format"
+    page.export_anki.click()
+    only_new = next(
+        a
+        for a in page.export_menu.actions()
+        if a.objectName() == "words.export_only_new"
     )
-    page.first.only_new.setChecked(True)
+    assert only_new.text() == "Only words not yet exported in this format"
+    only_new.setChecked(True)
+    page.export_menu.close()
     chosen_file(monkeypatch, tmp_path / "words.csv")
-    page.first.export_csv.click()
+    _trigger_export(page, "words.export_csv")
     written(page)
-    assert (
-        page.first.export_result.text()
-        == f"1 word written to {tmp_path / 'words.csv'}."
-    )
+    assert page.export_result.text() == f"1 word written to {tmp_path / 'words.csv'}."
     assert "电脑" in (tmp_path / "words.csv").read_text(encoding="utf-8-sig")
     chosen_file(monkeypatch, tmp_path / "again.csv")
-    page.first.export_csv.click()  # the CSV's own record now has it
+    _trigger_export(page, "words.export_csv")  # the CSV's own record now has it
     written(page)
-    assert page.first.export_result.text() == (
+    assert page.export_result.text() == (
         "Every word available to export was already exported in this format. "
         f"{tmp_path / 'again.csv'} is empty."
     )
@@ -984,14 +1062,12 @@ def test_incremental_export_includes_edits_made_during_the_previous_write(
     monkeypatch.setattr(vocabulary, "_clock", clock)
     computer = entry(tools, "电脑")
     other = entry(tools, "足球")
-    vocabulary.save(
-        computer, "电脑", "電腦", "diàn nǎo", "computer", "saved", LookupContext("")
-    )
-    vocabulary.set_status(other, WordStatus.LEARNING)
+    vocabulary.save(computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext(""))
+    vocabulary.save(other, "足球", "足球", "zú qiú", "football", LookupContext(""))
     vocabulary.edit_saved_word_note(computer, "Before the edit")
     vocabulary.mark_exported([computer], AnkiFormat.CSV)
     sentence = vocabulary.save_sentence(
-        (SentencePart("我在家", "I am home."),), "我在家", "I am home.", "saved"
+        (SentencePart("我在家", "I am home."),), "我在家", "I am home."
     )
     started, release = threading.Event(), threading.Event()
     write_csv = words_page.write_csv
@@ -1006,7 +1082,7 @@ def test_incremental_export_includes_edits_made_during_the_previous_write(
     monkeypatch.setattr(words_page, "write_csv", waiting_write)
     first = tmp_path / "first.csv"
     chosen_file(monkeypatch, first)
-    page.select_tab(1).export_csv.click()
+    _trigger_export(page, "words.export_csv")
     try:
         assert started.wait(5)
         clock.advance(minutes=1)
@@ -1020,8 +1096,8 @@ def test_incremental_export_includes_edits_made_during_the_previous_write(
 
     second = tmp_path / "incremental.csv"
     chosen_file(monkeypatch, second)
-    page.first.only_new.setChecked(True)
-    page.first.export_csv.click()
+    _set_only_new(page, True)
+    _trigger_export(page, "words.export_csv")
     written(page)
     after = second.read_text(encoding="utf-8")
     assert "Remember the revised note" in after and "I went home." in after
@@ -1038,25 +1114,26 @@ def test_an_export_click_within_the_click_budget(
 ) -> None:
     """However long the file takes to write - here 200 ms a file - the
     click shows its change within the click budget (`budgets.CLICK`)."""
-    tools.vocabulary.set_status(entry(tools, "电脑"), WordStatus.LEARNING)
+    computer = entry(tools, "电脑")
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
 
     def slow_write(*args: object) -> tuple[EntryId, ...]:
         time.sleep(0.2)
-        return (entry(tools, "电脑"),)
+        return (computer,)
 
     open_tab(page, 1)
     monkeypatch.setattr(words_page, "write_csv", slow_write)
     chosen_file(monkeypatch, tmp_path / "words.csv")
 
     def take() -> Sampled:
-        """Five clicks, each after the last one's file is written (that
-        wait not timed); the garbage collector held off, as `sampled`."""
         runs = []
         gc.disable()
         try:
             for _ in range(5):
                 written(page)
-                runs.append(timed(qapp, page.first.export_csv.click))
+                runs.append(timed(qapp, lambda: page._save_export(AnkiFormat.CSV)))
         finally:
             gc.enable()
         return Sampled(tuple(runs))
@@ -1071,38 +1148,39 @@ def test_an_export_that_cant_be_written_says_so_not_an_error(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A CSV open in Excel is locked, and a folder can be read-only: the
-    page says so (145 found the error went uncaught - the crash report's
-    offer at the next start)."""
-    tools.vocabulary.set_status(entry(tools, "电脑"), WordStatus.LEARNING)
+    computer = entry(tools, "电脑")
+    tools.vocabulary.save(
+        computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
     path = tmp_path / "words.csv"
     path.write_text("open elsewhere", encoding="utf-8")
     path.chmod(0o444)  # read-only, as a file another program holds
     open_tab(page, 1)
     chosen_file(monkeypatch, path)
     try:
-        page.first.export_csv.click()
+        _trigger_export(page, "words.export_csv")
         written(page)
     finally:
         path.chmod(0o666)
-    assert page.first.export_result.isVisible()
-    assert page.first.export_result.text().startswith(f"Could not save {path}.")
-    assert (
-        export_csv(tools, tmp_path / "later.csv", only_new=True) == 1
-    )  # not marked exported
+    assert page.export_result.isVisible()
+    assert page.export_result.text().startswith(f"Could not save {path}.")
+    later = tmp_path / "later.csv"
+    chosen_file(monkeypatch, later)
+    _set_only_new(page, True)
+    _trigger_export(page, "words.export_csv")
+    written(page)
+    assert "电脑" in later.read_text(encoding="utf-8")
+    assert page.export_result.text().startswith("1 word written")
 
 
 def test_export_for_anki_links_to_how_to_import_it(
     page: WordsPage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Anki import help opens the site's help on it, in the browser
-    (polyglotic-hq 250, the user's F25)."""
+    """Anki import help lives in the temporary header Export to Anki… menu."""
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
 
     from polyglotic_desktop.core.shared.papers import HELP_ANKI
-
-    open_tab(page, 1)
 
     opened: list[str] = []
 
@@ -1111,17 +1189,14 @@ def test_export_for_anki_links_to_how_to_import_it(
         return True
 
     monkeypatch.setattr(QDesktopServices, "openUrl", open_url)
-    export_help = (
-        "Save your saved words, deck words and their sentences as a CSV to import "
-        "into Anki, or as an Anki deck to open in Anki."
+    assert page.export_anki.isVisible()
+    page.export_anki.click()
+    help_action = next(
+        a for a in page.export_menu.actions() if a.objectName() == "words.anki_help"
     )
-    assert any(
-        callable(text := getattr(widget, "text", None)) and text() == export_help
-        for widget in page.first.findChildren(QWidget)
-    )
-    assert page.first.anki_help.isVisible()
-    assert page.first.anki_help.text() == "Anki import help"
-    page.first.anki_help.click()
+    assert help_action.text() == "Anki import help"
+    help_action.trigger()
+    page.export_menu.close()
     assert opened == [HELP_ANKI]
     assert HELP_ANKI.endswith("/help/your-words-and-anki/")
 
@@ -1146,14 +1221,14 @@ def test_what_an_export_says(qapp: QApplication) -> None:
 def test_a_word_pins_the_caption_windows_lookup(
     qapp: QApplication, tools: LearningTools
 ) -> None:
+    """2909: clicking a word's meaning opens its detail view in Words."""
     card = LookupCard(tools)
     page = WordsPage(tools, card)
     page.show()
     settle()
     computer = entry(tools, "电脑")
-    act(page, "words", Column.MEANING, computer)  # the meaning is the word's too
-    assert card.pinned and card.model.word == "电脑"
-    card.close_card()
+    act(page, "words", Column.MEANING, computer)
+    assert page.word_detail.isVisible() and page.word_detail.headword.text() == "电脑"
     card.close()
     page.close()
 
@@ -1179,15 +1254,22 @@ def test_no_part_of_the_page_shows_as_a_window_of_its_own(
     qapp: QApplication, tools: LearningTools
 ) -> None:
     """A widget made visible before it has a parent flashes up as a window
-    of its own on a real screen (and costs a native window): a category's
-    Delete did, at every refresh of the categories."""
+    of its own on a real screen and costs a native window on refresh."""
     watching = WindowsShown()
     qapp.installEventFilter(watching)
     try:
         page = WordsPage(tools, None)
         page.show()
         settle()
-        tools.vocabulary.add_category("Food")  # the categories built again
+        computer = tools.lookup("电脑")[0]
+        tools.vocabulary.save(
+            computer.entry_id,
+            computer.headword,
+            computer.traditional,
+            computer.reading,
+            "computer",
+            LookupContext("我的电脑"),
+        )
         settle()
     finally:
         qapp.removeEventFilter(watching)
@@ -1200,11 +1282,9 @@ def test_words_heard_while_listening_refresh_at_most_once_a_second(
 ) -> None:
     for n in range(5):  # captions finishing while the page shows
         tools.vocabulary.caption_finished(f"d{n}", tools.words_in("电脑"), False)
-    assert (
-        page.first._later.isActive() and page.first._later.interval() == HEARD_EVERY_MS
-    )
+    assert page._later.isActive() and page._later.interval() == HEARD_EVERY_MS
     page.learning_changed("statuses")  # the learner's own change: at once
-    assert page.first._later.interval() == 0
+    assert page._later.interval() == 0
 
 
 def test_counts_read_as_words(qapp: QApplication) -> None:
@@ -1215,15 +1295,162 @@ def test_counts_read_as_words(qapp: QApplication) -> None:
 
 
 def test_a_saved_words_row_says_its_counts_in_words(qapp: QApplication) -> None:
-    """polyglotic-hq 133: a row said "heard 0 · by you 0 · in deck 0", and
-    the card "Heard in 1 caption(s)". Each count is said only when it
-    happened, in words (137)."""
+    """2909: no deck counts; heard and spoken counts read in words."""
     assert heard_line(ExposureCount()) == "not heard yet"
     assert heard_line(ExposureCount(1)) == "heard once"
-    assert heard_line(ExposureCount(12, 1, 3)) == (
-        "heard 12 times · 3 since added to your deck · you said it once"
-    )
+    assert heard_line(ExposureCount(12, 1, 3)) == "heard 12 times · you said it once"
     assert heard_line(ExposureCount(0, 2)) == "not heard yet · you said it 2 times"
     assert heard_in(1) == "Heard in 1 caption" and heard_in(4) == "Heard in 4 captions"
     assert more_readings(1) == "+1 more reading"
     assert more_readings(2) == "+2 more readings"
+
+
+def test_warm_words_show_skips_redundant_tab_counts_and_restyles_only_active_tab(
+    qapp: QApplication, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Warm visits skip recounting when clean, and use_sheet styles active tab only."""
+    from polyglotic_desktop.ui_next import style
+
+    page = WordsPage(tools, None)
+    try:
+        page.select_tab(2)
+        sheet = style.stylesheet(style.current())
+        page.use_sheet(sheet)
+        tab0 = page._tab_stack.widget(0)
+        tab2 = page._tab_stack.widget(2)
+        assert tab0 is not None and tab2 is not None
+        assert tab2.styleSheet() == sheet
+        assert tab0.styleSheet() == ""
+
+        page.show()
+        settle()
+        page.hide()
+
+        count_calls = 0
+        original = page._refresh_tabs
+
+        def counted_tabs() -> None:
+            nonlocal count_calls
+            if page._tabs_dirty:
+                count_calls += 1
+            original()
+
+        monkeypatch.setattr(page, "_refresh_tabs", counted_tabs)
+
+        page.show()
+        settle()
+        assert count_calls == 0
+
+        page.hide()
+        page.learning_changed("saved_words")
+        page.show()
+        settle()
+        assert count_calls == 1
+
+        page.select_tab(0)
+        assert tab0.styleSheet() == sheet
+    finally:
+        page.close()
+
+
+def test_words_scroll_position_is_deterministic_across_switches_and_toggles(
+    qapp: QApplication,
+) -> None:
+    """Repeating Home <-> Words round trips and Show all/fewer toggles lands on
+    the exact same scroll position regardless of when layout settles."""
+    from PySide6.QtGui import QAction
+    from tools.ui_lab.pages import full_tools
+
+    from polyglotic_desktop.ui_next.main_window import MainWindow
+
+    page = WordsPage(full_tools(), None)
+    quit_action = QAction("Quit")
+    window = MainWindow(quit_action)
+    window.add_page("home", "Home", QWidget())
+    window.add_page("words", "Words", page)
+    try:
+        window.resize(900, 700)
+        window.show()
+        window.go_to("words")
+        settle()
+        open_tab(page, 1)
+
+        height = inner(page).height()
+        page.words_all.click()
+        laid_out(page, height)
+        page.ensureWidgetVisible(page.words_all, 50, 100)
+        settle()
+        at = page.words_all.mapTo(page.viewport(), QPoint()).y()
+        assert 0 <= at < page.viewport().height()
+
+        page.words_all.click()  # Show fewer
+        window.go_to("home")
+        QTest.qWait(50)
+        window.go_to("words")
+        settle()
+        scroll_switched = page.verticalScrollBar().value()
+        y_switched = page.words_all.mapTo(page.viewport(), QPoint()).y()
+
+        for _ in range(3):
+            window.go_to("home")
+            settle()
+            window.go_to("words")
+            settle()
+            assert page.verticalScrollBar().value() == scroll_switched
+
+        height = inner(page).height()
+        page.words_all.click()
+        laid_out(page, height)
+        page.ensureWidgetVisible(page.words_all, 50, 100)
+        settle()
+        at_settled = page.words_all.mapTo(page.viewport(), QPoint()).y()
+        height = inner(page).height()
+        page.words_all.click()
+        laid_out(page, height)
+        QTest.qWait(50)
+        settle()
+        scroll_settled = page.verticalScrollBar().value()
+        y_settled = page.words_all.mapTo(page.viewport(), QPoint()).y()
+        for _ in range(3):
+            window.go_to("home")
+            settle()
+            window.go_to("words")
+            settle()
+            assert page.verticalScrollBar().value() == scroll_settled
+
+        assert y_settled == at_settled
+        assert y_switched == at
+        assert scroll_switched == scroll_settled
+
+        # Flow B: Rapid Show all / Show fewer toggles from scroll 0 + round trips.
+        page.show_filter.buttons[3].click()  # All
+        page.verticalScrollBar().setValue(0)
+        settle()
+        page.words_all.click()
+        page.words_all.click()
+        page.words_all.click()
+        QTest.qWait(50)
+        settle()
+        page.words_all.click()
+        QTest.qWait(50)
+        settle()
+        for _ in range(3):
+            window.go_to("home")
+            settle()
+            window.go_to("words")
+            settle()
+        assert page.verticalScrollBar().value() == 0
+
+        # Flow C: Switching to another tab right after Show fewer keeps scroll at 0.
+        height = inner(page).height()
+        page.words_all.click()
+        laid_out(page, height)
+        page.ensureWidgetVisible(page.words_all)
+        settle()
+        page.words_all.click()
+        page.select_tab(0)
+        QTest.qWait(50)
+        settle()
+        assert page.verticalScrollBar().value() == 0
+    finally:
+        window.close()

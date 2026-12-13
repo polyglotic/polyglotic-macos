@@ -34,9 +34,10 @@ window they're in dresses them (`style.stylesheet`), so they take its
 theme.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -56,20 +57,25 @@ from polyglotic_desktop.core.listening.display import (
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import (
+    INSET,
     Card,
     Combo,
+    Flow,
     Row,
     Segmented,
     SwitchButton,
     SwitchRow,
+    WrapCheckBox,
     label,
 )
+from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
 from polyglotic_desktop.ui_next.languages import (
     in_sentence,
     language_name,
     not_offered_note,
     target_languages,
 )
+from polyglotic_desktop.ui_next.settings_groups import WordsExtras
 from polyglotic_desktop.ui_next.spoken_list import SpokenPicker
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY
 from polyglotic_desktop.ui_next.views.panels import (
@@ -425,7 +431,11 @@ class _LookGroup(Panel):
 
 
 class WordLinksPanel(_LookGroup):
-    """The global word-link coverage and style."""
+    """The global word-link coverage, style, per-language limits, Readings
+    route and New words note (PARITY row 55)."""
+
+    readings_wanted = Signal()
+    language_link_limit_chosen = Signal(str, object)
 
     def __init__(
         self,
@@ -436,6 +446,20 @@ class WordLinksPanel(_LookGroup):
         super().__init__(_tr("Word links"), view, notes, parent=parent)
         value = view.value
         title = _tr("Which words are linked")
+        self.coverage_info = InfoButton(
+            _tr(
+                "Default: Every word with Arrows (on by default). Choose Words "
+                "beyond your level to link only unfamiliar words, or Off."
+            ),
+            "look.word_link_coverage_info",
+        )
+        assert self.title is not None
+        self.column.removeWidget(self.title)
+        top = Flow()
+        top.setContentsMargins(INSET, 0, INSET, 0)
+        top.addWidget(self.title)
+        top.addWidget(self.coverage_info)
+        self.column.insertLayout(0, top)
         self.coverage = Segmented(
             [
                 (LinkChoice.EVERY, _tr("Every word")),
@@ -475,12 +499,55 @@ class WordLinksPanel(_LookGroup):
             ),
             self.word_links,
         )
+        self.colour_original = WrapCheckBox(_tr("Colour original text"))
+        self.colour_translation = WrapCheckBox(_tr("Colour translations"))
+        #: Use each linked word's colour for the pronunciation text above it.
+        self.colour_readings = WrapCheckBox(_tr("Colour readings"))
+        for key, box in (
+            ("original", self.colour_original),
+            ("translation", self.colour_translation),
+            ("reading", self.colour_readings),
+        ):
+            box.setObjectName(f"look.colour_{key}_links")
+            box.clicked.connect(self._choose_colours)
+            self.add(box)
+        self._extras = WordsExtras()
+        self._extras.readings_wanted.connect(self.readings_wanted)
+        self._extras.language_link_limit_chosen.connect(self.language_link_limit_chosen)
+        self.link_limits_row = self._extras.link_limits_row
+        self.link_limits_info = self._extras.link_limits_info
+        self.readings_row = self._extras.readings_row
+        self.readings_info = self._extras.readings_info
+        self.readings_summary = self._extras.readings_summary
+        self.open_readings = self._extras.open_readings
+        self.new_words_row = self._extras.new_words_row
+        self.new_words_info = self._extras.new_words_info
+        self.add(self._extras)
         self.bind(view)
         self.refresh()
 
+    @property
+    def link_limit_combos(self) -> dict[str, DescribedCombo]:
+        return self._extras.link_limit_combos
+
+    def show_language_limits(self, limits: Sequence[tuple[str, int | None]]) -> None:
+        self._extras.show_language_limits(limits)
+
+    def _choose_colours(self) -> None:
+        self.view.set_link_colours(
+            self.colour_original.isChecked(),
+            self.colour_translation.isChecked(),
+            self.colour_readings.isChecked(),
+        )
+
     def refresh(self) -> None:
-        self.coverage.set_value(self.view.value.word_link_coverage)
-        self.word_links.set_value(self.view.value.word_links)
+        look = self.view.value
+        self.coverage.set_value(look.word_link_coverage)
+        self.word_links.set_value(look.word_links)
+        self.colour_original.setChecked(look.said_in_link_colours)
+        self.colour_translation.setChecked(look.translation_in_link_colours)
+        self.colour_readings.setChecked(look.readings_in_link_colours)
+        self._extras.refresh_readings(look)
 
 
 class ReadingLinesPanel(_LookGroup):
@@ -504,6 +571,8 @@ class ReadingLinesPanel(_LookGroup):
     ) -> None:
         #: Settings > Readings: the card of reading lines over captions - pinyin above Chinese, Jyutping above Cantonese, furigana above Japanese, stress marks over Russian, romanization above Korean and Hindi, a respelling above English
         super().__init__(_tr("Readings"), view, notes, parent=parent)
+        self.setProperty("settingsRow", True)
+        self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         value = view.value
         self.chinese = self._switch(
             "reading_zh",

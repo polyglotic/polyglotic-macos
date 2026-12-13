@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from typing import TYPE_CHECKING
 
+from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
 from polyglotic_desktop.core.releases.updates import Found, UpdateNow, Updates
 from polyglotic_desktop.ports.updates import Update, Updater
 
@@ -15,7 +18,16 @@ if TYPE_CHECKING:
 
 log = logging.getLogger("polyglotic_desktop.main")
 
-UPDATES_AT_EXIT_SEC = 5.0  # at quit, how long to wait for the updater
+UPDATES_AT_EXIT_MARGIN_SEC = 1.5
+"""Margin left inside `QUIT_DEADLINE_SECONDS` for the other quit steps
+(seconds, 0.5-2.0; half the 3 s deadline leaves room for stores, outbox,
+packs and the running note)."""
+UPDATES_AT_EXIT_SEC = QUIT_DEADLINE_SECONDS - UPDATES_AT_EXIT_MARGIN_SEC
+"""Maximum wait for the updater at quit (seconds, 0.5-2.5; strictly less
+than `QUIT_DEADLINE_SECONDS` by `UPDATES_AT_EXIT_MARGIN_SEC`)."""
+UPDATES_EXIT_POLL_SEC = 0.02
+"""Poll slice while checking the exit clock against `UPDATES_AT_EXIT_SEC`
+(seconds, 0.005-0.1; 20 ms keeps deadline checks prompt without busy-waiting)."""
 
 
 def start_updates(
@@ -53,18 +65,38 @@ class BackgroundUpdates:
     replays the last result when a listener attaches: the first look runs
     before the interface is built (polyglotic-hq 299)."""
 
-    def __init__(self, updates: Updates) -> None:
+    def __init__(
+        self,
+        updates: Updates,
+        *,
+        at_exit_timeout: float = UPDATES_AT_EXIT_SEC,
+        clock: Callable[[], float] = time.monotonic,
+    ) -> None:
         self.updates = updates
+        self._at_exit_timeout = at_exit_timeout
+        self._clock = clock
         self._worker = ThreadPoolExecutor(1, thread_name_prefix="updates")
         self._listener: Listener | None = None
         self._last: tuple[Found, Update | None, Update | None] | None = None
+        self._state_lock = threading.Lock()
+        self._restart_wanted = False
+        self._closing = False
+        self._exited = False
 
     def check(self) -> None:
+        with self._state_lock:
+            if self._closing or (
+                self._restart_wanted and self.updates.downloaded is not None
+            ):
+                return
         self._worker.submit(self._run, "check", self._look)
 
     def download_anyway(self) -> None:
         """The learner's Download anyway, on a metered connection (345):
         what was held is downloaded, and the listener told."""
+        with self._state_lock:
+            if self._closing:
+                return
         self._worker.submit(
             self._run,
             "download anyway",
@@ -78,23 +110,33 @@ class BackgroundUpdates:
 
         def attach() -> None:
             self._listener = listener
-            if self._last is not None:
+            if self._last is not None and not self._closing:
                 listener(*self._last)
 
+        with self._state_lock:
+            if self._closing:
+                return
         self._worker.submit(self._run, "tell", attach)
 
     def _look(self) -> None:
+        with self._state_lock:
+            if self._closing or (
+                self._restart_wanted and self.updates.downloaded is not None
+            ):
+                return
         self._tell(self.updates.look())
 
     def _tell(self, found: Found) -> None:
         if found not in (Found.UP_TO_DATE, Found.READY):
             log.info("updates: %s", found.value)
         self._last = (found, self.updates.downloaded, self.updates.held)
-        if self._listener is not None:
+        if self._listener is not None and not self._closing:
             self._listener(*self._last)
 
     def follow(self, channel: str | None) -> None:
         def follow_then_check() -> None:
+            if self._closing:
+                return
             if self.updates.another_platforms(channel):  # never followed (579)
                 log.warning(
                     "updates: the server named another platform's channel: ignored"
@@ -103,12 +145,22 @@ class BackgroundUpdates:
                 log.info("following the server's update channel")
                 self._look()
 
+        with self._state_lock:
+            if self._closing:
+                return
         self._worker.submit(self._run, "follow", follow_then_check)
 
     def restart_when_quitting(self) -> None:
         """The learner's Restart now: what's downloaded applies as the app
-        quits, then the new version starts - before `at_exit`, on this
-        thread (polyglotic-hq 299)."""
+        quits, then the new version starts - directly when already downloaded
+        so it never queues behind an in-flight check (polyglotic-hq 299, 2965)."""
+        with self._state_lock:
+            self._restart_wanted = True
+            if self.updates.downloaded is not None:
+                self.updates.restart_when_quitting()
+                return
+            if self._closing:
+                return
         self._worker.submit(
             self._run, "restart now", self.updates.restart_when_quitting
         )
@@ -127,16 +179,59 @@ class BackgroundUpdates:
                 raise
             found(outcome)
 
+        with self._state_lock:
+            if self._closing:
+                return
         self._worker.submit(self._run, "update now", update_now_then_say)
 
     def at_exit(self) -> None:
-        """At quit: what must apply as the app exits, then stop."""
-        done = self._worker.submit(self._run, "at exit", self.updates.at_exit)
-        try:
-            done.result(timeout=UPDATES_AT_EXIT_SEC)
-        except TimeoutError:
+        """At quit: apply what must apply within `UPDATES_AT_EXIT_SEC`, then stop.
+
+        When an update is already downloaded, queued checks are cancelled and
+        the apply runs on its own thread so an in-flight check cannot block it
+        past `QUIT_DEADLINE_SECONDS` (polyglotic-hq 2965)."""
+        with self._state_lock:
+            if self._exited:
+                return
+            self._exited = True
+            self._closing = True
+            restart_wanted = self._restart_wanted
+            already_downloaded = self.updates.downloaded is not None
+            if already_downloaded and restart_wanted:
+                self.updates.restart_when_quitting()
+        if already_downloaded:
+            self._worker.shutdown(wait=False, cancel_futures=True)
+            apply_worker = ThreadPoolExecutor(1, thread_name_prefix="updates-apply")
+            try:
+                done = apply_worker.submit(self._run, "at exit", self.updates.at_exit)
+                if not self._wait_until(done, self._at_exit_timeout):
+                    log.warning("updates: still busy at quit")
+            finally:
+                apply_worker.shutdown(wait=False, cancel_futures=True)
+            return
+        done = self._worker.submit(self._run, "at exit", self._apply_at_exit)
+        if not self._wait_until(done, self._at_exit_timeout):
             log.warning("updates: still busy at quit")
         self._worker.shutdown(wait=False, cancel_futures=True)
+
+    def _apply_at_exit(self) -> None:
+        if self._restart_wanted:
+            self.updates.restart_when_quitting()
+        self.updates.at_exit()
+
+    def _wait_until(self, done: Future[None], timeout: float) -> bool:
+        deadline = self._clock() + timeout
+        while True:
+            remaining = deadline - self._clock()
+            if remaining <= 0:
+                return done.done()
+            try:
+                done.result(timeout=min(remaining, UPDATES_EXIT_POLL_SEC))
+            except TimeoutError:
+                if self._clock() >= deadline:
+                    return done.done()
+            else:
+                return True
 
     @staticmethod
     def _run(name: str, call: Callable[[], object]) -> None:

@@ -26,6 +26,7 @@ from tests.test_sqlite_dictionary import write_sample
 from tests.ui.fakes import tools_beside
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.test_caption_window import areas
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_dictionary import (
@@ -42,7 +43,6 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
 from polyglotic_desktop.ui_next import fonts
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices

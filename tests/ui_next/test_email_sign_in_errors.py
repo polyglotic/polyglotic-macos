@@ -12,7 +12,8 @@ from tests.fake_server import wait_until
 
 from polyglotic_desktop.core.shared.open_beta import Account
 from polyglotic_desktop.ports.open_beta import AccountError, Region
-from polyglotic_desktop.ui.open_beta import EmailSignIn
+from polyglotic_desktop.ui import open_beta
+from polyglotic_desktop.ui.open_beta import EmailSignIn, account_error
 from polyglotic_desktop.ui.sign_in import SignInDialog
 
 
@@ -149,3 +150,54 @@ def test_unrelated_sign_in_failure_keeps_the_generic_message(
     qapp: QApplication,
 ) -> None:
     failure_then_retry("unrelated", "couldn’t complete that request")
+
+
+# -- retry_after's bound (polyglotic-hq 2061) -------------------------------------------
+
+AT = datetime(2026, 12, 4, 22, 30, tzinfo=UTC)
+ADELAIDE = timezone(timedelta(hours=10, minutes=30))
+
+
+@pytest.mark.parametrize("retry_after", [2**40, 10**15])
+def test_an_absurd_retry_after_on_email_unavailable_keeps_the_dialog_responsive(
+    qapp: QApplication, retry_after: int
+) -> None:
+    # Plant (open_beta.py): the email_unavailable branch without the bound.
+    replies: list[object] = [AccountError("email_unavailable", retry_after)]
+
+    def start(_email: str, _marketing: bool, _consent: bool, _zone: str) -> str:
+        raise cast(AccountError, replies.pop(0))
+
+    dialog = shown_dialog(start, clock=lambda: AT, local_zone=ADELAIDE)
+    dialog.ok.click()
+    wait_until(lambda: pumping("Try again later" in dialog.message.text()))
+    assert "temporarily unavailable" in dialog.message.text()
+    assert dialog.email.isEnabled() and dialog.ok.isEnabled()
+    assert dialog.invite.isEnabled()
+
+
+def test_email_unavailable_retry_after_of_30_still_names_its_time(
+    request: pytest.FixtureRequest,
+) -> None:
+    old_locale = QLocale()
+    request.addfinalizer(lambda: QLocale.setDefault(old_locale))
+    QLocale.setDefault(QLocale("en_AU"))
+    message = account_error(
+        AccountError("email_unavailable", 30), clock=lambda: AT, local_zone=ADELAIDE
+    )
+    assert "Try again after" in message
+    assert "9:00" in message and "5/12/26" in message  # 30 s after 09:00 there
+
+
+def test_both_branches_share_the_named_bound() -> None:
+    # Plant (open_beta.py): one branch keeps a bound of its own.
+    limit = open_beta.RETRY_AFTER_LIMIT
+    for code in ("email_unavailable", "too_many_attempts"):
+        within = account_error(
+            AccountError(code, limit), clock=lambda: AT, local_zone=UTC
+        )
+        beyond = account_error(
+            AccountError(code, limit + 1), clock=lambda: AT, local_zone=UTC
+        )
+        assert "later" not in within, (code, within)
+        assert "later" in beyond, (code, beyond)

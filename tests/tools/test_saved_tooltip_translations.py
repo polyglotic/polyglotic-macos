@@ -1,9 +1,11 @@
-"""Saved sentences tooltip translations (polyglotic-hq 1384).
+"""Caption-bar destination tooltip translations (polyglotic-hq 1384, 2891).
 
 1322 carried the old side-panel drafts ("Show saved sentences beside this
-caption window") onto "Open Saved sentences on the Words page". Every
-non-English catalog must carry a non-empty translation naming the Words page
-rather than the removed side panel.
+caption window") onto the destination button's tooltip. In Preview 17
+(647d896df / 2915), the destination button became "Open in Polyglotic"
+(with its keycap appended at runtime). Every non-English catalog must carry
+a real non-empty translation naming Polyglotic rather than the old
+side-panel draft or copied English.
 """
 
 from pathlib import Path
@@ -12,8 +14,7 @@ import pytest
 from tools.i18n import __main__ as i18n
 from tools.i18n import ts
 
-TOOLTIP_KEY = ("CaptionWindow", "Open Saved sentences on the Words page", "")
-WORDS_KEYS = (("Words", "Words", ""), ("MainWindow", "Words", ""))
+TOOLTIP_KEY = ("CaptionWindow", "Open in Polyglotic", "")
 
 # Side-panel drafts carried over at base commit 5b12bfedc (1322).
 OLD_SIDE_PANEL_DRAFTS: dict[str, str] = {
@@ -47,14 +48,6 @@ NON_ENGLISH_TS = [
 ]
 
 
-def _words_label(catalog: ts.TsFile) -> str | None:
-    for key in WORDS_KEYS:
-        translation = catalog.translations.get(key)
-        if translation and translation.forms and translation.forms[0].strip():
-            return translation.forms[0].strip()
-    return None
-
-
 @pytest.mark.parametrize(
     "path",
     NON_ENGLISH_TS,
@@ -67,12 +60,12 @@ def test_saved_sentences_tooltip_names_words_page_not_side_panel(path: Path) -> 
     assert translation is not None, f"{path.name}: missing {TOOLTIP_KEY[1]!r}"
     draft = translation.forms[0].strip() if translation.forms else ""
     assert draft, f"{path.name}: empty translation for {TOOLTIP_KEY[1]!r}"
+    assert draft != TOOLTIP_KEY[1], (
+        f"{path.name}: copied English {draft!r} for {TOOLTIP_KEY[1]!r}"
+    )
     assert draft != OLD_SIDE_PANEL_DRAFTS.get(language), (
         f"{path.name}: still has 5b12bfedc side-panel draft {draft!r}"
     )
-    words = _words_label(catalog)
-    if words is not None:
-        prefix = words[:4].casefold()
-        assert prefix in draft.casefold(), (
-            f"{path.name}: {draft!r} does not contain Words prefix {prefix!r} ({words!r})"
-        )
+    assert "polyglotic" in draft.casefold(), (
+        f"{path.name}: {draft!r} does not name Polyglotic"
+    )

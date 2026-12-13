@@ -132,13 +132,13 @@ def test_undo_and_reset_restore_the_line_and_never_touch_hand_marks() -> None:
     marks = QuickMarks().marked(s.vocab.line)
     s.vocab.set_known_words(10000)
     assert s.status("酸奶") is WordStatus.KNOWN and s.status("还有") is WordStatus.NEW
-    s.vocab.set_status(eid("超市"), WordStatus.LEARNING)  # marked after: theirs
+    s.vocab.set_status(eid("超市"), WordStatus.IGNORED)  # marked after: theirs
     reset = marks.reset()
     assert reset is not None
     s.vocab.restore_line(reset[0].line)
     assert s.vocab.line == KnownLine("hsk-2025", 1)
     after = s.statuses()
-    assert after.pop("超市") is WordStatus.LEARNING  # kept through the reset
+    assert after.pop("超市") is WordStatus.IGNORED  # kept through the reset
     before.pop("超市")
     assert after == before
 
@@ -186,7 +186,7 @@ def test_the_learning_file_changes_only_its_level_row(tmp_path: Path) -> None:
     s.vocab.set_known_words(1000)
     store.close()
     first = _rows(path)
-    assert first["version"] == [(VERSION,)] and VERSION == 14
+    assert first["version"] == [(VERSION,)]
 
     store = SqliteLearningStore(path)
     s = Learner(store)

@@ -12,9 +12,9 @@ from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_joined_window import THREE, Store, areas
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui.recorded_captions import MIC
 from polyglotic_desktop.ui_next import caption_layout, fonts, style
 from polyglotic_desktop.ui_next.caption_window import GLYPH_PX
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
@@ -62,6 +62,32 @@ def test_a_glyph_takes_the_room_windows_icon_font_gave_it(qapp: QApplication) ->
 def test_an_icon_is_sharp_at_twice_the_size(qapp: QApplication) -> None:
     pixmap = icon(Glyph.LOCK, "#e9ecf2", 11).pixmap(QSize(11, 11), 2.0)
     assert (pixmap.width(), pixmap.height()) == (22, 22)
+
+
+def test_identical_icon_requests_reuse_cached_pixmaps(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.ui_next import glyphs
+
+    glyphs._clear_icon_cache()
+    draws = 0
+    original_paint = glyphs.paint
+
+    def counted_paint(*args: object, **kwargs: object) -> None:
+        nonlocal draws
+        draws += 1
+        original_paint(*args, **kwargs)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(glyphs, "paint", counted_paint)
+
+    first = icon(Glyph.SETTINGS, "#e9ecf2", 14, "#666666")
+    assert draws == len(glyphs.SCALES) * 2
+    second = icon(Glyph.SETTINGS, "#e9ecf2", 14, "#666666")
+    assert draws == len(glyphs.SCALES) * 2
+    assert not first.isNull() and not second.isNull()
+    assert (
+        first.pixmap(QSize(14, 14)).toImage() == second.pixmap(QSize(14, 14)).toImage()
+    )
 
 
 def test_no_icon_font_character_is_left_in_the_code() -> None:

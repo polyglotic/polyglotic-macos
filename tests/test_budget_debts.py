@@ -39,6 +39,7 @@ def judged_alone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path))
     monkeypatch.setattr(budget_judge, "JUDGED", [])
     monkeypatch.setattr(budget_judge, "NOTES", [])
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
     monkeypatch.setattr(budget_debts, "DEBTS", (MADE_UP,))
 
 

@@ -9,13 +9,12 @@ colours: muted or vivid, two pairs fell under 13). Offscreen, made-up
 captions."""
 
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import asdict, replace
 from itertools import combinations
 
 import pytest
-import shiboken6
-from PySide6.QtGui import QColor, QFont, QImage
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtGui import QColor, QFont
+from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
 from tests.ui_next.colour_palettes import BY_KEY, PRESETS, ColourPreset
 from tests.ui_next.made_up import EN, finished_updates
@@ -25,12 +24,12 @@ from tests.ui_next.test_link_colours_told_apart import (
     _lab,
     ciede2000,
 )
+from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language, WordClass
 from polyglotic_desktop.core.listening.display import RowKind, WordLinks
-from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
-from polyglotic_desktop.ui.recorded_captions import APP, MIC, clause, finished
+from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -46,7 +45,7 @@ from polyglotic_desktop.ui_next.caption_marks import (
 )
 from polyglotic_desktop.ui_next.caption_window import look_ink, marks_panel
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.arrivals import (
     OLDER_ALPHA,
     OLDER_TRANSLATION_ALPHA,
@@ -60,7 +59,6 @@ from polyglotic_desktop.ui_next.views.contrast import (
 )
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.tone import FLOOR, SOFTEST, chroma, vibrant
-from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
 INKS = {
     "newest": 1.0,
@@ -70,16 +68,6 @@ INKS = {
     "older translation": OLDER_TRANSLATION_ALPHA,
 }
 """Today's inks for a line: what the slider moves (`views.arrivals`)."""
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            shiboken6.delete(made)
 
 
 def _look(
@@ -353,31 +341,43 @@ def test_contrast_is_kept_vibrance_fixed_and_both_read_leniently() -> None:
         )
 
 
-def _brightest(image: QImage) -> int:
-    return max(
-        image.pixelColor(x, y).lightness()
-        for x in range(0, image.width(), 2)
-        for y in range(0, image.height(), 2)
-    )
+@pytest.mark.parametrize("mode", ["dark", "light"])
+def test_a_transcript_follows_contrast_and_vibrance(
+    qapp: QApplication, windows: CaptionWindows, mode: str
+) -> None:
+    transcripts = Transcripts(windows, None, learner=windows.learner)
+    palette = theme.MARGIN.dark if mode == "dark" else theme.MARGIN.light
+    transcripts.set_theme(style.Theme(asdict(palette), dark=mode == "dark"))
+    try:
+        for update in finished_updates(4):
+            transcripts.apply(update)
+        transcripts.show("app")
+        shown = transcripts.shown["app"].list
+        qapp.processEvents()
+        today = shown.grab().toImage()
+        windows.set_look(replace(windows.look, contrast=-100))
+        soft = shown.grab().toImage()
+        assert soft.size() == today.size()
+        panel = QColor(shown.colors.background).lightness()
+        # Compare the ink that changed. The Light panel and the headings
+        # keep their original colours and can dominate a whole-image maximum.
+        changed = [
+            (
+                abs(today.pixelColor(x, y).lightness() - panel),
+                abs(soft.pixelColor(x, y).lightness() - panel),
+            )
+            for x in range(0, today.width(), 2)
+            for y in range(0, today.height(), 2)
+            if today.pixel(x, y) != soft.pixel(x, y)
+        ]
+        assert changed
+        assert max(after for _, after in changed) < max(before for before, _ in changed)
 
-
-def test_a_transcript_follows_contrast_and_vibrance(qapp: QApplication) -> None:
-    transcript = Transcript(APP, EN, mic=MIC)
-    for update in finished_updates(4):
-        transcript.apply(update)
-    window = TranscriptWindow(
-        "Discord.exe", transcript, SourceLabel("Discord", "#4dd0e1"),
-        TranscriptChoices(), style.current(), chinese_tools(),
-    )  # fmt: skip
-    MADE.append(window)
-    shown = window.list
-    shown.resize(600, 400)
-    today = _brightest(shown.grab().toImage())
-    shown.set_tone(CaptionLook(contrast=-100, vibrance=100))
-    assert shown.tone == (-100, 100)
-    assert shown._vivid("#acbf60") == vibrant("#acbf60", 100)
-    soft = _brightest(shown.grab().toImage())
-    assert soft < today
+        windows.set_look(replace(windows.look, vibrance=100))
+        assert shown.tone == (-100, 100)
+        assert shown._vivid("#acbf60") == vibrant("#acbf60", 100)
+    finally:
+        transcripts.close()
 
 
 # -- thickness ---------------------------------------------------------------------

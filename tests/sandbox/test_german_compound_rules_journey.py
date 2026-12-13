@@ -10,12 +10,12 @@ from tests.lexicon.test_compounds import GERMAN, record
 from tests.sandbox.test_language_rules_journey import Journey, opened
 from tests.ui.test_main_wiring import ChangingAppList
 from tests.ui_next.test_lookup_card import find
+from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.ui.app import DesktopApp
-from polyglotic_desktop.ui.recorded_captions import APP, clause, finished
 from polyglotic_desktop.ui_next.views.lookup import PartsTitle, Shows
 
 

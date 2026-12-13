@@ -35,6 +35,10 @@ would (polyglotic-hq project 108's design, section 5; built in project 119).
   3.7:1 as it's worked out and 3:1 as it's drawn.
 - **accessible_name:** every control has a name a screen reader can say -
   not empty, not an icon font's glyph.
+- **unshaped_button:** real action buttons (toolbar/row actions, dialog
+  buttons) have a visible fill or edge, while plain clickable content
+  (chips, links, list rows, clickable headings) and caption-bar icons stay
+  plain at rest.
 - **keyboard:** in a window that takes the keyboard, Tab reaches every
   control. A window that never takes the focus (a caption window, its
   popovers, the lookup card: over a game, a click must never take the
@@ -102,9 +106,11 @@ from PySide6.QtWidgets import (
     QComboBox,
     QLineEdit,
     QPlainTextEdit,
+    QPushButton,
     QScrollBar,
     QTabBar,
     QTextEdit,
+    QToolButton,
     QWidget,
 )
 
@@ -124,6 +130,7 @@ CHECKS = (
     "chinese_font",
     "contrast",
     "accessible_name",
+    "unshaped_button",
     "keyboard",
     "horizontal_scrollbar",
     "minimum_size",
@@ -133,6 +140,9 @@ SMALLEST_PX = 12.0
 CONTRAST = 4.5
 CONTRAST_LARGE = 3.0
 """Large text: 24 px, or 18.66 px bold (WCAG's 18 pt and 14 pt bold)."""
+BUTTON_EDGE_CONTRAST = 1.12
+"""Minimum edge contrast ratio (range 1.05–1.3) for a visible button shape.
+This rejects imperceptible changes without treating button edges as text."""
 LARGE_PX, LARGE_BOLD_PX = 24.0, 18.66
 ICON_FONTS = ("Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol")
 JAPANESE_FONTS = (
@@ -277,15 +287,6 @@ WAIVERS: tuple[Waiver, ...] = (
         " background. The app draws it in Windows' own style; the state is here"
         " for its fonts (polyglotic-hq 215)",
     ),
-    Waiver(
-        "keyboard",
-        "ui_next.first_run_level_*",
-        "level.* (QRadioButton)",
-        "the level picker's choices are one group of radio buttons: Tab reaches"
-        " the group and the arrow keys move within it, as in Windows' own"
-        " dialogs (Qt's way for buttons that exclude each other; polyglotic-hq"
-        " 425 added the state)",
-    ),
 )
 """Findings on the new interface accepted on purpose. Keep it short: each
 one says why, and a fix removes its line."""
@@ -315,9 +316,11 @@ def inspect(
     found = Inspection()
     for window in shown_windows(widget) if windows is None else windows:
         pieces = record_text(window)
-        found.findings += _text_findings(pieces, photograph(window))
+        photo = photograph(window)
+        found.findings += _text_findings(pieces, photo)
         found.notes += _elided(pieces)
         found.findings += _named(window)
+        found.findings += _unshaped_buttons(window, photo)
         keyboard, order = _keyboard(window)
         found.findings += keyboard
         found.notes += order
@@ -344,8 +347,9 @@ def _content_text(window: QWidget, pieces: list["TextPiece"]) -> list["TextPiece
         and piece.shown.width() > 0
         and piece.shown.height() > 0
         and area.contains(piece.shown)
-        and piece.shown.contains(piece.rect)
-        and piece.fully_shown
+        and (
+            piece.glyph_run or (piece.shown.contains(piece.rect) and piece.fully_shown)
+        )
     ]
 
 
@@ -451,6 +455,8 @@ class TextPiece:
     """The actual (possibly non-rectangular) paint clip contains the text."""
     visible_region: QRegion | None = field(default=None, compare=False)
     """The actual paint clip, for runs Qt divides between format ranges."""
+    glyph_run: bool = False
+    """True for QPainter.drawGlyphRun items whose text and box Qt 6.12 omits."""
 
 
 class _TextRecorder(QPaintEngine):
@@ -559,7 +565,19 @@ class _TextRecorder(QPaintEngine):
     ) -> None:
         widget = self.widget
         text = textItem.text()
-        if widget is None or not text.strip():
+        # QPainter.drawGlyphRun delivers an empty QTextItem (empty text and 0x0
+        # box) to custom paint engines in Qt 6.12; record it on caption/card
+        # surfaces so empty_content sees painted glyph runs without polluting
+        # rect/font checks.
+        glyph_run = (
+            widget is not None
+            and text == ""
+            and _is_content(widget)
+            and textItem.width() == 0
+            and textItem.ascent() == 0
+            and textItem.descent() == 0
+        )
+        if widget is None or (not text.strip() and not glyph_run):
             return
         font = textItem.font()
         x, y = (p.x(), p.y()) if isinstance(p, QPointF | QPoint) else (p.x, p.y)
@@ -587,7 +605,9 @@ class _TextRecorder(QPaintEngine):
         start = self._transform.map(QPointF(x, y))
         end = self._transform.map(QPointF(x + textItem.width(), y))
         run = self._run
-        if (
+        if glyph_run:
+            self.end_run()
+        elif (
             run is not None
             and font == run[2]
             and abs(start.y() - run[3].y()) < 0.5
@@ -617,6 +637,7 @@ class _TextRecorder(QPaintEngine):
                 _kept(widget, text),
                 fully_shown=visible_region.contains(rect.toAlignedRect()),
                 visible_region=visible_region,
+                glyph_run=glyph_run,
             )
         )
 
@@ -1252,6 +1273,116 @@ def _named(widget: QWidget) -> list[Finding]:
     return found
 
 
+_PLAIN_KINDS = frozenset({"ghost", "inline", "name", "section"})
+
+
+def _container_styled(button: QAbstractButton) -> bool:
+    """A switch, nav item, segment, or line-edit control gets its shape from its container."""
+    if (
+        button.property("switch")
+        or button.property("lastSessionRow")
+        or button.objectName() in ("NavButton", "FootButton")
+    ):
+        return True
+    parent = button.parentWidget()
+    return parent is not None and (
+        bool(parent.property("segmented"))
+        or parent.objectName() == "Segmented"
+        or isinstance(parent, QLineEdit)
+    )
+
+
+def _is_plain_clickable(button: QAbstractButton) -> bool:
+    """Content that happens to be clickable, and caption-bar icons, stay plain
+    at rest (2934, 2937)."""
+    if (
+        button.property("kind") in _PLAIN_KINDS
+        or button.property("chip")
+        or button.property("settingsSection")
+        or button.property("settingsGroup")
+        or button.property("settingsLink")
+    ):
+        return True
+    parent = button.parentWidget()
+    return bool(
+        parent is not None
+        and parent.objectName()
+        in (
+            "caption_window.band",
+            "caption_window.line_actions",
+            "joined_window.controls",
+        )
+    )
+
+
+def _button_has_edge(photo: QImage, rect: QRect) -> bool:
+    """Read across the top and bottom, where text strokes rarely reach."""
+    middle = rect.center().x()
+    return any(
+        0 <= outside < photo.height()
+        and all(
+            contrast(photo.pixelColor(x, outside), photo.pixelColor(x, edge))
+            >= BUTTON_EDGE_CONTRAST
+            for x in (middle - 2, middle, middle + 2)
+        )
+        for edge, outside in (
+            (rect.top(), rect.top() - 1),
+            (rect.bottom(), rect.bottom() + 1),
+        )
+    )
+
+
+def _unshaped_buttons(window: QWidget, photo: QImage) -> list[Finding]:
+    """Enforce the button-face rule (2934, 2937): real actions keep a visible face;
+    plain clickable content (chips, links, list rows, headings) and caption-bar
+    icons stay plain at rest."""
+    if photo.isNull():
+        return []
+    scale = photo.devicePixelRatio()
+    findings = []
+    for control in _shown(window):
+        if not (
+            isinstance(control, QPushButton | QToolButton)
+            and control.isEnabled()
+            and not _container_styled(control)
+            and control.visibleRegion().boundingRect() == control.rect()
+        ):
+            continue
+        pos = control.mapTo(window, QPoint())
+        rect = QRect(
+            round(pos.x() * scale),
+            round(pos.y() * scale),
+            round(control.width() * scale),
+            round(control.height() * scale),
+        )
+        if not photo.rect().contains(rect):
+            continue
+        has_edge = _button_has_edge(photo, rect)
+        if _is_plain_clickable(control):
+            at_rest = not (
+                control.underMouse() or control.hasFocus() or control.isChecked()
+            )
+            if at_rest and has_edge:
+                findings.append(
+                    Finding(
+                        "unshaped_button",
+                        where(control),
+                        "plain clickable content should not draw a button face at rest",
+                    )
+                )
+            continue
+        is_text_action = control.icon().isNull() and readable(control.text())
+        if is_text_action and not has_edge:
+            findings.append(
+                Finding(
+                    "unshaped_button",
+                    where(control),
+                    "an action button needs a visible fill or edge",
+                )
+            )
+    return findings
+
+
 def takes_keyboard(window: QWidget) -> bool:
     """A window that may take the keyboard (not one that never takes the
     focus, like a caption window over a game)."""
@@ -1266,20 +1397,18 @@ def tab_order(window: QWidget) -> list[QWidget]:
     """The widgets Tab visits in `window`, in order (as Qt's own
     `focusNextPrevChild` picks them)."""
     order: list[QWidget] = []
-    seen: set[int] = set()
+    top_level = window.window()
+    # A temporary wrapper for a Qt-owned widget can be freed between hops.
+    # Keep the wrappers alive so a reused Python id can't look like a cycle.
+    seen = {window}
     current: QWidget | None = window.nextInFocusChain()
-    while (
-        current is not None
-        and current is not window
-        and id(current) not in seen
-        and len(seen) < 5000
-    ):
-        seen.add(id(current))
+    while current is not None and current not in seen and len(seen) < 5000:
+        seen.add(current)
         if (
             current.focusPolicy() & Qt.FocusPolicy.TabFocus
             and current.isVisibleTo(window)
             and current.isEnabled()
-            and current.window() is window
+            and current.window() is top_level
             and current.focusProxy() is None
         ):
             order.append(current)

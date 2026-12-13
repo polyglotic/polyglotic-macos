@@ -66,7 +66,7 @@ names (`set_captioned`: an app's key - its name - and its source id; or
   joined (polyglotic-hq 554): a second app's window joins the first's
   as it opens, until the learner separates them.
 - **The lookup:** one card for every window (`lookup_card`), given the
-  learning tools. A Learning action on it (Add to deck, Known, Save to,
+  learning tools. A Learning action on it (Add to deck, Known, Save,
   Remove) repaints only the captions holding that entry, in every window
   (`entry_changed`); any other Learning change repaints what shows.
 - **Above a game that is itself always on top** (polyglotic-hq 141): such
@@ -106,6 +106,8 @@ names (`set_captioned`: an app's key - its name - and its source id; or
 Holds caption text through its windows: never log it.
 """
 
+from __future__ import annotations
+
 import html
 import logging
 import time
@@ -113,11 +115,12 @@ from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 from functools import partial
+from typing import TYPE_CHECKING
 
 import shiboken6
-from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QGuiApplication
-from PySide6.QtWidgets import QApplication, QPushButton, QWidget
+from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
@@ -129,43 +132,35 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.display import ListeningMark
 from polyglotic_desktop.core.listening.hidden import HiddenWindows, Sight
+from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.settings import agreed_language
 from polyglotic_desktop.core.listening.settling import SETTLE_AFTER_SEC
 from polyglotic_desktop.core.listening.songs import heard_as_songs
 from polyglotic_desktop.core.listening.sources import SAMPLE, SourceId, SourceLabel
+from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared.language_rules import rules
 from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.capture import CaptureIssue
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ports.settings import SettingsStore
-from polyglotic_desktop.ports.system import OnTop
+from polyglotic_desktop.ports.system import KeyState, OnTop
 from polyglotic_desktop.ports.word_breaks import WordBreaks
 from polyglotic_desktop.ui_next import capture_status
-from polyglotic_desktop.ui_next.caption_window import (
-    ACCENT,
-    HINTED_LINES,
-    READING_HINT_SEC,
-    CaptionWindow,
-    notice_text,
-    reading_hint,
-    to_rect,
-    word_hint,
-    work_areas,
-)
-from polyglotic_desktop.ui_next.end_session import EndSessionCard
-from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+from polyglotic_desktop.ui_next.above_all import work_areas
 from polyglotic_desktop.ui_next.languages import (
     taken_off,
     target_languages,
 )
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_actions import (
+    LineSpeaker,
+    LocalKeys,
+    SavedOccurrences,
+)
 from polyglotic_desktop.ui_next.lookup_card import Action, LookupCard
-from polyglotic_desktop.ui_next.pointer_watch import PointerWatch
 from polyglotic_desktop.ui_next.reading_lines import language_of
 from polyglotic_desktop.ui_next.resize_handle import PanelResizeCursor
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.settings_popover import KeyState
 from polyglotic_desktop.ui_next.views import placement
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice
 from polyglotic_desktop.ui_next.views.caption_window import (
@@ -188,6 +183,15 @@ from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.respeaking import MIC_LEVEL_MS
 from polyglotic_desktop.ui_next.views.sentences import SentenceVocabulary
 from polyglotic_desktop.ui_next.views.sound import level_of
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+    from polyglotic_desktop.ui_next.end_session import EndSessionCard
+    from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+    from polyglotic_desktop.ui_next.pointer_watch import PointerWatch
+    from polyglotic_desktop.ui_next.session_review import SessionReview
+
+ACCENT = "#7c9cff"
 
 SAVE_AFTER_MS = 400
 """A window's choices are saved this long after the last change (a run of
@@ -225,7 +229,6 @@ will minimize")."""
 
 class CaptionWindows(QObject):
     record_wanted = Signal(object, bool)
-    recent_clip_wanted = Signal(str)
     clip_failed = Signal(str)
     history_saved = Signal(str)
     history_write_failed = Signal()
@@ -233,6 +236,8 @@ class CaptionWindows(QObject):
     look_changed = Signal()
     """The look changed (`set_look`): transcripts follow its reading
     lines (369)."""
+    labels_changed = Signal()
+    """Source labels changed (`set_labels`): transcripts and side panels follow."""
     languages_changed = Signal()
     """A window's language changed, or the windows or who shows my speech
     did: the server's settings follow (`targets`)."""
@@ -252,6 +257,8 @@ class CaptionWindows(QObject):
     """A caption window's "Report a problem" (an alpha tester's, 275)."""
     """An app's key: stop captioning it (its window's close)."""
     transcript_wanted = Signal(str, object)
+    transcript_toggle_wanted = Signal(str)
+    transcript_line_wanted = Signal(str, object)
     all_settings_wanted = Signal()
     saved_sentences_wanted = Signal()
     saved_sentence_wanted = Signal(str, str)
@@ -290,6 +297,8 @@ class CaptionWindows(QObject):
     long_lines_wanted = Signal(str)
     """A window's settings popover's long lines choice (a `LongLines`' value),
     passed on from any window."""
+    upgrade_wanted = Signal()
+    """Get Plus, clicked on a low or used-up allowance's notice (1893)."""
     translations_wanted = Signal()
     """A window was given a language to translate into while every window
     showed the original only: translations show again (556)."""
@@ -326,6 +335,12 @@ class CaptionWindows(QObject):
         self.front_changed.connect(self.keep_on_top, Qt.ConnectionType.QueuedConnection)
         self.learner = learner
         self.line_speaker: LineSpeaker | None = None
+        self.saved_occurrences = SavedOccurrences()
+        self.local_keys = LocalKeys()
+        self._can_lookup_hint: dict[str, bool] = {}
+        self.session_review: SessionReview | None = None
+        self.on_closed_session_end: Callable[[str, int, int], None] | None = None
+        self._closed_end_notify: Callable[[], None] | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
         self.sentence_vocabulary: SentenceVocabulary = self._current_sentence_vocabulary
         self.card = (
@@ -335,13 +350,16 @@ class CaptionWindows(QObject):
         )
         if self.card is not None:
             self.card.opened.connect(self._looked_up)
-        self.pointer_watch = (
-            PointerWatch(self.under_the_mouse, self) if watch_pointer else None
-        )
-        if self.pointer_watch is not None:
+        self.pointer_watch: PointerWatch | None = None
+        if watch_pointer:
+            from polyglotic_desktop.ui_next.pointer_watch import PointerWatch
+
+            self.pointer_watch = PointerWatch(self.under_the_mouse, self)
             self.pointer_watch.start()
         self._acting = False
-        self._end_cards: list[EndSessionCard] = []
+        self._end_cards: dict[str, EndSessionCard] = {}
+        self._end_kept_keys: set[str] = set()
+        self._end_closed_notify: Callable[[], None] | None = None
         self._settings = SettingsSection(store)
         """The settings file as last read, for `save_now`."""
         read = stored_windows(self._settings.values)
@@ -360,6 +378,7 @@ class CaptionWindows(QObject):
         self._usage: UsageMeter | None = None  # a capped plan's ring (684)
         self.joined_window: JoinedWindow | None = None
         """The windows joined as one, while they are (two or more)."""
+        self._spare_joined: JoinedWindow | None = None
         self.pointer: Callable[[], QPoint] = QCursor.pos
         self._order: list[str] = []  # the apps' order: the columns'
         self.look = CaptionLook()
@@ -448,60 +467,70 @@ class CaptionWindows(QObject):
 
     # -- which windows ----------------------------------------------------------------
 
+    def finish_session_end(self) -> None:
+        """Commit and clear any open session-end decision, even after windows closed."""
+        for card in self._end_cards.values():
+            if shiboken6.isValid(card):
+                card.finish()
+        self._end_cards.clear()
+        self._end_kept_keys.clear()
+        self._end_closed_notify = None
+
     def show_session_end(
         self,
-        captions: int,
         *,
-        kept: bool,
-        delete: Callable[[], None],
+        kept: Mapping[str, tuple[int, Callable[[], None]]],
+        excluded_sources: frozenset[str] = frozenset(),
+        saved: int = 0,
+        new_words: int = 0,
+        review: Callable[[str, SourceId], None] | None = None,
+        on_window_closed: Callable[[], None] | None = None,
     ) -> None:
-        """Cover each caption canvas without changing its window or focus."""
-        self._finish_end_cards()
-        deleted = False
+        """Show each window the outcome of its own archived session;
+        `review` opens that window's Side panel as the session's review."""
+        self.finish_session_end()
+        closed_notify, self._closed_end_notify = (
+            on_window_closed or self._closed_end_notify,
+            None,
+        )
+        if not self.windows:
+            return
+        from polyglotic_desktop.ui_next.end_session import EndSessionCard
 
-        def delete_once() -> None:
-            nonlocal deleted
-            if not deleted:
-                deleted = True
-                delete()
-
-        cards: list[EndSessionCard] = []
-
-        def choose(discard: bool) -> None:
-            # One end, one choice: every window's card shows it (1889)
-            for each in cards:
-                if shiboken6.isValid(each) and each.isVisible():
-                    (EndSessionCard.dont_keep if discard else EndSessionCard.undo)(each)
-
-        for window in self.windows.values():
-            card = EndSessionCard(
-                window,
-                captions,
-                kept=kept,
-                delete=delete_once,
+        self._end_closed_notify = closed_notify if kept else None
+        for key, window in self.windows.items():
+            open_review = (
+                partial(review, window.key, window.source)
+                if review is not None
+                else None
             )
-            card.dont_keep = partial(choose, True)  # type: ignore[method-assign]
-            card.undo = partial(choose, False)  # type: ignore[method-assign]
-            first = card.findChild(QPushButton, "caption.end_session.dont_keep")
-            if first is not None:  # made before the card was one of these
-                first.clicked.disconnect()
-                first.clicked.connect(card.dont_keep)
+            if (session := kept.get(window.source)) is not None:
+                count, delete = session
+                card = EndSessionCard(
+                    window,
+                    count,
+                    kept=True,
+                    delete=delete,
+                    saved=saved,
+                    new_words=new_words,
+                    review=open_review,
+                )
+                self._end_kept_keys.add(key)
+            elif window.source in excluded_sources:
+                card = EndSessionCard(
+                    window,
+                    None,
+                    kept=False,
+                    delete=lambda: None,
+                    saved=saved,
+                    new_words=new_words,
+                    review=open_review,
+                )
+            else:
+                continue
             card.show()
             card.raise_()
-            cards.append(card)
-            self._end_cards.append(card)
-
-    def _finish_end_cards(self, closing: QWidget | None = None) -> None:
-        cards = [card for card in self._end_cards if shiboken6.isValid(card)]
-        if closing is not None:
-            remaining = [card for card in cards if card.parent() is not closing]
-            if any(card.isVisible() for card in remaining):
-                # Another window still offers Undo for the same session.
-                self._end_cards = remaining
-                return
-        self._end_cards = []
-        for card in cards:
-            card.finish()
+            self._end_cards[key] = card
 
     def set_captioned(self, captioned: Sequence[tuple[str, SourceId]]) -> None:
         """The sources captioned, in order, each with its key: a window for
@@ -542,6 +571,8 @@ class CaptionWindows(QObject):
             window.use_say_it(reading)
 
     def _open(self, key: str, source: SourceId, index: int) -> CaptionWindow:
+        from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+
         choices = self.stored.by_key.get(key)
         if choices is None:
             choices = self.stored.by_key[key] = self.stored.for_new(
@@ -566,95 +597,98 @@ class CaptionWindows(QObject):
             learner=self.learner,
             card=self.card,
             recording_available=self.recording_available,
+            saved_occurrences=self.saved_occurrences,
+            local_keys=self.local_keys,
         )
         window.view.word_breaks = self.word_breaks
         if self._panel_cursor is not None:
             window.resize_hint = PanelResizeCursor(window, self._panel_cursor)
         if self.save_preset_language is not None:
             window.save_preset_language = partial(self.save_preset_language, key)
-        window.view.set_settle_after(self.settle_after)
-        window.set_second_languages(self.second_languages)
-        window.set_labels(self.labels, self.you)
-        window.set_paused(self.paused)
-        window.set_minutes_used(self.minutes_used)
-        window.set_failing(self.failing)
-        window.set_unstable(self.unstable)
-        window.set_connection(*self.connection)
-        window.set_unlock_keys(self.unlock_keys)
-        window.set_live_keys(self.live_keys)
-        window.unlock_spot.catch(self.unlock_spot)
-        window.set_locked(self.locked)
-        window.record_button.clicked.connect(
-            lambda checked: self.record_wanted.emit(window, checked)
-        )
-        window.record_button.recent.connect(
-            lambda: self.recent_clip_wanted.emit(window.source)
-        )
-        window.use_say_it(self.say_it)
-        window.music_player = self.music_player(key)
-        window.set_lyrics(self.lyrics)
-        window.lyrics_wanted.connect(self.lyrics_wanted)
-        window.set_start_like_this(self.stored.start_like_this)
-        window.start_like_this_wanted.connect(
-            lambda on: self._start_like_this(window, on)
-        )
-        window.set_asks_set_up(self.offer_set_up and not self.stored.set_up)
-        window.ask_set_up_wanted.connect(self.set_asks_set_up)
-        window.set_up_done.connect(
-            lambda as_default: self._set_up_done(window, as_default)
-        )
-        if self._asks_set_up() and source != SAMPLE:  # the sample is a trial (478)
-            window.ask_set_up()
-        self._marks[key] = ListeningMark()
-        if self.hidden:  # opened hidden: its timer starts now
-            self.sights.hide(key, self.clock())
-            self._hidden_tick.start()
-        window.changed.connect(lambda: self._changed(window))
-        window.language_changed.connect(self._spoken_fallbacks)
-        window.language_changed.connect(self.languages_changed)
-        window.language_size_wanted.connect(
-            lambda language, size: self.set_language_size(window, language, size)
-        )
-        window.size_languages_changed.connect(
-            lambda: self._size_languages_changed(window)
-        )
-        window.set_language_sizes(choices.language_sizes)
-        window.second_wanted.connect(self.second_language_wanted)
-        window.mic_changed.connect(self._mic_changed)
-        window.lock_wanted.connect(self.lock_wanted)
-        window.unlock_wanted.connect(self.unlock_wanted)
-        window.hide_wanted.connect(self.hide_wanted)
-        window.all_settings_wanted.connect(self.all_settings_wanted)
-        window.saved_sentences_wanted.connect(self.saved_sentences_wanted)
-        window.saved_sentence_wanted.connect(self.saved_sentence_wanted)
-        window.opacity_wanted.connect(
-            lambda opacity: self._set_opacity(window, opacity)
-        )
-        window.links_wanted.connect(self.links_wanted)
-        window.set_line_choices(self.line_choices)
-        window.long_lines_wanted.connect(self.long_lines_wanted)
-        window.app_choices = lambda: self.app_choices(key)
-        window.recent_spoken = self.recent_spoken
-        window.app_wanted.connect(lambda name: self.app_wanted.emit(key, name))
-        window.stop_wanted.connect(lambda: self.stop_wanted.emit(window.key))
-        window.report_wanted.connect(self.report_wanted)
-        window.set_reporting(self._reporting)
-        window.set_usage(self._usage)
+        with window.batch_settings():
+            window.view.set_settle_after(self.settle_after)
+            window.set_second_languages(self.second_languages)
+            window.set_labels(self.labels, self.you)
+            window.set_paused(self.paused)
+            window.set_minutes_used(self.minutes_used)
+            window.set_failing(self.failing)
+            window.set_unstable(self.unstable)
+            window.set_connection(*self.connection)
+            window.set_unlock_keys(self.unlock_keys)
+            window.set_live_keys(self.live_keys)
+            window.unlock_spot.catch(self.unlock_spot)
+            window.set_locked(self.locked)
+            window.record_button.clicked.connect(
+                lambda checked: self.record_wanted.emit(window, checked)
+            )
+            window.use_say_it(self.say_it)
+            window.music_player = self.music_player(key)
+            window.set_lyrics(self.lyrics)
+            window.lyrics_wanted.connect(self.lyrics_wanted)
+            window.set_start_like_this(self.stored.start_like_this)
+            window.start_like_this_wanted.connect(
+                lambda on: self._start_like_this(window, on)
+            )
+            window.set_asks_set_up(self.offer_set_up and not self.stored.set_up)
+            window.ask_set_up_wanted.connect(self.set_asks_set_up)
+            window.set_up_done.connect(
+                lambda as_default: self._set_up_done(window, as_default)
+            )
+            if self._asks_set_up() and source != SAMPLE:  # the sample is a trial (478)
+                window.ask_set_up()
+            self._marks[key] = ListeningMark()
+            if self.hidden:  # opened hidden: its timer starts now
+                self.sights.hide(key, self.clock())
+                self._hidden_tick.start()
+            window.changed.connect(lambda: self._changed(window))
+            window.language_changed.connect(self._spoken_fallbacks)
+            window.language_changed.connect(self.languages_changed)
+            window.language_size_wanted.connect(
+                lambda language, size: self.set_language_size(window, language, size)
+            )
+            window.size_languages_changed.connect(
+                lambda: self._size_languages_changed(window)
+            )
+            window.set_language_sizes(choices.language_sizes)
+            window.second_wanted.connect(self.second_language_wanted)
+            window.mic_changed.connect(self._mic_changed)
+            window.lock_wanted.connect(self.lock_wanted)
+            window.unlock_wanted.connect(self.unlock_wanted)
+            window.hide_wanted.connect(self.hide_wanted)
+            window.all_settings_wanted.connect(self.all_settings_wanted)
+            window.saved_sentences_wanted.connect(self.saved_sentences_wanted)
+            window.saved_sentence_wanted.connect(self.saved_sentence_wanted)
+            window.line_saved.connect(self._saved_line)
+            window.opacity_wanted.connect(
+                lambda opacity: self._set_opacity(window, opacity)
+            )
+            window.links_wanted.connect(self.links_wanted)
+            window.set_line_choices(self.line_choices)
+            window.long_lines_wanted.connect(self.long_lines_wanted)
+            window.upgrade_wanted.connect(self.upgrade_wanted)
+            window.app_choices = lambda: self.app_choices(key)
+            window.recent_spoken = self.recent_spoken
+            window.app_wanted.connect(lambda name: self.app_wanted.emit(key, name))
+            window.stop_wanted.connect(lambda: self.stop_wanted.emit(window.key))
+            window.report_wanted.connect(self.report_wanted)
+            window.set_reporting(self._reporting)
+            window.set_usage(self._usage)
         window.transcript_wanted.connect(
-            lambda: self.transcript_wanted.emit(window.key, None)
+            lambda: self.transcript_toggle_wanted.emit(window.key)
         )
         window.transcript_line_wanted.connect(
-            lambda line: self.transcript_wanted.emit(window.key, line)
+            lambda line: self.transcript_line_wanted.emit(window.key, line)
         )
-        window.line_speaker = self.line_speaker
+        if self._has_pending_hints():
+            window.hint_reserved = True
+            window.sync_notice_foot()
         # History is wired after the interface is built.  Resolve through the
         # manager so a window made during that build sees the later wiring.
         window.line_for = lambda caption_id: self.line_for(caption_id)
         window.sentence_vocabulary = lambda language, save: self.sentence_vocabulary(
             language, save
         )
-        if self.line_speaker is not None:
-            self.line_speaker.changed.connect(window.sync_line_listen)
+        window.line_speaker = self.line_speaker
         window.join_wanted.connect(lambda: self.join(window.key))
         window.installEventFilter(self)  # a dialog blocking it (579)
         return window  # shown by _arrange: on its own, or as a column
@@ -667,7 +701,18 @@ class CaptionWindows(QObject):
 
     def _close(self, key: str) -> None:
         window = self.windows.pop(key)
-        self._finish_end_cards(window)
+        if (card := self._end_cards.pop(key, None)) is not None and shiboken6.isValid(
+            card
+        ):
+            was_kept = (
+                key in self._end_kept_keys and card.isVisible() and not card._discard
+            )
+            self._end_kept_keys.discard(key)
+            card.finish()
+            if not self._end_cards and (notify := self._end_closed_notify) is not None:
+                self._end_closed_notify = None
+                if was_kept:
+                    notify()
         if window.record_button.isChecked():
             self.record_wanted.emit(window, False)
         log.info("caption window %d closed: its app no longer captioned", window.index)
@@ -726,11 +771,11 @@ class CaptionWindows(QObject):
         and sat at the screen's left (586)."""
         host = commanding.host
         if host is not None:
-            return to_rect(host.geometry())
-        start = to_rect(QRect(commanding.mapToGlobal(QPoint(0, 0)), commanding.size()))
+            return host._place()
+        start = commanding._place()
         areas = self._areas()
         area = placement.area_for(start, areas) or (areas[0] if areas else start)
-        width = sum(window.width() for window in ordered)
+        width = sum(window._place().width for window in ordered)
         return placement.joined(start, commanding.choices.preset, width, area)
 
     def _arrange(self) -> None:
@@ -753,8 +798,11 @@ class CaptionWindows(QObject):
             if self.joined_window is not None:
                 joined, self.joined_window = self.joined_window, None
                 joined.set_columns([])  # each a window of its own again
-                joined.close()
-                joined.deleteLater()
+                joined.hide()
+                if self._spare_joined is not None and self._spare_joined is not joined:
+                    self._spare_joined.close()
+                    self._spare_joined.deleteLater()
+                self._spare_joined = joined
             for window in ordered:
                 window.setVisible(not self.out_of_sight)
             log.info(
@@ -768,6 +816,15 @@ class CaptionWindows(QObject):
 
     def _joined(self, ordered: list[CaptionWindow]) -> JoinedWindow:
         choices = self.stored.joined
+        if self._spare_joined is not None:
+            joined, self._spare_joined = self._spare_joined, None
+            joined.choices = choices
+            joined.set_locked(self.locked)
+            joined.set_unlock_keys(self.unlock_keys)
+            joined.place_at(choices.geometry or self._joined_place(ordered[0], ordered))
+            return joined
+        from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+
         joined = JoinedWindow(choices, self._areas, self.keys)
         if self._panel_cursor is not None:
             joined.resize_hint = PanelResizeCursor(joined, self._panel_cursor)
@@ -1024,6 +1081,12 @@ class CaptionWindows(QObject):
     def show_mic_anywhere(self) -> bool:
         return any(w.choices.show_mic for w in self.windows.values())
 
+    @property
+    def show_mic_everywhere(self) -> bool:
+        return bool(self.windows) and all(
+            w.choices.show_mic for w in self.windows.values()
+        )
+
     def show_window(self, key: str) -> None:
         """Home's Captions: `key`'s window shown, unless all are hidden."""
         window = self.windows.get(key)
@@ -1208,16 +1271,52 @@ class CaptionWindows(QObject):
             self.show_wanted.emit()
         self._say_sights()
 
+    def _has_pending_hints(self) -> bool:
+        return (
+            self.card is not None
+            and self.learner is not None
+            and not (
+                self.stored.looked_up
+                and self.stored.saved_line
+                and self.stored.opened_panel
+            )
+        )
+
     def _hint(self, window: CaptionWindow, update: CaptionUpdate) -> None:
-        """A finished caption shown: "Click any word" until the first
-        lookup - only when its words can be looked up here: a dictionary
-        for a language heard in it is open (polyglotic-hq 368: a German
-        interface's first Chinese caption said so with none open)."""
-        if self.card is None or self.learner is None or self.stored.looked_up:
+        """Teach each action once, starting on a finished caption."""
+        if self.card is None or self.learner is None:
             return
-        heard = (update.language, *update.languages_heard)
-        if any(self.learner.has_dictionary(code) for code in heard):
-            window.set_hint(word_hint())
+        host = window.host
+        owner = host.columns[0] if host is not None and host.columns else window
+        if any(
+            self.learner.has_dictionary(code)
+            for code in (update.language, *update.languages_heard)
+        ):
+            self._can_lookup_hint[owner.key] = True
+        if owner.notices.hint is not None:
+            return
+        text, key = self._next_hint(
+            can_lookup=self._can_lookup_hint.get(owner.key, False)
+        )
+        owner.set_hint(text, key)
+
+    def _next_hint(self, *, can_lookup: bool = True) -> tuple[str | None, str]:
+        from polyglotic_desktop.ui_next.caption_window import (
+            panel_hint,
+            save_hint,
+            word_hint,
+        )
+
+        if can_lookup and not self.stored.looked_up:
+            return word_hint(), ""
+        if not self.stored.saved_line:
+            return save_hint(), self.local_keys.line_key_label(LineKey.SAVE)
+        if not self.stored.opened_panel:
+            return (
+                panel_hint(),
+                self.local_keys.window_key_label(WindowAction.SIDE_PANEL),
+            )
+        return None, ""
 
     def _reading_hint(self, window: CaptionWindow, update: CaptionUpdate) -> None:
         """Once on this PC, after the first lookup: a finished caption with
@@ -1228,6 +1327,12 @@ class CaptionWindows(QObject):
             self.card is not None and not self.stored.looked_up
         ):
             return
+        from polyglotic_desktop.ui_next.caption_window import (
+            HINTED_LINES,
+            READING_HINT_SEC,
+            reading_hint,
+        )
+
         for language in (update.language, window.choices.target):
             code = language_of(language)
             if (
@@ -1242,12 +1347,36 @@ class CaptionWindows(QObject):
                 return
 
     def _looked_up(self) -> None:
-        """The first lookup on this PC: the hint goes, for good."""
         if self.stored.looked_up:
             return
         self.stored.looked_up = True
+        self._advance_hint()
+
+    def _saved_line(self) -> None:
+        if self.stored.saved_line:
+            return
+        self.stored.saved_line = True
+        self._advance_hint()
+
+    def side_panel_opened(self) -> None:
+        if self.stored.opened_panel:
+            return
+        self.stored.opened_panel = True
+        self._advance_hint()
+
+    def _advance_hint(self) -> None:
         for window in self.windows.values():
-            window.set_hint(None)
+            if window.notices.hint is not None:
+                text, key = self._next_hint(
+                    can_lookup=self._can_lookup_hint.get(window.key, False)
+                )
+                window.set_hint(text, key)
+        self._save.start()
+
+    def mark_pc_voice_noticed(self) -> None:
+        if self.stored.pc_voice_noticed:
+            return
+        self.stored.pc_voice_noticed = True
         self._save.start()
 
     def show_capture_status(
@@ -1476,6 +1605,7 @@ class CaptionWindows(QObject):
         self.labels, self.you = dict(labels), you
         for window in self.windows.values():
             window.set_labels(self.labels, you)
+        self.labels_changed.emit()
 
     def set_paused(self, paused: bool) -> None:
         self.paused = paused
@@ -1523,6 +1653,8 @@ class CaptionWindows(QObject):
         """The server's pace hint: a busy time, said briefly when it begins
         slowing the live updates the windows show (`slowed_now`)."""
         if slowed_now(self.busy, busy):
+            from polyglotic_desktop.ui_next.caption_window import notice_text
+
             self.show_notice(notice_text(Notice.BUSY, None))
         self.busy = busy
 
@@ -1530,18 +1662,26 @@ class CaptionWindows(QObject):
         for window in self.windows.values():
             window.show_notice(text)
 
-    def show_kept_notice(self, answer: Callable[[bool], None]) -> bool:
-        """Show the notice on visible windows and accept one collective answer."""
-        visible = [window for window in self.windows.values() if window.isVisible()]
+    def show_kept_notice(self, open_settings: Callable[[], None]) -> bool:
+        """Show the notice once per top-level caption window and accept one answer."""
+        targets: list[CaptionWindow | JoinedWindow] = []
+        if self.joined_window is not None and self.joined_window.isVisible():
+            targets.append(self.joined_window)
+        targets.extend(
+            window
+            for window in self.windows.values()
+            if window.host is None and window.isVisible()
+        )
 
         def choose(change: bool) -> None:
-            for window in visible:
-                window.dismiss_kept_notice()
-            answer(change)
+            for target in targets:
+                target.dismiss_kept_notice()
+            if change:
+                open_settings()
 
-        for window in visible:
-            window.show_kept_notice(choose)
-        return bool(visible)
+        for target in targets:
+            target.show_kept_notice(choose)
+        return bool(targets)
 
     def offer_undo(self, text: str, seconds: float) -> None:
         """`text`, what a preset step lost, with Undo after it on every
@@ -1550,6 +1690,18 @@ class CaptionWindows(QObject):
         line = undo_line(text)
         for window in self.windows.values():
             window.show_notice(line, seconds)
+
+    def offer_upgrade(self, text: str) -> None:
+        """`text`, what's left of a capped plan's allowance, with Get Plus
+        after it on every window's notice line (1893): a click on it in any
+        of them is `upgrade_wanted`."""
+        plus = html.escape(_tr("Get Plus"))
+        line = (
+            f'{html.escape(text)} &nbsp;<a href="upgrade" style="color: {ACCENT};'
+            f' text-decoration: none; font-weight: 600;">{plus}</a>'
+        )
+        for window in self.windows.values():
+            window.show_notice(line)
 
     def set_live_keys(self, keys: str) -> None:
         """Back to live's hotkey as it is now ("" none), on every window's
@@ -1736,6 +1888,7 @@ class CaptionWindows(QObject):
         self._card_on_top()
 
     def close(self) -> None:
+        self.finish_session_end()
         self._dialog_open.stop()
         self._mic_levels.stop()
         if self.card is not None:
@@ -1748,3 +1901,7 @@ class CaptionWindows(QObject):
             joined, self.joined_window = self.joined_window, None
             joined.close()
             joined.deleteLater()
+        if self._spare_joined is not None:
+            spare, self._spare_joined = self._spare_joined, None
+            spare.close()
+            spare.deleteLater()

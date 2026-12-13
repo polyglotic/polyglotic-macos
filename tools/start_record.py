@@ -128,8 +128,9 @@ def table(
     return "\n".join(lines)
 
 
-def _folder() -> Path:
-    return Path(os.environ.get("POLYGLOTIC_START_RECORD") or RECORD_FOLDER)
+def _folder(machine: str | None = None) -> Path:
+    base = Path(os.environ.get("POLYGLOTIC_START_RECORD") or RECORD_FOLDER)
+    return base / machine if machine else base
 
 
 def on_main(env: Mapping[str, str] = os.environ) -> bool:
@@ -145,13 +146,18 @@ def _account() -> str:
 
 
 def save(
-    parts: Mapping[str, float], window_ms: float, commit: str, kind: str = OFFSCREEN
+    parts: Mapping[str, float],
+    window_ms: float,
+    commit: str,
+    kind: str = OFFSCREEN,
+    machine: str | None = None,
 ) -> bool:
-    """Keeps main's record of the `kind` of start: a file of this account's
-    own, since each runner's account can read the other's files there but
-    not write them. False, and nothing more, if it can't be written."""
+    """Keeps main's record of the `kind` of start (for `machine` if given):
+    a file of this account's own, since each runner's account can read the
+    other's files there but not write them. False, and nothing more, if it
+    can't be written."""
     try:
-        folder = _folder()
+        folder = _folder(machine)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"start-{kind}-main-{_account()}.json").write_text(
             json.dumps(
@@ -169,12 +175,14 @@ def save(
     return True
 
 
-def keep_in_history(row: Mapping[str, object], kind: str) -> bool:
+def keep_in_history(
+    row: Mapping[str, object], kind: str, machine: str | None = None
+) -> bool:
     """Adds one of main's runs of the `kind` of start to this account's
     history of it: `row` as a line, the last `HISTORY_ROWS` kept. False, and
     nothing more, if it can't be written."""
     try:
-        folder = _folder()
+        folder = _folder(machine)
         folder.mkdir(parents=True, exist_ok=True)
         file = folder / f"start-{kind}-history-{_account()}.jsonl"
         lines = file.read_text(encoding="utf-8").splitlines() if file.exists() else []
@@ -185,13 +193,13 @@ def keep_in_history(row: Mapping[str, object], kind: str) -> bool:
     return True
 
 
-def history(kind: str) -> list[dict[str, object]]:
-    """Main's runs of the `kind` of start kept on this PC, every account's,
+def history(kind: str, machine: str | None = None) -> list[dict[str, object]]:
+    """Main's runs of the `kind` of start kept on this machine, every account's,
     oldest first by when each says it was taken (`at`); none if there are
     none or they can't be read."""
     rows: list[dict[str, object]] = []
     try:
-        for file in _folder().glob(f"start-{kind}-history-*.jsonl"):
+        for file in _folder(machine).glob(f"start-{kind}-history-*.jsonl"):
             for line in file.read_text(encoding="utf-8").splitlines():
                 row = json.loads(line)
                 if isinstance(row, dict):
@@ -201,12 +209,12 @@ def history(kind: str) -> list[dict[str, object]]:
     return sorted(rows, key=lambda row: str(row.get("at", "")))
 
 
-def load(kind: str = OFFSCREEN) -> Record | None:
-    """Main's last record of the `kind` of start on this PC - the newest of
+def load(kind: str = OFFSCREEN, machine: str | None = None) -> Record | None:
+    """Main's last record of the `kind` of start on this machine - the newest of
     the accounts' files - or None: none yet, or it can't be read."""
     try:
         files = sorted(
-            _folder().glob(f"start-{kind}-main-*.json"),
+            _folder(machine).glob(f"start-{kind}-main-*.json"),
             key=lambda file: file.stat().st_mtime,
         )
         if not files:

@@ -84,23 +84,32 @@ which lasts from job to job as its registration does - the job's checkout
 is cleaned for each one (polyglotic-hq 563)."""
 
 
-def _folder(system: str = sys.platform) -> Path:
+def _folder(system: str = sys.platform, machine: str | None = None) -> Path:
     named = os.environ.get("POLYGLOTIC_TIMING_RECORD")
-    if named:
-        return Path(named)
-    return start_record.RECORD_FOLDER if system == "win32" else OFF_WINDOWS
+    base = (
+        Path(named)
+        if named
+        else (start_record.RECORD_FOLDER if system == "win32" else OFF_WINDOWS)
+    )
+    return base / machine if machine else base
 
 
 def _account() -> str:
     return "".join(c for c in os.environ.get("USERNAME", "") if c.isalnum()) or "ci"
 
 
-def save(of: str, timings: Mapping[str, Timing], commit: str) -> bool:
-    """Keeps main's record of the `of` kind of run: a file of this
-    account's own, since each runner's account can read the other's files
-    there but not write them. False, and nothing more, if it can't be."""
+def save(
+    of: str,
+    timings: Mapping[str, Timing],
+    commit: str,
+    machine: str | None = None,
+) -> bool:
+    """Keeps main's record of the `of` kind of run (for `machine` if given):
+    a file of this account's own, since each runner's account can read the
+    other's files there but not write them. False, and nothing more, if it
+    can't be."""
     try:
-        folder = _folder()
+        folder = _folder(machine=machine)
         folder.mkdir(parents=True, exist_ok=True)
         (folder / f"timings-{of}-main-{_account()}.json").write_text(
             json.dumps(
@@ -120,12 +129,12 @@ def save(of: str, timings: Mapping[str, Timing], commit: str) -> bool:
     return True
 
 
-def load(of: str) -> Record | None:
-    """Main's last record of the `of` kind of run on this PC - the newest
+def load(of: str, machine: str | None = None) -> Record | None:
+    """Main's last record of the `of` kind of run on this machine - the newest
     of the accounts' files - or None: none yet, or it can't be read."""
     try:
         files = sorted(
-            _folder().glob(f"timings-{of}-main-*.json"),
+            _folder(machine=machine).glob(f"timings-{of}-main-*.json"),
             key=lambda file: file.stat().st_mtime,
         )
         if not files:

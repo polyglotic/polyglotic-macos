@@ -15,7 +15,7 @@ from tests.ui_next.test_caption_window import window_of
 from tools.ui_lab.checks import contrast
 from tools.ui_lab.lab import SCENE
 
-from polyglotic_desktop.ui_next import caption_window as caption_window_module
+from polyglotic_desktop.ui_next.caption import canvas
 from polyglotic_desktop.ui_next.caption_layout import CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, high_contrast
 from polyglotic_desktop.ui_next.views.arrivals import (
@@ -146,7 +146,7 @@ def test_none_with_windows_high_contrast(monkeypatch: pytest.MonkeyPatch) -> Non
     )
     hints = SimpleNamespace(accessibility=lambda: high)
     fake = SimpleNamespace(styleHints=lambda: hints)
-    monkeypatch.setattr(caption_window_module, "QGuiApplication", fake)
+    monkeypatch.setattr(canvas, "QGuiApplication", fake)
     assert high_contrast()
 
 

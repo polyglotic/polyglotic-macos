@@ -49,7 +49,6 @@ from polyglotic_desktop.core.shared import (
 )
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.learning import (
-    StoredCategory,
     StoredExposures,
     StoredLevel,
     StoredSavedWord,
@@ -156,7 +155,6 @@ def _write_profile(out: Path) -> None:
     profile = out / "profile-v11.sqlite"
     store = SqliteLearningStore(profile)
     store.save_level(StoredLevel("fixture", 1.5))
-    store.save_category(StoredCategory("interesting", "Interesting", "#2f9e8f", 0))
     for words in WORDS.values():
         first, second = words
         store.save_status(
@@ -176,7 +174,6 @@ def _write_profile(out: Path) -> None:
                 "",
                 second[2],
                 second[3],
-                "interesting",
                 f"I found {second[1]} in the fixture.",
                 "Synthetic translation.",
                 AT,
@@ -380,7 +377,6 @@ def _write_cards_and_exports(out: Path) -> None:
                 meaning,
                 f"Fixture line with {word}.",
                 "Synthetic translation.",
-                "Interesting",
                 AT,
                 AT,
             )
