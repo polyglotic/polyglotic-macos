@@ -718,6 +718,17 @@ class Transcripts(QObject):
                 shown.poll_recording()
         self.side_panels.poll_recordings()
 
+    def clear_recordings(self) -> None:
+        """Drop every active recording association across transcripts and panels."""
+        if not self._recording_sessions:
+            return
+        sources = tuple(self._recording_sessions)
+        self._recording_sessions.clear()
+        for shown in self.shown.values():
+            if shown.transcript.source in sources:
+                shown.poll_recording()
+        self.side_panels.poll_recordings()
+
     def _recording_session(self, shown: TranscriptWindow) -> str | None:
         return self._recording_sessions.get(shown.transcript.source)
 

@@ -6,6 +6,7 @@ Each parity row has a dedicated test that fails on the base commit (`a1561b44d`)
 
 from __future__ import annotations
 
+import gc
 from collections.abc import Iterator
 from functools import partial
 
@@ -21,7 +22,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QWidget,
 )
-from tests.budget_judge import Sampled, sampled, within
+from tests.budget_judge import Sampled, timed, within
 from tests.ui.fakes import MemorySettingsStore
 
 from polyglotic_desktop.core.learning.levels import LINKS_FROM, LinkChoice
@@ -42,7 +43,9 @@ from polyglotic_desktop.ui_next.views.panels import (
 from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
 
 WARM_RESULT_OPENED = Budget(
-    "settings_result_opened_warm", 30.0, "A warm Settings result opened: landed and lit"
+    "settings_result_opened_warm",
+    16.0,
+    "A warm Settings result opened: landed and lit",
 )
 
 MADE: list[QWidget] = []
@@ -462,19 +465,32 @@ def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes
 @pytest.mark.row(64)
 @pytest.mark.timing
 def test_row_64_warm_result_opened_within_30_ms(qapp: QApplication) -> None:
-    """Row 64 warm arrival budget: opening a result after warm-up stays <= 30 ms."""
+    """Row 64 warm arrival budget: opening a pre-staged search result after
+    warm-up stays <= 16 ms (PARITY.md row 64)."""
     _win, page, _sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
+    click_return = partial(QTest.keyClick, field, Qt.Key.Key_Return)
 
-    def open_once() -> None:
+    def stage_and_open() -> float:
+        page.show_rows()
+        field.setFocus()
         field.setText("side panel tab")
         qapp.processEvents()
-        QTest.keyClick(field, Qt.Key.Key_Return)
+        elapsed = timed(qapp, click_return)
+        assert page.sessions_extras.side_panel_row.isVisible()
+        assert bool(page.sessions_extras.side_panel_row.property("lit"))
+        return elapsed
 
     def take() -> Sampled:
-        open_once()  # warm-up
-        qapp.processEvents()
-        return sampled(qapp, [partial(open_once) for _ in range(5)], warm=True)
+        collecting = gc.isenabled()
+        gc.disable()
+        try:
+            warm_up = (stage_and_open(),)
+            runs = tuple(stage_and_open() for _ in range(5))
+        finally:
+            if collecting:
+                gc.enable()
+        return Sampled(runs, warm_up)
 
     within(WARM_RESULT_OPENED, take)

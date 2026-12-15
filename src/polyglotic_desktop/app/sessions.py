@@ -1246,6 +1246,7 @@ class CaptionArchiveSubscription:
             WeakValueDictionary()
         )
         self._discard_on_quit = False
+        self.delete_generation = 0
         self.session_origin: float | None = None
         from polyglotic_desktop.app.session_marks import SessionMarkSubscription
 
@@ -1258,14 +1259,29 @@ class CaptionArchiveSubscription:
         """Set the monotonic epoch shared by History and session audio.
 
         History's line and word times count from ``clock_origin``, so it moves
-        to the same instant. A session already open keeps the epoch its lines
-        were written against, and recording adopts that one instead.
+        to the same instant. A session already open or reserved keeps the epoch
+        its lines were written against, and recording adopts that one instead.
         """
-        if self.session_origin is not None:
+        if self._sessions or self._reserved_ids:
+            if self.session_origin is None:
+                self.session_origin = self.clock_origin.monotonic_s
             return
-        if not self._sessions:
-            self.clock_origin = SessionClockOrigin(origin, self._now().isoformat())
+        self.clock_origin = SessionClockOrigin(origin, self._now().isoformat())
         self.session_origin = self.clock_origin.monotonic_s
+
+    def has_active_sessions(self) -> bool:
+        """Whether any History session or end-card state is currently live."""
+        return bool(
+            self._sessions
+            or self._reserved_ids
+            or self._live_discards
+            or self._keep_results
+            or self._excluded_sources
+        )
+
+    def active_session_ids(self) -> tuple[str, ...]:
+        """IDs of History sessions currently open for live captions."""
+        return tuple(header.id for header in self._sessions.values())
 
     def _session_owner(self, source_id: str, facts: SourceFacts | None = None) -> str:
         """Attach own-speech (MIC) lines to the active primary non-mic session (#380)."""
@@ -1299,6 +1315,12 @@ class CaptionArchiveSubscription:
         header = self._sessions.get(owner)
         if header is not None:
             return header.id
+        if (
+            not self._sessions
+            and not self._reserved_ids
+            and self.session_origin is None
+        ):
+            self.clock_origin = self._new_clock_origin()
         return self._reserved_ids.setdefault(owner, str(uuid.uuid4()))
 
     def _new_clock_origin(self) -> SessionClockOrigin:
@@ -1638,37 +1660,28 @@ class CaptionArchiveSubscription:
         self._awaiting_quit.clear()
         self.recorder.close()
 
-    def finish_session(
-        self, dispatch: Callable[[Callable[[], None]], None] | None = None
+    def _finalize_detached(
+        self,
+        sessions: dict[str, tuple[str, int]],
+        reserved: dict[str, str],
+        discards: dict[str, LiveDiscard],
+        keeps: dict[str, Future[bool]],
+        excluded: frozenset[str],
+        started_at: datetime | None,
+        dispatch: Callable[[Callable[[], None]], None] | None,
     ) -> FinishedHistorySession:
-        """Detach the ending sessions before waiting for their storage choices."""
         ended_at_dt = self._now()
         ended_at = ended_at_dt.isoformat()
         asks = self.asks_before_quit
-        sessions = {
-            source: (header.id, self._written[source])
-            for source, header in self._sessions.items()
-        }
-        reserved, self._reserved_ids = self._reserved_ids, {}
-        discards, self._live_discards = self._live_discards, {}
-        keeps, self._keep_results = self._keep_results, {}
         complete: Future[dict[str, tuple[str, int]]] = Future()
         finished = FinishedHistorySession(
-            frozenset(self._excluded_sources),
+            excluded,
             complete,
             tuple(session_id for session_id, _ in sessions.values()),
             {source: session_id for source, (session_id, _) in sessions.items()},
-            self._started_at,
+            started_at,
             ended_at_dt,
         )
-        self._sessions.clear()
-        self._written.clear()
-        self._started_at = None
-        self._discarded_sources.clear()
-        self._excluded_sources.clear()
-        self.clock_origin = self._new_clock_origin()
-        self.session_origin = None
-
         choices = (*keeps.values(), *(r.undo for r in discards.values() if r.undo))
         settled: Future[bool] = Future()
 
@@ -1705,6 +1718,30 @@ class CaptionArchiveSubscription:
         finalize()
         return finished
 
+    def finish_session(
+        self, dispatch: Callable[[Callable[[], None]], None] | None = None
+    ) -> FinishedHistorySession:
+        """Detach the ending sessions before waiting for their storage choices."""
+        sessions = {
+            source: (header.id, self._written[source])
+            for source, header in self._sessions.items()
+        }
+        reserved, self._reserved_ids = self._reserved_ids, {}
+        discards, self._live_discards = self._live_discards, {}
+        keeps, self._keep_results = self._keep_results, {}
+        excluded = frozenset(self._excluded_sources)
+        started_at = self._started_at
+        self._sessions.clear()
+        self._written.clear()
+        self._started_at = None
+        self._discarded_sources.clear()
+        self._excluded_sources.clear()
+        self.clock_origin = self._new_clock_origin()
+        self.session_origin = None
+        return self._finalize_detached(
+            sessions, reserved, discards, keeps, excluded, started_at, dispatch
+        )
+
     def detach_recordings_for_delete_all(self) -> tuple[str, ...]:
         """Move incoming captions to a new session while the archive is cleared."""
         ids = {
@@ -1722,10 +1759,49 @@ class CaptionArchiveSubscription:
         self._awaiting_quit.clear()
         self._started_at = None
         self._excluded_sources.clear()
+        self.delete_generation += 1
         self.clock_origin = self._new_clock_origin()
         if self.session_origin is not None:
             self.session_origin = self.clock_origin.monotonic_s
         return tuple(sorted(ids))
+
+    def finish_source(
+        self,
+        source_id: str,
+        dispatch: Callable[[Callable[[], None]], None] | None = None,
+    ) -> FinishedHistorySession | None:
+        """Finalize and detach one closed source's History session."""
+        header = self._sessions.pop(source_id, None)
+        written = self._written.pop(source_id, 0)
+        reserved = self._reserved_ids.pop(source_id, None)
+        discard = self._live_discards.pop(source_id, None)
+        keep = self._keep_results.pop(source_id, None)
+        was_discarded = source_id in self._discarded_sources
+        self._discarded_sources.discard(source_id)
+        was_excluded = source_id in self._excluded_sources
+        self._excluded_sources.discard(source_id)
+        if header is not None:
+            self._live_spans = {
+                key: span
+                for key, span in self._live_spans.items()
+                if key[0] != header.id
+            }
+        started_at = self._started_at
+        if not self._sessions and not self._reserved_ids:
+            self._started_at = None
+            self.clock_origin = self._new_clock_origin()
+            self.session_origin = None
+        if not (header or reserved or discard or keep or was_discarded or was_excluded):
+            return None
+        return self._finalize_detached(
+            {source_id: (header.id, written)} if header is not None else {},
+            {source_id: reserved} if reserved is not None else {},
+            {source_id: discard} if discard is not None else {},
+            {source_id: keep} if keep is not None else {},
+            frozenset({source_id} if was_excluded else ()),
+            started_at,
+            dispatch,
+        )
 
     def detach_session(self, session_id: str) -> None:
         """Continue the matching source in a fresh session after deletion."""
@@ -1738,7 +1814,15 @@ class CaptionArchiveSubscription:
                 self._live_discards.pop(source_id, None)
                 self._keep_results.pop(source_id, None)
                 break
+        for source_id, reserved in tuple(self._reserved_ids.items()):
+            if reserved == session_id:
+                del self._reserved_ids[source_id]
+                break
         self._awaiting_quit.discard(session_id)
+        if not self._sessions and not self._reserved_ids:
+            self.clock_origin = self._new_clock_origin()
+            if self.session_origin is not None:
+                self.session_origin = self.clock_origin.monotonic_s
 
     def end_card_discard(self, session_id: str) -> Callable[[], None]:
         """A later row Delete takes ownership of that row and its Undo."""

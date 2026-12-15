@@ -247,7 +247,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   },
   "linux_start_to_quit": {
@@ -499,7 +500,8 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_told()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "pack_worker_shutdown": [
@@ -778,7 +780,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   },
   "language_relaunch": {
@@ -1031,7 +1034,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "relaunch_flags": [
@@ -1514,7 +1518,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "window_visible_after_close": false,
@@ -1770,7 +1775,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   },
   "quit_close_last_window_no_tray_keep": {
@@ -1986,7 +1992,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "window_visible_after_close": false
@@ -2205,7 +2212,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "close_accepted": true,
@@ -2425,7 +2433,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "socket_connected": true,
@@ -2716,7 +2725,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   },
   "quit_update_restart_linux": {
@@ -2969,7 +2979,8 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_told()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   },
   "quit_update_restart_forced": {
@@ -3188,7 +3199,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "updater_restart_into_called": true
@@ -3441,7 +3453,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     },
     "notes": {
       "after_query": {
@@ -3705,7 +3718,8 @@
       "windows.transcript_wanted(QString,PyObject)": 1,
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
-      "windows.upgrade_wanted()": 1
+      "windows.upgrade_wanted()": 1,
+      "windows.window_closed(PyObject)": 1
     }
   }
 }

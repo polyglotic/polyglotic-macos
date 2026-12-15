@@ -123,9 +123,13 @@ class SessionAudio:
         return None if folder.is_symlink() or folder.is_junction() else folder
 
     def recorded_session(
-        self, session: str, *, live_source: str | None = None
+        self,
+        session: str,
+        *,
+        live_source: str | None = None,
+        include_open: bool = False,
     ) -> RecordedSession | None:
-        """Read History offsets, allowing emitted Opus pages for a live source."""
+        """Read History offsets, allowing emitted Opus pages for live sources."""
         folder = self._folder(session)
         if folder is None or session in self._pending_deletions:
             return None
@@ -140,7 +144,7 @@ class SessionAudio:
                 continue
             if live_source is not None and metadata.get("source") != live_source:
                 continue
-            open_stretch = live_source is not None and end_ms is None
+            open_stretch = (live_source is not None or include_open) and end_ms is None
             if not open_stretch and (not isinstance(end_ms, int) or end_ms < start_ms):
                 continue
             filename = sidecar.with_suffix(".opus").name

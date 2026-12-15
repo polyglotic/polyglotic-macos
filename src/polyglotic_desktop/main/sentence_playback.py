@@ -59,8 +59,18 @@ def wire_sentence_playback(
         if session_audio is not None and (session_audio.root / session_id).is_dir():
             # Keep the source filter after recording stops too. A session
             # can contain simultaneous stretches from different inputs.
-            live = source is not None and clips.session_of(source) == session_id
-            audio = session_audio.recorded_session(session_id, live_source=source)
+            live = (
+                clips.session_of(source) == session_id
+                if source is not None
+                else clips.has_active_session(session_id)
+            )
+            if not live:
+                clips.wait_closed(session_id)
+            audio = session_audio.recorded_session(
+                session_id,
+                live_source=source,
+                include_open=source is None and live,
+            )
             if audio is not None or live:
                 return audio, live
         return clips.store.session_audio(session_id), False

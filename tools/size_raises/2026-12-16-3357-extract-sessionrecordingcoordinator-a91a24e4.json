@@ -1,0 +1,8 @@
+{
+  "by": 201,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 174336,
+  "prior_ceiling": 174135,
+  "reason": "3357: extract SessionRecordingCoordinator and fix Carbon 3352 H1/H2/M1/M2/L1 findings (DECISIONS #386)"
+}

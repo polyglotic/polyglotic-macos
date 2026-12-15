@@ -502,6 +502,8 @@ class SidePanel(QWidget):
         if self._reader is not None:
             self._reader.busy = False
         if key != self._recording_key() or key != self._recording_sources:
+            if self._recording_key():
+                self._poll_recording()
             return
         if result is None or result[0] is None:
             self._clear_recording()
@@ -601,16 +603,19 @@ class SidePanel(QWidget):
         return self._player.play_sentence(row, self.canvas.line_speaker)
 
     def _clear_recording(self) -> None:
+        had_player = self._player is not None
         if self._player is not None:
             self._player.stop()
             self._player.hide()
             self._player_slot.removeWidget(self._player)
             self._player.deleteLater()
             self._player = None
-            self._captions = RecordingCaptions()
-            self._stream_coverage = self._stream_captions = None
-            self._follow_audio = True
-            self._audio_line = None
+        self._captions = RecordingCaptions()
+        self._coverage = {}
+        self._stream_coverage = self._stream_captions = None
+        self._follow_audio = True
+        self._audio_line = None
+        if had_player:
             self._sync_controls()
 
     def _seek_recording(self, position: int) -> None:

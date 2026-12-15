@@ -427,6 +427,26 @@ class ClipRecorder:
                 return held.info.session
             return None
 
+    def has_active_session(self, session_id: str) -> bool:
+        """Whether any live session recording is currently active for `session_id`."""
+        with self._lock:
+            return any(
+                held.info.mode == ClipMode.SESSION
+                and held.info.session == session_id
+                and not held.failed
+                for held in self._active.values()
+            )
+
+    def wait_closed(self, session_id: str) -> None:
+        """Wait for stopped stretches of `session_id` to finish closing on the worker."""
+        with self._lock:
+            closing = any(
+                sid == session_id and self._active.get(src) is not held
+                for sid, src, held in self._open_sessions.values()
+            )
+        if closing:
+            self.drain()
+
     def start(
         self,
         source: str,
@@ -444,8 +464,9 @@ class ClipRecorder:
                 session = self._session_ids.setdefault(source, uuid.uuid4().hex)
             else:
                 session = self._session
+            now = self.clock()
             info = Recording(uuid.uuid4().hex, session, time.time(), mode, label, 0)
-            held = _Holding(info, self.clock(), self._lock)
+            held = _Holding(info, now, self._lock)
             if (
                 mode == ClipMode.SESSION
                 and session_id is not None
@@ -460,7 +481,7 @@ class ClipRecorder:
                 origin = (
                     self._session_origin if session_origin is None else session_origin
                 )
-                start_ms = max(0, round((self.clock() - origin) * 1000))
+                start_ms = max(0, round((now - origin) * 1000))
                 held.session_audio = audio
 
                 def open_recording() -> None:
@@ -939,6 +960,12 @@ class ClipRecorder:
                     if saved == key:
                         held.saved_as[caption] = None
             self._submit(remove)
+
+    def end_source_session(self, source: str) -> None:
+        """Stop `source`'s recording and drop any cached session id for it."""
+        with self._lock:
+            self.stop(source)
+            self._session_ids.pop(source, None)
 
     def end_session(self, *, keep_windows: bool = True) -> None:
         with self._lock:

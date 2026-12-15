@@ -468,10 +468,6 @@ from polyglotic_desktop.ui_next import caption_faces, capture_status, style
 from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.account_page import AccountPage as NextAccountPage
 from polyglotic_desktop.ui_next.alpha_notice import wire_alpha_notice
-from polyglotic_desktop.ui_next.audio_clips import (
-    first_notice,
-    recording_stopped_notice,
-)
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.consent import ConsentDialog, agreement_needed
 from polyglotic_desktop.ui_next.dictation_key import (
@@ -1361,6 +1357,8 @@ def show_history_session_end(
     def dispatch(callback: Callable[[], None]) -> None:
         QTimer.singleShot(0, windows, callback)
 
+    delete_generation = getattr(history, "delete_generation", 0)
+    had_windows = bool(getattr(windows, "windows", True))
     finished = history.finish_session(dispatch)
     if history.asks_before_quit:
         return
@@ -1370,7 +1368,7 @@ def show_history_session_end(
     )
 
     def present(saved: dict[str, tuple[str, int]]) -> None:
-        if history.session_origin is not None or not (
+        if getattr(history, "delete_generation", 0) != delete_generation or not (
             saved or finished.excluded_sources
         ):
             return
@@ -1380,7 +1378,7 @@ def show_history_session_end(
             if primary_session is not None and on_closed is not None:
                 on_closed(primary_session, saved_count, new_words)
 
-        if not getattr(windows, "windows", True):
+        if not had_windows or not getattr(windows, "windows", True):
             if hasattr(windows, "finish_session_end"):
                 windows.finish_session_end()
             notify_closed()
@@ -8064,17 +8062,21 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
             with contextlib.suppress(OSError):
                 if session_audio.root.is_dir():
                     interface.history_page.refresh()
-    auto_record_paused: set[str] = set()
-    auto_recorded: set[str] = set()
+    from polyglotic_desktop.main.sentence_audio import (
+        OwnedSentenceClips,
+        attach_owned_clips,
+        mic_recording_sync,
+    )
+    from polyglotic_desktop.main.session_recording import (
+        SessionRecordingCoordinator,
+        listening_continues_on_close,
+    )
+
+    recording_ref: list[SessionRecordingCoordinator] = []
 
     def clip_failed(source: str, *, low_space: bool = False) -> None:
-        auto_record_paused.add(source)
-        if low_space:
-            QTimer.singleShot(
-                0, windows, partial(recording_failed, source, low_space=True)
-            )
-        else:
-            windows.clip_failed.emit(source)
+        if recording_ref:
+            recording_ref[0].clip_failed(source, low_space=low_space)
 
     clips = ClipRecorder(
         clip_store,
@@ -8095,22 +8097,46 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         history.resume_recording = clips.resume_session
         history.release_recording = clips.release_session
     active_sources: list[Sources] = []
+
+    def is_capturing(source_id: str) -> bool:
+        if (
+            not active_sources
+            or source_id == SAMPLE
+            or desktop.connection is not ConnectionState.LISTENING
+            or not recording_ref
+            or not recording_ref[0].has_active_listening()
+        ):
+            return False
+        return SourceId(source_id) in active_sources[0]._running
+
+    sync_mic = mic_recording_sync(
+        interface, desktop, clips, session_audio, _tr_app("You")
+    )
+    recording = SessionRecordingCoordinator(
+        windows=windows,
+        transcripts=interface.transcripts,
+        clips=clips,
+        history=history,
+        session_audio=session_audio,
+        sync_mic=sync_mic,
+        is_capturing=is_capturing,
+        history_page=interface.history_page,
+        refresh_last_session=lambda: interface.refresh_last_session(),
+        on_show_history_session_end=lambda: show_history_session_end(
+            history=interface.history,
+            windows=windows,
+        ),
+        on_reset_live_context=hub.reset_live_context,
+        first_notice_seen=lambda: desktop.settings.value.audio_clip_notice_seen,
+        mark_first_notice_seen=lambda: desktop.settings.update(
+            audio_clip_notice_seen=True
+        ),
+    )
+    recording_ref.append(recording)
     if history is not None and session_audio is not None:
 
-        def stop_recording_controls(session_ids: tuple[str, ...]) -> None:
-            stopped = {
-                source
-                for session_id in session_ids
-                for source in clips.stop_history_session(session_id)
-            }
-            auto_recorded.difference_update(stopped)
-            for window in windows.windows.values():
-                if window.source in stopped:
-                    window.record_button.show_mode(None)
-                    window.update()
-
         def discard_recording(session_id: str, only_unkept: bool) -> None:
-            stop_recording_controls((session_id,))
+            recording.stop_recording_controls((session_id,))
 
             def remove_audio() -> None:
                 session_audio.prevent_playback(session_id)
@@ -8122,7 +8148,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
         def discard_excluded_recording(session_id: str) -> None:
             clips.cancel_pending_spans(session_id)
-            stop_recording_controls((session_id,))
+            recording.stop_recording_controls((session_id,))
             session_audio.prevent_playback(session_id)
             clips.discard_session(session_id, keep_pending_spans=False)
 
@@ -8136,7 +8162,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
             def detach_deleted_session(session_id: str) -> None:
                 history.detach_session(session_id)
-                stop_recording_controls((session_id,))
+                recording.stop_recording_controls((session_id,))
 
             def finish_deleted_recording(session_id: str) -> None:
                 session_audio.prevent_playback(session_id)
@@ -8208,7 +8234,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
                 )
                 for window in windows.windows.values():
                     window.dismiss_kept_notice()
-                stop_recording_controls(ids)
+                recording.stop_recording_controls(ids)
                 history.recorder.delete_all(
                     ids, discard_all_recordings
                 ).add_done_callback(delete_all_finished)
@@ -8231,146 +8257,9 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         clips.set_clipping(on and windows.recording_available)
 
     clip_settings.clipping_chosen.connect(choose_clipping)
-
-    def is_capturing(source_id: str) -> bool:
-        if (
-            not active_sources
-            or source_id == SAMPLE
-            or desktop.connection is not ConnectionState.LISTENING
-        ):
-            return False
-        return SourceId(source_id) in active_sources[0]._running
-
-    def start_session_recording(window: CaptionWindow, *, automatic: bool) -> None:
-        if (
-            history is None
-            or session_audio is None
-            or not history.can_record_live(window.source)
-        ):
-            return
-        session_id = history.session_id_for(window.source)
-        clips.start(
-            window.source,
-            window.label.name,
-            ClipMode.SESSION,
-            session_id=session_id,
-            session_origin=history.clock_origin.monotonic_s,
-        )
-        if clips.mode(window.source) is ClipMode.SESSION:
-            if automatic:
-                auto_recorded.add(window.source)
-            else:
-                auto_recorded.discard(window.source)
-            interface.transcripts.recording_started(window.source, session_id)
-        sync_mic()
-
-    def toggle_record(window: CaptionWindow, checked: bool) -> None:
-        """Record keeps the source's audio with its History session (#349)."""
-        if checked:
-            auto_record_paused.discard(window.source)
-            start_session_recording(window, automatic=False)
-            if (
-                clips.mode(window.source) is ClipMode.SESSION
-                and not desktop.settings.value.audio_clip_notice_seen
-                and window.show_notice_in_window(first_notice(), 4.0)
-            ):
-                desktop.settings.update(audio_clip_notice_seen=True)
-        else:
-            auto_record_paused.add(window.source)
-            auto_recorded.discard(window.source)
-            clips.stop(window.source)
-            sync_mic()
-        window.record_button.show_mode(clips.mode(window.source))
-        window.update()
-        if interface.history_page is not None:
-            interface.history_page.refresh_audio()
-
-    def recording_failed(source: str, *, low_space: bool = False) -> None:
-        if interface.history_page is not None:
-            interface.history_page.refresh_audio()
-        if clips.mode(source) is not None and source not in auto_recorded:
-            return
-        if clips.mode(source) is not None:
-            clips.stop(source)
-        auto_record_paused.add(source)
-        auto_recorded.discard(source)
-        for window in windows.windows.values():
-            if window.source == source:
-                window.record_button.show_mode(None)
-                window.show_notice_in_window(
-                    recording_stopped_notice(low_space=low_space),
-                    6.0 if low_space else 4.0,
-                )
-
-    def follow_record_exclusions(*, allow_auto_start: bool = True) -> None:
-        if history is None or not windows.windows:
-            return
-        from polyglotic_desktop.ui_next.end_session import EndSessionCard
-
-        for window in windows.windows.values():
-            excluded = history.live_is_excluded(window.source)
-            if excluded and clips.mode(window.source) == ClipMode.SESSION:
-                active_session = clips.session_of(window.source)
-                if active_session is not None:
-                    clips.cancel_pending_spans(active_session)
-                history.discard_live(window.source, app_excluded=True)
-                if (
-                    active_session is not None
-                    and clips.mode(window.source) == ClipMode.SESSION
-                ):
-                    if session_audio is not None:
-                        session_audio.prevent_playback(active_session)
-                    clips.discard_session(active_session, keep_pending_spans=False)
-                auto_recorded.discard(window.source)
-                window.record_button.show_mode(clips.mode(window.source))
-                window.update()
-            elif (
-                not excluded
-                and history.live_keep_choice(window.source) is KeepFor.NEVER
-                and window.source in auto_recorded
-                and clips.mode(window.source) == ClipMode.SESSION
-            ):
-                clips.stop(window.source)
-                auto_recorded.discard(window.source)
-                window.record_button.show_mode(clips.mode(window.source))
-                window.update()
-            elif (
-                allow_auto_start
-                and not excluded
-                and is_capturing(window.source)
-                and clips.mode(window.source) is None
-                and window.source not in auto_record_paused
-                and history.live_keep_choice(window.source)
-                in (KeepFor.FOREVER, KeepFor.ASK)
-                and history.can_record_live(window.source)
-            ):
-                start_session_recording(window, automatic=True)
-            window.record_button.show_mode(clips.mode(window.source))
-            window.record_button.explain_unavailable(
-                EndSessionCard.never_keep_reason()
-                if excluded
-                else ""
-                if history.can_record_live(window.source)
-                else EndSessionCard.not_kept_reason()
-            )
-        sync_mic()
-        if interface.history_page is not None:
-            interface.history_page.refresh_audio()
-
-    from polyglotic_desktop.main.sentence_audio import (
-        OwnedSentenceClips,
-        attach_owned_clips,
-        mic_recording_sync,
-    )
-
-    sync_mic = mic_recording_sync(
-        interface, desktop, clips, session_audio, _tr_app("You")
-    )
-    desktop.settings.changed.connect(follow_record_exclusions)
-    windows.languages_changed.connect(follow_record_exclusions)
-    desktop.connection_changed.connect(lambda *_: follow_record_exclusions())
-    windows.record_wanted.connect(toggle_record)
-    windows.clip_failed.connect(recording_failed, Qt.ConnectionType.QueuedConnection)
+    desktop.settings.changed.connect(recording.follow_record_exclusions)
+    desktop.connection_changed.connect(lambda *_: recording.follow_record_exclusions())
+    recording.wire_windows()
     sentence_clips = OwnedSentenceClips(
         clips,
         lambda: archive,
@@ -8411,17 +8300,6 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         daemon=True,
     ).start()
     listener = QtListener(desktop, pipeline, updates, hub.account)
-
-    def _end_recording_session(_summary: object) -> None:
-        clips.end_session()
-        interface.transcripts.recording_started(MIC, None)
-        auto_record_paused.clear()
-        auto_recorded.clear()
-        for window in windows.windows.values():
-            window.record_button.show_mode(clips.mode(window.source))
-            window.update()
-
-    listener.listening_ended.connect(_end_recording_session)
     from polyglotic_desktop.ui_next.session_review import SessionReview
 
     windows.session_review = SessionReview(desktop.feed.record, transcripts, tools)
@@ -8438,20 +8316,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         )
 
     windows.on_closed_session_end = closed_session_end
-
-    def finish_history_session(_summary: object) -> None:
-        show_history_session_end(
-            history=interface.history,
-            windows=windows,
-        )
-        hub.reset_live_context()
-        follow_record_exclusions(allow_auto_start=False)
-        interface.refresh_last_session()
-
-    listener.listening_ended.connect(
-        finish_history_session,
-        Qt.ConnectionType.QueuedConnection,
-    )
+    recording.wire_listener(listener)
 
     def chinese() -> ChineseDictionary | None:
         """The Chinese dictionary open now, the learner's or one beside."""
@@ -8486,6 +8351,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         capture_restarts=pipeline.take_restarts,
         tools=tools,
     )
+    recording.has_active_listening = lambda: connection.has_open_listening
     wire_continuation_refresh(desktop.feed, listener, pipeline, connection, chosen)
     wire_maintenance(connection, listener, desktop, hub, windows)
     from polyglotic_desktop.adapters.feedback_files import FeedbackFolder
@@ -8742,6 +8608,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
     def listen() -> None:
         if credentials.load() is None or signing_out:
             return
+        recording.begin_listening_session()
         current, settings = desktop.settings.value, chosen()
         session = connection.start_listening(
             settings,
@@ -9433,21 +9300,13 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
                 clips.discard_session(session_id, finished=finished)
                 return accepted
 
-            def session_playback(session_id: str) -> SessionPlayback | None:
-                if archive is not None and archive.audio_deletion_pending(session_id):
-                    return None
-                audio = session_audio and session_audio.recorded_session(session_id)
-                audio = audio or clips.store.session_audio(session_id)
-                if audio is None:
-                    return None
-                return SessionPlayback(
-                    audio,
-                    local_speaker,
-                    pipeline.hush,
-                    delete_audio=partial(delete_session_audio, session_id),
-                )
-
-            history_page.playback_for = session_playback
+            history_page.playback_for = lambda sid: recording.session_playback_for(
+                sid,
+                archive=archive,
+                local_speaker=local_speaker,
+                hush=pipeline.hush,
+                delete_audio=partial(delete_session_audio, sid),
+            )
             history_page.line_speaker = line_speaker
             if (
                 playback_archive is not None
@@ -9647,7 +9506,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
     def capture_sources_changed(shown: dict[SourceId, tuple[str, str]]) -> None:
         desktop.set_app_sources(shown)
-        follow_record_exclusions()
+        recording.follow_record_exclusions()
 
     sources = Sources(
         pipeline,
@@ -9670,7 +9529,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
     active_sources.append(sources)
     if interface.history is not None:  # History on (1027): what each source is
         wire_history(interface.history, sources, desktop, windows=windows)
-        follow_record_exclusions()
+        recording.follow_record_exclusions()
     from polyglotic_desktop.main.session_retention import wire_session_retention
 
     wire_session_retention(
@@ -9680,7 +9539,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         hub.picker,
         windows,
         interface.history,
-        on_live_discard=follow_record_exclusions,
+        on_live_discard=recording.follow_record_exclusions,
     )
 
     def signed_in_or_out(state: ConnectionState, _retry_in: object) -> None:
@@ -9918,6 +9777,13 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         pipeline.set_songs(songs)
         connection.songs(bool(songs))
 
+    recording.listening_continues = lambda: listening_continues_on_close(
+        source_chosen=desktop.settings.value.source_chosen,
+        show_mic_anywhere=windows.show_mic_anywhere,
+        sample_on=sources.sample_on,
+        dictating=dictating.session_wanted,
+    )
+
     def settings_changed() -> None:
         nonlocal lyrics_before
         follow_settings(windows, desktop, sources)
@@ -9942,6 +9808,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         sources_chosen(changed)  # after: an app just added has its category
         follow_dictation()
         transition("follow", sources.sample_on, dictating.session_wanted)
+        recording.follow_record_exclusions()
 
     def try_sample(on: bool | None) -> None:
         """Home's sample on or off (polyglotic-hq 176): its source, its

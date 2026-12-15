@@ -171,22 +171,26 @@ def merge_stream_coverage(
     parts: dict[SourceId, RecordedSession],
 ) -> tuple[RecordedSession | None, Coverage]:
     """Append newly recorded spans beyond the active stream's captured end."""
-    continuation: RecordedSession | None = audio
     end = max(spans[-1][1] for spans in stream.values() if spans)
-    if coverage.keys() - stream.keys():
-        paired = tuple(
-            s for src in stream if src in parts for s in parts[src].stretches
-        )
-        continuation = replace(audio, stretches=paired) if paired else None
-    merged = {
-        src: spans
-        + tuple(
+    merged: Coverage = {}
+    for src, spans in stream.items():
+        merged[src] = spans + tuple(
             (max(start, end), stop)
             for start, stop in coverage.get(src, ())
             if stop > end
         )
-        for src, spans in stream.items()
-    }
+    for src, spans in coverage.items():
+        if src in merged:
+            continue
+        beyond = tuple((max(start, end), stop) for start, stop in spans if stop > end)
+        if beyond:
+            merged[src] = beyond
+    continuation: RecordedSession | None = audio
+    if coverage.keys() - merged.keys():
+        paired = tuple(
+            s for src in merged if src in parts for s in parts[src].stretches
+        )
+        continuation = replace(audio, stretches=paired) if paired else None
     return continuation, merged
 
 

@@ -130,6 +130,7 @@ def _window(
     return window, page, sound
 
 
+@pytest.mark.row(57)
 def test_look_destination_offers_three_language_label_choices_with_descriptions(
     qapp: QApplication,
 ) -> None:
@@ -162,6 +163,7 @@ def test_look_destination_offers_three_language_label_choices_with_descriptions(
     assert not combo.note.isVisible()
 
 
+@pytest.mark.row(57)
 def test_caption_window_follows_all_three_language_label_choices(
     qapp: QApplication,
 ) -> None:
@@ -211,6 +213,7 @@ def test_caption_window_follows_all_three_language_label_choices(
         windows.close()
 
 
+@pytest.mark.row(57)
 def test_stored_show_language_false_migrates_without_losing_old_key() -> None:
     """RULES #8 add-only schema: old show_language=False reads as Never and stays on disk."""
     store = MemorySettingsStore({"show_language": False})
@@ -248,6 +251,7 @@ def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
     assert sound.speakers.hasFocus()
 
 
+@pytest.mark.row(62)
 @pytest.mark.parametrize(
     ("query", "result_key", "target_name"),
     [
@@ -293,6 +297,7 @@ def test_app_holds_no_transcript_rows_and_lab_stays_retired(
     assert page.findChild(QAbstractButton, "settings.group.lab") is None
 
 
+@pytest.mark.row(60)
 def test_search_highlights_matches_and_shows_location_and_value(
     qapp: QApplication,
 ) -> None:
@@ -321,6 +326,7 @@ def test_search_highlights_matches_and_shows_location_and_value(
     assert "Drag it: each caption window keeps its own" in outside.text()
 
 
+@pytest.mark.row(60)
 @pytest.mark.timing
 def test_search_keystrokes_within_30_ms(qapp: QApplication) -> None:
     """Row 60: each keystroke filters and highlights results within 30 ms."""
@@ -348,6 +354,7 @@ def test_search_keystrokes_within_30_ms(qapp: QApplication) -> None:
     within(SEARCH_KEYSTROKE, take)
 
 
+@pytest.mark.row(48)
 def test_history_keep_for_menu_explains_each_choice_beside_the_open_list(
     qapp: QApplication, tmp_path: Path
 ) -> None:

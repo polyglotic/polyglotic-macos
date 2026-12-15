@@ -69,6 +69,7 @@ def focus(widget: QWidget, how: QEvent.Type) -> None:
     QApplication.sendEvent(widget, QFocusEvent(how, Qt.FocusReason.TabFocusReason))
 
 
+@pytest.mark.row(48)
 def test_keep_sessions_explains_the_highlighted_choice_beside_the_open_list(
     qapp: QApplication,
 ) -> None:
@@ -101,6 +102,7 @@ def test_keep_sessions_explains_the_highlighted_choice_beside_the_open_list(
     assert not note.isVisible()
 
 
+@pytest.mark.row(48)
 def test_every_keep_choice_says_what_it_does_and_the_closed_box_reads_it(
     qapp: QApplication,
 ) -> None:
@@ -117,6 +119,7 @@ def test_every_keep_choice_says_what_it_does_and_the_closed_box_reads_it(
     assert keep_for_note(KeepFor.DAYS_7) == ""  # not offered here
 
 
+@pytest.mark.row(48)
 def test_the_box_goes_left_of_the_list_else_right_else_under(
     qapp: QApplication,
 ) -> None:
@@ -140,6 +143,7 @@ def test_the_box_goes_left_of_the_list_else_right_else_under(
     assert room.left() <= under.x() <= room.right() + 1 - width
 
 
+@pytest.mark.row(45)
 def test_an_info_shows_on_hover_and_the_keyboard_and_is_no_tooltip(
     qapp: QApplication,
 ) -> None:
@@ -182,6 +186,7 @@ def test_an_info_shows_on_hover_and_the_keyboard_and_is_no_tooltip(
     assert not info.note.isVisible()
 
 
+@pytest.mark.row(45)
 def test_the_app_language_and_a_machine_draft_explain_by_info_not_tooltip(
     qapp: QApplication,
 ) -> None:
@@ -216,6 +221,7 @@ def _shown_words(page: QWidget, but: QWidget) -> set[str]:
     }
 
 
+@pytest.mark.row(45)
 def test_no_tooltip_in_settings_repeats_words_on_the_screen(
     qapp: QApplication,
 ) -> None:
@@ -239,6 +245,7 @@ def test_no_tooltip_in_settings_repeats_words_on_the_screen(
     assert not repeats
 
 
+@pytest.mark.row(45)
 def test_a_group_s_summary_has_a_tooltip_only_when_cut_off(
     qapp: QApplication,
 ) -> None:

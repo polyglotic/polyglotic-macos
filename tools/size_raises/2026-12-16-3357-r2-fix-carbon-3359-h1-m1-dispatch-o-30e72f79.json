@@ -1,0 +1,8 @@
+{
+  "by": 39,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 174375,
+  "prior_ceiling": 174336,
+  "reason": "3357 R2: fix Carbon 3359 H1/M1 dispatch, open-window restart end-card, parked connection, and cross-source closing flush"
+}

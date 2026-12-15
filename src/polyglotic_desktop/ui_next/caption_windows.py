@@ -229,6 +229,7 @@ will minimize")."""
 
 class CaptionWindows(QObject):
     record_wanted = Signal(object, bool)
+    window_closed = Signal(object)
     clip_failed = Signal(str)
     history_saved = Signal(str)
     history_write_failed = Signal()
@@ -542,8 +543,12 @@ class CaptionWindows(QObject):
         self._order = [key for key, _ in wanted]
         keys = {key for key, _ in wanted}
         changed = False
-        for key in [k for k in self.windows if k not in keys]:
-            self._close(key)
+        closing = [
+            (key, self.windows.pop(key))
+            for key in [k for k in self.windows if k not in keys]
+        ]
+        for key, window in closing:
+            self._close_window(key, window)
             changed = True
         for index, (key, source) in enumerate(wanted):
             found = self.windows.get(key)
@@ -707,7 +712,9 @@ class CaptionWindows(QObject):
         save(learner.of(language).vocabulary if learner is not None else None)
 
     def _close(self, key: str) -> None:
-        window = self.windows.pop(key)
+        self._close_window(key, self.windows.pop(key))
+
+    def _close_window(self, key: str, window: CaptionWindow) -> None:
         if (card := self._end_cards.pop(key, None)) is not None and shiboken6.isValid(
             card
         ):
@@ -720,8 +727,7 @@ class CaptionWindows(QObject):
                 self._end_closed_notify = None
                 if was_kept:
                     notify()
-        if window.record_button.isChecked():
-            self.record_wanted.emit(window, False)
+        self.window_closed.emit(window)
         log.info("caption window %d closed: its app no longer captioned", window.index)
         self._marks.pop(key, None)
         self.sights.forget(key)
@@ -1909,8 +1915,11 @@ class CaptionWindows(QObject):
             self.card.close_card()
         if self._save.isActive():
             self.save_now()
-        for key in list(self.windows):
-            self._close(key)
+        self._order.clear()
+        closing = list(self.windows.items())
+        self.windows.clear()
+        for key, window in closing:
+            self._close_window(key, window)
         if self.joined_window is not None:
             joined, self.joined_window = self.joined_window, None
             joined.close()

@@ -227,18 +227,29 @@ def sync_mic_recording(
             sid
             for window in windows.windows.values()
             if window.choices.show_mic
-            and window.source != SAMPLE
-            and clips.mode(window.source) is ClipMode.SESSION
+            and window.source not in (MIC, SAMPLE)
+            and clips.mode(window.source) == ClipMode.SESSION
             and (sid := clips.session_of(window.source)) is not None
         ),
         None,
     )
     if wanted is None:
-        if clips.mode(MIC) is ClipMode.SESSION:
+        if clips.mode(MIC) == ClipMode.SESSION:
             clips.stop(MIC)
-            transcripts.recording_started(MIC, None)
+        held = transcripts._recording_sessions.get(MIC)
+        if held is not None:
+            retained = any(
+                window.choices.show_mic
+                and window.source not in (MIC, SAMPLE)
+                and transcripts._recording_sessions.get(window.source) == held
+                for window in windows.windows.values()
+            )
+            if not retained:
+                transcripts.recording_started(MIC, None)
         return
-    if clips.mode(MIC) is ClipMode.SESSION and clips.session_of(MIC) == wanted:
+    if clips.mode(MIC) == ClipMode.SESSION and clips.session_of(MIC) == wanted:
+        if transcripts._recording_sessions.get(MIC) != wanted:
+            transcripts.recording_started(MIC, wanted)
         return
     clips.start(
         MIC,
@@ -247,7 +258,7 @@ def sync_mic_recording(
         session_id=wanted,
         session_origin=history.clock_origin.monotonic_s,
     )
-    if clips.mode(MIC) is ClipMode.SESSION:
+    if clips.mode(MIC) == ClipMode.SESSION:
         transcripts.recording_started(MIC, wanted)
 
 

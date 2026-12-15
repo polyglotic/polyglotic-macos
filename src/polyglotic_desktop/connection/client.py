@@ -252,9 +252,14 @@ class Connection:
             self._hand_on(session)
             summary = session.ended()
             if summary is not None:
-                session_ended = getattr(self._listener, "session_ended", None)
-                if session_ended is not None:
-                    session_ended(summary)
+                with self._lock:
+                    superseded = (
+                        self._listening is not None and self._listening is not session
+                    )
+                if not superseded:
+                    session_ended = getattr(self._listener, "session_ended", None)
+                    if session_ended is not None:
+                        session_ended(summary)
                 properties = listening.session_ended(summary, self._app.platform)
                 self._exchange.usage(
                     listening.SESSION_ENDED, properties, datetime.now(UTC)
@@ -345,6 +350,12 @@ class Connection:
     @property
     def listening(self) -> ListeningSession | None:
         return self._listening
+
+    @property
+    def has_open_listening(self) -> bool:
+        """Whether a listening session is active and not parked (e.g. moved)."""
+        with self._lock:
+            return self._listening_open()
 
     @property
     def idle(self) -> bool:
