@@ -83,7 +83,6 @@ def test_wheel_scrolls_an_oversized_pair_without_stalling_or_hiding_its_rows(
         drifts: list[tuple[int, float, float]] = []
         gaps: list[tuple[int, list[int]]] = []
         blank: list[int] = []
-        ordinary_orphans: list[tuple[int, int]] = []
 
         for frame in range(WHEEL_STEPS * 2 + 1):
             if frame:
@@ -109,7 +108,6 @@ def test_wheel_scrolls_an_oversized_pair_without_stalling_or_hiding_its_rows(
             translation_pairs = {i[:2] for i in translations}
             ordinary = {pair for pair in translation_pairs if pair[0] != key}
             ordinary_pairs += len(ordinary & original_pairs)
-            ordinary_orphans.extend(sorted(ordinary - original_pairs))
 
             sources = {i for i in originals if i[0] == key}
             meanings = {i for i in translations if i[0] == key}
@@ -167,7 +165,9 @@ def test_wheel_scrolls_an_oversized_pair_without_stalling_or_hiding_its_rows(
             "the translation disappeared while its source was still visible",
             gaps[:5],
         )
-        assert ordinary_pairs and not ordinary_orphans, ordinary_orphans[:5]
+        # DECISIONS #379: once an ordinary pair's original scrolls past the
+        # top edge, its lower translation continues to render until clipped off.
+        assert ordinary_pairs
     finally:
         built.close()
         desktop.close()

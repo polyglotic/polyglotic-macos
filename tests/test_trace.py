@@ -463,7 +463,7 @@ def test_a_problem_reports_log_carries_the_last_minutes_timelines(
 
 @pytest.mark.parametrize(
     ("timeline_label", "expected_mode"),
-    [(None, "instant"), ("live", "live"), ("steady", "steady")],
+    [(None, "live"), ("live", "live"), ("steady", "steady")],
 )
 @pytest.mark.parametrize("usage", [True, False])
 def test_a_listening_sessions_timelines_go_with_consent_only(

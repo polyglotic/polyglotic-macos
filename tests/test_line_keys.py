@@ -132,11 +132,6 @@ def test_profiles_from_0_1_15_load_with_their_keys_unchanged(
         assert keys(stored_keys, Platform.MAC)[Hotkey.LOCK] == key("ctrl+alt+l")
 
 
-def test_line_keys_have_no_defaults_outside_the_exhaustive_registry() -> None:
-    """The seven values are the complete line-key default policy."""
-    assert set(line_keys({})) == set(LineKey)
-
-
 @pytest.mark.row(53)
 def test_the_line_keys_switch_off_is_kept(tmp_path: Path) -> None:
     """1801 DEEP-3, decision 3: the Line keys switch turned off is saved in

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import QSignalBlocker, QSize, Qt, Signal
+from PySide6.QtCore import QLocale, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetrics, QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QAbstractItemView,
@@ -25,20 +25,19 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.controls import Flow
+from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.session_chrome import formatted_audio_size
 from polyglotic_desktop.ui_next.session_recall import SessionRecall
 from polyglotic_desktop.ui_next.views.history_tiles import (
     REVIEW_COLUMN_MIN_WIDTH,
     REVIEW_COLUMN_WIDTH,
-    REVIEW_DRAWER_MAX_SHARE,
 )
 
 __all__ = [
     "REVIEW_COLUMN_MIN_WIDTH",
     "REVIEW_COLUMN_WIDTH",
-    "REVIEW_DRAWER_MAX_SHARE",
     "ContentList",
     "KeyWordsField",
     "SessionReviewDrawer",
@@ -50,10 +49,6 @@ __all__ = [
 
 def _tr(text: str) -> str:
     return QApplication.translate("SessionPage", text)
-
-
-def _trn(text: str, n: int) -> str:
-    return QApplication.translate("SessionPage", text, None, n)
 
 
 def parse_key_words(raw: str) -> list[str]:
@@ -293,8 +288,72 @@ class _FitWidthScrollArea(QScrollArea):
         self._fit_inner()
 
 
+def _icon_label(
+    glyph: Glyph, *, colour_token: str = "TEXT_DIM", size: int = 14
+) -> QLabel:
+    icon_view = QLabel()
+    side = style.px(size)
+    icon_view.setPixmap(
+        glyphs.icon(glyph, style.current()[colour_token], side).pixmap(side)
+    )
+    return icon_view
+
+
+def _stat_tile(
+    name: str, glyph: Glyph, caption: str, parent: QWidget
+) -> tuple[QFrame, QLabel]:
+    tile = QFrame(parent)
+    tile.setObjectName(name)
+    tile.setProperty("reviewStat", True)
+    col = QVBoxLayout(tile)
+    col.setContentsMargins(10, 8, 10, 8)
+    col.setSpacing(2)
+    value = QLabel("0", tile)
+    value.setObjectName(f"{name}.value")
+    value.setProperty("statValue", True)
+    col.addWidget(value)
+    sub = QHBoxLayout()
+    sub.setContentsMargins(0, 0, 0, 0)
+    sub.setSpacing(4)
+    sub.addWidget(_icon_label(glyph, size=12))
+    label = QLabel(caption, tile)
+    label.setProperty("foot", True)
+    sub.addWidget(label, 1)
+    col.addLayout(sub)
+    return tile, value
+
+
+def _section_header(
+    glyph: Glyph,
+    title: str,
+    *,
+    name: str,
+    count_name: str | None = None,
+    action: QWidget | None = None,
+    parent: QWidget,
+) -> tuple[QHBoxLayout, QLabel, QLabel | None]:
+    row = QHBoxLayout()
+    row.setContentsMargins(0, 0, 0, 0)
+    row.setSpacing(6)
+    row.addWidget(_icon_label(glyph, colour_token="ACCENT", size=14))
+    heading = QLabel(title, parent)
+    heading.setObjectName(name)
+    heading.setProperty("sectionHeading", True)
+    row.addWidget(heading)
+    badge: QLabel | None = None
+    if count_name is not None:
+        badge = QLabel("0", parent)
+        badge.setObjectName(count_name)
+        badge.setProperty("countPill", True)
+        row.addWidget(badge)
+    row.addStretch(1)
+    if action is not None:
+        row.addWidget(action)
+    return row, heading, badge
+
+
 class SessionReviewPanel(QWidget):
-    """Scrollable Review container holding Saved, New words, Key words, and Note."""
+    """Scrollable Review container holding stats, Saved sentences, New words, Key words, and Note."""
 
     def __init__(
         self,
@@ -305,6 +364,7 @@ class SessionReviewPanel(QWidget):
         on_notes_changed: Callable[[str], None],
         on_key_words_changed: Callable[[str], None],
         on_open_study: Callable[[], bool] | None = None,
+        on_sort_new_words: Callable[[str], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -327,17 +387,53 @@ class SessionReviewPanel(QWidget):
         body.setObjectName("session_page.review_body")
         body.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         layout = QVBoxLayout(body)
-        layout.setContentsMargins(16, 8, 16, 8)
-        layout.setSpacing(8)
+        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setSpacing(12)
 
+        # Rail title: icon + bold Review heading.
+        title_row = QHBoxLayout()
+        title_row.setContentsMargins(0, 0, 0, 0)
+        title_row.setSpacing(8)
+        title_row.addWidget(
+            _icon_label(Glyph.TRANSCRIPTS, colour_token="TEXT", size=16)
+        )
+        self.review_heading = QLabel(_tr("Review"), body)
+        self.review_heading.setObjectName("session_page.review_heading")
+        self.review_heading.setProperty("railTitle", True)
+        title_row.addWidget(self.review_heading)
+        title_row.addStretch(1)
+        layout.addLayout(title_row)
+
+        # Three scan figures: Saved, New words, Lines.
+        stats_host = QWidget(body)
+        stats_host.setObjectName("session_page.stats")
+        stats_row = QHBoxLayout(stats_host)
+        stats_row.setContentsMargins(0, 0, 0, 0)
+        stats_row.setSpacing(6)
+        saved_tile, self.stat_saved = _stat_tile(
+            "session_page.stat_saved", Glyph.SAVE, _tr("Saved"), stats_host
+        )
+        words_tile, self.stat_new_words = _stat_tile(
+            "session_page.stat_new_words", Glyph.SPARK, _tr("New words"), stats_host
+        )
+        lines_tile, self.stat_lines = _stat_tile(
+            "session_page.stat_lines", Glyph.TIMING, _tr("Lines"), stats_host
+        )
+        for tile in (saved_tile, words_tile, lines_tile):
+            stats_row.addWidget(tile, 1)
+        layout.addWidget(stats_host)
+
+        # Saved sentences section (icon, heading, count pill, Practise action).
         saved_section = QVBoxLayout()
         saved_section.setContentsMargins(0, 0, 0, 0)
         saved_section.setSpacing(6)
         self.quick_recall = SessionRecall(
             recall_loader,  # type: ignore[arg-type]
-            heading=_tr("Saved"),
+            heading=_tr("Saved sentences"),
+            heading_glyph=Glyph.SAVE,
             on_open_study=on_open_study,
         )
+        self.saved_count_badge = self.quick_recall.count_badge
         saved_section.addWidget(self.quick_recall)
         self.saved = ContentList(body)
         self.saved.setObjectName("session_page.saved_list")
@@ -345,15 +441,39 @@ class SessionReviewPanel(QWidget):
         saved_section.addWidget(self.saved)
         layout.addLayout(saved_section)
 
+        # New words section (icon, heading, count pill, sort toggle).
         self.new_words_box = QWidget(body)
         self.new_words_box.setObjectName("session_page.new_words_section")
         words_layout = QVBoxLayout(self.new_words_box)
         words_layout.setContentsMargins(0, 0, 0, 0)
         words_layout.setSpacing(6)
-        self.new_words_heading = QLabel(_tr("New words"), self.new_words_box)
-        self.new_words_heading.setObjectName("session_page.new_words_heading")
-        self.new_words_heading.setProperty("role", "Dim")
-        words_layout.addWidget(self.new_words_heading)
+        self._sort_mode = "count"
+        self.new_words_sort = QPushButton(_tr("Most heard"), self.new_words_box)
+        self.new_words_sort.setObjectName("session_page.new_words_sort")
+        self.new_words_sort.setProperty("kind", "quiet")
+        self.new_words_sort.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.new_words_sort.setToolTip(_tr("Switch sort order"))
+
+        def toggle_sort() -> None:
+            self._sort_mode = "order" if self._sort_mode == "count" else "count"
+            self.new_words_sort.setText(
+                _tr("Most heard") if self._sort_mode == "count" else _tr("Order heard")
+            )
+            if on_sort_new_words is not None:
+                on_sort_new_words(self._sort_mode)
+
+        self.new_words_sort.clicked.connect(toggle_sort)
+        words_head, self.new_words_heading, self.new_words_count_badge = (
+            _section_header(
+                Glyph.SPARK,
+                _tr("New words"),
+                name="session_page.new_words_heading",
+                count_name="session_page.new_words_count",
+                action=self.new_words_sort,
+                parent=self.new_words_box,
+            )
+        )
+        words_layout.addLayout(words_head)
         self.new_words = ContentList(self.new_words_box)
         self.new_words.setObjectName("session_page.new_words_list")
         self.new_words.setAccessibleName(_tr("New words"))
@@ -365,10 +485,13 @@ class SessionReviewPanel(QWidget):
         kw_section = QVBoxLayout()
         kw_section.setContentsMargins(0, 0, 0, 0)
         kw_section.setSpacing(6)
-        kw_heading = QLabel(_tr("Key words"), body)
-        kw_heading.setObjectName("session_page.key_words_heading")
-        kw_heading.setProperty("role", "Dim")
-        kw_section.addWidget(kw_heading)
+        kw_head, _, _ = _section_header(
+            Glyph.EDIT,
+            _tr("Key words"),
+            name="session_page.key_words_heading",
+            parent=body,
+        )
+        kw_section.addLayout(kw_head)
         self.key_words = KeyWordsField(initial_key_words, body)
         self.key_words.changed.connect(on_key_words_changed)
         kw_section.addWidget(self.key_words)
@@ -377,10 +500,13 @@ class SessionReviewPanel(QWidget):
         note_section = QVBoxLayout()
         note_section.setContentsMargins(0, 0, 0, 0)
         note_section.setSpacing(6)
-        note_heading = QLabel(_tr("Note"), body)
-        note_heading.setObjectName("session_page.note_heading")
-        note_heading.setProperty("role", "Dim")
-        note_section.addWidget(note_heading)
+        note_head, _, _ = _section_header(
+            Glyph.TRANSCRIPTS,
+            _tr("Note"),
+            name="session_page.note_heading",
+            parent=body,
+        )
+        note_section.addLayout(note_head)
         self.notes = QPlainTextEdit(initial_notes, body)
         self.notes.setObjectName("session_page.notes")
         self.notes.setAccessibleName(_tr("Session note"))
@@ -395,6 +521,16 @@ class SessionReviewPanel(QWidget):
 
         layout.addStretch(1)
         self.scroll_area.setWidget(body)
+
+    def set_stats(self, *, saved: int, new_words: int, lines: int) -> None:
+        locale = QLocale()
+        self.stat_saved.setText(locale.toString(saved))
+        self.stat_new_words.setText(locale.toString(new_words))
+        self.stat_lines.setText(locale.toString(lines))
+        if self.saved_count_badge is not None:
+            self.saved_count_badge.setText(locale.toString(saved))
+        if self.new_words_count_badge is not None:
+            self.new_words_count_badge.setText(locale.toString(new_words))
 
     def sync_saved_visibility(self) -> None:
         has_saved = self.saved.count() > 0
@@ -412,12 +548,11 @@ class SessionReviewPanel(QWidget):
 
 
 class SessionReviewDrawer(QWidget):
-    """Responsive wrapper switching between collapsible drawer and right-hand column."""
+    """Responsive wrapper switching between narrow tab pane and right-hand column."""
 
     def __init__(
         self,
         panel: SessionReviewPanel,
-        on_toggle: Callable[[bool], None],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -428,25 +563,7 @@ class SessionReviewDrawer(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-
-        self.toggle = QPushButton(self)
-        self.toggle.setObjectName("session_page.review_toggle")
-        self.toggle.setCheckable(True)
-        self.toggle.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.toggle.clicked.connect(on_toggle)
-        layout.addWidget(self.toggle)
         layout.addWidget(panel, 1)
-
-    def sync_toggle_label(
-        self, *, expanded: bool, saved_count: int, new_words_count: int
-    ) -> None:
-        arrow = "▾" if expanded else "▸"
-        parts = [_tr("Review")]
-        if saved_count > 0:
-            parts.append(_trn("%n saved", saved_count))
-        if new_words_count > 0:
-            parts.append(_trn("%n new word(s)", new_words_count))
-        self.toggle.setText(f"{arrow} " + " · ".join(parts))
 
     def apply_layout(
         self,
@@ -456,11 +573,8 @@ class SessionReviewDrawer(QWidget):
         column: bool,
         expanded: bool,
         host_width: int,
-        avail_height: int,
         new_words_loaded: bool,
     ) -> None:
-        with QSignalBlocker(self.toggle):
-            self.toggle.setChecked(expanded)
         if self._column_mode != column:
             self._column_mode = column
             self.setProperty("column", column)
@@ -478,8 +592,9 @@ class SessionReviewDrawer(QWidget):
                 host_layout.addWidget(self, 0)
                 host_layout.addWidget(transcript_pane, 1)
         if column:
-            self.toggle.hide()
+            self.setVisible(True)
             self.panel.setVisible(True)
+            transcript_pane.setVisible(True)
             col_w = min(
                 max(style.px(REVIEW_COLUMN_WIDTH.value), 300),
                 max(300, host_width * 2 // 5),
@@ -489,25 +604,15 @@ class SessionReviewDrawer(QWidget):
             self.setMaximumHeight(16_777_215)
             self.panel.setMaximumHeight(16_777_215)
         else:
-            self.toggle.show()
+            # Below threshold, narrow tabs switch between Transcript and Review
+            # so neither pane pushes the other off-screen (3041).
             self.setMinimumWidth(0)
             self.setMaximumWidth(16_777_215)
+            self.setMaximumHeight(16_777_215)
+            self.panel.setMaximumHeight(16_777_215)
+            self.setVisible(expanded)
             self.panel.setVisible(expanded)
-            toggle_h = max(self.toggle.sizeHint().height(), 32)
-            if expanded:
-                min_transcript_pane = max(210, style.px(190))
-                avail_for_panel = max(0, avail_height - toggle_h - min_transcript_pane)
-                cap = min(
-                    int(avail_height * REVIEW_DRAWER_MAX_SHARE.value),
-                    avail_for_panel,
-                )
-                if avail_for_panel >= 64:
-                    cap = max(min(style.px(88), avail_for_panel), cap)
-                self.panel.setMaximumHeight(cap)
-                self.setMaximumHeight(cap + toggle_h)
-            else:
-                self.panel.setMaximumHeight(0)
-                self.setMaximumHeight(toggle_h)
+            transcript_pane.setVisible(not expanded)
         host_layout.activate()
         if column or expanded:
             self.panel.sync_saved_visibility()

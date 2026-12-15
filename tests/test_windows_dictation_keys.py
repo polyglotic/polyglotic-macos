@@ -16,6 +16,7 @@ import time
 from collections.abc import Callable, Sized
 
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 if sys.platform != "win32":
     pytest.skip("Windows only", allow_module_level=True)
@@ -281,6 +282,7 @@ def test_every_key_a_learner_can_choose_has_its_code() -> None:
     assert set(LONE_VKS) == set(LONE_MODIFIERS)
 
 
+@pytest.mark.timing
 def test_a_key_held_alone_costs_little_while_dictation_waits() -> None:
     """Reading one key's state every 15 ms: well under 1% of one core
     (measured with Windows' own call, on a key nobody presses - F24)."""
@@ -294,7 +296,8 @@ def test_a_key_held_alone_costs_little_while_dictation_waits() -> None:
     key.start()
     time.sleep(1.0)
     key.stop()
-    assert time.process_time() - before < 0.05  # under 5% at the very worst
+    if not budgets_not_judged():
+        assert time.process_time() - before < 0.05  # under 5% at the very worst
 
 
 def test_text_is_typed_as_unicode_characters_whatever_the_layout() -> None:

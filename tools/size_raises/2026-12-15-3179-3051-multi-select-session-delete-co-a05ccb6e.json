@@ -1,0 +1,8 @@
+{
+  "by": 220,
+  "date": "2026-12-15",
+  "dimension": "physical_lines",
+  "new_ceiling": 169269,
+  "prior_ceiling": 169049,
+  "reason": "3179/3051: multi-select session delete, confirm dialog, live-session exclusion and Ctrl+Z batch undo"
+}

@@ -29,9 +29,8 @@ Each back adds only what its front didn't show (polyglotic-hq 162):
 A saved sentence (polyglotic-hq 459) has a note type of its own per
 language - "Polyglotic Chinese sentence", in the language's sub-deck -
 with one card, Read (`SENTENCE_FIELDS`, `_sentence_templates`); its IDs
-are clear of the words' (`_sentence_type_id`). Audio is
-Anki's own text-to-speech (`{{tts}}`) until a word has a sound file. The
-clip fields stay empty for now.
+are clear of the words' (`_sentence_type_id`). Anki reads words and
+sentences aloud (`{{tts}}`) unless a saved sentence has its own clip.
 
 Anki updates what it already has from a file only when the file's copy is
 newer (its import screen's default, "If newer"). So each note's time is
@@ -45,6 +44,7 @@ the bytes are returned (genanki's own `write_to_file` leaves its file in
 the system's temp folder, and these are the learner's words).
 """
 
+import hashlib
 import io
 import itertools
 import json
@@ -58,6 +58,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from polyglotic_desktop.core.listening.clip_limits import STORE_MIB
 from polyglotic_desktop.ports.anki_deck import DeckNote, DeckSentence
 
 if TYPE_CHECKING:
@@ -272,20 +273,6 @@ def _templates(voice: str) -> list[dict[str, str]]:
     ]
 
 
-def _model(language: str) -> "genanki.Model":
-    import genanki
-
-    model_id, _, _, voice, name = _language(language)
-    return genanki.Model(
-        model_id,
-        name,
-        fields=[{"name": f} for f in FIELDS],
-        templates=_templates(voice),
-        css=_css(language),
-        sort_field_index=0,
-    )
-
-
 SENTENCE_FIELDS = (
     "Sentence",
     "Linked",
@@ -298,7 +285,7 @@ SENTENCE_FIELDS = (
 """A saved sentence's note (polyglotic-hq 459): what was said with its
 saved words in bold (Sentence), the same with its linked words underlined
 (Linked), the translation underlined to match, who said it, a sound file
-(empty for now: Anki's text-to-speech), the learner's own notes, and the
+(empty for Anki's text-to-speech), the learner's own notes, and the
 sentence's ID (last). Never add, remove or rename one (as `FIELDS`)."""
 _SENTENCE_TYPES = {"zh": 1_791_606_201, "en": 1_791_606_202}
 """Chinese's and English's sentence note type IDs; a pack language's is
@@ -342,16 +329,17 @@ SENTENCE_CSS = ".sentence-translation { font-size: 1.1em; }\n"
 is the answer here, so it isn't dimmed."""
 
 
-def _sentence_model(language: str) -> "genanki.Model":
+def _model(language: str, *, sentence: bool) -> "genanki.Model":
     import genanki
 
-    _, _, _, voice, name = _language(language)
+    model_id, _, _, voice, name = _language(language)
+    fields = SENTENCE_FIELDS if sentence else FIELDS
     return genanki.Model(
-        _sentence_type_id(language),
-        f"{name} sentence",
-        fields=[{"name": f} for f in SENTENCE_FIELDS],
-        templates=_sentence_templates(voice),
-        css=_css(language) + SENTENCE_CSS,
+        _sentence_type_id(language) if sentence else model_id,
+        f"{name} sentence" if sentence else name,
+        fields=[{"name": f} for f in fields],
+        templates=_sentence_templates(voice) if sentence else _templates(voice),
+        css=_css(language) + (SENTENCE_CSS if sentence else ""),
         sort_field_index=0,
     )
 
@@ -369,21 +357,34 @@ class GenankiDeckWriter:
     ) -> bytes:
         import genanki  # here, not at start: it and yaml take about 70 ms
 
-        models: dict[str, Any] = {}
-        sentence_models: dict[str, Any] = {}
-        decks: dict[str, Any] = {}
+        # The complete package must fit in memory alongside the input clips.
+        if sum(len(s.clip_flac or b"") for s in sentences) > STORE_MIB.value * 1024**2:
+            raise OSError("Anki audio exceeds the local clip store allowance")
+        media: dict[str, bytes] = {}
+        times: dict[str, datetime] = {}
+        models: dict[tuple[str, bool], genanki.Model] = {}
+        decks: dict[str, genanki.Deck] = {}
 
-        def made(code: str) -> None:
-            if code not in models:
+        def deck(code: str) -> "genanki.Deck":
+            if code not in decks:
                 _, deck_id, sub, _, _ = _language(code)
-                models[code] = _model(code)
                 decks[code] = genanki.Deck(deck_id, f"{DECK}::{sub}")
+            return decks[code]
 
-        used: set[str] = set()
-        for note in notes:
+        def add(note: DeckNote | DeckSentence, values: dict[str, str]) -> None:
             code = note.language if _CODE.fullmatch(note.language) else "en"
-            made(code)
-            used.add(code)
+            sentence = isinstance(note, DeckSentence)
+            key = (code, sentence)
+            if key not in models:
+                models[key] = _model(code, sentence=sentence)
+            model = models[key]
+            fields = [values.get(f["name"], "") for f in model.fields]
+            deck(code).add_note(
+                genanki.Note(model, fields=fields, guid=note.guid, tags=list(note.tags))
+            )
+            times[note.guid] = note.changed
+
+        for note in notes:
             values = {
                 "Word": note.word,
                 "Reading": note.reading,
@@ -395,20 +396,8 @@ class GenankiDeckWriter:
                 "Listen": "Listen" if listen else "",
                 "Recall": "Recall" if recall else "",
             }
-            decks[code].add_note(
-                genanki.Note(
-                    models[code],
-                    fields=[values.get(f, "") for f in FIELDS],
-                    guid=note.guid,
-                    tags=list(note.tags),
-                )
-            )
+            add(note, values)
         for sentence in sentences:
-            code = sentence.language if _CODE.fullmatch(sentence.language) else "en"
-            made(code)
-            used.add(code)
-            if code not in sentence_models:
-                sentence_models[code] = _sentence_model(code)
             values = {
                 "Sentence": sentence.front,
                 "Linked": sentence.original,
@@ -416,24 +405,22 @@ class GenankiDeckWriter:
                 "Speakers": sentence.speakers,
                 "SentenceID": sentence.sentence_id,
             }
-            decks[code].add_note(
-                genanki.Note(
-                    sentence_models[code],
-                    fields=[values.get(f, "") for f in SENTENCE_FIELDS],
-                    guid=sentence.guid,
-                    tags=list(sentence.tags),
-                )
-            )
-        made("en")  # an empty export is still a file with a deck
-        package: Any = genanki.Package(
-            [decks[c] for c in sorted(used)] or [decks["en"]]
-        )
-        times = {note.guid: note.changed for note in notes}
-        times.update((s.guid, s.changed) for s in sentences)
-        return _zip(package, times)
+            clip = sentence.clip_flac
+            if clip and clip.startswith(b"fLaC"):
+                # Anki shares files across decks and imports. Only identical
+                # bytes can reuse a name, regardless of the order of the notes.
+                name = hashlib.sha256(clip).hexdigest() + ".flac"
+                media[name] = clip
+                values["SentenceAudio"] = f"[sound:{name}]"
+            add(sentence, values)
+        # Even an empty export needs a deck.
+        ordered = [decks[c] for c in sorted(decks)] or [deck("en")]
+        return _zip(genanki.Package(ordered), times, media)
 
 
-def _zip(package: Any, note_times: Mapping[str, datetime]) -> bytes:
+def _zip(
+    package: Any, note_times: Mapping[str, datetime], media: Mapping[str, bytes]
+) -> bytes:
     with tempfile.TemporaryDirectory(prefix="polyglotic-apkg-") as folder:
         database = Path(folder) / "collection.anki2"
         now = time.time()
@@ -448,7 +435,9 @@ def _zip(package: Any, note_times: Mapping[str, datetime]) -> bytes:
         out = io.BytesIO()
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(database, "collection.anki2")
-            archive.writestr("media", "{}")
+            archive.writestr("media", json.dumps(dict(enumerate(media))))
+            for index, clip in enumerate(media.values()):
+                archive.writestr(str(index), clip, zipfile.ZIP_STORED)
     return out.getvalue()
 
 

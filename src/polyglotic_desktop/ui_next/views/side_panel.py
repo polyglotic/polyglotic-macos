@@ -1,12 +1,21 @@
 """An attached side panel's view of the current session."""
 
+from __future__ import annotations
+
 import re
+from bisect import bisect_right
+from collections.abc import Callable
 from dataclasses import replace
+from itertools import accumulate
+from math import ceil
+from operator import itemgetter
+from typing import TYPE_CHECKING
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.ports.history import LineRef, SessionIndex, SessionLine
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.scroll import Scroll
 from polyglotic_desktop.ui_next.views.sentences import saved_key
@@ -16,7 +25,142 @@ from polyglotic_desktop.ui_next.views.transcript import (
     match_edit,
 )
 
+if TYPE_CHECKING:
+    from polyglotic_desktop.app.transcript_player import RecordedSession, TimedLine
+
 type PanelSources = dict[SourceId, tuple[SourceLabel, Transcript]]
+
+
+type Coverage = dict[SourceId, tuple[tuple[float, float], ...]]
+
+
+def recording_snapshot(
+    sources: tuple[tuple[SourceId, str], ...],
+    read: Callable[[str, SourceId], RecordedSession | None],
+) -> tuple[RecordedSession, Coverage] | None:
+    """Mix on History's clock, preserving each input's coverage for captions."""
+    from polyglotic_desktop.app.transcript_player import RecordedSession
+
+    parts = {source: part for source, sid in sources if (part := read(sid, source))}
+    if not parts:
+        return None
+    coverage = {source: tuple(part.recorded_ranges()) for source, part in parts.items()}
+    audio = next(iter(parts.values()))
+    if len(parts) > 1:
+        audio = RecordedSession(
+            tuple(stretch for part in parts.values() for stretch in part.stretches),
+            audio.output_rate,
+            has_history_timing=True,
+        )
+    return audio, coverage
+
+
+class RecordingCaptions:
+    """Index the visible transcript by History time, off the playhead's hot path."""
+
+    def __init__(self) -> None:
+        self._lines: tuple[Line, ...] = ()
+        self._ranges: Coverage = {}
+        self._latest_end: list[int] = []
+        self._rows: dict[LineRef, SessionLine] = {}
+        self._ordered: list[tuple[int, int, Line, SessionLine]] = []
+        self._timing: tuple[int, TimedLine] | None = None
+
+    def refresh(
+        self,
+        lines: tuple[Line, ...],
+        line_for: Callable[[CaptionId], LineRef | None],
+        archive: SessionIndex,
+        sessions: dict[SourceId, str],
+        ranges: Coverage,
+    ) -> list[tuple[int, int]] | None:
+        if lines is self._lines and ranges == self._ranges:
+            return None
+        refs = {
+            ref: line
+            for line in lines
+            if (ref := line_for(line.caption_id)) is not None
+            and sessions.get(line.source) == ref.session_id
+        }
+        missing = [ref for ref in refs if ref not in self._rows]
+        if missing:
+            for found in archive.lines_for_refs(missing):
+                self._rows[LineRef(found.session_id, found.number)] = found
+        self._ordered.clear()
+        jumps = []
+        for ref, line in refs.items():
+            row = self._rows.get(ref)
+            if row is None or row.start_ms is None or row.end_ms is None:
+                continue
+            # Coverage is merged and sorted per input. Index only audible
+            # portions, with one jump per caption even if it spans a pause.
+            spans = ranges.get(line.source, ())
+            i = bisect_right(spans, row.start_ms, key=itemgetter(1))
+            first = True
+            while i < len(spans) and spans[i][0] < row.end_ms:
+                start = max(row.start_ms, ceil(spans[i][0]))
+                end = min(row.end_ms, ceil(spans[i][1]))
+                if start < end:
+                    self._ordered.append((start, end, line, row))
+                    if first:
+                        jumps.append((start, row.end_ms))
+                        first = False
+                i += 1
+        self._ordered.sort(key=itemgetter(0))
+        self._latest_end = list(accumulate((item[1] for item in self._ordered), max))
+        # A newly finished caption can precede its queued History write.
+        if refs.keys() <= self._rows.keys():
+            self._lines, self._ranges = lines, ranges
+        self._timing = None
+        return jumps
+
+    def _index(self, position: int) -> int:
+        latest = bisect_right(self._ordered, position, key=itemgetter(0)) - 1
+        # When a short interruption ends, resume the still-speaking line.
+        i = latest
+        while i >= 0 and self._latest_end[i] > position:
+            if self._ordered[i][1] > position:
+                return i
+            i -= 1
+        return latest
+
+    def nearest(self, position: int) -> Line | None:
+        if not self._ordered:
+            return None
+        i = max(0, self._index(position))
+        if (
+            position >= self._ordered[i][1]
+            and i + 1 < len(self._ordered)
+            and (position - self._ordered[i][1] > self._ordered[i + 1][0] - position)
+        ):
+            i += 1
+        return self._ordered[i][2]
+
+    def at(self, position: int) -> tuple[Line, tuple[int, int] | None] | None:
+        from polyglotic_desktop.app.transcript_player import current_word
+        from polyglotic_desktop.ui_next.views.karaoke import saved_sentence_timings
+
+        i = self._index(position)
+        if i < 0:
+            return None
+        start, end, line, row = self._ordered[i]
+        if position >= end or not line.rows:
+            return None
+        if self._timing is None or self._timing[0] != i:
+            self._timing = (
+                i,
+                saved_sentence_timings(
+                    line.rows[0].text,
+                    heard_original=row.original,
+                    words_json=row.words_json,
+                    start_ms=row.start_ms,
+                    end_ms=row.end_ms,
+                    clip_duration_ms=end - start,
+                    clip_start_ms=start,
+                ),
+            )
+        word = current_word((self._timing[1],), position - start)
+        return line, word.span if word else None
 
 
 def _with_change_only_labels(

@@ -2,6 +2,9 @@
 
 from time import perf_counter
 
+import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
+
 from polyglotic_desktop.core.listening.pace import PaceMeter
 
 
@@ -77,10 +80,13 @@ def test_a_speaking_second_counts_only_when_its_bucket_has_words() -> None:
     assert sum(pace.seconds.values()) == 1
 
 
+@pytest.mark.timing
 def test_add_stays_within_the_point_zero_five_ms_budget() -> None:
     pace = PaceMeter()
     started = perf_counter()
     for n in range(10_000):
         pace.add(3, 0.4, float(n))
     elapsed_ms = (perf_counter() - started) * 1_000 / 10_000
-    assert elapsed_ms < 0.05
+    assert pace.mean == 450  # three words per 0.4 seconds
+    if not budgets_not_judged():
+        assert elapsed_ms < 0.05

@@ -1,9 +1,5 @@
-# Typing Chinese and Japanese on Linux, proved on GitHub's own
-# Ubuntu runners (polyglotic-hq 546 section 1.7, 571): only on the public
-# Linux copy (a snapshot of a branch pushed to its `linux-copy-571-typing`
-# branch by 571's mirror571.sh), where GitHub's runners are free - never in
-# this private repo, whose runners are the PC's: every job checks the repo
-# is public. Nothing here reaches the live server: no invite, no token.
+# Linux typing (decision 0279). Run by hand on GitHub's Ubuntu runners
+# because each run uses metered minutes (DECISIONS #346).
 #
 # - typing: the app's Words page from source on X11, in a clean ubuntu:24.04
 #   container, each session as an ordinary user: Chinese (pinyin) and
@@ -13,7 +9,7 @@
 #   no input method named at all, each as Qt leaves it and as the app sets
 #   it (platform/linux/input_method.py); and Fcitx5 with no IBus installed
 #   (tools/linux_typing_session.sh, tools/linux_typing_check.py);
-# - packed: the AppImage built as linux-package.yml builds it, its input
+# - packed: the AppImage built as linux-release.yml builds it, its input
 #   method plugins checked by the build (tools/package/build.py's LINUX
 #   parts), and the packed app started on X11 with IBus, Qt saying which
 #   plugins it loaded.
@@ -21,8 +17,6 @@
 name: Linux typing
 
 on:
-  push:
-    branches: ["linux-copy-571-typing"]
   workflow_dispatch:
 
 permissions:
@@ -39,7 +33,6 @@ env:
 jobs:
   typing:
     name: Typing Chinese and Japanese (IBus, Fcitx5)
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -49,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
 
@@ -83,7 +76,6 @@ jobs:
 
   packed:
     name: The packed app's input methods
-    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -93,7 +85,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true

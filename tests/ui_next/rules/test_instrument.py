@@ -4,7 +4,9 @@ fails on each of its planted faults (polyglotic-hq 982; PLAN.md display-0)."""
 
 import json
 import shutil
+from collections.abc import Callable
 from dataclasses import replace
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -79,12 +81,32 @@ def test_frames_keep_no_text_and_round_trip(qapp: QApplication) -> None:
     assert kept.isascii() and "boat" not in kept
 
 
-def test_reading_ink_changes_nothing_else_the_replay_sees(qapp: QApplication) -> None:
+LinkedInk = Callable[[], tuple[frames.Frame, ...]]
+
+
+def _linked_words(*, ink: bool) -> tuple[frames.Frame, ...]:
+    stream, setup = streams.load("rules/linked-words"), drive.Setup.named("panel+links")
+    return tuple(drive.play(stream, setup, ink=ink))
+
+
+@pytest.fixture(scope="module")
+def linked_ink(qapp: QApplication) -> LinkedInk:
+    """Capture after per-test Qt setup and keep only the immutable frames."""
+
+    @cache
+    def capture() -> tuple[frames.Frame, ...]:
+        return _linked_words(ink=True)
+
+    return capture
+
+
+def test_reading_ink_changes_nothing_else_the_replay_sees(
+    linked_ink: LinkedInk,
+) -> None:
     """Photographing each repainted frame (996) paints it once more; the
     rows and characters read are the same as without it, frame by frame."""
-    stream, setup = streams.load("rules/linked-words"), drive.Setup.named("panel+links")
-    plain = list(drive.play(stream, setup))
-    inked = list(drive.play(stream, setup, ink=True))
+    plain = _linked_words(ink=False)
+    inked = linked_ink()
     assert any(row.colours for frame in inked for row in frame.rows)
     bare = [
         replace(
@@ -95,15 +117,8 @@ def test_reading_ink_changes_nothing_else_the_replay_sees(qapp: QApplication) ->
     assert [frames.body(f) for f in bare] == [frames.body(f) for f in plain]
 
 
-def test_ink_is_kept_and_round_trips(qapp: QApplication) -> None:
-    played = list(
-        drive.play(
-            streams.load("rules/linked-words"),
-            drive.Setup.named("panel+links"),
-            ink=True,
-        )
-    )
-    busiest = max(played, key=lambda frame: sum(len(r.bars) for r in frame.rows))
+def test_ink_is_kept_and_round_trips(linked_ink: LinkedInk) -> None:
+    busiest = max(linked_ink(), key=lambda frame: sum(len(r.bars) for r in frame.rows))
     assert any(row.bars for row in busiest.rows), "no word link's underline was read"
     kept = frames.to_json(busiest)
     assert frames.from_json(kept) == busiest

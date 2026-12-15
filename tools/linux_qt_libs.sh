@@ -1,30 +1,71 @@
 #!/usr/bin/env bash
-# Qt's system libraries for PySide6 (offscreen) on the self-hosted Linux
-# runner (polyglotic-hq 179; decision 0038). The runner's container runs as
-# a user that can't install packages - no root, and no-new-privileges keeps
-# sudo from working (polyglotic-hq scripts/RUNNERS.md) - so apt downloads
-# what the image lacks into a folder of the job's own and it's unpacked
-# there. Prints the environment that points the loader and fontconfig at
-# it, for $GITHUB_ENV:
+# Offscreen PySide6 on Linux. Use the host runtime when complete. Otherwise
+# download and unpack Ubuntu packages privately, without root (decision 0038).
+# Only environment assignments go to stdout:
 #
 #   bash tools/linux_qt_libs.sh "$RUNNER_TEMP/qt-libs" >> "$GITHUB_ENV"
 #
-# What PySide6's Qt needs that a minimal Ubuntu lacks (171's probe ran with
-# the same list as root): OpenGL's and EGL's dispatchers (never a GL
-# context: the platform is offscreen), xkbcommon, fontconfig and a font,
-# D-Bus and GLib. Their dependencies come too; what's installed is skipped.
-#
-# And a font with Chinese and Japanese characters (polyglotic-hq 386): with
-# DejaVu alone the runner drew Chinese as empty boxes, and every Chinese
-# layout was timed through Qt's fruitless search for a font that has it, so
-# the pinyin tests' budgets measured something no learner sees. WenQuanYi
-# Micro Hei (Apache-2.0 or GPLv3 with the font exception): 1.6 MB to
-# download, 5 MB unpacked; Noto CJK's package is 61 MB and 91 MB.
+# Keep DejaVu and Noto Sans for layout tests and a CJK font for Chinese and
+# Japanese. Without CJK, the pinyin budgets measure a fruitless search for
+# glyphs (polyglotic-hq 386). Prefer the smaller WenQuanYi Micro Hei download
+# when the host doesn't already supply CJK.
 set -euo pipefail
 
 dir=$(realpath -m "$1")
+mkdir -p "$dir/fontconfig"
+
+# Probe the loader, including transitive dependencies. Ubuntu's GLib package
+# changed names for time64 but the sonames used by Qt did not.
+runtime_ready() {
+  python3 - <<'PYTHON'
+import ctypes
+import sys
+
+for library in (
+    "libGL.so.1", "libEGL.so.1", "libX11.so.6", "libxcb.so.1",
+    "libxkbcommon.so.0", "libfontconfig.so.1", "libfreetype.so.6",
+    "libdbus-1.so.3", "libglib-2.0.so.0", "libgthread-2.0.so.0",
+):
+    try:
+        ctypes.CDLL(library)
+    except OSError as error:
+        sys.exit(f"Qt libraries: {error}")
+PYTHON
+}
+
+# Minimal images can provide libfontconfig without the fc-list utility.
+# Check the same system tree as the private config, ignoring user fonts.
+fonts_ready() {
+  local fonts
+  fonts=$(find /usr/share/fonts -type f -readable -size +0c -printf '%f\n') || return 1
+  grep -Fxq DejaVuSans.ttf <<<"$fonts" &&
+    grep -Fxq -e NotoSans-Regular.ttf -e 'NotoSans[wdth,wght].ttf' <<<"$fonts" &&
+    grep -Fxq -e wqy-microhei.ttc -e NotoSansCJK-Regular.ttc <<<"$fonts"
+}
+
+emit_environment() {
+  local extra_dir=${1:-}
+  cat >"$dir/fonts.conf" <<EOF
+<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+<fontconfig>
+  <dir>/usr/share/fonts</dir>
+  $extra_dir
+  <cachedir>$dir/fontconfig</cachedir>
+</fontconfig>
+EOF
+  echo "FONTCONFIG_FILE=$dir/fonts.conf"
+  echo "QT_QPA_PLATFORM=offscreen"
+}
+
+if runtime_ready && fonts_ready; then
+  echo "Qt libraries and fonts available locally" >&2
+  emit_environment
+  exit 0
+fi
+
 apt="$dir/apt"
-mkdir -p "$apt/lists/partial" "$apt/cache/archives/partial" "$dir/root" "$dir/fontconfig"
+mkdir -p "$apt/lists/partial" "$apt/cache/archives/partial" "$dir/root"
 # Positive seconds per HTTP(S) request (765). Override to reproduce stalls
 # quickly. Three retries (nonnegative count) allow brief mirror outages.
 timeout_seconds=${POLYGLOTIC_APT_TIMEOUT_SECONDS:-20}
@@ -103,7 +144,7 @@ else:
 PY
 }
 opts+=(-o "Dir::Etc::SourceParts=$sources/parts" -o "Dir::Etc::SourceList=$sources/sources.list")
-wanted=(libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libglib2.0-0 fonts-dejavu-core fonts-wqy-microhei)
+wanted=(libgl1 libegl1 libxkbcommon0 libfontconfig1 libdbus-1-3 libx11-6 libxcb1 libfreetype6 fonts-dejavu-core fonts-noto-core fonts-wqy-microhei)
 
 # Positive wall-clock seconds for each mirror's update and downloads. The cap
 # leaves time for one fallback and unpacking inside the public workflow's 8 minutes.
@@ -131,6 +172,14 @@ apt_attempt() {
 
   # Treat failed downloads as errors even when apt can reuse older indexes.
   apt-get "${opts[@]}" -o APT::Update::Error-Mode=any -qq update >&2
+  # Ask the freshly updated private indexes for the concrete GLib package.
+  # On time64 releases the old name can be a virtual package.
+  if apt-cache "${opts[@]}" show libglib2.0-0t64 >"$apt/glib" 2>/dev/null &&
+    grep -qx 'Package: libglib2.0-0t64' "$apt/glib"; then
+    wanted+=(libglib2.0-0t64)
+  else
+    wanted+=(libglib2.0-0)
+  fi
   # Into a file first: a failure inside `< <(...)` would leave a short list
   # (no CJK font) and an exit 0 (1850 M10).
   if ! apt-cache "${opts[@]}" depends --recurse --no-recommends --no-suggests \
@@ -194,17 +243,6 @@ for deb in "$apt"/*.deb; do
 done
 echo "Unpacked for Qt: ${missing[*]:-nothing - the image has them}" >&2
 
-cat >"$dir/fonts.conf" <<EOF
-<?xml version="1.0"?>
-<!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
-<fontconfig>
-  <dir>/usr/share/fonts</dir>
-  <dir>$dir/root/usr/share/fonts</dir>
-  <cachedir>$dir/fontconfig</cachedir>
-</fontconfig>
-EOF
-
 arch="$(uname -m)-linux-gnu"  # x86_64-linux-gnu, aarch64-linux-gnu
 echo "LD_LIBRARY_PATH=$dir/root/usr/lib/$arch:$dir/root/lib/$arch${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-echo "FONTCONFIG_FILE=$dir/fonts.conf"
-echo "QT_QPA_PLATFORM=offscreen"
+emit_environment "<dir>$dir/root/usr/share/fonts</dir>"

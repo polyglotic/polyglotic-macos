@@ -50,10 +50,10 @@ class RecordButton(QToolButton):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.setObjectName("caption_window.band.record")
+        self.setProperty("record", True)
         self.setCheckable(True)
         self.source = ""
         self._unavailable_reason = ""
-        self.setStyleSheet("QToolButton:checked { color: #ff5050; }")
         self.toggled.connect(lambda _on: self._label())
         self._label()
 

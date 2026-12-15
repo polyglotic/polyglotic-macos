@@ -17,6 +17,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakeCapture, FakePipeline
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import Sources
@@ -389,7 +390,7 @@ def test_the_hub_saves_the_choices_and_captions_what_i_say(qapp: QApplication) -
         built.close()
 
 
-def test_a_slow_listing_never_holds_the_interface(qapp: QApplication) -> None:
+def _list_devices(qapp: QApplication) -> float:
     """Polyglotic-hq 563 (523's sweep): a Mac's Core Audio took 1.9 s to
     list its devices, and the interface froze while Settings' Speakers list
     opened. The list is made on a thread of its own; the card shows it when
@@ -407,7 +408,7 @@ def test_a_slow_listing_never_holds_the_interface(qapp: QApplication) -> None:
         began = time.monotonic()
         hub.sound.look_again()
         hub.sound.look_again()  # opened again meanwhile: the same listing
-        assert time.monotonic() - began < 0.5  # it was 1.9 s on a Mac
+        elapsed = time.monotonic() - began
         assert hub.sound.value.devices == SoundDevices()  # not listed yet
         gate.set()
         deadline = time.monotonic() + 5
@@ -421,6 +422,18 @@ def test_a_slow_listing_never_holds_the_interface(qapp: QApplication) -> None:
     finally:
         gate.set()
         built.close()
+    return elapsed
+
+
+def test_the_card_updates_when_the_listing_finishes(qapp: QApplication) -> None:
+    _list_devices(qapp)
+
+
+@pytest.mark.timing
+def test_a_slow_listing_never_holds_the_interface(qapp: QApplication) -> None:
+    elapsed = _list_devices(qapp)
+    if not budgets_not_judged():
+        assert elapsed < 0.5
 
 
 def test_a_device_plugged_in_later_is_in_the_list_when_it_opens(

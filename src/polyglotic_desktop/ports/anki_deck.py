@@ -6,7 +6,7 @@ Polyglotic's own note types. Text fields are HTML, already escaped.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Protocol
 
@@ -39,7 +39,9 @@ class DeckSentence:
     `translation` have their linked words underlined (HTML, escaped);
     `speakers` who said it. `language` - the language it was spoken in -
     picks the sentence note type and the sub-deck. `changed` is its saved
-    time or the time of the last correction or restore."""
+    time or the time of the last correction or restore. `clip_flac` is one
+    complete, bounded FLAC belonging to this saved sentence. Supply None
+    unless ownership is certain. Never pass a recording or a path."""
 
     guid: str
     language: str
@@ -50,6 +52,7 @@ class DeckSentence:
     sentence_id: str
     tags: tuple[str, ...]
     changed: datetime
+    clip_flac: bytes | None = field(default=None, kw_only=True, repr=False)
 
 
 class AnkiDeckWriter(Protocol):

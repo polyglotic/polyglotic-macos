@@ -736,16 +736,33 @@ QCheckBox {{ spacing: 8px; }}
 {sidebar_live}
 #sidebar\\.live_strip, QPushButton[liveStrip="true"] {{
     border-radius: 8px; text-align: left;
-    padding: 7px 10px 7px {px(26)}px; margin-bottom: 8px;
+    padding: 7px {px(24)}px 7px {px(26)}px; margin-bottom: 8px;
     color: {TEXT}; font-size: {px(12)}px; font-weight: 600;
 }}
 QPushButton[liveStrip="true"]:checked {{
     background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)};
     border-color: {t["SUCCESS"]};
 }}
+QPushButton[liveStrip="true"]:focus {{
+    border-color: {FOCUS};
+}}
+QPushButton[liveBar="true"] {{
+    background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_FILL_ALPHA)};
+    border: none; border-bottom: 1px solid {BORDER};
+    border-radius: 0; text-align: left;
+    padding: 8px {px(30)}px 8px {px(30)}px;
+    color: {TEXT}; font-size: {px(13)}px; font-weight: 600;
+}}
+QPushButton[liveBar="true"]:hover {{
+    background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)};
+}}
+QPushButton[liveBar="true"]:focus {{
+    border: 1px solid {FOCUS};
+}}
 #study\\.header {{ background: {SURFACE}; border-bottom: 1px solid {BORDER}; }}
 #study\\.title {{ font-size: {px(15)}px; font-weight: 600; }}
 #study\\.live_badge {{ color: {readable_on(t["SUCCESS"], SURFACE)}; font-weight: 600; font-size: {px(12)}px; }}
+#study\\.live_badge[ended="true"] {{ color: {TEXT_DIM}; }}
 QSplitter#study\\.divider::handle {{ background: {BORDER}; width: 3px; margin: 4px 2px; border-radius: 2px; }}
 QSplitter#study\\.divider::handle:hover {{ background: {ACCENT}; }}
 #NavButton {{

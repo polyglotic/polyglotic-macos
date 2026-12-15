@@ -37,9 +37,15 @@ requests into one by hand (#700) to check them once.
     and by hand (Actions > CI > Run workflow, on any branch);
   - from `windows-parts.yml`: on a pull request that changes the workflows,
     CI's machinery on the runners (`tools/ci_lock.py`, `timing_record.py`,
-    `start_record.py`) or the dependencies (`pyproject.toml`, `uv.lock`).
+    `start_record.py`), including when dependencies change alongside them.
     GitHub matches the paths against the pull request's whole diff, before
     any runner is used.
+- **Dependency changes** (2026-12-14 amendment) to `pyproject.toml` or
+  `uv.lock` on ready, internal, non-stacked PRs outside the train run
+  [a smoke test](../../.github/workflows/windows-dependencies.yml) on
+  `checks`. Windows wheels can fail to load even when Linux passes. Check
+  their imports, Windows adapters, speech inference, audio and signatures
+  there. The full suite and UI lab still run on the train.
 - **The train:** Claude merges ready pull requests (their quick checks green,
   their reports reviewed) into one `claude-train-<date-time>` branch from
   main with merge commits, and opens it as a pull request labelled `train`.

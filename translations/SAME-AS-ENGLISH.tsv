@@ -61,6 +61,7 @@ de	Panels	Kana	the term used in this language
 de	Panels	Pinyin	the term used in this language
 de	Panels	Zhuyin	the term used in this language
 de	Plan	Plus	plan name
+de	SessionPage	Live	established loanword or interface term
 de	Settings	App	established loanword or interface term
 de	Settings	Normal	established loanword or interface term
 de	Settings	Version {version} ({channel}).	version or rate notation, as written in this language
@@ -174,7 +175,9 @@ fil	Panels	Romaji	the term used in this language
 fil	Panels	Zhuyin	the term used in this language
 fil	Panels	{minutes} min	unit, as written in this language
 fil	Plan	Plus	plan name
+fil	SessionPage	Live	established loanword or interface term
 fil	SessionPage	Transcript	established loanword or interface term
+fil	SessionPlayback	Space	key name, as on this language's keyboards
 fil	Settings	App	established loanword or interface term
 fil	Settings	Key	established loanword or interface term
 fil	Settings	Normal	established loanword or interface term
@@ -263,6 +266,7 @@ hi	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 hi	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 hi	Learning	{size} MB	unit, as written in this language
 hi	Plan	Plus	plan name
+hi	SessionPlayback	Space	key name, as on this language's keyboards
 hi	Upgrade	Lite	plan name
 hi	Upgrade	Plus	plan name
 hi	Usage	Lite	plan name
@@ -454,6 +458,7 @@ ms	Plan	Plus	plan name
 ms	ProblemReport	{minutes} min {seconds} s	unit, as written in this language
 ms	ProblemReport	{seconds} s	unit, as written in this language
 ms	SessionPage	Edit	established loanword or interface term
+ms	SessionPlayback	Space	key name, as on this language's keyboards
 ms	Upgrade	Lite	plan name
 ms	Upgrade	Plus	plan name
 ms	Upgrade	Premium	plan name
@@ -504,6 +509,7 @@ nl	Panels	{minutes} min	unit, as written in this language
 nl	Plan	Plus	plan name
 nl	ProblemReport	{minutes} min {seconds} s	unit, as written in this language
 nl	ProblemReport	{seconds} s	unit, as written in this language
+nl	SessionPage	Live	established loanword or interface term
 nl	SessionPage	Transcript	established loanword or interface term
 nl	Settings	App	established loanword or interface term
 nl	Settings	Later	established loanword or interface term
@@ -658,6 +664,7 @@ th	Home	Ctrl+Alt+H	key name, as on this language's keyboards
 th	Home	Ctrl+Alt+L	key name, as on this language's keyboards
 th	Learning	{size} MB	unit, as written in this language
 th	Plan	Plus	plan name
+th	SessionPlayback	Space	key name, as on this language's keyboards
 th	Upgrade	Lite	plan name
 th	Upgrade	Plus	plan name
 th	Usage	Lite	plan name

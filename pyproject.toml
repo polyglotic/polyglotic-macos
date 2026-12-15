@@ -65,7 +65,7 @@ default-groups = ["dev", "languages"]
 # Anki's import tests can use its stdlib JSON fallback (anki/utils.py).
 # Remove this when a fixed orjson is locked (PYSEC-2026-4403 through 4406).
 exclude-dependencies = [
-    { package = { name = "anki", version = "26.9.4" }, dependencies = ["orjson"] },
+    { package = { name = "anki", version = "26.9.5" }, dependencies = ["orjson"] },
 ]
 
 # ---------------------------------------------------------------------------

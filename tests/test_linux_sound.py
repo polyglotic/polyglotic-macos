@@ -10,6 +10,7 @@ from typing import ClassVar
 
 import numpy as np
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.platform.linux import sound
 from polyglotic_desktop.platform.linux.sound import PlayAloud, PulseOutput, pcm16
@@ -86,7 +87,7 @@ def test_a_clip_plays_to_its_end_on_a_thread_of_its_own() -> None:
     assert server.thread is not threading.current_thread()
     assert out.playing()
     while out.playing():
-        assert time.monotonic() - began < 2
+        assert time.monotonic() < began + 2
         time.sleep(0.01)
     assert time.monotonic() - began >= 0.2
     assert server.playbacks[0].closed and server.closed
@@ -94,14 +95,27 @@ def test_a_clip_plays_to_its_end_on_a_thread_of_its_own() -> None:
     out.stop()
 
 
-def test_a_clip_stopped_stops_at_once() -> None:
+def _stop_clip() -> float:
     out = output(lambda: Server(5.0))
     assert out.start(clip(5.0))
     began = time.monotonic()
     out.stop()
-    assert time.monotonic() - began < 0.5 and not out.playing()
+    elapsed = time.monotonic() - began
+    assert not out.playing()
     [server] = Server.made
     assert server.playbacks[0].closed and server.closed
+    return elapsed
+
+
+def test_a_stopped_clip_closes_the_server() -> None:
+    _stop_clip()
+
+
+@pytest.mark.timing
+def test_a_clip_stopped_stops_at_once() -> None:
+    elapsed = _stop_clip()
+    if not budgets_not_judged():
+        assert elapsed < 0.5
 
 
 def test_no_sound_server_or_a_refusal_plays_nothing() -> None:
@@ -146,6 +160,7 @@ def test_a_sound_waits_for_its_start_at_most_a_while(
         time.sleep(0.5)
         raise OSError("The sound server didn't answer")
 
-    began = time.monotonic()
+    # STARTED_SEC must expire before the stalled server answers.
+    deadline = time.monotonic() + 0.4
     assert not output(slow).start(clip())
-    assert time.monotonic() - began < 0.4
+    assert time.monotonic() < deadline

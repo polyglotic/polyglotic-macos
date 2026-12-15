@@ -1,38 +1,20 @@
-# The Windows jobs (windows.yml) on a pull request that changes what only
-# CI's own Windows runs can show (decision 0167, polyglotic-hq 379): an
-# ordinary pull request runs Checks (Linux) and the secret scan, and its
-# Windows side is checked on Claude's train. GitHub matches `paths` against
-# the whole pull request (its three-dot diff with main), for nothing: no
-# runner decides.
-#
-# Short on purpose. The agents work on Windows and run the Windows-only
-# tests they touch, and the UI lab for a change to the interface, before
-# they push (polyglotic-hq projects/README.md), so those wait for the train.
-# On 2026-11-15, a list that also took the UI lab, main.py and every test
-# that needs Windows matched 52 of the 80 pull requests that ran CI. What's
-# left is what no run at a desk shows:
-# - the workflows themselves;
-# - CI's machinery on the runners: the PC's lock and main's timing records
-#   (tools/ci_lock.py, tools/timing_record.py, tools/start_record.py);
-# - the dependencies, whose wheels differ by OS: a Dependabot pull request
-#   is run by no one at a desk.
+# Decision 0167. GitHub matches paths across the whole pull request.
+# Keep this independent of windows-dependencies.yml so changes to CI
+# still exercise both Windows jobs when the same PR updates the lock.
 name: CI (Windows parts)
 
 on:
   pull_request:
-    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
-    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
     branches-ignore: ["sandbox/**"]
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - ".github/workflows/ci.yml"
       - ".github/workflows/windows.yml"
       - ".github/workflows/windows-parts.yml"
+      - ".github/workflows/windows-dependencies.yml"
       - "tools/ci_lock.py"
       - "tools/timing_record.py"
       - "tools/start_record.py"
-      - "pyproject.toml"
-      - "uv.lock"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -48,6 +30,7 @@ jobs:
     name: Windows
     if: >-
       ${{ !github.event.pull_request.draft
+      && github.event.pull_request.head.repo.full_name == github.repository
       && !contains(github.event.pull_request.labels.*.name, 'stacked')
       && !contains(github.event.pull_request.labels.*.name, 'train') }}
     uses: ./.github/workflows/windows.yml

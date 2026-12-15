@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/ui_next/side_panel.py",
+  "new_ceiling": 1344,
+  "reason": "3029/3140 caption-window recording playback R6 (+258 lines in side_panel.py for live recording playback, takeover, reader rebind and extent updates; preserved bit-identical to 3140 native-verified R6 tree)."
+}

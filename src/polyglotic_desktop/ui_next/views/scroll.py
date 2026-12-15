@@ -70,12 +70,14 @@ class Scroll:
         gap: float,
         *,
         align_top: bool = False,
+        buffer_above: int = 0,
     ) -> list[Placed[L]]:
         """The lines that show in a view `view_height` tall, top to bottom,
         `gap` apart. Held at a line whose newer lines no longer reach the
         bottom of the view (scrolled down to the newest, or the text
         shrank): following again. With `align_top`, a short list starts at the
-        top of the view instead of leaving an empty gap above its first line."""
+        top of the view instead of leaving an empty gap above its first line.
+        `buffer_above` keeps that many extra captions wholly above the top edge."""
         if not lines:
             return []
         if self.anchor is not None:
@@ -96,11 +98,13 @@ class Scroll:
                     if align_top:
                         held = _align_top(held)
                     self.anchor = Anchor(held[0].line.key, held[0].top)
-                return held
+                return with_buffer_above(held, lines, height, gap, buffer_above)
             if not self.sticky:
                 self.anchor = None
         shown = _up(lines, height, view_height, gap)
-        return _align_top(shown) if align_top else shown
+        if align_top:
+            shown = _align_top(shown)
+        return with_buffer_above(shown, lines, height, gap, buffer_above)
 
     def scroll_by[L: Keyed](
         self,
@@ -196,3 +200,77 @@ def _down[L: Keyed](
     if index == len(lines) and y - gap <= view_height and not (sticky and shown):
         return None
     return shown
+
+
+def with_buffer_above[L: Keyed](
+    placed: list[Placed[L]],
+    lines: Sequence[L],
+    height: Callable[[L], float],
+    gap: float,
+    buffer_above: int,
+    *,
+    offset: float = 0.0,
+) -> list[Placed[L]]:
+    """Keep up to `buffer_above` extra captions wholly above the viewport (`bottom + offset <= 0`)."""
+    if buffer_above <= 0 or not placed or not lines:
+        return placed
+    first_index = _index(lines, placed[0].line.key)
+    if first_index <= 0 or lines[first_index].key != placed[0].line.key:
+        return placed
+    above = 0
+    for item in placed:
+        if item.top + height(item.line) + offset <= 0.0:
+            above += 1
+        else:
+            break
+    if above >= buffer_above:
+        return placed
+    extra: list[Placed[L]] = []
+    y = placed[0].top
+    index = first_index
+    while index > 0 and above < buffer_above:
+        index -= 1
+        line = lines[index]
+        h = height(line)
+        bottom = y - gap
+        y = bottom - h
+        extra.append(Placed(line, y))
+        if bottom + offset <= 0.0:
+            above += 1
+    extra.reverse()
+    return extra + placed
+
+
+def extend_run_on[L: Keyed](
+    placed: list[Placed[L]],
+    lines: Sequence[L],
+    height: Callable[[L], float],
+    view_height: float,
+    gap: float,
+    offset: float,
+    *,
+    buffer_above: int = 0,
+) -> list[Placed[L]]:
+    """`placed` plus lines beyond it that show at `offset` px, keeping `buffer_above` above the top."""
+    if not placed or not lines:
+        return list(placed)
+    out = list(placed)
+    if offset > 0.0:  # drawn lower: older lines show above
+        at = _index(lines, out[0].line.key)
+        if lines[at].key != out[0].line.key:
+            at = 0
+        y = out[0].top
+        while at > 0 and y + offset > 0.0:
+            at -= 1
+            y -= height(lines[at]) + gap
+            out.insert(0, Placed(lines[at], y))
+        return with_buffer_above(out, lines, height, gap, buffer_above, offset=offset)
+    at = _index(lines, out[-1].line.key)
+    if lines[at].key != out[-1].line.key:
+        at = len(lines) - 1
+    y = out[-1].top + height(out[-1].line) + gap
+    while at < len(lines) - 1 and y + offset < view_height:
+        at += 1
+        out.append(Placed(lines[at], y))
+        y += height(lines[at]) + gap
+    return out

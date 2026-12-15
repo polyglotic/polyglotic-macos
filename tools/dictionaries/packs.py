@@ -3090,8 +3090,8 @@ def write_pack(
         traditional = {}
         if pack.language == "ja" and meanings == "zh":
             converter = TraditionalChinese(read_table())
-            for record, english in zip(final, built.records, strict=True):
-                if record.meanings != english.meanings:
+            for record, original in zip(final, built.records, strict=True):
+                if record.meanings != original.meanings:
                     converted = tuple(
                         converter.convert(gloss) for gloss in record.meanings
                     )

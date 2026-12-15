@@ -28,8 +28,8 @@ from polyglotic_desktop.ui.settings import RETIRED, saved_file
 from tools.settings_corpus.corpus import resolve_stored
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_REMOTE = "https://github.com/hughnhugh/polyglotic-linux-spike.git"
-"""The public copy whose `linux-release-0.1.N` branches hold the aliases."""
+PUBLIC_REMOTE = "https://github.com/polyglotic/polyglotic-linux-spike.git"
+"""The archived Linux snapshot whose `linux-release-0.1.N` branches hold the aliases."""
 PROVISION_COMMAND = "python -m tools.settings_corpus provision"
 
 

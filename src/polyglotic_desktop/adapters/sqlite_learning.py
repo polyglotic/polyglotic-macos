@@ -560,6 +560,7 @@ class SqliteLearningStore:
             # freed pages too (not FAST: it leaves those) - `_scrub`
             self._db.execute("PRAGMA secure_delete = ON")
             self._db.execute("PRAGMA journal_mode = WAL")
+            self._db.execute("PRAGMA synchronous = NORMAL")
             self._migrate(version)
             self._sentence_revision_column = self._has_sentence_revision_column()
             self._follow_level_file()

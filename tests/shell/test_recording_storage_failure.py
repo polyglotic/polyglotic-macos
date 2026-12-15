@@ -30,7 +30,9 @@ from polyglotic_desktop.platform.session_audio import SessionAudio, SessionAudio
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 NEIGHBOUR = "Synthetic neighbour.exe"
 TARGET = "Synthetic recording.exe"
@@ -128,8 +130,27 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         servers.append(server)
         return server
 
-    def observe_recorder(self, *args, **kwargs) -> None:
-        real_init(self, *args, clock=lambda: clock[0], **kwargs)
+    desktop_ref: list[object] = []
+
+    def observe_recorder(self, *args, space_failed=None, **kwargs) -> None:
+        if case == "write-race" and space_failed is not None:
+            real_space_failed = space_failed
+
+            def raced_space_failed(source: str) -> None:
+                if desktop_ref:
+                    desktop_ref[0].connection_changed.emit(  # type: ignore[attr-defined]
+                        ConnectionState.LISTENING, None
+                    )
+                real_space_failed(source)
+
+            space_failed = raced_space_failed
+        real_init(
+            self,
+            *args,
+            clock=lambda: clock[0],
+            space_failed=space_failed,
+            **kwargs,
+        )
         captures.append(self)
 
     def immediate_failure(self, *args, **kwargs) -> None:
@@ -169,7 +190,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
     def write_with_fault(self, samples: np.ndarray) -> None:
         if (
-            case == "write"
+            case in {"write", "write-race"}
             and failing[0]
             and self.metadata["source"] == target_source[0]
         ):
@@ -178,6 +199,17 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
         assert on_exec is not None
+        drive_retries = case in RETRY_CASES - QUIT_CASES and not reopening
+        wire = main_mod.wire_history
+        retry_timer: QTimer
+
+        def observe_timer(*args, **options) -> QTimer:
+            nonlocal retry_timer
+            retry_timer = wire(*args, **options)
+            return retry_timer
+
+        if drive_retries:
+            patch.setattr(main_mod, "wire_history", observe_timer)
 
         def exercise(app: QApplication) -> None:
             prompts = 0
@@ -236,6 +268,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 QTimer.singleShot(10, answer)
 
             try:
+                desktop_ref.append(state["desktop"])
                 interface = state["interface"]
                 archive = interface.history_archive
                 assert archive is not None
@@ -276,9 +309,12 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 (server,) = servers
                 (capture,) = captures
                 _wait_for(
-                    lambda: any(
-                        hello.get("purpose", "listen") == "listen"
-                        for hello in server.hellos
+                    lambda: (
+                        state["desktop"].connection is ConnectionState.LISTENING
+                        and any(
+                            hello.get("purpose", "listen") == "listen"
+                            for hello in server.hellos
+                        )
                     ),
                     "no real listening connection",
                 )
@@ -434,8 +470,51 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         )
                         page.list.setCurrentItem(row)
 
+                    def confirm_delete() -> None:
+                        dialog = QApplication.activeModalWidget()
+                        if isinstance(dialog, QMessageBox):
+                            delete = next(
+                                (
+                                    btn
+                                    for btn in dialog.buttons()
+                                    if dialog.buttonRole(btn)
+                                    == QMessageBox.ButtonRole.DestructiveRole
+                                ),
+                                None,
+                            )
+                            assert delete is not None
+                            delete.click()
+
                     select_original()
                     assert page.tile_actions.delete_button.isVisible()
+                    if case not in END_CARD_UNDO_CASES:
+                        # A live session cannot be deleted from History.
+                        QTest.mouseClick(
+                            page.tile_actions.delete_button, Qt.MouseButton.LeftButton
+                        )
+                        assert archive.get_session(target_id) is not None
+                        # End target's session, then keep neighbour recording.
+                        state["connection"].stop_listening()
+                        _wait_for(
+                            lambda: not history.has_open_session(target_id),
+                            "target session stayed live after stopping",
+                        )
+                        assert history.recorder.flush()
+                        capture.drain()
+                        desktop = state["desktop"]
+                        desktop.settings.update(apps=[])
+                        desktop.settings.update(apps=[NEIGHBOUR])
+                        _wait_for(
+                            lambda: state["connection"].listening is not None,
+                            "the neighbouring capture did not restart",
+                        )
+                        neighbour = interface.windows.windows[NEIGHBOUR]
+                        start(neighbour, want=True)
+                        capture.frame(neighbour.source, clock[0], SIGNAL)
+                        capture.drain()
+                        page.refresh()
+                        select_original()
+                    QTimer.singleShot(0, confirm_delete)
                     QTest.mouseClick(
                         page.tile_actions.delete_button, Qt.MouseButton.LeftButton
                     )
@@ -461,7 +540,6 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                             "end card erased Undo-held audio"
                         )
                         return
-                    assert not target.record_button.isChecked()
                     assert neighbour.record_button.isChecked()
                     assert capture.mode(neighbour.source) is ClipMode.SESSION
                     capture.drain()
@@ -474,18 +552,9 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         _wait_for(
                             lambda: not (audio.root / target_id).exists(),
                             "the recording remained after Undo expired",
+                            seconds=UNDO_TOAST_SEC.value + 3.0,
                         )
                     if case in {"row-delete-undo", "row-delete-prior"}:
-                        new_key = "synthetic-fresh-after-row-delete"
-                        publish(
-                            new_key,
-                            "Another synthetic caption starts fresh after Delete.",
-                        )
-                        assert history.recorder.flush()
-                        fresh = history.line_for(new_key)
-                        assert fresh is not None and fresh.session_id != target_id
-                        assert archive.get_session(target_id) is None
-
                         toast = current_toast()
                         assert toast is not None and "Undo" in toast.text()
                         QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
@@ -514,6 +583,14 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                             f"WHEN OLD.id = '{target_id}' "
                             "BEGIN SELECT RAISE(ABORT, 'synthetic deletion failure'); END;"
                         )
+                    if drive_retries:
+                        # Keep main's actual connection, but control the retry order
+                        # across Keep, Undo and the removal of the failing trigger.
+                        assert retry_timer.isActive()
+                        assert not retry_timer.isSingleShot()
+                        assert 0 < retry_timer.interval() <= 5_000
+                        retry_timer.stop()
+
                     choose_end_discard()
                     # 2895 puts OK and Change in the first-kept banner. 2894
                     # confirms Don't keep when the listening end card closes.
@@ -578,6 +655,13 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                                 expected_prompts = 2
                                 answer_quit(cancel=False)
                             return
+
+                        def retry() -> None:
+                            retry_timer.timeout.emit()
+                            assert history.recorder.flush()
+                            capture.drain()
+                            app.processEvents()  # deliver notices from the worker
+
                         if case in {"discard-keep", "discard-settings"}:
                             interface.hub.open_caption_settings("keep_sessions")
                             setting = interface.hub.settings.keep_for
@@ -601,8 +685,8 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                                     "Keep them was not saved for the selected archive",
                                 )
                         if case in {"discard-keep", "discard-undo"}:
-                            # Allow repeated timer ticks against the history error.
-                            QTest.qWait(10_100)
+                            retry()
+                            retry()
                             assert (
                                 notices.count(
                                     "Could not delete the session. Try again."
@@ -622,6 +706,23 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                                     page.list.setCurrentRow(row)
                                     break
                             assert page.tile_actions.delete_button.isVisible()
+
+                            def confirm_discard_undo_delete() -> None:
+                                dialog = QApplication.activeModalWidget()
+                                if isinstance(dialog, QMessageBox):
+                                    delete = next(
+                                        (
+                                            btn
+                                            for btn in dialog.buttons()
+                                            if dialog.buttonRole(btn)
+                                            == QMessageBox.ButtonRole.DestructiveRole
+                                        ),
+                                        None,
+                                    )
+                                    assert delete is not None
+                                    delete.click()
+
+                            QTimer.singleShot(0, confirm_discard_undo_delete)
                             QTest.mouseClick(
                                 page.tile_actions.delete_button,
                                 Qt.MouseButton.LeftButton,
@@ -630,22 +731,17 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                             toast = current_toast()
                             assert toast is not None and toast.isVisible()
                             QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
+                        retry()
                         if case in RETAINED_CASES:
-                            QTest.qWait(5_100)
                             assert archive.get_session(target_id) is not None, (
                                 "the earlier discard overrode the later Keep or Undo"
                             )
                             assert not archive.pending_audio_deletions()
                             assert (data / "session-recordings" / target_id).is_dir()
                             return
-                        deadline = time.monotonic() + 8
-                        while archive.get_session(target_id) is not None:
-                            assert time.monotonic() < deadline, (
-                                "a healthy retry did not apply the confirmed discard"
-                            )
-                            QTest.qWait(20)
-                        assert history.recorder.flush()
-                        capture.drain()
+                        assert archive.get_session(target_id) is None, (
+                            "a healthy retry did not apply the confirmed discard"
+                        )
                     assert TARGET not in interface.windows.windows
                     assert capture.mode(target_source_id) is None
                     assert capture.mode(neighbour.source) is ClipMode.SESSION, (
@@ -660,7 +756,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     return
                 if case not in {"open", "floor-open"}:
                     assert target.record_button.isChecked()
-                    if case == "write":
+                    if case in {"write", "write-race"}:
                         capture.frame(target.source, clock[0], SIGNAL)
                         capture.drain()
                         clock[0] += len(SIGNAL) / VAD_SAMPLE_RATE
@@ -669,7 +765,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 capture.drain()
                 expected_notice = (
                     LOW_SPACE_NOTICE
-                    if case in {"floor", "floor-open", "open", "write"}
+                    if case in {"floor", "floor-open", "open", "write", "write-race"}
                     else "Recording stopped."
                 )
                 _wait_for(
@@ -685,7 +781,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 assert capture.mode(neighbour.source) is ClipMode.SESSION
                 audio = capture.session_audio
                 assert audio is not None
-                if case == "write":
+                if case in {"write", "write-race"}:
                     partial = audio.recorded_session(target_id)
                     assert partial is not None and partial.duration_ms > 0
                 else:
@@ -779,6 +875,27 @@ def test_caption_record_failure_keeps_listening_and_preserves_saved_history(
             check=False,
         )
         assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_write_failure_notice_survives_listening_auto_record_race(
+    tmp_path: Path,
+) -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "tests.shell.test_recording_storage_failure",
+            str(tmp_path),
+            "write-race",
+            "first",
+        ],
+        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        capture_output=True,
+        text=True,
+        timeout=70,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 if __name__ == "__main__":

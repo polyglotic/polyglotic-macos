@@ -2,7 +2,9 @@
 
 import random
 import string
+from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from functools import cache
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -127,8 +129,11 @@ def test_shared_contract_is_input_only_and_has_a_to_n_plus_ten_moments() -> None
 
 @pytest.mark.parametrize("case", CASES)
 def test_real_window_has_no_line_discontinuity(qapp: QApplication, case: str) -> None:
+    # DECISIONS #379 (supersedes 151/W3 & 2464 at-rest top-snapping): partial top
+    # rows/translations remain naturally clipped at rest, so `result.orphaned` is
+    # no longer an error while jump, vanished, peak_speed and bursts still hold.
     result = measure(load(FIXTURES / f"{case}.json"), qapp)
-    assert result.jump == result.vanished == result.orphaned == 0, result
+    assert result.jump == result.vanished == 0, result
     assert result.peak_speed <= GLIDE_FASTEST.value + 1e-6, result
     assert result.bursts <= int(case == "m")
 
@@ -538,7 +543,9 @@ def test_a_waiting_wrapped_row_is_released_once_nothing_moves(
 def test_dismissed_top_row_does_not_flash_back_when_next_glide_starts(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Cause 2: rows dismissed at the top at rest must stay gone on the next glide."""
+    """DECISIONS #379 (supersedes 151/W3 & 2464 at-rest top-snapping):
+    partially clipped top rows stay rendered across rest and subsequent glides
+    without blinking, vanishing, or flashing back."""
     lines = [
         (
             "El tren sale temprano desde la estacion central hacia la costa norte.",
@@ -570,19 +577,29 @@ def test_dismissed_top_row_does_not_flash_back_when_next_glide_starts(
         "events": events,
     }
     detector = PaintDetector(strip_dir=tmp_path / "strips_top_dismiss")
-    saw_dismissed = False
+    saw_straddling_at_rest = False
 
     def observe(window: CaptionWindow, now: float) -> None:
-        nonlocal saw_dismissed
+        nonlocal saw_straddling_at_rest
         detector.observe(window, now)
-        if getattr(window.canvas, "_dismissed_top", ()):
-            saw_dismissed = True
+        if not window.arriving:
+            top = window.canvas.clear_top
+            for _, laid, rect in window.canvas.placed:
+                bottom = max(
+                    (
+                        rect.top() + row.top + row.layout.boundingRect().bottom()
+                        for row in laid.rows
+                    ),
+                    default=rect.bottom(),
+                )
+                if rect.top() < top - 2.0 and bottom > top + 2.0:
+                    saw_straddling_at_rest = True
 
     result = measure(stream, qapp, observe=observe)
     report = detector.report()
     assert result.bursts == 0, result
     assert report.ok, report
-    assert saw_dismissed, "no clipped top rows were dismissed at rest"
+    assert saw_straddling_at_rest, "no clipped top rows stayed rendered at rest"
     assert result.vanished == result.jump == 0, result
 
 
@@ -945,26 +962,37 @@ def _joins(replay: dict[str, Any], qapp: QApplication) -> Joins:
     return joins
 
 
+@pytest.fixture(scope="module")
+def gliding_joins(qapp: QApplication) -> Callable[[str], Joins]:
+    """Measure on first use under the test's Qt settings, once per unmodified stream."""
+
+    @cache
+    def measure_stream(stream: str) -> Joins:
+        return _joins(JOIN_STREAMS[stream](), qapp)
+
+    return measure_stream
+
+
 @pytest.mark.parametrize("stream", sorted(JOIN_STREAMS))
 def test_a_2x_caption_paints_its_rows_top_down_while_gliding(
-    qapp: QApplication, stream: str
+    gliding_joins: Callable[[str], Joins], stream: str
 ) -> None:
     """The founder's 2x report (1950): rows lower in a caption, or in a later
     one, were drawn while a row above them waited. No row is drawn below one
     that came with it or before it and isn't drawn yet."""
-    joins = _joins(JOIN_STREAMS[stream](), qapp)
+    joins = gliding_joins(stream)
     assert joins.waited_gliding, f"no row waited while gliding: {joins}"
     assert joins.out_of_order == 0, joins.first
 
 
 @pytest.mark.parametrize("stream", sorted(JOIN_STREAMS))
 def test_a_waiting_2x_row_is_drawn_within_its_wait_while_gliding(
-    qapp: QApplication, stream: str
+    gliding_joins: Callable[[str], Joins], stream: str
 ) -> None:
     """However long the captions glide, a row in view is drawn at most
     `WRAP_WAIT_MOST_SEC` after it came, plus the rest of the glide at its
     top speed: never more than the window's height (1950)."""
-    joins = _joins(JOIN_STREAMS[stream](), qapp)
+    joins = gliding_joins(stream)
     assert joins.waited_gliding, f"no row waited while gliding: {joins}"
     finish = joins.tallest / GLIDE_FASTEST.value
     assert joins.longest <= WRAP_WAIT_MOST_SEC.value + finish + FRAME, joins.slowest

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+from functools import partial
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QEvent, QObject, Qt, QTimer, Signal
@@ -62,6 +63,7 @@ class SidePanels(QObject):
         self._tab_picked: set[CaptionTopLevel] = set()
         self._study: StudyPage | None = None
         self._hub: MainWindow | None = None
+        self._closing = False
         self.shown: dict[CaptionTopLevel, SidePanel] = {}
         self._watched_open: set[CaptionWindow] = set()
         self.last_used: CaptionTopLevel | None = None
@@ -70,6 +72,7 @@ class SidePanels(QObject):
         self._filtering = False
         self.windows.transcript_toggle_wanted.connect(self.toggle)
         self.windows.transcript_line_wanted.connect(self.reveal)
+        self.windows.edit_line_wanted.connect(self.edit_line)
         if self.windows.card is not None:
             self.windows.card.word_looked_up.connect(self._note_looked_up)
         self._watch_open()
@@ -103,27 +106,40 @@ class SidePanels(QObject):
                 self._watched_open.add(window)
                 window.saved_sentences_wanted.connect(self._on_window_study_wanted)
 
+    def _live_study(self) -> StudyPage | None:
+        study = self._study
+        return study if study is not None and isValid(study) else None
+
+    def _live_hub(self) -> MainWindow | None:
+        hub = self._hub
+        return hub if hub is not None and isValid(hub) else None
+
     def _on_window_study_wanted(self) -> None:
         sender = self.sender()
+        study = self._live_study()
+        hub = self._live_hub()
         for window in self._watched_open:
             if window is sender:
                 host = self._host(window)
                 if (
-                    self._study is not None
-                    and self._study.host is host
+                    study is not None
+                    and study.host is host
                     and host.in_study
+                    and hub is not None
+                    and hub.current == "study"
+                    and hub.isVisible()
                 ):
-                    self._study.detach()
+                    study.detach()
                 else:
                     self.study_wanted.emit(window.key)
                 return
 
     def _sync_event_filter(self) -> None:
-        """Install the app-wide filter only while a caption host or Study exists."""
+        """Install the app-wide filter only while a caption host exists."""
         app = QApplication.instance()
         if app is None:
             return
-        want = bool(self._columns()) or self._study is not None
+        want = bool(self._columns())
         if want and not self._filtering:
             app.installEventFilter(self)
             self._filtering = True
@@ -164,12 +180,13 @@ class SidePanels(QObject):
                 self.shown[host].follow(self._sources(columns[host]))
             else:
                 self._discard(host)
+        study = self._live_study()
         if (
-            self._study is not None
-            and (study_host := self._study.host) is not None
+            study is not None
+            and (study_host := study.host) is not None
             and study_host in columns
         ):
-            self._study.set_source_names(
+            study.set_source_names(
                 tuple(column.label.name for column in columns[study_host])
             )
         if self.last_used not in columns:
@@ -190,18 +207,36 @@ class SidePanels(QObject):
 
     def _discard(self, host: CaptionTopLevel) -> None:
         self._tab_picked.discard(host)
-        if self._study is not None and self._study.host is host:
-            self._study.unmount(restore=False)
-            if self._hub is not None and self._hub.current == "study":
-                self._hub.go_to("home")
         panel = self.shown.pop(host)
         if isValid(host):
             host.close_side_panel()
+        study = self._live_study()
+        hub = self._live_hub()
+        if study is not None and study.host is host:
+            if (
+                hub is not None
+                and hub.current == "study"
+                and isValid(panel)
+                and not self._closing
+            ):
+                study.mark_ended(panel)
+                return
+            study.unmount(restore=False)
+            if hub is not None and hub.current == "study":
+                hub.go_to("home")
         if isValid(panel):
             panel.shutdown()
             panel.deleteLater()
 
+    def release_study(self) -> None:
+        """Restore a docked overlay when the main window itself closes/hides."""
+        if (study := self._live_study()) is not None:
+            study.unmount(restore=True)
+        if (hub := self._live_hub()) is not None and hub.current == "study":
+            hub.go_to("home")
+
     def close(self) -> None:
+        self._closing = True
         self._prepare.stop()
         if self.windows.card is not None and isValid(self.windows.card):
             with contextlib.suppress(RuntimeError, TypeError):
@@ -214,9 +249,12 @@ class SidePanels(QObject):
         self._watched_open.clear()
         for host in list(self.shown):
             self._discard(host)
+        if (study := self._live_study()) is not None:
+            study.unmount(restore=False)
         self._tab_picked.clear()
         self._looked_up.clear()
         self.last_used = None
+        self._closing = False
 
     def toggle(self, key: str) -> None:
         if (window := self.windows.windows.get(key)) is not None:
@@ -235,9 +273,7 @@ class SidePanels(QObject):
             self._hub = hub
             hub.add_page("study", "", self._study, place=None)
             hub.stack.currentChanged.connect(self._study.page_changed)
-            hub.hidden_to_tray.connect(
-                lambda: hub.go_to("home") if hub.current == "study" else None
-            )
+            hub.hidden_to_tray.connect(self.release_study)
         self._sync_event_filter()
         host = self._host(window)
         if self._show(host, use_default=True, in_study=True, dock=dock) is None:
@@ -252,13 +288,16 @@ class SidePanels(QObject):
         panel = self.shown.get(host)
         self.last_used = host
         if self._study is not None and self._study.host is host:
-            if host.in_study:
+            if host.in_study and (self._hub is None or self._hub.current == "study"):
                 self._study.toggle_captions()
                 return
-            # The panel is all that's left in Study. Leaving releases that
-            # same panel (including its current tab) to the floating host.
+            # Leaving Study releases that same panel (including its current tab)
+            # to the floating host.
             assert self._hub is not None
-            self._hub.go_to("home")
+            was_docked = host.in_study
+            self._study.unmount(restore=was_docked)
+            if self._hub.current == "study":
+                self._hub.go_to("home")
             self._show(host, use_default=True)
         elif panel is not None and not panel.isHidden():
             host.close_side_panel()
@@ -337,8 +376,22 @@ class SidePanels(QObject):
         if not columns:
             return None
         panel = self._panel(host)
-        panel.canvas.say_it = self.manager.say_it
-        panel.use_line_speaker(self.manager.line_speaker)
+        manager = self.manager
+        panel.use_line_speaker(manager.line_speaker, manager.say_it)
+        if (
+            manager._recording_speaker is not None
+            and manager._recording_sounding is not None
+        ):
+            from polyglotic_desktop.ui_next.transcript_window import live_playback
+
+            panel.recordings = manager._recordings
+            panel.recording_sessions = manager._recording_sessions
+            panel.read_recording = manager._read_recording
+            panel.make_playback = partial(
+                live_playback,
+                speaker=manager._recording_speaker,
+                sounding=manager._recording_sounding,
+            )
         panel.set_live_keys(self.manager.live_keys)
         panel.set_theme(self.manager.theme)
         panel.follow(self._sources(columns))
@@ -349,7 +402,7 @@ class SidePanels(QObject):
             and not panel.tabs[self._default_tab].isChecked()
         ):
             panel.select_tab(self._default_tab)
-        study = self._study
+        study = self._live_study()
         if study is not None and in_study:
             study.mount(host, panel, dock=dock)
         elif study is not None and study.host is host:
@@ -375,13 +428,18 @@ class SidePanels(QObject):
         if window is not None and (panel := self._show(self._host(window))) is not None:
             panel.reveal(caption_id)
 
+    def edit_line(self, key: str, caption_id: CaptionId) -> None:
+        window = self.windows.windows.get(key)
+        if window is not None and (panel := self._show(self._host(window))) is not None:
+            panel.edit_line(caption_id)
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
         if kind not in (QEvent.Type.MouseButtonPress, QEvent.Type.KeyPress):
             return False
         if not isinstance(watched, QWidget):
             return False
-        study = self._study
+        study = self._live_study()
         top = watched.window()
         host: CaptionTopLevel | None = (
             study.host

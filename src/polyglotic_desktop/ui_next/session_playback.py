@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from math import ceil
 from threading import Event
 from time import perf_counter
@@ -14,6 +14,7 @@ from PySide6.QtCore import (
     QRect,
     QSignalBlocker,
     Qt,
+    QThreadPool,
     QTimer,
     Signal,
 )
@@ -26,6 +27,7 @@ from PySide6.QtWidgets import (
     QLayout,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QSlider,
     QStyle,
     QStyleOptionSlider,
@@ -43,12 +45,16 @@ from polyglotic_desktop.app.transcript_player import (
 from polyglotic_desktop.ports.history import SessionLine
 from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding, Voice
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import GlyphButton
+from polyglotic_desktop.ui_next.controls import GlyphButton, SwitchButton
 from polyglotic_desktop.ui_next.explain import DescribedCombo
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip, key_tooltip
 from polyglotic_desktop.ui_next.line_karaoke import KARAOKE_REFRESH_MS, LineSpeaker
 from polyglotic_desktop.ui_next.toast import show_toast
+from polyglotic_desktop.ui_next.views.sentence_playback import (
+    SEEK_PAGE_MS,
+    SEEK_STEP_MS,
+)
 
 _Fallback = tuple[str, Voice] | None
 
@@ -100,8 +106,8 @@ class _Timeline(QSlider):
     ) -> None:
         super().__init__(Qt.Orientation.Horizontal)
         self.setRange(0, duration_ms)
-        self.setSingleStep(1000)
-        self.setPageStep(5000)
+        self.setSingleStep(SEEK_STEP_MS.value)
+        self.setPageStep(SEEK_PAGE_MS.value)
         self.setAccessibleName(_tr("Audio position"))
         self.set_ranges(duration_ms, ranges)
 
@@ -143,13 +149,13 @@ class _Timeline(QSlider):
         ).contains(event.position().toPoint()):
             left, right = self._track()
             if left != right:
-                self.setValue(
+                # Position the handle for a drag. With tracking off, Qt commits
+                # once on release, before playback can jump past a gap.
+                self.setSliderPosition(
                     round(
                         (event.position().x() - left) * self.maximum() / (right - left)
                     )
                 )
-                event.accept()
-                return
         super().mousePressEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -204,6 +210,34 @@ class _Timeline(QSlider):
             )
 
 
+LIVE_RECORDING_POLL_MS = 400
+"""Refresh the readable recording a few times a second while its view is open."""
+
+
+class _RecordingRead(QObject):
+    """Read one snapshot at a time, returning its identity with the result."""
+
+    ready = Signal(object, object)
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.busy = False
+
+    def start(self, key: object, read: Callable[[], object]) -> None:
+        if self.busy:
+            return
+        self.busy = True
+
+        def load() -> None:
+            try:
+                audio = read()
+            except OSError:
+                audio = None
+            self.ready.emit(key, audio)
+
+        QThreadPool.globalInstance().start(load)
+
+
 class _PlaybackEvents(QObject):
     progress = Signal(int, int)
     sounded = Signal(int, float, object)
@@ -212,7 +246,10 @@ class _PlaybackEvents(QObject):
 
 
 class SessionPlayback(QWidget):
+    stream_started = Signal()
     playing_position = Signal(object)
+    seeking = Signal(int)
+    caption_steps_changed = Signal()
     audio_deleted = Signal(bool)
 
     def __init__(
@@ -228,6 +265,7 @@ class SessionPlayback(QWidget):
         self.setObjectName("SessionPlayback")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self._audio, self._speaker, self._sounding = audio, speaker, sounding
+        self._continuation = audio
         self._delete_audio = delete_audio
         self._audio_gone = False
         self._ranges = tuple(audio.recorded_ranges())
@@ -293,7 +331,7 @@ class SessionPlayback(QWidget):
         self.elapsed.setProperty("foot", True)
         self.timeline = _Timeline(duration, self._ranges)
         self.timeline.valueChanged.connect(self._seek)
-        self.timeline.sliderMoved.connect(self._preview_seek)
+        self.timeline.sliderMoved.connect(lambda ms: self._seek(ms, preview=True))
         self.timeline.setTracking(False)
         self.duration_label = QLabel(_elapsed(duration))
         self.duration_label.setObjectName("session_playback.duration")
@@ -309,12 +347,14 @@ class SessionPlayback(QWidget):
         self._transport.addWidget(self.timeline, 1)
         self._transport.addWidget(self.duration_label)
 
-        self.skip_silences = QPushButton(_tr("Skip silences"))
+        self.skip_silences = SwitchButton(self)
+        self.skip_silences.setText(_tr("Skip silences"))
         self.skip_silences.setObjectName("session_playback.skip_silences")
-        self.skip_silences.setCheckable(True)
+        self.skip_silences.setAccessibleName(_tr("Skip silences"))
         self.skip_silences.setChecked(True)
-        self.skip_silences.setProperty("sourceChip", True)
-        self.skip_silences.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.skip_silences.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
         self.skip_silences.setToolTip(_tr("Skip stretches with no captions"))
         self.skip_silences.toggled.connect(self._skip_silences_toggled)
         self._controls.addWidget(self.skip_silences)
@@ -326,6 +366,37 @@ class SessionPlayback(QWidget):
         self.speed.setCurrentIndex(self.speed.findData(1.0))
         self.speed.currentIndexChanged.connect(self._change_speed)
         self._controls.addWidget(self.speed)
+
+        self.space_hint = QLabel(_tr("Space"), self)
+        self.space_hint.setObjectName("session_playback.space_hint")
+        self.space_hint.setProperty("keycap", True)
+        self.space_hint.setToolTip(_tr("Press Space to play or pause"))
+        self._controls.addWidget(self.space_hint)
+        self._panel_mode = False
+
+    def use_panel_transport(self) -> None:
+        """Reserve the narrow panel for the timeline. Its footer owns the steps."""
+        self._panel_mode = True
+        self.previous_caption.hide()
+        self.next_caption.hide()
+        self.skip_silences.setChecked(False)
+        self.skip_silences.hide()
+        self.speed.hide()
+        self.space_hint.hide()
+        if layout := self.layout():
+            layout.setContentsMargins(0, 0, 0, 0)
+
+    def update_audio(
+        self, audio: RecordedSession, continuation: RecordedSession | None = None
+    ) -> None:
+        """Refresh navigation and publish a snapshot for the current stream."""
+        self._audio, self._continuation = audio, continuation or audio
+        ranges = tuple(audio.recorded_ranges())
+        if ranges != self._ranges:
+            self._ranges = ranges
+            duration = audio.duration_ms
+            self.timeline.set_ranges(duration, ranges)
+            self.duration_label.setText(_elapsed(duration))
 
     @property
     def can_delete_audio(self) -> bool:
@@ -342,15 +413,24 @@ class SessionPlayback(QWidget):
                 (max(0, start), max(0, end)) for start, end in ranges if end >= start
             )
         )
-        self._silence_skips = silence_skips(self._caption_ranges)
+        self._silence_skips = (
+            () if self.skip_silences.isHidden() else silence_skips(self._caption_ranges)
+        )
         self._sync_caption_buttons()
 
     def _sync_caption_buttons(self) -> None:
         pos = self.timeline.value()
-        has_prev = adjacent_caption_start(self._caption_ranges, pos, -1) is not None
-        has_next = adjacent_caption_start(self._caption_ranges, pos, 1) is not None
+        # Already sorted. Avoid sorting the transcript twice per playhead tick.
+        has_prev = bool(self._caption_ranges and pos > self._caption_ranges[0][0])
+        has_next = bool(self._caption_ranges and pos < self._caption_ranges[-1][0])
+        if (has_prev, has_next) == (
+            self.previous_caption.isEnabled(),
+            self.next_caption.isEnabled(),
+        ):
+            return
         self.previous_caption.setEnabled(has_prev)
         self.next_caption.setEnabled(has_next)
+        self.caption_steps_changed.emit()
 
     def jump_previous_caption(self) -> bool:
         """Jump to the start of the previous caption line, playing or paused."""
@@ -398,6 +478,8 @@ class SessionPlayback(QWidget):
         )
         if box.direction() != direction:
             box.setDirection(direction)
+        if not self._panel_mode:
+            self.space_hint.setVisible(direction == QBoxLayout.Direction.LeftToRight)
 
     def confirm_delete_audio(self) -> None:
         """Prompt to confirm deleting this session's audio recording."""
@@ -472,6 +554,13 @@ class SessionPlayback(QWidget):
                 return True
         return False
 
+    def toggle_playback(self) -> bool:
+        """Toggle play/pause (used by Space shortcut outside text inputs)."""
+        if not self.isEnabled():
+            return False
+        self._toggle()
+        return True
+
     def _toggle(self) -> None:
         if self._stop is not None:
             self.pause()
@@ -486,9 +575,9 @@ class SessionPlayback(QWidget):
         if self._stop is not None:
             self._stop.set()
             self._stop = None
-            stop_speaker = getattr(self._speaker, "stop", None)
-            if callable(stop_speaker):
-                stop_speaker()
+            stop = getattr(self._speaker, "stop", None)
+            if LineSpeaker.release_owner(self._speaker, self) and callable(stop):
+                stop()
         self.play.setText(_tr("Play"))
 
     def pause(self) -> None:
@@ -504,7 +593,9 @@ class SessionPlayback(QWidget):
         self._halt_audio()
         generation = self._generation
         stopped = self._stop = Event()
-        audio, events = self._audio, self._events
+        self._continuation = audio = self._audio
+        events = self._events
+        self.stream_started.emit()
         speed = float(self.speed.currentData())
         skips = self._silence_skips if self.skip_silences.isChecked() else ()
         self.play.setText(_tr("Pause"))
@@ -535,18 +626,28 @@ class SessionPlayback(QWidget):
             else:
                 events.progress.emit(generation, position)
 
+        def blocks() -> Iterator[tuple[bytes, int]]:
+            part, position = audio, float(at)
+            while not stopped.is_set():
+                # Opus pages can end between milliseconds. The underlying seek
+                # accepts the exact position, unlike the integer slider.
+                yield from part.playback(
+                    position,  # type: ignore[arg-type]
+                    stopped,
+                    progress,
+                    speed=speed,
+                    prepared=prepared if part.has_history_timing else None,
+                    skip_ranges=skips,
+                )
+                latest = self._continuation
+                if latest is part or latest.duration_ms <= part.duration_ms:
+                    return
+                position = max(s.end_ms for s in part.stretches)
+                part = latest
+
+        LineSpeaker.claim(self._speaker, self)
         self._speaker.play_clip(
-            lambda: audio.playback(
-                at,
-                stopped,
-                progress,
-                speed=speed,
-                prepared=prepared if audio.has_history_timing else None,
-                skip_ranges=skips,
-            ),
-            sounding,
-            lambda completed: events.ended.emit(generation, completed),
-            fallback,
+            blocks, sounding, lambda ok: events.ended.emit(generation, ok), fallback
         )
 
     def stop(self) -> None:
@@ -558,22 +659,24 @@ class SessionPlayback(QWidget):
 
     def _ended(self, generation: int, completed: bool) -> None:
         if generation == self._generation:
+            LineSpeaker.release_owner(self._speaker, self)
             if completed:
-                self._progress(generation, self.timeline.maximum())
+                # The finished stream may have used a shorter extent.
+                self._progress(generation, self._continuation.duration_ms)
             self.stop()
 
     def _seek(
-        self, position: int, *, play: bool = False, fallback: _Fallback = None
+        self,
+        position: int,
+        *,
+        play: bool = False,
+        fallback: _Fallback = None,
+        preview: bool = False,
     ) -> None:
-        self.elapsed.setText(_elapsed(position))
-        self._sync_caption_buttons()
-        if play or self._stop is not None:
+        self.seeking.emit(position)
+        self._display_position(position)
+        if not preview and (play or self._stop is not None):
             self._play(position, fallback)
-        self._emit_position(position)
-
-    def _preview_seek(self, position: int) -> None:
-        self.elapsed.setText(_elapsed(position))
-        self._sync_caption_buttons()
         self._emit_position(position)
 
     def _change_speed(self) -> None:
@@ -613,9 +716,12 @@ class SessionPlayback(QWidget):
             return
         with QSignalBlocker(self.timeline):
             self.timeline.setValue(position)
+        self._display_position(position)
+        self._emit_position(position)
+
+    def _display_position(self, position: int) -> None:
         self.elapsed.setText(_elapsed(position))
         self._sync_caption_buttons()
-        self._emit_position(position)
 
     def _emit_position(self, position: int) -> None:
         if not self._audio.has_history_timing:

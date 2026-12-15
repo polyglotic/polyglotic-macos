@@ -16,6 +16,7 @@ from tests.learning.test_sentences import PARTS, vocabulary
 from tests.test_exchange import AT, Rig
 from tests.test_speaking import HUIHUI, Output, Voices, speaker_with
 from tests.test_speech_pipeline import APP, T0, FakeCapture, LoudnessDetector, drain
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.connection.listening import SESSION_ENDED, session_ended
 from polyglotic_desktop.core.listening.clip_limits import MARGIN, STORE_MIB
@@ -583,6 +584,7 @@ def test_public_caption_sender_and_usage_match_with_recording_on_and_off(
         recorder.close()
 
 
+@pytest.mark.timing
 @pytest.mark.parametrize("mode", list(ClipMode))
 def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode) -> None:
     samples = audio()
@@ -619,23 +621,26 @@ def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode) -> None:
         print(
             f"Public audio {mode}: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
         )
-        assert added < 1
-        assert save_ms < 50
-        if mode == ClipMode.RECENT:
-            recorder.stop("app")
-            recorder.drain()
-            tracemalloc.start()
-            try:
-                before_bytes = tracemalloc.get_traced_memory()[0]
-                recorder.start("app", "public", mode)
-                recorder.frame("app", 0, samples)
-                recorder.drain()
-                peak = tracemalloc.get_traced_memory()[1] - before_bytes
-                print(f"Holding peak including ring {peak} bytes")
-                assert 120 * RATE * 2 <= peak < 10_000_000
-            finally:
-                tracemalloc.stop()
+        if not budgets_not_judged():
+            assert added < 1
+            assert save_ms < 50
     finally:
+        recorder.close()
+
+
+def test_recent_audio_holding_peak_includes_the_ring(tmp_path: Path) -> None:
+    samples = audio()
+    recorder = ClipRecorder(ClipStore(tmp_path / "clips.sqlite"), clock=lambda: 0)
+    tracemalloc.start()
+    try:
+        before_bytes = tracemalloc.get_traced_memory()[0]
+        recorder.start("app", "public", ClipMode.RECENT)
+        recorder.frame("app", 0, samples)
+        recorder.drain()
+        peak = tracemalloc.get_traced_memory()[1] - before_bytes
+        assert 120 * RATE * 2 <= peak < 10_000_000
+    finally:
+        tracemalloc.stop()
         recorder.close()
 
 
@@ -696,6 +701,7 @@ def test_clipping_off_keeps_no_clip_and_drops_what_it_held(tmp_path: Path) -> No
         recorder.close()
 
 
+@pytest.mark.timing
 def test_clipping_holding_stays_bounded_and_within_budget(tmp_path: Path) -> None:
     """Clipping holds audio only in memory (bounded ring + history cap), stays
     under 1% CPU and 50 ms Save, and writes nothing to disk until Save (2875)."""
@@ -735,10 +741,21 @@ def test_clipping_holding_stays_bounded_and_within_budget(tmp_path: Path) -> Non
         print(
             f"Clipping holding: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
         )
-        assert added < 1
-        assert save_ms < 50
+        if not budgets_not_judged():
+            assert added < 1
+            assert save_ms < 50
         assert size > 0
+    finally:
+        recorder.close()
 
+
+def test_clipping_holding_peak_includes_the_ring(tmp_path: Path) -> None:
+    samples = audio()
+    recorder = ClipRecorder(ClipStore(tmp_path / "clips.sqlite"), clock=lambda: 0)
+    try:
+        recorder.set_clipping(True)
+        recorder.frame("app", 0, samples)
+        recorder.drain()
         recorder.set_clipping(False)
         recorder.drain()
         tracemalloc.start()

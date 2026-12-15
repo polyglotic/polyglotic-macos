@@ -222,9 +222,11 @@ Canvas = _caption_canvas.Canvas
 Marked = _caption_canvas.Marked
 PAINT_ERROR_LOG_INTERVAL_SEC = _caption_canvas.PAINT_ERROR_LOG_INTERVAL_SEC
 Page = _caption_canvas.Page
+PanelInsets = _caption_canvas.PanelInsets
 _row_key = _caption_canvas._row_key
 _row_letters = _caption_canvas._row_letters
 band_alpha = _caption_canvas.band_alpha
+band_bottom_y = _caption_canvas.band_bottom_y
 band_height = _caption_canvas.band_height
 bar_ink = _caption_canvas.bar_ink
 bookmark_reserve = _caption_canvas.bookmark_reserve
@@ -235,6 +237,7 @@ high_contrast = _caption_canvas.high_contrast
 linked_with = _caption_canvas.linked_with
 paint_dots = _caption_canvas.paint_dots
 paint_loading = _caption_canvas.paint_loading
+panel_insets = _caption_canvas.panel_insets
 panel_picture = _caption_canvas.panel_picture
 reduced_motion = _caption_canvas.reduced_motion
 shade = _caption_canvas.shade
@@ -750,7 +753,7 @@ def marks_panel(look: CaptionLook) -> Panel:
         look.background,
         look.original,
         look.translation,
-        opacity=look.opacity,
+        opacity=look.text_opacity,
         vibrance=look.vibrance,
     )
 
@@ -781,7 +784,7 @@ def look_ink(ink: Ink, look: CaptionLook) -> Ink:
             translation_in_link_colours=look.translation_in_link_colours,
             readings_in_link_colours=look.readings_in_link_colours,
             panel=look.background,
-            panel_opacity=look.opacity,
+            panel_opacity=look.text_opacity,
         ),
         look,
     )
@@ -795,7 +798,7 @@ def toned(ink: Ink, look: CaptionLook) -> Ink:
     (`caption_layout.drawn_ink`). Word links' colours keep theirs: no
     vibrance keeps every two told apart (`caption_marks.LINK_COLORS`)."""
     edge = look.edge
-    if edge is TextEdge.NONE and look.opacity < minimum_panel_opacity(
+    if edge is TextEdge.NONE and look.text_opacity < minimum_panel_opacity(
         look.background, ink.original.name(), ink.translation.name()
     ):
         edge = TextEdge.OUTLINE
@@ -1432,21 +1435,40 @@ def band_style(ink: BarInk | None = None) -> str:
     """The hover band's buttons' look, at the text size now, in `ink` (the
     default panel's if None)."""
     ink = ink or bar_ink(CaptionLook().background)
+    base = (
+        f"QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;\n"
+        f"  border-radius: {MARK_RADIUS}px; padding: 0 6px; font-size: {style.px(12)}px;\n"
+        f"  min-height: {style.px(20)}px; }}\n"
+        f"QToolButton:focus {{ border-color: {ink.text}; }}\n"
+    )
+    if ink.light:
+        return (
+            f"\n{base}"
+            "QToolButton:hover:enabled { background: rgba(20,24,32,0.07); border-color: rgba(20,24,32,0.12); }\n"
+            "QToolButton:pressed:enabled { background: rgba(20,24,32,0.12); border-color: rgba(20,24,32,0.18); }\n"
+            "QToolButton:checked { background: rgba(255,255,255,0.82); border-color: rgba(20,24,32,0.20); }\n"
+            "QToolButton:checked:hover:enabled { background: rgba(255,255,255,0.94); border-color: rgba(20,24,32,0.28); }\n"
+            'QToolButton[mic="true"]:checked { background: rgba(255,255,255,0.78); border-color: rgba(20,24,32,0.18); }\n'
+            'QToolButton[mic="true"]:checked:hover:enabled { background: rgba(255,255,255,0.92); border-color: rgba(20,24,32,0.26); }\n'
+            'QToolButton[mic="true"]:checked:pressed:enabled { background: rgba(20,24,32,0.10); border-color: rgba(20,24,32,0.24); }\n'
+            f'QToolButton[record="true"]:checked {{ color: {ink.danger}; background: rgba(255,244,244,0.92); border-color: rgba(180,35,24,0.34); }}\n'
+            'QToolButton[record="true"]:checked:hover:enabled { background: rgba(254,234,234,0.96); border-color: rgba(180,35,24,0.48); }\n'
+            "QToolButton:checked:disabled { background: rgba(20,24,32,0.05); border-color: rgba(20,24,32,0.10); }\n"
+            "QToolButton::menu-indicator { image: none; width: 0; }\n"
+        )
     shade = ink.shade
-    return f"""
-QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;
-  border-radius: {MARK_RADIUS}px; padding: 0 6px; font-size: {style.px(12)}px;
-  min-height: {style.px(20)}px; }}
-QToolButton:hover:enabled {{ background: rgba({shade},0.16); }}
-QToolButton:pressed:enabled {{ background: rgba({shade},0.28); }}
-QToolButton:focus {{ border-color: {ink.text}; }}
-QToolButton:checked {{ background: rgba({shade},0.24); }}
-QToolButton[mic="true"]:checked {{ background: rgba({shade},0.12); }}
-QToolButton[mic="true"]:checked:hover:enabled {{ background: rgba({shade},0.20); }}
-QToolButton[mic="true"]:checked:pressed:enabled {{ background: rgba({shade},0.28); }}
-QToolButton:checked:disabled {{ background: rgba({shade},0.08); }}
-QToolButton::menu-indicator {{ image: none; width: 0; }}
-"""
+    return (
+        f"\n{base}"
+        f"QToolButton:hover:enabled {{ background: rgba({shade},0.16); }}\n"
+        f"QToolButton:pressed:enabled {{ background: rgba({shade},0.28); }}\n"
+        f"QToolButton:checked {{ background: rgba({shade},0.24); }}\n"
+        f'QToolButton[mic="true"]:checked {{ background: rgba({shade},0.12); }}\n'
+        f'QToolButton[mic="true"]:checked:hover:enabled {{ background: rgba({shade},0.20); }}\n'
+        f'QToolButton[mic="true"]:checked:pressed:enabled {{ background: rgba({shade},0.28); }}\n'
+        f'QToolButton[record="true"]:checked {{ color: {ink.danger}; }}\n'
+        f"QToolButton:checked:disabled {{ background: rgba({shade},0.08); }}\n"
+        "QToolButton::menu-indicator { image: none; width: 0; }\n"
+    )
 
 
 """A row that waited for room fades in where it stays over this long, in
@@ -1584,6 +1606,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     transcript_wanted = Signal()
     transcript_line_wanted = Signal(object)
     """Open this app's transcript at one caption from the live session."""
+    edit_line_wanted = Signal(object)
+    """Open the inline editor for one caption from the live session."""
     saved_sentences_wanted = Signal()
     saved_sentence_wanted = Signal(str, str)
     """The Saved toast's "Open in Polyglotic" (1744): Words at that sentence
@@ -1597,6 +1621,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     """The strip's word links button: on or off, for every window (F9) -
     the whole learning view, with the reading lines of this window's
     languages (`readings`; 446)."""
+    panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
     """Panel opacity (0 to 1) for this caption window."""
     join_wanted = Signal()
@@ -2231,15 +2256,26 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._refresh()
         self._reveal_scroll_bar()
 
+    def _panel_insets(self) -> PanelInsets:
+        inner_left, inner_right = self.inner_sides()
+        return panel_insets(
+            self.look.background, inner_left=inner_left, inner_right=inner_right
+        )
+
     def _place_bar(self) -> None:
-        top = band_height() + 2 if self.band_shown else 4
+        insets = self._panel_insets()
+        top = (
+            band_bottom_y(self.look.background) + 2
+            if self.band_shown
+            else insets.top + 4
+        )
         bar_w = max(2, round(CARD_BAR_PX.value))
         caption = self.caption_rect()
         self.scroll_bar.setGeometry(
-            caption.right() - bar_w - 1,
+            caption.right() - insets.right - bar_w - 1,
             caption.y() + top,
             bar_w,
-            max(0, caption.height() - top - 4),
+            max(0, caption.height() - top - insets.bottom - 4),
         )
         if self.scroll_bar.isVisible():
             self.scroll_bar.raise_()
@@ -3451,6 +3487,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         for key, invoke in (
             (LineActionKey.SAVE, self._save_hovered_line),
             (LineActionKey.LISTEN, self._listen_hovered_line),
+            (LineActionKey.EDIT, self._edit_hovered_line),
             (LineActionKey.COPY, self._copy_hovered_line),
         ):
             button = QToolButton(box)
@@ -3461,10 +3498,17 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             button.clicked.connect(invoke)
             row.addWidget(button)
             buttons.append(button)
-        self.line_save_button, self.line_listen_button, self.line_copy_button = buttons
+        (
+            self.line_save_button,
+            self.line_listen_button,
+            self.line_edit_button,
+            self.line_copy_button,
+        ) = buttons
         self.line_listen_button.setEnabled(self.line_speaker is not None)
+        self.line_edit_button.setEnabled(self.learner is not None)
         self.tips.watch(self.line_save_button, near=True)
         self.tips.watch(self.line_listen_button, near=True)
+        self.tips.watch(self.line_edit_button, near=True)
         self.tips.watch(self.line_copy_button, near=True)
         self._style_line_actions()
         self._draw_line_action_glyphs()
@@ -3479,6 +3523,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         bg = QColor(self.look.background)
         alpha = max(self.look.opacity, 0.88)
         button_side = style.px(LINE_ACTION_SIDE)
+        hover_bg = "rgba(20,24,32,0.08)" if ink.light else f"rgba({ink.shade},0.18)"
+        pressed_bg = "rgba(20,24,32,0.14)" if ink.light else f"rgba({ink.shade},0.28)"
         sheet = f"""
 QWidget#caption_window\\.line_actions {{
   background: rgba({bg.red()},{bg.green()},{bg.blue()},{alpha:.2f});
@@ -3491,8 +3537,8 @@ QToolButton {{
   min-width: {button_side}px; min-height: {button_side}px;
   max-width: {button_side}px; max-height: {button_side}px;
 }}
-QToolButton:hover:enabled {{ background: rgba({ink.shade},0.18); }}
-QToolButton:pressed:enabled {{ background: rgba({ink.shade},0.28); }}
+QToolButton:hover:enabled {{ background: {hover_bg}; }}
+QToolButton:pressed:enabled {{ background: {pressed_bg}; }}
 QToolButton:focus {{ border-color: {ink.text}; }}
 """
         if self.line_actions.styleSheet() != sheet:
@@ -3546,6 +3592,11 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         for button, key, action in (
             (self.line_save_button, LineKey.SAVE, self._line_save_action()),
             (self.line_listen_button, LineKey.LISTEN, self._line_listen_action()),
+            (
+                self.line_edit_button,
+                LineKey.EDIT,
+                by_key(actions(), LineActionKey.EDIT),
+            ),
             (
                 self.line_copy_button,
                 LineKey.COPY,
@@ -3709,8 +3760,11 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             self.sync_line_shortcuts()
         for name, visible in self._strip_visibility().items():
             self._strip_button(name).setVisible(visible)
+        insets = self._panel_insets()
+        left_pad = placement.CORNER_ZONE + insets.left
+        right_pad = placement.CORNER_ZONE + insets.right
         room = self.host.controls_width(self) if self.host is not None else 0
-        width = max(0, self.canvas.width() - 2 * placement.CORNER_ZONE - room)
+        width = max(0, self.canvas.width() - left_pad - right_pad - room)
         target = self.choices.target
         languages = language_chip_label(self.choices.spoken_language, target)
         name = in_sentence(_tr("Languages: {languages}"), languages=languages)
@@ -3721,7 +3775,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         self.tag.show_label(self.label, False, self.theme_words())
         tag_room = self.tag.short_width()
         tag_whole = self.tag.whole_width()
-        was_icons = self.strip_labels is StripLabels.ICONS
         self.strip_labels = StripLabels.FULL
         if chip_room - chip_width < tag_whole:
             # The source's name says what's captioned, so it gives way last
@@ -3740,15 +3793,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
                 self.strip_labels = StripLabels.ICONS
                 chip_width = self._icon_chip_width
         icons = self.strip_labels is StripLabels.ICONS
-        if icons != was_icons:
-            row = self.band.layout()
-            assert isinstance(row, QHBoxLayout)
-            row.removeWidget(self.chip)
-            # Cross the stretch so the globe sits directly beside the other icons.
-            row.insertWidget(
-                row.indexOf(self.mic_button) if icons else row.indexOf(self.tag) + 1,
-                self.chip,
-            )
         self.tag.show_dot(icons)
         self.tag.setMinimumWidth(self.tag.icon_width() if icons else tag_room)
         chip = self.chip
@@ -3770,10 +3814,10 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         chip.setFixedWidth(chip_width)
         overflow_changed = chip.isHidden() == visible
         chip.setVisible(visible)
-        # inside the corner zones, so every edge still resizes
+        # inside the corner zones and panel shadow insets, so every edge still resizes
         self.band.setGeometry(
-            self.canvas.x() + placement.CORNER_ZONE,
-            self.canvas.y() + placement.EDGE_ZONE - 1,
+            self.canvas.x() + left_pad,
+            self.canvas.y() + insets.top + placement.EDGE_ZONE - 1,
             width,
             band_height() - placement.EDGE_ZONE,
         )
@@ -3956,7 +4000,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
 
     def band_bottom(self) -> int:
         """Where its captions start under the hover band (the set-up's top)."""
-        return band_height()
+        return band_bottom_y(self.look.background)
 
     def ask_set_up(self) -> None:
         """Its three language choices asked in it (`caption_set_up`):
@@ -4137,11 +4181,14 @@ QToolButton:focus {{ border-color: {ink.text}; }}
 
     def strip_least(self) -> int:
         """Room for the dot, all chip icons and fixed buttons, and the corners."""
+        insets = self._panel_insets()
         return (
             self.tag.icon_width()
             + self._strip_buttons_width()
             + self._icon_chip_width
             + 2 * placement.CORNER_ZONE
+            + insets.left
+            + insets.right
         )
 
     # -- keeping it in step -------------------------------------------------------------
@@ -4215,17 +4262,21 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         notice = self.notice
         caption = self.caption_rect()
         left = caption.x() + (caption.width() - notice.width()) // 2
+        foot = band_bottom_y(self.look.background)
         if self.hint_showing():
-            return QPoint(left, caption.y() + band_height() + NOTICE_GAP // 2)
+            return QPoint(left, caption.y() + foot + NOTICE_GAP // 2)
         band = self.band.geometry()
-        top = max(caption.y() + 2, band.center().y() - notice.height() // 2)
+        top = max(
+            caption.y() + self._panel_insets().top + 2,
+            band.center().y() - notice.height() // 2,
+        )
         free_from, free_to = self._band_gap()
         if (
             free_from + notice.width() <= free_to
-            and top + notice.height() <= caption.y() + band_height()
+            and top + notice.height() <= caption.y() + foot
         ):
             return QPoint(min(max(left, free_from), free_to - notice.width()), top)
-        return QPoint(left, caption.y() + band_height() + 4 if self.band_shown else top)
+        return QPoint(left, caption.y() + foot + 4 if self.band_shown else top)
 
     def _band_gap(self) -> tuple[int, int]:
         """Horizontal space between the source/language and the right-hand controls."""
@@ -4235,16 +4286,13 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             if not self.band.isVisible():
                 # Qt defers the hidden band's resize until it shows.
                 layout.setGeometry(self.band.rect())
-        # The language chip crosses the stretch when the chips become icons.
-        ends = [
-            widget.x() + widget.width() for widget in (self.tag, self.record_button)
-        ]
+        # The language chip always stays on the left of the stretch (3124).
+        left: list[QWidget] = [self.tag]
+        for widget in (self.chip, self.record_button):
+            if not widget.isHidden():
+                left.append(widget)
+        ends = [widget.x() + widget.width() for widget in left]
         right: list[QWidget] = [b for _, b in self._strip_buttons() if not b.isHidden()]
-        if not self.chip.isHidden():
-            if self.strip_labels is StripLabels.ICONS:
-                right.append(self.chip)
-            else:
-                ends.append(self.chip.x() + self.chip.width())
         for chip in (self.mic_button, self.usage_ring):
             if not chip.isHidden():
                 right.append(chip)
@@ -4303,7 +4351,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             reserved = (
                 caption.y()
                 - top
-                + band_height()
+                + band_bottom_y(owner.look.background)
                 + NOTICE_GAP // 2
                 + owner._hint_height(caption.width())
                 + NOTICE_GAP / 2
@@ -4907,6 +4955,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         target = self._line_actions_rect(*hovered)
         self.line_save_button.setEnabled(self.learner is not None)
         self.line_listen_button.setEnabled(self.line_speaker is not None)
+        self.line_edit_button.setEnabled(self.learner is not None)
         if box.geometry() != target:
             box.setGeometry(target)
         if not box.isVisible():
@@ -4927,8 +4976,11 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         on_left = line.by_you and self.canvas.engine.style.own_right
         size = self.line_actions.sizeHint()
         caption = self.caption_rect()
+        insets = self._panel_insets()
         min_top = caption.y() + max(
-            float(band_height() + 2) if self.band_shown else 2.0,
+            float(band_bottom_y(self.look.background) + 2)
+            if self.band_shown
+            else float(insets.top + 2),
             self.canvas.clear_top,
         )
         y = round(max(min_top, found.top() + 2.0))
@@ -5163,6 +5215,16 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             else:
                 self.transcript_line_wanted.emit(line.caption_id)  # its stable identity
 
+    def _edit_hovered_line(self) -> None:
+        if self._hovered_line is not None:
+            self._edit_line(self._hovered_line)
+
+    def _edit_line(self, key: int) -> bool:
+        if self.learner is None or (line := self._line_by_key(key)) is None:
+            return False
+        self.edit_line_wanted.emit(line.caption_id)
+        return True
+
     def _listen_hovered_line(self) -> None:
         if self._hovered_line is None:
             return
@@ -5311,6 +5373,21 @@ QToolButton:focus {{ border-color: {ink.text}; }}
     def _save_hovered_line(self) -> None:
         if self._hovered_line is not None:
             self.save_line(self._hovered_line)
+
+    def sentence_save_state(self, key: int) -> bool | None:
+        """Whether caption `key` is saved, or None when saving is unavailable."""
+        if self.learner is None or (line := self._line_by_key(key)) is None:
+            return None
+        if self._saved_line(key):
+            return True
+        return (
+            False
+            if line_sentence(line, self._speaker, self.view.caption) is not None
+            else None
+        )
+
+    def toggle_sentence_save(self, key: int) -> bool:
+        return self.save_line(key)
 
     def _copy(self, lines: Sequence[Line]) -> None:
         """`lines` to the clipboard - nowhere else: caption text is never
@@ -5609,6 +5686,14 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             self._repaint_line_keys(key)
         elif action is LineKey.SHOW_IN_TRANSCRIPT and self._hovered_line is not None:
             self._show_hovered_line_in_transcript()
+        elif action is LineKey.EDIT:
+            key = (
+                self._hovered_line
+                if self._hovered_line is not None
+                else self._clicked_line
+            )
+            if key is None or not self._edit_line(key):
+                return False
         elif action is LineKey.LISTEN:
             key = (
                 self._hovered_line

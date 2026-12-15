@@ -181,8 +181,11 @@ def test_a_proxy_setting_that_cant_be_used_is_said_not_stopped(
     """websockets reads the PC's proxy setting, and raised InvalidProxy -
     not one of the errors the session caught - for one it can't use: the
     session ended for good, and Home said "Stopped"."""
-    monkeypatch.setenv("HTTPS_PROXY", "ftp://127.0.0.1:1")
-    monkeypatch.setenv("NO_PROXY", "")
+    # urllib prefers lowercase settings, including any inherited .invalid bypass.
+    for name in ("HTTPS_PROXY", "https_proxy"):
+        monkeypatch.setenv(name, "ftp://127.0.0.1:1")
+    for name in ("NO_PROXY", "no_proxy"):
+        monkeypatch.setenv(name, "")
     with Harness(server, url="https://polyglotic-251.invalid") as app:
         status = waiting(app)
         assert status.unreachable is Unreachable.BLOCKED

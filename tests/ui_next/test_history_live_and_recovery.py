@@ -12,9 +12,9 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimeZone
+from PySide6.QtCore import Qt, QTimer, QTimeZone
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
 from tests.ui.test_sample import sources_with_sample
@@ -145,12 +145,18 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
 
         assert len(live_rows) == 1, f"Expected 1 Live now row, got {live_rows!r}"
         live_id, live_text = live_rows[0]
-        assert "You" in live_text and "system" in live_text, live_text
+        assert "You" in live_text and (
+            "PC audio" in live_text or "Mac audio" in live_text
+        ), live_text
+        assert "system" not in live_text.lower(), live_text
         assert "Thai" in live_text, live_text
 
         ended_rows = [(sid, text) for sid, text in rows if "Live now" not in text]
         assert len(ended_rows) == 1, f"Expected 1 ended row, got {ended_rows!r}"
-        assert "You" in ended_rows[0][1] and "system" in ended_rows[0][1]
+        assert "You" in ended_rows[0][1] and (
+            "PC audio" in ended_rows[0][1] or "Mac audio" in ended_rows[0][1]
+        )
+        assert "system" not in ended_rows[0][1].lower()
 
         # Opening the live row displays both sources in one grouped transcript.
         assert built.history_page.open_session(live_id)
@@ -299,7 +305,10 @@ def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
         assert not any("Live now" in text for _, text in rows), rows
         # Overlapping recovered mic + system collapse into one ended row; empty stays separate.
         assert len(rows) == 2, rows
-        assert "You" in rows[0][1] and "system" in rows[0][1], rows[0]
+        assert "You" in rows[0][1] and (
+            "PC audio" in rows[0][1] or "Mac audio" in rows[0][1]
+        ), rows[0]
+        assert "system" not in rows[0][1].lower(), rows[0]
         assert "Empty orphan" in rows[1][1], rows[1]
 
         # Even if an unowned ended_at=None row were inserted externally, only
@@ -471,6 +480,22 @@ def test_retention_treats_recovered_sessions_like_ordinary_sessions(
 
             # Deleting a recovered session removes its DB row and session clips,
             # while keeping any saved sentence clip intact.
+            def confirm_delete() -> None:
+                dialog = QApplication.activeModalWidget()
+                if isinstance(dialog, QMessageBox):
+                    delete = next(
+                        (
+                            btn
+                            for btn in dialog.buttons()
+                            if dialog.buttonRole(btn)
+                            == QMessageBox.ButtonRole.DestructiveRole
+                        ),
+                        None,
+                    )
+                    assert delete is not None
+                    delete.click()
+
+            QTimer.singleShot(0, confirm_delete)
             built.history_page.delete_session(kept_id)
             toast = current_toast()
             assert toast is not None

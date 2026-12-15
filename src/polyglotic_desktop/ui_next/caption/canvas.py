@@ -35,15 +35,13 @@ from PySide6.QtGui import (
     QPicture,
     QPixmap,
     QRegion,
+    QResizeEvent,
     QTextLayout,
     QTextLine,
     QTextOption,
     QTransform,
 )
-from PySide6.QtWidgets import (
-    QApplication,
-    QWidget,
-)
+from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.learning.lookups import LookupContext, lookup_context
@@ -96,7 +94,7 @@ from polyglotic_desktop.ui_next.os_words import (
     pc_or_mac,
 )
 from polyglotic_desktop.ui_next.selection_reading import SAID_NOW
-from polyglotic_desktop.ui_next.top_dismissed import sync_top_dismissed
+from polyglotic_desktop.ui_next.views import scroll as _scroll
 from polyglotic_desktop.ui_next.views.arrivals import (
     ENTRY_GAP_PX,
     FRAME_MS,
@@ -110,6 +108,10 @@ from polyglotic_desktop.ui_next.views.arrivals import (
     visible_ink,
 )
 from polyglotic_desktop.ui_next.views.caption_window import (
+    LIGHT_ICON,
+    LIGHT_PANEL,
+    LIGHT_PLAYING,
+    LIGHT_SAVED,
     CaptionLook,
     TextEdge,
 )
@@ -123,6 +125,7 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
     CAPTION_HOVER_ALPHA,
     OWN_BAR_INSET_PX,
     PAINT_ERROR_LOG_INTERVAL_SEC,
+    TOP_BUFFER_CAPTIONS,
     TRANSLATION_WAIT_SEC,
     TRANSLATION_WIDTH_RATIO,
 )
@@ -142,6 +145,7 @@ from polyglotic_desktop.ui_next.views.lab import (
 )
 from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt, with_counterpart
 from polyglotic_desktop.ui_next.views.placement import Rect, Size
+from polyglotic_desktop.ui_next.views.reading_queue import ReadingQueue, ReadKey
 from polyglotic_desktop.ui_next.views.row_positions import (
     moved_characters,
     row_tops,
@@ -252,48 +256,63 @@ LOADING_PERIOD = 1.2
 DOT_PX = 3.0
 
 
+def _back_cue(painter: QPainter, box: QRectF) -> None:
+    """The cues straddle Light's edge and shadow even at full panel opacity."""
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(QColor(LIGHT_PANEL))
+    painter.drawRoundedRect(box, MARK_RADIUS, MARK_RADIUS)
+
+
 def paint_loading(
     painter: QPainter,
     at: QPointF,
     scale: float,
     color: QColor,
     now: float | None,
+    *,
+    light: bool = False,
 ) -> QRect:
     """Draw the three-dot listening mark for a caption on its way."""
     phase = 0.0 if now is None else now / LOADING_PERIOD
-    return paint_dots(
-        painter, at.x(), at.y() + MARK_THICK * scale / 2, scale, color, phase
-    )
+    middle = at.y() + MARK_THICK * scale / 2
+    return paint_dots(painter, at.x(), middle, scale, color, phase, light=light)
 
 
-def dot_inks(phase: float) -> tuple[float, float, float]:
+def dot_inks(
+    phase: float, track: float = MARK_TRACK_ALPHA
+) -> tuple[float, float, float]:
     """The three dots' ink at `phase`: each lights up in turn."""
     inks = []
     for i in range(3):
         t = (phase - i / 3.0) % 1.0
         lit = max(0.0, 1.0 - 2.0 * t)
-        inks.append(MARK_TRACK_ALPHA + (MARK_LIT_ALPHA - MARK_TRACK_ALPHA) * lit)
+        inks.append(track + (MARK_LIT_ALPHA - track) * lit)
     return inks[0], inks[1], inks[2]
 
 
 def paint_dots(
     painter: QPainter, left: float, middle: float, scale: float, color: QColor,
-    phase: float,
+    phase: float, *, light: bool = False,
 ) -> QRect:  # fmt: skip
     """The Lab's three dots, from `left`, centred on `middle`; still at
     phase 0 (Windows' animations off: the first lit)."""
     radius = DOT_PX * scale
-    painter.setPen(Qt.PenStyle.NoPen)
-    for i, ink in enumerate(dot_inks(phase)):
+    step = radius * 3.2
+    bounds = QRectF(left, middle - radius, 2 * (radius + step), 2 * radius)
+    bounds.adjust(-2, -2, 2, 2)
+    if light:
+        _back_cue(painter, bounds)
+        track = contrast_alpha(color.name(), LIGHT_PANEL, 0.0)
+    else:
+        painter.setPen(Qt.PenStyle.NoPen)
+        track = MARK_TRACK_ALPHA
+    for i, ink in enumerate(dot_inks(phase, track)):
         dot = QColor(color)
         dot.setAlphaF(ink)
         painter.setBrush(dot)
-        centre = QPointF(left + radius + i * radius * 3.2, middle)
+        centre = QPointF(left + radius + i * step, middle)
         painter.drawEllipse(centre, radius, radius)
-    width = radius * 2 + 2 * radius * 3.2
-    return QRectF(
-        left - 2, middle - radius - 2, width + 4, 2 * radius + 4
-    ).toAlignedRect()
+    return bounds.toAlignedRect()
 
 
 LABEL_CONTRAST = 7.0
@@ -484,7 +503,7 @@ class Canvas(QWidget):
         self.said_now: dict[int, list[Words]] = {}
         """The word being read aloud (Say it, polyglotic-hq 495), by line key."""
         self.clear_top = float(PAD)
-        """Where the last paint's captions started (below the band, if shown)."""
+        """Top clip edge of the last paint (PAD, below the hover band, or a notice)."""
         self.mark_rect: QRect | None = None
         self.hover_time_rect: QRectF | None = None
         self.hover_time_text: str = ""
@@ -534,11 +553,12 @@ class Canvas(QWidget):
         self._reading_page: Page | None = None
         self._rest_page: Page = []
         self._vacated_top: float | None = None
-        self._dismissed_top: set[tuple[int, int, RowKind, int]] = set()
         self._translation_slots: dict[int, _TranslationSlot] = {}
         self._translation_expiry = QTimer(self, singleShot=True)
         self._translation_expiry.setTimerType(Qt.TimerType.PreciseTimer)
         self._translation_expiry.timeout.connect(self._close_translation_gaps)
+        self._reading = ReadingQueue()
+        self._reading_hold_key: int | None = None
         self._translation_row_height: float | None = None
         """A translation row's room at `_slot_for` (`_probe_room`); None
         until it's needed there."""
@@ -836,7 +856,10 @@ class Canvas(QWidget):
     def _close_translation_gaps(self) -> None:
         self._glide_page_key = None
         self._wrap_copies.clear()
+        released = self._check_reading_release()
         self.update()
+        if released:
+            self.owner._wake()
         self._schedule_translation_expiry(self.owner.clock())
 
     def _schedule_translation_expiry(self, now: float) -> None:
@@ -958,6 +981,11 @@ class Canvas(QWidget):
 
     # -- painting ---------------------------------------------------------------------
 
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if event.oldSize().isValid() and event.oldSize() != event.size():
+            self.finish_glide()
+
     def paintEvent(self, event: QPaintEvent) -> None:
         self._dirty = QRectF(event.rect())
         try:
@@ -1049,7 +1077,7 @@ class Canvas(QWidget):
             scroll = Scroll()
             # Leave room for the toolbar without retrying its paint.
             if owner.band_shown:
-                top = max(top, band_height() + 1.0)
+                top = max(top, band_bottom_y(owner.look.background) + 1.0)
             top = max(top, owner.notice_foot())
             scroll.anchor, scroll.sticky = (
                 self.view.scroll.anchor,
@@ -1108,11 +1136,20 @@ class Canvas(QWidget):
         color = QColor(look.background)
         color.setAlphaF(look.opacity)
         edge = shade(self.owner.bar, 46) if whole else None
+        inner_left, inner_right = self.owner.inner_sides()
         left, right = self._sides()
         hit_tested = not self.owner.locked
         divider = shade(self.owner.bar, 38) if left else None
         width = self.width()
         area = QRectF(-left, top, width + left + right, bottom - top)
+        insets = panel_insets(
+            look.background, inner_left=inner_left, inner_right=inner_right
+        )
+        if insets.top:
+            area.adjust(insets.left, insets.top, -insets.right, -insets.bottom)
+        if look.background == LIGHT_PANEL:
+            edge = QColor(LIGHT_EDGE)
+            edge.setAlphaF(LIGHT_EDGE_ALPHA)
         if not copies_exactly(painter):
             # painted scaled (the UI lab's screen of windows) or recorded
             # (its design check reads the shapes): drawn there, as it was
@@ -1161,16 +1198,19 @@ class Canvas(QWidget):
         return (16.0 if inner_left else 0.0), (16.0 if inner_right else 0.0)
 
     def _measure_positions(
-        self,
+        self, *, buffer_above: int = 0
     ) -> tuple[list[Placed[Line]], dict[int, LaidLine]]:
         """Keep each layout used to measure the scroll so it can be drawn."""
         measured: dict[int, LaidLine] = {}
+        lines = self.lines_in_view()
 
         def height(line: Line) -> float:
-            laid = measured[line.key] = self._laid(line)
-            return self._height(line, laid)
+            if line.key not in measured:
+                measured[line.key] = self._laid(line)
+            return self._height(line, measured[line.key])
 
-        placed = self.place_lines(self.lines_in_view(), height)
+        placed = self.place_lines(lines, height)
+        placed = self._hold_reading(placed, lines, height)
         if self.view.scroll.following and len(placed) == 1 and placed[-1].top < 0:
             view_height = self._view_height()
             newest = measured[placed[-1].line.key]
@@ -1198,7 +1238,80 @@ class Canvas(QWidget):
                 # Keep a full original at the top with room for its translation.
                 top = -source.top - glyph.y()
                 placed[-1] = Placed(placed[-1].line, top)
+        if buffer_above > 0:
+            placed = _scroll.with_buffer_above(
+                placed, lines, height, self._gap(), buffer_above
+            )
         return placed, measured
+
+    def _arm_reading(self, now: float, until: float | None) -> None:
+        if until is None:
+            return
+        ms = max(1, math.ceil((until - now) * 1000))
+        if (
+            not self._translation_expiry.isActive()
+            or ms < self._translation_expiry.remainingTime()
+        ):
+            self._translation_expiry.start(ms)
+
+    def _hold_reading(
+        self,
+        placed: list[Placed[Line]],
+        lines: Sequence[Line],
+        height: Callable[[Line], float],
+    ) -> list[Placed[Line]]:
+        """Hold an unread top line in view until 585 readers finish late/revised text."""
+        returning = self._live_return.state() == QAbstractAnimation.State.Running
+        if (
+            not placed
+            or not self.view.scroll.following
+            or not self.owner.sliding
+            or self.owner.band_shown
+            or returning
+        ):
+            self._reading_hold_key = None
+            return placed
+        now = self.owner.clock()
+        hold_key, until = self._reading.hold_target(
+            lines, now, show_original=self.owner.look.show_original
+        )
+        edge = max(0.0, self.owner.notice_foot() - PAD)
+        if hold_key is None or any(
+            p.line.key == hold_key and p.top >= edge - 0.01 for p in placed
+        ):
+            self._reading_hold_key = None
+            return placed
+        start = bisect.bisect_left(lines, hold_key, key=lambda ln: ln.key)
+        if start >= len(lines) or lines[start].key != hold_key:
+            self._reading_hold_key = None
+            return placed
+        view_h, gap, y, held = self._view_height(), self._gap(), edge, []
+        for line in lines[start:]:
+            held.append(Placed(line, y))
+            y += height(line) + gap
+            if y >= view_h:
+                break
+        self._reading_hold_key = hold_key
+        self._arm_reading(now, until)
+        return held
+
+    def _check_reading_release(self) -> bool:
+        if (
+            self._reading_hold_key is None
+            or not self.view.scroll.following
+            or not self.owner.sliding
+        ):
+            return False
+        now = self.owner.clock()
+        hold_key, until = self._reading.hold_target(
+            self.lines_in_view(), now, show_original=self.owner.look.show_original
+        )
+        if hold_key != self._reading_hold_key:
+            self._reading_hold_key = hold_key
+            self.note_arrivals()
+            return True
+        self._arm_reading(now, until)
+        return False
 
     def _forget_glide_page(self) -> None:
         self._glide_page_key = None
@@ -1206,6 +1319,7 @@ class Canvas(QWidget):
         self._wrap_copies.clear()
 
     def _list_positions(self) -> tuple[list[tuple[Line, LaidLine, float]], float]:
+        self._check_reading_release()
         owner = self.owner
         returning = (
             self.view.scroll.following
@@ -1255,70 +1369,9 @@ class Canvas(QWidget):
         asked = self.owner.notice_foot()
         foot = PAD + self._view_height()
         shown, offset = self._list_positions()
-        continuing: frozenset[tuple[int, int]] = frozenset()
-        if not view.scroll.following and not self.owner.band_shown and asked <= PAD:
-            continuing = self._overflowing_pairs(shown, foot - PAD)
-        # List captions clear whole rows, including the marks under them.
-        under = self._under(shown)
-        top = (
-            self._clear_of_band(shown, under)
-            if self.owner.band_shown
-            else self._clear_of(shown, float(PAD), under)
-        )
-        if asked > top:
-            top = self._clear_of(shown, asked, under)
-        flow = self.engine.style.flow
-        if offset and not self.owner.band_shown:
-            top = max(float(PAD), asked)
-            if view.scroll.following:
-                sync_top_dismissed(
-                    shown,
-                    top,
-                    self._dismissed_top,
-                    gliding=True,
-                    record=False,
-                )
-        elif flow is not None and flow.split:
-            top = self._whole_pairs(shown, top, foot, under, continuing)
-        else:
-            shown[:] = [i for i in shown if i[2] + i[1].height + under > top]
-            sync_top_dismissed(
-                shown,
-                top,
-                self._dismissed_top,
-                gliding=False,
-                record=(
-                    view.scroll.following
-                    and not self.owner.band_shown
-                    and asked <= float(PAD)
-                ),
-                continuing=continuing,
-            )
-        if not offset:
-            # A departing row takes its dots and links with it when the
-            # next complete row starts inside their decoration margin.
-            for i, (line, laid, y) in enumerate(shown):
-                if not laid.poured or y >= top or y + laid.height + under <= top:
-                    continue
-                rows = tuple(
-                    r
-                    for r in laid.rows
-                    if not (
-                        y + r.top + r.layout.boundingRect().top() < top - 0.01
-                        and y + r.top + r.layout.boundingRect().bottom() + under
-                        > top + 0.01
-                    )
-                )
-                if rows != laid.rows:
-                    shown[i] = line, replace(laid, rows=rows, link_paint=None), y
-            sync_top_dismissed(
-                shown,
-                top,
-                self._dismissed_top,
-                gliding=False,
-                record=False,
-                continuing=continuing,
-            )
+        # DECISIONS #379: clip naturally at top_edge/asked at rest and mid-glide.
+        top_edge = float(band_height() + 1.0) if self.owner.band_shown else float(PAD)
+        top = max(top_edge, asked)
         self.clear_top = top
         painter.save()
         painter.setClipRect(
@@ -1362,11 +1415,15 @@ class Canvas(QWidget):
         chosen = self.owner.held.selection
         self._held = held_words((ln for ln, _, _ in shown), chosen) if chosen else {}
         for line, laid, y in shown:
+            if asked > top_edge and y < asked - 0.01:
+                by_clause = {row.row.clause: y + row.top for row in reversed(laid.rows)}
+                if not any(t >= asked - 0.01 for t in by_clause.values()):
+                    continue  # keep captions clear below an active top notice banner
             if not any(
-                y + row.top + row.layout.boundingRect().height() > top + 0.01
+                y + row.top + row.layout.boundingRect().bottom() > top + 0.01
                 for row in laid.rows
             ):
-                continue  # every row above the top: none drawn (W3)
+                continue  # DECISIONS #379: skip only once wholly above top clip edge
             at = QPointF(self._line_left(line, width), y)
             alpha = translation = 1.0
             if newest is not None and line.key < newest:
@@ -1447,30 +1504,15 @@ class Canvas(QWidget):
         if self.hovered_line is not None:
             self.owner._sync_line_actions()
 
-    def _run_on(self, placed: list[Placed[Line]], offset: float) -> list[Placed[Line]]:
+    def _run_on(
+        self, placed: list[Placed[Line]], offset: float, *, buffer_above: int = 0
+    ) -> list[Placed[Line]]:
         """`placed` and the lines beyond it that show while the view is
         drawn `offset` px from its place: no empty band where it came from."""
-        lines = self.lines_in_view()
-        gap = self._gap()
-        keys = [line.key for line in lines]
-        out = list(placed)
-        if offset > 0.0:  # drawn lower: older lines show above
-            at = keys.index(out[0].line.key) if out[0].line.key in keys else 0
-            y = out[0].top
-            while at > 0 and y + offset > 0.0:
-                at -= 1
-                y -= self._height(lines[at]) + gap
-                out.insert(0, Placed(lines[at], y))
-        else:  # drawn higher: newer lines show below
-            last = out[-1].line.key
-            at = keys.index(last) if last in keys else len(keys) - 1
-            y = out[-1].top + self._height(out[-1].line) + gap
-            foot = self._view_height()
-            while at < len(lines) - 1 and y + offset < foot:
-                at += 1
-                out.append(Placed(lines[at], y))
-                y += self._height(lines[at]) + gap
-        return out
+        return _scroll.extend_run_on(
+            placed, self.lines_in_view(), self._height,
+            self._view_height(), self._gap(), offset, buffer_above=buffer_above,
+        )  # fmt: skip
 
     def _moved(
         self, shown: list[tuple[Line, LaidLine, float]], offset: float
@@ -1579,7 +1621,6 @@ class Canvas(QWidget):
             self._pinned = {}
             self._reading_page = None
             self._vacated_top = None
-            self._dismissed_top.clear()
         self._crossed = {}
         if anchor is not None:
             if self._reading_page is None:
@@ -1640,6 +1681,23 @@ class Canvas(QWidget):
                         screen_y = top + local_y
                         pinned[key] = min(pinned.get(key, screen_y), screen_y)
         self._pinned = pinned
+        foot = PAD + self._view_height()
+        readable: dict[ReadKey, list[str]] = {}
+        for line, laid, rect in self.placed:
+            for row in laid.rows:
+                if getattr(row, "opacity", 1.0) <= 0.5 or not row.layout.lineCount():
+                    continue
+                box = row.layout.boundingRect()
+                mid = rect.y() + row.top + (box.top() + box.bottom()) / 2.0
+                if clear - 2.0 <= mid <= foot + 2.0:
+                    readable.setdefault(
+                        (line.key, row.row.clause, row.row.kind), []
+                    ).append(row.row.text)
+        self._reading.step(
+            self.owner.clock(),
+            show_original=self.owner.look.show_original,
+            visible={k: "".join(v) for k, v in readable.items()},
+        )
 
     def _reveal_wraps(self, page: Page, rest: Page, *, moving: bool) -> Page:
         """A new row waits at its destination until the rows in its place,
@@ -1799,10 +1857,11 @@ class Canvas(QWidget):
         self._forget_glide_page()
         keys = {line.key for line in self.lines_in_view()}
         known, self._known = self._known, keys
+        now = self.owner.clock()
+        self._reading.note_lines(self.lines_in_view(), now, initial=known is None)
         if known is None:
             return  # the captions it opens with are there
         new = keys - known
-        now = self.owner.clock()
         if not self.owner.sliding:
             self._wrap_fades.clear()
             self.glide.stop()
@@ -1934,6 +1993,7 @@ class Canvas(QWidget):
 
     def update_arrival_frame(self) -> bool:
         """Schedule the active frame, including one last frame after the glide."""
+        self._check_reading_release()
         arriving = self.arriving
         if arriving or self._slid:  # a new caption sliding in: a frame each tick -
             # and one more once it's at rest: the last frame painted may be a
@@ -1961,7 +2021,8 @@ class Canvas(QWidget):
         return self._rows_of(self._layout_page(0.0, arrival_left=left))
 
     def _layout_page(self, offset: float, *, arrival_left: float | None = None) -> Page:
-        placed, measured = self._measure_positions()
+        buffer_above = TOP_BUFFER_CAPTIONS.value
+        placed, measured = self._measure_positions(buffer_above=buffer_above)
         if arrival_left is not None and placed and self.at_rest:
             page = self._page_of(placed, measured)
             offset = run_on_stack(
@@ -1974,7 +2035,7 @@ class Canvas(QWidget):
             if not 0.0 < offset <= self.height():
                 return self._place_rows(page)
         if offset and placed:
-            placed = self._run_on(placed, offset)
+            placed = self._run_on(placed, offset, buffer_above=buffer_above)
         return self._place_rows(self._page_of(placed, measured))
 
     def _page_of(
@@ -2008,6 +2069,15 @@ class Canvas(QWidget):
     def _paint_line_tint(self, painter: QPainter, line: Line, rect: QRectF) -> None:
         """Keep saved captions tinted after the pointer moves away."""
         hovered = self.hovered_line == line.key and not self.owner.locked
+        look = self.owner.look
+        if look.text_opacity > look.opacity:
+            # The panel has already been composited once. Top up only the
+            # caption block, leaving the video visible through empty space.
+            backing = QColor(look.background)
+            backing.setAlphaF((look.text_opacity - look.opacity) / (1 - look.opacity))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(backing)
+            painter.drawRoundedRect(self._block_rect(rect), MARK_RADIUS, MARK_RADIUS)
         if not hovered and not self._saved(line):
             return
         alpha = round(
@@ -2016,7 +2086,11 @@ class Canvas(QWidget):
         if alpha <= 0:
             return
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(shade(self.owner.bar, alpha))
+        painter.setBrush(
+            QColor(LIGHT_SAVED)
+            if look.background == LIGHT_PANEL
+            else shade(self.owner.bar, alpha)
+        )
         painter.drawRoundedRect(self._block_rect(rect), MARK_RADIUS, MARK_RADIUS)
 
     def _paint_marked(
@@ -2028,15 +2102,18 @@ class Canvas(QWidget):
         word's word links - it and its counterpart in the link's colour
         (links "On hover", and on hover with Colours or Arrows)."""
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(SELECTED)
+        light = self.owner.look.background == LIGHT_PANEL
+        selected = QColor(LIGHT_SAVED) if light else SELECTED
+        painter.setBrush(selected)
         for box in word_rects(laid, self._held.get(line.key, ())):
             painter.drawRoundedRect(box.translated(at), 6, 6)
-        painter.setBrush(SAID_NOW)
+        painter.setBrush(QColor(LIGHT_PLAYING) if light else SAID_NOW)
         for box in word_rects(laid, self.said_now.get(line.key, ())):
             painter.drawRoundedRect(box.translated(at), 6, 6)
-        painter.setBrush(SELECTED)
-        hovered_tint = shade(self.owner.bar, HOVERED.alpha())
-        for marked, color in ((self.hovered, hovered_tint), (self.selection, SELECTED)):
+        hovered_tint = (
+            QColor(LIGHT_PLAYING) if light else shade(self.owner.bar, HOVERED.alpha())
+        )
+        for marked, color in ((self.hovered, hovered_tint), (self.selection, selected)):
             if marked is not None and marked.key == line.key:
                 self._fill(painter, laid, at, marked, color)
         hovered = self.hovered
@@ -2053,7 +2130,7 @@ class Canvas(QWidget):
                 continue
             tint = QColor(link_colour(self.owner.marks.panel, link, line.key))
             tint.setAlphaF(0.4)
-            self._fill(painter, laid, at, partner, tint)
+            self._fill(painter, laid, at, partner, hovered_tint if light else tint)
 
     @staticmethod
     def _fill(
@@ -2173,142 +2250,29 @@ class Canvas(QWidget):
         )
         return min(row.source_index(index), row.start + max(0, len(row.row.text) - 1))
 
-    def _under(self, lines: Sequence[tuple[Line, LaidLine, float]] = ()) -> float:
-        """The space to clip beneath a row, including deck dashes and links."""
-        style = self.engine.style
-        if style.flow is None:
-            return 0.0
-        dots = max((laid.dots_below() for _, laid, _ in lines), default=0.0)
-        under = dots + 1.0 if dots else 0.0
-        if not style.link_room:
-            return under
-        return max(under, (style.link_gap + style.link_px) * self.view.text_size + 1.0)
-
-    @staticmethod
-    def _overflowing_pairs(shown: Page, room: float) -> frozenset[tuple[int, int]]:
-        """Pairs too tall to see together while deliberately scrolling back."""
-        bounds: dict[tuple[int, int], tuple[float, float]] = {}
-        for line, laid, _ in shown:
-            for row in laid.rows:
-                key = line.key, row.row.clause
-                ink = row.layout.boundingRect()
-                top, bottom = row.top + ink.top(), row.top + ink.bottom()
-                first, last = bounds.get(key, (top, bottom))
-                bounds[key] = min(first, top), max(last, bottom)
-        return frozenset(
-            key for key, (top, bottom) in bounds.items() if bottom - top > room
-        )
-
-    @staticmethod
-    def _whole_pairs(
-        shown: list[tuple[Line, LaidLine, float]],
-        top: float,
-        bottom: float,
-        under: float,
-        continuing: frozenset[tuple[int, int]],
-    ) -> float:
-        """The one layout, line by line (340): `top` moved below a line
-        whose other half - the line above it, in the other language - is
-        cut off there, so a translation never shows without what was said.
-        Captions that run on share lines, so the pairs are found across
-        them: a caption's first line is the upper of a pair. Deliberately
-        scrolled oversized clauses can show their translated continuation."""
-        uppers: list[float] = []
-        lowers: list[tuple[float, float]] = []
-        for line, laid, y in shown:
-            lines = [
-                (y + row.top + row.layout.lineAt(n).y(), row)
-                for row in laid.rows
-                for n in range(row.layout.lineCount())
-            ]
-            if not lines:
-                continue
-            upper = min(lines, key=lambda item: item[0])[1].row.kind
-            for at, row in lines:
-                if row.row.kind is upper:
-                    uppers.append(at)
-                elif (line.key, row.row.clause) not in continuing:
-                    lowers.append((at, row.layout.lineAt(0).height()))
-        for at, height in sorted(lowers):
-            if at < top - 0.01:
-                continue
-            if at >= bottom - 0.01:
-                break
-            above = max((u for u in uppers if u < at - 0.01), default=None)
-            if above is not None and above < top - 0.01:
-                top = max(top, at + height + under)
-        return top
-
-    @staticmethod
-    def _clear_of_band(
-        shown: list[tuple[Line, LaidLine, float]], under: float = 0.0
-    ) -> float:
-        """Where captions start while the hover band shows: below every
-        label and row it would cut, so it covers whole rows - none peeks
-        out half under it. `shown`: each line drawn, laid out, and its top."""
-        return Canvas._clear_of(shown, band_height() + 1.0, under)
-
-    @staticmethod
-    def _clear_of(
-        shown: list[tuple[Line, LaidLine, float]], edge: float, under: float = 0.0
-    ) -> float:
-        """Where captions start below `edge` - the band's foot, or the
-        panel's top: below every label and row that starts above it, so
-        only whole rows show. `shown`: each line drawn, laid out, and its
-        top."""
-        top = edge
-        for n, (_, laid, y) in enumerate(shown):
-            if y >= edge:
-                break
-            newest = n == len(shown) - 1
-            if laid.label is not None and laid.rows:
-                top = max(top, y + laid.rows[0].top)  # the label, and its gap
-            for row in laid.rows:
-                if y + row.top >= edge:
-                    # Tightly packed rows can start inside the previous row's
-                    # decoration margin. Keep the next whole row at the edge.
-                    top = min(top, y + row.top)
-                    break
-                if newest or laid.poured:
-                    # the newest caption by its wrapped lines: a row taller
-                    # than the window is never whole, and skipping it whole
-                    # left a long sentence's window blank (polyglotic-hq 278)
-                    # - and a poured caption always: its rows run on, so
-                    # only its lines are whole or not (309)
-                    top = max(
-                        top,
-                        Canvas._clear_of_lines(
-                            row.layout, y + row.top, edge, under if laid.poured else 0.0
-                        ),
-                    )
-                else:
-                    top = max(top, y + row.top + row.layout.boundingRect().height())
-        return top
-
-    @staticmethod
-    def _clear_of_lines(
-        layout: QTextLayout, at: float, edge: float, under: float = 0.0
-    ) -> float:
-        """Below every wrapped line of a row at `at` that starts above `edge`
-        - and `under` more: what is drawn under such a line."""
-        top = edge
-        for n in range(layout.lineCount()):
-            line = layout.lineAt(n)
-            if at + line.y() >= edge:
-                break
-            top = max(top, at + line.y() + line.height() + under)
-        return top
-
     def _paint_band(self, painter: QPainter) -> None:
-        """The hover band's panel, over the top of the captions - those it
-        covers aren't drawn (`_clear_of_band`); the panel shows through."""
+        """The hover band's panel, over the top of the captions - captions clip
+        below `band_height() + 1.0` (DECISIONS #379); the panel shows through."""
         color = QColor(self.owner.look.background)
         color.setAlphaF(band_alpha(self.owner.look.background, self.owner.look.opacity))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(color)
+        inner_left, inner_right = self.owner.inner_sides()
         left, right = self._sides()
+        insets = panel_insets(
+            self.owner.look.background,
+            inner_left=inner_left,
+            inner_right=inner_right,
+        )
         painter.drawRoundedRect(
-            QRectF(1 - left, 1, self.width() - 2 + left + right, band_height()), 11, 11
+            QRectF(
+                insets.left + 1 - left,
+                insets.top + 1,
+                max(0.0, self.width() - 2 - insets.left - insets.right + left + right),
+                band_height(),
+            ),
+            PANEL_RADIUS - 1,
+            PANEL_RADIUS - 1,
         )
 
     def _paint_empty(self, painter: QPainter) -> None:
@@ -2406,6 +2370,7 @@ class Canvas(QWidget):
             scale,
             QColor(self.owner.look.original),
             None if still else time.monotonic(),
+            light=self.owner.look.background == LIGHT_PANEL,
         )
 
     def _locked_parts(self) -> tuple[QRectF, QRectF, QFont] | None:
@@ -2441,7 +2406,7 @@ class Canvas(QWidget):
         return spot.toAlignedRect() & self.rect()
 
     def _paint_locked(self, painter: QPainter) -> None:
-        """Locked: a lock and the hotkey that unlocks, faint, in the bottom
+        """Locked: a lock and the hotkey that unlocks, in the bottom
         right corner, in the padding under the captions (F10, 249) - the
         joined window's last column only."""
         parts = self._locked_parts()
@@ -2450,7 +2415,12 @@ class Canvas(QWidget):
         lock, at, font = parts
         owner = self.owner
         color = QColor(owner.bar.text)
-        color.setAlphaF(LOCKED_ALPHA)
+        if owner.look.background == LIGHT_PANEL:
+            hint = QRectF(lock)
+            hint.setRight(at.right())
+            _back_cue(painter, hint.adjusted(-MARK_RADIUS, -1, MARK_RADIUS, 1))
+        else:
+            color.setAlphaF(LOCKED_ALPHA)
         paint(painter, Glyph.LOCK, lock, color)
         keys = owner.unlock_keys
         if keys:
@@ -2484,6 +2454,12 @@ def linked_with(line: Line, marked: Marked) -> list[tuple[Marked, int]]:
 BAR_CONTRAST = 4.5
 
 
+LIGHT_DANGER = "#b42318"
+"""High-contrast crimson for Stop on light panels (MARGIN.light.DANGER)."""
+DARK_DANGER = "#ff5050"
+"""Recording Stop red on dark panels."""
+
+
 @dataclass(frozen=True, slots=True)
 class BarInk:
     """The colours of a window's own chrome on its panel - the top bar's
@@ -2497,6 +2473,8 @@ class BarInk:
     shade: str
     """"r,g,b" of what lightens or darkens a button under the mouse:
     white on a dark panel, black on a light one."""
+    danger: str = DARK_DANGER
+    light: bool = False
 
 
 @lru_cache(maxsize=64)
@@ -2506,11 +2484,17 @@ def bar_ink(background: str) -> BarInk:
     one."""
     light = contrast("#000000", background) > contrast("#ffffff", background)
     return BarInk(
-        text=readable_on(TEXT, background, BAR_CONTRAST),
+        text=LIGHT_ICON
+        if background == LIGHT_PANEL
+        else readable_on(TEXT, background, BAR_CONTRAST),
         dim=readable_on(TEXT_DIM, background, BAR_CONTRAST),
         disabled=readable_on(TEXT_DIM, background, 3.0),
-        accent=readable_on(ACCENT, background, 3.0),
+        accent=readable_on(ACCENT, background, BAR_CONTRAST if light else 3.0),
         shade="0,0,0" if light else "255,255,255",
+        danger=readable_on(
+            LIGHT_DANGER if light else DARK_DANGER, background, BAR_CONTRAST
+        ),
+        light=light,
     )
 
 
@@ -2521,6 +2505,7 @@ def band_alpha(background: str, panel_opacity: float) -> float:
     required = max(
         minimum_panel_opacity(background, ink.text, ink.dim, BAR_CONTRAST),
         minimum_panel_opacity(background, ink.accent, ink.disabled, 3.0),
+        minimum_panel_opacity(background, ink.danger, ink.text, BAR_CONTRAST),
     )
     if panel_opacity >= required:
         return BAND_ALPHA
@@ -2536,6 +2521,48 @@ def shade(ink: BarInk, alpha: int) -> QColor:
     return QColor(red, green, blue, alpha)
 
 
+PANEL_RADIUS = 12  # logical px, shared with its shadow
+LIGHT_EDGE = "#141820"
+LIGHT_EDGE_ALPHA = 0.14
+LIGHT_SHADOW_ALPHA = 0.18
+LIGHT_SHADOW_WIDTH = 5  # logical px inside the window, outside the panel
+
+
+@dataclass(frozen=True, slots=True)
+class PanelInsets:
+    """Insets (logical px) from the widget rect to the painted panel border."""
+
+    left: int = 0
+    top: int = 0
+    right: int = 0
+    bottom: int = 0
+
+
+def panel_insets(
+    background: str,
+    *,
+    inner_left: bool = False,
+    inner_right: bool = False,
+) -> PanelInsets:
+    """Painted panel insets inside the window edges (logical px): zero on
+    dark panels and joined inner seams, `LIGHT_SHADOW_WIDTH` on light outer
+    sides so the drop shadow fits inside the window."""
+    if background != LIGHT_PANEL:
+        return PanelInsets()
+    margin = LIGHT_SHADOW_WIDTH
+    return PanelInsets(
+        left=0 if inner_left else margin,
+        top=margin,
+        right=0 if inner_right else margin,
+        bottom=margin,
+    )
+
+
+def band_bottom_y(background: str) -> int:
+    """Bottom y-coordinate (logical px in canvas coords) of the painted band."""
+    return panel_insets(background).top + band_height()
+
+
 def draw_panel(
     painter: QPainter,
     area: QRectF,
@@ -2547,9 +2574,24 @@ def draw_panel(
     runs on past its inner sides): a rounded rectangle in `color`, with a 1
     px `edge` if one, and a 1 px `divider` down the window's own left side
     from the column before, if one."""
+    if color.name() == LIGHT_PANEL:
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        shadow = QColor(LIGHT_EDGE)
+        for offset in range(1, LIGHT_SHADOW_WIDTH + 1):
+            shadow.setAlphaF(
+                LIGHT_SHADOW_ALPHA * (1 - offset / (LIGHT_SHADOW_WIDTH + 1)) ** 2
+            )
+            painter.setPen(QPen(shadow, 1))
+            painter.drawRoundedRect(
+                area.adjusted(-offset, -offset, offset, offset),
+                PANEL_RADIUS,
+                PANEL_RADIUS,
+            )
     painter.setBrush(color)
     painter.setPen(QPen(edge, 1) if edge is not None else Qt.PenStyle.NoPen)
-    painter.drawRoundedRect(area.adjusted(0.5, 0.5, -0.5, -0.5), 12, 12)
+    painter.drawRoundedRect(
+        area.adjusted(0.5, 0.5, -0.5, -0.5), PANEL_RADIUS, PANEL_RADIUS
+    )
     if divider is not None:
         painter.setPen(QPen(divider, 1))
         painter.drawLine(QPointF(0.5, area.top() + 1), QPointF(0.5, area.bottom() - 1))

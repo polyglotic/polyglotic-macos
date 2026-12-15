@@ -456,6 +456,7 @@ def test_kept_here_text_is_translated_in_every_catalogue() -> None:
             assert old not in sources, catalogue.name
 
 
+@pytest.mark.timing
 def test_first_run_data_next_answers_within_one_interface_slot(
     qapp: QApplication,
 ) -> None:

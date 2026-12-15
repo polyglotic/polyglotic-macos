@@ -1,129 +1,408 @@
-"""Run the Desktop Linux suite in processes that release memory between batches."""
+"""Run Desktop's Linux suite in fresh pytest processes with a shared worker limit.
+
+Markers only select tests. Both lanes enforce pytest's verdict, including
+budget assertions. The budget judge decides which misses warrant a warning.
+"""
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
+import re
+import signal
 import subprocess
 import sys
+import time
+from contextlib import suppress
+from dataclasses import dataclass
 from pathlib import Path
-from shutil import copyfileobj, which
-from tempfile import TemporaryDirectory, TemporaryFile
-from typing import IO
+from shutil import copyfileobj, rmtree, which
+from tempfile import TemporaryDirectory
 
-from tools.public_copy_checks import make_plan, read_reports, report
+from tools.ci_batches import load, make_plan, read_reports, report
+from tools.ci_workers import WorkerPool, worker_env
 
 # A single pytest accumulated 1.4 GiB by the middle of the suite on gpubox.
-# Balance contiguous groups by file size, preserving each file's test order.
+# Keep the file-size cuts stable and use prior durations only to order them.
 BATCHES = 20
+TIMING_FILES = "POLYGLOTIC_TIMING_FILES"
+SCRATCH_ENV = "POLYGLOTIC_CI_SCRATCH"
 # Keep room for pytest's fault traceback, capped at 64 KiB per diagnostic stream.
 TAIL_BYTES = 64 * 1024
-FAULT_LOG = Path("build/faulthandler.log")
+MIB = 1024 * 1024
+METRICS_FORMAT = "wall=%e peak_process_KiB=%M fs_out=%O exit=%x"
+# Heaviest-writing batches shown per lane (1-20; 10 exposes top writers concisely).
+TOP_WRITERS = 10
+_FS_OUT = re.compile(r"\bfs_out=(\d+)\b")
 
 
-def _tail(stream: IO[bytes], start: int = 0) -> str:
-    end = stream.seek(0, os.SEEK_END)
-    stream.seek(max(start, end - TAIL_BYTES))
-    return stream.read(TAIL_BYTES).decode("utf-8", errors="replace").rstrip()
+@dataclass(frozen=True)
+class _BatchOutcome:
+    diagnostics: str | None
+    fs_out: int | None
+    scratch_bytes: int
 
 
-def _fault_offset() -> int | None:
-    # tests.faulthandler_kept appends to one file across pytest processes.
+@dataclass(frozen=True)
+class _BatchDiskUsage:
+    index: int
+    files: tuple[str, ...]
+    fs_out: int | None
+    scratch_bytes: int
+
+
+def _parse_fs_out(path: Path) -> int | None:
+    """Return the last fs_out=<N> block count from a batch's stderr log."""
+    value: int | None = None
     try:
-        return FAULT_LOG.stat().st_size
-    except FileNotFoundError:
-        return 0
+        with path.open("r", encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                for match in _FS_OUT.finditer(line):
+                    value = int(match.group(1))
     except OSError:
-        return None  # Unknown boundary. Don't attribute old faults to this batch.
+        return None
+    return value
 
 
-def _new_faults(start: int | None) -> str:
-    if start is None:
-        return ""
+def _directory_size(path: Path) -> int:
+    """Return total file bytes under path, ignoring symlinks and OS errors."""
+    total = 0
+    stack = [path]
+    while stack:
+        current = stack.pop()
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_symlink():
+                            continue
+                        if entry.is_dir(follow_symlinks=False):
+                            stack.append(Path(entry.path))
+                        elif entry.is_file(follow_symlinks=False):
+                            total += entry.stat(follow_symlinks=False).st_size
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+    return total
+
+
+def _format_bytes(size: int) -> str:
+    return f"{size / MIB:.2f} MiB ({size} bytes)"
+
+
+def _report_disk_usage(lane: str, usage: list[_BatchDiskUsage]) -> None:
+    total_fs_out = sum(item.fs_out for item in usage if item.fs_out is not None)
+    peak_scratch = max((item.scratch_bytes for item in usage), default=0)
+    print(
+        f"{lane} disk summary: total fs_out={total_fs_out} blocks, "
+        f"peak scratch={_format_bytes(peak_scratch)}",
+        flush=True,
+    )
+    if not usage:
+        return
+    ranked = sorted(
+        usage,
+        key=lambda item: (
+            item.fs_out is None,
+            -(item.fs_out or 0),
+            -item.scratch_bytes,
+            item.index,
+        ),
+    )[:TOP_WRITERS]
+    print(f"{lane} top {TOP_WRITERS} writers by fs_out:", flush=True)
+    for item in ranked:
+        fs_out_text = f"{item.fs_out} blocks" if item.fs_out is not None else "n/a"
+        files_text = ", ".join(item.files)
+        print(
+            f"  batch {item.index}: fs_out={fs_out_text}, "
+            f"peak_scratch={_format_bytes(item.scratch_bytes)}, "
+            f"files=[{files_text}]",
+            flush=True,
+        )
+
+
+def _tail(path: Path) -> str:
     try:
-        with FAULT_LOG.open("rb") as log:
-            return _tail(log, start)
+        with path.open("rb") as stream:
+            end = stream.seek(0, os.SEEK_END)
+            stream.seek(max(0, end - TAIL_BYTES))
+            return stream.read(TAIL_BYTES).decode("utf-8", errors="replace").rstrip()
     except OSError:
-        return ""  # The plugin may never have started.
+        return ""  # The fault handler may never have started.
+
+
+def _manifest(files: list[str], selected: set[str]) -> str:
+    """Bind the selection to the files pytest collected in this Actions job."""
+    names = json.dumps([name for name in files if name in selected])
+    digest = hashlib.sha256(names.encode())
+    for key in ("GITHUB_SHA", "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "GITHUB_JOB"):
+        digest.update(os.environ.get(key, "").encode())
+    for name in files:
+        digest.update(name.encode())
+        digest.update(Path(name).read_bytes())
+    return f"{digest.hexdigest()}:{names}"
+
+
+def _timing_batches(batches: list[list[str]]) -> list[list[str]]:
+    # A standalone run, or one after a failed functional step, still discovers
+    # every file. Never use a previous checkout's timings to *select* tests.
+    manifest = os.environ.get(TIMING_FILES, "")
+    if manifest:
+        files = [name for batch in batches for name in batch]
+        with suppress(ValueError, TypeError):
+            selected = set(json.loads(manifest.partition(":")[2]))
+            if selected and manifest == _manifest(files, selected):
+                return [[name for name in files if name in selected]]
+        print("Stale timing selection. Collecting all files.", flush=True)
+    return batches
+
+
+def _remember(
+    batches: list[list[str]], root: Path, history: Path, times: dict[str, float]
+) -> None:
+    # All runners for this account can use the last successful file durations.
+    # Atomically replace the complete snapshot, even on concurrent main pushes.
+    try:
+        history.parent.mkdir(parents=True, exist_ok=True)
+        with TemporaryDirectory(dir=history.parent) as temp:
+            snapshot = Path(temp) / history.name
+            snapshot.write_text(json.dumps(times), encoding="utf-8")
+            snapshot.replace(history)
+    except OSError as exc:
+        print(f"Could not save functional durations: {exc}", flush=True)
+
+    env = os.environ.get("GITHUB_ENV")
+    if env:
+        selected: set[str] = set()
+        for index in range(1, len(batches) + 1):
+            path = root / str(index) / "timing.json"
+            if not path.is_file():
+                return
+            selected.update(json.loads(path.read_text(encoding="utf-8")))
+        files = [name for batch in batches for name in batch]
+        if selected and selected.issubset(files):
+            # JSON escapes newlines in paths. GITHUB_ENV limits the handoff
+            # to subsequent steps of this job, including on shared runners.
+            with open(env, "a", encoding="utf-8") as out:
+                print(f"{TIMING_FILES}={_manifest(files, selected)}", file=out)
+
+
+def _start(
+    lane: str, directory: Path, files: list[str], metrics: list[str]
+) -> subprocess.Popen[bytes]:
+    scratch = directory / "work"
+    scratch.mkdir(parents=True)
+    command = [
+        *metrics,
+        sys.executable,
+        "-m",
+        "pytest",
+        "-q",
+        "-m",
+        "timing" if lane == "timing" else "not timing",
+        "-p",
+        "tools.pytest_empty_ok",
+        "--empty-selection-ok",
+        "--ci-batch",
+        str(directory),
+        "--basetemp",
+        str(scratch / "tmp"),
+        "--junitxml",
+        str(directory / "report.xml"),
+        "-o",
+        "junit_family=xunit1",
+        "-o",
+        f"cache_dir={scratch / 'cache'}",
+        "-o",
+        "tmp_path_retention_policy=failed",
+        *files,
+    ]
+    env = worker_env()
+    env["TMPDIR"] = str(scratch)
+    env["PYTHONUNBUFFERED"] = "1"
+    env["PYTHONFAULTHANDLER"] = "1"
+    env.pop("GITHUB_ENV", None)
+    # Tests exercise nested worker pools. Only the lane owns the metrics file.
+    env.pop("CI_METRICS_PATH", None)
+    if "GITHUB_STEP_SUMMARY" in env:
+        env["GITHUB_STEP_SUMMARY"] = str(directory / "summary.md")
+    with (
+        (directory / "output.log").open("wb") as log,
+        (directory / "stderr.log").open("wb") as stderr,
+    ):
+        return subprocess.Popen(
+            command,
+            env=env,
+            stdout=log,
+            stderr=stderr,
+            start_new_session=True,
+        )
+
+
+def _finish(directory: Path) -> _BatchOutcome:
+    """Replay ordinary output. Return diagnostics only for a missing report."""
+    # Measure scratch before cleanup; only reports and timing selection survive.
+    scratch = directory / "work"
+    scratch_bytes = _directory_size(scratch)
+    try:
+        rmtree(scratch)
+    except OSError as exc:
+        # The lane's TemporaryDirectory can retry after resetting permissions.
+        print(f"Deferring batch cleanup to lane exit: {exc}", flush=True)
+    output = directory / "output.log"
+    print(output.read_text(encoding="utf-8", errors="replace"), end="", flush=True)
+    summary = directory / "summary.md"
+    if summary.is_file():
+        with open(os.environ["GITHUB_STEP_SUMMARY"], "ab") as out:
+            out.write(summary.read_bytes())
+    # --ci-batch gives every process its own trace, even when batches overlap.
+    stderr = directory / "stderr.log"
+    fs_out = _parse_fs_out(stderr)
+    faults = directory / "faulthandler.log"
+    xml = directory / "report.xml"
+    if not xml.is_file() or not xml.stat().st_size:
+        diagnostics = "".join(
+            f"\n{label} tail:\n{tail}"
+            for label, path in (("stderr", stderr), (faults.name, faults))
+            if (tail := _tail(path))
+        )
+        return _BatchOutcome(diagnostics, fs_out, scratch_bytes)
+    with stderr.open("rb") as stream:
+        copyfileobj(stream, sys.stderr.buffer)
+        sys.stderr.buffer.flush()
+    if faults.is_file():
+        print(faults.read_text(encoding="utf-8", errors="replace"), end="", flush=True)
+    return _BatchOutcome(None, fs_out, scratch_bytes)
+
+
+def _record_batch(lane: str, index: int, started: float) -> None:
+    if path := os.getenv("CI_METRICS_PATH"):
+        row = {"lane": lane, "batch": index, "seconds": time.monotonic() - started}
+        try:
+            with Path(path).open("a", encoding="utf-8") as stream:
+                stream.write(json.dumps(row) + "\n")
+        except (OSError, ValueError):
+            print("Could not append batch metrics", file=sys.stderr)
+
+
+def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
+    timer = which("time") if sys.platform == "linux" else None
+    metrics = [timer, "-f", METRICS_FORMAT] if timer else []
+    if not metrics:
+        print(
+            "GNU time unavailable. Running tests without process metrics.", flush=True
+        )
+
+    pending = list(range(1, len(batches) + 1))
+    if lane == "functional":
+        times = {k: v for k, v in load(history).items() if isinstance(v, int | float)}
+        pending.sort(
+            key=lambda i: sum(times.get(name, 0) for name in batches[i - 1]),
+            reverse=True,
+        )
+
+    active: dict[int, subprocess.Popen[bytes]] = {}
+    started: dict[int, float] = {}
+    exits: dict[int, tuple[int, _BatchOutcome]] = {}
+    with WorkerPool(len(batches), timing=lane == "timing") as pool:
+        try:
+            while pending or active:
+                if pending:
+                    for _ in range(pool.acquire(len(pending))):
+                        index = pending.pop(0)
+                        files = batches[index - 1]
+                        print(
+                            f"{lane} batch {index}/{len(batches)} ({len(files)} files)",
+                            flush=True,
+                        )
+                        started[index] = time.monotonic()
+                        active[index] = _start(lane, root / str(index), files, metrics)
+                for index, process in list(active.items()):
+                    if (code := process.poll()) is not None:
+                        del active[index]
+                        _record_batch(lane, index, started.pop(index))
+                        print(f"{lane} batch {index} exited {code}", flush=True)
+                        exits[index] = code, _finish(root / str(index))
+                        pool.release(1)
+                if pending or active:
+                    time.sleep(0.2)
+        finally:
+            # On cancellation stop the entire batch (GNU time, pytest and
+            # any grandchildren) before giving its worker slot to another job.
+            for process in active.values():
+                if sys.platform == "linux":
+                    with suppress(ProcessLookupError):
+                        os.killpg(process.pid, signal.SIGKILL)
+                else:
+                    process.kill()
+                process.wait()
+
+    reports, missing = [], []
+    disk_usage: list[_BatchDiskUsage] = []
+    exit_code = 0
+    for index, (code, outcome) in sorted(exits.items()):
+        # Preserve pytest's first failure even with valid JUnit. Signals arrive
+        # as a negative status directly, or 128 + signal through GNU time.
+        if code:
+            exit_code = exit_code or (code if 0 < code < 128 else 1)
+        disk_usage.append(
+            _BatchDiskUsage(
+                index=index,
+                files=tuple(batches[index - 1]),
+                fs_out=outcome.fs_out,
+                scratch_bytes=outcome.scratch_bytes,
+            )
+        )
+        if outcome.diagnostics is not None:
+            missing.append(f"{lane} batch {index} (exit {code}){outcome.diagnostics}")
+        else:
+            reports.append(root / str(index) / "report.xml")
+    results = read_reports(reports)
+    _report_disk_usage(lane, disk_usage)
+    report_code = report(results, missing)
+    if lane == "functional" and not (exit_code or report_code):
+        _remember(batches, root, history, results.file_times)
+    return exit_code or report_code
+
+
+def _lane_directory(lane: str) -> TemporaryDirectory[str]:
+    prefix = f"desktop-{lane}-"
+    configured = os.environ.get(SCRATCH_ENV, "").strip()
+    if configured:
+        try:
+            return TemporaryDirectory(prefix=prefix, dir=configured)
+        except OSError as exc:
+            print(
+                f"Cannot use {SCRATCH_ENV}={configured} ({exc}), falling back",
+                flush=True,
+            )
+    if sys.platform == "linux":
+        # The shared VM mounts /tmp in RAM. A full tmpfs prevented even the
+        # JUnit reports from being written. Other runners can lack /var/tmp.
+        try:
+            return TemporaryDirectory(prefix=prefix, dir="/var/tmp")
+        except OSError as exc:
+            print(f"Cannot use /var/tmp ({exc}), using system temp", flush=True)
+    return TemporaryDirectory(prefix=prefix)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mark", choices=("functional", "timing"))
-    options = parser.parse_args()
-    mark = "timing" if options.mark == "timing" else "not timing"
-    timer = which("time") if sys.platform == "linux" else None
-    metrics = [timer, "-f", "wall=%e peak_process_KiB=%M exit=%x"] if timer else []
-    if not metrics:
-        print(
-            "GNU time unavailable. Running tests without process metrics.", flush=True
-        )
-    batches = [
-        files
-        for shard in make_plan(Path.cwd(), BATCHES, {}, 1, {}).shards
-        for files in shard
-    ]
-    missing = []
-    with TemporaryDirectory(prefix=f"desktop-{options.mark}-") as directory:
-        reports = []
-        for index, files in enumerate(batches, start=1):
-            xml = Path(directory) / f"batch-{index}.xml"
-            print(
-                f"{options.mark} batch {index}/{len(batches)} ({len(files)} files)",
-                flush=True,
-            )
-            command = [
-                sys.executable,
-                "-m",
-                "pytest",
-                "-q",
-                "-m",
-                mark,
-                "-p",
-                "tools.pytest_empty_ok",
-                "--empty-selection-ok",
-                "--basetemp",
-                str(Path(directory) / f"tmp-{index}"),
-                "--junitxml",
-                str(xml),
-                "-o",
-                "junit_family=xunit1",
-                *files,
-            ]
-            # A file lets pytest and GNU time write freely, even during a fault.
-            # Replay normal stderr, but keep only the tail with a missing report.
-            with TemporaryFile() as stderr:
-                fault_start = _fault_offset()
-                completed = subprocess.run(
-                    [*metrics, *command],
-                    env={
-                        **os.environ,
-                        "PYTHONUNBUFFERED": "1",
-                        "PYTHONFAULTHANDLER": "1",
-                    },
-                    stderr=stderr,
-                    check=False,
-                )
-                if completed.returncode in (0, 1) and xml.is_file():
-                    reports.append(xml)
-                    stderr.seek(0)
-                    copyfileobj(stderr, sys.stderr.buffer)
-                    sys.stderr.buffer.flush()
-                    continue
-                name = f"{options.mark} batch {index} (exit {completed.returncode})"
-                tail = _tail(stderr)
-                if tail:
-                    name += f"\nstderr tail:\n{tail}"
-                faults = _new_faults(fault_start)
-                if faults:
-                    name += f"\n{FAULT_LOG} tail:\n{faults}"
-                missing.append(name)
-        results = read_reports(reports)
-        if options.mark == "functional":
-            results.failed.extend(results.over_budget)
-            results.over_budget.clear()
-        return report(results, missing)
+    lane = parser.parse_args().mark
+    batches = make_plan(Path.cwd(), BATCHES)
+    if lane == "timing":
+        batches = _timing_batches(batches)
+    if not batches:
+        parser.error("No test batches found")
+    history = Path.home() / ".polyglotic-ci" / "desktop-functional.json"
+    with _lane_directory(lane) as directory:
+        return _run(lane, batches, Path(directory), history)
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, signal.default_int_handler)
     raise SystemExit(main())

@@ -12,6 +12,9 @@ from dataclasses import fields, replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
+
 from polyglotic_desktop.adapters.run_health import CleanShutdown
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.session_marks import AddMarkOp
@@ -154,6 +157,17 @@ def test_urgent_ops_never_overtake_pending_finished_captions(tmp_path: Path) -> 
 def test_clean_shutdown_drains_batched_finished_captions_without_loss(
     tmp_path: Path,
 ) -> None:
+    _drain_batched_captions(tmp_path)
+
+
+@pytest.mark.timing
+def test_clean_shutdown_drains_batched_captions_within_deadline(tmp_path: Path) -> None:
+    elapsed = _drain_batched_captions(tmp_path)
+    if not budgets_not_judged():
+        assert elapsed < 3.0
+
+
+def _drain_batched_captions(tmp_path: Path) -> float:
     """2966: CleanShutdown's 3 s deadline must drain every pending batched
     _Finished caption cleanly on quit without losing a single line."""
     archive_path = tmp_path / "history.db"
@@ -185,7 +199,6 @@ def test_clean_shutdown_drains_batched_finished_captions_without_loss(
 
     assert timed_out == []
     assert forced == []
-    assert elapsed < 3.0
 
     reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW)
     try:
@@ -198,6 +211,7 @@ def test_clean_shutdown_drains_batched_finished_captions_without_loss(
         ]
     finally:
         reopened.close()
+    return elapsed
 
 
 def test_write_batching_different_header_finished_preserves_urgent_pending() -> None:

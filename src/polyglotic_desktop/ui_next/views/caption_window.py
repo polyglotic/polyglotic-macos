@@ -668,6 +668,17 @@ def rows_marked(
     return frozenset(said | {n for n in learned if rows[n][0] not in covered})
 
 
+LIGHT_PANEL = "#eceef2"
+LIGHT_TEXT = "#15171c"
+LIGHT_TRANSLATION = "#614500"
+LIGHT_ICON = "#3d434e"
+LIGHT_SAVED = "#d8e2f5"
+LIGHT_PLAYING = "#fae39c"
+LIGHT_BACKING = 0.95
+"""Minimum opacity under the letters only (0..1). Even over black the
+light panel then carries the link colours and their thinner curves."""
+
+
 @dataclass(frozen=True, slots=True)
 class CaptionLook:
     """How every caption window looks (the Look panel; today's Captions
@@ -766,6 +777,25 @@ class CaptionLook:
     edge: TextEdge = TextEdge.NONE
     """What's drawn around the letters (Visibility, `views.tone.TextEdge`):
     nothing, as always (481)."""
+
+    panel: str = "dark"
+
+    def with_panel(self, panel: str, app_dark: bool) -> "CaptionLook":
+        light = panel == "light" or (panel == "app" and not app_dark)
+        dark = CaptionLook()
+        return replace(
+            self,
+            panel=panel,
+            background=LIGHT_PANEL if light else dark.background,
+            original=LIGHT_TEXT if light else dark.original,
+            translation=LIGHT_TRANSLATION if light else dark.translation,
+        )
+
+    @property
+    def text_opacity(self) -> float:
+        if self.background == LIGHT_PANEL:
+            return max(self.opacity, LIGHT_BACKING)
+        return self.opacity
 
 
 def face_chosen(look: CaptionLook, language: str) -> str | None:

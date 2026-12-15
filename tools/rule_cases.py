@@ -10,7 +10,8 @@ repo's tests of the rule (`tests/test_timing.py`,
 `tests/learning/test_levels.py`, `tests/lexicon/test_chinese.py`, `tests/test_caption_display.py`), and
 every expected answer is what the rule gives today.
 `tests/test_rule_cases.py` replays the files against this app's rules,
-reading only the JSON, as a port would.
+reading only the JSON, as a port would. The retired playout cases stay
+at their original path for older readers. Only their checksum is checked.
 
     uv run python -m tools.rule_cases write   # after changing a rule on purpose
     uv run python -m tools.rule_cases check   # are the files what this writes?
@@ -20,6 +21,7 @@ reading only the JSON, as a port would.
 
 import argparse
 import dataclasses
+import hashlib
 import itertools
 import json
 import sys
@@ -688,9 +690,8 @@ def timing() -> dict[str, Any]:
         _timing_case("joins turned off", {mic: ("mic", [(0.5, False), (2.0, True), (1.2, False), (2.0, True), (1.5, False)])}, None, rules(join_gap=0.0)),
         _timing_case("joins only to repair a fragment", {app: ("video", [(0.5, False), (3.0, True), (1.0, False), (2.0, True), (1.5, False)])}, None, rules(join_only_under=2.0)),
         _timing_case("the default rules: a lead-in before the first speech", {app: ("video", [(1.0, False), (3.0, True), (1.5, False)])}, 1.5, TimingRules()),
-        # the caption modes the app offered (project 064): each mode's rules and
-        # interval. 0.2.0 keeps Instant only (polyglotic-hq DECISIONS #325); 0.1.x's
-        # Keep the old Quick preview breath-cap assertion under regular scheduling.
+        # Keep the inputs for the former modes (project 064), including the
+        # Quick preview breath cap, under the current regular schedule.
         _timing_case("Steady: once, finished, at a 0.6s pause or a breath; joins only onto fragments", {app: ("video", [(0.5, False), (4.5, True), (0.4, False), (3.0, True), (0.7, False), (1.2, True), (1.0, False), (1.5, True), (1.5, False)])}, None, _OLD_STEADY),
         _timing_case("Quick preview: live updates 1.5 and 3s in, cut at 6s, then the finished caption", {app: ("video", [(0.5, False), (7.0, True), (1.0, False), (1.0, True), (1.5, False)])}, 1.5, _OLD_STEADY),
         _timing_case("Live updates: every 1.5s, finished at a 0.8s pause, joins only onto fragments", {app: ("video", [(0.5, False), (4.0, True), (1.2, False), (1.2, True), (1.2, False), (1.5, True), (1.5, False)])}, 1.5, INSTANT_RULES),
@@ -711,6 +712,13 @@ BUILDERS: dict[str, Callable[[], dict[str, Any]]] = {
     "levels.json": levels,
     "word-split.json": word_split,
     "display.json": display,
+}
+
+
+# The former playout rules last produced this file at 7fd01147e.
+# Keep the original schema intact for clients that still read it.
+HISTORICAL = {
+    "playout.json": "99c36e2a4319896d481b920283705101bb0eef21e695e0ff49cf9ddc5937719c",
 }
 
 
@@ -735,6 +743,18 @@ def main(argv: list[str] | None = None) -> int:
         print(
             f"{name}: not what the rules give now - `write` after a deliberate change"
         )
+    if args.action == "check":
+        names = {p.name for p in FOLDER.glob("*.json")}
+        for name in sorted(names - BUILDERS.keys() - HISTORICAL.keys()):
+            print(f"{name}: no builder or historical record")
+            stale.append(name)
+        for name, digest in HISTORICAL.items():
+            path = FOLDER / name
+            # Text mode normalises CRLF in Windows checkouts.
+            content = path.read_text(encoding="utf-8") if path.is_file() else ""
+            if hashlib.sha256(content.encode()).hexdigest() != digest:
+                print(f"{name}: missing or changed historical cases")
+                stale.append(name)
     return 1 if stale else 0
 
 

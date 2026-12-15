@@ -16,7 +16,7 @@
       "labels_changed()": 2,
       "minutes_changed(double,PyObject)": 2,
       "start_at_sign_in_chosen(bool)": 1,
-      "themed()": 1,
+      "themed()": 2,
       "window_wanted(bool)": 1
     }
   },
@@ -71,6 +71,7 @@
       "app_wanted(QString,QString)": 1,
       "destroyed()": 1,
       "destroyed(QObject*)": 1,
+      "edit_line_wanted(QString,PyObject)": 1,
       "front_changed()": 1,
       "hide_wanted()": 1,
       "joined_changed(bool)": 2,
@@ -82,6 +83,7 @@
       "look_changed()": 1,
       "lyrics_wanted(bool)": 1,
       "mic_wanted(bool)": 2,
+      "panel_wanted(QString)": 1,
       "saved_sentence_wanted(QString,QString)": 1,
       "saved_sentences_wanted()": 1,
       "second_language_wanted(QString,QString)": 1,
@@ -853,6 +855,7 @@
       "changed()": 1,
       "destroyed()": 1,
       "destroyed(QObject*)": 1,
+      "edit_line_wanted(PyObject)": 1,
       "hide_wanted()": 1,
       "join_wanted()": 1,
       "language_changed()": 2,
@@ -865,6 +868,7 @@
       "mic_changed()": 1,
       "objectNameChanged(QString)": 1,
       "opacity_wanted(double)": 1,
+      "panel_wanted(QString)": 1,
       "report_wanted()": 1,
       "saved_sentence_wanted(QString,QString)": 1,
       "saved_sentences_wanted()": 2,
@@ -1484,7 +1488,7 @@
     }
   },
   "/caption_window.0/caption_window.line_actions": {
-    "children": 4,
+    "children": 5,
     "class": "QWidget",
     "filters": [
       "caption_window.0"
@@ -1509,6 +1513,22 @@
       "StripTips"
     ],
     "name": "caption_window.line_actions.copy",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1,
+      "pressed()": 1,
+      "released()": 1
+    }
+  },
+  "/caption_window.0/caption_window.line_actions/caption_window.line_actions.edit": {
+    "children": 0,
+    "class": "QToolButton",
+    "filters": [
+      "StripTips"
+    ],
+    "name": "caption_window.line_actions.edit",
     "receivers": {
       "clicked()": 1,
       "clicked(bool)": 1,
@@ -1795,7 +1815,7 @@
     "receivers": {}
   },
   "/main_window/QWidget[0]": {
-    "children": 3,
+    "children": 4,
     "class": "QWidget",
     "filters": [],
     "name": "",
@@ -3508,7 +3528,7 @@
     "receivers": {}
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]": {
-    "children": 13,
+    "children": 12,
     "class": "QWidget",
     "filters": [],
     "name": "",
@@ -3518,7 +3538,7 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]": {
-    "children": 3,
+    "children": 4,
     "class": "PickerCard",
     "filters": [],
     "name": "Card",
@@ -6875,6 +6895,144 @@
     "name": "",
     "receivers": {}
   },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session": {
+    "children": 5,
+    "class": "Card",
+    "filters": [],
+    "name": "home.last_session",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/CardTitle": {
+    "children": 0,
+    "class": "Text",
+    "filters": [],
+    "name": "CardTitle",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/QVBoxLayout[0]": {
+    "children": 2,
+    "class": "QVBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/QVBoxLayout[0]/QHBoxLayout[0]": {
+    "children": 0,
+    "class": "QHBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/QVBoxLayout[0]/QVBoxLayout[0]": {
+    "children": 0,
+    "class": "QVBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.just_ended": {
+    "children": 3,
+    "class": "QFrame",
+    "filters": [],
+    "name": "home.just_ended",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.just_ended/QHBoxLayout[0]": {
+    "children": 0,
+    "class": "QHBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.just_ended/home.just_ended.review": {
+    "children": 0,
+    "class": "WrapButton",
+    "filters": [],
+    "name": "home.just_ended.review",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.just_ended/home.just_ended.summary": {
+    "children": 0,
+    "class": "Measured",
+    "filters": [],
+    "name": "home.just_ended.summary",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.last_session.open": {
+    "children": 3,
+    "class": "_RecentSessionRow",
+    "filters": [],
+    "name": "home.last_session.open",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 2,
+      "destroyed(QObject*)": 2
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.last_session.open/Dim": {
+    "children": 0,
+    "class": "Measured",
+    "filters": [],
+    "name": "Dim",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.last_session.open/QVBoxLayout[0]": {
+    "children": 1,
+    "class": "QVBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.last_session.open/QVBoxLayout[0]/QHBoxLayout[0]": {
+    "children": 0,
+    "class": "QHBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.last_session.open/RowTitle": {
+    "children": 0,
+    "class": "Measured",
+    "filters": [],
+    "name": "RowTitle",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[0]/home.last_session/home.recent.all_history": {
+    "children": 0,
+    "class": "WrapButton",
+    "filters": [],
+    "name": "home.recent.all_history",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/Card[1]": {
     "children": 8,
     "class": "Card",
@@ -7856,144 +8014,6 @@
       "destroyed(QObject*)": 1
     }
   },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session": {
-    "children": 5,
-    "class": "Card",
-    "filters": [],
-    "name": "home.last_session",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/CardTitle": {
-    "children": 0,
-    "class": "Text",
-    "filters": [],
-    "name": "CardTitle",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/QVBoxLayout[0]": {
-    "children": 2,
-    "class": "QVBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/QVBoxLayout[0]/QHBoxLayout[0]": {
-    "children": 0,
-    "class": "QHBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/QVBoxLayout[0]/QVBoxLayout[0]": {
-    "children": 0,
-    "class": "QVBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.just_ended": {
-    "children": 3,
-    "class": "QFrame",
-    "filters": [],
-    "name": "home.just_ended",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.just_ended/QHBoxLayout[0]": {
-    "children": 0,
-    "class": "QHBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.just_ended/home.just_ended.review": {
-    "children": 0,
-    "class": "WrapButton",
-    "filters": [],
-    "name": "home.just_ended.review",
-    "receivers": {
-      "clicked()": 1,
-      "clicked(bool)": 1,
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.just_ended/home.just_ended.summary": {
-    "children": 0,
-    "class": "Measured",
-    "filters": [],
-    "name": "home.just_ended.summary",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.last_session.open": {
-    "children": 3,
-    "class": "_RecentSessionRow",
-    "filters": [],
-    "name": "home.last_session.open",
-    "receivers": {
-      "clicked()": 1,
-      "clicked(bool)": 1,
-      "destroyed()": 2,
-      "destroyed(QObject*)": 2
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.last_session.open/Dim": {
-    "children": 0,
-    "class": "Measured",
-    "filters": [],
-    "name": "Dim",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.last_session.open/QVBoxLayout[0]": {
-    "children": 1,
-    "class": "QVBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.last_session.open/QVBoxLayout[0]/QHBoxLayout[0]": {
-    "children": 0,
-    "class": "QHBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.last_session.open/RowTitle": {
-    "children": 0,
-    "class": "Measured",
-    "filters": [],
-    "name": "RowTitle",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.last_session/home.recent.all_history": {
-    "children": 0,
-    "class": "WrapButton",
-    "filters": [],
-    "name": "home.recent.all_history",
-    "receivers": {
-      "clicked()": 1,
-      "clicked(bool)": 1,
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
   "/main_window/QWidget[0]/Content/Page[3]/qt_scrollarea_viewport/Page/QWidget[0]/home.level": {
     "children": 5,
     "class": "QWidget",
@@ -8067,12 +8087,13 @@
     ],
     "name": "Page",
     "receivers": {
-      "destroyed()": 7,
-      "destroyed(QObject*)": 7,
+      "destroyed()": 8,
+      "destroyed(QObject*)": 8,
       "history_delete_finished(bool)": 1,
       "interface_language_chosen(QString)": 1,
       "keep_for_chosen(PyObject)": 1,
       "language_link_limit_chosen(QString,PyObject)": 1,
+      "open_transcript_on_close_chosen(bool)": 1,
       "side_panel_tab_chosen(QString)": 1,
       "start_at_sign_in_chosen(bool)": 1,
       "text_size_chosen(QString)": 1,
@@ -9068,7 +9089,7 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark": {
-    "children": 4,
+    "children": 7,
     "class": "Card",
     "filters": [],
     "name": "settings.row.light_dark",
@@ -9077,7 +9098,7 @@
       "destroyed(QObject*)": 1
     }
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/CardTitle": {
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/CardTitle[0]": {
     "children": 0,
     "class": "Text",
     "filters": [],
@@ -9087,7 +9108,27 @@
       "destroyed(QObject*)": 1
     }
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/Dim": {
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/CardTitle[1]": {
+    "children": 0,
+    "class": "Text",
+    "filters": [],
+    "name": "CardTitle",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/Dim[0]": {
+    "children": 0,
+    "class": "Text",
+    "filters": [],
+    "name": "Dim",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/Dim[1]": {
     "children": 0,
     "class": "Text",
     "filters": [],
@@ -9098,7 +9139,7 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/QVBoxLayout[0]": {
-    "children": 1,
+    "children": 2,
     "class": "QVBoxLayout",
     "filters": [],
     "name": "",
@@ -9110,6 +9151,67 @@
     "filters": [],
     "name": "",
     "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/QVBoxLayout[0]/Flow[1]": {
+    "children": 0,
+    "class": "Flow",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.caption_panel": {
+    "children": 4,
+    "class": "Segmented",
+    "filters": [],
+    "name": "settings.caption_panel",
+    "receivers": {
+      "changed(PyObject)": 1,
+      "destroyed()": 2,
+      "destroyed(QObject*)": 2
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.caption_panel/Flow[0]": {
+    "children": 0,
+    "class": "Flow",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.caption_panel/QPushButton[0]": {
+    "children": 0,
+    "class": "QPushButton",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 2,
+      "destroyed(QObject*)": 2
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.caption_panel/QPushButton[1]": {
+    "children": 0,
+    "class": "QPushButton",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 2,
+      "destroyed(QObject*)": 2
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.caption_panel/QPushButton[2]": {
+    "children": 0,
+    "class": "QPushButton",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 2,
+      "destroyed(QObject*)": 2
+    }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[0]/settings.row.light_dark/settings.window_theme": {
     "children": 4,
@@ -9865,7 +9967,7 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]": {
-    "children": 4,
+    "children": 3,
     "class": "WordsExtras",
     "filters": [],
     "name": "",
@@ -9942,62 +10044,6 @@
     "receivers": {
       "clicked()": 1,
       "clicked(bool)": 1,
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words": {
-    "children": 4,
-    "class": "QFrame",
-    "filters": [],
-    "name": "look.new_words",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words/QVBoxLayout[0]": {
-    "children": 1,
-    "class": "QVBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words/QVBoxLayout[0]/Flow[0]": {
-    "children": 0,
-    "class": "Flow",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words/RowTitle": {
-    "children": 0,
-    "class": "Text",
-    "filters": [],
-    "name": "RowTitle",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words/look.new_words_info": {
-    "children": 0,
-    "class": "InfoButton",
-    "filters": [],
-    "name": "look.new_words_info",
-    "receivers": {
-      "clicked()": 1,
-      "clicked(bool)": 1,
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[2]/settings.row.word_links/WordsExtras[0]/look.new_words/look.new_words_note": {
-    "children": 0,
-    "class": "Text",
-    "filters": [],
-    "name": "look.new_words_note",
-    "receivers": {
       "destroyed()": 1,
       "destroyed(QObject*)": 1
     }
@@ -13511,13 +13557,14 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras": {
-    "children": 3,
+    "children": 4,
     "class": "SessionsExtras",
     "filters": [],
     "name": "settings.sessions_extras",
     "receivers": {
       "destroyed()": 1,
       "destroyed(QObject*)": 1,
+      "open_transcript_on_close_chosen(bool)": 1,
       "side_panel_tab_chosen(QString)": 1
     }
   },
@@ -13527,6 +13574,61 @@
     "filters": [],
     "name": "",
     "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close": {
+    "children": 2,
+    "class": "QFrame",
+    "filters": [],
+    "name": "settings.sessions.open_on_close",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close/QVBoxLayout[0]": {
+    "children": 0,
+    "class": "QVBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close/SwitchRow[0]": {
+    "children": 3,
+    "class": "SwitchRow",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close/SwitchRow[0]/Faint": {
+    "children": 0,
+    "class": "Text",
+    "filters": [],
+    "name": "Faint",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1
+    }
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close/SwitchRow[0]/QVBoxLayout[0]": {
+    "children": 0,
+    "class": "QVBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.open_on_close/SwitchRow[0]/settings.open_transcript_on_close": {
+    "children": 0,
+    "class": "SwitchButton",
+    "filters": [],
+    "name": "settings.open_transcript_on_close",
+    "receivers": {
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1,
+      "toggled(bool)": 1
+    }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/QWidget[4]/settings.sessions_extras/settings.sessions.own_speech": {
     "children": 5,
@@ -14292,7 +14394,7 @@
     }
   },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card": {
-    "children": 6,
+    "children": 5,
     "class": "ListeningCard",
     "filters": [],
     "name": "settings.listening_card",
@@ -14423,62 +14525,6 @@
       "destroyed(QObject*)": 2
     }
   },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace": {
-    "children": 4,
-    "class": "QFrame",
-    "filters": [],
-    "name": "settings.listening.pace",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace/QVBoxLayout[0]": {
-    "children": 1,
-    "class": "QVBoxLayout",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace/QVBoxLayout[0]/Flow[0]": {
-    "children": 0,
-    "class": "Flow",
-    "filters": [],
-    "name": "",
-    "receivers": {}
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace/RowTitle": {
-    "children": 0,
-    "class": "Text",
-    "filters": [],
-    "name": "RowTitle",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace/settings.listening.pace_info": {
-    "children": 0,
-    "class": "InfoButton",
-    "filters": [],
-    "name": "settings.listening.pace_info",
-    "receivers": {
-      "clicked()": 1,
-      "clicked(bool)": 1,
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
-  "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.pace/settings.listening.pace_note": {
-    "children": 0,
-    "class": "Text",
-    "filters": [],
-    "name": "settings.listening.pace_note",
-    "receivers": {
-      "destroyed()": 1,
-      "destroyed(QObject*)": 1
-    }
-  },
   "/main_window/QWidget[0]/Content/Page[4]/qt_scrollarea_viewport/Page/QWidget[0]/settings.rows/settings.listening_card/settings.listening.sound_note": {
     "children": 0,
     "class": "Text",
@@ -14501,8 +14547,15 @@
     }
   },
   "/main_window/QWidget[0]/QHBoxLayout[0]": {
-    "children": 0,
+    "children": 1,
     "class": "QHBoxLayout",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/QHBoxLayout[0]/QVBoxLayout[0]": {
+    "children": 0,
+    "class": "QVBoxLayout",
     "filters": [],
     "name": "",
     "receivers": {}
@@ -14764,6 +14817,21 @@
       "clicked(bool)": 1,
       "destroyed()": 2,
       "destroyed(QObject*)": 2
+    }
+  },
+  "/main_window/QWidget[0]/main_window.live_bar": {
+    "children": 0,
+    "class": "LiveSessionBar",
+    "filters": [
+      "EnterClicks"
+    ],
+    "name": "main_window.live_bar",
+    "receivers": {
+      "clicked()": 1,
+      "clicked(bool)": 1,
+      "destroyed()": 1,
+      "destroyed(QObject*)": 1,
+      "source_chosen(QString)": 1
     }
   },
   "/main_window/_layout": {

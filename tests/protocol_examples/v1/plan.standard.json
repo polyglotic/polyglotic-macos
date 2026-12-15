@@ -1,0 +1,19 @@
+{
+  "type": "plan",
+  "tier": "standard",
+  "source": "pass",
+  "status": "active",
+  "until": "2027-06-03T13:00:00.000Z",
+  "next": {
+    "at": "2027-06-03T13:00:00.000Z",
+    "tier": "free",
+    "reason": "expired"
+  },
+  "paid_at": "2026-12-03T13:00:00.000Z",
+  "period": "pass_6",
+  "free_minutes": null,
+  "message": null,
+  "actions": [
+    "add_time"
+  ]
+}

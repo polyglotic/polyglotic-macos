@@ -2,14 +2,12 @@
 # part of CI, on the self-hosted Windows runners (decision 0025), about 20-30
 # minutes each; Checks on any runner labelled `checks` (decision 0232). Called, not run on its own (decision 0167, polyglotic-hq
 # 379, the release train):
-# - by ci.yml on a push to main, on a pull request labelled `train` (Claude's
-#   train branch, which combines ready pull requests), and when run by hand
-#   (Actions > CI > Run workflow, on any branch);
+# - by ci.yml on a three-hour schedule when main changes, on eligible
+#   release/* pushes, train PRs and manual dispatch (DECISIONS #378).
 # - by windows-parts.yml on a pull request that changes the Windows-only
 #   parts (that workflow's `paths` list).
-# Every other pull request runs Checks (Linux) and the secret scan only.
-# Lint, format, types and the import rule run on Linux (ci.yml), where the
-# result is the same: mypy checks as win32 on any machine (pyproject.toml).
+# windows-dependencies.yml covers dependency smoke tests separately.
+# Linux CI checks types for all three platforms with tools/mypy_platforms.py.
 name: Windows
 
 on:
@@ -20,6 +18,9 @@ permissions:
 
 jobs:
   checks:
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository }}
     name: Checks (Windows)
     # On the user's PC, as the runner's own standard Windows account, not
     # the user (a self-hosted runner: polyglotic-hq project 069, decision
@@ -41,7 +42,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0  # tags and main, for tests/test_schema_versions.py
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked
@@ -70,6 +71,9 @@ jobs:
         run: uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little -p no:cacheprovider
 
   ui-lab:
+    if: >-
+      ${{ github.event_name != 'pull_request'
+      || github.event.pull_request.head.repo.full_name == github.repository }}
     # The UI lab (decision 0031): every state of the interface offscreen, a
     # PNG and a timing JSON each, the code checks (tools/ui_lab/checks.py)
     # and the golden images (tools/ui_lab/goldens.py). The new interface's
@@ -130,7 +134,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked
@@ -198,23 +202,6 @@ jobs:
         id: cedict
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.dictionaries.build --only cedict
-
-      # Word links "past what you know" on 100 real FLEURS captions, on the
-      # real CC-CEDICT: no word a learner knows is linked (polyglotic-hq 338)
-      - name: Word links on real captions
-        if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}
-        env:
-          POLYGLOTIC_REAL_DICTIONARIES: build/dictionaries
-        run: uv run --no-sync pytest tests/tools/test_links_measured.py -p no:cacheprovider
-
-      # A word's everyday reading first on the real CC-CEDICT, and a reading
-      # line's lone readings as 364 judged them (polyglotic-hq 369); every reading
-      # put first by hand is one the word has (polyglotic-hq 366)
-      - name: Readings in order on the real dictionary
-        if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}
-        env:
-          POLYGLOTIC_REAL_DICTIONARIES: build/dictionaries
-        run: uv run --no-sync pytest tests/lexicon/test_reading_order.py tests/lexicon/test_chinese_readings.py -p no:cacheprovider
 
       - name: The start with 30,000 words met, within its budget
         if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}

@@ -158,12 +158,6 @@ def test_a_caption_is_new_for_three_seconds_then_fades_back() -> None:
     assert changes_at(NEW_FOR_SEC) is None
 
 
-def test_older_captions_step_back_over_five() -> None:
-    assert [by_place(n) for n in range(7)] == pytest.approx(
-        [1.0, 0.8, 0.6, 0.4, 0.2, 0.0, 0.0]
-    )
-
-
 @pytest.mark.parametrize("scene", [SCENE.name(), "#f3f5f7"])  # the lab's; light video
 def test_the_oldest_caption_stays_readable(scene: str) -> None:
     """An older caption's ink over a dark or light video: WCAG's 3:1 for

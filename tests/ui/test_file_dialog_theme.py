@@ -14,13 +14,13 @@ import pytest
 import shiboken6
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QFileDialog, QListView, QTreeView, QWidget
+from tests.ui.window_themes import LOOKS
 
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.views.contrast import contrast
 
-LOOKS = [(name, mode) for name in theme.THEMES for mode in ("light", "dark")]
 MADE: list[QWidget] = []
 
 

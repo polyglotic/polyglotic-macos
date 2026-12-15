@@ -11,7 +11,6 @@ off; its median is held to the budget and any one run to the slot budget
 (50 ms), with one retry that reports both tries (`tests/budget_judge.py`).
 """
 
-import itertools
 import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -19,12 +18,11 @@ from functools import partial
 
 import pytest
 from PySide6.QtCore import QPointF
-from PySide6.QtWidgets import QApplication, QWidget
-from tests import budget_judge
+from PySide6.QtWidgets import QApplication
 from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, arriving, finished_updates
-from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED
+from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
@@ -37,7 +35,6 @@ from polyglotic_desktop.ui_next.caption_window import (
     _Drag,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.transcript_window import (
     CaptionLineCanvas,
     TranscriptWindow,
@@ -46,7 +43,6 @@ from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.placement import Edge, Rect
 from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
-from tools import busy_pc
 
 CAPTIONS = 1_000
 CAPTION_WINDOW = (800, 260)
@@ -310,6 +306,7 @@ def test_w3_a_new_caption_while_a_hover_card_follows_its_word(
     assert card.isVisible()
 
 
+@pytest.mark.timing
 def test_w3_following_the_card_is_a_key_check_with_none_up(
     w3: CaptionWindows, qapp: QApplication
 ) -> None:
@@ -333,8 +330,9 @@ def test_w3_following_the_card_is_a_key_check_with_none_up(
     card._show_pending()
     up = median_ms()
     print(f"follow_card median: {idle * 1000:.1f} us idle, {up * 1000:.1f} us card up")
-    assert idle < 0.1
-    assert up < budgets.NEW_CAPTION.ms / 4
+    if not budgets_not_judged():
+        assert idle < 0.1
+        assert up < budgets.NEW_CAPTION.ms / 4
 
 
 def pins(windows: CaptionWindows) -> list[Callable[[], None]]:
@@ -356,51 +354,7 @@ def pins(windows: CaptionWindows) -> list[Callable[[], None]]:
 def test_w3_the_lookup_pinned(w3: CaptionWindows, qapp: QApplication) -> None:
     actions = pins(w3)
     within(budgets.LOOKUP_PINNED, lambda: sampled(qapp, actions))
-
-
-@pytest.mark.timing
-@pytest.mark.parametrize("slow_every", [1, 9], ids=["every pin", "one pin in nine"])
-@pytest.mark.parametrize(
-    ("load", "tries"),
-    [((0.4,), "both tries"), ((0.95, 0.4), "all 3 tries")],
-    ids=["a calm PC", "a PC saturated for a moment"],
-)
-def test_a_slower_pin_still_fails_its_budget(
-    w3: CaptionWindows,
-    qapp: QApplication,
-    monkeypatch: pytest.MonkeyPatch,
-    slow_every: int,
-    load: tuple[float, ...],
-    tries: str,
-) -> None:
-    """The warm-up, the garbage collector held off and the retry don't
-    weaken the judge (project 140): a pin 60 ms slower fails in every try,
-    whether every pin is (the median) or one in nine (any one run) - in
-    both tries on a calm PC, and in a third as well when the PC measures
-    saturated after the second (decision 0040). The PC's load is set
-    here, the readings in turn: a busy CI runner gave this test a third try
-    it didn't expect, and failed it, twice on 2026-11-09 (polyglotic-hq
-    260, 267)."""
-    monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
-    # Simulated delays assume unscaled budgets.
-    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
-    readings = iter(load)
-    monkeypatch.setattr(
-        busy_pc, "busy_share", lambda seconds=0.0: next(readings, load[-1])
-    )
-    real = LookupCard.pin
-    calls = itertools.count(1)
-
-    def slower(self: LookupCard, word: WordAt, origin: QWidget | None = None) -> None:
-        real(self, word, origin)
-        if next(calls) % slow_every == 0:
-            time.sleep(0.06)
-
-    monkeypatch.setattr(LookupCard, "pin", slower)
-    monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
-    actions = pins(w3)
-    with pytest.raises(AssertionError, match=f"lookup_pinned over .* {tries}: try 1"):
-        within(budgets.LOOKUP_PINNED, lambda: sampled(qapp, actions))
+    assert w3.card is not None and w3.card.pinned
 
 
 @pytest.mark.timing

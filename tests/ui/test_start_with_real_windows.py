@@ -74,6 +74,7 @@ def history_line(rows: list[dict[str, object]]) -> str:
     return f"{said}; {calm} of them on a calm PC"
 
 
+@pytest.mark.timing
 @pytest.mark.windows_only  # the app's own OS adapters, and Windows' desktops
 def test_the_start_with_real_windows_is_recorded(tmp_path: Path) -> None:
     folder = os.environ.get(REAL_DICTIONARIES)

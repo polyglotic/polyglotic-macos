@@ -100,9 +100,13 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
     session = history.session
     assert session is not None and session.isVisible()
     recall = session.quick_recall
-    assert recall.isHidden() or not recall.isVisible()
-    QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
-    assert recall.isVisible() and not recall.body.isVisible()
+    if session._split_review():
+        # 3041: wide sessions (>= 860 px) show the Review column side-by-side with recall collapsed.
+        assert recall.isVisible() and not recall.body.isVisible()
+    else:
+        assert recall.isHidden() or not recall.isVisible()
+        QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
+        assert recall.isVisible() and not recall.body.isVisible()
     QTest.mouseClick(recall.toggle, Qt.MouseButton.LeftButton)
     until(lambda: recall.cue.isVisible(), seconds=3)
     assert recall.progress.text() == "Question 1 of 3"

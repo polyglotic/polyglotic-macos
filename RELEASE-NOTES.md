@@ -63,6 +63,8 @@ change is being confirmed.
 
 ### Fixed
 
+- Whole system on Mac now listens to one output, as described.
+
 ## 0.1.17 - 2026-12-05
 
 ### New

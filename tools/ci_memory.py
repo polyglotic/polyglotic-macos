@@ -1,14 +1,11 @@
-"""A Linux CI step's memory, against its runner container's cap
-(polyglotic-hq 344, 350).
+"""Manually measure a command against its Linux container's memory cap.
 
-    python -m tools.ci_memory --step "Tests (pytest)" -- COMMAND...
+    uv run python -m tools.ci_memory --step "Tests (pytest)" -- COMMAND...
 
-The Linux runners are containers on the user's PC, each capped since
-2026-11-15 (the desktop's 2,200 MB, with no swap): the Docker VM ran out of
-memory at 09:20 that day, with a site job running Chromium and a desktop job
-beside the live models (350). A step that needs more than its container's
-cap is killed by the kernel (exit 137). This says which step and how much
-it reached, so a cap is set from evidence, not raised blindly.
+This diagnostic was written for capped Docker runners (polyglotic-hq
+344, 350). The shared Linux workflow now uses `tools.linux_ci`. Run this
+separately inside a container when diagnosing an exit 137. On a shared
+host the root cgroup includes unrelated processes.
 
 While the command runs, the container's own cgroup (`/sys/fs/cgroup`, the
 container's root under cgroup v2) is read every `EVERY` seconds:

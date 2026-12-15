@@ -44,7 +44,14 @@ def test_every_string_reaches_the_translation_files() -> None:
     assert i18n.problems() == []
 
 
-def test_public_copy_avoids_call_and_old_usage_examples() -> None:
+@pytest.fixture(scope="module")
+def source_messages() -> list[extract.Message]:
+    return extract.read().messages
+
+
+def test_public_copy_avoids_call_and_old_usage_examples(
+    source_messages: list[extract.Message],
+) -> None:
     """Project 1040's changed copy stays broad in English and every draft."""
     changed = (
         "everyone in a conversation",
@@ -58,9 +65,7 @@ def test_public_copy_avoids_call_and_old_usage_examples() -> None:
         "Only speech leaves this PC.",
         "Only speech leaves this Mac.",
     )
-    messages = [
-        m for m in extract.read().messages if any(x in m.source for x in changed)
-    ]
+    messages = [m for m in source_messages if any(x in m.source for x in changed)]
     # 9: Help's "Captioning other people" entry is gone (RULES #34, #60),
     # the 0.1.16 stack removed one more (the combined release, 2026-11-30),
     # the usage choice names no app (DECISIONS #304, 1869), the
@@ -105,7 +110,9 @@ def test_public_copy_avoids_call_and_old_usage_examples() -> None:
             )
 
 
-def test_r1_refactors_keep_the_translation_lookup_contract() -> None:
+def test_r1_refactors_keep_the_translation_lookup_contract(
+    source_messages: list[extract.Message],
+) -> None:
     """Moving a call is harmless, but changing its Qt context, English source,
     disambiguation comment or plural, or moving it to a module that imports
     `_tr` instead of defining it, silently loses its translation (859 S4).
@@ -113,7 +120,7 @@ def test_r1_refactors_keep_the_translation_lookup_contract() -> None:
     ``python -m tools.i18n snapshot``; a refactor PR keeps it unchanged.
     """
     recorded = i18n.SNAPSHOT.read_text(encoding="utf-8")
-    changed = snapshot.changes(recorded, extract.read().messages)
+    changed = snapshot.changes(recorded, source_messages)
     assert not changed, (
         "translation lookups changed (if meant: python -m tools.i18n snapshot)\n"
         + "\n".join(changed)
@@ -225,13 +232,13 @@ ABOUT_WINDOWS = {
 can capture, and its own start-up (each string's start)."""
 
 
-def test_the_interface_says_this_pc_unless_it_means_windows() -> None:
+def test_the_interface_says_this_pc_unless_it_means_windows(
+    source_messages: list[extract.Message],
+) -> None:
     """The PC's sound settings, its default device, everything it plays,
     the language and theme "Like this PC" - not Windows', which is wrong on
     a Mac (polyglotic-hq 179). Windows only where it's Windows' own limit."""
-    said = {
-        (m.context, m.source) for m in extract.read().messages if "Windows" in m.source
-    }
+    said = {(m.context, m.source) for m in source_messages if "Windows" in m.source}
     assert {
         (context, start)
         for context, start in ABOUT_WINDOWS
@@ -240,12 +247,14 @@ def test_the_interface_says_this_pc_unless_it_means_windows() -> None:
     assert len(said) == len(ABOUT_WINDOWS), sorted(said)
 
 
-def test_an_ellipsis_is_one_character_not_three_dots() -> None:
+def test_an_ellipsis_is_one_character_not_three_dots(
+    source_messages: list[extract.Message],
+) -> None:
     """Every string the interface shows writes an ellipsis as the one
     character - "Signing in…", "Reading your words…" - as its menu items do
     ("Report a problem…"), never three full stops (polyglotic-hq 228's
     #347, 235)."""
-    dots = sorted(m.source for m in extract.read().messages if "..." in m.source)
+    dots = sorted(m.source for m in source_messages if "..." in m.source)
     assert dots == []
 
 

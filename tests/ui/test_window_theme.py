@@ -1,7 +1,6 @@
-"""The main window's theme (polyglotic-hq projects 054 and 098): Margin by
-default, or Glaze or Signal, each light or dark or like Windows - chosen in
-Settings' Appearance card; every text pair readable; page titles in the
-theme's heading face. Offscreen."""
+"""Margin in light, dark and system modes, including older settings.
+Every text pair must be readable and page titles use the heading face.
+Offscreen (polyglotic-hq projects 054 and 098)."""
 
 from dataclasses import asdict
 
@@ -9,6 +8,7 @@ import pytest
 from PySide6.QtGui import QColor, QFontDatabase
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore, make_app
+from tests.ui.window_themes import RETIRED_NAMES, THEMES
 
 from polyglotic_desktop.main import window_theme
 from polyglotic_desktop.ui import theme
@@ -48,7 +48,7 @@ def _over(color: str, alpha: float, under: str) -> QColor:
 
 PALETTES = [
     pytest.param(getattr(look, mode), id=f"{name}-{mode}")
-    for name, look in theme.THEMES.items()
+    for name, look in THEMES.items()
     for mode in ("light", "dark")
 ]
 
@@ -140,11 +140,25 @@ def test_a_source_colour_reads_on_the_light_window_too() -> None:
 def test_new_profiles_default_to_margin_light_and_keep_saved_modes() -> None:
     assert AppSettings().theme == "margin" == theme.DEFAULT_THEME
     assert AppSettings().window_theme == "light"
-    assert AppSettings.from_stored({"theme": "glaze"}).theme == "glaze"
     assert AppSettings.from_stored({"theme": "pink"}).theme == "margin"
     assert AppSettings.from_stored({"window_theme": "pink"}).window_theme == "light"
     for mode in ("dark", "light", "system"):
         assert AppSettings.from_stored({"window_theme": mode}).window_theme == mode
+
+
+def test_retired_theme_names_stay_saved_and_draw_margin() -> None:
+    previous = theme.current, theme.current_theme
+    try:
+        for name in RETIRED_NAMES:
+            saved = AppSettings.from_stored({"theme": name})
+            assert saved.theme == name
+            for mode in ("light", "dark"):
+                theme.use(mode)
+                margin = window_theme()
+                theme.use(mode, saved.theme)
+                assert window_theme() == margin, (name, mode)
+    finally:
+        theme.use(*previous)
 
 
 def test_the_learners_theme_reaches_every_window_and_not_the_whole_app(

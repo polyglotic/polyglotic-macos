@@ -7,8 +7,12 @@ import subprocess
 import sys
 import threading
 import traceback
+from collections.abc import Iterator
+from concurrent.futures import Future
+from contextlib import closing, contextmanager, nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
 
 import pytest
@@ -18,7 +22,10 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+from polyglotic_desktop.adapters.sqlite_history import (
+    HistoryIntegrityError,
+    SqliteHistory,
+)
 from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import caption_archive
 from polyglotic_desktop.core.history import (
@@ -101,14 +108,127 @@ def _history_tile_texts(path: Path) -> list[str]:
         archive.close()
 
 
-def _save_one_word(built: Interface) -> None:
-    from tests.ui.test_pack_delivery import until
+@contextmanager
+def _hold_first_write() -> Iterator[Future[str]]:
+    first: Future[str] = Future()
+    release, expired = threading.Event(), threading.Event()
+    write = SqliteHistory.add_lines
+
+    def at_store(store, header, lines, heard=()):
+        if not first.done():
+            first.set_result(header.id)
+            if not release.wait(5):  # Bound a click waiting on its own writer.
+                expired.set()
+        return write(store, header, lines, heard)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(SqliteHistory, "add_lines", at_store)
+        try:
+            yield first
+        finally:
+            release.set()
+            print("3071 writer released", flush=True)
+    assert not expired.is_set(), "lookup blocked the first write until timeout"
+
+
+def _digest_equal(archive: SqliteHistory, sid: str) -> bool | None:
+    # None means absent. A present header must have the one synthetic line.
+    rows = archive._db.execute(
+        "SELECT s.digest, l.number, l.at, l.original, l.translation, l.edited "
+        "FROM sessions s LEFT JOIN lines l ON l.session_id=s.id WHERE s.id=?",
+        (sid,),
+    ).fetchall()
+    if not rows:
+        return None
+    (row,) = rows
+    assert row[1] == 1 and row[3:5] == ("电脑游戏", "Computer games")
+    empty = sha256(b"").hexdigest()
+    return row[0] == sha256(f"{empty}{row[1:]!r}".encode()).hexdigest()
+
+
+def _lookup_click(built: Interface, sid: str, phase: str) -> bool:
+    from tests.ui_next.test_lookup_card import card, find
+
+    archive = built.history_archive
+    assert archive is not None
+    (caption,) = built.windows.windows.values()
+    caption.canvas.repaint()
+    _, point = find(caption, "电脑")
+    lookup = card(built.windows)
+    assert not lookup.pinned
+    equal = _digest_equal(archive, sid)
+    print(f"3071 {phase} header={equal is not None} equal={equal}", flush=True)
+    assert equal is {"committed": True, "mismatch": False}.get(phase)
+    pending, open_at = archive.audio_deletion_pending, archive.open_at
+    gates: list[bool] = []
+    reads: list[str] = []
+    uncaught: list[type[BaseException]] = []
+
+    def deletion(session_id):
+        flag = pending(session_id)
+        gates.append(session_id == sid and flag == (phase == "deleted"))
+        return flag
+
+    def observe(session_id, line, *, limit=100):
+        assert gates and (session_id, line, limit) == (sid, 1, 1)
+        try:
+            lines = open_at(session_id, line, limit=limit)
+        except HistoryIntegrityError:
+            reads.append("rejected")
+            raise
+        reads.append("returned")
+        assert [(x.session_id, x.number, x.original) for x in lines] == [
+            (sid, 1, "电脑游戏")
+        ]
+        return lines
+
+    # Qt can report an exception after pinning the card, without raising to QTest.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(sys, "excepthook", lambda kind, *_: uncaught.append(kind))
+        left = Qt.MouseButton.LeftButton
+        QTest.mousePress(caption, left, pos=point.toPoint())
+        try:
+            with pytest.MonkeyPatch.context() as release:
+                release.setattr(archive, "audio_deletion_pending", deletion)
+                release.setattr(archive, "open_at", observe)
+                QTest.mouseRelease(caption, left, pos=point.toPoint())
+        except HistoryIntegrityError:
+            uncaught.append(HistoryIntegrityError)
+        QApplication.processEvents()
+        lookup.repaint()
+    usable = (
+        lookup.isVisible()
+        and lookup.pinned
+        and lookup.accessibleName() == "电脑"
+        and any(hit == "save" for _, hit in lookup._hits)
+    )
+    print(
+        f"3071 {phase} open_at={reads} clean={not uncaught} usable={usable}", flush=True
+    )
+    assert gates and all(gates), "unexpected deletion gate or session"
+    if phase in {"mismatch", "missing"}:
+        assert reads and set(reads) == {"rejected"}, "invalid archive read escaped"
+        assert set(uncaught) <= {HistoryIntegrityError}
+        return True
+    if phase == "committed":
+        assert reads and set(reads) == {"returned"}
+    elif phase == "deleted":
+        assert not reads
+    else:
+        assert "returned" not in reads
+    return not uncaught and usable
+
+
+def _save_one_word(built: Interface, work: Path, case: str) -> None:
+    from tests.ui.test_pack_delivery import turns, until
     from tests.ui_next.test_lookup_card import card, click, find
 
     hub = built.hub
     desktop, home = hub.desktop, hub.home
     history, archive, page = built.history, built.history_archive, built.history_page
     assert history is not None and archive is not None and page is not None
+    if case:
+        assert archive.path.resolve() == (work / "data/history.db").resolve()
     tools = desktop.tools
     assert tools is not None
     left = Qt.MouseButton.LeftButton
@@ -120,16 +240,43 @@ def _save_one_word(built: Interface) -> None:
     (caption,) = built.windows.windows.values()
     caption.setGeometry(80, 160, 760, 420)
     update = _caption("two-words", "电脑游戏", "Computer games")
-    desktop.feed.worker_ingress(replace(update, source_id=caption.source))
-    (row,) = home.picker_card.rows.values()
-    live = row.live_meta
-    assert live is not None
-    until(lambda: live.isVisible() and "2 new words" in live.text(), seconds=5)
-    assert "0 saved" in live.text()
+    pending_ok = True
+    with _hold_first_write() if case == "pending" else nullcontext() as first:
+        desktop.feed.worker_ingress(replace(update, source_id=caption.source))
+        (row,) = home.picker_card.rows.values()
+        live = row.live_meta
+        assert live is not None
+        until(lambda: live.isVisible() and "2 new words" in live.text(), seconds=5)
+        assert "0 saved" in live.text()
+        if first is not None:
+            assert turns(first.done, seconds=5), "first caption never reached add_lines"
+            print("3071 writer entered", flush=True)
+            pending_ok = _lookup_click(built, first.result(), "pending")
+            card(built.windows).close_card()
 
-    caption.canvas.repaint()
-    _, point = find(caption, "电脑")
-    click(caption, point)
+    if case:
+        assert history.recorder.flush()
+        headers = archive.list_sessions(limit=2)
+        assert len(headers) == 1, "expected one committed session"
+        (header,) = headers
+        if first is not None:
+            assert first.result() == header.id
+        assert _lookup_click(built, header.id, "committed")
+        if case in {"mismatch", "missing", "deleted"}:
+            card(built.windows).close_card()
+            if case == "mismatch":
+                with archive._db:
+                    archive._db.execute(
+                        "UPDATE sessions SET digest=? WHERE id=?", ("0" * 64, header.id)
+                    )
+            else:
+                archive.delete_session(header.id, discard_audio=case == "deleted")
+            assert _lookup_click(built, header.id, case)
+            return
+    else:
+        caption.canvas.repaint()
+        _, point = find(caption, "电脑")
+        click(caption, point)
     lookup = card(built.windows)
     QApplication.processEvents()
     lookup.repaint()
@@ -140,12 +287,31 @@ def _save_one_word(built: Interface) -> None:
     until(lambda: tools.vocabulary.saved_word(entry) is not None, seconds=5)
     lookup.close_card()
     QTest.mouseClick(row.stop, left)
+    # 3041: open_transcript_on_close defaults ON, so closing captions opens the ended session.
+    until(
+        lambda: built.hub.window.current == "history" and page.session is not None,
+        seconds=5,
+    )
+    assert page.session is not None
+    QTest.mouseClick(page.session.back, left)
+    built.hub.window.go_to("home")
     until(lambda: home.just_ended.isVisible(), seconds=5)
     assert history.recorder.flush()
     until(home.recent_rows[0].isVisible, seconds=5)
     recent = home.recent_rows[0]
     sid = recent.session_id
     assert sid and [mark.kind for mark in archive.marks(sid)] == ["word"]
+    if case:
+        assert sid == header.id
+        with closing(
+            SqliteHistory(archive.path, rules=archive.rules, now=NOW, existing=True)
+        ) as reopened:
+            saved = reopened.get_session(sid)
+            assert saved is not None and saved.ended_at is not None
+            assert _digest_equal(reopened, sid)
+            assert reopened.marks(sid) == [
+                SessionMark(sid, 1, "word", str(entry), 0, 2)
+            ]
     assert home.just_ended_summary.text() == "Just ended · 1 saved · 2 new words"
     meta = recent.meta_label.text()
     assert "1 saved word" in meta.split(" · "), meta
@@ -173,6 +339,11 @@ def _save_one_word(built: Interface) -> None:
     QTest.mouseClick(
         page.list.viewport(), left, pos=page.list.visualItemRect(item).center()
     )
+    if case:
+        assert page.list.currentItem() is item
+        # Check the pending result after the healthy retry, before keyboard activation.
+        assert pending_ok, "lookup failed before the first History commit"
+        return
     QTest.keyClick(page.list, Qt.Key.Key_Return)
     assert page.session is not None and page.session.header.id == sid
     QTest.mouseClick(page.session.back, left)
@@ -197,7 +368,7 @@ def _save_one_word(built: Interface) -> None:
     assert "new word" not in recent.meta_label.text()
 
 
-def _run_kept_word_route(work: Path) -> None:
+def _run_kept_word_route(work: Path, case: str = "") -> None:
     # Only shell startup wires Stop to the end-of-session handler. Use its
     # disposable profile, sample dictionaries and loopback server.
     from tests.shell import recorder
@@ -222,7 +393,7 @@ def _run_kept_word_route(work: Path) -> None:
         def journey(app):
             nonlocal completed
             try:
-                _save_one_word(state["interface"])
+                _save_one_word(state["interface"], work, case)
                 completed = True
             except Exception as error:  # noqa: BLE001 - re-raise outside the Qt callback
                 errors.append(error)
@@ -242,9 +413,9 @@ def _run_kept_word_route(work: Path) -> None:
     assert receipt["exit_code"] == 0
 
 
-def test_kept_word_is_named_on_the_route_home_and_in_history(tmp_path: Path) -> None:
+def _launch_shell(tmp_path: Path, case: str = "") -> None:
     result = subprocess.run(
-        [sys.executable, "-m", __name__, str(tmp_path)],
+        [sys.executable, "-m", __name__, str(tmp_path), case],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -253,7 +424,23 @@ def test_kept_word_is_named_on_the_route_home_and_in_history(tmp_path: Path) -> 
         check=False,
         env=dict(os.environ, QT_QPA_PLATFORM="offscreen", PYTHONUTF8="1"),
     )
+    for line in result.stdout.splitlines():
+        if line.startswith("3071 "):
+            print(line)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_kept_word_is_named_on_the_route_home_and_in_history(tmp_path: Path) -> None:
+    _launch_shell(tmp_path)
+
+
+@pytest.mark.parametrize("case", ["committed", "pending", "missing", "deleted"])
+def test_lookup_across_first_history_commit(tmp_path: Path, case: str) -> None:
+    _launch_shell(tmp_path, case)
+
+
+def test_lookup_rejects_committed_history_mismatch(tmp_path: Path) -> None:
+    _launch_shell(tmp_path, "mismatch")
 
 
 @pytest.mark.parametrize(
@@ -698,13 +885,13 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         assert game_row.word.count == 3
         assert pc_row.word.count == 2
         assert "3" in game_row.word_label.text()
-        assert game_row.save_button.text() == "Save"
-        assert pc_row.known_button.text() == "Known"
+        assert game_row.save_button.accessibleName() == "Save"
+        assert pc_row.known_button.accessibleName() == "Known"
 
         # Save action saves the word into Vocabulary and updates the button.
         QTest.mouseClick(game_row.save_button, Qt.MouseButton.LeftButton)
         assert learner.vocabulary.saved_word(game_row.word.entry_id) is not None
-        assert game_row.save_button.text() == "Saved"
+        assert game_row.save_button.accessibleName() == "Saved"
 
         # Known action marks the word Known so reopening omits it from New words.
         QTest.mouseClick(pc_row.known_button, Qt.MouseButton.LeftButton)
@@ -719,12 +906,15 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         assert schema_after == schema_before
         assert files_after == files_before
 
-        # Reopen confirms "电脑" is now excluded from New words (Review starts collapsed once seen).
+        # Reopen confirms "电脑" is now excluded from New words (Review tab opens cleanly).
         assert page.open_session(header.id)
         reopened_session = page.session
         assert reopened_session is not None
-        assert not reopened_session._saved_rail.isVisible()
-        QTest.mouseClick(reopened_session.review_toggle, Qt.MouseButton.LeftButton)
+        if not reopened_session._saved_rail.isVisible():
+            QTest.mouseClick(
+                reopened_session.narrow_review_tab, Qt.MouseButton.LeftButton
+            )
+        qapp.processEvents()
         assert reopened_session._saved_rail.isVisible()
         reopened_words = [row.word.headword for row in reopened_session._new_word_rows]
         assert "电脑" not in reopened_words
@@ -770,6 +960,8 @@ def test_history_session_without_saved_lines_starts_with_saved_rail_closed(
         assert page.open_session(header.id)
         session = page.session
         assert session is not None
+        session.resize(820, 640)
+        qapp.processEvents()
         assert not session._saved_rail.isVisible()
     finally:
         page.close()
@@ -777,4 +969,4 @@ def test_history_session_without_saved_lines_starts_with_saved_rail_closed(
 
 
 if __name__ == "__main__":
-    _run_kept_word_route(Path(sys.argv[1]))
+    _run_kept_word_route(Path(sys.argv[1]), *sys.argv[2:])

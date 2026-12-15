@@ -91,10 +91,14 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import WrapButton, label
+from polyglotic_desktop.ui_next.controls import label
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
 from polyglotic_desktop.ui_next.home import COLUMN
+from polyglotic_desktop.ui_next.live_strip import (
+    LiveSessionBar,
+    SidebarLiveStrip,
+)
 from polyglotic_desktop.ui_next.resize_handle import CURSORS, ResizeHandle
 
 ROOMY = (960, 680)
@@ -257,35 +261,6 @@ class SidebarQuitButton(QToolButton):
         side = style.px(13)
         painter = QPainter(self)
         _paint_sidebar_glyph(self, painter, Glyph.START, side, colour)
-        painter.end()
-
-
-SIDEBAR_LIVE_DOT_PX = 7
-"""Logical pixels (range 5–10) for the live indicator dot on the sidebar strip."""
-
-
-class SidebarLiveStrip(WrapButton):
-    """Status strip above Home while captioning (1017 §3); hidden when idle."""
-
-    def __init__(self, name: str = "sidebar.live_strip") -> None:
-        super().__init__()
-        self.source_key = ""
-        self.setObjectName(name)
-        self.setProperty("liveStrip", True)
-        self.setCheckable(True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.hide()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
-        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
-        # Keep the dot vertically centred within the strip body (excluding bottom margin).
-        y = (self.height() - 8 - dot) / 2
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(style.current()["SUCCESS"]))
-        painter.drawEllipse(QRectF(style.px(12), y, dot, dot))
         painter.end()
 
 
@@ -483,8 +458,16 @@ class MainWindow(QMainWindow):
         side.addWidget(self.quit_button)
         self.quit_button.installEventFilter(self._enter_clicks)
 
+        content_col = QVBoxLayout()
+        content_col.setContentsMargins(0, 0, 0, 0)
+        content_col.setSpacing(0)
+        self.live_bar = LiveSessionBar(root)
+        self.live_bar.source_chosen.connect(self._live_bar_chosen)
+        self.live_bar.installEventFilter(self._enter_clicks)
+        content_col.addWidget(self.live_bar)
         self.stack = QStackedWidget()
         self.stack.setObjectName("Content")
+        content_col.addWidget(self.stack, 1)
         self.resize_handles: list[ResizeHandle] = []
         if QApplication.platformName() == "cocoa":
             self.stack.setSizePolicy(
@@ -492,7 +475,7 @@ class MainWindow(QMainWindow):
             )
             self.resize_handles = [ResizeHandle(root, edge) for edge in CURSORS]
         layout.addWidget(self.sidebar)
-        layout.addWidget(self.stack, 1)
+        layout.addLayout(content_col, 1)
         # not a QButtonGroup: an exclusive group of buttons is radio-like in
         # Qt - once one has had the focus, Tab stops only on the checked one
         # - and the lab's keyboard check wants every page button a Tab stop
@@ -508,6 +491,8 @@ class MainWindow(QMainWindow):
         self.sheet = style.stylesheet(self.theme)
         """The stylesheet its parts have, or have when next shown."""
         self.sidebar.setStyleSheet(self.sheet)
+        self.live_bar.setStyleSheet(self.sheet)
+        self._live_entries: tuple[tuple[str, str], ...] = ()
         self._ahead: list[str] = []
         """The pages `style_ahead` has still to look at, next first."""
         self._prepared_ahead: set[QWidget] = set()
@@ -603,6 +588,15 @@ class MainWindow(QMainWindow):
         self.live_source_wanted.emit(strip.source_key)
         self.live_session_wanted.emit()
 
+    def _live_bar_chosen(self, key: str) -> None:
+        self._sync_live_checked()
+        self.live_source_wanted.emit(key)
+        self.live_session_wanted.emit()
+
+    def _sync_live_bar(self) -> None:
+        show_bar = bool(self._live_entries) and self.current != "study"
+        self.live_bar.setVisible(show_bar)
+
     def _ensure_live_strips(self, count: int) -> None:
         added = False
         while len(self.live_strips) < count:
@@ -664,12 +658,16 @@ class MainWindow(QMainWindow):
         if active_key is not None:
             self._active_live_key = active_key
         if not clean:
+            self._live_entries = ()
             for strip in self.live_strips:
                 strip.source_key = ""
                 strip.setChecked(False)
                 strip.hide()
                 strip.setText("")
                 strip.setAccessibleName("")
+                strip.setToolTip("")
+            self.live_bar.set_entries(())
+            self._sync_live_bar()
             return
         if joined and len(clean) > 1:
             names = [name or app for _, name, app in clean]
@@ -679,6 +677,7 @@ class MainWindow(QMainWindow):
             entries = [
                 (key, self._format_live_strip(name, app)) for key, name, app in clean
             ]
+        self._live_entries = tuple(entries)
         self._ensure_live_strips(len(entries))
         for index, strip in enumerate(self.live_strips):
             if index < len(entries):
@@ -686,6 +685,7 @@ class MainWindow(QMainWindow):
                 strip.source_key = key
                 strip.setText(style.button_text(text))
                 strip.setAccessibleName(text)
+                strip.setToolTip(_tr("Return to {name}").format(name=text))
                 strip.show()
             else:
                 strip.source_key = ""
@@ -693,7 +693,10 @@ class MainWindow(QMainWindow):
                 strip.hide()
                 strip.setText("")
                 strip.setAccessibleName("")
+                strip.setToolTip("")
+        self.live_bar.set_entries(entries)
         self._sync_live_checked()
+        self._sync_live_bar()
 
     def go_to(self, key: str) -> None:
         """Shows page `key` (each keeps where it was scrolled to)."""
@@ -703,10 +706,12 @@ class MainWindow(QMainWindow):
             button.setChecked(each == key)  # (a page with no button: none)
         if key == self.current:
             self._sync_live_checked()
+            self._sync_live_bar()
             return
         with spans.span("main_window.page"):
             self.current = key
             self._sync_live_checked()
+            self._sync_live_bar()
             self._styled(self.pages[key])
             self.stack.setCurrentWidget(self.pages[key])
 
@@ -731,6 +736,7 @@ class MainWindow(QMainWindow):
         gets it when next shown (`go_to`)."""
         before, self.sheet = self.sheet, style.stylesheet(self.theme)
         self.sidebar.setStyleSheet(self.sheet)
+        self.live_bar.setStyleSheet(self.sheet)
         shown = self.stack.currentWidget()
         if shown is not None:
             self._styled(shown)

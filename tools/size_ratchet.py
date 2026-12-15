@@ -47,12 +47,10 @@ def per_raise_files() -> bool:
     return raise_dir().is_dir()
 
 
-def read_raises() -> list[dict[str, object]]:
-    """Every logged raise: the older log, then one file per raise by name."""
-    logged = json.loads(RAISES.read_text("utf-8")) if RAISES.exists() else []
-    if per_raise_files():
-        logged += _raise_files()
-    return list(logged)
+def read_raises(path: Path) -> list[dict[str, object]]:
+    """Every logged raise, starting with the historical log at path."""
+    logged = json.loads(path.read_text("utf-8"))
+    return [*logged, *_raise_files(path.with_suffix(""))]
 
 
 def _git(*args: str, stdin: bytes | None = None) -> subprocess.CompletedProcess[bytes]:
@@ -104,10 +102,12 @@ def source_sizes_at(base: str) -> dict[str, int]:
     return sizes
 
 
-def _raise_files(names: set[str] | None = None) -> list[dict[str, object]]:
+def _raise_files(
+    folder: Path, names: set[str] | None = None
+) -> list[dict[str, object]]:
     return [
         json.loads(path.read_text("utf-8"))
-        for path in sorted(raise_dir().glob("*.json"))
+        for path in sorted(folder.glob("*.json"))
         if names is None or path.name not in names
     ]
 
@@ -121,13 +121,13 @@ def read_total_ceilings() -> dict[str, int]:
         ceilings = source_totals(source_sizes_at(base))
         folder = raise_dir().relative_to(PROJECT_ROOT).as_posix()
         logged = {Path(name).name for name in _tree_names(base, folder)}
-        entries = _raise_files(logged)
+        entries = _raise_files(raise_dir(), logged)
     else:
         ceilings = {
             dimension: int(value)
             for dimension, value in json.loads(TOTALS.read_text("utf-8")).items()
         }
-        entries = _raise_files() if per_raise_files() else []
+        entries = _raise_files(raise_dir())
     for entry in entries:
         if "dimension" in entry:
             ceilings[str(entry["dimension"])] += int(str(entry["by"]))

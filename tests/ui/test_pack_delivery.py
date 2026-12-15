@@ -172,7 +172,7 @@ def until_delivery(
     instead, every reported state change earns another stall interval.
     """
     last: object = None
-    changed_at = time.monotonic()
+    deadline = time.monotonic() + stalled_seconds
     while not done():
         progress = delivery.progress.get(language)
         state = (
@@ -190,10 +190,10 @@ def until_delivery(
         )
         if state != last:
             last = state
-            changed_at = time.monotonic()
+            deadline = time.monotonic() + stalled_seconds
         account = f"delivery={state!r}; requests={storage.requests!r}"
         assert progress is None or not progress.stopped, account
-        assert time.monotonic() - changed_at < stalled_seconds, account
+        assert time.monotonic() < deadline, account
         # The event loop's turn, then the interpreter let go (as `turns`):
         # QTest.qWait keeps it, and the downloads' thread, checking and
         # unpacking in Python, ran about 50 times slower (1785: 39 s, not 0.6).

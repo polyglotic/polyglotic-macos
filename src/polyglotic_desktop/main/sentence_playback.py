@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import threading
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
@@ -53,18 +54,15 @@ def wire_sentence_playback(
         )
 
     def _open_recorded(
-        session_id: str, live_sources: tuple[str, ...]
+        session_id: str, source: str | None
     ) -> tuple[RecordedSession | None, bool]:
         if session_audio is not None and (session_audio.root / session_id).is_dir():
-            for source in live_sources:
-                if clips.session_of(source) == session_id:
-                    return (
-                        session_audio.recorded_session(session_id, live_source=source),
-                        True,
-                    )
-            closed = session_audio.recorded_session(session_id)
-            if closed is not None:
-                return closed, False
+            # Keep the source filter after recording stops too. A session
+            # can contain simultaneous stretches from different inputs.
+            live = source is not None and clips.session_of(source) == session_id
+            audio = session_audio.recorded_session(session_id, live_source=source)
+            if audio is not None or live:
+                return audio, live
         return clips.store.session_audio(session_id), False
 
     def resolve_recording(target: PlaybackTarget) -> RecordingSlice | None:
@@ -94,8 +92,23 @@ def wire_sentence_playback(
             if rows and rows[0].number == ref.line_number:
                 row = rows[0]
 
-        if target.sentence_id is not None and clips.has(target.sentence_id):
+        held_clip = None
+        if (
+            not deleted
+            and target.sentence_id is None
+            and target.source_id
+            and target.caption_id
+        ):
+            held_clip = clips.held_clip(target.source_id, target.caption_id)
+
+        if held_clip is not None or (
+            target.sentence_id is not None and clips.has(target.sentence_id)
+        ):
             return RecordingSlice(
+                held_clip=held_clip,
+                start_ms=max(0, row.start_ms - round(MARGIN.value * 1000))
+                if held_clip is not None and row and row.start_ms
+                else 0,
                 line_start_ms=row.start_ms if row is not None else None,
                 line_end_ms=row.end_ms if row is not None else None,
                 words_json=row.words_json if row is not None else "",
@@ -119,10 +132,9 @@ def wire_sentence_playback(
         ):
             return None
 
-        live_sources = tuple(
-            dict.fromkeys(src for src in (row.source_id, target.source_id) if src)
+        recorded, open_live = _open_recorded(
+            ref.session_id, row.source_id or target.source_id
         )
-        recorded, open_live = _open_recorded(ref.session_id, live_sources)
         span = session_line_slice(
             recorded,
             row.start_ms,
@@ -157,7 +169,22 @@ def wire_sentence_playback(
         def load_blocks() -> Iterator[tuple[bytes, int]]:
             nonlocal duration_ms
             blocks: list[tuple[bytes, int]] = []
-            if slice_info.clip_key is not None:
+            if slice_info.held_clip is not None:
+                import soundfile as sf
+
+                if not line_speaker.recording_current(play_key):
+                    return
+                audio = slice_info.held_clip()
+                if not audio:
+                    return
+                pcm, rate = sf.read(io.BytesIO(audio), dtype="int16")
+                if (
+                    not line_speaker.recording_current(play_key)
+                    or not slice_info.held_clip()
+                ):
+                    return
+                blocks = [(pcm.tobytes(), rate)]
+            elif slice_info.clip_key is not None:
                 blocks = [
                     (pcm, rate)
                     for pcm, rate in clips.playback(slice_info.clip_key)

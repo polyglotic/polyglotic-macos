@@ -43,6 +43,18 @@ def close_the_files_windows(request: pytest.FixtureRequest) -> Iterator[None]:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
+@pytest.fixture
+def lab_load(monkeypatch: pytest.MonkeyPatch) -> list[float]:
+    """Use a quiet PC unless the test requests a busy one. A functional lab
+    run must not wait for the other test workers to leave the CPU idle."""
+    from tools import busy_pc
+
+    readings = [0.1]
+    monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: readings[0])
+    monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *args, **kwargs: readings[0])
+    return readings
+
+
 @pytest.fixture(autouse=True)
 def _records_of_the_tests_own(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Main's timing records (decision 0136) in the test's own folder, never

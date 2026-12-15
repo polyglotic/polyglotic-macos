@@ -1013,3 +1013,10 @@ def test_a_saved_words_note_survives_reopening(tmp_path: Path) -> None:
     again = SqliteLearningStore(path)
     assert again.load().saved_words == [word]
     again.close()
+
+
+def test_wal_uses_normal_sync(tmp_path: Path) -> None:
+    path = tmp_path / "learning.sqlite"
+    with closing(SqliteLearningStore(path)) as store:
+        assert store._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert store._db.execute("PRAGMA synchronous").fetchone() == (1,)

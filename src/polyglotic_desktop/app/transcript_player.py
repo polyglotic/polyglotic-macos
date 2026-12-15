@@ -7,7 +7,7 @@ output adapter.
 
 from __future__ import annotations
 
-from bisect import bisect_right
+from bisect import bisect_left, bisect_right
 from collections.abc import Callable, Generator, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import pairwise
@@ -107,10 +107,12 @@ def adjacent_caption_start(
         return ordered[idx + 1][0] if idx + 1 < len(ordered) else None
     if idx < 0:
         return None
-    if position_ms >= ordered[idx][1]:
-        return ordered[idx][0]
-    if idx > 0:
-        return ordered[idx - 1][0]
+    if position_ms > starts[idx] and position_ms >= ordered[idx][1]:
+        return starts[idx]
+    # Simultaneous rows share a stop. Keep all rows for word highlighting.
+    first = bisect_left(starts, starts[idx])
+    if first > 0:
+        return starts[first - 1]
     return ordered[0][0] if position_ms > ordered[0][0] else None
 
 

@@ -1,11 +1,10 @@
 """Print the train's deterministic refactor scorecard as Markdown."""
 
 import ast
-import json
 import tomllib
 from pathlib import Path
 
-from tools.size_ratchet import line_counts
+from tools.size_ratchet import line_counts, read_raises
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = "0.1.12 (c51062c4a)"
@@ -81,17 +80,17 @@ def render(root: Path = ROOT) -> str:
         call_count(p, "pins") for p in (root / "tests/ui_next/rules").glob("test_*.py")
     )
     debts = call_count(root / "tests/budget_debts.py", "Debt")
-    raises = json.loads((root / "tools/size_raises.json").read_text("utf-8"))
+    raises = read_raises(root / "tools/size_raises.json")
     out += [
         f"| Import-linter contracts | {REFERENCE_CONTRACTS} | {contracts} | {contracts - REFERENCE_CONTRACTS:+} |",
         f"| Display rules with tests | — | {rules} | — |",
         f"| Speed debts | — | {debts} | — |",
-        f"| Size raises in force | 0 | {len(raises)} | {len(raises):+} |",
+        f"| Size raises logged | 0 | {len(raises)} | {len(raises):+} |",
         "",
     ]
     if raises:
         out += [
-            "## Raises in force",
+            "## Logged raises",
             "",
             "| File or total | Ceiling | Date | Reason |",
             "|---|---:|---|---|",

@@ -32,7 +32,13 @@ OLDER_TEXT = "Older synthetic History, with its original unmarked state."
 EXCLUDED = "Excluded player.exe"
 TARGET = "Synthetic player.exe"
 NEIGHBOUR = "Neighbour player.exe"
-NOTICE = "Sessions and their audio are kept on this PC until you delete them."
+NOTICE_PC = "Sessions and their audio are kept on this PC until you delete them."
+NOTICE_MAC = "Sessions and their audio are kept on this Mac until you delete them."
+
+
+def _expected_notice(platform: str | None = None) -> str:
+    current = sys.platform if platform is None else platform
+    return NOTICE_MAC if current == "darwin" else NOTICE_PC
 
 
 def probe(work: Path, action: str, *, reopening: bool) -> None:
@@ -199,7 +205,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                         b.objectName() for b in shown_notices
                     ]
                 notice = shown_notices[0]
-                assert notice.findChild(QLabel).text() == NOTICE
+                assert notice.findChild(QLabel).text() == _expected_notice()
                 buttons = {
                     button.text(): button for button in notice.findChildren(QPushButton)
                 }
@@ -278,6 +284,31 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
     store = ClipStore(data / "audio-clips.sqlite")
     assert store.has("notice-session-audio")
     assert list(store.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
+
+
+@pytest.mark.parametrize(
+    ("platform", "expected"),
+    [
+        (
+            "darwin",
+            "Sessions and their audio are kept on this Mac until you delete them.",
+        ),
+        (
+            "win32",
+            "Sessions and their audio are kept on this PC until you delete them.",
+        ),
+        (
+            "linux",
+            "Sessions and their audio are kept on this PC until you delete them.",
+        ),
+    ],
+)
+def test_expected_notice_matches_platform_wording(
+    monkeypatch: pytest.MonkeyPatch, platform: str, expected: str
+) -> None:
+    assert _expected_notice(platform) == expected
+    monkeypatch.setattr(sys, "platform", platform)
+    assert _expected_notice() == expected
 
 
 @pytest.mark.parametrize("action", ["change", "ok"])

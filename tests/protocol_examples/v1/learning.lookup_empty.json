@@ -1,1 +1,6 @@
-{"type":"learning","events":[{"kind":"lookup_empty","language":"en","word":"example"}]}
+{
+  "type": "learning",
+  "events": [
+    {"kind": "lookup_empty", "language": "en", "word": "example"}
+  ]
+}

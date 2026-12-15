@@ -1686,6 +1686,17 @@ class PickerCard(Card):
             self.sample_button, "startCaptioning" if sample_primary else ""
         )
 
+    def _focus_after_hiding_start(self) -> None:
+        """Keep keyboard focus on a visible Home control when `self.start` hides."""
+        for candidate in (
+            *(row.name for row in self.rows.values()),
+            self.sample_button,
+        ):
+            if candidate.isVisibleTo(self) and candidate.isEnabled():
+                candidate.setFocus(Qt.FocusReason.OtherFocusReason)
+                return
+        self.focusNextChild()
+
     def _show_caption_state(self, value: Picker) -> None:
         self._sync_primary(value)
         sample = value.sample is Sample.PLAYING
@@ -1693,9 +1704,11 @@ class PickerCard(Card):
         if self.property("captionIdle") != idle:
             self.setProperty("captionIdle", idle)
         self.nothing.setVisible(idle)
-        self.start.setVisible(
-            idle or (bool(value.captioned) and not value.whole_system)
-        )
+        show_start = value.show_start_button
+        had_start_focus = not show_start and self.start.hasFocus()
+        self.start.setVisible(show_start)
+        if had_start_focus:
+            self._focus_after_hiding_start()
         target = pc_or_mac(
             _tr("Caption everything the PC plays"),
             _tr("Caption everything the Mac plays"),
@@ -1705,12 +1718,8 @@ class PickerCard(Card):
         self.start.setAccessibleDescription(
             _tr("All apps' sound together, in one window.")
         )
-        listening_to = [
-            row.label
-            for row in value.captioned
-            if row.sight is not Sight.PAUSED and row.status is not AppStatus.NOT_OPEN
-        ]
-        live = value.listening and (sample or bool(listening_to))
+        listening_to = [row.label for row in value.listening_rows]
+        live = value.actively_listening
         if self.captioning.property("listening") != live:
             self.captioning.setProperty("listening", live)
             panel_style = self.captioning.style()
@@ -2117,6 +2126,10 @@ class HomePage(Page):
         self.last_session_meta = first.meta_label
         self.last_session.add(recent_list)
         self.last_session.hide()
+        self.picker_card.column.insertWidget(1, self.last_session)
+        QWidget.setTabOrder(self.picker_card.apps_again, self.all_history)
+        QWidget.setTabOrder(self.all_history, self.just_ended_review)
+        QWidget.setTabOrder(self.just_ended_review, first)
 
         # the level, which the first run doesn't ask (polyglotic-hq 293):
         # one quiet line under the state until it's set or put off
@@ -2237,7 +2250,6 @@ class HomePage(Page):
             self.content.addWidget(HomePanelPair(self.sound, windows))
         else:
             self.content.addWidget(windows)
-        self.content.addWidget(self.last_session)
         self.feedback = Flow(spacing=4)
         self.content.addLayout(self.feedback)
         self.content.addStretch(1)
@@ -2469,6 +2481,7 @@ class HomePage(Page):
                 f"home.recent.open.{index}", self.open_last_session.emit
             )
             self._recent_list.addWidget(slot)
+            QWidget.setTabOrder(self.recent_rows[-1], slot)
             self.recent_rows.append(slot)
         active_zone = zone or QTimeZone.systemTimeZone()
         ref_now = now or datetime.now(UTC)

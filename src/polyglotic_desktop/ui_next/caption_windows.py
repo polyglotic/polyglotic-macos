@@ -259,10 +259,12 @@ class CaptionWindows(QObject):
     transcript_wanted = Signal(str, object)
     transcript_toggle_wanted = Signal(str)
     transcript_line_wanted = Signal(str, object)
+    edit_line_wanted = Signal(str, object)
     all_settings_wanted = Signal()
     saved_sentences_wanted = Signal()
     saved_sentence_wanted = Signal(str, str)
     """A window's Saved toast: Words at that sentence (language, id; 1744)."""
+    panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
     links_wanted = Signal(bool, tuple)
     """A window's word links button: on or off, for every window (249, F9),
@@ -350,6 +352,7 @@ class CaptionWindows(QObject):
         )
         if self.card is not None:
             self.card.opened.connect(self._looked_up)
+            self.saved_occurrences.changed.connect(self.card.refresh_sentence)
         self.pointer_watch: PointerWatch | None = None
         if watch_pointer:
             from polyglotic_desktop.ui_next.pointer_watch import PointerWatch
@@ -659,6 +662,7 @@ class CaptionWindows(QObject):
             window.saved_sentences_wanted.connect(self.saved_sentences_wanted)
             window.saved_sentence_wanted.connect(self.saved_sentence_wanted)
             window.line_saved.connect(self._saved_line)
+            window.panel_wanted.connect(self.panel_wanted)
             window.opacity_wanted.connect(
                 lambda opacity: self._set_opacity(window, opacity)
             )
@@ -678,6 +682,9 @@ class CaptionWindows(QObject):
         )
         window.transcript_line_wanted.connect(
             lambda line: self.transcript_line_wanted.emit(window.key, line)
+        )
+        window.edit_line_wanted.connect(
+            lambda line: self.edit_line_wanted.emit(window.key, line)
         )
         if self._has_pending_hints():
             window.hint_reserved = True
@@ -784,6 +791,9 @@ class CaptionWindows(QObject):
         ordered = self._ordered()
         was_joined = self.joined_window is not None
         if self.stored.joined.on and len(ordered) >= 2:
+            for window in ordered:
+                if window.in_study:
+                    window.leave_study()
             joined = self.joined_window
             if joined is None:
                 joined = self.joined_window = self._joined(ordered)
@@ -835,6 +845,7 @@ class CaptionWindows(QObject):
         joined.separate_wanted.connect(self.separate)
         joined.lock_wanted.connect(self.lock_wanted)
         joined.all_settings_wanted.connect(self.all_settings_wanted)
+        joined.panel_wanted.connect(self.panel_wanted)
         joined.opacity_wanted.connect(self._set_joined_opacity)
         joined.installEventFilter(self)  # a dialog blocking it (579)
         return joined
@@ -1534,11 +1545,14 @@ class CaptionWindows(QObject):
 
     def set_look(self, look: CaptionLook) -> None:
         recolour = look.background != self.look.background
-        apply_opacity = (
-            recolour
-            or look.original != self.look.original
-            or look.translation != self.look.translation
-            or look.opacity != self.look.opacity
+        # Changing Panel (including an OS switch) keeps each slider.
+        apply_opacity = look.opacity != self.look.opacity or (
+            look.panel == self.look.panel == "dark"
+            and (
+                recolour
+                or look.original != self.look.original
+                or look.translation != self.look.translation
+            )
         )
         self.look = look
         if self.card is not None:

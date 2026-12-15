@@ -833,8 +833,8 @@ class LookupCard(QWidget):
         self._follow.stop()
         self._hide.stop()
         self._pending = None
-        self._open(word, pinned=True, source=origin)
         self.origin = origin
+        self._open(word, pinned=True, source=origin)
 
     def closed_with(self, window: QWidget) -> None:
         """`window` closed or hid: a card pinned from it goes too - however
@@ -855,6 +855,19 @@ class LookupCard(QWidget):
         """Learning changed elsewhere (the Words page, another device)."""
         if self.model.finish_saves() and self.isVisible():
             self._render()
+
+    def refresh_sentence(self) -> None:
+        """Re-render a pinned card when saved sentences change elsewhere."""
+        if self.pinned:
+            self._render(keep_side=True)
+
+    def _sentence_save_state(self) -> bool | None:
+        """Whether the pinned lookup's caption sentence is saved (None: unavailable)."""
+        origin, request = self.origin, self.request
+        if origin is None or request is None:
+            return None
+        probe = getattr(origin, "sentence_save_state", None)
+        return probe(request.key[0]) if callable(probe) else None
 
     def following(self, source: QObject) -> tuple[int, int, int, int] | None:
         """The key of the word shown, or about to show, from `source` - None
@@ -1561,6 +1574,27 @@ class LookupCard(QWidget):
         painted.boxes.append(
             _Box(QRectF(PAD, top, 2, painted.y - top - 2), QColor(LINE), radius=1)
         )
+        if card.pinned and (sentence_saved := self._sentence_save_state()) is not None:
+            painted.space(6)
+            painted.row(
+                [
+                    _Piece(
+                        f"✓ {_tr('Sentence saved')}",
+                        _ui(12, bold=True),
+                        SAVED_WORD_INK,
+                        (_alpha(SAVED_WORD_INK, 0.18), _alpha(SAVED_WORD_INK, 0.8)),
+                        "save_sentence",
+                    )
+                    if sentence_saved
+                    else _Piece(
+                        _tr("Save sentence"),
+                        _ui(12),
+                        TEXT,
+                        (None, QColor(LINE)),
+                        "save_sentence",
+                    )
+                ]
+            )
 
     # -- painting and the mouse ---------------------------------------------------------
 
@@ -1663,6 +1697,12 @@ class LookupCard(QWidget):
             return self._say_tip(self.model.card())
         if what == "known":
             return _tr("Mark unknown") if self.model.card().known else _tr("Mark known")
+        if what == "save_sentence":
+            return (
+                _tr("Remove from your saved sentences")
+                if self._sentence_save_state()
+                else _tr("Save this sentence")
+            )
         if what.startswith("part:"):
             parts = self.model.card().parts
             index = int(what.removeprefix("part:"))
@@ -1757,6 +1797,11 @@ class LookupCard(QWidget):
                 model.back()
             elif what == "save":
                 self.act(model.save)
+            elif what == "save_sentence":
+                origin, request = self.origin, self.request
+                toggle = getattr(origin, "toggle_sentence_save", None)
+                if request is not None and callable(toggle):
+                    toggle(request.key[0])
             elif what.startswith("part:"):
                 index = int(what.removeprefix("part:"))
 

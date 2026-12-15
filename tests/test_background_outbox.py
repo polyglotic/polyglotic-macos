@@ -18,6 +18,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.background_outbox import BackgroundOutbox
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
@@ -72,9 +73,9 @@ class Heard:
     def learning_deleted(self) -> None: ...
 
 
-def test_writes_return_at_once_and_run_in_order_on_one_other_thread(
+def _queue_writes(
     tmp_path: Path,
-) -> None:
+) -> float:
     slow: list[SlowOutbox] = []
 
     def open_slow() -> SlowOutbox:
@@ -87,7 +88,7 @@ def test_writes_return_at_once_and_run_in_order_on_one_other_thread(
         outbox.add(item("learning", n), keep=3)
     outbox.remove(w for w in ["learning-2"])  # a generator, read before it returns
     outbox.save_note("cursor", "50")
-    assert time.perf_counter() - start < SLOW  # returned before any was written
+    elapsed = time.perf_counter() - start
     # a read waits for the writes before it: in order, the oldest dropped first
     assert [w.id for w in outbox.waiting()] == ["learning-1", "learning-3"]
     assert outbox.dropped() == 1
@@ -95,6 +96,22 @@ def test_writes_return_at_once_and_run_in_order_on_one_other_thread(
     (thread,) = slow[0].threads
     assert thread != threading.current_thread().name
     outbox.close()
+    return elapsed
+
+
+def test_writes_run_in_order_on_one_other_thread(
+    tmp_path: Path,
+) -> None:
+    _queue_writes(tmp_path)
+
+
+@pytest.mark.timing
+def test_queuing_outbox_writes_returns_before_one_disk_write(
+    tmp_path: Path,
+) -> None:
+    elapsed = _queue_writes(tmp_path)
+    if not budgets_not_judged():
+        assert elapsed < SLOW
 
 
 def test_closing_writes_everything_queued_first(tmp_path: Path) -> None:
@@ -146,9 +163,9 @@ def test_what_is_queued_is_written_when_the_interpreter_ends(tmp_path: Path) -> 
     again.close()
 
 
-def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent(
+def _choose_consent(
     tmp_path: Path,
-) -> None:
+) -> float:
     """The first run: the choice and the first usage event return at once;
     a session that opens meanwhile waits for both, and sends the consent
     first - with the choice already in the file."""
@@ -171,7 +188,7 @@ def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent(
     start = time.perf_counter()
     exchange.choose_consent(usage=True, crashes=False, exposures=False)
     assert exchange.usage("app_installed", {"channel": "alpha"}, AT)
-    assert time.perf_counter() - start < 0.05  # neither waited for the disk
+    elapsed = time.perf_counter() - start
 
     sent: list[list[str]] = []
     session = threading.Thread(
@@ -186,6 +203,22 @@ def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent(
     assert kinds[:2] == ["consent", "usage"]
     assert store[0].consent() is not None  # saved before either went
     outbox.close()
+    return elapsed
+
+
+def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent(
+    tmp_path: Path,
+) -> None:
+    _choose_consent(tmp_path)
+
+
+@pytest.mark.timing
+def test_consent_and_usage_return_within_50_ms(
+    tmp_path: Path,
+) -> None:
+    elapsed = _choose_consent(tmp_path)
+    if not budgets_not_judged():
+        assert elapsed < 0.05
 
 
 def test_a_failed_write_is_logged_and_the_next_goes_on(
@@ -223,6 +256,7 @@ def qapp() -> Iterator[QApplication]:
     yield app
 
 
+@pytest.mark.timing
 def test_the_interface_thread_never_waits_on_the_outbox(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -248,6 +282,7 @@ def test_the_interface_thread_never_waits_on_the_outbox(
         loop.exec()
     finally:
         dog.stop()
-    assert reported == []
+    if not budgets_not_judged():
+        assert reported == []
     assert [w.kind for w in outbox.waiting()] == ["consent", "learning", "usage"]
     outbox.close()

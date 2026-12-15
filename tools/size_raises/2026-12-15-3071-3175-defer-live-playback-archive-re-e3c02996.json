@@ -1,0 +1,8 @@
+{
+  "by": 83,
+  "date": "2026-12-15",
+  "dimension": "physical_lines",
+  "new_ceiling": 169132,
+  "prior_ceiling": 169049,
+  "reason": "3071/3175 defer live playback archive reads only while first History commit is pending"
+}

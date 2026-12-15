@@ -910,16 +910,62 @@ class SavedSentences(Card):
             and isinstance(pair[1], QWidget)
             and shiboken6.isValid(pair[1])
         ]
-        self._view.reconcile(
-            self,
-            self.list,
-            sources,
-            self._make_row,
-            self._discard_row,
-            placeholders=placeholders,
+        # Hide the rows container when inserting/rebuilding multiple rows so each
+        # widget.show() does not trigger an O(N^2) parent layout pass (3197).
+        existing = {row.sentence_id: row.source for row in self._row_list}
+        new_rows = sum(1 for source in sources if existing.get(source[0].id) != source)
+        batch = not self.rows.isHidden() and self._editing_row is None and new_rows > 1
+        focused = QApplication.focusWidget() if batch else None
+        had_row_focus = focused is not None and (
+            focused is self.rows or self.rows.isAncestorOf(focused)
         )
-        for row in self._row_list:
-            row.set_has_clip(self._sentence_has_recording(row.sentence, row.language))
+        pending_focus = self._view.pending_focus
+        bar = self._view.scroll_bar(self) if batch else None
+        scroll_before = bar.value() if bar is not None else 0
+        if batch:
+            self.rows.hide()
+        try:
+            self._view.reconcile(
+                self,
+                self.list,
+                sources,
+                self._make_row,
+                self._discard_row,
+                placeholders=placeholders,
+            )
+            for row in self._row_list:
+                row.set_has_clip(
+                    self._sentence_has_recording(row.sentence, row.language)
+                )
+        finally:
+            if batch:
+                self.rows.show()
+                self._restore_batched_focus(focused, had_row_focus, pending_focus)
+                if bar is not None and scroll_before > 0:
+                    QTimer.singleShot(
+                        0,
+                        lambda b=bar, pos=scroll_before: (
+                            b.setValue(pos) if shiboken6.isValid(b) else None
+                        ),
+                    )
+
+    def _restore_batched_focus(
+        self, focused: QWidget | None, had_row_focus: bool, pending_focus: bool
+    ) -> None:
+        if not (pending_focus or had_row_focus) or not self._row_list:
+            return
+        if (
+            not pending_focus
+            and focused is not None
+            and shiboken6.isValid(focused)
+            and focused.isVisible()
+            and self.rows.isAncestorOf(focused)
+        ):
+            focused.setFocus(Qt.FocusReason.OtherFocusReason)
+            return
+        current = self._selection.current
+        if current is not None and 0 <= current < len(self._row_list):
+            self._row_list[current].setFocus(Qt.FocusReason.OtherFocusReason)
 
     def _make_row(self, source: SentenceRowSource) -> SentenceRow:
         (
@@ -945,6 +991,9 @@ class SavedSentences(Card):
             has_clip=self._sentence_has_recording(sentence, spoken_code),
             look=active_look,
         )
+        target_w = self.rows.width()
+        if target_w > row.width():
+            row.resize(target_w, row.height())
         row.source = source
         row.on_click = self._row_clicked
         row.play.clicked.connect(lambda _=False, r=row: self._play(r))

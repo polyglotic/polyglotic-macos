@@ -75,6 +75,22 @@ READ_MOST_SEC = tunable(
     "dwell.read_most", 7.0, "seconds", (1.0, 10.0), source="585 reading need; 583 cards"
 )
 """Seconds: the most any line needs (the subtitle standards' longest)."""
+READ_SWITCH_SEC = tunable(
+    "dwell.read_switch",
+    0.25,
+    "seconds",
+    (0.1, 0.6),
+    source="585/3104: eye switch between caption tracks",
+)
+"""Seconds: eye switch cost between caption tracks in the 585 reading queue."""
+LATE_TRANSLATION_SEC = tunable(
+    "dwell.late_translation",
+    0.75,
+    "seconds",
+    (0.5, 2.0),
+    source="3104/3199: delay after finish that marks a translation late for reading hold",
+)
+"""Seconds after a caption finishes before a newly arriving translation is treated as late."""
 AFTER_LAST_WORD_SEC = tunable(
     "dwell.after_last_word",
     1.0,

@@ -9,6 +9,7 @@ from dataclasses import dataclass, replace
 from PySide6.QtCore import QEvent, QPointF, QRectF, QSize, Qt
 from PySide6.QtGui import (
     QColor,
+    QFont,
     QFontMetricsF,
     QPainter,
     QPaintEvent,
@@ -41,6 +42,8 @@ class ReadingAppearance:
 
 
 DEFAULT_READING_APPEARANCE = ReadingAppearance()
+_METRICS_KEPT = 32
+"""Per-label cached (width -> (widest, height)) entries before clearing."""
 
 
 class SentenceReadings:
@@ -150,18 +153,27 @@ class ReadingSentenceLabel(QLabel):
         self._text_role = text_role
         self._spoken_spans: tuple[tuple[int, int], ...] = ()
         self._last_colours: tuple[QColor | None, ...] = ()
-        self._cache_key: tuple[int, str, float, bool] | None = None
-        self._cached: (
-            tuple[
-                QTextLayout,
-                reading_lines.Ruby | None,
-                tuple[reading_lines.Placed, ...],
-                tuple[reading_lines.Placed, ...],
-                float,
-                float,
-            ]
-            | None
-        ) = None
+        self._ruby_key: tuple[str, float, bool, int] | None = None
+        self._ruby_font: QFont | None = None
+        self._ruby_text = ""
+        self._ruby: reading_lines.Ruby | None = None
+        self._formats: list[QTextLayout.FormatRange] = []
+        self._plain_bmp = True
+        self._band = 0.0
+        self._below_band = 0.0
+        self._metrics_cache: dict[int, tuple[float, float]] = {}
+        self._single_line_min: tuple[int, float, float] | None = None
+        self._layout: QTextLayout | None = None
+        self._layout_width = -1
+        self._layout_single = False
+        self._layout_metrics: tuple[float, float] = (0.0, 0.0)
+        self._placed_for: QTextLayout | None = None
+        self._placed: tuple[
+            tuple[reading_lines.Placed, ...],
+            tuple[reading_lines.Placed, ...],
+        ] = ((), ())
+        self._min_hint_key: tuple[str, float, bool, int] | None = None
+        self._min_hint: QSize | None = None
         self._last_height = -1
         if self._needs_layout_height():
             policy = self.sizePolicy()
@@ -205,8 +217,12 @@ class ReadingSentenceLabel(QLabel):
         """Most recently computed reading colours (for Colour readings hook checks)."""
         return self._last_colours
 
+    def _invalidate_layout(self) -> None:
+        self._ruby_key = None
+        self._min_hint_key = None
+
     def setText(self, text: str) -> None:
-        self._cache_key = None
+        self._invalidate_layout()
         super().setText(text)
 
     def set_spoken_span(self, span: tuple[int, int] | None) -> None:
@@ -222,11 +238,11 @@ class ReadingSentenceLabel(QLabel):
     def span_rects_for(self, start: int, end: int) -> list[QRectF]:
         from polyglotic_desktop.ui_next.caption_layout import span_rects
 
-        layout, _, _, _, _, _ = self._layout_for(self.width())
+        layout, _, _, _ = self._text_layout_for(self.width())
         return span_rects(layout, start, end)
 
     def line_bands(self) -> list[tuple[float, float]]:
-        layout, _, _, _, _, _ = self._layout_for(self.width())
+        layout, _, _, _ = self._text_layout_for(self.width())
         return [
             (layout.lineAt(i).y(), layout.lineAt(i).y() + layout.lineAt(i).height())
             for i in range(layout.lineCount())
@@ -235,23 +251,14 @@ class ReadingSentenceLabel(QLabel):
     def _use_custom_paint(self) -> bool:
         return bool(self._readings) or bool(self._spoken_spans) or bool(self._links)
 
-    def _layout_for(
-        self, width: int
-    ) -> tuple[
-        QTextLayout,
-        reading_lines.Ruby | None,
-        tuple[reading_lines.Placed, ...],
-        tuple[reading_lines.Placed, ...],
-        float,
-        float,
-    ]:
-        width = max(1, width)
+    def _ensure_ruby(self) -> None:
         font = self.font()
         under = self._underline_links and bool(self._links)
-        key = (width, font.key(), self._appearance.share, under)
-        if self._cached is not None and self._cache_key == key:
-            return self._cached
+        target_px = style.px(12)
+        key = (font.key(), self._appearance.share, under, target_px)
         text = self.text()
+        if self._ruby_key == key and self._ruby_text == text:
+            return
         ruby: reading_lines.Ruby | None = None
         formats: list[QTextLayout.FormatRange] = []
         if self._readings:
@@ -261,7 +268,6 @@ class ReadingSentenceLabel(QLabel):
                 base_px = max(1, round(QFontMetricsF(font).height()))
             # Match WordTable's 12 px reading scale so readings stay >= 12 px
             # and on the interface's type scale at every text size.
-            target_px = style.px(12)
             share = max(self._appearance.share, target_px / base_px)
             ruby = reading_lines.ruby(
                 text,
@@ -275,29 +281,55 @@ class ReadingSentenceLabel(QLabel):
                 if ruby.band < min_band:
                     extra = min_band - ruby.band
                     ruby = replace(ruby, band=ruby.band + extra, drop=ruby.drop + extra)
-            formats.extend(reading_lines.rooms(ruby))
+            formats = reading_lines.rooms(ruby)
+        self._ruby_key = key
+        self._ruby_font = font
+        self._ruby_text = text
+        self._ruby = ruby
+        self._formats = formats
+        self._plain_bmp = text.isascii() or all(ord(c) <= 0xFFFF for c in text)
+        self._band = ruby.band if ruby is not None else 0.0
+        self._below_band = (
+            ruby.below_band if ruby is not None else 0.0
+        ) + self._underline_extra()
+        self._metrics_cache.clear()
+        self._single_line_min = None
+        self._layout = None
+        self._layout_width = -1
+        self._layout_single = False
+        self._placed_for = None
+        self._placed = ((), ())
+
+    def _build_layout(self, width: int) -> tuple[QTextLayout, float, float]:
+        text = self._ruby_text
+        font = self._ruby_font if self._ruby_font is not None else self.font()
+        ruby = self._ruby
         layout = QTextLayout(text, font)
         option = QTextOption()
         option.setWrapMode(QTextOption.WrapMode.WrapAtWordBoundaryOrAnywhere)
         layout.setTextOption(option)
-        if formats:
-            layout.setFormats(formats)
-        band = ruby.band if ruby is not None else 0.0
-        below_band = (
-            ruby.below_band if ruby is not None else 0.0
-        ) + self._underline_extra()
+        if self._formats:
+            layout.setFormats(self._formats)
+        band = self._band
+        below_band = self._below_band
         y = 0.0
         widest = 0.0
+        plain = self._plain_bmp
+        before = ruby.before if ruby is not None else ()
+        before_len = len(before)
         layout.beginLayout()
         while True:
             line = layout.createLine()
             if not line.isValid():
                 break
-            lead = (
-                reading_lines.lead(text, ruby, line.textStart())
-                if ruby is not None
-                else 0.0
-            )
+            if ruby is not None:
+                start = line.textStart()
+                if plain:
+                    lead = before[start] if 0 <= start < before_len else 0.0
+                else:
+                    lead = reading_lines.lead(text, ruby, start)
+            else:
+                lead = 0.0
             line.setLineWidth(max(1.0, width - lead))
             line.setPosition(QPointF(lead, y + band))
             widest = max(widest, lead + line.naturalTextWidth())
@@ -305,19 +337,82 @@ class ReadingSentenceLabel(QLabel):
         layout.endLayout()
         if y == 0.0:
             y = band + QFontMetricsF(font).height() + below_band
-        above = (
-            reading_lines.placed(layout, text, ruby)
-            if ruby is not None and ruby.readings
-            else ()
-        )
-        below = (
-            reading_lines.placed(layout, text, ruby.below)
-            if ruby is not None and ruby.below is not None and ruby.below.readings
-            else ()
-        )
-        self._cache_key = key
-        self._cached = (layout, ruby, above, below, widest, y)
-        return self._cached
+        single = layout.lineCount() <= 1
+        if len(self._metrics_cache) >= _METRICS_KEPT:
+            self._metrics_cache.clear()
+        self._metrics_cache[width] = (widest, y)
+        if single:
+            bound = width if text[-1:].isspace() else min(width, math.ceil(widest) + 1)
+            prev = self._single_line_min
+            if prev is None or bound < prev[0]:
+                self._single_line_min = (bound, widest, y)
+        self._layout = layout
+        self._layout_width = width
+        self._layout_single = single
+        self._layout_metrics = (widest, y)
+        return layout, widest, y
+
+    def _measure_for(self, width: int) -> tuple[float, float]:
+        width = max(1, width)
+        self._ensure_ruby()
+        cached = self._metrics_cache.get(width)
+        if cached is not None:
+            return cached
+        single = self._single_line_min
+        if single is not None and width >= single[0]:
+            return single[1], single[2]
+        _, widest, height = self._build_layout(width)
+        return widest, height
+
+    def _text_layout_for(
+        self, width: int
+    ) -> tuple[QTextLayout, reading_lines.Ruby | None, float, float]:
+        width = max(1, width)
+        self._ensure_ruby()
+        if self._layout is not None and (
+            self._layout_width == width
+            or (
+                self._layout_single
+                and self._single_line_min is not None
+                and width >= self._single_line_min[0]
+            )
+        ):
+            return (
+                self._layout,
+                self._ruby,
+                self._layout_metrics[0],
+                self._layout_metrics[1],
+            )
+        layout, widest, height = self._build_layout(width)
+        return layout, self._ruby, widest, height
+
+    def _layout_for(
+        self, width: int
+    ) -> tuple[
+        QTextLayout,
+        reading_lines.Ruby | None,
+        tuple[reading_lines.Placed, ...],
+        tuple[reading_lines.Placed, ...],
+        float,
+        float,
+    ]:
+        layout, ruby, widest, y = self._text_layout_for(width)
+        if self._placed_for is not layout:
+            text = self._ruby_text
+            above = (
+                reading_lines.placed(layout, text, ruby)
+                if ruby is not None and ruby.readings
+                else ()
+            )
+            below = (
+                reading_lines.placed(layout, text, ruby.below)
+                if ruby is not None and ruby.below is not None and ruby.below.readings
+                else ()
+            )
+            self._placed = (above, below)
+            self._placed_for = layout
+        above, below = self._placed
+        return (layout, ruby, above, below, widest, y)
 
     def hasHeightForWidth(self) -> bool:
         return True if self._needs_layout_height() else super().hasHeightForWidth()
@@ -325,31 +420,45 @@ class ReadingSentenceLabel(QLabel):
     def heightForWidth(self, width: int) -> int:
         if not self._needs_layout_height():
             return super().heightForWidth(width)
-        _, _, _, _, _, height = self._layout_for(width)
+        if width < 0:
+            return self.minimumSizeHint().height()
+        _, height = self._measure_for(width)
         return max(1, math.ceil(height))
 
     def sizeHint(self) -> QSize:
         if not self._needs_layout_height():
             return super().sizeHint()
-        avail = self.width() if self.width() > 20 else style.px(360)
-        _, _, _, _, widest, height = self._layout_for(avail)
+        avail = (
+            self.width()
+            if self.testAttribute(Qt.WidgetAttribute.WA_Resized) and self.width() > 20
+            else style.px(360)
+        )
+        widest, height = self._measure_for(avail)
         return QSize(max(1, math.ceil(widest)), max(1, math.ceil(height)))
 
     def minimumSizeHint(self) -> QSize:
         if not self._needs_layout_height():
             return super().minimumSizeHint()
-        metrics = QFontMetricsF(self.font())
+        font = self.font()
+        under = self._underline_links and bool(self._links)
+        min_w = style.px(32)
+        key = (font.key(), self._appearance.share, under, min_w)
+        if self._min_hint is not None and self._min_hint_key == key:
+            return self._min_hint
+        metrics = QFontMetricsF(font)
         band = (
             reading_lines.band_height(
-                reading_lines.reading_font(self.font(), self._appearance.share)
+                reading_lines.reading_font(font, self._appearance.share)
             )
             if self._readings
             else 0.0
         )
-        return QSize(
-            style.px(32),
+        self._min_hint_key = key
+        self._min_hint = QSize(
+            min_w,
             max(1, math.ceil(band + metrics.height() + self._underline_extra())),
         )
+        return self._min_hint
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -365,7 +474,7 @@ class ReadingSentenceLabel(QLabel):
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
         if event.type() in (QEvent.Type.FontChange, QEvent.Type.StyleChange):
-            self._cache_key = None
+            self._invalidate_layout()
             self.updateGeometry()
             self.update()
 

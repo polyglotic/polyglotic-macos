@@ -91,6 +91,7 @@ class SqliteOutbox:
         self._db = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
         try:
             self._db.execute("PRAGMA journal_mode = WAL")
+            self._db.execute("PRAGMA synchronous = NORMAL")
             self._migrate()
         except OutboxFormatError:
             self._db.close()
@@ -187,9 +188,13 @@ class SqliteOutbox:
 
     def save_note(self, key: str, value: str | None) -> None:
         with self._lock:
+            row = self._db.execute(
+                "SELECT value FROM notes WHERE key = ?", (key,)
+            ).fetchone()
             if value is None:
-                self._db.execute("DELETE FROM notes WHERE key = ?", (key,))
-            else:
+                if row is not None:
+                    self._db.execute("DELETE FROM notes WHERE key = ?", (key,))
+            elif row is None or str(row[0]) != value:
                 self._db.execute(
                     "INSERT OR REPLACE INTO notes VALUES (?, ?)", (key, value)
                 )

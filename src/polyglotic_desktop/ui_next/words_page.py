@@ -22,10 +22,11 @@ from __future__ import annotations
 import contextlib
 import logging
 import threading
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import shiboken6
 from PySide6.QtCore import (
@@ -89,6 +90,7 @@ from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.core.shared.papers import HELP_ANKI
 from polyglotic_desktop.perf import spans
+from polyglotic_desktop.ports.anki_deck import DeckSentence
 from polyglotic_desktop.ports.history import SessionIndex
 from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ui_next import style
@@ -144,6 +146,9 @@ from polyglotic_desktop.ui_next.word_table import (
     SelectionBar,
     WordTable,
 )
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.app.session_recall import RecallQuestion
 
 log = logging.getLogger(__name__)
 Refresh = Callable[[], None]
@@ -254,6 +259,62 @@ def heard_line(heard: ExposureCount) -> str:
 def words_count(count: int) -> str:
     """Saved words: "1 word", "3 words"."""
     return _trn("%Ln word(s)", count)
+
+
+def sentences_count(count: int) -> str:
+    """Saved sentences in an export scope preview: "1 sentence", "3 sentences"."""
+    return _trn("%Ln sentence(s)", count)
+
+
+def _export_counts(
+    learner: WordsLearner, only_new: bool, file: AnkiFormat
+) -> tuple[int, int]:
+    """Exact `(words, sentences)` that `learner` would write for `file`."""
+    snapshot = learner.vocabulary.anki_words(only_new, file)
+    learning = {
+        e for e, s in snapshot.statuses.items() if s.status is WordStatus.LEARNING
+    }
+    words = 0
+    for entry_id in learning | set(snapshot.saved):
+        if entry_id in snapshot.leave_out:
+            continue
+        saved = snapshot.saved.get(entry_id)
+        deck = snapshot.deck.get(entry_id) if entry_id in learning else None
+        if (
+            (saved is not None and saved.headword)
+            or (deck is not None and deck.headword)
+            or (
+                (described := learner.describe(entry_id)) is not None
+                and described.headword
+            )
+        ):
+            words += 1
+    return words, len(snapshot.sentences)
+
+
+def export_scope_text(
+    scope: str,
+    deck_counts: tuple[int, int],
+    csv_counts: tuple[int, int],
+) -> str:
+    """Language scope and exact item counts previewed in the Export to Anki menu."""
+    deck_text = _tr("{words}, {sentences}").format(
+        words=words_count(deck_counts[0]),
+        sentences=sentences_count(deck_counts[1]),
+    )
+    if deck_counts == csv_counts:
+        return _tr("{scope} · {counts}").format(scope=scope, counts=deck_text)
+    csv_text = _tr("{words}, {sentences}").format(
+        words=words_count(csv_counts[0]),
+        sentences=sentences_count(csv_counts[1]),
+    )
+    return _tr("{scope} · {format_a}: {deck} · {format_b}: {csv}").format(
+        scope=scope,
+        format_a=".apkg",
+        deck=deck_text,
+        format_b=_tr("CSV"),
+        csv=csv_text,
+    )
 
 
 def words_level_text(words: int) -> str:
@@ -473,6 +534,9 @@ class WordsPage(Page):
         self._local_keys = local_keys or LocalKeys()
         self._say_it: SelectionReading | None = None
         self._clips: tuple[Callable[[str], bool], LineSpeaker] | None = None
+        self._sentence_clips: (
+            Callable[[Sequence[DeckSentence]], tuple[DeckSentence, ...]] | None
+        ) = None
         self._history_lines: SessionIndex | None = None
         self._transcript_opener: Callable[[str, int], bool] | None = None
         self._history_finder: Callable[[str], None] | None = None
@@ -621,6 +685,7 @@ class WordsPage(Page):
 
     def _language_changed(self, _index: int) -> None:
         self._tabs_dirty = True
+        self._recall_dirty = True
         self._dirty_tabs.update((TAB_SENTENCES, TAB_WORDS, TAB_PROGRESS))
         self._run_refresh()
 
@@ -649,6 +714,22 @@ class WordsPage(Page):
         content = QVBoxLayout(pane)
         content.setContentsMargins(0, 0, 0, 0)
         content.setSpacing(16)
+        from polyglotic_desktop.ui_next.session_recall import SessionRecall
+
+        self._recall_sources: list[tuple[str, int]] = []
+        self._recall_dirty = False
+        self._recall_key: tuple[object, ...] | None = None
+        self.sentence_recall = SessionRecall(
+            self._load_saved_sentence_recall,
+            toggle_text=_tr("Practise saved lines"),
+            toggle_name="words.practise_saved_lines",
+            empty_text=_tr("Save a few more lines with words to practise here."),
+        )
+        self.sentence_recall.setObjectName("words.sentence_recall")
+        self.sentence_recall.line_wanted.connect(self._open_recall_source)
+        self.sentence_recall.hide()
+        self.sentence_recall.toggle.setEnabled(False)
+        content.addWidget(self.sentence_recall)
         first = self.learners[0]
         learner = first if hasattr(first, "of") else None
         self.sentences = SavedSentences(
@@ -663,7 +744,7 @@ class WordsPage(Page):
             local_keys=self._local_keys,
         )
         self.sentences.on_before_restore = lambda: show_owner_tab(self, TAB_SENTENCES)
-        self.sentences.on_refreshed = lambda: self._dirty_tabs.discard(TAB_SENTENCES)
+        self.sentences.on_refreshed = self._on_sentences_refreshed
         self.sentences.links_wanted.connect(self._on_links_wanted)
         self.sentences.follow_look(self._look)
         self.sentences.use_transcript_opener(self._transcript_opener)
@@ -682,6 +763,67 @@ class WordsPage(Page):
                 appearance=app,
             )
         content.addWidget(self.sentences)
+
+    def _on_sentences_refreshed(self) -> None:
+        self._dirty_tabs.discard(TAB_SENTENCES)
+        self._sync_sentence_recall()
+
+    def _sync_sentence_recall(self) -> None:
+        if not hasattr(self, "sentence_recall"):
+            return
+        active = self._active_learners()
+        total = sum(l.vocabulary.saved_sentence_count for l in active)
+        spoken_filter = self.sentences.spoken.currentData()
+        has_sentences = total > 0 and self.sentences._opened_word is None
+        if has_sentences and spoken_filter is not None:
+            has_sentences = bool(self.sentences._view.rows)
+        self.sentence_recall.toggle.setEnabled(has_sentences)
+        self.sentence_recall.setVisible(has_sentences)
+        key: tuple[object, ...] = (
+            self._selected_language(),
+            spoken_filter,
+            total,
+            has_sentences,
+        )
+        if not has_sentences:
+            self.sentence_recall.reset(collapse=True)
+            self._recall_dirty = False
+        elif self._recall_dirty or key != self._recall_key:
+            self.sentence_recall.reset(collapse=False)
+            self._recall_dirty = False
+        self._recall_key = key
+
+    def _load_saved_sentence_recall(
+        self,
+    ) -> Iterator[tuple[RecallQuestion, ...] | None]:
+        from polyglotic_desktop.ui_next.language_tags import filter_language_code
+        from polyglotic_desktop.ui_next.session_recall import saved_sentences_recall
+
+        spoken_filter = self.sentences.spoken.currentData()
+        groups = []
+        for learner in self._active_learners():
+            items = learner.vocabulary.sentences
+            if isinstance(spoken_filter, str) and spoken_filter:
+                items = [
+                    s
+                    for s in items
+                    if filter_language_code(s.spoken_language) == spoken_filter
+                ]
+            headwords = [w.headword for w in learner.vocabulary.saved_words]
+            groups.append((language_of(learner), items, headwords))
+        questions, sources = saved_sentences_recall(
+            groups, allow_source=self._transcript_opener is not None
+        )
+        self._recall_sources = sources
+        yield questions
+
+    def _open_recall_source(self, index: int) -> None:
+        if self._transcript_opener is None or not (
+            0 <= index < len(self._recall_sources)
+        ):
+            return
+        session_id, line_number = self._recall_sources[index]
+        self._transcript_opener(session_id, line_number)
 
     def _build_words(self) -> None:
         pane = self._tab_stack.widget(TAB_WORDS)
@@ -892,10 +1034,12 @@ class WordsPage(Page):
         self._tabs_dirty = True
         if what == "sentences":
             self._dirty_tabs.add(TAB_SENTENCES)
+            self._recall_dirty = True
         else:
             self._dirty_tabs.update((TAB_WORDS, TAB_PROGRESS))
             if what in ("", "saved_words"):
                 self._dirty_tabs.add(TAB_SENTENCES)
+                self._recall_dirty = True
         if not self.isVisible():
             return
         if what == "exposures":
@@ -960,6 +1104,7 @@ class WordsPage(Page):
                 self.tabs.setTabText(index, text)
         if self.tabs.tabText(TAB_PROGRESS) != _tr("Progress"):
             self.tabs.setTabText(TAB_PROGRESS, _tr("Progress"))
+        self._sync_sentence_recall()
 
     def _sync_words_reading(self, reading: bool) -> None:
         self.reading.setVisible(reading)
@@ -1399,9 +1544,31 @@ class WordsPage(Page):
         active = self._active_learners()
         return active[0] if active else self.learners[0]
 
+    def _learner_export_scope(self, learner: WordsLearner) -> str:
+        return export_scope_text(
+            language_said(language_of(learner)),
+            _export_counts(learner, self._only_new, AnkiFormat.DECK),
+            _export_counts(learner, self._only_new, AnkiFormat.CSV),
+        )
+
+    def _combined_export_scope(self, learners: Sequence[WordsLearner]) -> str:
+        deck_w = deck_s = csv_w = csv_s = 0
+        for learner in learners:
+            dw, ds = _export_counts(learner, self._only_new, AnkiFormat.DECK)
+            cw, cs = _export_counts(learner, self._only_new, AnkiFormat.CSV)
+            deck_w += dw
+            deck_s += ds
+            csv_w += cw
+            csv_s += cs
+        return export_scope_text(_tr("All languages"), (deck_w, deck_s), (csv_w, csv_s))
+
     def _add_export_actions(
         self, menu: QMenu, learner: WordsLearner, *, suffix: str = ""
-    ) -> None:
+    ) -> QAction:
+        scope = menu.addAction(self._learner_export_scope(learner))
+        scope.setObjectName(f"words.export_scope{suffix}")
+        scope.setEnabled(False)
+        menu.addSeparator()
         deck = menu.addAction(
             _tr("Anki deck (.apkg)"),
             partial(self._save_export, AnkiFormat.DECK, learner),
@@ -1414,25 +1581,61 @@ class WordsPage(Page):
         )
         csv.setObjectName(f"words.export_csv{suffix}")
         csv.setEnabled(self.exporting is None)
+        return scope
+
+    def _set_scope_text(self, action: QAction, text: Callable[[], str]) -> None:
+        action.setText(text())
 
     def _open_export_menu(self) -> None:
         active = self._active_learners() or [self.learners[0]]
         menu = QMenu(self.export_anki)
         menu.setObjectName("words.export_menu")
+        refreshers: list[Callable[[], None]] = []
         if len(active) == 1:
-            self._add_export_actions(menu, active[0])
+            scope = self._add_export_actions(menu, active[0])
+            refreshers.append(
+                partial(
+                    self._set_scope_text,
+                    scope,
+                    partial(self._learner_export_scope, active[0]),
+                )
+            )
         else:
+            top_scope = menu.addAction(self._combined_export_scope(active))
+            top_scope.setObjectName("words.export_scope")
+            top_scope.setEnabled(False)
+            menu.addSeparator()
+            refreshers.append(
+                partial(
+                    self._set_scope_text,
+                    top_scope,
+                    partial(self._combined_export_scope, tuple(active)),
+                )
+            )
             for learner in active:
                 code = language_of(learner)
                 sub = menu.addMenu(language_said(code))
                 sub.setObjectName(f"words.export_menu.{code}")
-                self._add_export_actions(sub, learner, suffix=f".{code}")
+                sub_scope = self._add_export_actions(sub, learner, suffix=f".{code}")
+                refreshers.append(
+                    partial(
+                        self._set_scope_text,
+                        sub_scope,
+                        partial(self._learner_export_scope, learner),
+                    )
+                )
         menu.addSeparator()
         only_new = QAction(_tr("Only words not yet exported in this format"), menu)
         only_new.setObjectName("words.export_only_new")
         only_new.setCheckable(True)
         only_new.setChecked(self._only_new)
-        only_new.toggled.connect(self._set_only_new)
+
+        def on_only_new(checked: bool) -> None:
+            self._set_only_new(checked)
+            for refresh_scope in refreshers:
+                refresh_scope()
+
+        only_new.toggled.connect(on_only_new)
         menu.addAction(only_new)
         help_act = menu.addAction(
             _tr("Anki import help"),
@@ -1454,6 +1657,7 @@ class WordsPage(Page):
             if len(self.learners) >= 2
             else "polyglotic-words"
         )
+        write: Write
         if file is AnkiFormat.CSV:
             title = _tr("Export words to Anki")
             file_filter = _tr("CSVs (*.csv)")
@@ -1461,7 +1665,8 @@ class WordsPage(Page):
         else:
             title = _tr("Export an Anki deck")
             file_filter = _tr("Anki deck files (*.apkg)")
-            filename, write = f"{stem}.apkg", write_deck
+            filename = f"{stem}.apkg"
+            write = partial(write_deck, attach_clips=self._sentence_clips)
         path, _ = QFileDialog.getSaveFileName(
             self, title, self._folder.start(filename), file_filter
         )
@@ -1612,6 +1817,13 @@ class WordsPage(Page):
         self._clips = has_clip, speaker
         self.sentences.use_clips(has_clip, speaker)
 
+    def use_sentence_clips(
+        self,
+        attach: Callable[[Sequence[DeckSentence]], tuple[DeckSentence, ...]] | None,
+    ) -> None:
+        """Attach bounded owned sentence FLAC clips during Words -> Anki `.apkg` export."""
+        self._sentence_clips = attach
+
     def use_history_lines(self, lines: SessionIndex | None) -> None:
         self._history_lines = lines
         self.sentences.use_history_lines(lines)
@@ -1727,16 +1939,24 @@ class WordsPage(Page):
 
 
 def write_deck(
-    words: AnkiWords, learner: WordsLearner, path: Path
+    words: AnkiWords,
+    learner: WordsLearner,
+    path: Path,
+    *,
+    attach_clips: Callable[[Sequence[DeckSentence]], tuple[DeckSentence, ...]]
+    | None = None,
 ) -> tuple[EntryId, ...]:
     """Writes `words` (`Vocabulary.anki_words`) to `path` as an Anki deck."""
     if learner.deck_writer is None:
         raise RuntimeError("no deck file writer")
     pack = None if tier_of(learner.language) is Tier.FULL else learner.language
     export = words.export(learner.describe, pack, learner.language)
-    path.write_bytes(
-        learner.deck_writer.build(export.notes, sentences=export.sentences)
+    sentences = (
+        attach_clips(export.sentences)
+        if attach_clips is not None and export.sentences
+        else export.sentences
     )
+    path.write_bytes(learner.deck_writer.build(export.notes, sentences=sentences))
     return export.entry_ids
 
 

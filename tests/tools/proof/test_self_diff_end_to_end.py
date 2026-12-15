@@ -26,10 +26,13 @@ the budget itself; a slower machine only reports."""
 ROOT = Path(__file__).resolve().parents[3]
 
 
+@pytest.mark.timing
 @pytest.mark.skipif(os.environ.get("PROOF_E2E") != "1", reason="slow: PROOF_E2E=1")
 def test_a_commit_diffed_against_itself_is_quiet_and_within_budget(
     tmp_path: Path,
 ) -> None:
+    from tools.pytest_budgets_not_judged import budgets_not_judged
+
     began = time.monotonic()
     done = subprocess.run(
         [
@@ -61,7 +64,8 @@ def test_a_commit_diffed_against_itself_is_quiet_and_within_budget(
     found = json.loads(report.read_text(encoding="utf-8"))
     print(json.dumps({k: found[k] for k in found if k != "differences"})[:2000])
     assert done.returncode == 0, tail
-    assert took <= SELF_DIFF_BUDGET_S, f"self-diff took {took:.1f} s"
+    if not budgets_not_judged():
+        assert took <= SELF_DIFF_BUDGET_S, f"self-diff took {took:.1f} s"
 
 
 if __name__ == "__main__":

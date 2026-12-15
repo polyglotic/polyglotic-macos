@@ -30,8 +30,12 @@ def choose(button: QToolButton, words: str) -> None:
     menu = button.menu()
     assert menu is not None
     menu.popup(button.mapToGlobal(button.rect().bottomLeft()))
-    QApplication.processEvents()
+    _wait_for(menu.isVisible, f"Menu did not open for {words!r}")
     action = next(action for action in menu.actions() if action.text() == words)
+    _wait_for(
+        lambda: not menu.actionGeometry(action).isEmpty(),
+        f"Menu action geometry stayed empty for {words!r}",
+    )
     QTest.mouseClick(
         menu, Qt.MouseButton.LeftButton, pos=menu.actionGeometry(action).center()
     )

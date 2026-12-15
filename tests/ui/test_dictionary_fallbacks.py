@@ -25,6 +25,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
 from tests.ui.fakes import tools_beside
 from tests.ui.test_dictionaries_together import RUSSIAN, dictionaries
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
@@ -189,6 +190,7 @@ def test_the_card_names_the_dictionary_that_answered(
         card.deleteLater()
 
 
+@pytest.mark.timing
 def test_a_miss_through_every_step_costs_no_visible_time(
     tools: LearningTools,
 ) -> None:
@@ -202,4 +204,5 @@ def test_a_miss_through_every_step_costs_no_visible_time(
         start = time.perf_counter()
         shown(tools, "zzyzx", "vamos zzyzx", "es", ("ru", "en")).card()
         times.append(time.perf_counter() - start)
-    assert statistics.median(times) < 0.010
+    if not budgets_not_judged():
+        assert statistics.median(times) < 0.010

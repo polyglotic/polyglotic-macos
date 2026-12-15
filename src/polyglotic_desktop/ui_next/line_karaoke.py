@@ -5,7 +5,8 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from time import perf_counter
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, ClassVar
+from weakref import WeakValueDictionary, ref
 
 from PySide6.QtCore import QObject, Qt, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QWidget
@@ -22,6 +23,7 @@ from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentence_playback import (
     PlaybackSource,
     PlaybackTarget,
+    PlayKey,
     RecordingSlice,
     decide_line_playback,
     target_for_line,
@@ -388,6 +390,10 @@ def heard_listen_button(
 class LineSpeaker(QObject):
     """Immediate line listening through the product's Speaker port."""
 
+    # A new Listen takes over the shared output, even from a word with no
+    # registered owner. A late stop or completion can only release its own play.
+    _owners: ClassVar[WeakValueDictionary[int, QObject]] = WeakValueDictionary()
+
     changed = Signal()
     pc_voice_first_used = Signal()
     clip_started = Signal(str, float, int)
@@ -426,7 +432,8 @@ class LineSpeaker(QObject):
         """Plays a saved line's own recorded clip (its sentence id, the text,
         the language), True if it has one (`main`, 1128)."""
 
-        self._playing: tuple[str, str, str | None, LineRef | None] | None = None
+        self._playing: PlayKey | None = None
+        self._view: ref[QWidget] | None = None
         self._generation = 0
 
     def _effective_resolver(
@@ -476,6 +483,10 @@ class LineSpeaker(QObject):
             return self._playing == (text, language, sentence_id, line_ref)
         return self._playing[:3] == (text, language, sentence_id)
 
+    def recording_current(self, play: object) -> bool:
+        """A queued caption request must still own this speaker when loaded."""
+        return isinstance(play, _RecordingPlay) and play.current(self)
+
     def report_clip_started(
         self, sentence_id: str, started_at: float, duration_ms: int
     ) -> None:
@@ -492,17 +503,35 @@ class LineSpeaker(QObject):
         """Notify surfaces when a recorded line slice begins sounding for karaoke."""
         self.recording_started.emit(play_key, started_at, duration_ms, slice_info)
 
-    def stop(self) -> None:
+    @classmethod
+    def claim(cls, speaker: object, owner: QObject) -> None:
+        cls._owners[id(speaker)] = owner
+
+    @classmethod
+    def release_owner(cls, speaker: object, owner: QObject | None = None) -> bool:
+        if owner is not None and cls._owners.get(id(speaker)) is not owner:
+            return False
+        cls._owners.pop(id(speaker), None)
+        return True
+
+    def stop_for(self, owner: QWidget) -> None:
+        """Cancel a Listen only while this view still owns the request."""
+        if self._playing and self._view and self._view() is owner:
+            self.stop()
+
+    def stop(self, *, takeover: bool = False) -> None:
         self._generation += 1
         was_playing = self._playing is not None
         self._playing = None
-        self.speaker.stop()
+        if self.release_owner(self.speaker, None if takeover else self):
+            self.speaker.stop()
         if was_playing:
             self.changed.emit()
 
     def _ended(self, generation: int, _heard: bool) -> None:
         if generation != self._generation:
             return
+        self.release_owner(self.speaker, self)
         self._playing = None
         self.changed.emit()
 
@@ -534,7 +563,9 @@ class LineSpeaker(QObject):
         if self._playing == wanted:
             self.stop()
             return False
-        self.stop()
+        self.stop(takeover=True)
+        self._view = ref(over) if over is not None else None
+        self.claim(self.speaker, self)
         self._generation += 1
         generation = self._generation
         ended = lambda heard: self._ended(generation, heard)

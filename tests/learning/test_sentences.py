@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from tests.learning.fakes import Clock, MemoryLearningStore
 from tests.learning.test_vocabulary import eid, lookup
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import SavedWord
@@ -156,6 +157,7 @@ def test_a_saved_word_finds_the_sentences_it_is_in() -> None:
     ) == [saved("电脑"), saved("run")]
 
 
+@pytest.mark.timing
 def test_searching_5000_sentences_is_quick() -> None:
     """The user's bound (2026-11-14): under 100 ms at 5,000 sentences. A
     loose check here; `tools/bench_sentences.py` measures it."""
@@ -167,7 +169,8 @@ def test_searching_5000_sentences_is_quick() -> None:
     )
     started = time.perf_counter()
     found = search.search("今天 shop number 吃饭")
-    assert time.perf_counter() - started < 0.5
+    if not budgets_not_judged():
+        assert time.perf_counter() - started < 0.5
     assert len(found) == 5000
 
 

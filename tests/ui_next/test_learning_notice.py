@@ -69,12 +69,6 @@ def test_set_aside_at_the_start_home_says_so_and_names_the_file(
     closed(hub)
 
 
-def test_whole_no_notice(qapp: QApplication) -> None:
-    hub = built(None)
-    assert banner(hub) is None
-    closed(hub)
-
-
 def test_it_comes_last(qapp: QApplication) -> None:
     """Captions failing, a brief notice, today's minutes used, an unstable
     connection and the dictionary being out all come first: each is

@@ -14,9 +14,8 @@ name: Dictionary packs
 
 on:
   pull_request:
-    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
-    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
     branches-ignore: ["sandbox/**"]
+    types: [opened, synchronize, reopened, ready_for_review]
     # Every repo file the two steps load, and nothing more (polyglotic-hq
     # 234): tests/tools/test_packs_paths.py imports them as the steps do and
     # fails on a file missing here, or a line here no step loads. Not the
@@ -117,35 +116,36 @@ on:
     - cron: "17 19 * * 0"  # Mondays 06:17 in Sydney
   workflow_dispatch:
 
+# Supersede stale train pushes even while they wait for the VM. Scheduled
+# and manual runs each keep their own place in the shared job queue.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: dictionary-packs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   packs:
-    name: Build the packs and probe their coverage (Windows)
-    # Not on an ordinary pull request (decision 0167, polyglotic-hq
-    # 2026-11-18): the train's pull request, the weekly run or by hand.
-    # Agents' branches held both Windows runners and about 6 GB of the
-    # PC's memory for 30 minutes at a time, ahead of the trains.
+    name: Build the packs and probe their coverage (Linux)
     if: >-
       ${{ github.event_name != 'pull_request' || (
-      contains(github.event.pull_request.labels.*.name, 'train')
-      && !github.event.pull_request.draft) }}
-    # On GPUbox (gpubox-windows, polyglotic-hq 2977, DECISIONS #355)
-    runs-on: [gpubox]
-    # 3016 cold run at 231 kB/s: 108 min downloads, 26 builds, 20 retries,
-    # 10 setup and checks, 15 cache. Allow 180-210 min as the pins grow.
-    timeout-minutes: 180
+      github.event.pull_request.head.repo.full_name == github.repository
+      && contains(github.event.pull_request.labels.*.name, 'train')
+      && !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'stacked')) }}
+    runs-on: [sola-linux-lg]
+    # The runners share one VM. Keep every eligible build waiting off-runner.
+    concurrency:
+      group: dictionary-packs-on-sola
+      queue: max
+    timeout-minutes: 180  # Allow for a cold download of all pinned sources.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked

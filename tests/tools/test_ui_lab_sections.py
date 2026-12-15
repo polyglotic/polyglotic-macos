@@ -19,6 +19,7 @@ from tools import busy_pc
 @pytest.mark.parametrize(
     "state_name", ["ui_next.w4_settings", "ui_next.w4_settings_links"]
 )
+@pytest.mark.usefixtures("lab_load")
 def test_a_sections_first_show_is_timed_apart_from_its_warm_switches(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, state_name: str
 ) -> None:

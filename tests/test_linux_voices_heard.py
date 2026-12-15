@@ -21,6 +21,7 @@ from typing import Self
 
 import numpy as np
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.platform.linux import pulse, sound
 from polyglotic_desktop.platform.linux.voices import (
@@ -180,6 +181,7 @@ def test_speech_dispatchers_voices_are_listed_plain_and_basic() -> None:
     assert voice_for(found, "zh") is not None and voice_for(found, "yue") is not None
 
 
+@pytest.mark.timing
 def test_a_word_said_by_speech_dispatcher_is_heard_and_hushed_throughout() -> None:
     said = Said()
     with speaker_over(DispatcherVoices()) as speaker:
@@ -201,11 +203,13 @@ def test_a_word_said_by_speech_dispatcher_is_heard_and_hushed_throughout() -> No
         report("speech-dispatcher word", found)
     assert said.ended == [True]
     assert found["sound_seconds"] >= 0.8 and found["peak_piece_dbfs"] > -30
-    assert found["first_sound_after_ask_ms"] < 1500
     assert missed == []  # never captioned: hushed all the time it played
-    assert hushed_to - last_sound < 1.5  # and not much longer
+    if not budgets_not_judged():
+        assert found["first_sound_after_ask_ms"] < 1500
+        assert hushed_to - last_sound < 1.5  # and not much longer
 
 
+@pytest.mark.timing
 def test_a_word_stopped_stops_its_sound() -> None:
     said = Said()
     with speaker_over(DispatcherVoices()) as speaker:
@@ -227,7 +231,8 @@ def test_a_word_stopped_stops_its_sound() -> None:
                  **measures(monitor, asked)}  # fmt: skip
         report("speech-dispatcher stopped", found)
     assert said.ended == [False]
-    assert last - stopped < 0.35
+    if not budgets_not_judged():
+        assert last - stopped < 0.35
 
 
 def tone(seconds: float, rate: int, amplitude: float = 0.5, hz: float = 440) -> Clip:
@@ -294,6 +299,7 @@ def test_without_speech_dispatcher_a_recording_still_plays() -> None:
     assert said.ended == [True] and found["sound_seconds"] >= 0.65
 
 
+@pytest.mark.timing
 def test_homes_sample_is_played_aloud_and_stops() -> None:
     rate = 16_000
     audio = (0.5 * np.sin(2 * np.pi * 330 * np.arange(rate * 2) / rate)).astype(
@@ -311,5 +317,7 @@ def test_homes_sample_is_played_aloud_and_stops() -> None:
     last = monitor.loud(asked)[-1][0]
     found["sound_after_stop_ms"] = round((last - stopped) * 1000)
     report("Home's sample", found)
-    assert found["sound_seconds"] >= 0.5 and last - stopped < 0.35
+    assert found["sound_seconds"] >= 0.5
+    if not budgets_not_judged():
+        assert last - stopped < 0.35
     assert -12 < found["peak_piece_dbfs"] < -6

@@ -95,7 +95,8 @@ def _shown_buttons(shown: CaptionWindow) -> list[QToolButton]:
 def test_row2_hover_shows_save_listen_copy_in_that_order(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Keep the row's test ID and exercise the approved three-action order."""
+    """Keep the row's test ID and exercise the approved hover action order
+    including 3208's inline Edit action."""
     shown = window(windows)
     _hover_last_caption(shown, qapp)
 
@@ -103,11 +104,13 @@ def test_row2_hover_shows_save_listen_copy_in_that_order(
     assert shown_buttons == [
         shown.line_save_button,
         shown.line_listen_button,
+        shown.line_edit_button,
         shown.line_copy_button,
     ]
     assert [button.objectName() for button in shown_buttons] == [
         "caption_window.line_actions.save",
         "caption_window.line_actions.listen",
+        "caption_window.line_actions.edit",
         "caption_window.line_actions.copy",
     ]
 
@@ -122,6 +125,7 @@ def test_row2_each_hover_tooltip_names_its_bound_key(
     expected = {
         shown.line_save_button: by_key(declared, LineActionKey.SAVE),
         shown.line_listen_button: by_key(declared, LineActionKey.LISTEN),
+        shown.line_edit_button: by_key(declared, LineActionKey.EDIT),
         shown.line_copy_button: by_key(declared, LineActionKey.COPY),
     }
 

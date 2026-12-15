@@ -79,6 +79,14 @@ class Glyph(StrEnum):
     """A caption already in Saved sentences: the filled bookmark ribbon."""
     CHECK = "check"
     """A word's Known toggle tick (2909)."""
+    PLUS = "plus"
+    """Save a word or add an item (3041)."""
+    CALENDAR = "calendar"
+    """Session date chip (3041)."""
+    WAVE = "wave"
+    """Audio kept chip (3041)."""
+    SPARK = "spark"
+    """New words heading and stat (3041)."""
     PLAY = "play"
     """Line action Listen (polyglotic-hq 1017): a right-pointing play triangle."""
     PAUSE = "pause"
@@ -541,6 +549,39 @@ def _settings_outline(glyph: Glyph, lines: QPainterPath, dots: QPainterPath) -> 
         lines.moveTo(3.0, 8.5)
         lines.lineTo(6.6, 12.1)
         lines.lineTo(13.2, 4.3)
+    elif glyph is Glyph.PLUS:
+        lines.moveTo(8.0, 3.0)
+        lines.lineTo(8.0, 13.0)
+        lines.moveTo(3.0, 8.0)
+        lines.lineTo(13.0, 8.0)
+    elif glyph is Glyph.CALENDAR:
+        lines.addRoundedRect(QRectF(2.25, 3.5, 11.5, 10.25), 1.5, 1.5)
+        lines.moveTo(2.25, 6.75)
+        lines.lineTo(13.75, 6.75)
+        lines.moveTo(5.75, 2.0)
+        lines.lineTo(5.75, 4.5)
+        lines.moveTo(10.25, 2.0)
+        lines.lineTo(10.25, 4.5)
+    elif glyph is Glyph.WAVE:
+        for x, top, bot in (
+            (2.5, 7.0, 9.0),
+            (5.25, 5.0, 11.0),
+            (8.0, 3.0, 13.0),
+            (10.75, 5.0, 11.0),
+            (13.5, 7.0, 9.0),
+        ):
+            lines.moveTo(x, top)
+            lines.lineTo(x, bot)
+    elif glyph is Glyph.SPARK:
+        lines.moveTo(8.0, 2.0)
+        lines.lineTo(9.4, 6.6)
+        lines.lineTo(14.0, 8.0)
+        lines.lineTo(9.4, 9.4)
+        lines.lineTo(8.0, 14.0)
+        lines.lineTo(6.6, 9.4)
+        lines.lineTo(2.0, 8.0)
+        lines.lineTo(6.6, 6.6)
+        lines.closeSubpath()
 
 
 def paint(painter: QPainter, glyph: Glyph, box: QRectF, color: QColor) -> None:

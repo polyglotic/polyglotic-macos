@@ -4,11 +4,14 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Callable, Collection
+from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCursor,
     QGuiApplication,
+    QHideEvent,
     QKeyEvent,
     QMouseEvent,
     QResizeEvent,
@@ -53,7 +56,10 @@ from polyglotic_desktop.ui_next.line_actions import (
     bind_window_keys,
     key_tooltip,
 )
-from polyglotic_desktop.ui_next.line_karaoke import SavedCardsKaraoke
+from polyglotic_desktop.ui_next.line_karaoke import (
+    SavedCardsKaraoke,
+    karaoke_words_for_line,
+)
 from polyglotic_desktop.ui_next.panel_cards import (
     SavedCard,
     SavedCardKeys,
@@ -65,6 +71,11 @@ from polyglotic_desktop.ui_next.panel_saved import (
     SourceChipBar,
 )
 from polyglotic_desktop.ui_next.panel_words import PanelWords, WordOccurrences
+from polyglotic_desktop.ui_next.session_playback import (
+    LIVE_RECORDING_POLL_MS,
+    SessionPlayback,
+    _RecordingRead,
+)
 from polyglotic_desktop.ui_next.transcript_editing import (
     TranscriptEditing,
     match_label,
@@ -73,7 +84,13 @@ from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentences import saved_key
-from polyglotic_desktop.ui_next.views.side_panel import PanelSources, PanelTranscript
+from polyglotic_desktop.ui_next.views.side_panel import (
+    Coverage,
+    PanelSources,
+    PanelTranscript,
+    RecordingCaptions,
+    recording_snapshot,
+)
 from polyglotic_desktop.ui_next.views.transcript import SAVED_LINE_ANCHOR
 from polyglotic_desktop.ui_next.word_links_control import (
     WordLinksToggle,
@@ -93,6 +110,15 @@ def _button(text: str, action: Callable[[], None]) -> QPushButton:
     button = QPushButton(text)
     button.clicked.connect(action)
     return button
+
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.app.transcript_player import RecordedSession
+    from polyglotic_desktop.ports.history import SessionIndex
+    from polyglotic_desktop.ui_next.selection_reading import SelectionReading
+
+    type _Tracks = dict[SourceId, RecordedSession]
+    type _Snapshot = tuple[tuple[RecordedSession, Coverage] | None, _Tracks]
 
 
 class PanelResizeGrip(QWidget):
@@ -295,6 +321,32 @@ class SidePanel(QWidget):
         self.empty_words.setWordWrap(True)
         self.body.addWidget(self.empty_words)
 
+        self.recordings: SessionIndex | None = None
+        self.recording_sessions: dict[SourceId, str] = {}
+        self.read_recording: (
+            Callable[[str, SourceId], RecordedSession | None] | None
+        ) = None
+        self.make_playback: (
+            Callable[
+                [RecordedSession],
+                tuple[SessionPlayback, Callable[[RecordedSession], None]],
+            ]
+            | None
+        ) = None
+        self._recording_sources: tuple[tuple[SourceId, str], ...] = ()
+        self._reader: _RecordingRead | None = None
+        self._recording_poll = QTimer(self, interval=LIVE_RECORDING_POLL_MS)
+        self._recording_poll.timeout.connect(self._poll_recording)
+        self._player: SessionPlayback | None = None
+        self._captions = RecordingCaptions()
+        self._coverage: Coverage = {}
+        self._stream_coverage: Coverage | None = None
+        self._stream_captions: RecordingCaptions | None = None
+        self._audio_line: int | None = None
+        self._follow_audio = True
+        self._player_slot = QVBoxLayout()
+        layout.addLayout(self._player_slot)
+
         footer = QHBoxLayout()
         footer.setSpacing(6)
         layout.addLayout(footer)
@@ -382,6 +434,160 @@ class SidePanel(QWidget):
         super().showEvent(event)
         self.resize_grip.place()
         self._fit_live_pill()
+        self._poll_recording()
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._stop_listen()
+        self._recording_poll.stop()
+        self._clear_recording()
+        super().hideEvent(event)
+
+    def _recording_key(self) -> tuple[tuple[SourceId, str], ...]:
+        if self._tab != "transcript" or not self.isVisible():
+            return ()
+        return tuple(
+            (source, self.recording_sessions[source])
+            for source in self.model.sources
+            if source in self.recording_sessions
+            and (self.model.source is None or self.model.source == source)
+        )
+
+    def _poll_recording(self) -> None:
+        key = self._recording_key()
+        if key != self._recording_sources:
+            self._clear_recording()
+            self._recording_sources = key
+        read = self.read_recording
+        if read is None or not self.isVisible() or self._tab != "transcript":
+            self._recording_poll.stop()
+            return
+        # The user can switch recording on after opening the panel.
+        self._recording_poll.start()
+        if not key or self.window().isMinimized():
+            return
+        if self._reader is None:
+            self._reader = _RecordingRead()
+            self._reader.ready.connect(self._show_recording)
+
+        def snapshot() -> _Snapshot:
+            parts = {src: part for src, sid in key if (part := read(sid, src))}
+            return recording_snapshot(key, lambda _, src: parts.get(src)), parts
+
+        self._reader.start(key, snapshot)
+
+    def _show_recording(self, key: object, result: _Snapshot | None) -> None:
+        if self._reader is not None:
+            self._reader.busy = False
+        if key != self._recording_key() or key != self._recording_sources:
+            return
+        if result is None or result[0] is None:
+            self._clear_recording()
+            return
+        if self.make_playback is None or self.recordings is None:
+            return
+        audio, coverage = result[0]
+        self._coverage = coverage
+        if self._player is not None:
+            stream = self._stream_coverage
+            continuation: RecordedSession | None = audio
+            if stream and stream != coverage:
+                # Only append beyond the captured end. A speaker filling an
+                # earlier gap joins the mix on the next seek, never mid-block.
+                end = max(spans[-1][1] for spans in stream.values() if spans)
+                if coverage.keys() - stream.keys():
+                    kept = result[1]
+                    paired = tuple(
+                        s for src in stream if src in kept for s in kept[src].stretches
+                    )
+                    continuation = replace(audio, stretches=paired) if paired else None
+                self._stream_coverage = {
+                    src: spans
+                    + tuple(
+                        (max(start, end), stop)
+                        for start, stop in coverage.get(src, ())
+                        if stop > end
+                    )
+                    for src, spans in stream.items()
+                }
+            self._player.update_audio(audio, continuation)
+        else:
+            player, _ = self.make_playback(audio)
+            self._player = player
+            player.use_panel_transport()
+            player.stream_started.connect(self._pair_stream)
+            player.seeking.connect(self._seek_recording)
+            player.playing_position.connect(self._playing_recording)
+            player.caption_steps_changed.connect(self._sync_controls)
+            self._player_slot.addWidget(player)
+            player.show()
+            self._sync_controls()
+        if self._player is not None:
+            inputs = (
+                self.model.lines,
+                self.canvas.line_for,
+                self.recordings,
+                dict(self._recording_sources),
+            )
+            # Jumps seek into the newest recording. Only split the index when
+            # it contains audio the current stream didn't capture.
+            if self._stream_coverage is not None and self._stream_coverage != coverage:
+                if self._stream_captions is None:
+                    self._stream_captions = self._captions
+                    self._captions = RecordingCaptions()
+                self._stream_captions.refresh(*inputs, self._stream_coverage)
+            else:
+                self._stream_captions = None
+            ranges = self._captions.refresh(*inputs, coverage)
+            if ranges is not None:
+                self._player.set_caption_ranges(ranges)
+
+    def _pair_stream(self) -> None:
+        self._stream_coverage = self._coverage
+        self._stream_captions = None
+
+    def _clear_recording(self) -> None:
+        if self._player is not None:
+            self._player.stop()
+            self._player.hide()
+            self._player_slot.removeWidget(self._player)
+            self._player.deleteLater()
+            self._player = None
+            self._captions = RecordingCaptions()
+            self._stream_coverage = self._stream_captions = None
+            self._follow_audio = True
+            self._audio_line = None
+            self._sync_controls()
+
+    def _seek_recording(self, position: int) -> None:
+        self._stream_coverage = self._stream_captions = None
+        self._follow_audio = True
+        # A gap has no current caption. Anchor near it without lighting a row.
+        line = self._captions.nearest(position)
+        if line is not None and line.key != self._audio_line:
+            self._scroll_to_audio(line)
+
+    def _scroll_to_audio(self, line: Line) -> None:
+        with QSignalBlocker(self.canvas):
+            self.canvas.show_line(line.key, anchor=SAVED_LINE_ANCHOR.value)
+        self._audio_line = line.key
+        self._sync_controls()
+
+    def _playing_recording(self, position: int | None) -> None:
+        captions = self._stream_captions or self._captions
+        match = captions.at(position) if position is not None else None
+        if match is None:
+            self.canvas.focused_line = None
+            self.canvas._set_karaoke_words({})
+            self.canvas.update()
+            self._audio_line = None
+            return
+        line, span = match
+        if self._follow_audio and self._audio_line != line.key:
+            self._scroll_to_audio(line)
+        self.canvas.focused_line = line.key
+        self.canvas._set_karaoke_words(
+            karaoke_words_for_line(line, span, links_active=self._links.active)
+        )
 
     def follow(self, sources: PanelSources) -> None:
         old_sources = list(self.model.sources)
@@ -393,7 +599,7 @@ class SidePanel(QWidget):
         ):
             selected = self.model.source
             if selected is not None and selected not in sources:
-                self.model.select(None)
+                self._filter_lines(None)
                 selected = None
             self.source_bar.rebuild(sources, selected)
         self.model.sources = sources
@@ -405,6 +611,14 @@ class SidePanel(QWidget):
         self.refresh()
         self.links_wanted.emit(bool(on))
 
+    def _stop_listen(self) -> None:
+        if speaker := self.canvas.line_speaker:
+            speaker.stop_for(self.canvas)
+
+    def _filter_lines(self, source: SourceId | None) -> None:
+        self._stop_listen()
+        self.model.select(source)
+
     def select_source(self, source: SourceId | None) -> None:
         if source not in self.source_chips:
             source = None
@@ -413,7 +627,7 @@ class SidePanel(QWidget):
             return
         if self.canvas.editing is not None:
             self.canvas.editing.close_editor()
-        self.model.select(source)
+        self._filter_lines(source)
         self._selected = self.canvas.focused_line = None
         self._selected_word_entry = None
         self._return_to = None
@@ -468,6 +682,8 @@ class SidePanel(QWidget):
 
     def refresh(self) -> None:
         self.model.refresh()
+        if self._recording_key() != self._recording_sources:
+            self._poll_recording()
         if self._reviewing is not None and self._newest() != self._reviewing:
             self.end_review()
         self._sync_words_data()
@@ -550,6 +766,7 @@ class SidePanel(QWidget):
         if tab == "transcript":
             self.body.setCurrentWidget(self.canvas)
         self.refresh()
+        self._poll_recording()
 
     def _search(self, text: str) -> None:
         self.model.search(text)
@@ -559,6 +776,9 @@ class SidePanel(QWidget):
             self.canvas.show_line(self.canvas.focused_line)
 
     def _on_canvas_scrolled(self) -> None:
+        if self._player is not None:
+            self._follow_audio = False
+            self._audio_line = None
         if self.model.scroll.following:
             self.model.sync_seen()
         self._sync_controls()
@@ -661,6 +881,7 @@ class SidePanel(QWidget):
     def _sync_controls(self) -> None:
         transcript = self._tab == "transcript"
         word = self._tab == "words" or self._word_walk is not None
+        player = self._player if transcript and not word else None
         self.close_button.setToolTip(
             key_tooltip(
                 self.close_button.accessibleName(),
@@ -680,12 +901,20 @@ class SidePanel(QWidget):
         for button, name, key in (
             (
                 self.previous,
-                _tr("Previous occurrence") if word else _tr("Previous saved line"),
+                player.previous_caption.accessibleName()
+                if player
+                else _tr("Previous occurrence")
+                if word
+                else _tr("Previous saved line"),
                 prev_key,
             ),
             (
                 self.next,
-                _tr("Next occurrence") if word else _tr("Next saved line"),
+                player.next_caption.accessibleName()
+                if player
+                else _tr("Next occurrence")
+                if word
+                else _tr("Next saved line"),
                 next_key,
             ),
         ):
@@ -698,11 +927,13 @@ class SidePanel(QWidget):
         can_step = (
             self.words.currentRow() >= 0
             if word
-            else transcript and bool(self._saved_lines())
+            else transcript and player is None and bool(self._saved_lines())
         )
-        self.previous.setEnabled(can_step)
-        self.next.setEnabled(can_step)
-        step_text = self._saved_step_label()
+        self.previous.setEnabled(
+            player.previous_caption.isEnabled() if player else can_step
+        )
+        self.next.setEnabled(player.next_caption.isEnabled() if player else can_step)
+        step_text = "" if player else self._saved_step_label()
         self.step_count.setText(step_text)
         self.step_count.setVisible(bool(step_text))
         self.reveal_button.setVisible(not transcript)
@@ -762,6 +993,12 @@ class SidePanel(QWidget):
         if self._tab == "words" or self._word_walk is not None:
             self._reveal_word(step)
             return
+        if self._player is not None:
+            if step < 0:
+                self._player.jump_previous_caption()
+            else:
+                self._player.jump_next_caption()
+            return
         lines = self._saved_lines()
         if not lines:
             return
@@ -801,6 +1038,16 @@ class SidePanel(QWidget):
         self._word_walk = None
         return self._show_line(line)
 
+    def edit_line(self, caption_id: CaptionId) -> bool:
+        """Reveal `caption_id` in Transcript and open its inline editor."""
+        if self.canvas.editing is None or not self.reveal(caption_id):
+            return False
+        line = self.model.line_for(caption_id)
+        if line is None:
+            return False
+        self.canvas.editing.begin(line)
+        return self.canvas.editing.editor is not None
+
     def _show_line(self, line: Line) -> bool:
         if self.model.source is not None and line.source != self.model.source:
             self.select_source(line.source)
@@ -827,6 +1074,9 @@ class SidePanel(QWidget):
             self.words.setCurrentRow(word_row)
 
     def go_live(self) -> None:
+        if self._player is not None:
+            self._player.stop()
+        self._follow_audio = True
         self.search.clear()
         self.model.go_live()
         self.canvas.focused_line = None
@@ -982,9 +1232,12 @@ class SidePanel(QWidget):
 
     def shutdown(self) -> None:
         """Stop timers and break widget callbacks before deletion."""
+        self._recording_poll.stop()
+        self._recording_sources = ()
+        self._clear_recording()
         self._refresh.stop()
         self._saved_karaoke.stop()
-        self._saved_karaoke.bind(None, self._sync_saved_play_states)
+        self.use_line_speaker(None)
         if self.canvas.editing is not None:
             self.canvas.editing.close_editor()
             self.canvas.editing.persist = None
@@ -1014,10 +1267,25 @@ class SidePanel(QWidget):
         if self.canvas.editing is not None:
             self.canvas.editing.commit_saved(line, "", "", restore=True)
 
-    def use_line_speaker(self, speaker: LineSpeaker | None) -> None:
+    def use_line_speaker(
+        self, speaker: LineSpeaker | None, reading: SelectionReading | None = None
+    ) -> None:
+        if self.canvas.line_speaker is not speaker:
+            self._stop_listen()
+        if self.canvas.say_it is not reading:
+            if self.canvas.say_it is not None:
+                self.canvas.say_it.changed.disconnect(self._reading_changed)
+            self.canvas.use_say_it(reading)
+            if reading is not None:
+                reading.changed.connect(self._reading_changed)
         self.canvas.use_line_speaker(speaker)
         self._saved_karaoke.bind(speaker, self._sync_saved_play_states)
         self._sync_saved_play_states()
+
+    def _reading_changed(self) -> None:
+        reading = self.canvas.say_it
+        if reading is not None and reading.reading is not None:
+            LineSpeaker.release_owner(reading.reader)
 
     def _saved_play_state(self, line: Line) -> tuple[bool, bool]:
         return self.canvas._listening(line), self.canvas._has_recording(line)

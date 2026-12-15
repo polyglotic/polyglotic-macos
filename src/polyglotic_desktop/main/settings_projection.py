@@ -42,6 +42,7 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.ui import (
     interface_language,
+    theme,
 )
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import (
@@ -286,7 +287,7 @@ def caption_look(value: AppSettings, own: Iterable[str] = ()) -> CaptionLook:
         reading_system=ReadingSystem(value.reading_system),
         japanese_reading=JapaneseReading(value.japanese_reading),
         contrast=value.caption_contrast,
-    )
+    ).with_panel(value.caption_panel, theme.current == "dark")
 
 
 def second_language_chosen(

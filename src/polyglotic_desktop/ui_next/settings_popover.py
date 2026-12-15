@@ -69,6 +69,7 @@ area - and closes when its window is locked, hidden or closed.
 """
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import TYPE_CHECKING, cast
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QRectF, Qt, QTimer
@@ -97,6 +98,7 @@ from polyglotic_desktop.ui_next.controls import (
     INSET,
     SWITCH,
     TICK,
+    Segmented,
     SwitchButton,
     TickButton,
 )
@@ -106,16 +108,20 @@ from polyglotic_desktop.ui_next.languages import (
     not_offered_note,
     target_languages,
 )
-from polyglotic_desktop.ui_next.spoken_list import SpokenLanguageList
+from polyglotic_desktop.ui_next.spoken_list import HEADING, SpokenLanguageList
 from polyglotic_desktop.ui_next.spoken_list import chip_text as spoken_chip_text
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice, AppState
 from polyglotic_desktop.ui_next.views.caption_window import (
     FINE_STEP,
+    LIGHT_ICON,
+    LIGHT_PANEL,
+    LIGHT_TEXT,
     ORIGINAL_ONLY,
     TEXT_STEP,
     TRANSLATION_SIZES,
 )
 from polyglotic_desktop.ui_next.views.captions import CAPTION_TEXT_SIZES
+from polyglotic_desktop.ui_next.views.contrast import contrast
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 if TYPE_CHECKING:
@@ -134,6 +140,70 @@ LIST_HEIGHT = 180
 TEXT, DIM, SURFACE, LINE, ACCENT = "#e9ecf2", "#a0a8b6", "#191d24", "#2a303b", "#7c9cff"
 INK = (ACCENT, DIM, SURFACE)
 """The row buttons' tick and switch: the accent, dimmed, and the knob on it."""
+
+
+@dataclass(frozen=True, slots=True)
+class _PopoverPalette:
+    """Colour tokens for the caption settings popover in dark or light panel mode."""
+
+    text: str
+    dim: str
+    surface: str
+    list_bg: str
+    line: str
+    accent: str
+    accent_text: str
+    disabled: str
+    hover: str
+    pressed: str
+    checked: str
+    scroll: str
+    scroll_hover: str
+    sub_page: str
+
+    @property
+    def ink(self) -> tuple[str, str, str]:
+        return (self.accent, self.dim, self.surface)
+
+
+DARK_PALETTE = _PopoverPalette(
+    text=TEXT,
+    dim=DIM,
+    surface=SURFACE,
+    list_bg="#20252e",
+    line=LINE,
+    accent=ACCENT,
+    accent_text="#0b0e14",
+    disabled="#6c7484",
+    hover="rgba(255,255,255,0.10)",
+    pressed="rgba(124,156,255,0.28)",
+    checked="rgba(124,156,255,0.28)",
+    scroll="rgba(255,255,255,0.30)",
+    scroll_hover="rgba(255,255,255,0.50)",
+    sub_page="rgba(124,156,255,0.55)",
+)
+LIGHT_PALETTE = _PopoverPalette(
+    text=LIGHT_TEXT,
+    dim=LIGHT_ICON,
+    surface=LIGHT_PANEL,
+    list_bg="#ffffff",
+    line="#c5cbd6",
+    accent="#265dad",
+    accent_text="#ffffff",
+    disabled="#6b7280",
+    hover="rgba(21,23,28,0.07)",
+    pressed="rgba(38,93,173,0.16)",
+    checked="rgba(38,93,173,0.14)",
+    scroll="rgba(21,23,28,0.24)",
+    scroll_hover="rgba(21,23,28,0.42)",
+    sub_page="rgba(38,93,173,0.55)",
+)
+
+
+def _is_light_panel(background: str) -> bool:
+    return contrast("#000000", background) > contrast("#ffffff", background)
+
+
 BAR_ROWS = ("bar_languages",)
 """The bar's chip, here when it's folded away. The keyboard shortcut also
 shows the mic toggle. (The timing and preset chips went with every timing
@@ -145,6 +215,7 @@ ROWS = (
     *BAR_ROWS,
     "text_size",
     "translation_size",
+    "panel",
     "opacity",
     "transcript",
     "join",
@@ -161,12 +232,13 @@ COLUMN_ROWS = (
     *BAR_ROWS,
     "text_size",
     "translation_size",
+    "panel",
     "opacity",
     "transcript",
     "stop",
 )
 """A joined window's column's popover: what is that app's own (109's 2a)."""
-WINDOW_ROWS = ("opacity", "separate", "all_settings")
+WINDOW_ROWS = ("panel", "opacity", "separate", "all_settings")
 """The joined window's own popover: what is the whole window's."""
 ACTION_ROWS = frozenset({"transcript", "join", "stop", "separate", "all_settings"})
 """Action rows separated from the settings rows above by a horizontal rule."""
@@ -184,34 +256,34 @@ opens asks them (478: where the set-up comes back) - and, under They
 speak, a music player's Lyrics switch (595)."""
 
 
-def _style() -> str:
+def _style(palette: _PopoverPalette = DARK_PALETTE) -> str:
     """The popover's look, its text at the text size now."""
     return f"""
-QWidget {{ color: {TEXT}; font-size: {style.px(12)}px; }}
+QWidget {{ color: {palette.text}; font-size: {style.px(12)}px; }}
 QLabel {{ padding-left: {INSET}px; }}
-QLabel[note="true"] {{ color: {DIM}; font-size: {style.px(12)}px; }}
+QLabel[note="true"] {{ color: {palette.dim}; font-size: {style.px(12)}px; }}
 QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px;
   padding: 4px 8px; text-align: left; }}
 QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
 QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
-QPushButton:hover:enabled {{ background: rgba(255,255,255,0.10); }}
-QPushButton:pressed:enabled {{ background: rgba(124,156,255,0.28); }}
-QPushButton:focus {{ border-color: {ACCENT}; }}
-QPushButton:disabled {{ color: #6c7484; }}
-QPushButton[segment="true"] {{ border: 1px solid {LINE}; padding: 3px 10px; text-align: center; }}
-QPushButton[segment="true"]:checked {{ background: rgba(124,156,255,0.28); }}
-QListWidget {{ background: #20252e; border: 1px solid {LINE}; border-radius: 6px; }}
+QPushButton:hover:enabled {{ background: {palette.hover}; }}
+QPushButton:pressed:enabled {{ background: {palette.pressed}; }}
+QPushButton:focus {{ border-color: {palette.accent}; }}
+QPushButton:disabled {{ color: {palette.disabled}; }}
+QPushButton[segment="true"] {{ border: 1px solid {palette.line}; padding: 3px 10px; text-align: center; }}
+QPushButton[segment="true"]:checked {{ background: {palette.checked}; }}
+QListWidget {{ background: {palette.list_bg}; border: 1px solid {palette.line}; border-radius: 6px; }}
 QListWidget::item {{ padding: 3px 6px; }}
-QListWidget::item:selected {{ background: rgba(124,156,255,0.28); color: {TEXT}; }}
+QListWidget::item:selected {{ background: {palette.checked}; color: {palette.text}; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: rgba(255,255,255,0.30); border-radius: 3px;
+QScrollBar::handle:vertical {{ background: {palette.scroll}; border-radius: 3px;
   min-height: 24px; }}
-QScrollBar::handle:vertical:hover {{ background: rgba(255,255,255,0.50); }}
+QScrollBar::handle:vertical:hover {{ background: {palette.scroll_hover}; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
   background: none; height: 0; }}
-QSlider::groove:horizontal {{ height: 4px; background: {LINE}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: rgba(124,156,255,0.55); border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: {ACCENT}; width: 12px; margin: -5px 0;
+QSlider::groove:horizontal {{ height: 4px; background: {palette.line}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {palette.sub_page}; border-radius: 2px; }}
+QSlider::handle:horizontal {{ background: {palette.accent}; width: 12px; margin: -5px 0;
   border-radius: 6px; }}
 """
 
@@ -409,10 +481,12 @@ class SettingsPopover(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.owner = window
         self.setObjectName("settings_popover")
         self.setFont(style.ui_font())  # a window: it doesn't take its owner's
         self._styled_at = style.text_scale()
-        self.setStyleSheet(_style())
+        self._styled_light = self._is_light()
+        self.setStyleSheet(_style(self._palette()))
         self.width_at_100 = WIDTH
         """Its width at 100 % text size (`WIDTH`; the set-up's is wider)."""
         self.from_left = rows == LANGUAGE_ROWS
@@ -420,7 +494,6 @@ class SettingsPopover(QWidget):
         chip's, at the strip's left (465); the settings button's is at its
         right."""
         self.setFixedWidth(style.px(self.width_at_100))
-        self.owner = window
         self.keys = keys
         self.keyboard = False
         self._anchor = QRect()
@@ -443,6 +516,47 @@ class SettingsPopover(QWidget):
             if name not in ACTION_ROWS:
                 has_settings = True
 
+    def _is_light(self) -> bool:
+        return _is_light_panel(self.owner.look.background)
+
+    def _palette(self) -> _PopoverPalette:
+        return LIGHT_PALETTE if self._is_light() else DARK_PALETTE
+
+    def _apply_theme(self) -> None:
+        palette = self._palette()
+        self.setStyleSheet(_style(palette))
+        if self.actions_divider is not None:
+            self.actions_divider.setStyleSheet(
+                f"background: {palette.line}; border: none;"
+            )
+        for switch in self.findChildren(SwitchButton):
+            switch.ink = palette.ink
+            switch.update()
+        for tick in self.findChildren(TickButton):
+            tick.ink = palette.ink[:2]
+            tick.update()
+        if hasattr(self, "spoken_choices"):
+            self.spoken_choices.dim = palette.dim
+            if self.spoken_choices.items is not None:
+                dim = QColor(palette.dim)
+                for index in range(self.spoken_choices.items.count()):
+                    item = self.spoken_choices.items.item(index)
+                    if item.data(Qt.ItemDataRole.UserRole + 1) == HEADING:
+                        item.setForeground(dim)
+        self.update()
+
+    def _sync_theme(self) -> None:
+        light = self._is_light()
+        scale = style.text_scale()
+        if light == self._styled_light and scale == self._styled_at:
+            return
+        scale_changed = scale != self._styled_at
+        self._styled_light = light
+        self._styled_at = scale
+        self._apply_theme()
+        if scale_changed:
+            self.setFixedWidth(style.px(self.width_at_100))
+
     # -- the rows ----------------------------------------------------------------------
 
     def _button(
@@ -457,10 +571,11 @@ class SettingsPopover(QWidget):
         segment shows its check as its colour; a `switch`, as an on / off
         switch at its right; any other checkable row, as a tick before its
         words."""
+        ink = self._palette().ink
         button: QPushButton = (
-            SwitchButton(parent or self, INK)
+            SwitchButton(parent or self, ink)
             if switch
-            else TickButton(parent or self, INK[:2])
+            else TickButton(parent or self, ink[:2])
         )
         button.setProperty("segment", segment)
         button.setProperty("tick", action.isCheckable() and not segment and not switch)
@@ -482,7 +597,9 @@ class SettingsPopover(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(3)
         heading = QLabel(
-            f"{title}  <span style='color:{DIM}'>{note}</span>" if note else title
+            f"{title}  <span style='color:{self._palette().dim}'>{note}</span>"
+            if note
+            else title
         )
         column.addWidget(heading)
         segments = QHBoxLayout()
@@ -531,11 +648,11 @@ class SettingsPopover(QWidget):
         rule = QFrame(self)
         rule.setObjectName("settings_popover.actions_divider")
         rule.setFixedHeight(1)
-        rule.setStyleSheet(f"background: {LINE}; border: none;")
+        rule.setStyleSheet(f"background: {self._palette().line}; border: none;")
         return rule
 
     def _bar_mic_row(self) -> QPushButton:
-        button = SwitchButton(self, INK)
+        button = SwitchButton(self, self._palette().ink)
         button.setProperty("switch", True)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setCheckable(True)
@@ -615,7 +732,7 @@ class SettingsPopover(QWidget):
             row,
             searchable=False,
             recent=lambda: self._window.recent_spoken(),
-            dim=DIM,
+            dim=self._palette().dim,
         )
         self.spoken_choices.setObjectName("settings_popover.spoken_choices")
         self.spoken_choices.chosen.connect(self._spoken_chosen)
@@ -826,6 +943,28 @@ class SettingsPopover(QWidget):
         )
         return row
 
+    def _panel_row(self) -> QWidget:
+        row = QWidget(self)
+        column = QVBoxLayout(row)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.addWidget(QLabel(_tr("Panel"), row))
+        self.panel = Segmented(
+            [
+                ("dark", _tr("Dark")),
+                ("light", _tr("Light")),
+                ("app", _tr("Match the app")),
+            ],
+            self.owner.look.panel,
+        )
+        self.panel.setAccessibleName(_tr("Panel"))
+        for button in self.panel.buttons:
+            button.setProperty("segment", True)
+        self.panel.changed.connect(
+            lambda value: self.owner.panel_wanted.emit(str(value))
+        )
+        column.addWidget(self.panel)
+        return row
+
     def _opacity_row(self) -> QWidget:
         row = QWidget(self)
         column = QVBoxLayout(row)
@@ -898,7 +1037,9 @@ class SettingsPopover(QWidget):
                 slider.setAccessibleName(title)
                 slider.show_size(value)
                 badge = size_badge(value)
-                heading.setText(f"{title}  <span style='color:{DIM}'>{badge}</span>")
+                heading.setText(
+                    f"{title}  <span style='color:{self._palette().dim}'>{badge}</span>"
+                )
 
     @property
     def _window(self) -> "CaptionWindow":
@@ -909,6 +1050,7 @@ class SettingsPopover(QWidget):
     def refresh(self) -> None:
         """Shows the window's choices (the actions follow by themselves): each
         chip its value, with the arrow turned while its choices are open."""
+        self._sync_theme()
         if "spoken" in self.rows:
             self._show_spoken()
         if "lyrics" in self.rows:
@@ -924,13 +1066,15 @@ class SettingsPopover(QWidget):
                 item = self.languages.item(index)
                 item.setSelected(item.data(Qt.ItemDataRole.UserRole) == chosen)
             self.not_offered.setHidden(self.languages.isHidden())
+        if "panel" in self.rows:
+            self.panel.set_value(self.owner.look.panel)
         if "opacity" in self.rows:
             percent = round(self.owner.look.opacity * 100)
             blocked = self.opacity_slider.blockSignals(True)
             self.opacity_slider.setValue(percent)
             self.opacity_slider.blockSignals(blocked)
             self.opacity_label.setText(
-                f"{_tr('Panel: how solid')}  <span style='color:{DIM}'>{percent}%</span>"
+                f"{_tr('How solid')}  <span style='color:{self._palette().dim}'>{percent}%</span>"
             )
         if "text_size" in self.rows:
             self._show_text_sizes()
@@ -1053,10 +1197,7 @@ class SettingsPopover(QWidget):
                 Qt.WidgetAttribute.WA_ShowWithoutActivating, not takes_focus
             )
         self._anchor = QRect(anchor)
-        if self._styled_at != style.text_scale():  # Windows' changed since
-            self._styled_at = style.text_scale()
-            self.setStyleSheet(_style())
-            self.setFixedWidth(style.px(self.width_at_100))
+        self._sync_theme()
         # the lists inside it: shut at each open
         for opened in (
             "languages",
@@ -1204,10 +1345,11 @@ class SettingsPopover(QWidget):
         return False
 
     def paintEvent(self, event: QPaintEvent) -> None:
+        palette = self._palette()
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(QColor(LINE))
-        painter.setBrush(QColor(SURFACE))
+        painter.setPen(QColor(palette.line))
+        painter.setBrush(QColor(palette.surface))
         painter.drawRoundedRect(
             QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10
         )

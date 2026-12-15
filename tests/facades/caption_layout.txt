@@ -3,6 +3,7 @@ CaptionLayout	polyglotic_desktop.ui_next.caption_layout	CaptionLayout
 CaptionStyle	polyglotic_desktop.ui_next.caption_layout	CaptionStyle
 Ink	polyglotic_desktop.ui_next.caption_layout	Ink
 LATIN_FAMILIES	polyglotic_desktop.ui_next.caption_layout	LATIN_FAMILIES
+LIGHT_LINK_CONTRAST	polyglotic_desktop.ui_next.caption_layout	LIGHT_LINK_CONTRAST
 LINK_CONTRAST	polyglotic_desktop.ui_next.caption_layout	LINK_CONTRAST
 LINK_GAP_PX	polyglotic_desktop.ui_next.caption_layout	LINK_GAP_PX
 LINK_MARK	polyglotic_desktop.ui_next.caption_layout	LINK_MARK

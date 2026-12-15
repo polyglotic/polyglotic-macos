@@ -8,11 +8,9 @@ import shutil
 import sqlite3
 import subprocess
 import sys
-import time
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from threading import Event
 
 import pytest
 from tests.shell import recorder
@@ -34,20 +32,21 @@ from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 
 REPO = Path(__file__).resolve().parents[2]
+INTERRUPTED_DELETE = 86
+SESSION_FILE = "interrupted-session.txt"
 
 
 def _start(work: Path, stage: str, action: str) -> None:
     real_delete = SessionAudio.delete
     real_open = SqliteHistory.__init__
-    identity = work / "interrupted-session.txt"
+    identity = work / SESSION_FILE
 
     def delete(audio: SessionAudio, session: str) -> None:
         if stage == "interrupt":
-            written = identity.with_suffix(".writing")
-            written.write_text(session, encoding="utf-8")
-            written.replace(identity)
-            Event().wait(30)
-            raise TimeoutError("test driver did not interrupt the recording cleanup")
+            # Exit at the deletion boundary without running shutdown handlers.
+            # Only this exit code proves we reached it, even on a slow startup.
+            identity.write_text(session, encoding="utf-8")
+            os._exit(INTERRUPTED_DELETE)
         if stage == "blocked-recording" and session == identity.read_text(
             encoding="utf-8"
         ):
@@ -75,51 +74,24 @@ def _start(work: Path, stage: str, action: str) -> None:
             assert result["exit_code"] == 0 and not result["running_note_left"]
 
 
-def _command(work: Path, stage: str, action: str) -> list[str]:
-    return [
-        sys.executable,
-        "-m",
-        "tests.shell.test_durable_recording_deletion",
-        str(work),
-        stage,
-        action,
-    ]
-
-
 def _launch(work: Path, stage: str, action: str) -> None:
     result = subprocess.run(
-        _command(work, stage, action),
+        [
+            sys.executable,
+            "-m",
+            "tests.shell.test_durable_recording_deletion",
+            str(work),
+            stage,
+            action,
+        ],
         env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
         capture_output=True,
         text=True,
         timeout=70,
         check=False,
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-
-
-def _interrupt_after_confirming(work: Path, action: str) -> str:
-    identity = work / "interrupted-session.txt"
-    with subprocess.Popen(
-        _command(work, "interrupt", action),
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
-    ) as app:
-        deadline = time.monotonic() + 15
-        while (
-            not identity.is_file()
-            and app.poll() is None
-            and time.monotonic() < deadline
-        ):
-            time.sleep(0.01)
-        if app.poll() is None:
-            app.kill()
-        stdout, stderr = app.communicate(timeout=5)
-        assert identity.is_file(), stdout + stderr
-        assert app.returncode not in (None, 0), stdout + stderr
-    return identity.read_text(encoding="utf-8")
+    expected = INTERRUPTED_DELETE if stage == "interrupt" else 0
+    assert result.returncode == expected, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize("action", ["audio", "discard", "bulk"])
@@ -127,7 +99,8 @@ def _interrupt_after_confirming(work: Path, action: str) -> str:
 def test_confirmed_deletion_retries_after_process_exit(
     action: str, tmp_path: Path
 ) -> None:
-    identity = _interrupt_after_confirming(tmp_path, action)
+    _launch(tmp_path, "interrupt", action)
+    identity = (tmp_path / SESSION_FILE).read_text(encoding="utf-8")
     data = tmp_path / "data"
     path = data / "history.db"
     folder = data / "session-recordings" / identity

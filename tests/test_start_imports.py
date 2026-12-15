@@ -109,6 +109,7 @@ print(json.dumps({
     "loaded": [
         name for name in (
             "numpy",
+            "polyglotic_desktop.ui_next.session_playback",
             "polyglotic_desktop.app.transcript_player",
             "polyglotic_desktop.ui_next.session_review_panel",
             "polyglotic_desktop.ui_next.session_words",
@@ -129,11 +130,13 @@ print(json.dumps({
         "history.session_new_words_limit",
         "language_tag_min_captions",
         "history.language_tag_alpha",
+        "session_playback.seek_step",
+        "session_playback.seek_page",
         "playback.skip_silence_after_seconds",
         "playback.skip_silence_lead_in_seconds",
+        "session_page.open_width",
         "session_page.review_column_min_width",
         "session_page.review_column_width",
-        "session_page.review_drawer_max_share",
         "caption_window.notice_edge",
         "history.end_card",
         "caption_window.notice_keycap_gap_px",

@@ -127,11 +127,12 @@ def test_mixed_stream_has_exact_callbacks_and_linear_work(
     exchange = TraceExchange(listener.trace)
     session._exchange = cast(Any, exchange)
     session._wake = asyncio.Event()
+    pace = example("pace")
     batch = [
         wire("caption_update.live.trace"),
         wire("live_translation"),
         wire("caption_update.finished"),
-        wire("pace"),
+        json.dumps(pace),
         wire("minutes"),
         wire("allowance_update"),
         wire("notice"),
@@ -201,7 +202,7 @@ def test_mixed_stream_has_exact_callbacks_and_linear_work(
                 ),
             ),
         ),
-        ("pace_changed", 1.5),
+        ("pace_changed", pace["live_interval_min"]),
         ("minutes_changed", 42.5, None),
         ("allowance_changed", 72),
         ("notice", "translator_warming_up"),

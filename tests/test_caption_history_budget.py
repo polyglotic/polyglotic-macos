@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+import pytest
 from tests.budget_judge import sampled, within
 from tests.ui_next.made_up import finished_updates
 
@@ -26,6 +27,7 @@ def _history_and_actions(history_size: int, repeats: int = 100):
     ]
 
 
+@pytest.mark.timing
 def test_an_update_is_constant_time_and_within_its_core_budget() -> None:
     events = _CoreEvents()
     _, thousand = _history_and_actions(1_000)

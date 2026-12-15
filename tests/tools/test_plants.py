@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import py_compile
 import subprocess
 import sys
@@ -12,12 +13,10 @@ import pytest
 
 TOOL = Path(__file__).parents[2] / "tools" / "plants.py"
 
-TIMEOUT_SECONDS = 30
-"""The timeout test's `--timeout`, in seconds (1-1800). The control runs
-under the same timeout as each plant, and a pytest subprocess alone can take
-several seconds to start on GitHub's Windows machines: with 2 s the control
-itself timed out on the 0.1.17 train (desktop #1541, 2026-12-04), so this
-leaves it headroom."""
+TIMEOUT_SECONDS = 5 if sys.platform == "linux" else 30
+"""Linux has room for the control to start pytest within five seconds. Keep
+the longer allowance elsewhere: on Windows, a two-second deadline timed out
+the control itself before any plant ran (desktop #1541)."""
 
 SLOW_PLANT_SECONDS = 20 * TIMEOUT_SECONDS
 """How long the slow plant's test sleeps: far past `TIMEOUT_SECONDS`, so
@@ -41,6 +40,9 @@ def _run(tmp_path: Path, toml: str, *options: str) -> subprocess.CompletedProces
     return subprocess.run(
         [sys.executable, str(TOOL), str(config), *options],
         cwd=tmp_path,
+        # Each control and plant launches pytest for a standalone example.
+        # It needs no project plugins, and loading them costs every launch.
+        env={**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"},
         text=True,
         capture_output=True,
         check=False,

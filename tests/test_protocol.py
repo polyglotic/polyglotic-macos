@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from polyglotic_desktop.connection import learning, listening, protocol
-from polyglotic_desktop.core.listening.captions import CaptionKind, Language
+from polyglotic_desktop.core.listening.captions import CaptionKind, Language, WordClass
 from polyglotic_desktop.core.listening.recheck import (
     Answer,
     FlagOutcome,
@@ -61,6 +61,7 @@ CHECKED = {
     "settings",
     "speech.live",
     "speech.live.numbered",
+    "speech.live.continues",
     "speech.finished",
     "speech.finished.cut",
     "speech.finished.joined",
@@ -95,6 +96,7 @@ CHECKED = {
     "pace",
     "caption_update.live",
     "caption_update.live.trace",
+    "caption_update.live.original_only.numbered",
     "live_translation",
     "allowance_update",
     "allowance_exhausted",
@@ -131,6 +133,8 @@ CHECKED = {
     "learning_deleted",
     "welcome.plan",
     "plan.plus",
+    "plan.alpha",
+    "plan.standard",
     "plan.pass",
     "plan.ending",
     "plan.free",
@@ -231,7 +235,6 @@ def test_hello_requests_separate_translations() -> None:
 @pytest.mark.parametrize(
     ("name", "model"),
     [
-        ("live_translation", protocol.LiveTranslation),
         ("allowance_update", protocol.AllowanceUpdate),
         ("allowance_exhausted", protocol.AllowanceExhausted),
         ("cross_border_consent_required", protocol.CrossBorderConsentRequired),
@@ -763,6 +766,16 @@ def test_refusals_say_what_to_do() -> None:
     assert isinstance(busy, protocol.ServerBusy) and busy.retry_after == 30
 
 
+def test_instant_omits_the_live_continuation_opt_in() -> None:
+    """Server decision 0113 makes continuing a previous live section opt-in."""
+    opted_in = example("speech.live.continues")
+    assert opted_in.pop("continues") is True
+    request = TranscriptionRequest(
+        CAPTION, SpeechKind.LIVE, VIDEO, 12.48, 15.02, section=1
+    )
+    assert protocol.dump(listening.speech_header(request)) == opted_in
+
+
 def test_a_numbered_speech_frame() -> None:
     """The frame's number in the caption timelines (perf.trace; the server's
     decision 0104)."""
@@ -783,6 +796,25 @@ def test_a_caption_updates_trace() -> None:
     assert [(u.seq, u.why) for u in message.trace.unanswered] == [
         (40, "overtaken_waiting")
     ]
+
+
+def test_a_numbered_original_takes_its_separate_translation() -> None:
+    message = decoded("caption_update.live.original_only.numbered")
+    translation = decoded("live_translation")
+    assert isinstance(message, protocol.CaptionUpdate) and message.trace is not None
+    assert isinstance(translation, protocol.LiveTranslation)
+    original = listening.caption_update(message)
+    (clause,) = original.clauses
+    assert not clause.translations and not clause.links
+    pending = listening.LiveTranslations(limit=1)
+    pending.original(original, message.trace.seq)
+    translated = pending.translated(translation)
+    assert translated is not None and translated.caption_id == CAPTION
+    assert translated.established == original.established == 5
+    (merged,) = translated.clauses
+    assert merged.original == clause.original
+    assert merged.translations == {"en": "Hello, today's weather"}
+    assert merged.written_in == {"en": "en"}
 
 
 def test_a_live_caption_update() -> None:
@@ -812,6 +844,12 @@ def test_a_finished_caption_and_a_joined_one() -> None:
     assert first.caption_id == second.caption_id == CAPTION
     assert first.replaces == () and second.replaces == (EARLIER,)
     assert len(second.clauses[0].links[Language("en")]) == 4
+    noun, adjective = first.clauses[0].links[Language("en")][-2:]
+    assert noun.original_pos is noun.translation_pos is WordClass.NOUN
+    assert (
+        adjective.original_pos is None
+        and adjective.translation_pos is WordClass.ADJECTIVE
+    )
     # an older server's clauses say nothing of what their lines are written in
     assert first.clauses[0].written_in == {}
 
@@ -1094,23 +1132,22 @@ def test_the_plan_in_welcome_and_as_its_own_message() -> None:
     )
     older = protocol.decode(json.dumps(example("welcome")))
     assert isinstance(older, protocol.Welcome) and older.plan is None
-    for name in ("plan.plus", "plan.pass", "plan.ending", "plan.free", "plan.grace"):
-        plan = protocol.decode(json.dumps(example(name)))
+    for name in (
+        "plan.plus",
+        "plan.pass",
+        "plan.ending",
+        "plan.free",
+        "plan.grace",
+        "plan.standard",
+        "plan.alpha",
+    ):
+        data = example(name)
+        plan = protocol.decode(json.dumps(data))
         assert isinstance(plan, protocol.Plan), name
-        # the optional `alpha` (2064) is in none of the server's examples
         dumped = plan.model_dump(mode="json")
-        assert dumped.pop("alpha") is None, name
-        assert dumped == example(name), name
-
-    alpha = {
-        "ends_at": "2026-12-24T00:00:00Z",
-        "notice_from": "2026-12-10T00:00:00Z",
-        "signed_in": True,
-    }
-    current = protocol.decode(json.dumps(example("plan.free") | {"alpha": alpha}))
-    assert isinstance(current, protocol.Plan)
-    assert current.alpha is not None
-    assert current.alpha.model_dump(mode="json") == alpha
+        if "alpha" not in data:
+            assert dumped.pop("alpha") is None, name
+        assert dumped == data, name
 
 
 def test_a_plan_with_codes_this_app_doesnt_know_is_still_read() -> None:

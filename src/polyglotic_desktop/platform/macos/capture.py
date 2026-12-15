@@ -14,9 +14,9 @@ else the Mac plays, the whole system's - through Core Audio process taps
   processes change, ended when the app has closed.
 - **Everything else:** a global tap leaving out the app's processes and
   Polyglotic's own (a Mac can leave out several; Windows only one).
-- **Whole system:** a global tap leaving out Polyglotic's own sounds; or,
-  with an output chosen, a tap of that device leaving them out - while
-  it's plugged in, else the global tap (`timeline.wanted_device`).
+- **Whole system:** a tap of one output leaving out Polyglotic's own
+  sounds. Use the chosen output while it's plugged in, otherwise follow
+  the Mac's default. Wait if neither is available.
 - **Mic:** PortAudio (sounddevice) at the device's own rate - the device
   chosen while it's plugged in, else macOS' default.
 
@@ -736,8 +736,7 @@ class AppCapture(_Capture):
 
 
 class _GlobalCapture(_Capture):
-    """A global tap: everything the Mac plays but Polyglotic's own sounds
-    and those of `_left_out`'s processes."""
+    """Taps that leave out Polyglotic and optionally another app."""
 
     _permission = TAPS
 
@@ -752,13 +751,6 @@ class _GlobalCapture(_Capture):
 
     def _left_out(self, found: list[apps.AudioProcess]) -> frozenset[int]:
         return _own(found)
-
-    def _device(self) -> str | None:
-        return None
-
-    def _target(self) -> Hashable | None:
-        found = self._processes()
-        return TapTarget(self._left_out(found), leave_out=True, device=self._device())
 
     def _playing(self) -> bool:
         found = self._processes()
@@ -792,6 +784,9 @@ class EverythingElseCapture(_GlobalCapture):
         )
         return _own(found) | {p.object_id for p in app}
 
+    def _target(self) -> TapTarget:
+        return TapTarget(self._left_out(self._processes()), leave_out=True)
+
     def _open(self, target: Any) -> tuple[Stream, str]:
         return self._open_tap(target), self.NAME
 
@@ -808,9 +803,8 @@ def _default_output() -> str | None:
 
 
 class SystemCapture(_GlobalCapture):
-    """Everything the Mac plays but Polyglotic's own sounds: on the output
-    the learner chose while it's plugged in, else on every output (a
-    global tap, which follows macOS' default as it changes)."""
+    """The chosen output while connected, otherwise the current default,
+    leaving out Polyglotic's own sounds."""
 
     NAME = "everything the Mac plays"
     KIND = "system"
@@ -824,32 +818,35 @@ class SystemCapture(_GlobalCapture):
     ) -> None:
         super().__init__(processes, open_tap)
         self.device_id = device_id
-        """The output the learner chose, or None for all of them."""
+        """The output the learner chose, or None to follow the default."""
         self._outputs = outputs
 
     def _device(self) -> str | None:
-        if self.device_id is None:
-            return None
-        return wanted_device(self.device_id, self._outputs, lambda: None)
+        return wanted_device(self.device_id, self._outputs, _default_output)
 
-    def _open(self, target: Any) -> tuple[Stream, str]:
-        name = self.NAME
-        if target.device is not None:
-            names = {d.uid: d.name for d in devices.audio_devices()}
-            name = names.get(target.device, name)
+    def _target(self) -> TapTarget | None:
+        device = self._device()
+        if device is None:
+            return None  # wait: a TapTarget with no device would tap every output
+        return TapTarget(
+            self._left_out(self._processes()), leave_out=True, device=device
+        )
+
+    def _open(self, target: TapTarget) -> tuple[Stream, str]:
+        name = next(
+            (d.name for d in devices.audio_devices() if d.uid == target.device),
+            self.NAME,
+        )
         return self._open_tap(target), name
 
 
 class SpeakerCapture(SystemCapture):
     """The chosen output only, or the Mac's default output if unset."""
 
-    def _target(self) -> Hashable | None:
-        device = self._device() if self.device_id is not None else _default_output()
-        if device is None:
-            return None
-        return TapTarget(
-            self._left_out(self._processes()), leave_out=True, device=device
-        )
+    def _device(self) -> str | None:
+        if self.device_id is None:
+            return super()._device()
+        return wanted_device(self.device_id, self._outputs, lambda: None)
 
 
 # -- the mic ------------------------------------------------------------------

@@ -271,6 +271,7 @@ class LookView(Shared[CaptionLook]):
         on_change: Callable[[CaptionLook], None] | None = None,
     ) -> None:
         super().__init__(value, on_change)
+        self.app_dark = False
         self.links_when_on = LINKS_WHEN_ON
         """How word links show when a caption window's button turns them on:
         the way last chosen in Look, while the app runs."""
@@ -279,6 +280,9 @@ class LookView(Shared[CaptionLook]):
         turned the learning view on (446), while the app runs: off puts it
         back (`learning_view`)."""
         self._remember(saved=True)
+
+    def set_panel(self, panel: str) -> None:
+        self.change(self.value.with_panel(panel, self.app_dark))
 
     def _remember(self, saved: bool = False) -> None:
         links = self.value.word_links

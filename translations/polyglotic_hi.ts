@@ -1282,6 +1282,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>PC audio</source>
+        <translation type="unfinished">पीसी ऑडियो</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>Mac audio</source>
+        <translation type="unfinished">मैक ऑडियो</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>आपका कुछ {language} सीखने का डेटा इस पीसी से नहीं मिटाया जा सका। Polyglotic फिर से शुरू करें, फिर खाते में जाकर इसे दोबारा मिटाएँ।</translation>
     </message>
@@ -2792,6 +2802,11 @@
         <source>Session name</source>
         <translation type="unfinished">सत्र का नाम</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete this session?</source>
+        <translation type="unfinished">क्या यह सत्र मिटाना है?</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Delete %n sessions?</source>
@@ -2799,6 +2814,31 @@
             <numerusform>क्या %n सत्र मिटाना है?</numerusform>
             <numerusform>क्या %n सत्र मिटाने हैं?</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
+        <translation type="unfinished">इनके ट्रांसक्रिप्ट और रिकॉर्डिंग मिटा दिए जाएंगे। सहेजे गए वाक्य और उनका ऑडियो बना रहेगा।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Live sessions can&apos;t be deleted and were left out.</source>
+        <translation type="unfinished">लाइव सत्र मिटाए नहीं जा सकते और उन्हें छोड़ दिया गया।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Also delete saved sentences from these sessions, with their audio</source>
+        <translation type="unfinished">इन सत्रों से सहेजे गए वाक्य और उनका ऑडियो भी मिटाएं</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete</source>
+        <translation type="unfinished">मिटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Live sessions can&apos;t be deleted.</source>
+        <translation type="unfinished">लाइव सत्र मिटाए नहीं जा सकते।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2889,11 +2929,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
         <source>Keep</source>
         <translation type="unfinished">रखें</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Delete</source>
-        <translation type="unfinished">मिटाएँ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
@@ -5543,6 +5578,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Sentence saved</source>
+        <translation type="unfinished">वाक्य सहेजा गया</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Save sentence</source>
+        <translation type="unfinished">वाक्य सहेजें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>No {language} voice on this PC</source>
         <translation>इस पीसी पर कोई {language} आवाज़ नहीं</translation>
     </message>
@@ -5570,6 +5615,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Mark known</source>
         <translation type="unfinished">ज्ञात चिह्नित करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">सहेजे वाक्यों से हटाएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">यह वाक्य सहेजें</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5648,6 +5703,24 @@
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Help</source>
         <translation>मदद</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Return to {name}</source>
+        <translation type="unfinished">{name} पर लौटें</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>%n live session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n लाइव सत्र</numerusform>
+            <numerusform>%n लाइव सत्र</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Choose a live session to return to</source>
+        <translation type="unfinished">वापस जाने के लिए लाइव सत्र चुनें</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
@@ -6783,6 +6856,16 @@
 <context>
     <name>SessionPage</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/archive_presentation.py"/>
+        <source>PC audio</source>
+        <translation type="unfinished">पीसी ऑडियो</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/archive_presentation.py"/>
+        <source>Mac audio</source>
+        <translation type="unfinished">मैक ऑडियो</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">ऑडियो हटाएं ({size})</translation>
@@ -6801,6 +6884,31 @@
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Delete this session from History?</source>
         <translation type="unfinished">क्या इस सत्र को इतिहास से हटाएं?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Live</source>
+        <translation type="unfinished">लाइव</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Ended</source>
+        <translation type="unfinished">समाप्त</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Audio kept</source>
+        <translation type="unfinished">ऑडियो सहेजा गया</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Pop out</source>
+        <translation type="unfinished">अलग विंडो में खोलें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Open this session in its own window</source>
+        <translation type="unfinished">इस सत्र को अलग विंडो में खोलें</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
@@ -6879,6 +6987,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">दोहराएँ ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Review</source>
+        <translation type="unfinished">पुनरावलोकन</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Line as heard: {line}</source>
         <translation type="unfinished">जैसी सुनी गई पंक्ति: {line}</translation>
     </message>
@@ -6947,13 +7065,38 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>New words</source>
+        <translation type="unfinished">नए शब्द</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Lines</source>
+        <translation type="unfinished">पंक्तियाँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Saved sentences</source>
+        <translation type="unfinished">सहेजे गए वाक्य</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
         <source>Saved from this session</source>
         <translation type="unfinished">इस सत्र से सहेजे गए</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>New words</source>
-        <translation type="unfinished">नए शब्द</translation>
+        <source>Most heard</source>
+        <translation type="unfinished">सबसे अधिक सुने गए</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">क्रम बदलें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Order heard</source>
+        <translation type="unfinished">सुनने का क्रम</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
@@ -6976,31 +7119,15 @@
         <translation type="unfinished">नोट जोड़ें</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>Review</source>
-        <translation type="unfinished">पुनरावलोकन</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>%n सहेजा गया</numerusform>
-            <numerusform>%n सहेजे गए</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n नया शब्द</numerusform>
-            <numerusform>%n नए शब्द</numerusform>
-        </translation>
+        <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
+        <source>{word} · {reading} · ×{count}</source>
+        <translation type="unfinished">{word} · {reading} · ×{count}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
-        <source>{word} · {count}</source>
+        <source>{word} · ×{count}</source>
         <extracomment>One unfamiliar word and how many times it was heard in the session.</extracomment>
-        <translation type="unfinished">{word} · {count}</translation>
+        <translation type="unfinished">{word} · ×{count}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7084,6 +7211,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
         <source>Playback speed</source>
         <translation type="unfinished">चलाने की गति</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Space</source>
+        <translation type="unfinished">Space</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Press Space to play or pause</source>
+        <translation type="unfinished">चलाने या रोकने के लिए Space दबाएँ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
@@ -7436,6 +7573,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>open transcript close caption window history review after session</source>
+        <extracomment>Search words, never shown: for opening the transcript on caption close.</extracomment>
+        <translation type="unfinished">ट्रांसक्रिप्ट खोलें कैप्शन विंडो बंद करें इतिहास सत्र के बाद दोहराएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>own speech my speech microphone history sessions</source>
         <extracomment>Search words, never shown: for own speech in Sessions and History.</extracomment>
         <translation type="unfinished">अपनी बोली मेरी आवाज माइक्रोफ़ोन इतिहास सत्र</translation>
@@ -7482,6 +7625,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>On each caption window&apos;s language chip</source>
         <translation type="unfinished">हर कैप्शन विंडो की भाषा चिप पर</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Speaking pace</source>
+        <translation type="unfinished">बोलने की गति</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
@@ -7640,21 +7788,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Speaking pace</source>
-        <translation type="unfinished">बोलने की गति</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Measured in words per minute (wpm; default on for session summaries). Live caption pace display is kept on hold pending confirmation.</source>
-        <translation type="unfinished">शब्द प्रति मिनट में मापी जाती है (सत्र सारांश के लिए डिफ़ॉल्ट रूप से चालू)। लाइव कैप्शन गति प्रदर्शन पुष्टि की प्रतीक्षा में रुका हुआ है।</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Tracked in words per minute (wpm) for session summaries; live caption pace display is held while its format is confirmed.</source>
-        <translation type="unfinished">सत्र सारांश के लिए शब्द प्रति मिनट में ट्रैक की जाती है; प्रारूप की पुष्टि होने तक लाइव कैप्शन प्रदर्शन रोका गया है।</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Traditional</source>
         <translation type="unfinished">पारंपरिक</translation>
     </message>
@@ -7687,6 +7820,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Drag a caption window&apos;s side panel edge to set its side and width; each window remembers its own.</source>
         <translation type="unfinished">पक्ष और चौड़ाई सेट करने के लिए किसी भी कैप्शन विंडो के साइड पैनल का किनारा खींचें; हर विंडो इसे याद रखती है।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Open the transcript when a caption window closes</source>
+        <translation type="unfinished">कैप्शन विंडो बंद होने पर ट्रांसक्रिप्ट खोलें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Shows the session&apos;s transcript and review when you close a caption window that had lines.</source>
+        <translation type="unfinished">जब आप पंक्तियों वाली कैप्शन विंडो बंद करते हैं, तो सत्र का ट्रांसक्रिप्ट और समीक्षा दिखाता है।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
@@ -7732,21 +7875,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Reading options…</source>
         <translation type="unfinished">उच्चारण विकल्प…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>New words</source>
-        <translation type="unfinished">नए शब्द</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Tracks unfamiliar words against your level (default: on via Words beyond your level). Older profiles&apos; saved choice is kept on disk pending confirmation.</source>
-        <translation type="unfinished">आपके स्तर के आधार पर अपरिचित शब्दों को ट्रैक करता है (डिफ़ॉल्ट: अपने स्तर से आगे के शब्द से चालू)। पुराने प्रोफ़ाइल का सहेजा गया विकल्प पुष्टि तक डिस्क पर सुरक्षित रहता है।</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Unfamiliar words appear in the side panel&apos;s Words tab and in History; choose Words beyond your level to focus links on them.</source>
-        <translation type="unfinished">अपरिचित शब्द साइड पैनल के शब्द टैब और इतिहास में दिखते हैं; लिंक उन पर केंद्रित करने के लिए अपने स्तर से आगे के शब्द चुनें।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
@@ -7959,6 +8087,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>New words</source>
+        <translation type="unfinished">नए शब्द</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
         <translation>वर्शन {version}, Microsoft Store से, जो इसे अपडेट रखता है।</translation>
     </message>
@@ -8021,6 +8154,21 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Dark</source>
         <translation>गहरा</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Match the app</source>
+        <translation type="unfinished">ऐप जैसा</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Caption windows</source>
+        <translation type="unfinished">कैप्शन विंडो</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
+        <translation type="unfinished">सभी कैप्शन विंडो की पृष्ठभूमि। हर विंडो की सेटिंग में भी उपलब्ध है।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -8387,8 +8535,33 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Panel</source>
+        <translation type="unfinished">पृष्ठभूमि</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Dark</source>
+        <translation type="unfinished">गहरा</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Light</source>
+        <translation type="unfinished">हल्का</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Match the app</source>
+        <translation type="unfinished">ऐप जैसा</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>केवल मूल</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>How solid</source>
+        <translation type="unfinished">अपारदर्शिता</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -8938,6 +9111,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
         <source>Expand Side panel to fill the window</source>
         <translation type="unfinished">पूरी विंडो में साइड पैनल फैलाएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Ended</source>
+        <translation type="unfinished">समाप्त</translation>
     </message>
 </context>
 <context>
@@ -10361,6 +10539,34 @@
             <numerusform>आपने इसे %Ln बार कहा</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>%Ln sentence(s)</source>
+        <translation type="unfinished">
+            <numerusform>%Ln वाक्य</numerusform>
+            <numerusform>%Ln वाक्य</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{words}, {sentences}</source>
+        <translation type="unfinished">{words}, {sentences}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{scope} · {counts}</source>
+        <translation type="unfinished">{scope} · {counts}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{scope} · {format_a}: {deck} · {format_b}: {csv}</source>
+        <translation type="unfinished">{scope} · {format_a}: {deck} · {format_b}: {csv}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No known words yet</source>
@@ -10438,6 +10644,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>All languages</source>
         <translation type="unfinished">सभी भाषाएँ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Practise saved lines</source>
+        <translation type="unfinished">सहेजी गई पंक्तियों का अभ्यास करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Save a few more lines with words to practise here.</source>
+        <translation type="unfinished">यहाँ अभ्यास करने के लिए शब्दों वाली कुछ और पंक्तियाँ सहेजें।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -10539,11 +10755,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>Anki deck (.apkg)</source>
         <translation>Anki डेक (.apkg)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>CSV</source>
-        <translation>CSV</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>

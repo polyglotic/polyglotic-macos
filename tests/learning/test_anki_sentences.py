@@ -244,3 +244,246 @@ def test_a_failed_export_marker_change_rolls_back_the_sentence_edit(
 def test_words_and_sentences_are_counted_from_any_iterable() -> None:
     keys = (EntryId("cedict:a"), sentence_key("s1"), EntryId("ecdict:b"))
     assert words_and_sentences(iter(keys)) == (2, 1)
+
+
+def test_export_respects_owned_audio(tmp_path: Path) -> None:
+    """Words -> Export to Anki attaches only each saved sentence's bounded owned clip.
+
+    Never leaks session recordings, recent clips or unrelated sentences; keeps
+    no-clip sentences TTS-compatible; keeps CSV text-only; enforces bounds before
+    loading clip BLOBs.
+    """
+    import hashlib
+    import io
+    import zipfile
+    from types import SimpleNamespace
+
+    import numpy as np
+    import soundfile as sf
+    from PySide6.QtCore import QEventLoop
+    from PySide6.QtWidgets import QApplication, QFileDialog
+    from tests.test_anki_package import read_apkg
+
+    from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
+    from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS, STORE_MIB
+    from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+    from polyglotic_desktop.main.sentence_audio import attach_owned_clips
+    from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+    from polyglotic_desktop.platform.clip_store import ClipStore, flac
+    from polyglotic_desktop.platform.session_audio import SessionAudio
+    from polyglotic_desktop.ports.clips import ClipMode, Recording
+    from polyglotic_desktop.ui_next.words_page import WordsPage
+
+    app = QApplication.instance() or QApplication([])
+    assert isinstance(app, QApplication)
+
+    def _tone_i16(hz: float, seconds: float = 0.5) -> np.ndarray:
+        t = (
+            np.arange(round(VAD_SAMPLE_RATE * seconds), dtype=np.float32)
+            / VAD_SAMPLE_RATE
+        )
+        return np.rint(0.35 * np.sin(2 * np.pi * hz * t) * 32768).astype(np.int16)
+
+    store = ClipStore(tmp_path / "clips.sqlite")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio)
+    vocab = Vocabulary(MemoryLearningStore(), lookup, "en-frequency", clock=Clock(AT))
+
+    try:
+        # Owned sentence with its own bounded FLAC clip.
+        owned = vocab.save_sentence(
+            (SentencePart("Owned clip sentence.", "Phrase possédée."),),
+            "Owned clip sentence.",
+            "Phrase possédée.",
+            session_id="sess-1",
+            line_number=1,
+            spoken_language="en",
+        )
+        # Sentence referencing a session recording, with NO owned ClipMode.SENTENCE clip.
+        unowned = vocab.save_sentence(
+            (SentencePart("Session-only sentence.", "Phrase sans clip."),),
+            "Session-only sentence.",
+            "Phrase sans clip.",
+            session_id="sess-1",
+            line_number=2,
+            spoken_language="en",
+        )
+
+        owned_flac = flac(_tone_i16(440.0))
+        session_flac = flac(_tone_i16(910.0))
+        recent_flac = flac(_tone_i16(1100.0))
+        unrelated_flac = flac(_tone_i16(1320.0))
+
+        store.append(
+            Recording(owned.id, "sess-1", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, owned_flac)],
+        )
+        # Session FLAC, recent clip, unrelated sentence clip and session Opus must never leak.
+        store.append(
+            Recording("sess-1-flac", "sess-1", 1.0, ClipMode.SESSION, "src", 0),
+            [(0, session_flac)],
+            history_origin_frame=0,
+        )
+        store.append(
+            Recording("recent-1", "sess-1", 1.0, ClipMode.RECENT, "src", 0),
+            [(0, recent_flac)],
+        )
+        store.append(
+            Recording("unrelated-sentence", "sess-2", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, unrelated_flac)],
+        )
+        writer = audio.open("sess-1", "src", "Source", 0)
+        writer.write(_tone_i16(910.0).astype(np.float32) / 32768.0)
+        writer.close()
+
+        # Over-duration sentence clip (> RECENT_SECONDS) must be refused without embedding.
+        overlong = vocab.save_sentence(
+            (SentencePart("Too long clip.", ""),),
+            "Too long clip.",
+            "",
+            spoken_language="en",
+        )
+        overlong_pos = (RECENT_SECONDS + 5) * VAD_SAMPLE_RATE
+        store.append(
+            Recording(overlong.id, "sess-3", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, owned_flac), (overlong_pos, owned_flac)],
+        )
+
+        learner = SimpleNamespace(
+            language="en",
+            vocabulary=vocab,
+            deck_writer=GenankiDeckWriter(),
+            describe=lambda _entry: None,
+            search_lines={},
+            reading_ahead=False,
+        )
+        page = WordsPage([learner], None)
+        page.use_sentence_clips(lambda sentences: attach_owned_clips(clips, sentences))
+        try:
+            apkg_path = tmp_path / "exported.apkg"
+            csv_path = tmp_path / "exported.csv"
+
+            def _trigger_export(action_name: str, target_path: Path) -> None:
+                loop = QEventLoop()
+                page.export_done.connect(loop.quit)
+                with pytest.MonkeyPatch.context() as patch:
+                    patch.setattr(
+                        QFileDialog,
+                        "getSaveFileName",
+                        staticmethod(lambda *_a, **_k: (str(target_path), "")),
+                    )
+                    page.export_anki.click()
+                    app.processEvents()
+                    menu = page.export_menu
+                    assert menu is not None
+                    action = next(
+                        a for a in menu.actions() if a.objectName() == action_name
+                    )
+                    action.trigger()
+                    loop.exec()
+                page.export_done.disconnect(loop.quit)
+
+            _trigger_export("words.export_deck", apkg_path)
+            assert apkg_path.is_file()
+            apkg_bytes = apkg_path.read_bytes()
+            package = read_apkg(apkg_bytes, media_count=1)
+
+            owned_guid = sentence_guid(owned.id)
+            unowned_guid = sentence_guid(unowned.id)
+            overlong_guid = sentence_guid(overlong.id)
+            assert {owned_guid, unowned_guid, overlong_guid} == set(package.notes)
+
+            expected_name = hashlib.sha256(owned_flac).hexdigest() + ".flac"
+            assert package.media == {expected_name: owned_flac}
+            assert (
+                package.notes[owned_guid]["SentenceAudio"] == f"[sound:{expected_name}]"
+            )
+            # No-clip compatibility: unowned and over-duration sentences stay empty for TTS.
+            assert package.notes[unowned_guid]["SentenceAudio"] == ""
+            assert package.notes[overlong_guid]["SentenceAudio"] == ""
+            model = package.models["Polyglotic English sentence"]
+            assert (
+                "{{SentenceAudio}}{{^SentenceAudio}}{{tts en_US:Sentence}}{{/SentenceAudio}}"
+                in model["tmpls"][0]["qfmt"]
+            )
+            # No session, recent, or unrelated bytes anywhere in the archive.
+            with zipfile.ZipFile(io.BytesIO(apkg_bytes)) as archive:
+                members = {name: archive.read(name) for name in archive.namelist()}
+            for forbidden in (session_flac, recent_flac, unrelated_flac):
+                assert all(forbidden not in blob for blob in members.values())
+            assert all(b"OggS" not in blob for blob in members.values())
+
+            # CSV export stays text-only (no audio bytes or [sound:] tags).
+            _trigger_export("words.export_csv", csv_path)
+            csv_text = csv_path.read_text(encoding="utf-8")
+            assert "Owned clip sentence." in csv_text
+            assert "[sound:" not in csv_text and ".flac" not in csv_text
+
+            # Clip-store memory bound enforced BEFORE loading BLOB bytes.
+            export_snapshot = vocab.anki_words().export(language="en")
+            owned_deck = next(
+                s for s in export_snapshot.sentences if s.sentence_id == owned.id
+            )
+            repeat = STORE_MIB.value * 1024**2 // len(owned_flac) + 1
+            read_called = False
+            real_read = sf.read
+
+            def fail_if_decoded(*args, **kwargs):
+                nonlocal read_called
+                read_called = True
+                return real_read(*args, **kwargs)
+
+            with pytest.MonkeyPatch.context() as patch:
+                patch.setattr(sf, "read", fail_if_decoded)
+                with pytest.raises(OSError, match="allowance"):
+                    attach_owned_clips(clips, [owned_deck] * repeat)
+            assert not read_called, "loaded BLOB bytes before checking STORE_MIB bound"
+        finally:
+            page.close()
+            page.deleteLater()
+            app.processEvents()
+    finally:
+        clips.close()
+
+
+def test_single_block_sentence_flac_rejects_spoofed_overlong_duration(
+    tmp_path: Path,
+) -> None:
+    """L1: single-block sentence_flac must verify decoded frame count <= max_frames."""
+    import numpy as np
+
+    from polyglotic_desktop.core.listening.clip_limits import RECENT_SECONDS
+    from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+    from polyglotic_desktop.main.sentence_audio import attach_owned_clips
+    from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+    from polyglotic_desktop.platform.clip_store import ClipStore, flac
+    from polyglotic_desktop.ports.anki_deck import DeckSentence
+    from polyglotic_desktop.ports.clips import ClipMode, Recording
+
+    store = ClipStore(tmp_path / "clips.sqlite")
+    clips = ClipRecorder(store)
+    try:
+        long_silence = np.zeros((RECENT_SECONDS + 5) * VAD_SAMPLE_RATE, dtype=np.int16)
+        spoofed = bytearray(flac(long_silence))
+        orig_si = int.from_bytes(spoofed[18:26], "big")
+        spoofed[18:26] = ((orig_si & ~((1 << 36) - 1)) | 1).to_bytes(8, "big")
+        store.append(
+            Recording("s-spoof-long", "sess", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, bytes(spoofed))],
+        )
+        assert store.sentence_flac("s-spoof-long") is None
+        deck = DeckSentence(
+            guid="g-spoof",
+            language="en",
+            front="Long",
+            original="Long",
+            translation="",
+            speakers="",
+            sentence_id="s-spoof-long",
+            tags=(),
+            changed=AT,
+        )
+        (attached,) = attach_owned_clips(clips, [deck])
+        assert attached.clip_flac is None
+    finally:
+        clips.close()

@@ -286,6 +286,17 @@
     </message>
 </context>
 <context>
+    <name>MainWindow</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>%n live session(s)</source>
+        <translation>
+            <numerusform>%n live session</numerusform>
+            <numerusform>%n live sessions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>OpenBeta</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui/open_beta.py"/>
@@ -369,22 +380,6 @@
         <translation>
             <numerusform>%Ln line</numerusform>
             <numerusform>%Ln lines</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n saved</source>
-        <translation>
-            <numerusform>%n saved</numerusform>
-            <numerusform>%n saved</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n new word(s)</source>
-        <translation>
-            <numerusform>%n new word</numerusform>
-            <numerusform>%n new words</numerusform>
         </translation>
     </message>
 </context>
@@ -577,6 +572,14 @@
         <translation>
             <numerusform>you said it once</numerusform>
             <numerusform>you said it %Ln times</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>%Ln sentence(s)</source>
+        <translation>
+            <numerusform>%Ln sentence</numerusform>
+            <numerusform>%Ln sentences</numerusform>
         </translation>
     </message>
     <message numerus="yes">

@@ -1579,6 +1579,12 @@
   ],
   [
     "DesktopApp",
+    "Mac audio",
+    "",
+    false
+  ],
+  [
+    "DesktopApp",
     "Nothing selected to caption",
     "",
     false
@@ -1586,6 +1592,12 @@
   [
     "DesktopApp",
     "Open Polyglotic",
+    "",
+    false
+  ],
+  [
+    "DesktopApp",
+    "PC audio",
     "",
     false
   ],
@@ -3007,6 +3019,12 @@
   ],
   [
     "HistoryPage",
+    "Also delete saved sentences from these sessions, with their audio",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
     "Ask before quitting",
     "",
     false
@@ -3050,6 +3068,12 @@
   [
     "HistoryPage",
     "Delete them",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Delete this session?",
     "",
     false
   ],
@@ -3140,6 +3164,18 @@
   [
     "HistoryPage",
     "Live now",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Live sessions can't be deleted and were left out.",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Live sessions can't be deleted.",
     "",
     false
   ],
@@ -3278,6 +3314,12 @@
   [
     "HistoryPage",
     "The transcript database uses {size} on this PC",
+    "",
+    false
+  ],
+  [
+    "HistoryPage",
+    "Their transcripts and recordings will be deleted. Saved sentences and their audio stay.",
     "",
     false
   ],
@@ -6295,6 +6337,12 @@
   ],
   [
     "LookupCard",
+    "Remove from your saved sentences",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
     "Remove from your saved words",
     "",
     false
@@ -6302,6 +6350,18 @@
   [
     "LookupCard",
     "Save",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
+    "Save sentence",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
+    "Save this sentence",
     "",
     false
   ],
@@ -6320,6 +6380,12 @@
   [
     "LookupCard",
     "Saying {word}",
+    "",
+    false
+  ],
+  [
+    "LookupCard",
+    "Sentence saved",
     "",
     false
   ],
@@ -6463,6 +6529,12 @@
   ],
   [
     "MainWindow",
+    "%n live session(s)",
+    "",
+    true
+  ],
+  [
+    "MainWindow",
     "Account",
     "",
     false
@@ -6470,6 +6542,12 @@
   [
     "MainWindow",
     "Captions and translations are made by machine and can be wrong.",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Choose a live session to return to",
     "",
     false
   ],
@@ -6506,6 +6584,12 @@
   [
     "MainWindow",
     "Live · {name} · {app}",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Return to {name}",
     "",
     false
   ],
@@ -7783,18 +7867,6 @@
   ],
   [
     "SessionPage",
-    "%n new word(s)",
-    "",
-    true
-  ],
-  [
-    "SessionPage",
-    "%n saved",
-    "",
-    true
-  ],
-  [
-    "SessionPage",
     "Add",
     "",
     false
@@ -7826,6 +7898,12 @@
   [
     "SessionPage",
     "As heard: {line}",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Audio kept",
     "",
     false
   ],
@@ -7873,6 +7951,12 @@
   ],
   [
     "SessionPage",
+    "Ended",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Export",
     "",
     false
@@ -7915,7 +7999,31 @@
   ],
   [
     "SessionPage",
+    "Lines",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Live",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Mac audio",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "More actions",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Most heard",
     "",
     false
   ],
@@ -7933,6 +8041,30 @@
   ],
   [
     "SessionPage",
+    "Open this session in its own window",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Order heard",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "PC audio",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Pop out",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Remove {word}",
     "",
     false
@@ -7940,6 +8072,12 @@
   [
     "SessionPage",
     "Review",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Review ({count})",
     "",
     false
   ],
@@ -7964,6 +8102,12 @@
   [
     "SessionPage",
     "Saved from this session",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Saved sentences",
     "",
     false
   ],
@@ -7999,6 +8143,12 @@
   ],
   [
     "SessionPage",
+    "Switch sort order",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "The saved copy was edited; the transcript stays as heard.",
     "",
     false
@@ -8029,7 +8179,13 @@
   ],
   [
     "SessionPage",
-    "{word} · {count}",
+    "{word} · {reading} · ×{count}",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "{word} · ×{count}",
     "",
     false
   ],
@@ -8113,6 +8269,12 @@
   ],
   [
     "SessionPlayback",
+    "Press Space to play or pause",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
     "Previous caption",
     "",
     false
@@ -8138,6 +8300,12 @@
   [
     "SessionPlayback",
     "Slower, to catch every word.",
+    "",
+    false
+  ],
+  [
+    "SessionPlayback",
+    "Space",
     "",
     false
   ],
@@ -8401,6 +8569,12 @@
   ],
   [
     "Settings",
+    "Caption windows",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Captions and translations are made by machine and can be wrong.",
     "",
     false
@@ -8516,6 +8690,12 @@
   [
     "Settings",
     "Each language you add on Languages uses its own level until you pick a word limit here.",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Every caption window's panel. Also in each window's settings.",
     "",
     false
   ],
@@ -8731,7 +8911,7 @@
   ],
   [
     "Settings",
-    "Measured in words per minute (wpm; default on for session summaries). Live caption pace display is kept on hold pending confirmation.",
+    "Match the app",
     "",
     false
   ],
@@ -8840,6 +9020,12 @@
   [
     "Settings",
     "Open System Settings",
+    "",
+    false
+  ],
+  [
+    "Settings",
+    "Open the transcript when a caption window closes",
     "",
     false
   ],
@@ -8989,6 +9175,12 @@
   ],
   [
     "Settings",
+    "Shows the session's transcript and review when you close a caption window that had lines.",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "Side panel",
     "",
     false
@@ -9127,18 +9319,6 @@
   ],
   [
     "Settings",
-    "Tracked in words per minute (wpm) for session summaries; live caption pace display is held while its format is confirmed.",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Tracks unfamiliar words against your level (default: on via Words beyond your level). Older profiles' saved choice is kept on disk pending confirmation.",
-    "",
-    false
-  ],
-  [
-    "Settings",
     "Traditional",
     "",
     false
@@ -9152,12 +9332,6 @@
   [
     "Settings",
     "Transcript",
-    "",
-    false
-  ],
-  [
-    "Settings",
-    "Unfamiliar words appear in the side panel's Words tab and in History; choose Words beyond your level to focus links on them.",
     "",
     false
   ],
@@ -9361,6 +9535,12 @@
   ],
   [
     "Settings",
+    "open transcript close caption window history review after session",
+    "",
+    false
+  ],
+  [
+    "Settings",
     "output headphones device audio",
     "",
     false
@@ -9475,6 +9655,12 @@
   ],
   [
     "SettingsPopover",
+    "Dark",
+    "",
+    false
+  ],
+  [
+    "SettingsPopover",
     "Don't see your app? Play some sound in it.",
     "",
     false
@@ -9487,7 +9673,19 @@
   ],
   [
     "SettingsPopover",
+    "How solid",
+    "",
+    false
+  ],
+  [
+    "SettingsPopover",
     "Leave as they are",
+    "",
+    false
+  ],
+  [
+    "SettingsPopover",
+    "Light",
     "",
     false
   ],
@@ -9500,6 +9698,12 @@
   [
     "SettingsPopover",
     "Lines already in {language}",
+    "",
+    false
+  ],
+  [
+    "SettingsPopover",
+    "Match the app",
     "",
     false
   ],
@@ -9518,6 +9722,12 @@
   [
     "SettingsPopover",
     "Original only (no translation)",
+    "",
+    false
+  ],
+  [
+    "SettingsPopover",
+    "Panel",
     "",
     false
   ],
@@ -10172,6 +10382,12 @@
   [
     "StudyPage",
     "Captions only",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Ended",
     "",
     false
   ],
@@ -11347,6 +11563,12 @@
   ],
   [
     "Words",
+    "%Ln sentence(s)",
+    "",
+    true
+  ],
+  [
+    "Words",
     "%Ln word(s)",
     "",
     true
@@ -11719,6 +11941,12 @@
   ],
   [
     "Words",
+    "Practise saved lines",
+    "",
+    false
+  ],
+  [
+    "Words",
     "Progress",
     "",
     false
@@ -11756,6 +11984,12 @@
   [
     "Words",
     "Save",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Save a few more lines with words to practise here.",
     "",
     false
   ],
@@ -12085,9 +12319,27 @@
   ],
   [
     "Words",
+    "{scope} · {counts}",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "{scope} · {format_a}: {deck} · {format_b}: {csv}",
+    "",
+    false
+  ],
+  [
+    "Words",
     "{time} in the last %Ln day(s)",
     "",
     true
+  ],
+  [
+    "Words",
+    "{words}, {sentences}",
+    "",
+    false
   ],
   [
     "main",

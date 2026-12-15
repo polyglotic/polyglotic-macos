@@ -8,13 +8,15 @@ line, the caption windows' notice line and the tray's tooltip - and keeps
 saying it through each try. Made-up apps only, offscreen.
 """
 
+import asyncio
 import logging
 from collections.abc import Iterator
+from threading import Event
 
 import pytest
 from PySide6.QtCore import QLocale
 from PySide6.QtWidgets import QApplication
-from tests.fake_server import FakeServer
+from tests.fake_server import FakeServer, welcome
 from tests.fakes import MemoryCredentialStore
 from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, qt_stopped_at
 from tests.test_exchange import Rig
@@ -30,6 +32,7 @@ from tests.test_session import (
 from tests.test_speech_pipeline import LaterCapture, LoudnessDetector, pattern
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui.test_end_to_end_display import process_until
+from websockets.asyncio.server import ServerConnection
 
 from polyglotic_desktop.connection.app import AppInfo
 from polyglotic_desktop.connection.client import Connection
@@ -115,10 +118,20 @@ def test_recovering_session_shows_reconnecting_in_caption_window(
 ) -> None:
     desktop, windows, _ = hub
     server = FakeServer()
-    if trigger == "failed":
-        server.script = [
-            answering(lambda header: [error_for(header, "processing_failed")])
-        ]
+    notice_seen = Event()
+
+    async def welcome_again(server: FakeServer, websocket: ServerConnection) -> None:
+        # A short retry can deliver both state changes in one Qt event pass.
+        # Keep the second handshake open until we see the real window notice.
+        await asyncio.to_thread(notice_seen.wait)
+        await welcome(server, websocket)
+
+    server.script = [
+        answering(lambda header: [error_for(header, "processing_failed")])
+        if trigger == "failed"
+        else welcome,
+        welcome_again,
+    ]
     speech = Speech()
     pipeline = SpeechPipeline(LoudnessDetector, CaptionTiming())
     capture = StreamingCapture(server)
@@ -154,6 +167,7 @@ def test_recovering_session_shows_reconnecting_in_caption_window(
             lambda: notice.text().startswith("Reconnecting") and not notice.isHidden(),
             5,
         )
+        notice_seen.set()
         process_until(
             lambda: (
                 server.connections == 2
@@ -166,6 +180,7 @@ def test_recovering_session_shows_reconnecting_in_caption_window(
             lambda: bool(server.speech) and server.speech[-1][0].caption_id == "resumed"
         )
     finally:
+        notice_seen.set()
         connection.close()
         pipeline.stop()
         server.stop()

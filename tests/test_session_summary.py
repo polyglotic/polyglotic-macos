@@ -463,16 +463,15 @@ def test_the_event_has_exactly_the_tracking_plans_properties() -> None:
         lookups=6,
         saves=2,
     )
-    (_first, expected) = example("usage")["events"]
-    assert expected["name"] == listening.SESSION_ENDED
-    # the copy from before the server's example counted lookups and saves
-    # (polyglotic-server, 051) lacks them; the refreshed copy has these
-    counts = {"lookups": 6, "saves": 2}
-    assert (
-        listening.session_ended(summary)
-        == expected["props"] | counts | NOTHING_DONE | NOTHING_RECOVERED | NO_PACE
+    (expected,) = (
+        event["props"]
+        for event in example("usage")["events"]
+        if event["name"] == listening.SESSION_ENDED
     )
-    off = ListeningSessionEnded(**{**summary.__dict__, "live_interval_seconds": None})
+    assert listening.session_ended(summary) == (
+        expected | NOTHING_DONE | NOTHING_RECOVERED | NO_PACE
+    )
+    off = replace(summary, live_interval_seconds=None)
     assert "live_interval_seconds" not in listening.session_ended(off)  # optional
 
 

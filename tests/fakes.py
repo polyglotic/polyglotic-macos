@@ -1,5 +1,7 @@
 """Fakes of the ports, for tests that don't touch Windows."""
 
+import time
+
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 
 
@@ -22,3 +24,17 @@ class MemoryCredentialStore:
 
     def forget(self) -> None:
         self.saved = None  # the install id stays (decision 0080)
+
+
+class BudgetClock:
+    """Policy tests advance only measured actions. Qt waits still need real deadlines."""
+
+    def __init__(self) -> None:
+        self.seconds = 0.0
+        self.monotonic = time.monotonic  # the lab's waits: the PC's own
+
+    def perf_counter(self) -> float:
+        return self.seconds
+
+    def sleep(self, seconds: float) -> None:
+        self.seconds += seconds

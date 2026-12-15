@@ -558,6 +558,32 @@ class Picker:
         return self.sample is Sample.OFFERED and not self.had_session
 
     @property
+    def listening_rows(self) -> tuple[AppRow, ...]:
+        """Captioned rows currently listening (not paused while hidden or closed)."""
+        return tuple(
+            row
+            for row in self.captioned
+            if row.sight is not Sight.PAUSED and row.status is not AppStatus.NOT_OPEN
+        )
+
+    @property
+    def actively_listening(self) -> bool:
+        """Whether the picker is actively captioning a sample or at least one row."""
+        return self.listening and (
+            self.sample is Sample.PLAYING or bool(self.listening_rows)
+        )
+
+    @property
+    def show_start_button(self) -> bool:
+        """Show 'Caption everything the PC plays' when idle or not actively
+        listening; hide it while whole-system or active listening is running."""
+        return (
+            not self.whole_system
+            and self.sample is not Sample.PLAYING
+            and not self.actively_listening
+        )
+
+    @property
     def apps(self) -> tuple[AppRow, ...]:
         """The rows of apps captioned on their own."""
         return tuple(

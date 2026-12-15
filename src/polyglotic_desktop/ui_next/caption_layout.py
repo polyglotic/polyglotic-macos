@@ -85,7 +85,11 @@ from polyglotic_desktop.ui_next.caption.large_glyphs import (
 )
 from polyglotic_desktop.ui_next.reading_lines import SHARE as READING_SHARE
 from polyglotic_desktop.ui_next.reading_lines import Placed, Ruby
-from polyglotic_desktop.ui_next.views.caption_window import TextEdge
+from polyglotic_desktop.ui_next.views.caption_window import (
+    LIGHT_PANEL,
+    LIGHT_SAVED,
+    TextEdge,
+)
 from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_TEXT_SIZES,
     CAPTION_WINDOW_LINES,
@@ -93,6 +97,7 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.contrast import (
     AA_TEXT,
+    contrast_alpha,
     minimum_panel_opacity,
     readable_through,
 )
@@ -815,7 +820,9 @@ class CaptionLayout:
     ) -> None:
         """Draws `laid` (the layout of `line`) with its top left at `at`."""
         today = _line_alpha(line, ink)
-        alpha = strength(today, ink.contrast)  # dots, lines, arrows: as faint
+        alpha = (
+            1.0 if ink.panel == LIGHT_PANEL else strength(today, ink.contrast)
+        )  # dots, lines, arrows: as faint
         if line.by_you and self.style.own_bar:
             _own_bar(painter, line, laid, at, ink, right=self.style.own_right)
         if laid.label is not None:
@@ -858,7 +865,9 @@ class CaptionLayout:
                 _split_saved(selections) if selections else (selections, [])
             )
             if saved:
-                _saved_pills(painter, row, top_left, saved, alpha, laid.link_paint)
+                _saved_pills(
+                    painter, row, top_left, saved, alpha, laid.link_paint, ink.panel
+                )
             if ink.edge is not TextEdge.NONE:
                 _edge(painter, row, top_left, color, ink.edge)
             painter.setPen(color)
@@ -940,6 +949,7 @@ class CaptionLayout:
                     _reading_colours(
                         row.above, links, ink, color, laid.link_paint, row.visual_key
                     ),
+                    ink.panel == LIGHT_PANEL,
                 )
             if row.below and row.below_font is not None:
                 reading_lines.draw(
@@ -949,6 +959,7 @@ class CaptionLayout:
                     top_left,
                     drawn_ink(grey(ink), min(1.0, today * 0.72), ink),
                     [],
+                    ink.panel == LIGHT_PANEL,
                 )
             if row.trails:
                 _trails(painter, row, top_left, color)
@@ -1349,6 +1360,9 @@ def drawn_whole(selections: list[QTextLayout.FormatRange]) -> None:
             selection.format = seen_through
 
 
+LIGHT_LINK_CONTRAST = 5.1
+"""Target against the solid panel. Leaves 4.5:1 even on the saved fill
+without pushing neighbouring link shades together (3042, 3212)."""
 LINK_CONTRAST = 5.0
 """A word or a reading drawn in its link's colour reaches this against the
 panel drawn solid, as faint as it's drawn: 4.5:1 (`AA_TEXT`) with room to
@@ -1366,6 +1380,13 @@ def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColo
     as its row only while its own colour still reaches the floor there:
     washed towards white, ten link colours ran together (red and pink 4.8
     apart on Classic)."""
+    if ink.panel == LIGHT_PANEL:
+        # Keep the separation of the same hues on older rows.
+        return QColor(
+            _shade(
+                colour.name(), ink.panel, ink.panel_opacity, 1.0, LIGHT_LINK_CONTRAST
+            )
+        )
     alpha = row.alphaF()
     found = QColor(colour)
     if ink.panel is not None:
@@ -1419,6 +1440,11 @@ def drawn_ink(colour: QColor, today: float, ink: Ink) -> QColor:
     contrast (a vivid brown on Paper's cream), so it also uses the floor.
     """
     alpha = strength(today, ink.contrast)
+    if ink.panel == LIGHT_PANEL:
+        # Source labels and custom readings can start too pale even at
+        # full ink. Check against the darkest of the light panel's fills.
+        colour = QColor(_shade(colour.name(), LIGHT_SAVED, 1.0, 1.0, AA_TEXT))
+        alpha = max(alpha, contrast_alpha(colour.name(), LIGHT_SAVED, 0.0))
     found = QColor(colour)
     if ink.panel is not None and (ink.contrast < 0 or ink.vibrance):
         # today's look already under the floor stays so - unless the
@@ -1599,7 +1625,7 @@ def _split_saved(
 def _saved_text_colour(colour: QColor, ink: Ink, row: QColor) -> QColor:
     """Saved-word text ink matched to its row's alpha and panel contrast."""
     alpha = row.alphaF()
-    if alpha >= 0.999 and ink.contrast == 0:
+    if ink.panel == LIGHT_PANEL or (alpha >= 0.999 and ink.contrast == 0):
         return colour
     found = QColor(colour)
     if ink.panel is not None:
@@ -1623,6 +1649,7 @@ def _saved_pills(
     saved: list[Coloured],
     alpha: float,
     cache: _LaidLinks | None,
+    panel: str | None,
 ) -> None:
     """Draw a rounded `SAVED_WORD_INK` pill behind each saved word."""
     kept = cache.saved_pills.get(row.visual_key) if cache is not None else None
@@ -1654,8 +1681,9 @@ def _saved_pills(
         return
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    fill = QColor(SAVED_WORD_INK)
-    fill.setAlphaF(SAVED_PILL_FILL_ALPHA * alpha)
+    fill = QColor(LIGHT_SAVED if panel == LIGHT_PANEL else SAVED_WORD_INK)
+    if panel != LIGHT_PANEL:
+        fill.setAlphaF(SAVED_PILL_FILL_ALPHA * alpha)
     painter.setBrush(fill)
     pen = QPen()
     for border, rect, radius, border_w in pills:
@@ -1787,7 +1815,10 @@ def _reading_colours(
     if no link joined any (2866)."""
     if ink.reading_colour is ReadingColour.CUSTOM and ink.reading is not None:
         picked = QColor(ink.reading)
-        picked.setAlphaF(row.alphaF() * picked.alphaF())
+        if ink.panel == LIGHT_PANEL:
+            picked = drawn_ink(picked, row.alphaF(), ink)
+        else:
+            picked.setAlphaF(row.alphaF() * picked.alphaF())
         return [picked] * len(readings)
     if not ink.readings_in_link_colours:
         links = []

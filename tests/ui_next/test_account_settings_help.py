@@ -45,7 +45,6 @@ from polyglotic_desktop.core.shared.papers import (
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import account_page, help_page
 from polyglotic_desktop.ui_next.account_page import AccountPage
-from polyglotic_desktop.ui_next.consent import USAGE_DEFAULT_COUNTRIES
 from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.help_page import HelpPage, Topic
 from polyglotic_desktop.ui_next.learning_page import LearningPage
@@ -158,6 +157,7 @@ def test_signed_in_account_offers_i_have_a_code(qapp: QApplication) -> None:
 
 def test_accounts_buttons_run_the_commands_main_connects(qapp: QApplication) -> None:
     page = AccountPage()
+    assert page.your_data.text() == "Choose shared data"
     ran: list[str] = []
     for action in (page.sign_in, page.your_data, page.delete_learning):
         action.triggered.connect(lambda _=False, a=action: ran.append(a.objectName()))
@@ -420,15 +420,14 @@ def test_help_speaks_of_caption_windows_home_and_words(qapp: QApplication) -> No
     for old in ("ticked", "tick an app", "tick up to", "you tick", "tick the app"):
         assert old not in joined, old
     assert "Home" in joined and "caption window" in joined
-    # the gamer, the Anki user and anyone's first lookup have a topic (135)
 
 
-def test_help_points_to_where_each_setting_is_now(qapp: QApplication) -> None:
+def test_dictation_key_is_in_keyboard_shortcuts(qapp: QApplication) -> None:
     page = settings_page()
     assert page.rows["keyboard_shortcuts"].isAncestorOf(page.dictation_key)
 
 
-def test_help_says_what_the_privacy_notice_v2_says_and_links_it(
+def test_help_opens_the_privacy_notice_and_tester_agreement(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     page = HelpPage(lambda: facts_with(True))
@@ -500,14 +499,6 @@ def test_no_catalogue_keeps_the_old_what_we_keep() -> None:
             assert retired not in active, catalogue.name
 
 
-def test_help_says_the_learner_chooses_whats_shared_on_a_pc_and_a_mac(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    assert USAGE_DEFAULT_COUNTRIES
-    page = AccountPage()
-    assert page.your_data.text() == "Choose shared data"
-
-
 def test_help_opens_the_servers_status_page_beside_check_again(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -522,12 +513,32 @@ def test_help_opens_the_servers_status_page_beside_check_again(
     page.deleteLater()
 
 
-@pytest.mark.parametrize("platform", ["win32", "darwin", "linux"])
-def test_help_says_when_the_microphone_is_heard(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, platform: str
+@pytest.mark.parametrize(
+    ("platform", "restart"),
+    [
+        ("win32", "Quit from the tray"),
+        ("darwin", "Quit from the menu bar"),
+        ("linux", "Quit Polyglotic"),
+    ],
+)
+def test_help_explains_how_to_recover_a_stopped_microphone(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, platform: str, restart: str
 ) -> None:
-    page = settings_page()
-    assert page.rows["keyboard_shortcuts"].isAncestorOf(page.dictation_key)
+    monkeypatch.setattr(os_words, "on_a_mac", lambda: platform == "darwin")
+    monkeypatch.setattr(os_words, "on_linux", lambda: platform == "linux")
+    mic = SourceId("mic")
+    facts = facts_with(False)
+    facts = replace(
+        facts,
+        ticked=[Ticked(mic, "Microphone", "mic")],
+        activity={mic: SourceActivity(facts.now - 1, stopped=True)},
+    )
+    page = HelpPage(lambda: facts)
+    page.show()
+    settle()
+    assert "stopped hearing your microphone" in page.rows[Step.SOUND].text()
+    assert page.fixes[Step.SOUND].isVisible()
+    assert page.fixes[Step.SOUND].text().startswith(restart)
 
 
 def test_a_help_topic_opens_and_closes(qapp: QApplication) -> None:
@@ -548,12 +559,10 @@ def pc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(os_words, "on_a_mac", lambda: False)
 
 
-def test_settings_and_help_offer_no_dictation_where_the_os_has_none(
+def test_settings_hide_dictation_where_the_os_has_none(
     qapp: QApplication,
 ) -> None:
-    """Linux has no dictation until polyglotic-hq 546's slice 8 (574): the
-    Keyboard shortcuts row's dictation card and held key go, and Help's
-    topic goes; the other rows stay."""
+    """Hiding dictation leaves the other rows available."""
     page = settings_page()
     page.show_section("dictation")
     page.offer_dictation(False)

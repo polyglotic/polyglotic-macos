@@ -453,8 +453,8 @@
     {
       "path": "tests/protocol_examples/MANIFEST.txt",
       "kind": "protocol_bundle",
-      "sha256": "0ecd1dca7d4f0595f5dca160df3c0ea1309b40cabe2cd61458f1df5b7723a592",
-      "commit": "e4bb16894498814ecc8d9ec20fbd9543ab8b1ed7",
+      "sha256": "a6fd9f0c5710f874b0331864b67b8e518eb99a2eda31a44adb95aaf5a2526a58",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": true
     },
     {
@@ -502,8 +502,8 @@
     {
       "path": "tests/protocol_examples/v1/caption_update.finished.json",
       "kind": "protocol_bundle",
-      "sha256": "7fc29dfce885484e5467be7c7ff654f6193f675ad08143665f659a561aa7ed36",
-      "commit": "d2e652670e40da946964b71cf3e167f34486f34f",
+      "sha256": "b2fa09ebd1116f43d9b842586fde886f890424ae87c16ab35262336d102475c0",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": true
     },
     {
@@ -526,6 +526,13 @@
       "sha256": "bffe673a66744420bdb0da872c18a3316a5cf34ca724cfaafb653a231ac60806",
       "commit": "367efe5a4539aca7ed1dcbcd3143798f9a25dcb9",
       "held_out": true
+    },
+    {
+      "path": "tests/protocol_examples/v1/caption_update.live.original_only.numbered.json",
+      "kind": "protocol_bundle",
+      "sha256": "28bcc48795b6b21e4293b34b3383da5ae071e0ca29c32fd4a0e72b73690dd3e3",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
+      "held_out": false
     },
     {
       "path": "tests/protocol_examples/v1/caption_update.live.trace.json",
@@ -558,8 +565,8 @@
     {
       "path": "tests/protocol_examples/v1/consent.word_gaps.json",
       "kind": "protocol_bundle",
-      "sha256": "d24f229770fd49da394d0b8cd930f02b47a978a19e4e679bd097f4b6d07bf055",
-      "commit": "e4bb16894498814ecc8d9ec20fbd9543ab8b1ed7",
+      "sha256": "c520103f17e6530687d02147c267c80b3908377546045852c463ff306752fc9f",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": true
     },
     {
@@ -740,8 +747,8 @@
     {
       "path": "tests/protocol_examples/v1/learning.lookup_empty.json",
       "kind": "protocol_bundle",
-      "sha256": "e0bb8bf1fbd5fef677b6faf6711c55bea8c9277d102784cede47b43badeb852f",
-      "commit": "e4bb16894498814ecc8d9ec20fbd9543ab8b1ed7",
+      "sha256": "ae7039b644ae0705270f0184387edc8b24c0d89210f435016d3beb4efa01d77e",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": false
     },
     {
@@ -831,8 +838,8 @@
     {
       "path": "tests/protocol_examples/v1/pace.json",
       "kind": "protocol_bundle",
-      "sha256": "9459441937004f6592a17dfb23b8e73f3bf35cdca6ee991cf98eb31126624ab1",
-      "commit": "d2e652670e40da946964b71cf3e167f34486f34f",
+      "sha256": "841376f5495b10409c929c3c52a9426f6f9468e4679647f63c7fe418ce8f6766",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": false
     },
     {
@@ -841,6 +848,13 @@
       "sha256": "b84fe3191db16a9eddb847b022dd235d06079b787e0f45d4c0ede901735f35f0",
       "commit": "d2e652670e40da946964b71cf3e167f34486f34f",
       "held_out": true
+    },
+    {
+      "path": "tests/protocol_examples/v1/plan.alpha.json",
+      "kind": "protocol_bundle",
+      "sha256": "ee40932ec1ed7f0304984a170e8225c510b3d61131f19ec795759bf533456e3d",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
+      "held_out": false
     },
     {
       "path": "tests/protocol_examples/v1/plan.ending.json",
@@ -875,6 +889,13 @@
       "kind": "protocol_bundle",
       "sha256": "4d6ef3c9d5b8a4b7f1a164f2472fcf2d00095bacdb6da4550d54d07eff296d23",
       "commit": "719858ec8138613c42f64e0634ae2bbc7f8f9f43",
+      "held_out": true
+    },
+    {
+      "path": "tests/protocol_examples/v1/plan.standard.json",
+      "kind": "protocol_bundle",
+      "sha256": "61c11310739a137487ce2caf97127f6a2eacabc2bb5866b5542be58e722b2ac4",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": true
     },
     {
@@ -1004,6 +1025,13 @@
       "held_out": true
     },
     {
+      "path": "tests/protocol_examples/v1/speech.live.continues.json",
+      "kind": "protocol_bundle",
+      "sha256": "915e40138b64491cb1497b3a9580b8e873d39e929e6b03818be368c954b4054e",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
+      "held_out": false
+    },
+    {
       "path": "tests/protocol_examples/v1/speech.live.json",
       "kind": "protocol_bundle",
       "sha256": "2168734d32c4d25fe35e0f1f1547e3b66052520b35907055aa8d37dcdfb0ee35",
@@ -1034,8 +1062,8 @@
     {
       "path": "tests/protocol_examples/v1/usage.json",
       "kind": "protocol_bundle",
-      "sha256": "e01cbc4438f748130aace0b1a4b6fb9d1615bce6d3a3a3cab64f586f232c8bc2",
-      "commit": "4aa57b4e6268508fab544c637d5fb0bb00dc9385",
+      "sha256": "23926872cf91e492751324d456fd6f0c112b0b634ec6cf032cf206b6ac7765f9",
+      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
       "held_out": false
     },
     {

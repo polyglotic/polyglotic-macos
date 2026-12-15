@@ -131,6 +131,8 @@ class StudyPage(QWidget):
         self._sizes: list[int] | None = None
         self.host: CaptionTopLevel | None = None
         self._panel: SidePanel | None = None
+        self._ended_panel: SidePanel | None = None
+        self._ended = False
         self._attached_before = False
 
         layout = QVBoxLayout(self)
@@ -246,9 +248,29 @@ class StudyPage(QWidget):
         title = " · ".join(clean) if clean else study_text("Captions")
         self.title_label.setText(title)
 
+    def _clear_ended_panel(self) -> None:
+        ended, self._ended_panel = self._ended_panel, None
+        self._ended = False
+        if ended is not None:
+            ended.hide()
+            self._side_layout.removeWidget(ended)
+            ended.shutdown()
+            ended.deleteLater()
+
+    def _set_live_badge(self, text: str, *, ended: bool) -> None:
+        self.live_badge.setText(text)
+        self.live_badge.setProperty("ended", ended)
+        badge_style = self.live_badge.style()
+        badge_style.unpolish(self.live_badge)
+        badge_style.polish(self.live_badge)
+        self.live_badge.update()
+
     def mount(
         self, host: CaptionTopLevel, panel: SidePanel, *, dock: bool = False
     ) -> None:
+        self._clear_ended_panel()
+        self.live_dot.show()
+        self._set_live_badge(study_text("Live"), ended=False)
         same_host = self.host is host
         if not same_host:
             self.unmount()
@@ -266,7 +288,26 @@ class StudyPage(QWidget):
         else:
             self._dock_captions()
 
+    def mark_ended(self, panel: SidePanel) -> None:
+        """Keep the open session view visible and mark it Ended when captions close."""
+        host = self.host
+        self.host, self._panel = None, None
+        self._ended = True
+        if host is not None and host.in_study:
+            host.leave_study()
+        self._clear_ended_panel()
+        self._ended = True
+        self._ended_panel = panel
+        if panel.parentWidget() is not self._side:
+            self._side_layout.addWidget(panel, 1)
+        panel.set_in_study(True)
+        panel.show()
+        self.live_dot.hide()
+        self._set_live_badge(study_text("Ended"), ended=True)
+        self._layout_panes()
+
     def unmount(self, *, restore: bool = True) -> None:
+        self._clear_ended_panel()
         host, panel = self.host, self._panel
         if host is None or panel is None:
             return
@@ -283,8 +324,8 @@ class StudyPage(QWidget):
             host.show()
 
     def page_changed(self) -> None:
-        if self.isHidden():
-            self.unmount()
+        """Switching pages inside MainWindow keeps docked captions in Study (3041)."""
+        return
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
@@ -364,6 +405,15 @@ class StudyPage(QWidget):
         self.split.setSizes(sizes[::-1] if self._swapped else sizes)
 
     def _layout_panes(self) -> None:
+        if self._ended:
+            self.status_label.hide()
+            self._captions.hide()
+            self._side.show()
+            self._return.hide()
+            self._choice.hide()
+            self._swap.hide()
+            self._pop.hide()
+            return
         docked = self.host is not None and self.host.in_study
         self.status_label.setVisible(self.host is not None and not docked)
         self._captions.setVisible(docked and self._expanded != "panel")

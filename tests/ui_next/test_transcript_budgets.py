@@ -45,8 +45,13 @@ DISCORD = SourceLabel("Discord", "#4dd0e1")
 def kept(count: int) -> Transcript:
     """A transcript retaining `count` lines with its bounded live viewport."""
     lines = Transcript(APP, EN, mic=MIC)
+    # A full viewport reprojects its rows on every eviction. Fill this
+    # fresh model first, then evict the older rows in one pass before
+    # timing. Subsequent arrivals still use the real 1,000-line limit.
+    lines.captions.set_limits(count)
     for update in finished_updates(count):
         lines.apply(update)
+    lines.captions.set_limits(LINES)
     assert len(lines.lines) == min(count, LINES)
     assert len(lines.captions_kept()) == count
     return lines
@@ -122,8 +127,7 @@ def test_w2_a_new_caption_with_its_caption_window_showing(
     caption.apply_changed(new_caption=True)
     caption.show()
     qapp.processEvents()
-    listed = len(window.transcript.lines)
-    updates = arriving(10, start=listed)
+    updates = arriving(10, start=window.transcript.kept)
 
     def arrive() -> None:
         update = next(updates)

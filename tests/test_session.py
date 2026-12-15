@@ -748,9 +748,10 @@ def test_stopping_waits_for_answers_only_a_little(server: FakeServer) -> None:
     app.session.start()
     wait_until(app.listener.listening)
     app.speech.put(finished("unanswered"), b"OggS")
-    started = time.monotonic()
+    # The shorter drain and close timeouts must preempt the answer timeout.
+    deadline = time.monotonic() + timings.answer_within
     app.session.stop()
-    assert time.monotonic() - started < 2.0
+    assert time.monotonic() < deadline
     assert [h.caption_id for h, _ in server.speech] == ["unanswered"]
     assert app.listener.last().stopped is StopReason.CLOSED
 

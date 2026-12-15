@@ -23,6 +23,7 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
+from functools import cache
 from typing import Any
 
 import yaml
@@ -52,20 +53,7 @@ from polyglotic_desktop.ports.capture import SourceCategory
 Props = dict[str, protocol.UsageValue]
 Sent = tuple[str, Props]
 
-WAITING_FOR_THE_SERVER: dict[str, str] = {
-    "listening_session_ended.pace_them_mean isn't in the tracking plan": "server follow-up 828",
-    "listening_session_ended.pace_them_peak isn't in the tracking plan": "server follow-up 828",
-    **{
-        f"listening_session_ended.pace_them_seconds_{band} isn't in the tracking plan": "server follow-up 828"
-        for band in ("1_60", "61_120", "121_180", "181_240", "241_plus")
-    },
-    "listening_session_ended.pace_you_mean isn't in the tracking plan": "server follow-up 828",
-    "listening_session_ended.pace_you_peak isn't in the tracking plan": "server follow-up 828",
-    **{
-        f"listening_session_ended.pace_you_seconds_{band} isn't in the tracking plan": "server follow-up 828"
-        for band in ("1_60", "61_120", "121_180", "181_240", "241_plus")
-    },
-}
+WAITING_FOR_THE_SERVER: dict[str, str] = {}
 """What the app sends that the copy of the plan doesn't take yet, and the
 server pull request that adds it: each is dropped by a server without it."""
 
@@ -77,6 +65,7 @@ OSES = ("windows-10", "windows-11", "macos-26")
 # -- the plan, and the server's check of it -----------------------------------------
 
 
+@cache
 def plan() -> dict[str, Any]:
     events: dict[str, Any] = yaml.safe_load(PLAN.read_text(encoding="utf-8"))["events"]
     return events
@@ -206,7 +195,7 @@ def timelines() -> Iterator[Sent]:
         summary.by_segment[segment] = [120.0, 340.0]
     summary.hangs = [Hang(1.0, 2.5, "app-1", cause, 1) for cause in HANG_CAUSES]
     summary.held.update({"mouse": 2, "gap": 1})
-    for mode in ["live", None]:
+    for mode in ("live", "steady", None):
         for interval in (1.5, None):
             for platform in _platforms():
                 props = listening.timeline_summarised(found, mode, interval)
@@ -319,12 +308,7 @@ def test_every_event_the_app_can_send_fits_the_plan() -> None:
         found |= problems([(name, props)], version)
     new = sorted(found - WAITING_FOR_THE_SERVER.keys())
     assert new == [], "the server would drop these events whole: " + "; ".join(new)
-
-
-def test_what_waits_for_the_server_still_waits() -> None:
-    """A gap the refreshed copy closed is taken out of the list, so the
-    list stays what still waits."""
-    found = problems(built(), exchange_version())
+    # Decision 0271 requires removing exceptions when the server catches up.
     closed = sorted(WAITING_FOR_THE_SERVER.keys() - found)
     assert closed == [], "now in the plan - take them out: " + "; ".join(closed)
 

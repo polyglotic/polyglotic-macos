@@ -23,6 +23,7 @@ import pytest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests import budget_judge
 from tests.budget_judge import Sampled, longest_allowed, median_allowed, within
+from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED
 from tools.ui_lab.pages import WORDS_MET_GATED
 from tools.words_timing import FRESH, Learner
 
@@ -79,10 +80,12 @@ def first_search(learner: Learner) -> Sampled:
     return Sampled((statistics.median(runs),))
 
 
+@pytest.mark.timing
 def test_the_first_show_within_its_budget(learner: Learner) -> None:
     within(budgets.PAGE_SWITCH_COLD, lambda: first_show(learner, False))
 
 
+@pytest.mark.timing
 def test_the_first_show_after_a_caption_within_its_budget(learner: Learner) -> None:
     """The read model kept by the change itself: no rebuild before the show."""
     within(budgets.PAGE_SWITCH_COLD, lambda: first_show(learner, True))
@@ -96,10 +99,12 @@ def test_a_first_search_within_the_click_budget(learner: Learner) -> None:
 
 def _calm_judge(monkeypatch: pytest.MonkeyPatch) -> None:
     """Make a planted regression deterministic and omit it from run records."""
+    monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.setattr(budget_judge, "JUDGED", [])
     monkeypatch.setattr(busy_pc, "busy_share", lambda *_: 0.0)
 
 
+@pytest.mark.timing
 @pytest.mark.parametrize("learner", [SIZES[0]], indirect=True, ids=["1000_met"])
 def test_a_planted_slow_path_fails_the_first_show(
     learner: Learner, monkeypatch: pytest.MonkeyPatch
@@ -134,6 +139,7 @@ def test_a_planted_slow_path_fails_the_first_show(
         within(budgets.PAGE_SWITCH_COLD, planted_first_show)
 
 
+@pytest.mark.timing
 @pytest.mark.parametrize("learner", [SIZES[0]], indirect=True, ids=["1000_met"])
 def test_a_planted_slow_path_fails_the_saved_tab_cold_open(
     learner: Learner, monkeypatch: pytest.MonkeyPatch

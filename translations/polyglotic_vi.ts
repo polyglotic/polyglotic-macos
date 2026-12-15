@@ -1278,6 +1278,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>PC audio</source>
+        <translation type="unfinished">Âm thanh PC</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <source>Mac audio</source>
+        <translation type="unfinished">Âm thanh Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Không xóa được một phần dữ liệu học {language} khỏi máy này. Hãy khởi động lại Polyglotic rồi xóa lại trong Tài khoản.</translation>
     </message>
@@ -2777,12 +2787,42 @@
         <source>Session name</source>
         <translation type="unfinished">Tên phiên</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete this session?</source>
+        <translation type="unfinished">Xóa phiên này?</translation>
+    </message>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
         <source>Delete %n sessions?</source>
         <translation type="unfinished">
             <numerusform>Xóa %n phiên?</numerusform>
         </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Their transcripts and recordings will be deleted. Saved sentences and their audio stay.</source>
+        <translation type="unfinished">Bản chép lời và bản ghi âm sẽ bị xóa. Các câu đã lưu và âm thanh của chúng vẫn được giữ lại.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Live sessions can&apos;t be deleted and were left out.</source>
+        <translation type="unfinished">Không thể xóa phiên đang diễn ra nên đã bỏ qua.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Also delete saved sentences from these sessions, with their audio</source>
+        <translation type="unfinished">Xóa cả các câu đã lưu từ những phiên này cùng âm thanh của chúng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Delete</source>
+        <translation type="unfinished">Xóa</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
+        <source>Live sessions can&apos;t be deleted.</source>
+        <translation type="unfinished">Không thể xóa phiên đang diễn ra.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_page.py"/>
@@ -2870,11 +2910,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
         <source>Keep</source>
         <translation type="unfinished">Giữ</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Delete</source>
-        <translation type="unfinished">Xóa</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
@@ -5512,6 +5547,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Sentence saved</source>
+        <translation type="unfinished">Đã lưu câu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Save sentence</source>
+        <translation type="unfinished">Lưu câu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>No {language} voice on this PC</source>
         <translation>Máy này không có giọng đọc {language}</translation>
     </message>
@@ -5539,6 +5584,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
         <source>Mark known</source>
         <translation type="unfinished">Đánh dấu đã biết</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Remove from your saved sentences</source>
+        <translation type="unfinished">Bỏ khỏi câu đã lưu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
+        <source>Save this sentence</source>
+        <translation type="unfinished">Lưu câu này</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/lookup_card.py"/>
@@ -5617,6 +5672,23 @@
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
         <source>Help</source>
         <translation>Trợ giúp</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Return to {name}</source>
+        <translation type="unfinished">Quay lại {name}</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>%n live session(s)</source>
+        <translation type="unfinished">
+            <numerusform>%n phiên trực tiếp</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Choose a live session to return to</source>
+        <translation type="unfinished">Chọn phiên trực tiếp để quay lại</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/main_window.py"/>
@@ -6744,6 +6816,16 @@
 <context>
     <name>SessionPage</name>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/archive_presentation.py"/>
+        <source>PC audio</source>
+        <translation type="unfinished">Âm thanh PC</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/archive_presentation.py"/>
+        <source>Mac audio</source>
+        <translation type="unfinished">Âm thanh Mac</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Delete audio ({size})</source>
         <translation type="unfinished">Xóa âm thanh ({size})</translation>
@@ -6762,6 +6844,31 @@
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>Delete this session from History?</source>
         <translation type="unfinished">Xóa phiên này khỏi Lịch sử?</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Live</source>
+        <translation type="unfinished">Trực tiếp</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Ended</source>
+        <translation type="unfinished">Đã kết thúc</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Audio kept</source>
+        <translation type="unfinished">Đã lưu âm thanh</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Pop out</source>
+        <translation type="unfinished">Mở cửa sổ riêng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Open this session in its own window</source>
+        <translation type="unfinished">Mở phiên này trong cửa sổ riêng</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
@@ -6840,6 +6947,16 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Review ({count})</source>
+        <translation type="unfinished">Ôn tập ({count})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
+        <source>Review</source>
+        <translation type="unfinished">Ôn tập</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
         <source>Line as heard: {line}</source>
         <translation type="unfinished">Dòng như đã nghe: {line}</translation>
     </message>
@@ -6907,13 +7024,38 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>New words</source>
+        <translation type="unfinished">Từ mới</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Lines</source>
+        <translation type="unfinished">Dòng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Saved sentences</source>
+        <translation type="unfinished">Câu đã lưu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
         <source>Saved from this session</source>
         <translation type="unfinished">Đã lưu trong phiên này</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>New words</source>
-        <translation type="unfinished">Từ mới</translation>
+        <source>Most heard</source>
+        <translation type="unfinished">Nghe nhiều nhất</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Switch sort order</source>
+        <translation type="unfinished">Đổi thứ tự sắp xếp</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
+        <source>Order heard</source>
+        <translation type="unfinished">Thứ tự xuất hiện</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
@@ -6936,29 +7078,15 @@
         <translation type="unfinished">Thêm ghi chú</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>Review</source>
-        <translation type="unfinished">Ôn tập</translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n saved</source>
-        <translation type="unfinished">
-            <numerusform>Đã lưu %n</numerusform>
-        </translation>
-    </message>
-    <message numerus="yes">
-        <location filename="../src/polyglotic_desktop/ui_next/session_review_panel.py"/>
-        <source>%n new word(s)</source>
-        <translation type="unfinished">
-            <numerusform>%n từ mới</numerusform>
-        </translation>
+        <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
+        <source>{word} · {reading} · ×{count}</source>
+        <translation type="unfinished">{word} · {reading} · ×{count}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
-        <source>{word} · {count}</source>
+        <source>{word} · ×{count}</source>
         <extracomment>One unfamiliar word and how many times it was heard in the session.</extracomment>
-        <translation type="unfinished">{word} · {count}</translation>
+        <translation type="unfinished">{word} · ×{count}</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_words.py"/>
@@ -7042,6 +7170,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
         <source>Playback speed</source>
         <translation type="unfinished">Tốc độ phát</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Space</source>
+        <translation type="unfinished">Phím cách</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
+        <source>Press Space to play or pause</source>
+        <translation type="unfinished">Nhấn Phím cách để phát hoặc tạm dừng</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_playback.py"/>
@@ -7394,6 +7532,12 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>open transcript close caption window history review after session</source>
+        <extracomment>Search words, never shown: for opening the transcript on caption close.</extracomment>
+        <translation type="unfinished">mở bản ghi đóng cửa sổ phụ đề lịch sử ôn tập sau phiên</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>own speech my speech microphone history sessions</source>
         <extracomment>Search words, never shown: for own speech in Sessions and History.</extracomment>
         <translation type="unfinished">giọng của bạn lời nói của tôi micro lịch sử phiên</translation>
@@ -7439,6 +7583,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>On each caption window&apos;s language chip</source>
         <translation type="unfinished">Trên chip ngôn ngữ của từng cửa sổ phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
+        <source>Speaking pace</source>
+        <translation type="unfinished">Tốc độ nói</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
@@ -7597,21 +7746,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Speaking pace</source>
-        <translation type="unfinished">Tốc độ nói</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Measured in words per minute (wpm; default on for session summaries). Live caption pace display is kept on hold pending confirmation.</source>
-        <translation type="unfinished">Đo bằng từ mỗi phút (mặc định bật cho tóm tắt phiên). Hiển thị tốc độ trực tiếp trên phụ đề đang tạm giữ chờ xác nhận.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Tracked in words per minute (wpm) for session summaries; live caption pace display is held while its format is confirmed.</source>
-        <translation type="unfinished">Được theo dõi theo từ mỗi phút cho tóm tắt phiên; hiển thị trực tiếp trên phụ đề tạm dừng trong khi xác nhận định dạng.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Traditional</source>
         <translation type="unfinished">Phồn thể</translation>
     </message>
@@ -7644,6 +7778,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Drag a caption window&apos;s side panel edge to set its side and width; each window remembers its own.</source>
         <translation type="unfinished">Kéo mép bảng bên trên cửa sổ phụ đề để đặt bên và độ rộng; mỗi cửa sổ tự nhớ cài đặt riêng.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Open the transcript when a caption window closes</source>
+        <translation type="unfinished">Mở bản ghi khi đóng cửa sổ phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
+        <source>Shows the session&apos;s transcript and review when you close a caption window that had lines.</source>
+        <translation type="unfinished">Hiển thị bản ghi và phần ôn tập của phiên khi bạn đóng cửa sổ phụ đề có dòng lời thoại.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
@@ -7689,21 +7833,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
         <source>Reading options…</source>
         <translation type="unfinished">Tùy chọn cách đọc…</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>New words</source>
-        <translation type="unfinished">Từ mới</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Tracks unfamiliar words against your level (default: on via Words beyond your level). Older profiles&apos; saved choice is kept on disk pending confirmation.</source>
-        <translation type="unfinished">Theo dõi từ chưa quen theo trình độ của bạn (mặc định: bật qua Từ ngoài trình độ). Lựa chọn đã lưu của hồ sơ cũ vẫn được giữ trên ổ đĩa chờ xác nhận.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
-        <source>Unfamiliar words appear in the side panel&apos;s Words tab and in History; choose Words beyond your level to focus links on them.</source>
-        <translation type="unfinished">Từ chưa quen hiện trong thẻ Từ vựng của bảng bên và trong Lịch sử; chọn Từ ngoài trình độ để tập trung liên kết từ vào đó.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_groups.py"/>
@@ -7913,6 +8042,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>New words</source>
+        <translation type="unfinished">Từ mới</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Version {version}, from the Microsoft Store, which keeps it up to date.</source>
         <translation>Phiên bản {version}, từ Microsoft Store, nơi tự cập nhật nó.</translation>
     </message>
@@ -7975,6 +8109,21 @@
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
         <source>Dark</source>
         <translation>Tối</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Match the app</source>
+        <translation type="unfinished">Theo ứng dụng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Caption windows</source>
+        <translation type="unfinished">Cửa sổ phụ đề</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
+        <source>Every caption window&apos;s panel. Also in each window&apos;s settings.</source>
+        <translation type="unfinished">Nền của tất cả cửa sổ phụ đề. Cũng có trong phần cài đặt của từng cửa sổ.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_page.py"/>
@@ -8340,8 +8489,33 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Panel</source>
+        <translation type="unfinished">Nền</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Dark</source>
+        <translation type="unfinished">Tối</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Light</source>
+        <translation type="unfinished">Sáng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>Match the app</source>
+        <translation type="unfinished">Theo ứng dụng</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
         <source>Original only</source>
         <translation>Chỉ bản gốc</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
+        <source>How solid</source>
+        <translation type="unfinished">Độ mờ đục</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_popover.py"/>
@@ -8889,6 +9063,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
         <source>Expand Side panel to fill the window</source>
         <translation type="unfinished">Mở rộng bảng bên để lấp đầy cửa sổ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/study_page.py"/>
+        <source>Ended</source>
+        <translation type="unfinished">Đã kết thúc</translation>
     </message>
 </context>
 <context>
@@ -10297,6 +10476,33 @@
             <numerusform>bạn đã nói %Ln lần</numerusform>
         </translation>
     </message>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>%Ln sentence(s)</source>
+        <translation type="unfinished">
+            <numerusform>%Ln câu</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{words}, {sentences}</source>
+        <translation type="unfinished">{words}, {sentences}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{scope} · {counts}</source>
+        <translation type="unfinished">{scope} · {counts}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>{scope} · {format_a}: {deck} · {format_b}: {csv}</source>
+        <translation type="unfinished">{scope} · {format_a}: {deck} · {format_b}: {csv}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>CSV</source>
+        <translation>CSV</translation>
+    </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>No known words yet</source>
@@ -10373,6 +10579,16 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>All languages</source>
         <translation type="unfinished">Tất cả ngôn ngữ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Practise saved lines</source>
+        <translation type="unfinished">Luyện tập các câu đã lưu</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
+        <source>Save a few more lines with words to practise here.</source>
+        <translation type="unfinished">Hãy lưu thêm vài câu có từ vựng để luyện tập tại đây.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
@@ -10472,11 +10688,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
         <source>Anki deck (.apkg)</source>
         <translation>Bộ thẻ Anki (.apkg)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>
-        <source>CSV</source>
-        <translation>CSV</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/words_page.py"/>

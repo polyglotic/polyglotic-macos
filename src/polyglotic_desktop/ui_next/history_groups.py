@@ -15,6 +15,8 @@ from polyglotic_desktop.ports.history import (
 )
 from polyglotic_desktop.ui_next.views.history_tiles import (
     LANGUAGE_TAG_MIN_CAPTIONS,
+    LANGUAGE_TAG_MIN_SHARE,
+    LANGUAGE_TAG_SHARE_MIN_CAPTIONS,
     archive_source_name,  # noqa: F401
 )
 
@@ -70,11 +72,17 @@ def summarize(
     for member in members:
         languages.update(counts.get(member.id, {}))
     if languages:
+        total = sum(languages.values())
+        min_captions = LANGUAGE_TAG_MIN_CAPTIONS.value
+        min_share = LANGUAGE_TAG_MIN_SHARE.value
+        share_min_captions = LANGUAGE_TAG_SHARE_MIN_CAPTIONS.value
         ranked = sorted(languages, key=lambda code: (-languages[code], code))
         tags = [
             code
             for rank, code in enumerate(ranked)
-            if rank == 0 or languages[code] >= LANGUAGE_TAG_MIN_CAPTIONS.value
+            if rank == 0
+            or (count := languages[code]) >= min_captions
+            or (count >= share_min_captions and count / total >= min_share)
         ]
     else:
         tags = list(

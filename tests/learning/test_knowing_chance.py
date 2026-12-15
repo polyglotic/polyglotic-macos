@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 from tests.learning.fakes import facts
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.core.learning import knowing as kc
 from polyglotic_desktop.core.learning.knowing import (
@@ -314,6 +315,7 @@ def test_nothing_is_ever_certain() -> None:
 # -- cheap enough for every caption word ----------------------------------------------
 
 
+@pytest.mark.timing
 def test_a_captions_words_take_a_few_microseconds_each() -> None:
     learner = Learner(1000)
     words = [word(rank) for rank in range(1, 2001)]
@@ -328,7 +330,8 @@ def test_a_captions_words_take_a_few_microseconds_each() -> None:
         best = min(best, time.perf_counter() - began)
     per_word = best / len(words) * 1e6
     # about 3 us a word on the user's PC (489); 40 is a slow CI runner's room
-    assert per_word < 40, f"{per_word:.1f} us a word"
+    if not budgets_not_judged():
+        assert per_word < 40, f"{per_word:.1f} us a word"
 
 
 # -- the learner's own vocabulary ---------------------------------------------------

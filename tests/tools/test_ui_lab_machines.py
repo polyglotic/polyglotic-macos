@@ -11,7 +11,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
-from tests.tools.test_ui_lab import LabClock
+from tests.fakes import BudgetClock
 from tools.package import build
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import goldens, lab, machines, new_parts
@@ -94,7 +94,6 @@ def test_machine_budget_scaling_and_per_part_override() -> None:
     assert overridden.budget_for(budgets.CLICK).ms == pytest.approx(42.9)
 
 
-@pytest.mark.timing
 def test_budget_judge_and_package_start_limit_apply_machine_factor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -192,7 +191,7 @@ def test_unknown_machine_prints_identity_reports_and_never_gates(
         new_parts, "STATES", [lab.State("ui_next.broken", _broken_state, gated=True)]
     )
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
-    monkeypatch.setattr(lab, "time", LabClock())
+    monkeypatch.setattr(lab, "time", BudgetClock())
     monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: 0.1)
     monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *a, **k: 0.1)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
@@ -223,7 +222,7 @@ def test_pending_approval_machine_gates_checks_and_timings_not_pictures(
     )
     monkeypatch.setattr(machines, "detect", lambda *a, **k: pending_gpu)
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
-    monkeypatch.setattr(lab, "time", LabClock())
+    monkeypatch.setattr(lab, "time", BudgetClock())
     monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: 0.1)
     monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *a, **k: 0.1)
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))

@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import UTC, datetime
 from functools import lru_cache
 
 from PySide6.QtCore import QDateTime, QLocale, Qt, QTimeZone
 from PySide6.QtGui import QColor
+from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.app.transcript_player import TimedLine, WordSpan, current_word
 from polyglotic_desktop.core.learning.levels import LinkChoice
@@ -29,9 +30,11 @@ from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
 from polyglotic_desktop.ui_next.heard_card import duration
 from polyglotic_desktop.ui_next.languages import language_name
 from polyglotic_desktop.ui_next.line_actions import edited_mark
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors, _style_for
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.history_tiles import archive_source_name
 from polyglotic_desktop.ui_next.views.lookup import Learner
 from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
 
@@ -41,8 +44,29 @@ def _on_clock(at: str, zone: QTimeZone) -> QDateTime:
     return QDateTime.fromSecsSinceEpoch(int(moment.timestamp()), zone)
 
 
-def session_header_summary(header: SessionHeader, zone: QTimeZone) -> str:
-    """The session header meta line: date · time span · duration · sources · languages."""
+def display_source_name(source: str, *, app_category: str = "") -> str:
+    """Human-readable, translated speaker/source label: never raw 'system'."""
+    clean = source.strip()
+    lower = clean.casefold()
+    if lower in ("mic", "microphone") or (not clean and app_category == "microphone"):
+        return QApplication.translate("DesktopApp", "You")
+    if lower == "system" or (not clean and app_category == "system"):
+        return pc_or_mac(
+            QApplication.translate("SessionPage", "PC audio"),
+            QApplication.translate("SessionPage", "Mac audio"),
+        )
+    if lower == "everything_else":
+        return QApplication.translate("DesktopApp", "Everything else")
+    return archive_source_name(clean)
+
+
+def session_header_parts(
+    header: SessionHeader,
+    zone: QTimeZone,
+    *,
+    sources: Sequence[tuple[str, str]] = (),
+) -> tuple[str, str, str, tuple[tuple[str, str], ...], str]:
+    """Return ``(day, time_range, length, [(category, name), ...], languages)``."""
     locale = QLocale()
     started = _on_clock(header.started_at, zone)
     day = locale.toString(started.date(), QLocale.FormatType.LongFormat)
@@ -67,9 +91,43 @@ def session_header_summary(header: SessionHeader, zone: QTimeZone) -> str:
         for raw in header.languages.split(",")
         if (code := raw.strip())
     )
-    return " · ".join(
-        filter(None, (day, time_range, length, header.source_id.strip(), spoken))
+    if sources:
+        resolved = tuple(
+            (cat, display_source_name(name, app_category=cat))
+            for cat, name in sources
+            if name.strip()
+        )
+    else:
+        raw_parts = [p.strip() for p in header.source_id.split(" · ") if p.strip()]
+        resolved = tuple(
+            (
+                "microphone"
+                if p.casefold() in ("mic", "microphone", "you")
+                or (len(raw_parts) == 1 and header.app_category == "microphone")
+                else header.app_category
+                if len(raw_parts) == 1
+                else "",
+                display_source_name(
+                    p, app_category=header.app_category if len(raw_parts) == 1 else ""
+                ),
+            )
+            for p in raw_parts
+        )
+    return day, time_range, length, resolved, spoken
+
+
+def session_header_summary(
+    header: SessionHeader,
+    zone: QTimeZone,
+    *,
+    sources: Sequence[tuple[str, str]] = (),
+) -> str:
+    """The session header meta line: date · time span · duration · sources · languages."""
+    day, time_range, length, resolved, spoken = session_header_parts(
+        header, zone, sources=sources
     )
+    source_text = " · ".join(dict.fromkeys(name for _, name in resolved))
+    return " · ".join(filter(None, (day, time_range, length, source_text, spoken)))
 
 
 def archive_line_text(row: SessionLine, prefix: str, *, as_heard: bool = False) -> str:

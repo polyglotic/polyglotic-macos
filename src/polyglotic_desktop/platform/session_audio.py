@@ -11,6 +11,7 @@ from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 from functools import partial
+from itertools import pairwise
 from pathlib import Path
 from stat import S_ISREG
 from typing import Any
@@ -22,6 +23,7 @@ from polyglotic_desktop.app.transcript_player import FloatPcm, RecordedSession, 
 from polyglotic_desktop.core.listening.clip_limits import (
     MIN_FREE_GIB,
     OPUS_BITRATE_KBPS,
+    RECENT_SECONDS,
 )
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.ports.clips import InterruptedRecording, RecoveryChoice
@@ -178,13 +180,121 @@ class SessionAudio:
             encoded_bytes=encoded_bytes,
         )
 
+    def span_pcm(
+        self,
+        session: str,
+        source_id: str,
+        start_frame: int,
+        end_frame: int,
+        *,
+        allow_pending_deletion: bool = False,
+    ) -> np.ndarray | None:
+        """Extract one unambiguous, bounded int16 span for `source_id` (3062)."""
+        span = end_frame - start_frame
+        folder = self._folder(session)
+        if (
+            folder is None
+            or (not allow_pending_deletion and session in self._pending_deletions)
+            or not source_id.strip()
+            or start_frame < 0
+            or not 0 < span <= RECENT_SECONDS * VAD_SAMPLE_RATE
+        ):
+            return None
+        matched: list[tuple[int, int, str, int, int]] = []
+        for sidecar in sorted(folder.glob("*.json")):
+            meta = _read_sidecar(sidecar)
+            if meta is None or meta.get("source") != source_id:
+                continue
+            s0, s1 = meta.get("start_ms"), meta.get("end_ms")
+            if (
+                isinstance(s0, bool)
+                or isinstance(s1, bool)
+                or not isinstance(s0, int)
+                or not isinstance(s1, int)
+                or s0 < 0
+                or s1 < s0
+            ):
+                continue
+            name = sidecar.with_suffix(".opus").name
+            try:
+                with self.read(
+                    session, name, allow_pending_deletion=allow_pending_deletion
+                ) as path:
+                    info = sf.info(path)
+                if info.subtype != "OPUS" or info.frames <= 0:
+                    continue
+            except (OSError, sf.LibsndfileError):
+                continue
+            st0 = round(s0 * VAD_SAMPLE_RATE / 1000)
+            st1 = st0 + round(info.frames * VAD_SAMPLE_RATE / info.samplerate)
+            if max(st0, start_frame) < min(st1, end_frame):
+                matched.append((st0, st1, name, info.samplerate, info.frames))
+        matched.sort()
+        if not matched or any(
+            min(a[1], end_frame) > max(b[0], start_frame) for a, b in pairwise(matched)
+        ):
+            return None
+        eff0 = max(start_frame, matched[0][0])
+        eff1 = min(end_frame, max(x[1] for x in matched))
+        if eff1 <= eff0:
+            return None
+        out = np.zeros(eff1 - eff0, dtype=np.float32)
+        for st0, st1, name, rate, raw_frames in matched:
+            s0, s1 = max(eff0, st0), min(eff1, st1)
+            if s1 <= s0:
+                continue
+            want = s1 - s0
+            try:
+                if rate == VAD_SAMPLE_RATE:
+                    chunk = self._read_frames(
+                        session,
+                        name,
+                        s0 - st0,
+                        want,
+                        allow_pending_deletion=allow_pending_deletion,
+                    )
+                else:
+                    off = round((s0 - st0) * rate / VAD_SAMPLE_RATE)
+                    cnt = min(
+                        raw_frames - off, max(1, round(want * rate / VAD_SAMPLE_RATE))
+                    )
+                    if off < 0 or off >= raw_frames or cnt <= 0:
+                        continue
+                    raw = self._read_frames(
+                        session,
+                        name,
+                        off,
+                        cnt,
+                        allow_pending_deletion=allow_pending_deletion,
+                    )
+                    if not len(raw):
+                        continue
+                    chunk = np.interp(
+                        np.linspace(0.0, 1.0, want, endpoint=False),
+                        np.linspace(0.0, 1.0, len(raw), endpoint=False),
+                        raw,
+                    ).astype(np.float32)
+            except (OSError, sf.LibsndfileError):
+                return None
+            take = min(want, len(chunk))
+            out[s0 - eff0 : s0 - eff0 + take] = chunk[:take]
+        return np.rint(np.clip(out, -1, 32767 / 32768) * 32768).astype(np.int16)
+
     def _read_frames(
-        self, session: str, name: str, offset: int, frames: int
+        self,
+        session: str,
+        name: str,
+        offset: int,
+        frames: int,
+        *,
+        allow_pending_deletion: bool = False,
     ) -> FloatPcm:
         # Read and close a bounded block like the FLAC player. A deleted
         # recording should interrupt playback instead of pinning the file.
         try:
-            with self.read(session, name) as path:
+            with self.read(
+                session, name, allow_pending_deletion=allow_pending_deletion
+            ) as path:
                 samples, _ = sf.read(
                     path, start=offset, frames=frames, dtype="float32", always_2d=True
                 )
@@ -236,10 +346,12 @@ class SessionAudio:
         return shutil.disk_usage(self.root).free / 1024**3
 
     @contextmanager
-    def read(self, session: str, name: str) -> Iterator[Path]:
+    def read(
+        self, session: str, name: str, *, allow_pending_deletion: bool = False
+    ) -> Iterator[Path]:
         """Pin a recording until a player closes it (notably required on Windows)."""
         with self._condition:
-            if session in self._pending_deletions:
+            if not allow_pending_deletion and session in self._pending_deletions:
                 raise FileNotFoundError("Session recording is being deleted")
             self._readers[session] = self._readers.get(session, 0) + 1
         try:
@@ -263,9 +375,16 @@ class SessionAudio:
         """Delete every session's recordings, each once its readers close."""
         if not self.root.exists():
             return
+        first_error: OSError | None = None
         for folder in sorted(self.root.iterdir()):
             if folder.is_dir():
-                self.delete(folder.name)
+                try:
+                    self.delete(folder.name)
+                except OSError as error:
+                    if first_error is None:
+                        first_error = error
+        if first_error is not None:
+            raise first_error
 
     @staticmethod
     def _write_sidecar(path: Path, metadata: dict[str, Any]) -> None:

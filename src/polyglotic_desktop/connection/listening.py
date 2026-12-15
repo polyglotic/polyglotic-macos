@@ -240,11 +240,11 @@ def timeline_summarised(
     live_interval: float | None,
     platform: str | None = None,
 ) -> dict[str, protocol.UsageValue]:
-    """A session's caption timelines as `caption_timeline_summarised`'s
-    properties: whole milliseconds and counts (perf.trace_summary), the
-    caption mode, the live-update interval and the session's length."""
+    """Build `caption_timeline_summarised` from session timings and counts.
+    Without an explicit mode, use Instant's v1 tracking label `live`, as
+    `listening_session_ended` does even with live updates disabled."""
     props: dict[str, protocol.UsageValue] = {
-        "caption_mode": caption_mode or "instant",
+        "caption_mode": caption_mode or "live",
         "listening_seconds": round(timelines.seconds(), 1),
     }
     if live_interval is not None:

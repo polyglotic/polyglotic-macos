@@ -6,15 +6,19 @@ stand-in taps and mics. What only a Mac proves - catap's taps and PortAudio
 on real Core Audio - is in 411's report, for 410's macOS job."""
 
 import logging
+import os
 import re
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from types import SimpleNamespace
 from typing import Any
 
 import numpy as np
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.platform import capture_restarts
 from polyglotic_desktop.platform.macos import apps, capture, categories, devices
@@ -35,7 +39,7 @@ from polyglotic_desktop.platform.macos.capture import (
     taps_supported,
 )
 from polyglotic_desktop.platform.windows import categories as windows_categories
-from polyglotic_desktop.ports.capture import NOT_ALLOWED, SourceCategory
+from polyglotic_desktop.ports.capture import NOT_ALLOWED, AudioCapture, SourceCategory
 
 SR = 16000
 
@@ -429,7 +433,7 @@ def opening(opened: list[Any]) -> Callable[[TapTarget], Stream]:
     return open_tap
 
 
-def test_retiring_caption_capture_releases_ui_before_native_close() -> None:
+def _retire_capture(audio: "CoreAudio") -> float:
     from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 
     closing = threading.Event()
@@ -441,6 +445,7 @@ def test_retiring_caption_capture_releases_ui_before_native_close() -> None:
             release.wait(3)
             super().close()
 
+    audio.connect("A")
     stream = SlowClose()
     cap = SystemCapture(None, processes=list, open_tap=lambda _target: stream)
     heard = Heard()
@@ -449,7 +454,7 @@ def test_retiring_caption_capture_releases_ui_before_native_close() -> None:
         wait_for(lambda: heard.seconds() > 0)
         began = time.monotonic()
         SpeechPipeline._retire(cap)
-        assert time.monotonic() - began < 0.15
+        elapsed = time.monotonic() - began
         assert closing.wait(1) and not stream.closed
         seconds = heard.seconds()
         release.set()
@@ -458,6 +463,22 @@ def test_retiring_caption_capture_releases_ui_before_native_close() -> None:
     finally:
         release.set()
         cap.stop()
+    return elapsed
+
+
+def test_retiring_caption_capture_releases_ui_before_native_close(
+    audio: "CoreAudio",
+) -> None:
+    _retire_capture(audio)
+
+
+@pytest.mark.timing
+def test_retiring_caption_capture_returns_within_150_ms(
+    audio: "CoreAudio",
+) -> None:
+    elapsed = _retire_capture(audio)
+    if not budgets_not_judged():
+        assert elapsed < 0.15
 
 
 class Heard:
@@ -603,7 +624,7 @@ def test_a_tap_macos_holds_while_the_app_plays_says_not_allowed() -> None:
         cap.stop()
 
 
-def test_a_tap_that_opens_after_its_capture_stopped_is_closed() -> None:
+def _stop_opening_tap() -> float:
     found = _found()[:2]
     answered = threading.Event()
     streams: list[FakeStream] = []
@@ -624,9 +645,21 @@ def test_a_tap_that_opens_after_its_capture_stopped_is_closed() -> None:
     time.sleep(0.05)
     began = time.monotonic()
     cap.stop()
-    assert time.monotonic() - began < 1.0  # stopping doesn't wait on macOS
+    elapsed = time.monotonic() - began
     answered.set()
     wait_for(lambda: len(streams) == 1 and streams[0].closed)
+    return elapsed
+
+
+def test_a_tap_that_opens_after_its_capture_stopped_is_closed() -> None:
+    _stop_opening_tap()
+
+
+@pytest.mark.timing
+def test_stopping_an_opening_tap_returns_within_a_second() -> None:
+    elapsed = _stop_opening_tap()
+    if not budgets_not_judged():
+        assert elapsed < 1.0
 
 
 def test_a_tap_of_a_quiet_app_is_just_quiet() -> None:
@@ -687,7 +720,167 @@ def test_the_whole_system_on_an_output_unplugged_falls_back_to_every_output(
         wait_for(lambda: len(opened) == 2)
     finally:
         cap.stop()
-    assert [t.device for t in opened] == ["usb-dac", None]
+    assert [t.device for t in opened] == ["usb-dac", "builtin-out"]
+
+
+class CoreAudio:
+    """Stand in for catap, below device discovery and the real tap stream."""
+
+    def __init__(self) -> None:
+        self.outputs: dict[str, SimpleNamespace] = {}
+        self.unplug_on_lookup: str | None = None
+        self.polls = 0
+        self.events: list[object] = []
+
+    def connect(self, *uids: str) -> None:
+        """The first connected output is the default."""
+        self.outputs = {
+            uid: SimpleNamespace(
+                uid=uid,
+                name=uid,
+                output_streams=[{"A": 101, "B": 202}[uid]],
+                input_streams=[],
+                is_default_output=i == 0,
+                is_default_input=False,
+            )
+            for i, uid in enumerate(uids)
+        }
+
+    def list_audio_devices(self) -> list[SimpleNamespace]:
+        self.polls += 1
+        return list(self.outputs.values())
+
+    def find_audio_device_by_uid(self, uid: str) -> SimpleNamespace | None:
+        if uid == self.unplug_on_lookup:
+            self.outputs.pop(uid)
+        return self.outputs.get(uid)
+
+    def tap(self, ids: list[int], stream: int | str = "global") -> SimpleNamespace:
+        self.events.append((stream, ids))
+        return SimpleNamespace(stream=stream)
+
+    def session(self, description: SimpleNamespace, **kwargs: Any) -> SimpleNamespace:
+        return SimpleNamespace(
+            capture_failed=False,
+            start=lambda: self.events.append(f"start {description.stream}"),
+            close=lambda: self.events.append(f"close {description.stream}"),
+        )
+
+    def expect(self, *events: object) -> None:
+        wait_for(lambda: len(self.events) >= len(events))
+        assert self.events == list(events)
+        del self.events[: len(events)]
+
+    def wait_for_polls(self) -> None:
+        before = self.polls
+        wait_for(lambda: self.polls >= before + 3)
+
+
+@pytest.fixture
+def audio(monkeypatch: pytest.MonkeyPatch) -> CoreAudio:
+    core = CoreAudio()
+    catap = SimpleNamespace(
+        list_audio_devices=core.list_audio_devices,
+        find_audio_device_by_uid=core.find_audio_device_by_uid,
+        TapDescription=SimpleNamespace(
+            excluding_processes_for_device_stream=core.tap,
+            mono_global_tap_excluding=core.tap,
+        ),
+        RecordingSession=core.session,
+    )
+    monkeypatch.setitem(sys.modules, "catap", catap)
+    return core
+
+
+@contextmanager
+def listening(pin: str | None, *, speaker: bool = False) -> Iterator[AudioCapture]:
+    from polyglotic_desktop.main import os_adapters
+
+    mac = os_adapters("darwin")
+    factory: Callable[..., AudioCapture] = (
+        mac.speaker_capture if speaker else mac.system_capture
+    )
+    pid = os.getpid()
+    found = [
+        proc(1, pid + 1, "player", "/bin/player"),
+        proc(7, pid + 2, "app.polyglotic", "/bin/Polyglotic"),
+        proc(8, pid, "org.python.python", "/bin/python"),
+    ]
+    cap = factory(pin, processes=lambda: found)
+    cap.start(Heard())
+    try:
+        yield cap
+    finally:
+        cap.stop()
+
+
+# Each tap excludes both Polyglotic processes, leaving other apps audible.
+OPEN_A = ((101, [7, 8]), "start 101")
+OPEN_B = ((202, [7, 8]), "start 202")
+
+
+def test_mac_whole_system_unset(audio: CoreAudio) -> None:
+    audio.connect("A", "B")
+    with listening(None) as cap:
+        audio.expect(*OPEN_A)
+        audio.connect("B", "A")
+        audio.expect("close 101", *OPEN_B)
+        audio.connect()
+        audio.wait_for_polls()
+        audio.expect("close 202")
+        assert cap.capturing is None
+        audio.connect("A")
+        audio.expect(*OPEN_A)
+    audio.expect("close 101")
+
+
+def test_mac_whole_system_absent(audio: CoreAudio) -> None:
+    audio.connect("A")
+    with listening("B"):
+        audio.expect(*OPEN_A)
+        audio.connect("A", "B")
+        audio.expect("close 101", *OPEN_B)
+        audio.connect("A")
+        audio.expect("close 202", *OPEN_A)
+    audio.expect("close 101")
+
+
+def test_mac_whole_system_loses_pin_during_open(audio: CoreAudio) -> None:
+    audio.connect("A", "B")
+    audio.unplug_on_lookup = "B"
+    with listening("B") as cap:
+        audio.expect(*OPEN_A)
+        assert cap.restarts == 1
+    audio.expect("close 101")
+
+
+@pytest.mark.parametrize("unplug", [False, True], ids=["control", "disconnect"])
+def test_mac_whole_system_connected(audio: CoreAudio, unplug: bool) -> None:
+    audio.connect("A", "B")
+    with listening("B"):
+        audio.expect(*OPEN_B)
+        audio.connect("B", "A")
+        audio.wait_for_polls()
+        audio.expect()
+        if unplug:
+            audio.connect("A")
+            audio.expect("close 202", *OPEN_A)
+            audio.connect("A", "B")
+            audio.expect("close 101", *OPEN_B)
+    audio.expect("close 202")
+
+
+def test_mac_speaker_waits_for_its_missing_pin(audio: CoreAudio) -> None:
+    audio.connect("A")
+    with listening("B", speaker=True) as cap:
+        audio.wait_for_polls()
+        audio.expect()
+        assert cap.capturing is None
+        audio.connect("A", "B")
+        audio.expect(*OPEN_B)
+        audio.connect("A")
+        audio.wait_for_polls()
+    audio.expect("close 202")
 
 
 def test_a_mic_that_wont_open_is_not_retried_until_another_is_wanted() -> None:

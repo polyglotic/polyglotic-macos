@@ -15,6 +15,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.ports.learning import (
@@ -62,20 +63,20 @@ def a_store_with_the_sentence(path: Path) -> SqliteLearningStore:
     return store
 
 
-def test_a_checkpoint_kept_busy_is_tried_again_at_the_next_write(
+def _retry_checkpoint(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
-) -> None:
+) -> tuple[float, float]:
     path = tmp_path / "learning.sqlite"
     store = a_store_with_the_sentence(path)
     with caplog.at_level(logging.INFO), another_program_reading(path):
         started = time.perf_counter()
         store.delete_word("e5")
-        assert time.perf_counter() - started < 1.0  # never waits (5 s before)
+        deleted = time.perf_counter() - started
         assert readable(tmp_path, GONE)  # can't go while it's read
         store.save_exposures(  # a caption's counts, while it's still read
             [StoredExposures("e1", 1, 0, 0)], {date(2026, 11, 8): {"e1": 1}}
         )
-        assert time.perf_counter() - started < 1.0  # nor do they
+        save_elapsed = time.perf_counter() - started
     assert readable(tmp_path, GONE)  # the reader has gone; nothing written since
     store.save_word(saved("e3", "new"))  # a plain write
     assert readable(tmp_path, GONE) == []
@@ -83,6 +84,22 @@ def test_a_checkpoint_kept_busy_is_tried_again_at_the_next_write(
     store.close()
     assert "another program is reading the file" in caplog.text
     assert "PLUGH" not in caplog.text
+    return deleted, save_elapsed
+
+
+def test_a_checkpoint_kept_busy_is_tried_again_at_the_next_write(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _retry_checkpoint(tmp_path, caplog)
+
+
+@pytest.mark.timing
+def test_a_busy_checkpoint_never_holds_writes_for_a_second(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    elapsed = max(_retry_checkpoint(tmp_path, caplog))
+    if not budgets_not_judged():
+        assert elapsed < 1.0
 
 
 def test_a_checkpoint_kept_busy_is_tried_again_at_close(tmp_path: Path) -> None:

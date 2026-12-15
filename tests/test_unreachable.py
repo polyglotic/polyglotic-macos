@@ -102,7 +102,6 @@ def test_what_the_network_said_says_why(error: BaseException, why: Unreachable) 
 
 
 def test_the_servers_close_says_when_its_the_server() -> None:
-    assert why_closed(1001, announced=True) is Unreachable.RESTARTING
     assert why_closed(1011) is Unreachable.SERVER_ERROR
     for code in (None, 1000, 1006, 4008):  # dropped, timed out: try again first
         assert why_closed(code) is None

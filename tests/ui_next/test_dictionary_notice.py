@@ -74,13 +74,10 @@ def test_out_from_the_start_home_says_so_and_how_to_fix_it(
     hub.desktop.close()
 
 
-def test_whole_no_notice(hub: Hub) -> None:
-    assert banner(hub) is None
-
-
 def test_out_later_home_says_so_once_its_found(
     qapp: QApplication, hub: Hub, problem: Problem
 ) -> None:
+    assert banner(hub) is None
     tools = hub.desktop.tools
     assert tools is not None
     problem.problem = DictionaryProblem.DAMAGED

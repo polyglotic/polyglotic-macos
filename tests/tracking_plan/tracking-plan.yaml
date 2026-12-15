@@ -20,12 +20,14 @@
 #   summaries carry a content-free `platform` (windows, macos, linux,
 #   android, ios - core.releases' PLATFORMS). Draft events, so their
 #   types changed without a new `v`; nothing had shipped.
-# - The captioned app is a category (source_category), never its name -
-#   except a well-known app on the fixed list below (`known_app`, in
-#   listening_session_ended: usage statistics, sent only with the user's
-#   consent). An app not on the list never leaves the PC as a name, and
-#   no service event names one (polyglotic-hq DECISIONS.md #30, the user,
-#   2026-11-05).
+# - The captioned app is a category (source_category), never its name
+#   (RULES #25; polyglotic-hq DECISIONS.md #304, the founder, 2026-12-05,
+#   replacing #30's known apps). `known_app`, in listening_session_ended,
+#   is sent by apps before 0.2.0 only: the server still accepts it and
+#   drops it before the event is kept. No kept event names an app.
+# - source_category `call`: sent by apps before 0.2.0; 0.2.0 sends
+#   `other` for a call app. Still accepted and used as before (admission
+#   weight, the admin page's call share).
 # - Each event carries a version `v`. Adding an optional property keeps
 #   `v`; anything else (removing, renaming, changing a type or a meaning)
 #   is a new `v` or a new name. History is never edited.
@@ -122,9 +124,20 @@ metrics:
   listening_economics:
     source: polyglotic-hq DECISIONS.md #58 (project 134)
     definition: Weighted session hours (an allocation, decision 0102), model-seconds and speech-seconds per active learner and per listening hour, by capture mode as the server tells it from the source categories (apps on their own, one app with everything else - an app's and the `system` category heard together - everything the PC plays), by how many apps were captioned, by caption timing; requests a minute; their cost at the card price the cost dashboard uses. From the server's own session records (service data) - every account.
+  daily_listening_activity:
+    source: polyglotic-hq project 690
+    definition: Active minutes and finished captions per active minute per account and Melbourne day, from the server's own listening activity records.
+  # Added by polyglotic-hq unit 2005 (Claude's ruling, 2026-12-05 08:58: a
+  # content-free count, Claude's under #28).
+  replica_restore_check:
+    source: polyglotic-hq unit 2005 (security read 1968, M2)
+    definition: The accounts and the stored listening sessions (session_closed service events) in each nightly backup, counted in the copy that was encrypted, which a restore from Litestream's replica must not fall below. Operator-side only - integers in the backup machine's backup-counts.tsv, never sent anywhere or kept by the server.
   per_app_vs_whole_system:
     source: polyglotic-hq DECISIONS.md #58 (project 134)
     definition: How learners caption - one or more apps on their own or everything the PC plays - how long at each number of apps (0-3), how often they switch, and what they do in each (lookups, saves, transcripts opened, Looks wrong?, Original only, their own speech, the joined window). From those who share usage statistics.
+  path_to_paying:
+    source: polyglotic-hq 1737 (D1, server half; 1780-6)
+    definition: The steps from a free learner to a payment, counted per account and Melbourne day - opened Get Plus (and from where), opened a checkout (plan, period and from where), then paid (the server's own payment records). Counts only, from those who share usage statistics; the admin page's "Path to paying".
 
 events:
   app_installed:
@@ -160,6 +173,9 @@ events:
       crashes: {type: boolean}
       exposures: {type: boolean}
       agreement: {type: enum, values: [tester-2026-11-08], required: false}
+      # "Help improve the dictionaries" (polyglotic-hq 1048, the founder's
+      # setting of 2026-11-28): word gaps' own choice; absent counts as off
+      word_gaps: {type: boolean, required: false}
 
   session_connected:
     v: 1
@@ -212,6 +228,11 @@ events:
       `dictation_minutes` (optional; polyglotic-hq 297, 2026-11-13): of
       `speech_minutes`, the learner's dictation - the source the app names
       `dictation` (protocol.md), typed where the cursor is, never a caption.
+      A session that resumed a lost one (decision 0040) counts in
+      `speech_minutes` and `dictation_minutes` only the speech the lost one
+      hadn't counted, so sessions add up to each caption once, as minutes do
+      (since 2026-11-29, polyglotic-hq 1094; before, a caption sent again or
+      joined after the drop counted in both).
     feeds: [reconnects, dropped_captions, listening_minutes, capacity_planning, listening_economics]
     properties:
       app_version: {type: version}
@@ -233,6 +254,24 @@ events:
       capture_mode: {type: enum, values: [apps, apps_plus_rest, whole_system, mic_only, none], required: false}
       apps_heard: {type: integer, required: false}
       dictation_minutes: {type: number, required: false}
+
+  session_activity_measured:
+    v: 1
+    status: draft
+    context: listening
+    kind: service
+    sent_by: server
+    description: >-
+      One listening session's active seconds and delivered finished caption
+      count, excluding dictation from the caption count. Written at session
+      close, with one row per Melbourne day and the day's midnight as its
+      timestamp. The existing session UUID prevents double counting while
+      the admin page reads both the stored and in-flight tallies.
+    feeds: [daily_listening_activity]
+    properties:
+      session_id: {type: uuid}
+      active_seconds: {type: number}
+      captions: {type: integer}
 
   listening_session_ended:
     v: 1
@@ -270,14 +309,13 @@ events:
       version couldn't read and dropped since the last summary (some
       before the session opened). Counts only: what failed, and how,
       stays in the app's log. Feeds `app_recoveries`.
-      `known_app` (optional; project 054, 2026-11-05): of the session's
+      `known_app` (optional; project 054, 2026-11-05): sent by apps
+      before 0.2.0; dropped before the event is kept (DECISIONS #304,
+      2026-12-05: usage statistics carry the category only). Validation
+      is unchanged, so an old app's event still lands: of the session's
       sources that are well-known apps, the one most of its speech came
-      from - Discord, Zoom, Chrome... from the desktop's known-apps list,
-      as lower-case ids. Left out when no source was a known app: an app
-      not on the list is only its source_category (polyglotic-hq
-      DECISIONS.md #30, the user, 2026-11-05: "recording categories and
-      name of known apps is fine"). A new app is listed here before an app
-      sends it - an unlisted value drops the whole event.
+      from, as a lower-case id from the list below; an unlisted value
+      still drops the whole event. 0.2.0 doesn't send it.
       `caption_mode`: the learner's caption timing as the session started -
       steady (each caption once, finished; the default), preview (Steady
       plus one provisional line, "Quick preview"; added by polyglotic-hq
@@ -412,6 +450,26 @@ events:
       preset_changes_discarded: {type: integer, required: false}
       lyrics_seconds: {type: number, required: false}
       lyrics_switches: {type: integer, required: false}
+      # Speaking pace (optional; polyglotic-hq 828, 945 and 967, 2026-11-25;
+      # the 0.1.12 app sends them): for what the session heard (pace_them_)
+      # and the learner's own speech (pace_you_), _mean and _peak in whole
+      # words per minute, and _seconds_1_60 to _seconds_241_plus, the whole
+      # seconds of speech in each words-per-minute band. Counts only - never
+      # what was said. (Project 850's draft names, wpm_*, were never sent.)
+      pace_them_mean: {type: integer, required: false}
+      pace_them_peak: {type: integer, required: false}
+      pace_them_seconds_1_60: {type: integer, required: false}
+      pace_them_seconds_61_120: {type: integer, required: false}
+      pace_them_seconds_121_180: {type: integer, required: false}
+      pace_them_seconds_181_240: {type: integer, required: false}
+      pace_them_seconds_241_plus: {type: integer, required: false}
+      pace_you_mean: {type: integer, required: false}
+      pace_you_peak: {type: integer, required: false}
+      pace_you_seconds_1_60: {type: integer, required: false}
+      pace_you_seconds_61_120: {type: integer, required: false}
+      pace_you_seconds_121_180: {type: integer, required: false}
+      pace_you_seconds_181_240: {type: integer, required: false}
+      pace_you_seconds_241_plus: {type: integer, required: false}
       known_app: {type: enum, required: false, values: [aimp, apex-legends, apple-music, arc, brave, chromium, counter-strike-2, deezer, discord, dota-2, elden-ring, final-fantasy-xiv, firefox, foobar2000, fortnite, genshin-impact, google-chrome, grand-theft-auto-v, honkai-star-rail, internet-explorer, itunes, kakaotalk, kodi, kugou, league-of-legends, librewolf, line, media-player, microsoft-edge, microsoft-teams, minecraft, movies-tv, mpc-be, mpc-hc, mpv, mumble, musicbee, netease-cloud-music, opera, overwatch-2, plex, potplayer, pubg-battlegrounds, qq, qq-music, roblox, rocket-league, signal, skype, slack, spotify, steam, teamspeak, teamspeak-3, telegram, tidal, valorant, viber, vivaldi, vlc, waterfox, webex, wechat, whatsapp, windows-media-player, world-of-warcraft, zen-browser, zoom]}
 
   caption_timeline_summarised:
@@ -454,7 +512,7 @@ events:
     properties:
       # as listening_session_ended's: the app sends words (Steady, the
       # default) and calm since desktop decision 0246 (polyglotic-hq 556, 562)
-      caption_mode: {type: enum, values: [instant, live, steady, preview, words, calm]}
+      caption_mode: {type: enum, values: [live, steady, preview, words, calm]}
       live_interval_seconds: {type: number, required: false}
       listening_seconds: {type: number}
       platform: {type: enum, values: [windows, macos, linux, android, ios], required: false}
@@ -577,6 +635,41 @@ events:
     properties:
       thumbs: {type: enum, values: [up, down]}
 
+  upgrade_opened:
+    v: 1
+    status: draft
+    context: accounts
+    kind: usage
+    sent_by: app
+    description: >-
+      The learner opened Get Plus. `from` is where they opened it -
+      exhausted (the free captions ran out), account (the account page),
+      tray (the tray menu), warning (a running-low warning), home (the
+      home screen) or words (the words list). Counts only: nothing about
+      the learner, the session or what they were watching.
+    feeds: [path_to_paying]
+    properties:
+      from: {type: enum, values: [exhausted, account, tray, warning, home, words]}
+
+  checkout_opened:
+    v: 1
+    status: draft
+    context: accounts
+    kind: usage
+    sent_by: app
+    description: >-
+      The learner opened a checkout. `plan` and `period` are exactly what
+      `POST /v1/checkout` accepts (core.accounts.offers' CHECKOUT_PERIODS:
+      plus and lite by month, quarter, half and year; the standard and
+      premium passes as pass_3, pass_6 and pass_12); `from` is where the
+      learner opened Get Plus, as in upgrade_opened. No price, currency,
+      discount or checkout id.
+    feeds: [path_to_paying]
+    properties:
+      plan: {type: enum, values: [plus, lite, standard, premium]}
+      period: {type: enum, values: [month, quarter, half, year, pass_3, pass_6, pass_12]}
+      from: {type: enum, values: [exhausted, account, tray, warning, home, words]}
+
   feature_suggested:
     v: 1
     status: draft
@@ -651,6 +744,24 @@ events:
     properties:
       plan: {type: enum, values: [free, paid]}
       limit_kind: {type: enum, values: [minutes_per_week, minutes_per_month]}
+
+  backup_counted:
+    v: 1
+    status: later
+    context: usage
+    kind: service
+    sent_by: server
+    description: >-
+      Not an event the server records: the plan has no place for an
+      operator-side count, so this is the nearest entry it allows (unit
+      2005). deploy/backup/backup.sh writes one line per nightly backup to
+      backup-counts.tsv beside the backup record (root's, mode 600): the
+      backup's file name and the two counts, nothing from the rows. A restore
+      from Litestream's replica stops if either count falls.
+    feeds: [replica_restore_check]
+    properties:
+      accounts: {type: integer}
+      sessions: {type: integer}
 
   subscription_cancelled:
     v: 1

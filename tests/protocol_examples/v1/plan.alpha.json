@@ -1,0 +1,18 @@
+{
+  "type": "plan",
+  "tier": "plus",
+  "source": "cohort",
+  "status": "active",
+  "until": "2027-01-31T00:00:00.000Z",
+  "next": null,
+  "paid_at": null,
+  "period": null,
+  "free_minutes": null,
+  "message": null,
+  "actions": [],
+  "alpha": {
+    "ends_at": "2027-01-31T00:00:00.000Z",
+    "notice_from": "2027-01-26T00:00:00.000Z",
+    "signed_in": true
+  }
+}

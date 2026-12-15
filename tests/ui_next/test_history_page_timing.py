@@ -86,6 +86,7 @@ def long_session(tmp_path: Path) -> Iterator[tuple[SqliteHistory, SessionHeader]
     archive.close()
 
 
+@pytest.mark.timing
 @pytest.mark.row(22)
 def test_1000_sessions_first_show_is_within_50_ms(
     qapp: QApplication, many_sessions: SqliteHistory
@@ -112,6 +113,7 @@ def test_1000_sessions_first_show_is_within_50_ms(
             page.close()
 
 
+@pytest.mark.timing
 @pytest.mark.row(22)
 def test_1000_sessions_scroll_frame_is_within_8_ms(
     qapp: QApplication, many_sessions: SqliteHistory
@@ -276,6 +278,7 @@ def test_4000_line_session_first_paint_is_within_100_ms_and_has_every_line(
             page.close()
 
 
+@pytest.mark.timing
 def test_live_open_and_saved_steps_meet_their_budgets(
     qapp: QApplication, long_session: tuple[SqliteHistory, SessionHeader]
 ) -> None:
@@ -301,6 +304,7 @@ def test_live_open_and_saved_steps_meet_their_budgets(
         page.close()
 
 
+@pytest.mark.timing
 def test_cold_switch_to_1000_session_history_meets_words_page_budget(
     qapp: QApplication, many_sessions: SqliteHistory
 ) -> None:

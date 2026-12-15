@@ -9,7 +9,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QLabel, QWidget
-from tests.tools.test_ui_lab import LabClock, clicks_taking
+from tests.fakes import BudgetClock
+from tests.tools.test_ui_lab import clicks_taking
+from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import lab, machines, new_parts, reference
 
@@ -38,7 +40,7 @@ def gate(
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
     monkeypatch.setattr(cli.goldens, "GOLDENS", None)  # the budgets alone
     monkeypatch.setattr(reference, "time_step", lambda app: step_ms)
-    monkeypatch.setattr(lab, "time", LabClock())
+    monkeypatch.setattr(lab, "time", BudgetClock())
     monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: cpu_load)
     monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *args, **kwargs: cpu_load)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
@@ -145,6 +147,7 @@ def test_genuinely_busy_samples_are_warned_and_not_recorded(
     assert timing_record.load(MAIN, machine=_record_machine()) is None
 
 
+@pytest.mark.usefixtures("lab_load")
 def test_the_reference_step_is_timed_before_a_gated_state_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -171,10 +174,13 @@ def test_the_reference_step_is_timed_before_a_gated_state_only(
     assert gated.reference_ms == 2.0 and recorded.reference_ms is None
 
 
+@pytest.mark.timing
 def test_the_reference_step_takes_a_few_milliseconds() -> None:
     """The real step: short enough to time before every gated state."""
     step = reference.time_step(lab.application())
-    assert 0 < step < 50
+    assert step > 0
+    if not budgets_not_judged():
+        assert step < 50
 
 
 def test_a_states_load_scale_is_its_neighbours_median_step() -> None:

@@ -45,10 +45,10 @@ def test_every_checkout_keeps_no_credentials() -> None:
     assert keeping == [], "add `persist-credentials: false` to their checkout"
 
 
-def test_the_linux_checks_use_a_private_desktop_runner() -> None:
+def test_the_linux_checks_use_only_the_sola_linux_lg_pool() -> None:
     linux = workflow("ci.yml")["jobs"]["linux"]
     assert linux["name"] == "Checks (Linux)"
-    assert linux["runs-on"] == ["desktop-full-linux"]
+    assert linux["runs-on"] == ["sola-linux-lg"]
     assert workflow("ci.yml")["permissions"] == {"contents": "read"}
     assert not runs("ci.yml", "linux", "pull_request", same_repository=False)
     steps = {step.get("name"): step.get("run", "") for step in linux["steps"]}
@@ -58,6 +58,60 @@ def test_the_linux_checks_use_a_private_desktop_runner() -> None:
     assert "python -m tools.linux_ci functional" in steps["Functional tests"]
     assert "python -m tools.linux_ci timing" in steps["Timing tests"]
     assert "PUBLIC_COPY_" not in str(linux)
+
+
+def test_linux_mypy_cache_warms_checks_without_gating_them() -> None:
+    steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
+    pin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
+    restore, save = [s for s in steps if s.get("with", {}).get("path") == ".mypy_cache"]
+    assert restore["uses"] == f"actions/cache/restore@{pin}"
+    assert save["uses"] == f"actions/cache/save@{pin}"
+    install = next(s for s in steps if s.get("id") == "install")
+    (checks,) = [s for s in steps if "mypy" in s.get("run", "")]
+    assert (
+        steps.index(install)
+        < steps.index(restore)
+        < steps.index(checks)
+        < steps.index(save)
+    )
+    assert (
+        restore["if"]
+        == checks["if"]
+        == "${{ !cancelled() && steps.install.outcome == 'success' }}"
+    )
+    assert not checks.get("continue-on-error")
+    assert restore["continue-on-error"] is save["continue-on-error"] is True
+
+    inputs = restore["with"]
+    prefix = (
+        "mypy-v1-${{ runner.os }}-${{ runner.arch }}-"
+        "${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-"
+    )
+    assert inputs["restore-keys"].splitlines() == [prefix]
+    assert inputs["key"] == prefix + "${{ github.sha }}"
+    outputs = f"steps.{restore['id']}.outputs"
+    assert save["with"]["key"] == "${{ " + outputs + ".cache-primary-key }}"
+    assert save["if"] == (
+        "${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'"
+        f" && steps.{checks['id']}.outcome == 'success' && {outputs}.cache-hit != 'true'"
+        " }}"
+    )
+
+
+def test_linux_qt_smoke_uses_the_installed_environment_before_tests() -> None:
+    steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
+    by_id = {step["id"]: step for step in steps if "id" in step}
+    smoke = by_id["qt_smoke"]
+    assert '>> "$GITHUB_ENV"' in by_id["qtlibs"]["run"]
+    assert "uv sync --locked" in by_id["install"]["run"]
+    for prerequisite in ("qtlibs", "install"):
+        assert steps.index(by_id[prerequisite]) < steps.index(smoke)
+        assert f"steps.{prerequisite}.outcome == 'success'" in smoke["if"]
+    assert smoke["run"] == "uv run --no-sync python -m tools.linux_qt_smoke"
+    for name in ("Functional tests", "Timing tests"):
+        lane = next(step for step in steps if step.get("name") == name)
+        assert steps.index(smoke) < steps.index(lane)
+        assert "steps.qt_smoke.outcome == 'success'" in lane["if"]
 
 
 OFFLINE_ONLY = {"linux"}
@@ -91,8 +145,9 @@ def test_no_job_waits_on_an_offline_runner() -> None:
 def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
     """Decision 0232 (polyglotic-hq 504) and DECISIONS #355 (polyglotic-hq
     2977): Checks (Windows) runs on any runner labelled `checks`, and the
-    remaining self-hosted Windows jobs (UI lab, audit, dictionary packs and
-    package) run on GPUbox (`[gpubox]`), keeping CI off the live PC; the
+    remaining self-hosted Windows jobs (UI lab and package) run on GPUbox
+    (`[gpubox]`), keeping CI off the live PC (the audit and dictionary packs
+    moved to Sola's Linux pool in #2016 and #2018); the
     release stays on the founder's runner (DECISIONS #362). Its pytest
     timeout is 60 minutes (polyglotic-hq 2958)."""
     windows = yaml.safe_load((WORKFLOWS / "windows.yml").read_text(encoding="utf-8"))
@@ -106,10 +161,14 @@ def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
 
 
 def test_windows_ci_jobs_target_gpubox() -> None:
-    """2977 (DECISIONS #355): self-hosted Windows CI jobs run on GPUbox, except the release."""
+    """2977 (DECISIONS #355): self-hosted Windows CI jobs run on GPUbox, except the
+    release. The dependency audit (#2016) and the dictionary packs (#2018) left
+    Windows for Sola's Linux pool, so they run there, never on the live PC."""
     assert workflow("windows.yml")["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
-    assert workflow("audit.yml")["jobs"]["pip-audit"]["runs-on"] == ["gpubox"]
-    assert workflow("dictionary-packs.yml")["jobs"]["packs"]["runs-on"] == ["gpubox"]
+    assert workflow("audit.yml")["jobs"]["pip-audit"]["runs-on"] == ["sola-linux-lg"]
+    assert workflow("dictionary-packs.yml")["jobs"]["packs"]["runs-on"] == [
+        "sola-linux-lg"
+    ]
     # The release job holds the feed-signing key and the upload token; it stays
     # on the founder's own runner until they decide (polyglotic-hq DECISIONS #362).
     assert workflow("release.yml")["jobs"]["release"]["runs-on"] == [
@@ -480,17 +539,17 @@ def test_main_is_the_ui_labs_mandatory_timing_measurement() -> None:
 
 
 MOST_DAYS_KEPT = 7
-"""The longest any workflow keeps what it uploads. GitHub's Free plan has
+"""The limit for uploads other than the standalone CI report. GitHub's Free plan has
 500 MB of artifact storage for the whole account (all three repos), counted
 as storage over time: 55 packed builds kept 3 days used November's share by
 2026-11-08, and every upload was refused until 2026-12-01 (polyglotic-hq
 225, 312). An upload that names no `retention-days` is kept the repo's 90.
-The UI lab's timings (about 60 KB, 7 days) are the longest kept today."""
+The standalone HTML report follows repository retention in both projects."""
 
 
-def test_every_upload_is_kept_a_week_at_most_and_can_fail_nothing() -> None:
+def test_upload_retention_and_failure_policy() -> None:
     """polyglotic-hq 344: what fills the storage is time, not size, so
-    every upload names how long it's kept - never the repo's 90 days - and
+    uploads other than the CI report name how long they're kept, and
     a full storage fails no check (the upload's `continue-on-error`). The
     secret scan uploads nothing of its own (1,327 empty SARIF reports, kept
     90 days, until it stopped on 2026-11-08)."""
@@ -504,7 +563,13 @@ def test_every_upload_is_kept_a_week_at_most_and_can_fail_nothing() -> None:
     assert uploads
     for name, step in uploads:
         kept = step.get("with", {}).get("retention-days")
-        assert isinstance(kept, int) and 1 <= kept <= MOST_DAYS_KEPT, (name, step)
+        if (
+            name == "ci.yml"
+            and step.get("with", {}).get("path") == "${{ runner.temp }}/ci-report.html"
+        ):
+            assert kept is None
+        else:
+            assert isinstance(kept, int) and 1 <= kept <= MOST_DAYS_KEPT, (name, step)
         # 592's release-set upload must fail the build if missing (no set, no
         # release; test_linux_release_check.py checks it has no continue-on-error)
         if (
@@ -528,16 +593,22 @@ def runs(
     *labels: str,
     draft: bool = False,
     same_repository: bool = True,
+    ref: str = "refs/heads/main",
 ) -> bool:
     """Whether a job's `if` lets it run for this event, read as GitHub would
-    for the few forms the workflows use: `github.event_name`, the pull
-    request's `draft` and `contains(...labels.*.name, '...')`, with `!`,
-    `&&`, `||`, `!=` and `==`. A job without an `if` always runs."""
+    for the few forms the workflows use: `github.event_name`, `github.ref`,
+    the pull request's `draft` and `contains(...labels.*.name, '...')`,
+    with `!`, `&&`, `||`, `!=` and `==`. A job without an `if` always runs."""
     condition = str(workflow(workflow_name)["jobs"][job].get("if", "${{ true }}"))
     expression = condition.strip().removeprefix("${{").removesuffix("}}")
     expression = re.sub(
         r"contains\(github\.event\.pull_request\.labels\.\*\.name,\s*'([^']+)'\)",
         r"('\1' in labels)",
+        expression,
+    )
+    expression = re.sub(
+        r"startsWith\(github\.ref,\s*'([^']+)'\)",
+        r"ref.startswith('\1')",
         expression,
     )
     expression = expression.replace("github.event.pull_request.draft", "draft")
@@ -559,6 +630,7 @@ def runs(
         {"__builtins__": {}},
         {
             "event": event,
+            "ref": ref,
             "same_repository": same_repository,
             "labels": list(labels) if pull_request else [],
             "draft": draft if pull_request else None,
@@ -568,20 +640,33 @@ def runs(
 
 
 def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -> None:
-    """Decision 0167 (polyglotic-hq 379, the release train, DECISIONS #177):
-    2026-11-15's desktop queue reached 18-27 runs on three runners, and the
-    two Windows jobs (20-30 min each, one runner each) were what it waited
-    for. A pull request runs Checks (Linux); the Windows jobs run on a push
-    to main, on the train's pull request (labelled `train`) and by hand.
-    A draft runs nothing, and a lower branch of a stack (`stacked`, 344)
-    runs nothing."""
+    """Decision 0167 & DECISIONS #378 (polyglotic-hq 379):
+    A pull request and push to main run Checks (Linux). Windows Checks and
+    the UI lab run on main on a 3-hour schedule (when main moved, gated by
+    `windows_gate`), on `release/*` pushes, on the train's pull request
+    (`train`), and on manual `workflow_dispatch`. A draft runs nothing, and
+    a `stacked` PR runs nothing."""
+    ci = workflow("ci.yml")
+    assert ci[True]["push"]["branches"] == ["main", "release/*"]
+    assert ci[True]["schedule"] == [{"cron": "0 */3 * * *"}]
+    windows_job = ci["jobs"]["windows"]
+    assert windows_job["needs"] == ["windows_gate"]
+    assert windows_job["if"] == "${{ needs.windows_gate.outputs.run == 'true' }}"
+
     for event in ("push", "workflow_dispatch"):
-        assert runs("ci.yml", "linux", event) and runs("ci.yml", "windows", event)
+        assert runs("ci.yml", "linux", event)
+    assert not runs("ci.yml", "linux", "schedule")
     assert runs("ci.yml", "linux", "pull_request")
-    assert not runs("ci.yml", "windows", "pull_request")
-    assert runs("ci.yml", "windows", "pull_request", "train")
     assert runs("ci.yml", "linux", "pull_request", "train")
-    for job in ("linux", "windows"):
+
+    assert runs("ci.yml", "windows_gate", "schedule")
+    assert runs("ci.yml", "windows_gate", "workflow_dispatch")
+    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/main")
+    assert runs("ci.yml", "windows_gate", "push", ref="refs/heads/release/0.2.0")
+    assert not runs("ci.yml", "windows_gate", "pull_request")
+    assert runs("ci.yml", "windows_gate", "pull_request", "train")
+
+    for job in ("linux", "windows_gate"):
         assert not runs("ci.yml", job, "pull_request", "stacked")
         assert not runs("ci.yml", job, "pull_request", "train", "stacked")
         assert not runs("ci.yml", job, "pull_request", "train", draft=True)
@@ -598,18 +683,12 @@ def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -
 
 
 def test_the_windows_jobs_are_written_once() -> None:
-    """Both callers run the one definition, which never runs on its own; the
-    Windows parts' pull request skips a train (ci.yml has it), drafts and
-    stacks, as ci.yml does."""
+    """Both callers run the one definition, which never runs on its own."""
     assert set(workflow("windows.yml")[True]) == {"workflow_call"}
     assert set(workflow("windows.yml")["jobs"]) == {"checks", "ui-lab"}
     for name in ("ci.yml", "windows-parts.yml"):
         caller = workflow(name)["jobs"]["windows"]
         assert caller["uses"] == "./.github/workflows/windows.yml", name
-    assert runs("windows-parts.yml", "windows", "pull_request")
-    for labels in (("train",), ("stacked",)):
-        assert not runs("windows-parts.yml", "windows", "pull_request", *labels)
-    assert not runs("windows-parts.yml", "windows", "pull_request", draft=True)
 
 
 def test_lint_and_types_run_on_every_pull_request_once() -> None:
@@ -632,7 +711,7 @@ def test_lint_and_types_run_on_every_pull_request_once() -> None:
         "uv run --no-sync python -m tools.mypy_platforms",
         "uv run --no-sync lint-imports",
     ):
-        assert command in linux.splitlines() and command not in heavy, command
+        assert linux.splitlines().count(command) == 1 and command not in heavy, command
 
 
 def github_path(pattern: str) -> re.Pattern[str]:
@@ -651,39 +730,134 @@ def github_path(pattern: str) -> re.Pattern[str]:
     return re.compile(regex + r"\Z")
 
 
-def test_a_pull_request_that_changes_ci_itself_runs_the_windows_jobs() -> None:
-    """windows-parts.yml's `paths`: what only CI's own Windows runs show -
-    the workflows, CI's machinery on the runners and the dependencies. Not
-    the interface or the UI lab: the agents run those on Windows before they
-    push, and on 2026-11-15 a list with the UI lab and main.py in it matched
-    52 of 80 pull requests (polyglotic-hq 379)."""
-    paths = workflow("windows-parts.yml")[True]["pull_request"]["paths"]
-    patterns = [github_path(p) for p in paths]
-
-    def matched(path: str) -> bool:
-        return any(p.match(path) for p in patterns)
-
-    for path in [
-        ".github/workflows/ci.yml",
-        ".github/workflows/windows.yml",
-        ".github/workflows/windows-parts.yml",
-        "tools/ci_lock.py",
-        "tools/timing_record.py",
-        "tools/start_record.py",
-        "uv.lock",
-        "pyproject.toml",
-    ]:
-        assert matched(path), path
-    for path in (
-        "src/polyglotic_desktop/ui_next/home.py",
-        "src/polyglotic_desktop/main.py",
-        "tools/ui_lab/goldens/home.png",
-        "tests/test_windows_hotkeys.py",
-        "translations/polyglotic_ja.ts",
-    ):
-        assert not matched(path), path
+def test_github_path_matches_nested_paths_only_with_a_double_star() -> None:
     assert github_path("tests/**/test_*.py").match("tests/ui/test_x.py")
     assert not github_path("tools/*.py").match("tools/ui_lab/lab.py")
+
+
+def test_ci_runs_for_test_inputs_and_skips_unrelated_markdown() -> None:
+    triggers = workflow("ci.yml")[True]
+    checked = {
+        "src/app.py",
+        "RELEASE-NOTES.md",
+        "THIRD_PARTY_NOTICES.md",
+        "docs/decisions/9999-new-record.md",
+        "docs/design/DESIGN.md",
+        "docs/display/RULEBOOK.md",
+        "docs/rule-cases/README.md",
+        "docs/rule-cases/display.json",
+        "src/polyglotic_desktop/platform/data/samples/CREDITS.md",
+    }
+    skipped = {
+        "README.md",
+        ".github/pull_request_template.md",
+        "docs/decisions/template.md",
+        "docs/macos.md",
+        "docs/display/DECIDING.md",
+    }
+    for event in ("pull_request", "push"):
+        # The last matching pattern decides each file, including re-inclusions.
+        selected: set[str] = set()
+        for pattern in triggers[event]["paths"]:
+            match = github_path(pattern.removeprefix("!"))
+            matches = {path for path in checked | skipped if match.match(path)}
+            if pattern.startswith("!"):
+                selected -= matches
+            else:
+                selected |= matches
+        assert selected == checked, event
+
+
+@pytest.mark.parametrize(
+    ("name", "job"),
+    [("windows-parts.yml", "windows"), ("windows-dependencies.yml", "smoke")],
+)
+def test_windows_pr_checks_only_take_ready_internal_non_train_changes(
+    name: str, job: str
+) -> None:
+    triggers = workflow(name)[True]
+    assert set(triggers) == {"pull_request"}
+    pr = triggers["pull_request"]
+    assert pr["branches-ignore"] == ["sandbox/**"]
+    assert set(pr["types"]) == {"opened", "synchronize", "reopened", "ready_for_review"}
+    assert runs(name, job, "pull_request")
+    assert not runs(name, job, "pull_request", draft=True)
+    assert not runs(name, job, "pull_request", same_repository=False)
+    for label in ("stacked", "train"):
+        assert not runs(name, job, "pull_request", label)
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        (["uv.lock"], {"smoke"}),
+        (["pyproject.toml"], {"smoke"}),
+        ([".github/workflows/ci.yml"], {"windows"}),
+        ([".github/workflows/windows.yml"], {"windows"}),
+        ([".github/workflows/windows-parts.yml"], {"windows"}),
+        (["tools/ci_lock.py"], {"windows"}),
+        (["tools/start_record.py"], {"windows"}),
+        (["tools/timing_record.py"], {"windows"}),
+        (["tools/ci_lock.py", "uv.lock"], {"windows", "smoke"}),
+        ([".github/workflows/ci.yml", "pyproject.toml"], {"windows", "smoke"}),
+        ([".github/workflows/windows-dependencies.yml"], {"windows", "smoke"}),
+        # UI and Windows-only changes wait for the train (decision 0167).
+        (
+            [
+                "src/polyglotic_desktop/main.py",
+                "src/polyglotic_desktop/ui_next/home.py",
+                "tools/ui_lab/goldens/home.png",
+                "tests/test_windows_hotkeys.py",
+                "translations/polyglotic_ja.ts",
+            ],
+            set(),
+        ),
+    ],
+)
+def test_windows_routing_on_an_ordinary_pr(
+    changes: list[str], expected: set[str]
+) -> None:
+    selected = set()
+    for name in ("windows-parts.yml", "windows-dependencies.yml"):
+        config = workflow(name)
+        paths = config[True]["pull_request"]["paths"]
+        if any(github_path(p).match(change) for p in paths for change in changes):
+            selected.update(config["jobs"])
+    assert selected == expected
+
+
+def test_windows_dependencies_run_a_locked_smoke_on_the_checks_runner() -> None:
+    dependencies = workflow("windows-dependencies.yml")
+    assert set(dependencies[True]["pull_request"]["paths"]) == {
+        "uv.lock",
+        "pyproject.toml",
+        ".github/workflows/windows-dependencies.yml",
+    }
+    assert dependencies["permissions"] == {"contents": "read"}
+    assert set(dependencies["jobs"]) == {"smoke"}
+    smoke = dependencies["jobs"]["smoke"]
+    assert smoke["runs-on"] == ["checks"]
+    commands = [step["run"] for step in smoke["steps"] if "run" in step]
+    assert commands[:2] == ["uv sync --locked", "uv sync --locked --check"]
+    assert "PySide6.QtWidgets" in commands[2] and "velopack" in commands[2]
+    prefix = (
+        "uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest "
+    )
+    assert commands[3].startswith(prefix)
+    tests = commands[3].removeprefix(prefix).split()
+    # Explicit nodes make a renamed test fail collection. Keep real inference
+    # and codec work in the selection even if platform tests are skipped.
+    assert (
+        "tests/test_windows_system.py::test_on_windows_main_gets_the_windows_adapters"
+        in tests
+    )
+    assert (
+        "tests/test_speech_detection.py::test_silence_and_noise_are_not_speech" in tests
+    )
+    assert "tests/test_opus.py::test_round_trip_decodes_alone_at_16khz" in tests
+    assert (
+        "tests/test_signed_feed.py::test_one_changed_byte_is_enough_to_refuse" in tests
+    )
 
 
 def test_the_macos_job_runs_only_by_hand_on_githubs_mac_and_keeps_a_day() -> None:
@@ -869,18 +1043,19 @@ def test_a_failing_check_leaves_the_later_checks_running() -> None:
     assert windows["The interface's translations (.qm)"]["id"] == "qm"
 
 
-def test_ci_on_main_is_never_cancelled() -> None:
-    """Trunk-based development (polyglotic-hq 2841, 2026-12-10): a newer
-    push cancels only a superseded pull request run; every merge to main
-    gets its own CI result."""
+def test_ci_on_main_cancels_superseded_runs() -> None:
+    """Keep only the newest CI run for a given branch or pull request."""
     concurrency = workflow("ci.yml")["concurrency"]
-    assert (
-        concurrency["cancel-in-progress"]
-        == "${{ github.event_name == 'pull_request' }}"
-    )
+    assert concurrency["cancel-in-progress"] is True
 
 
-LINUX_HOSTED_WORKFLOWS = ("linux-release.yml", "linux-manners.yml", "linux.yml")
+LINUX_HOSTED_WORKFLOWS = (
+    "linux-fonts.yml",
+    "linux-manners.yml",
+    "linux-release.yml",
+    "linux-typing.yml",
+    "linux.yml",
+)
 
 
 @pytest.mark.parametrize("name", LINUX_HOSTED_WORKFLOWS)
@@ -921,3 +1096,26 @@ def test_linux_release_workflow_takes_version_input_and_drops_snapshot_branch_as
     assert "GITHUB_REF_NAME#linux-release-" not in raw
     assert "linux-release-*" not in raw
     assert "polyglotic-linux-spike" not in raw
+
+
+def test_linux_report_can_run_after_failures_with_only_read_access() -> None:
+    linux = workflow("ci.yml")["jobs"]["linux"]
+    assert linux["permissions"] == {"contents": "read", "actions": "read"}
+    steps = linux["steps"]
+    report, upload = steps[-2:]
+    assert report["run"] == "python3 -m tools.ci_report"
+    assert report["env"]["CI_METRICS_PATH"] == (
+        "${{ runner.temp }}/ci-metrics-${{ github.run_id }}-${{ github.run_attempt }}.jsonl"
+    )
+    assert report["env"]["CI_JOB_STATUS"] == "${{ job.status }}"
+    assert report["env"]["GITHUB_TOKEN"] == "${{ github.token }}"
+    assert sum("GITHUB_TOKEN" in step.get("env", {}) for step in steps) == 1
+    for step in steps:
+        if step.get("name") in ("Functional tests", "Timing tests"):
+            assert step["env"]["CI_METRICS_PATH"] == report["env"]["CI_METRICS_PATH"]
+    for step in (report, upload):
+        assert step["if"] == "${{ !cancelled() }}"
+        assert step["continue-on-error"] is True
+    assert uses(upload, "actions/upload-artifact@")
+    assert upload["with"]["path"] == "${{ runner.temp }}/ci-report.html"
+    assert "${{ github.run_id }}-${{ github.run_attempt }}" in upload["with"]["name"]

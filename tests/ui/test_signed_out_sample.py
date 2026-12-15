@@ -291,7 +291,7 @@ def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
     return found
 
 
-def test_signed_out_the_sample_shows_its_made_captions_in_its_window(
+def test_signed_out_the_sample_shows_its_made_captions_without_sending_anything(
     tmp_path: Path,
 ) -> None:
     seen = run_app("made", tmp_path)
@@ -303,10 +303,6 @@ def test_signed_out_the_sample_shows_its_made_captions_in_its_window(
     assert seen["ended"] and not seen["on_at_end"] and seen["window_at_end"]
     assert seen["sound"] == ["play"]
 
-
-def test_signed_out_nothing_is_sent(tmp_path: Path) -> None:
-    seen = run_app("made", tmp_path)
-    assert seen["ended"], seen  # the whole sample played
     # from turning it on to its end; before it, start-up's own requests (the
     # marketing default, signed out too) aren't the sample's
     assert seen["captures"] == []  # no capture, so no speech pipeline source

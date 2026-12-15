@@ -13,9 +13,9 @@ from typing import cast
 
 import numpy as np
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QFontMetricsF
-from PySide6.QtTest import QTest
+from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui_next.test_words import settle
@@ -690,3 +690,170 @@ def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_pa
     session, _, _ = _open_history_row(history, "duplicates")
     assert original in session.transcript.item(0).text()
     QTest.mouseClick(session.back, Qt.MouseButton.LeftButton)
+
+
+def _record_history_choices(built):
+    from tests.ui_next.test_history_live_and_recovery import _finished
+
+    from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
+
+    ids = {}
+    for kind in ("ordinary", "protected", "neighbour"):
+        update = _finished(WHOLE_SYSTEM, kind, f"Lesson {kind}", "en")
+        built.transcripts.apply(update)
+        ended = built.history.finish_session()
+        ((session_id, count),) = ended.complete.result(timeout=5).values()
+        assert count == 1
+        ids[kind] = session_id
+    assert built.history.recorder.pin(ids["protected"]).result(timeout=5)
+    return ids
+
+
+@pytest.mark.parametrize(
+    "kind,gesture",
+    [
+        ("ordinary", "return"),
+        ("protected", "return"),
+        ("ordinary", "keypad-enter"),
+        ("protected", "keypad-enter"),
+        ("ordinary", "double-click"),
+        ("protected", "double-click"),
+        ("heading", "double-click"),
+    ],
+)
+def test_history_keyboard_activation_opens_only_the_selected_session(
+    app, qapp, kind, gesture
+):
+    built, _ = app
+    ids = _record_history_choices(built)
+    window = built.hub.window
+    nav = window.nav_buttons["history"]
+    assert window.isVisible() and nav.isVisible()
+    left = Qt.MouseButton.LeftButton
+    keypad = Qt.KeyboardModifier.KeypadModifier
+    QTest.mouseClick(nav, left)
+    settle()
+    history = window.pages["history"]
+    listing = history.list
+    viewport = listing.viewport()
+    assert window.current == "history" and nav.isChecked() and listing.isVisible()
+    role = Qt.ItemDataRole.UserRole
+    rows = [listing.item(i).data(role) for i in range(listing.count())]
+    assert sorted(sid for sid in rows if sid) == sorted(ids.values())
+    session_id = None if kind == "heading" else ids[kind]
+    item = _history_item(listing, session_id)
+    if session_id is None:
+        assert item.flags() == Qt.ItemFlag.NoItemFlags
+        neighbour = _history_item(listing, ids["neighbour"])
+        centre = listing.visualItemRect(neighbour).center()
+        assert viewport.rect().contains(centre)
+        QTest.mouseClick(viewport, left, pos=centre)
+        assert listing.currentItem() is neighbour
+
+    def visible_sessions():
+        windows = qapp.topLevelWidgets()
+        return [w for w in windows if isinstance(w, SessionPage) and w.isVisible()]
+
+    assert history.session is None and not visible_sessions()
+    activated = QSignalSpy(listing.itemActivated)
+    wanted = QSignalSpy(history.session_wanted)
+    focus = {}
+    delivered, selected, shown, prior = [], [], [], []
+
+    class Observe(QObject):
+        def eventFilter(self, watched, event):
+            event_type = event.type()
+            if event_type == QEvent.Type.Show and isinstance(watched, SessionPage):
+                shown.append((watched.header.id, history.session is watched))
+            if watched is viewport and event_type == QEvent.Type.MouseButtonRelease:
+                focus.setdefault("click", (window.isActiveWindow(), listing.hasFocus()))
+            if watched is listing and event_type == QEvent.Type.KeyPress:
+                delivered.append((event.key(), event.modifiers()))
+            elif watched is viewport and event_type == QEvent.Type.MouseButtonDblClick:
+                delivered.append(event.button())
+            else:
+                return False
+            focus["gesture"] = (window.isActiveWindow(), listing.hasFocus())
+            if listing.currentItem() is item and item.isSelected():
+                selected.append(item.data(role))
+            prior.append((activated.count(), wanted.count(), bool(history.session)))
+            return False
+
+    observer = Observe()
+    qapp.installEventFilter(observer)
+    try:
+        if gesture == "return":
+            # Preserve the failing click-to-Return journey, including natural focus.
+            _, clicked, scroll = _open_history_row(history, session_id)
+            assert clicked is item
+        else:
+            listing.scrollToItem(item)
+            centre = listing.visualItemRect(item).center()
+            assert viewport.rect().contains(centre) and listing.itemAt(centre) is item
+            QTest.mouseClick(viewport, left, pos=centre)
+            assert history.session is None
+            scroll = listing.verticalScrollBar().value()
+            if gesture == "keypad-enter":
+                QTest.keyClick(listing, Qt.Key.Key_Enter, keypad)
+            else:
+                QTest.mouseDClick(viewport, left, pos=centre)
+            settle()
+    finally:
+        qapp.removeEventFilter(observer)
+        session = history.session
+        visible = visible_sessions()
+        requests = [wanted.at(i)[0] for i in range(wanted.count())]
+        # Keep diagnostics even when the original Return assertion stops the journey.
+        print(
+            f"{kind=} {gesture=} {session_id=} {selected=} active_and_focused={focus} "
+            f"{delivered=} {prior=} activated={activated.count()} {requests=} "
+            f"{shown=} visible={len(visible)} "
+            f"published={session.header.id if session else None} "
+            f"player={session.playback is not None if session else None}"
+        )
+
+    expected = {
+        "return": (Qt.Key.Key_Return, Qt.KeyboardModifier.NoModifier),
+        "keypad-enter": (Qt.Key.Key_Enter, keypad),
+        "double-click": left,
+    }
+    assert delivered == [expected[gesture]]
+    assert prior == [(0, 0, False)]
+    assert window.current == "history" and nav.isChecked()
+    if session_id is None:
+        assert not selected and not item.isSelected()
+        assert activated.count() == wanted.count() == 0
+        assert not shown and not visible and session is None
+        return
+
+    assert selected == [session_id]
+    assert activated.count() == 1
+    assert requests == [session_id]
+    assert shown == [(session_id, True)]
+    assert (
+        session is not None
+        and not session.isWindow()
+        and session.window() is window
+        and session.isVisible()
+        and not visible
+    )
+    assert session.header.id == session_id
+    assert session.header.keep is (kind == "protected")
+    assert session.playback is None
+    transcript = session.transcript
+    assert transcript.isVisible() and transcript.count() == 1
+    line = transcript.item(0)
+    assert line.data(role) == 1
+    assert line.text().strip().endswith(f"Lesson {kind}")
+    assert transcript.viewport().rect().intersects(transcript.visualItemRect(line))
+
+    assert session.back.isVisible()
+    QTest.mouseClick(session.back, left)
+    settle()
+    assert history.session is None and not visible_sessions() and listing.isVisible()
+    assert window.current == "history" and nav.isChecked()
+    assert listing.currentItem() is item is _history_item(listing, session_id)
+    assert item.isSelected()
+    assert viewport.rect().contains(listing.visualItemRect(item).center())
+    assert listing.verticalScrollBar().value() == scroll
+    assert window.focusWidget() is listing

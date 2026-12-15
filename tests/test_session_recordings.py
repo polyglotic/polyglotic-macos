@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
@@ -369,3 +370,544 @@ def test_deleting_everything_removes_all_session_audio(tmp_path: Path) -> None:
         assert list(audio.root.rglob("*.json")) == []
     finally:
         clips.close()
+
+
+def _guarded_signal(frequency_hz: float) -> np.ndarray:
+    """1.5 s signal: [+0.9 guard (0..0.5s), tone (0.5..1.0s), -0.9 guard (1.0..1.5s)]."""
+    half = VAD_SAMPLE_RATE // 2
+    t = np.arange(half, dtype=np.float32) / VAD_SAMPLE_RATE
+    left_guard = np.full(half, 0.9, dtype=np.float32)
+    body = (0.35 * np.sin(2 * np.pi * frequency_hz * t)).astype(np.float32)
+    right_guard = np.full(half, -0.9, dtype=np.float32)
+    return np.concatenate((left_guard, body, right_guard))
+
+
+def _pcm_from_clip(store: ClipStore, key: str) -> np.ndarray:
+    chunks = [np.frombuffer(data, dtype="<i2") for data, _ in store.playback(key)]
+    assert chunks, f"clip {key!r} produced no audio"
+    return np.concatenate(chunks)
+
+
+def test_owned_audio_is_one_exact_span(tmp_path: Path) -> None:
+    """Two simultaneous sources with identical times and guard samples on both sides.
+
+    Exercises live save+flush and post-finalisation save, rejects mismatched,
+    empty and ambiguous overlapping sources, and admits zero guard samples.
+    """
+    store = ClipStore(tmp_path / "clips.db")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
+    session_id = "dual-session"
+    src_a_pcm = _guarded_signal(440.0)
+    src_b_pcm = _guarded_signal(752.0)
+    half = VAD_SAMPLE_RATE // 2
+
+    try:
+        # Start two simultaneous sources on the same session clock [0, 1500 ms).
+        clips.start(
+            "src-a",
+            "Source A",
+            ClipMode.SESSION,
+            session_id=session_id,
+            session_origin=0.0,
+        )
+        clips.start(
+            "src-b",
+            "Source B",
+            ClipMode.SESSION,
+            session_id=session_id,
+            session_origin=0.0,
+        )
+        clips.frame("src-a", 0.0, src_a_pcm)
+        clips.frame("src-b", 0.0, src_b_pcm)
+        clips.drain()
+
+        # Live save while both session writers are still open (defers to flush/finalisation).
+        clips.save_sentence_span(
+            "owned-a-live",
+            session_id,
+            "src-a",
+            500,
+            1000,
+            margin_ms=0,
+            label="Source A",
+        )
+        clips.drain()
+
+        # Flush / finalise both live sources.
+        clips.stop("src-a")
+        clips.stop("src-b")
+        clips.drain()
+
+        # Post-finalisation save of the second simultaneous source.
+        clips.save_sentence_span(
+            "owned-b-sealed",
+            session_id,
+            "src-b",
+            500,
+            1000,
+            margin_ms=0,
+            label="Source B",
+        )
+        # Reject mismatched and empty sources.
+        clips.save_sentence_span(
+            "bad-missing", session_id, "src-unknown", 500, 1000, margin_ms=0
+        )
+        clips.save_sentence_span("bad-empty", session_id, "", 500, 1000, margin_ms=0)
+        clips.drain()
+
+        assert not store.has("bad-missing")
+        assert not store.has("bad-empty")
+
+        # Independent span oracle read directly from each sealed Opus file.
+        opus_by_source: dict[str, Path] = {}
+        for sidecar in sorted((audio.root / session_id).glob("*.json")):
+            meta = json.loads(sidecar.read_text(encoding="utf-8"))
+            opus_by_source[meta["source"]] = sidecar.with_suffix(".opus")
+        assert set(opus_by_source) == {"src-a", "src-b"}
+
+        for key, source, expected_hz in (
+            ("owned-a-live", "src-a", 440.0),
+            ("owned-b-sealed", "src-b", 752.0),
+        ):
+            assert store.has(key)
+            oracle_f32, rate = sf.read(
+                opus_by_source[source], start=half, frames=half, dtype="float32"
+            )
+            assert rate == VAD_SAMPLE_RATE and len(oracle_f32) == half
+            oracle_i16 = np.rint(np.clip(oracle_f32, -1, 32767 / 32768) * 32768).astype(
+                np.int16
+            )
+            actual = _pcm_from_clip(store, key)
+            assert len(actual) == half, (
+                f"expected exact {half} frames, got {len(actual)}"
+            )
+            assert np.array_equal(actual, oracle_i16)
+            assert _dominant_frequency(actual.astype(np.float32)) == pytest.approx(
+                expected_hz, abs=5
+            )
+
+        # Ambiguous overlapping Opus files for the same source must be rejected.
+        dup = audio.open(session_id, "src-a", "Source A duplicate", 0)
+        dup.write(src_b_pcm)
+        dup.close()
+        clips.save_sentence_span(
+            "bad-ambiguous", session_id, "src-a", 500, 1000, margin_ms=0
+        )
+        clips.drain()
+        assert not store.has("bad-ambiguous")
+
+        # Legacy ClipStore FLAC session recording: exact span, no guards, reject ambiguity.
+        legacy_session = "legacy-flac-session"
+        legacy_i16 = np.rint(np.clip(src_a_pcm, -1, 32767 / 32768) * 32768).astype(
+            np.int16
+        )
+        other_i16 = np.rint(np.clip(src_b_pcm, -1, 32767 / 32768) * 32768).astype(
+            np.int16
+        )
+        store.append(
+            Recording("leg-a", legacy_session, 0.0, ClipMode.SESSION, "src-a", 0),
+            [(0, flac(legacy_i16))],
+            history_origin_frame=0,
+        )
+        store.append(
+            Recording("leg-b", legacy_session, 0.0, ClipMode.SESSION, "src-b", 0),
+            [(0, flac(other_i16))],
+            history_origin_frame=0,
+        )
+        clips.save_sentence_span(
+            "legacy-owned-a", legacy_session, "src-a", 500, 1000, margin_ms=0
+        )
+        clips.drain()
+        legacy_actual = _pcm_from_clip(store, "legacy-owned-a")
+        assert len(legacy_actual) == half
+        assert np.array_equal(legacy_actual, legacy_i16[half : half * 2])
+        # Zero lossless guard samples (guards sit at +/-0.9 -> +/-29491; body peaks at 0.35).
+        assert float(np.max(np.abs(legacy_actual))) / 32768.0 < 0.7
+
+        # Overlapping duplicate legacy recording with same source must be rejected.
+        store.append(
+            Recording("leg-a-dup", legacy_session, 0.0, ClipMode.SESSION, "src-a", 0),
+            [(0, flac(other_i16))],
+            history_origin_frame=0,
+        )
+        clips.save_sentence_span(
+            "legacy-ambiguous", legacy_session, "src-a", 500, 1000, margin_ms=0
+        )
+        clips.drain()
+        assert not store.has("legacy-ambiguous")
+    finally:
+        clips.close()
+
+
+def test_delete_all_releases_held_session_and_erases_all_folders(
+    tmp_path: Path,
+) -> None:
+    """H1: delete(session=None) releases active _session_holds, erases all folders,
+    runs finished(), and never re-seals a held session on close()."""
+    store = ClipStore(tmp_path / "clips.sqlite")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
+    sid_held = "00000000-0000-0000-0000-000000000001"
+    sid_later = "zzzzzzzz-0000-0000-0000-000000000002"
+    finished = Event()
+
+    try:
+        writer = audio.open(sid_later, "src-b", "Source B", 0)
+        writer.write(_tone(752.0))
+        writer.close()
+        store.append(
+            Recording("owned-1", sid_later, 1.0, ClipMode.SENTENCE, "src-b", 0),
+            [(0, flac(np.rint(_tone(440.0) * 32768).astype(np.int16)))],
+        )
+
+        clips.start(
+            "src-a",
+            "Source A",
+            ClipMode.SESSION,
+            session_id=sid_held,
+            session_origin=0.0,
+        )
+        clips.frame("src-a", 0.0, _tone(440.0))
+        clips.drain()
+        clips.hold_session(sid_held).result(timeout=5)
+
+        clips.delete(session=None, finished=finished.set)
+        clips.drain()
+
+        assert finished.is_set(), "delete(None) failed to invoke finished()"
+        assert store.recordings() == []
+        assert not (audio.root / sid_held).exists()
+        assert not (audio.root / sid_later).exists()
+    finally:
+        clips.close()
+
+    surviving = sorted(
+        str(p.relative_to(audio.root)) for p in audio.root.rglob("*") if p.is_file()
+    )
+    assert surviving == [], f"files survived delete(None)+close(): {surviving}"
+
+    # SessionAudio.delete_all() must still erase later folders if an earlier one fails.
+    class _BusyFirstAudio(SessionAudio):
+        def delete(self, session: str) -> None:
+            if session == "000-busy":
+                raise PermissionError("simulated WinError 32")
+            super().delete(session)
+
+    busy_audio = _BusyFirstAudio(tmp_path / "busy-recordings")
+    for sid in ("000-busy", "zzz-ok"):
+        w = busy_audio.open(sid, "src-a", "Source A", 0)
+        w.write(_tone(440.0))
+        w.close()
+    with pytest.raises(PermissionError, match="WinError 32"):
+        busy_audio.delete_all()
+    assert not (busy_audio.root / "zzz-ok").exists()
+
+
+def test_pending_live_span_survives_prevent_playback_and_discard_session(
+    tmp_path: Path,
+) -> None:
+    """H2: pending live sentence spans cut cleanly before session deletion even when
+    prevent_playback(sid) runs first, while excluded-app discards drop them."""
+    store = ClipStore(tmp_path / "clips.sqlite")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
+    half = VAD_SAMPLE_RATE // 2
+    try:
+        # Case 1: queued in _pending_spans before prevent_playback + discard_session.
+        sid1 = "live-del-queued"
+        sig1 = _guarded_signal(440.0)
+        oracle_w = audio.open("oracle-1", "src-a", "Source A", 0)
+        oracle_w.write(sig1)
+        oracle_w.close()
+        (oracle_opus,) = (audio.root / "oracle-1").glob("*.opus")
+        oracle_f32, rate = sf.read(
+            oracle_opus, start=half, frames=half, dtype="float32"
+        )
+        assert rate == VAD_SAMPLE_RATE and len(oracle_f32) == half
+        oracle1_i16 = np.rint(np.clip(oracle_f32, -1, 32767 / 32768) * 32768).astype(
+            np.int16
+        )
+
+        clips.start(
+            "src-a", "Source A", ClipMode.SESSION, session_id=sid1, session_origin=0.0
+        )
+        clips.frame("src-a", 0.0, sig1)
+        clips.drain()
+        clips.save_sentence_span(
+            "sent-queued", sid1, "src-a", 500, 1000, margin_ms=0, label="Source A"
+        )
+        clips.drain()
+        audio.prevent_playback(sid1)
+        clips.discard_session(sid1)
+        clips.drain()
+        assert not (audio.root / sid1).exists()
+        assert store.has("sent-queued")
+        pcm1 = _pcm_from_clip(store, "sent-queued")
+        assert len(pcm1) == half
+        assert np.array_equal(pcm1, oracle1_i16)
+        assert _dominant_frequency(pcm1.astype(np.float32)) == pytest.approx(
+            440.0, abs=5
+        )
+
+        # Case 2: immediate back-to-back save_sentence_span + prevent_playback + discard_session
+        # without an intervening drain() (UI thread race).
+        sid2 = "live-del-race"
+        clips.start(
+            "src-a", "Source A", ClipMode.SESSION, session_id=sid2, session_origin=0.0
+        )
+        clips.frame("src-a", 0.0, _guarded_signal(752.0))
+        clips.drain()
+        clips.save_sentence_span(
+            "sent-race", sid2, "src-a", 500, 1000, margin_ms=0, label="Source A"
+        )
+        audio.prevent_playback(sid2)
+        clips.discard_session(sid2)
+        clips.drain()
+        assert not (audio.root / sid2).exists()
+        assert store.has("sent-race")
+        pcm2 = _pcm_from_clip(store, "sent-race")
+        assert len(pcm2) == half
+        assert _dominant_frequency(pcm2.astype(np.float32)) == pytest.approx(
+            752.0, abs=5
+        )
+
+        # Case 3: excluded app discard cancels pending spans and never cuts owned clip.
+        sid3 = "live-del-excluded"
+        clips.start(
+            "src-a", "Source A", ClipMode.SESSION, session_id=sid3, session_origin=0.0
+        )
+        clips.frame("src-a", 0.0, _guarded_signal(440.0))
+        clips.drain()
+        clips.save_sentence_span(
+            "sent-excluded", sid3, "src-a", 500, 1000, margin_ms=0, label="Source A"
+        )
+        clips.cancel_pending_spans(sid3)
+        audio.prevent_playback(sid3)
+        clips.discard_session(sid3, keep_pending_spans=False)
+        clips.drain()
+        assert not (audio.root / sid3).exists()
+        assert not store.has("sent-excluded")
+    finally:
+        clips.close()
+
+
+def test_pending_live_span_has_matches_playback_until_finalised(
+    tmp_path: Path,
+) -> None:
+    """M1: while a span waits in _pending_spans, clips.has() must not lie True while
+    playback() and sentence_flac() are empty."""
+    store = ClipStore(tmp_path / "clips.sqlite")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
+    sid = "live-pending-has"
+    try:
+        clips.start(
+            "src-a", "Source A", ClipMode.SESSION, session_id=sid, session_origin=0.0
+        )
+        clips.frame("src-a", 0.0, _guarded_signal(440.0))
+        clips.drain()
+        clips.save_sentence_span("sent-live", sid, "src-a", 500, 1000, margin_ms=0)
+        clips.drain()
+
+        assert not clips.has("sent-live")
+        assert list(clips.playback("sent-live")) == []
+        assert clips.sentence_flac("sent-live") is None
+
+        clips.stop("src-a")
+        clips.drain()
+        assert clips.has("sent-live")
+        assert len(list(clips.playback("sent-live"))) == 1
+        assert clips.sentence_flac("sent-live") is not None
+    finally:
+        clips.close()
+
+
+def test_span_pcm_rejects_bad_sidecar_and_empty_resample_slice(
+    tmp_path: Path,
+) -> None:
+    """L2: span_pcm rejects bool start_ms/end_ms, end_ms < start_ms, and empty slices
+    in non-16 kHz resampling without raising ValueError."""
+    audio = SessionAudio(tmp_path / "session-recordings")
+    sid = "edge-sidecar"
+    w = audio.open(sid, "src-a", "Source A", 0)
+    w.write(_tone(440.0))
+    w.close()
+    (sidecar,) = sorted((audio.root / sid).glob("*.json"))
+    meta = json.loads(sidecar.read_text(encoding="utf-8"))
+
+    sidecar.write_text(
+        json.dumps(dict(meta, start_ms=1000, end_ms=500)), encoding="utf-8"
+    )
+    assert audio.span_pcm(sid, "src-a", 16000, 20000) is None
+
+    sidecar.write_text(
+        json.dumps(dict(meta, start_ms=True, end_ms=500)), encoding="utf-8"
+    )
+    assert audio.span_pcm(sid, "src-a", 16, 1600) is None
+
+    sidecar.write_text(
+        json.dumps(dict(meta, start_ms=0, end_ms=True)), encoding="utf-8"
+    )
+    assert audio.span_pcm(sid, "src-a", 0, 1600) is None
+
+    # 48 kHz Opus file where requested slice falls at/past raw_frames (empty read).
+    class _EmptyReadAudio(SessionAudio):
+        def _read_frames(
+            self,
+            session: str,
+            name: str,
+            offset: int,
+            frames: int,
+            *,
+            allow_pending_deletion: bool = False,
+        ) -> np.ndarray:
+            return np.zeros(0, dtype=np.float32)
+
+    audio48 = _EmptyReadAudio(tmp_path / "session-recordings-48k")
+    sid48 = "edge-48k"
+    folder48 = audio48.root / sid48
+    folder48.mkdir(parents=True)
+    opus48 = folder48 / "000000000000-test.opus"
+    json48 = folder48 / "000000000000-test.json"
+    with sf.SoundFile(
+        opus48, "w", samplerate=48000, channels=1, format="OGG", subtype="OPUS"
+    ) as handle:
+        handle.write(np.zeros(4800, dtype=np.float32))
+    json48.write_text(
+        json.dumps({"source": "src-a", "label": "A", "start_ms": 0, "end_ms": 100}),
+        encoding="utf-8",
+    )
+    # Must not raise ValueError from np.interp on empty raw.
+    pcm48 = audio48.span_pcm(sid48, "src-a", 0, 160)
+    assert pcm48 is not None and len(pcm48) == 160
+
+
+def test_playback_honors_in_memory_removed_and_deleted_guards(
+    tmp_path: Path,
+) -> None:
+    """L3: ClipRecorder.playback() stays silent for removed/deleted sentences even if
+    SQLite write fails."""
+
+    class _FailingWriteStore(ClipStore):
+        fail_mutations = False
+
+        def mark_removed(self, key: str, *, at: float | None = None) -> None:
+            if self.fail_mutations:
+                raise sqlite3.OperationalError("locked")
+            super().mark_removed(key, at=at)
+
+        def delete(
+            self, *, sentence: str | None = None, session: str | None = None
+        ) -> None:
+            if self.fail_mutations:
+                raise sqlite3.OperationalError("locked")
+            super().delete(sentence=sentence, session=session)
+
+    store = _FailingWriteStore(tmp_path / "clips.sqlite")
+    clips = ClipRecorder(store)
+    clip_bytes = flac(np.rint(_tone(440.0) * 32768).astype(np.int16))
+    try:
+        store.append(
+            Recording("sent-rem", "s1", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, clip_bytes)],
+        )
+        store.append(
+            Recording("sent-del", "s1", 1.0, ClipMode.SENTENCE, "src", 0),
+            [(0, clip_bytes)],
+        )
+        store.fail_mutations = True
+
+        clips.mark_sentence_removed("sent-rem")
+        assert list(clips.playback("sent-rem")) == []
+        clips.delete_sentence("sent-del")
+        assert list(clips.playback("sent-del")) == []
+    finally:
+        clips.close()
+
+
+def test_owned_sentence_clips_resolves_unflushed_live_line(tmp_path: Path) -> None:
+    """M2: live save before history.recorder flushes still gets fallback_span via
+    CaptionArchiveSubscription.live_line_span when Clipping is OFF."""
+    from types import SimpleNamespace
+
+    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
+    from polyglotic_desktop.core.history import KeepFor
+    from polyglotic_desktop.core.learning.sentences import SentencePart
+    from polyglotic_desktop.core.learning.vocabulary import Vocabulary
+    from polyglotic_desktop.core.listening.captions import SpeechTimes
+    from polyglotic_desktop.core.listening.clip_limits import MARGIN
+    from polyglotic_desktop.main.sentence_audio import OwnedSentenceClips
+
+    history_path = tmp_path / "history.sqlite"
+    archive = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    store = ClipStore(tmp_path / "clips.sqlite")
+    audio = SessionAudio(tmp_path / "session-recordings")
+    clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
+    clips.set_clipping(False)
+    # Slow/unflushed recorder: capture writes in a list without committing to archive.
+    history = caption_archive(
+        lambda: SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW),
+        rules=Retention(KeepFor.FOREVER),
+        now=lambda: NOW,
+        enabled=True,
+        perf_clock=lambda: 0.0,
+    )
+    assert history is not None
+    learn_store = SqliteLearningStore(tmp_path / "learning-en.sqlite")
+    vocab = Vocabulary(learn_store, lambda _entry, _form: None, "ecdict")
+    owned = OwnedSentenceClips(
+        clips,
+        lambda: archive,
+        lambda: (SimpleNamespace(vocabulary=vocab),),
+        live_span=history.live_line_span,
+    )
+    vocab.sentence_clips = owned
+    try:
+        history.begin_listening(0.0)
+        sid = history.session_id_for("src-a")
+        clips.start(
+            "src-a", "Source A", ClipMode.SESSION, session_id=sid, session_origin=0.0
+        )
+        clips.frame("src-a", 0.0, _guarded_signal(440.0))
+        clips.drain()
+
+        # Hold live discard so captions stay buffered and uncommitted in SQLite.
+        history.hold_live_discard("src-a")
+        update = CaptionUpdate(
+            CaptionId("cap-unflushed"),
+            SourceId("src-a"),
+            CaptionKind.FINISHED,
+            (Clause("Unflushed live sentence."),),
+            Language("en"),
+            (Language("en"),),
+            times=SpeechTimes(0.5, 1.0, 1.0, 1.0),
+        )
+        ref = history(update)
+        assert ref is not None
+        assert archive.get_session(ref.session_id) is None
+
+        sent = vocab.save_sentence(
+            (SentencePart("Unflushed live sentence.", ""),),
+            "Unflushed live sentence.",
+            "",
+            session_id=ref.session_id,
+            line_number=ref.line_number,
+            spoken_language="en",
+            captions=(("src-a", "cap-unflushed"),),
+        )
+        clips.stop("src-a")
+        clips.stop_history_session(sid)
+        clips.drain()
+        assert store.has(sent.id)
+        pcm = _pcm_from_clip(store, sent.id)
+        margin_f = round(MARGIN.value * VAD_SAMPLE_RATE)
+        assert len(pcm) == VAD_SAMPLE_RATE // 2 + 2 * margin_f
+        assert _dominant_frequency(
+            pcm[margin_f:-margin_f].astype(np.float32)
+        ) == pytest.approx(440.0, abs=5)
+    finally:
+        clips.close()
+        history.close()
+        archive.close()
+        learn_store.close()

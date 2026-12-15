@@ -4,23 +4,39 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
 
 pytestmark = pytest.mark.skipif(
-    shutil.which("apt-config") is None, reason="needs Linux APT"
+    sys.platform != "linux", reason="Linux runtime and package setup"
 )
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "linux_qt_libs.sh"
 
 
 @pytest.fixture
 def apt(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Use real apt-config with test sources and record the package commands."""
+    """Use private sources and force the fallback unless a test supplies fonts."""
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
+    (bin_dir / "ctypes.py").write_text(
+        """import os
+
+def CDLL(name):
+    if name == os.getenv("MISSING_LIB"):
+        raise OSError(name)
+""",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PYTHONPATH", str(bin_dir))
+    monkeypatch.setenv("TEST_FONTS", "")
     commands = {
+        "find": """
+[[ $1 == /usr/share/fonts ]]
+echo "$TEST_FONTS"
+""",
         "apt-get": """
 printf '%s\\n' "$@" >"$APT_TEST_DIR/${!#}.args"
 all_sources=
@@ -52,11 +68,23 @@ fi
 """,
         "apt-cache": """
 printf '%s\\n' "$@" >"$APT_TEST_DIR/cache.args"
-echo fonts-wqy-microhei
+if [[ ${!#} == libglib2.0-0t64 && " $* " == *" show "* ]]; then
+  [[ ${APT_TEST_LEGACY:-} != 1 ]] || exit 100
+  echo "Package: libglib2.0-0t64"
+elif [[ " $* " == *" depends "* ]]; then
+  echo fonts-wqy-microhei
+fi
 """,
         "dpkg-query": "exit 1\n",
-        "dpkg-deb": "exit 0\n",
+        "dpkg-deb": 'echo "$@" >"$APT_TEST_DIR/unpack.args"',
     }
+    # Keep real apt-config coverage on Ubuntu, but run the mirror and
+    # preflight tests on other Linux distributions too.
+    if shutil.which("apt-config") is None:
+        commands["apt-config"] = """
+echo "source_list='$APT_TEST_DIR/sources.list'"
+echo "source_parts='$APT_TEST_DIR/sources.list.d'"
+"""
     for name, body in commands.items():
         command = bin_dir / name
         command.write_text(
@@ -78,6 +106,105 @@ echo fonts-wqy-microhei
     monkeypatch.delenv("POLYGLOTIC_APT_TIMEOUT_SECONDS", raising=False)
     monkeypatch.delenv("POLYGLOTIC_APT_WALL_SECONDS", raising=False)
     return tmp_path
+
+
+FONTS = ("DejaVuSans.ttf", "NotoSans-Regular.ttf", "wqy-microhei.ttc")
+
+
+@pytest.mark.parametrize(
+    "fonts",
+    [FONTS, ("DejaVuSans.ttf", "NotoSans[wdth,wght].ttf", "NotoSansCJK-Regular.ttc")],
+)
+def test_complete_host_bypasses_apt(
+    apt: Path, monkeypatch: pytest.MonkeyPatch, fonts: tuple[str, ...]
+) -> None:
+    monkeypatch.setenv("TEST_FONTS", "\n".join(fonts))
+    config = apt / "bin" / "apt-config"
+    config.write_text("#!/bin/bash\nexit 99\n", encoding="utf-8")
+    config.chmod(0o755)
+    target = apt / "qt-libs"
+    run = subprocess.run(
+        ["bash", str(SCRIPT), str(target)],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert run.stdout.splitlines() == [
+        f"FONTCONFIG_FILE={target}/fonts.conf",
+        "QT_QPA_PLATFORM=offscreen",
+    ]
+    xml = (target / "fonts.conf").read_text(encoding="utf-8")
+    assert "<dir>/usr/share/fonts</dir>" in xml
+    assert str(target / "root") not in xml
+    assert not (target / "apt").exists()
+    assert not (apt / "update.args").exists()
+
+
+@pytest.mark.parametrize(
+    "missing",
+    [
+        "libGL.so.1",
+        "libEGL.so.1",
+        "libX11.so.6",
+        "libxcb.so.1",
+        "libfontconfig.so.1",
+        "libfreetype.so.6",
+        "libdbus-1.so.3",
+        "libxkbcommon.so.0",
+        "libglib-2.0.so.0",
+        "libgthread-2.0.so.0",
+        *FONTS,
+    ],
+)
+def test_one_missing_dependency_uses_private_ubuntu_packages(
+    apt: Path, monkeypatch: pytest.MonkeyPatch, missing: str
+) -> None:
+    monkeypatch.setenv("MISSING_LIB", missing)
+    monkeypatch.setenv("TEST_FONTS", "\n".join(f for f in FONTS if f != missing))
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/existing")
+    target = apt / "qt-libs"
+    run = subprocess.run(
+        ["bash", str(SCRIPT), str(target)],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert (apt / "update.args").exists()
+    packages = (apt / "cache.args").read_text(encoding="utf-8").splitlines()
+    assert {
+        "libglib2.0-0t64",
+        "fonts-wqy-microhei",
+        "fonts-noto-core",
+        "fonts-dejavu-core",
+    } <= set(packages)
+    assert "libglib2.0-0" not in packages
+    assert (apt / "unpack.args").read_text(encoding="utf-8").strip() == (
+        f"-x {target}/apt/mock.deb {target}/root"
+    )
+    env = dict(line.split("=", 1) for line in run.stdout.splitlines())
+    assert env["QT_QPA_PLATFORM"] == "offscreen"
+    assert env["LD_LIBRARY_PATH"].startswith(f"{target}/root/usr/lib/")
+    assert env["LD_LIBRARY_PATH"].endswith(":/existing")
+    assert f"<dir>{target}/root/usr/share/fonts</dir>" in Path(
+        env["FONTCONFIG_FILE"]
+    ).read_text(encoding="utf-8")
+
+
+def test_older_ubuntu_uses_the_pre_time64_glib_package(
+    apt: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("APT_TEST_LEGACY", "1")
+    subprocess.run(
+        ["bash", str(SCRIPT), str(apt / "qt-libs")],
+        check=True,
+        capture_output=True,
+        timeout=10,
+    )
+    packages = (apt / "cache.args").read_text(encoding="utf-8").splitlines()
+    assert "libglib2.0-0" in packages
+    assert "libglib2.0-0t64" not in packages
 
 
 def test_mirror_preserves_source_metadata_and_reaches_all_apt_commands(
@@ -386,7 +513,7 @@ def test_a_slow_first_mirror_falls_back_to_the_archive(
     monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
     monkeypatch.setenv("APT_TEST_SLOW", "first")
 
-    started = time.monotonic()
+    deadline = time.monotonic() + 7
     run = subprocess.run(
         ["bash", str(SCRIPT), str(apt / "qt-libs")],
         check=False,
@@ -396,7 +523,7 @@ def test_a_slow_first_mirror_falls_back_to_the_archive(
     )
 
     assert run.returncode == 0
-    assert time.monotonic() - started < 7
+    assert time.monotonic() < deadline
     calls = (apt / "apt-get-sources.log").read_text(encoding="utf-8")
     assert "https://mirror.example.org/ubuntu" in calls
     assert "http://archive.ubuntu.com/ubuntu" in calls
@@ -413,7 +540,7 @@ def test_both_mirrors_slow_fails_by_name_within_the_caps(
     monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
     monkeypatch.setenv("APT_TEST_SLOW", "both")
 
-    started = time.monotonic()
+    deadline = time.monotonic() + 7
     run = subprocess.run(
         ["bash", str(SCRIPT), str(apt / "qt-libs")],
         check=False,
@@ -423,7 +550,7 @@ def test_both_mirrors_slow_fails_by_name_within_the_caps(
     )
 
     assert run.returncode == 1
-    assert time.monotonic() - started < 7
+    assert time.monotonic() < deadline
     assert (
         "Qt libraries: both mirrors failed within 2 s each "
         "(https://mirror.example.org/ubuntu, archive.ubuntu.com)"

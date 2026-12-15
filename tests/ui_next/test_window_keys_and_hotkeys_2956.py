@@ -28,6 +28,7 @@ from tests.ui.fakes import Built, MemorySettingsStore, tools_for
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_transcript_window import DISCORD, made_up
 
+from polyglotic_desktop import os_words
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -621,7 +622,7 @@ def _press_window_shortcut(
     modifiers: Qt.KeyboardModifier = Qt.KeyboardModifier.NoModifier,
 ) -> None:
     """Deliver a real window-level key event through Qt's QShortcutMap."""
-    handle = window.windowHandle()
+    handle = (window.window() or window).windowHandle()
     assert handle is not None
     QTest.keyClick(handle, key, modifiers)
 
@@ -651,7 +652,7 @@ def test_duplicate_window_keys_resolve_by_order_without_shortcut_ambiguity(
         keys.follow({"find": "f3", "back": "f3", "rename": "f3"}, {}, True)
         qapp.processEvents()
         back_spy = QSignalSpy(session.back_wanted)
-        session.activateWindow()
+        session.window().activateWindow()
         session.transcript.setFocus()
         qapp.processEvents()
         _press_window_shortcut(session, Qt.Key.Key_F3)
@@ -900,3 +901,94 @@ def test_window_keys_work_in_caption_and_joined_windows(qapp: QApplication) -> N
     qapp.processEvents()
     QTest.keyClick(col, Qt.Key.Key_F6)
     assert col_spy.count() == 1
+
+
+@pytest.mark.row(51)
+def test_row51_mac_shortcut_modifier_aliases_match_in_settings_search(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """3251 (3064 F05): On macOS, HotkeysCard renders Apple modifier symbols
+    (⌘F, ⌃[, ⌃⌘D, ⌥←, ⌘↩, etc.). Searching with ASCII modifier names,
+    plus-joined, spaced, or native symbols finds the matching hotkey without
+    falsely matching unrelated settings."""
+    monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
+    keys = LocalKeys()
+    _window, page = _settings_in_window(qapp, local_keys=keys)
+    card: HotkeysCard = page.hotkeys_card
+    field = page.findChild(QLineEdit, "settings.search")
+    assert field is not None
+
+    # Confirm macOS symbol formatting is active on the real HotkeysCard boxes.
+    assert card.local["window.find"].box.text() == "⌘F"
+    assert card.local["window.back"].box.text() == "⌃["
+
+    # Rebind Lock to Control+Command+D (⌃⌘D), Pause to Option+Left, Hide to Shift+P.
+    card.show_keys(
+        {"lock": "ctrl+win+d", "pause": "alt+left", "hide": "shift+p"},
+        (),
+    )
+    assert card.lines["lock"].box.text() == "⌃⌘D"
+    assert card.lines["pause"].box.text() == "⌥Left arrow"
+    assert card.lines["hide"].box.text() == "⇧P"
+
+    def visible_results(query: str) -> list[str]:
+        field.setText(query)
+        qapp.processEvents()
+        return sorted(
+            btn.objectName()
+            for btn in page.findChildren(QAbstractButton)
+            if btn.objectName().startswith("settings.result.") and btn.isVisible()
+        )
+
+    # 1. Find (⌘F) matches Ctrl+F, Cmd+F, Command+F, ⌘F, spaced forms, and
+    #    unrelated settings do not falsely match Ctrl+F.
+    assert visible_results("Ctrl+F") == ["settings.result.hotkey.window.find"]
+    for query in ("Cmd+F", "Command+F", "⌘F", "Ctrl + F", "Cmd F", "Ctrl F"):
+        assert "settings.result.hotkey.window.find" in visible_results(query), query
+    assert "settings.result.hotkey.window.back" not in visible_results("Ctrl+F")
+    assert "settings.result.hotkey.lock" not in visible_results("Ctrl+F")
+
+    # 2. Back (⌃[) matches Control+[ and Ctrl+[.
+    for query in ("Control+[", "Ctrl+[", "Ctrl + [", "⌃["):
+        assert "settings.result.hotkey.window.back" in visible_results(query), query
+
+    # 3. Multi-modifier chord (⌃⌘D) matches Apple and standard modifier orders.
+    for query in (
+        "Control+Command+D",
+        "Ctrl+Cmd+D",
+        "Ctrl+Command+D",
+        "Cmd+Ctrl+D",
+        "Ctrl + Cmd + D",
+        "Control Command D",
+        "⌃⌘D",
+    ):
+        assert "settings.result.hotkey.lock" in visible_results(query), query
+
+    # 4. Option / Alt and Shift modifiers match displayed Mac shortcuts.
+    for query in ("Opt+Left", "Option+Left", "Alt+Left"):
+        assert "settings.result.hotkey.pause" in visible_results(query), query
+    assert "settings.result.hotkey.hide" in visible_results("Shift+P")
+
+    # 5. Arrow and return symbols paired with modifiers (e.g. Qt NativeText ⌥←, ⌘↩).
+    card.local["window.open"].box.setText("⌥←")
+    card.local["window.side_panel"].box.setText("⌘↩")
+    for query in ("Opt+Left", "Option+Left", "Alt+Left", "⌥←"):
+        assert "settings.result.hotkey.window.open" in visible_results(query), query
+    for query in ("Cmd+Return", "Cmd+Enter", "Command+Return", "Ctrl+Enter", "⌘↩"):
+        assert "settings.result.hotkey.window.side_panel" in visible_results(query), (
+            query
+        )
+
+    # 6. Slash key (⌘/), side-prefixed modifier (Right ⌘), and non-shortcut arrow text.
+    card.local["window.open"].box.setText("⌘/")
+    for query in ("Cmd+/", "Ctrl+/", "Command+/"):
+        assert "settings.result.hotkey.window.open" in visible_results(query), query
+
+    card.local["window.side_panel"].box.setText("Right ⌘")
+    for query in ("Right Ctrl", "Right Cmd", "Right Command", "Right ⌘"):
+        assert "settings.result.hotkey.window.side_panel" in visible_results(query), (
+            query
+        )
+
+    card.local["window.rename"].box.setText("Japanese → English")
+    assert "settings.result.hotkey.window.rename" not in visible_results("right")

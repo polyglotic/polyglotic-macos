@@ -215,32 +215,20 @@ def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
     return found
 
 
-# -- 1. a plan message reads the account at once ----------------------------------------
-
-
-def test_a_plan_message_reads_the_account_now(tmp_path: Path) -> None:
+def test_paying_refreshes_the_account_and_announces_plus_once(tmp_path: Path) -> None:
     seen = run_app("pays", tmp_path)
     assert "Plus" not in seen["plan_at_start"]
     assert seen["reads_after_start"] == 1  # the first push read it; the second didn't
     assert seen["plan_at_end"].startswith("Plus"), seen
-
-
-def test_the_same_plan_again_asks_nothing(tmp_path: Path) -> None:
-    seen = run_app("already_plus", tmp_path)
-    assert seen["plan_at_start"].startswith("Plus"), seen
-    assert seen["reads_after_start"] == 0
-
-
-# -- 2. one notice when the plan becomes paid -------------------------------------------
-
-
-def test_paying_shows_plus_is_on_once(tmp_path: Path) -> None:
-    seen = run_app("pays", tmp_path)
     assert seen["toasts"] == ["Plus is on."]
 
 
-def test_starting_already_on_plus_shows_nothing(tmp_path: Path) -> None:
+def test_starting_on_plus_neither_refreshes_nor_announces_the_same_plan(
+    tmp_path: Path,
+) -> None:
     seen = run_app("already_plus", tmp_path)
+    assert seen["plan_at_start"].startswith("Plus"), seen
+    assert seen["reads_after_start"] == 0
     assert seen["toasts"] == []
 
 
@@ -248,9 +236,6 @@ def test_a_refresh_with_the_same_plan_shows_nothing(tmp_path: Path) -> None:
     seen = run_app("same_plan_refresh", tmp_path)
     assert seen["reads_after_start"] == 1  # it was read again
     assert seen["toasts"] == []
-
-
-# -- 3. the QR shows when the browser won't open ----------------------------------------
 
 
 @pytest.fixture

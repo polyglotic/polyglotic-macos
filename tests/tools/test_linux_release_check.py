@@ -129,7 +129,7 @@ def test_a_fail_line_of_the_scripts_is_read(tmp_path: Path) -> None:
     assert found["fedora"].ok
 
 
-def test_the_workflow_runs_only_on_the_public_copy_and_keeps_nothing_long() -> None:
+def test_the_release_check_is_manual_and_keeps_artifacts_for_one_day() -> None:
     """DECISIONS #346 (polyglotic-hq 2845): runs on GitHub's hosted ubuntu-24.04
     in the private desktop repo by workflow_dispatch only, with no public-repo
     guard. Nothing is kept more than a day, and nothing of the live server's

@@ -132,7 +132,10 @@ def _label(lab_: lab.Lab) -> QWidget:
 
 @pytest.fixture
 def one_state(
-    store: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+    store: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+    lab_load: list[float],
 ) -> Iterator[lab.State]:
     state = lab.State("ui_next.label", _label, gated=True)
     monkeypatch.setattr(new_parts, "STATES", [state])

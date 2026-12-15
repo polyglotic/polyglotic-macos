@@ -17,6 +17,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools, tools_for
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_history import HEARD_IN_MOST, SqliteHistory
@@ -344,7 +345,9 @@ def test_wired_heard_in_keeps_ten_newest_and_reports_batch_cost(
     assert HEARD_IN_MOST == 10
     assert read_heard(path, run) == [f"She ran lap {n}." for n in range(11, 1, -1)]
 
-    # Measure matching + write cost of a 50-line kept batch through the real matcher.
+
+@pytest.mark.timing
+def test_saved_word_matching_for_fifty_lines_stays_within_budget() -> None:
     en = EnglishDictionary(english_sample())
     words = tuple(en.words_in("She ran and runs while running home.", "en-frequency"))
     saved_ids = [
@@ -364,4 +367,5 @@ def test_wired_heard_in_keeps_ten_newest_and_reports_batch_cost(
             matcher.spans("She ran and runs while running home.", words)
         took_match_ms.append((time.perf_counter() - began) * 1000)
     print(f"\n50-line matcher cost (median of 20): {median(took_match_ms):.3f} ms")
-    assert median(took_match_ms) < 5.0
+    if not budgets_not_judged():
+        assert median(took_match_ms) < 5.0

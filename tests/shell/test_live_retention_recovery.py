@@ -8,8 +8,11 @@ import subprocess
 import sys
 import time
 import traceback
+from collections.abc import Callable
+from functools import partial
 from pathlib import Path
 from threading import Event, get_ident
+from typing import Any
 
 import numpy as np
 import pytest
@@ -27,6 +30,7 @@ from tests.shell import recorder
 from tests.shell.test_live_retention import OTHER, PLAYER, choose
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
+from polyglotic_desktop.adapters.run_health import CleanShutdown
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.connection.reconnect import LISTENING_MOVED
 from polyglotic_desktop.core.history import KeepFor
@@ -38,6 +42,7 @@ from polyglotic_desktop.platform.session_audio import SessionAudio, SessionAudio
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.history import HistoryDeleteError
+from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
 from polyglotic_desktop.ui_next.toast import current_toast
 
@@ -81,11 +86,22 @@ def _play_session(clips: ClipRecorder, session: str) -> bytes:
     return pcm
 
 
+def _callback_name(step: Callable[[], None]) -> str:
+    if isinstance(step, partial):
+        return f"partial({_callback_name(step.func)})"
+    owner = getattr(step, "__self__", None)
+    name = getattr(step, "__name__", None)
+    if owner is not None and name:
+        return f"{type(owner).__name__}.{name}"
+    return getattr(step, "__qualname__", None) or repr(step)
+
+
 def probe(work: Path, case: str, *, reopened: bool) -> None:
     seed = recorder.seed_data_folder
     install_wrappers = recorder._install_main_wrappers
     make_server = recorder.FakeServer
     make_clips = ClipRecorder.__init__
+    make_shutdown = CleanShutdown.__init__
     set_kept = SqliteHistory.set_session_kept
     discard_clip = ClipStore.discard_session
     servers: list[recorder.FakeServer] = []
@@ -121,6 +137,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
     whole_system = case in {"non-app-whole-system", "non-app-stored-keys"}
     everything_else = case == "non-app-everything-else"
     replay_entered, release_replay = Event(), Event()
+    crash_armed = Event()
     left, observed_absence, observed_arrival = Event(), Event(), Event()
     if case in {
         "never-before-play-set",
@@ -190,6 +207,50 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         make_clips(self, *args, **kwargs)
         recordings.append(self)
 
+    def observe_shutdown(self, steps, *args, before_force_exit=None, **kwargs) -> None:
+        completed: list[tuple[str, float]] = []
+        active: list[tuple[str, float] | None] = [None]
+
+        def wrap_step(part: str, step: Callable[[], None]):
+            label = f"{part}:{_callback_name(step)}"
+
+            def run_step() -> None:
+                started = time.monotonic()
+                active[0] = (label, started)
+                try:
+                    step()
+                finally:
+                    completed.append((label, (time.monotonic() - started) * 1000))
+                    active[0] = None
+
+            return (part, run_step)
+
+        def report_timeout() -> None:
+            current = active[0]
+            current_text = (
+                f"{current[0]} ({(time.monotonic() - current[1]) * 1000:.0f} ms)"
+                if current is not None
+                else "none"
+            )
+            slowest = ", ".join(
+                f"{name}={ms:.0f}ms"
+                for name, ms in sorted(
+                    completed, key=lambda item: item[1], reverse=True
+                )[:5]
+            )
+            print(
+                f"CleanShutdown timeout (case={case}, reopened={reopened}): "
+                f"active={current_text}; completed={len(completed)}/{len(steps)}; "
+                f"slowest=[{slowest}]",
+                file=sys.stderr,
+                flush=True,
+            )
+            if before_force_exit is not None:
+                before_force_exit()
+
+        traced = [wrap_step(part, step) for part, step in steps]
+        make_shutdown(self, traced, *args, before_force_exit=report_timeout, **kwargs)
+
     def watch_io(owner, name):
         method = getattr(owner, name)
 
@@ -209,7 +270,12 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         return set_kept(self, session)
 
     def interrupt_before_clip_cleanup(self, session: str) -> None:
-        if identities.exists() and session == json.loads(identities.read_bytes())["a"]:
+        if (
+            crash_armed.is_set()
+            and not errors
+            and identities.exists()
+            and session == json.loads(identities.read_bytes())["a"]
+        ):
             os._exit(ABRUPT_EXIT)
         discard_clip(self, session)
 
@@ -346,7 +412,9 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 ], (
                     f"Home confirmed Undo but restart recovered {len(lines)} of 2 captions"
                 )
-                pcm = np.frombuffer(_play_session(clips, ids["a"]), dtype=np.int16)
+                pcm: np.ndarray[Any, Any] = np.frombuffer(
+                    _play_session(clips, ids["a"]), dtype=np.int16
+                )
                 voiced = np.count_nonzero(np.abs(pcm.astype(np.int32)) > 500)
                 assert voiced > len(BURST) * 1.6, (
                     f"Home confirmed Undo but restart lost the held audio ({voiced} voiced frames)"
@@ -391,6 +459,23 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                     == ids["a"]
                 )
                 page.list.setCurrentItem(old_row)
+
+                def confirm_delete() -> None:
+                    dialog = QApplication.activeModalWidget()
+                    if isinstance(dialog, QMessageBox):
+                        delete = next(
+                            (
+                                btn
+                                for btn in dialog.buttons()
+                                if dialog.buttonRole(btn)
+                                == QMessageBox.ButtonRole.DestructiveRole
+                            ),
+                            None,
+                        )
+                        assert delete is not None
+                        delete.click()
+
+                QTimer.singleShot(0, confirm_delete)
                 page.tile_actions.delete_button.click()
                 _wait_for(
                     lambda: archive.get_session(ids["a"]) is None,
@@ -423,8 +508,12 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             return
 
         _wait_for(
-            lambda: any(
-                hello.get("purpose", "listen") == "listen" for hello in server.hellos
+            lambda: (
+                desktop.connection is ConnectionState.LISTENING
+                and any(
+                    hello.get("purpose", "listen") == "listen"
+                    for hello in server.hellos
+                )
             ),
             "listener did not start",
         )
@@ -578,13 +667,25 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 )
             )
             return
+
+        def _visible_keep_pill(key: str) -> QToolButton | None:
+            row = hub.home.picker_card.rows.get(key)
+            if row is None:
+                return None
+            pill = row.findChild(QToolButton, "picker.keep_session")
+            return pill if pill is not None and pill.isVisible() else None
+
         if case == "absent-excluded-record":
             assert desktop.settings.value.history_never_keep_from == (PLAYER,)
+            _wait_for(
+                lambda: _visible_keep_pill(PLAYER) is not None,
+                "Home retention chip did not appear for excluded app absent at launch",
+            )
             row = hub.home.picker_card.rows[PLAYER]
             pill = row.findChild(QToolButton, "picker.keep_session")
-            assert pill is not None and pill.text() == "Not kept", (
-                f"Excluded app absent at launch showed {pill.text() if pill else None!r}"
-            )
+            assert (
+                pill is not None and pill.isVisible() and pill.text() == "Not kept"
+            ), f"Excluded app absent at launch showed {pill.text() if pill else None!r}"
             point = QPointF(first.width() // 2, 25)
             QApplication.sendEvent(
                 first,
@@ -778,6 +879,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             assert returned is None or returned.session_id == session
             clips.frame(first.source, clips.clock(), BURST)
             clips.drain()
+            QApplication.processEvents()
             identities.write_text(
                 json.dumps({"a": session, "b": b.session_id, "record": recording})
             )
@@ -888,6 +990,10 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             ids.update(word=word, sentence=saved.id)
         identities.write_text(json.dumps(ids), encoding="utf-8")
 
+        _wait_for(
+            lambda: _visible_keep_pill(PLAYER) is not None,
+            "Home retention chip did not appear",
+        )
         row = hub.home.picker_card.rows[PLAYER]
         chip = row.findChild(QToolButton, "picker.keep_session")
         assert chip is not None and chip.isVisible()
@@ -1184,7 +1290,12 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             QTest.mouseClick(chip, Qt.MouseButton.LeftButton)
             return
         if case == "crash-before-caption":
-            QTest.qWait(6200)
+            crash_armed.set()
+            deadline = time.monotonic() + 15.0
+            while chip.text() == "Not kept · Undo" and time.monotonic() < deadline:
+                QTest.qWait(50)
+            assert chip.text() != "Not kept · Undo", "Undo window did not expire"
+            assert history.recorder.flush()
             clips.drain()
             raise AssertionError("crash point did not reach audio cleanup")
 
@@ -1241,6 +1352,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         patch.setattr(recorder, "FakeServer", observe_server)
         patch.setattr(recorder._FakeAppList, "playing_apps", playing_apps)
         patch.setattr(ClipRecorder, "__init__", observe_clips)
+        patch.setattr(CleanShutdown, "__init__", observe_shutdown)
         if not reopened and case == "desk-retry-seal":
             seal = SessionAudioWriter.seal
             failed_once = False
@@ -1372,8 +1484,10 @@ def _run_child(tmp_path: Path, case: str, stage: str, *, abrupt: bool = False) -
         timeout=70,
         check=False,
     )
-    assert child.returncode == (ABRUPT_EXIT if abrupt else 0), (
-        child.stdout + child.stderr
+    expected_code = ABRUPT_EXIT if abrupt else 0
+    assert child.returncode == expected_code, (
+        f"Child {case!r} ({stage}) exited {child.returncode} "
+        f"(expected {expected_code})\n{child.stdout}{child.stderr}"
     )
 
 

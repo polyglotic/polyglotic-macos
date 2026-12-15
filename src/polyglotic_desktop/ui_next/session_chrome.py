@@ -16,11 +16,12 @@ from PySide6.QtCore import (
     QTime,
     QTimeZone,
 )
-from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap, QResizeEvent
+from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
     QCheckBox,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -31,8 +32,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.archive_presentation import archive_line_text
+from polyglotic_desktop.ui_next import glyphs, style
+from polyglotic_desktop.ui_next.archive_presentation import (
+    archive_line_text,
+    display_source_name,
+)
 from polyglotic_desktop.ui_next.controls import Flow, GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
@@ -251,25 +255,121 @@ def saved_mark_entries(
     return entries
 
 
+class SessionMetaChips(QWidget):
+    """Icon chips for session details (date, time & length, sources, languages, audio)."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName("session_page.meta_chips")
+        self._flow = Flow(self, spacing=6, line_spacing=6)
+        self._flow.setContentsMargins(0, 0, 0, 0)
+        self._summary = ""
+        self._base_chips: tuple[tuple[Glyph, str, str], ...] = ()
+        self._audio_kept = False
+        self._state: str | None = None
+        self._widgets: list[QWidget] = []
+        self.state_badge: QLabel | None = None
+
+    def text(self) -> str:
+        return self._summary
+
+    def set_details(
+        self,
+        chips: Sequence[tuple[Glyph, str, str]],
+        summary: str,
+        *,
+        audio_kept: bool = False,
+        state: str | None = None,
+    ) -> None:
+        self._base_chips = tuple(chips)
+        self._summary = summary
+        self._audio_kept = audio_kept
+        self._state = state
+        self._rebuild()
+
+    def set_audio_kept(self, kept: bool) -> None:
+        if kept != self._audio_kept:
+            self._audio_kept = kept
+            self._rebuild()
+
+    def set_session_state(self, state: str | None) -> None:
+        if state != self._state:
+            self._state = state
+            self._rebuild()
+
+    def _add_chip(
+        self, glyph: Glyph | None, label_text: str, name: str, *, badge: str = ""
+    ) -> QLabel:
+        chip = QFrame(self)
+        chip.setObjectName(name)
+        chip.setProperty("metaChip", True)
+        if badge:
+            chip.setProperty("sessionState", badge)
+        row = QHBoxLayout(chip)
+        row.setContentsMargins(8, 2, 8, 2)
+        row.setSpacing(5)
+        theme = style.current()
+        ink = theme["SUCCESS"] if badge == "live" else theme["TEXT_DIM"]
+        if glyph is not None:
+            icon_label = QLabel(chip)
+            side = style.px(13)
+            icon_label.setPixmap(glyphs.icon(glyph, ink, side).pixmap(side))
+            row.addWidget(icon_label)
+        text_label = QLabel(label_text, chip)
+        text_label.setTextFormat(Qt.TextFormat.PlainText)
+        text_label.setProperty("foot", not badge)
+        row.addWidget(text_label)
+        self._flow.addWidget(chip)
+        self._widgets.append(chip)
+        return text_label
+
+    def _rebuild(self) -> None:
+        for widget in self._widgets:
+            widget.hide()
+            widget.deleteLater()
+        self._widgets.clear()
+        self.state_badge = None
+        while self._flow.takeAt(0) is not None:
+            pass
+        if self._state == "live":
+            self.state_badge = self._add_chip(
+                None, _tr("Live"), "session_page.state_badge", badge="live"
+            )
+        elif self._state == "ended":
+            self.state_badge = self._add_chip(
+                None, _tr("Ended"), "session_page.state_badge", badge="ended"
+            )
+        for glyph, text, name in self._base_chips:
+            if text:
+                self._add_chip(glyph, text, name)
+        if self._audio_kept:
+            self._add_chip(Glyph.WAVE, _tr("Audio kept"), "session_page.chip.audio")
+        self.updateGeometry()
+
+
 class SessionHeaderBar(QWidget):
-    """Top header: Back, Export + More menu, editable title, and quiet meta line."""
+    """Top header: Back, Pop out, Export + More menu, editable title, and icon meta chips."""
 
     def __init__(
         self,
         title_text: str,
         status_text: str,
         *,
+        chips: Sequence[tuple[Glyph, str, str]] = (),
+        audio_kept: bool = False,
+        session_state: str | None = None,
         can_export: bool,
         on_back: Callable[[], None],
         on_export: Callable[[], object],
         on_more: Callable[[], None],
         on_rename: Callable[[str], None],
+        on_pop_out: Callable[[], None] | None = None,
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
         self.setObjectName("SessionHeading")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(16, 12, 16, 12)
+        layout.setContentsMargins(16, 10, 16, 8)
         layout.setSpacing(4)
 
         self.navigation = QHBoxLayout()
@@ -283,6 +383,22 @@ class SessionHeaderBar(QWidget):
         self.back.clicked.connect(on_back)
         self.navigation.addWidget(self.back)
         self.navigation.addStretch(1)
+
+        self.pop_out_button = QPushButton(_tr("Pop out"), self)
+        self.pop_out_button.setObjectName("session_page.pop_out")
+        self.pop_out_button.setAccessibleName(_tr("Pop out"))
+        self.pop_out_button.setToolTip(_tr("Open this session in its own window"))
+        self.pop_out_button.setProperty("kind", "quiet")
+        self.pop_out_button.setCursor(Qt.CursorShape.PointingHandCursor)
+        side = style.px(13)
+        self.pop_out_button.setIcon(
+            glyphs.icon(Glyph.SHOW_IN_TRANSCRIPT, style.current()["TEXT_DIM"], side)
+        )
+        if on_pop_out is not None:
+            self.pop_out_button.clicked.connect(on_pop_out)
+        else:
+            self.pop_out_button.hide()
+        self.navigation.addWidget(self.pop_out_button)
 
         self.save_button = QPushButton(_tr("Export"), self)
         self.save_button.setObjectName("session_page.export")
@@ -315,20 +431,11 @@ class SessionHeaderBar(QWidget):
         self.title.editingFinished.connect(lambda: on_rename(self.title.text()))
         layout.addWidget(self.title)
 
-        self.status = QLabel(status_text, self)
-        self.status.setProperty("foot", True)
-        self.status.setWordWrap(False)
+        self.status = SessionMetaChips(self)
+        self.status.set_details(
+            chips, status_text, audio_kept=audio_kept, state=session_state
+        )
         layout.addWidget(self.status)
-        self._sync_status_wrap()
-
-    def _sync_status_wrap(self) -> None:
-        avail = max(200, self.width() - 32)
-        needed = self.status.fontMetrics().horizontalAdvance(self.status.text())
-        self.status.setWordWrap(needed > avail)
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self._sync_status_wrap()
 
 
 class SessionToolbar(QWidget):
@@ -361,8 +468,10 @@ class SessionToolbar(QWidget):
             self.all_sources.clicked.connect(lambda: on_select_source(None))
             button_group.addButton(self.all_sources)
             tools.addWidget(self.all_sources)
+            self.source_buttons: dict[str, QPushButton] = {}
             colors = ("#669ce0", "#d28557", "#69a68a", "#ad85cc")
-            for index, (source, name) in enumerate(group.sources.items()):
+            for index, (source, raw_name) in enumerate(group.sources.items()):
+                name = display_source_name(raw_name)
                 color = colors[index % len(colors)]
                 self.source_colors[source] = color
                 dot = QPixmap(12, 12)
@@ -381,6 +490,7 @@ class SessionToolbar(QWidget):
                     lambda _checked, src=source: on_select_source(src)
                 )
                 button_group.addButton(button)
+                self.source_buttons[source] = button
                 tools.addWidget(button)
 
         self.find_box = QLineEdit(self)

@@ -4,6 +4,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from functools import partial
 from html import escape
+from itertools import product
 from unicodedata import normalize
 from urllib.parse import quote
 
@@ -41,6 +42,72 @@ RESULT_ROW_INSET = 8
 """Logical pixels (6–10), inset inside each search result button."""
 RESULT_ROW_GAP = 10
 """Logical pixels (8–14), spacing between title/location and value/chevron."""
+
+_MAC_MODIFIER_ALIASES: dict[str, tuple[str, ...]] = {
+    "⌃": ("ctrl", "control"),
+    "⌥": ("opt", "option", "alt"),
+    "⇧": ("shift",),
+    "⌘": ("cmd", "command", "ctrl"),
+}
+_MAC_KEY_ALIASES: dict[str, tuple[str, ...]] = {
+    "←": ("left",),
+    "→": ("right",),
+    "↑": ("up",),
+    "↓": ("down",),
+    "↩": ("return", "enter"),
+}
+_STANDARD_MODIFIER_ORDER = ("⌘", "⌥", "⇧", "⌃")
+
+
+def _expand_mac_shortcut_part(part: str) -> list[str]:
+    """Expand one folded shortcut part containing Apple modifier or key symbols."""
+    first = next(
+        (idx for idx, ch in enumerate(part) if ch in _MAC_MODIFIER_ALIASES),
+        -1,
+    )
+    if first == -1:
+        return list(_MAC_KEY_ALIASES.get(part, ()))
+    prefix = part[:first].strip()
+    idx = first
+    mods: list[str] = []
+    while idx < len(part) and part[idx] in _MAC_MODIFIER_ALIASES:
+        mods.append(part[idx])
+        idx += 1
+    rest = part[idx:].strip()
+    if len(rest) > 1 and rest.startswith("+"):
+        rest = rest[1:].strip()
+    keys = _MAC_KEY_ALIASES.get(rest, (rest,)) if rest else ("",)
+    orders = [tuple(mods)]
+    if len(mods) > 1:
+        standard = tuple(sorted(mods, key=_STANDARD_MODIFIER_ORDER.index))
+        if standard != orders[0]:
+            orders.append(standard)
+    aliases: list[str] = []
+    seen: set[str] = set()
+    for order in orders:
+        for combo in product(*(_MAC_MODIFIER_ALIASES[m] for m in order)):
+            canonical = {"ctrl" if tok == "control" else tok for tok in combo}
+            if len(canonical) < len(combo):
+                continue
+            for key in keys:
+                joined = "+".join((*combo, key)) if key else "+".join(combo)
+                alias = f"{prefix} {joined}" if prefix else joined
+                if alias not in seen:
+                    seen.add(alias)
+                    aliases.append(alias)
+    return aliases
+
+
+def _shortcut_search_aliases(value: str) -> str:
+    """Return searchable ASCII modifier/key aliases for macOS symbol shortcuts."""
+    if not any(ch in _MAC_MODIFIER_ALIASES or ch in _MAC_KEY_ALIASES for ch in value):
+        return ""
+    aliases: list[str] = []
+    for raw in value.split(" / "):
+        part = raw.strip()
+        if part:
+            aliases.extend(_expand_mac_shortcut_part(part))
+    return " ".join(aliases)
 
 
 def _tr(text: str) -> str:
@@ -147,6 +214,10 @@ SEARCH_WORDS = {
     #: Search words, never shown: for the side panel's default tab.
     "side_panel_tab": QT_TRANSLATE_NOOP(
         "Settings", "side panel tab saved words transcript default"
+    ),
+    #: Search words, never shown: for opening the transcript on caption close.
+    "open_transcript_on_close": QT_TRANSLATE_NOOP(
+        "Settings", "open transcript close caption window history review after session"
     ),
     #: Search words, never shown: for own speech in Sessions and History.
     "sessions_own_speech": QT_TRANSLATE_NOOP(
@@ -488,11 +559,13 @@ class SettingsFinder(QWidget):
             if current:
                 folded_val = normalize("NFKC", current).casefold()
                 compact_val = folded_val.replace(" + ", "+")
-                text = (
-                    f"{entry.searchable} {folded_val} {compact_val}"
-                    if compact_val != folded_val
-                    else f"{entry.searchable} {folded_val}"
-                )
+                aliases = _shortcut_search_aliases(folded_val)
+                parts = [entry.searchable, folded_val]
+                if compact_val != folded_val:
+                    parts.append(compact_val)
+                if aliases:
+                    parts.append(aliases)
+                text = " ".join(parts)
             else:
                 text = entry.searchable
             matches = all(word in text for word in words)
@@ -610,6 +683,13 @@ def index_elsewhere(
     menu = _tr("On each caption window's settings menu")
     chip = _tr("On each caption window's language chip")
     for key, title, location, destination, terms in (
+        (
+            "pace",
+            _tr("Speaking pace"),
+            home,
+            "home",
+            "pace",
+        ),
         (
             "speakers",
             tr("SoundCard", "Speakers"),

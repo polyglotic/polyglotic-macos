@@ -608,7 +608,8 @@ def test_a_live_update_is_within_a_new_captions_budget(qapp: QApplication) -> No
 def test_a_caption_cut_off_at_the_top_shows_from_a_whole_line(
     qapp: QApplication, links: WordLinks
 ) -> None:
-    """A top-clipped caption starts with a whole row and its decorations."""
+    """DECISIONS #379 (supersedes 151/W3 at-rest top-snapping): a caption
+    straddling the top edge stays rendered and naturally clipped at PAD."""
     a_chinese_face()
     look = CaptionLook(arrival=Arrival.STEP, word_links=links)
     window = window_of(qapp, captions=20, look=look)
@@ -619,14 +620,18 @@ def test_a_caption_cut_off_at_the_top_shows_from_a_whole_line(
         window.resize(900, height)
         canvas.grab()
         top = canvas.clear_top
+        assert top == pytest.approx(14.0)
         for _, laid, rect in canvas.placed:
+            bottoms = [
+                rect.top() + row.top + row.layout.boundingRect().bottom()
+                for row in laid.rows
+            ]
+            assert any(bottom > top + 0.01 for bottom in bottoms), (
+                height,
+                bottoms,
+                top,
+            )
             cut += rect.top() < top - 0.01
-            for row in laid.rows:
-                for n in range(row.layout.lineCount()):
-                    shaped = row.layout.lineAt(n)
-                    at = rect.top() + row.top + shaped.y()
-                    if at + shaped.height() > top + 0.01:
-                        assert at >= top - 0.01, (height, at, top)
     assert cut
 
 
@@ -668,13 +673,16 @@ def test_scroll_keeps_visible_rows_of_a_partly_clipped_older_caption(
 def test_a_translation_never_shows_without_the_line_it_translates(
     qapp: QApplication,
 ) -> None:
-    """Instant starts at an original/translation pair, never its lower half."""
+    """DECISIONS #379 (supersedes 2464 at-rest whole-pair snapping): when an
+    original scrolls above PAD, its still-visible translation stays rendered
+    and naturally clipped at PAD until bottom <= PAD."""
     window = flow_window(qapp, captions=20)
-    halved: list[tuple[int, int, int]] = []
+    visible_translations_past_original: list[tuple[int, int]] = []
     for height in range(150, 330, 7):
         window.resize(900, height)
         window.canvas.grab()
         top = window.canvas.clear_top
+        assert top == pytest.approx(14.0)
         for _, laid, rect in window.canvas.placed:
             visible = [
                 row
@@ -682,43 +690,40 @@ def test_a_translation_never_shows_without_the_line_it_translates(
                 if rect.top() + row.top + row.layout.boundingRect().bottom()
                 > top + 0.01
             ]
+            assert visible, (height, top)
             originals = {
                 row.row.clause for row in visible if row.row.kind is RowKind.ORIGINAL
             }
-            halved.extend(
-                (height, row.row.clause, len(originals))
+            visible_translations_past_original.extend(
+                (height, row.row.clause)
                 for row in visible
                 if row.row.kind is RowKind.TRANSLATION
                 and row.row.clause not in originals
             )
-    assert not halved
+    assert visible_translations_past_original
 
 
 def test_the_new_layout_starts_below_the_notice_line(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """350's room above the captions and 340's layout together: captions
-    start below the notice line, at a whole pair, and no cut line's link
-    bars are left under it (the spoken-language question that first took
-    this room was retired, 1663 U4)."""
+    """350's room above the captions + DECISIONS #379: captions clip cleanly
+    at the notice foot (61.0) without drawing over the notice, and any caption
+    extending below 61.0 remains rendered."""
     a_chinese_face()
     window = flow_window(qapp, captions=20)
     window.resize(900, 300)
     monkeypatch.setattr(window, "notice_foot", lambda: 61.0)
     window.canvas.grab()
     top = window.canvas.clear_top
-    assert top >= 61.0
-    under = window.canvas._under()
+    assert top == pytest.approx(61.0)
     drawn = 0
     for _, laid, rect in window.canvas.placed:
-        for row in laid.rows:
-            for n in range(row.layout.lineCount()):
-                line = row.layout.lineAt(n)
-                at = rect.top() + row.top + line.y()
-                if at < top - 0.01:
-                    assert at + line.height() + under <= top + 0.01
-                else:
-                    drawn += 1
+        bottoms = [
+            rect.top() + row.top + row.layout.boundingRect().bottom()
+            for row in laid.rows
+        ]
+        assert any(bottom > top + 0.01 for bottom in bottoms)
+        drawn += sum(1 for bottom in bottoms if bottom > top + 0.01)
     assert drawn
 
 

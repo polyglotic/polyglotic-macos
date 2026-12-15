@@ -11,6 +11,7 @@ import pytest
 import shiboken6
 from PySide6.QtGui import QColor, QPalette
 from PySide6.QtWidgets import QApplication, QLineEdit, QVBoxLayout, QWidget
+from tests.ui.window_themes import THEMES
 
 from polyglotic_desktop.ui import theme as todays_theme
 from polyglotic_desktop.ui_next import style
@@ -30,7 +31,7 @@ def contrast(one: QColor, other: QColor) -> float:
 
 
 @pytest.mark.parametrize("mode", ["dark", "light"])
-@pytest.mark.parametrize("name", sorted(todays_theme.THEMES))
+@pytest.mark.parametrize("name", sorted(THEMES))
 def test_a_fields_hint_reads_on_it(qapp: QApplication, name: str, mode: str) -> None:
     palette = todays_theme.palette(mode, name)
     theme = style.Theme(asdict(palette), dark=mode == "dark")

@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-15",
+  "dimension": "files",
+  "new_ceiling": 471,
+  "prior_ceiling": 470,
+  "reason": "3041: extract SidebarLiveStrip and LiveSessionBar into ui_next/live_strip.py"
+}

@@ -129,15 +129,18 @@ def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
         assert _until(lambda: not window.band_shown)
         assert window.view.scroll.anchor == held
         after = painted()
-        translations = {key for key in before if key[2] is RowKind.TRANSLATION}
-        assert translations - during.keys(), (
-            "the band did not actually occlude the pair"
+        # DECISIONS #379: hovering the band clips the rows under it (the upper
+        # originals here) while leaving lower translation rows rendered, then
+        # restores the full scrolled state identically once the band closes.
+        source_keys = {key for key in before if key[2] is RowKind.ORIGINAL}
+        assert source_keys - during.keys(), (
+            "the band did not actually occlude the pair's upper rows"
         )
-        assert translations <= after.keys(), (
-            "the pair's translations stayed gone after the band closed",
-            sorted(key[3] for key in translations - after.keys()),
+        assert before.keys() <= after.keys(), (
+            "rows stayed gone after the band closed",
+            sorted(before.keys() - after.keys()),
         )
-        assert all(abs(before[key].top - after[key].top) < 0.5 for key in translations)
+        assert all(abs(before[key].top - after[key].top) < 0.5 for key in before)
     finally:
         built.close()
         desktop.close()

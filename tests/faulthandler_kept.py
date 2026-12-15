@@ -20,10 +20,12 @@ import pytest
 TRACE: IO[str] | None = None
 
 
-def pytest_configure() -> None:
+def pytest_configure(config: pytest.Config) -> None:
     """Keep a native-crash trace even when pytest's stderr is lost."""
     global TRACE
-    trace_path = Path("build/faulthandler.log")
+    # Parallel Linux batches replay their own crash trace with their output.
+    folder = config.getoption("ci_batch", default=None) or Path("build")
+    trace_path = folder / "faulthandler.log"
     trace_path.parent.mkdir(parents=True, exist_ok=True)
     TRACE = trace_path.open("a", encoding="utf-8")
     faulthandler.enable(TRACE, all_threads=True)

@@ -272,18 +272,20 @@ class SqliteHistory:
             self._db.execute("PRAGMA foreign_keys=ON")
             with _OPENING:  # one opener at a time reads the version and acts on it
                 version = self._db.execute("PRAGMA user_version").fetchone()[0]
+                if not (0 <= version <= SCHEMA_VERSION):
+                    raise UnsupportedHistorySchema(
+                        "history database is from an unsupported version"
+                    )
+                self._db.execute("PRAGMA journal_mode=WAL")
+                self._db.execute("PRAGMA synchronous=NORMAL")
                 if version == 0:
                     self._db.executescript(_SCHEMA)
-                elif 1 <= version <= SCHEMA_VERSION:
+                else:
                     # Only metadata is added here. The worker fills the index in
                     # bounded idle turns, while searches scan this unindexed
                     # backlog exactly.
                     for upgrade in _UPGRADES[version - 1 :]:
                         self._db.executescript(upgrade)
-                else:
-                    raise UnsupportedHistorySchema(
-                        "history database is from an unsupported version"
-                    )
                 self._db.execute(
                     "CREATE TABLE IF NOT EXISTS pending_audio_deletions (session_id TEXT PRIMARY KEY)"
                 )
@@ -306,6 +308,17 @@ class SqliteHistory:
     def close(self) -> None:
         self._thread()
         self._db.close()
+
+    def _scrub_wal(self) -> None:
+        """Flush and truncate the WAL after a secure delete so erased text does not linger."""
+        busy_timeout = int(self._db.execute("PRAGMA busy_timeout").fetchone()[0])
+        self._db.execute("PRAGMA busy_timeout=0")
+        try:
+            self._db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        except sqlite3.OperationalError:
+            pass
+        finally:
+            self._db.execute(f"PRAGMA busy_timeout={busy_timeout}")
 
     def space_used(self) -> int:
         """Bytes currently allocated to History's SQLite database.
@@ -1185,6 +1198,7 @@ class SqliteHistory:
                 )
         except (OSError, sqlite3.Error) as error:
             raise HistoryDeleteError("could not discard History session") from error
+        self._scrub_wal()
         return True
 
     def delete_session_for_undo(self, session_id: str) -> DeletedSession | None:
@@ -1213,6 +1227,7 @@ class SqliteHistory:
             owns_audio_deletion = self._record_audio_deletion(session_id)
             self._db.execute("DELETE FROM sessions WHERE id=?", (session_id,))
             self._db.commit()
+            self._scrub_wal()
         except (sqlite3.DatabaseError, HistoryIntegrityError) as error:
             self._db.rollback()
             raise HistoryDeleteError from error
@@ -1244,6 +1259,8 @@ class SqliteHistory:
                 )
             self._db.execute("DELETE FROM sessions WHERE keep=0")
             self._db.commit()
+            if deleted:
+                self._scrub_wal()
         except Exception:
             # RAISE(ABORT), disk errors and similar failures leave SQLite's
             # transaction open.  Release it before the worker acknowledges
@@ -1397,6 +1414,7 @@ class SqliteHistory:
             (_NO_LINES, session_id),
         )
         self._db.commit()
+        self._scrub_wal()
 
     def delete_all(
         self, *, recording_ids: tuple[str, ...] | None = None

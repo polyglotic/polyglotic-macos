@@ -40,7 +40,9 @@ from PySide6.QtGui import (
     QShowEvent,
 )
 from PySide6.QtWidgets import (
+    QAbstractItemView,
     QApplication,
+    QCheckBox,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -48,6 +50,7 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QMessageBox,
     QPushButton,
+    QStackedWidget,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
@@ -73,6 +76,7 @@ from polyglotic_desktop.ports.history import (
     SessionIndex,
 )
 from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.archive_presentation import display_source_name
 from polyglotic_desktop.ui_next.explain import DescribedCombo
 from polyglotic_desktop.ui_next.heard_card import duration as format_duration
 from polyglotic_desktop.ui_next.history_groups import (
@@ -82,12 +86,18 @@ from polyglotic_desktop.ui_next.history_groups import (
     summarize,
 )
 from polyglotic_desktop.ui_next.history_tile_actions import HistoryTileActions
-from polyglotic_desktop.ui_next.language_tags import tag_colours
+from polyglotic_desktop.ui_next.language_tags import spoken_tag_text, tag_colours
 from polyglotic_desktop.ui_next.languages import language_name
 from polyglotic_desktop.ui_next.line_actions import (
     LineSpeaker,
     LocalKeys,
     bind_window_keys,
+)
+from polyglotic_desktop.ui_next.list_keys import (
+    focus_is_typing,
+    is_delete_key,
+    is_select_all_key,
+    is_undo_key,
 )
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
@@ -95,7 +105,6 @@ from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.toast import current_toast, show_toast
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.card_window_defaults import TOAST_DURATION_SEC
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 from polyglotic_desktop.ui_next.views.history_tiles import (
     TILE_ACTION_INSET_PX,
@@ -103,10 +112,15 @@ from polyglotic_desktop.ui_next.views.history_tiles import (
     TILE_PAD_X_PX,
     TILE_PAD_Y_PX,
     TILE_RADIUS_PX,
+    is_live_session,
+    plan_session_deletion,
 )
+from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 from polyglotic_desktop.ui_next.views.lookup import Learner
 
 if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.lookup_card import LookupCard
+    from polyglotic_desktop.ui_next.selection_reading import SelectionReading
     from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 
 
@@ -551,8 +565,11 @@ class HistoryPage(QWidget):
         save_folder: SaveFolder | None = None,
         caption_look: Callable[[], CaptionLook] | None = None,
         learner: _HistoryLearner | None = None,
+        card: LookupCard | None = None,
+        say_it: SelectionReading | None = None,
         source_name: Callable[[str], str] | None = None,
         is_live: Callable[[str], bool] | None = None,
+        open_live_session: Callable[[str], bool] | None = None,
         open_keep_settings: Callable[[], None] | None = None,
         local_keys: LocalKeys | None = None,
     ) -> None:
@@ -562,8 +579,11 @@ class HistoryPage(QWidget):
         self._save_folder = save_folder
         self._caption_look = caption_look
         self._learner = learner
+        self._card = card
+        self._say_it = say_it
         self._source_name = source_name or archive_source_name
         self._is_live = is_live
+        self._open_live_session = open_live_session
         self._archive_dirty = False
         self.read_audio: Callable[[tuple[str, ...]], _AudioRead] | None = None
         self._audio_read: _AudioRead | None = None
@@ -590,10 +610,13 @@ class HistoryPage(QWidget):
         if vocabulary is not None:
             vocabulary.subscribe(self._learning_changed)
         self.session: SessionPage | None = None
+        self._open_session_ids: frozenset[str] = frozenset()
         self._seen_reviews: set[str] = set()
         self._editing = False
         self._undo_session_ids: tuple[str, ...] = ()
         self._finish_undo: Callable[[bool], None] | None = None
+        self._run_undo: Callable[[], None] | None = None
+        self._finalize_undo_sentences: Callable[[], None] | None = None
         self._retention = retention or Retention()
         self._finite_choice_pending = self._retention.keep_for in (
             KeepFor.DAYS_7,
@@ -629,7 +652,15 @@ class HistoryPage(QWidget):
         self._day_timer.setInterval(60_000)
         self._day_timer.timeout.connect(self._refresh_day)
         self._day_timer.start()
-        layout = QVBoxLayout(self)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(0, 0, 0, 0)
+        root.setSpacing(0)
+        self._pages = QStackedWidget(self)
+        self._pages.setObjectName("history.pages")
+        root.addWidget(self._pages, 1)
+        self._index_page = QWidget(self._pages)
+        self._pages.addWidget(self._index_page)
+        layout = QVBoxLayout(self._index_page)
         layout.setContentsMargins(24, 18, 24, 16)
         layout.setSpacing(8)
         title = QHBoxLayout()
@@ -738,6 +769,7 @@ class HistoryPage(QWidget):
         self.list = QListWidget()
         self.list.setObjectName("HistoryList")
         self.list.setAccessibleName(_tr("Sessions"))
+        self.list.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.list.setMouseTracking(True)
         self.list.viewport().setMouseTracking(True)
@@ -750,12 +782,12 @@ class HistoryPage(QWidget):
             on_open=self._open_tile,
             on_rename=self.rename_session,
             on_keep=self.toggle_keep_session,
-            on_delete=self.delete_session,
+            on_delete=self._delete_from_tile,
         )
         self._sync_local_keys()
         self._local_keys.watch(self, self._sync_local_keys)
         bind_window_keys(
-            self,
+            self._index_page,
             self._local_keys,
             {
                 WindowAction.FIND: self._focus_search,
@@ -800,6 +832,7 @@ class HistoryPage(QWidget):
         self.list.itemDelegate().closeEditor.connect(self._editor_closed)
         self.list.itemActivated.connect(self._activate_session)
         self.list.currentItemChanged.connect(self._selection_changed)
+        self.list.itemSelectionChanged.connect(self._selection_changed)
         self.list.verticalScrollBar().valueChanged.connect(self._on_scroll)
         self.refresh()
         if self._finite_choice_pending:
@@ -997,6 +1030,9 @@ class HistoryPage(QWidget):
         self._marked_audio = active | recorded
         self._recorded_audio = recorded
 
+    def sizeHint(self) -> QSize:
+        return QSize(960, 680)
+
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         if self._archive_dirty and not self._editing:
@@ -1043,8 +1079,23 @@ class HistoryPage(QWidget):
                 self._delegate.hovered_row = None
                 self._repaint_row(old)
                 self._sync_tile_actions()
+        elif watched is self.session and kind == QEvent.Type.KeyPress:
+            key_event = cast(QKeyEvent, event)
+            if not focus_is_typing() and is_undo_key(key_event) and self.undo_delete():
+                key_event.accept()
+                return True
         elif watched is self.list:
-            if kind == QEvent.Type.FocusIn:
+            if kind == QEvent.Type.KeyPress:
+                key_event = cast(QKeyEvent, event)
+                if not self._editing and not focus_is_typing():
+                    if is_undo_key(key_event) and self.undo_delete():
+                        key_event.accept()
+                        return True
+                    if is_delete_key(key_event):
+                        self.delete_current()
+                        key_event.accept()
+                        return True
+            elif kind == QEvent.Type.FocusIn:
                 focus_event = cast(QFocusEvent, event)
                 if (
                     focus_event.reason() != Qt.FocusReason.MouseFocusReason
@@ -1169,16 +1220,7 @@ class HistoryPage(QWidget):
         members: tuple[SessionHeader, ...] = (header,)
         group = None
         if replay_in is None:
-            ids = self._overlaps.get(session_id, ())
-            members = (
-                self._members.get(session_id)
-                or tuple(
-                    member
-                    for key in ids
-                    if (member := self.archive.get_session(key)) is not None
-                )
-                or members
-            )
+            members = self._resolve_session_members(session_id, header)
             names = {member.id: self._display_source(member) for member in members}
             if len(members) > 1:
                 group = GroupTranscript(self.archive, members, names)
@@ -1189,12 +1231,25 @@ class HistoryPage(QWidget):
                 header = summarize(members, names, self._caption_counts)
             else:
                 header = replace(header, source_id=names[header.id])
+        is_live = any(is_live_session(member, self._is_live) for member in members)
+        if (
+            is_live
+            and line is None
+            and replay_in is None
+            and not open_saved
+            and self._open_live_session is not None
+            and self._open_live_session(session_id)
+        ):
+            return True
         check = getattr(self.archive, "check", None)
         if check is not None:
             for member in members:
                 check(member.id)
         selected = self._selected_id()
         scroll = self.list.verticalScrollBar().value()
+        embed = replay_in is None and (
+            self.parentWidget() is not None or self.isVisible()
+        )
         owner = replay_in if replay_in is not None else self.window()
         playback = self.playback_for(session_id)
         if replay_in is not None and playback is None:
@@ -1214,13 +1269,17 @@ class HistoryPage(QWidget):
             saved_lines=self._saved_lines,
             now=self._clock,
             zone=self._zone,
-            owner=owner,
+            owner=self._pages if embed else owner,
+            as_window=not embed,
+            session_state="live" if is_live else None,
             playback=playback,
             playback_for=self.playback_for if group is not None else None,
             delete_session=lambda: self._delete_open_session(session_id),
             save_folder=self._save_folder,
             look=self._caption_look() if self._caption_look is not None else None,
             learner=self._learner,
+            card=self._card,
+            say_it=self._say_it,
             line_speaker=self.line_speaker,
             saved_sentences=(
                 tuple(
@@ -1241,13 +1300,20 @@ class HistoryPage(QWidget):
             session.transcript.currentRow() < 0
             or (replay_in is not None and not session.play_recorded_line(line))
         ):
+            session.close()
             session.deleteLater()
             return False
 
         def restore_origin() -> None:
             if self.session is not session:
                 return
+            session.removeEventFilter(self)
             self.session = None
+            self._open_session_ids = frozenset()
+            if self._pages.indexOf(session) >= 0:
+                self._pages.removeWidget(session)
+                self._pages.setCurrentWidget(self._index_page)
+            session.deleteLater()
             self.refresh_audio()
             if return_to is not None:
                 return_to()
@@ -1257,28 +1323,61 @@ class HistoryPage(QWidget):
                     center = self.list.visualRect(self.list.currentIndex()).center()
                     if not self.list.viewport().rect().contains(center):
                         self.list.scrollToItem(self.list.currentItem())
+                self.list.setFocus(Qt.FocusReason.OtherFocusReason)
             if replay_in is None and owner.isVisible():
                 owner.raise_()
                 owner.activateWindow()
 
         self._close_session()
         self.session = session
+        self._open_session_ids = frozenset(member.id for member in members)
+        session.installEventFilter(self)
         session.links_wanted.connect(self.links_wanted)
+        session.pop_out_wanted.connect(lambda s=session: self._pop_out_session(s))
         session.closed.connect(restore_origin)
         if replay_in is not None:
             replay_in.show_recorded(session)
+        elif embed:
+            self._pages.addWidget(session)
+            self._pages.setCurrentWidget(session)
+            session.transcript.setFocus(Qt.FocusReason.OtherFocusReason)
         else:
             session.show()
             session.activateWindow()
         return True
 
+    def _pop_out_session(self, session: SessionPage) -> None:
+        if self.session is not session:
+            return
+        if self._pages.indexOf(session) >= 0:
+            self._pages.removeWidget(session)
+            self._pages.setCurrentWidget(self._index_page)
+        session.pop_out()
+
+    def mark_session_ended(self, session_id: str) -> bool:
+        """Keep an open live SessionPage visible and mark it Ended."""
+        if self.session is None or session_id not in self._open_session_ids:
+            return False
+        self.session.mark_ended()
+        return True
+
+    def use_say_it(self, reading: SelectionReading | None) -> None:
+        self._say_it = reading
+        if self.session is not None:
+            self.session.transcript.use_say_it(reading)
+
     def _close_session(self) -> None:
         session, self.session = self.session, None
+        self._open_session_ids = frozenset()
         if session is not None:
+            session.removeEventFilter(self)
+            if self._pages.indexOf(session) >= 0:
+                self._pages.removeWidget(session)
+                self._pages.setCurrentWidget(self._index_page)
             session.close()
+            session.deleteLater()
 
     def _delete_open_session(self, session_id: str) -> None:
-        self._close_session()
         self.delete_session(session_id)
 
     def follow_look(self, look: CaptionLook) -> None:
@@ -1304,6 +1403,28 @@ class HistoryPage(QWidget):
 
     def _selected_id(self) -> str | None:
         return self._session_id_at(self.list.currentRow())
+
+    def _selected_session_ids(self) -> tuple[str, ...]:
+        rows = sorted({self.list.row(item) for item in self.list.selectedItems()})
+        return tuple(
+            session_id
+            for row in rows
+            if (session_id := self._session_id_at(row)) is not None
+        )
+
+    def _vocabularies(self) -> tuple[Vocabulary, ...]:
+        found: list[Vocabulary] = []
+        seen: set[int] = set()
+        if self._vocabulary is not None:
+            seen.add(id(self._vocabulary))
+            found.append(self._vocabulary)
+        if self._learner is not None:
+            for each in self._learner.every:
+                vocab = each.vocabulary
+                if id(vocab) not in seen:
+                    seen.add(id(vocab))
+                    found.append(vocab)
+        return tuple(found)
 
     def _open_tile(self, session_id: str) -> None:
         self.session_wanted.emit(session_id)
@@ -1333,13 +1454,20 @@ class HistoryPage(QWidget):
         if window_action is WindowAction.RENAME and self._rename_by_key():
             event.accept()
             return
-        if (
-            event.key() == Qt.Key.Key_Delete
-            and not self._editing
-            and self.list.hasFocus()
-        ):
-            self.delete_current()
-            return
+        if not self._editing and not focus_is_typing():
+            if is_undo_key(event) and self.undo_delete():
+                event.accept()
+                return
+            if is_select_all_key(event) and self.list.isVisible():
+                self.list.selectAll()
+                event.accept()
+                return
+            if is_delete_key(event) and (
+                self.list.hasFocus() or self.tile_actions.has_child_focus()
+            ):
+                self.delete_current()
+                event.accept()
+                return
         super().keyPressEvent(event)
 
     def rename_current(self) -> None:
@@ -1398,31 +1526,118 @@ class HistoryPage(QWidget):
         self.refresh()
         self._select_session(session_id)
 
+    def _delete_from_tile(self, session_id: str) -> None:
+        selected = self._selected_session_ids()
+        if len(selected) > 1 and session_id in selected:
+            self.delete_sessions(selected)
+            return
+        self.delete_sessions((session_id,))
+
     def delete_current(self) -> None:
+        selected = self._selected_session_ids()
+        if selected:
+            self.delete_sessions(selected)
+            return
         session_id = self._selected_id()
         if session_id is not None:
-            self.delete_session(session_id)
+            self.delete_sessions((session_id,))
 
     def delete_session(self, session_id: str) -> None:
-        members = self._members.get(session_id)
-        if not members:
-            return
+        self.delete_sessions((session_id,))
+
+    def _confirm_delete_sessions(
+        self, count: int, *, excluded_live: int = 0
+    ) -> tuple[bool, bool]:
+        title = (
+            _tr("Delete this session?")
+            if count == 1
+            else _trn("Delete %n sessions?", count)
+        )
+        body = _tr(
+            "Their transcripts and recordings will be deleted. "
+            "Saved sentences and their audio stay."
+        )
+        parent = (
+            self.session
+            if self.session is not None and self.session.isVisible()
+            else self.window()
+        )
+        choice = QMessageBox(QMessageBox.Icon.Warning, title, body, parent=parent)
+        choice.setObjectName("history.confirm_delete_sessions")
+        if excluded_live:
+            choice.setInformativeText(
+                _tr("Live sessions can't be deleted and were left out.")
+            )
+        checkbox = QCheckBox(
+            _tr("Also delete saved sentences from these sessions, with their audio"),
+            choice,
+        )
+        checkbox.setObjectName("history.confirm_delete_saved_sentences")
+        checkbox.setChecked(False)
+        choice.setCheckBox(checkbox)
+        delete_button = choice.addButton(
+            _tr("Delete"), QMessageBox.ButtonRole.DestructiveRole
+        )
+        cancel_button = choice.addButton(
+            _tr("Cancel"), QMessageBox.ButtonRole.RejectRole
+        )
+        choice.setDefaultButton(cancel_button)
+        choice.setEscapeButton(cancel_button)
+        choice.exec()
+        confirmed = choice.clickedButton() is delete_button
+        delete_saved = checkbox.isChecked()
+        choice.deleteLater()
+        if parent.isVisible():
+            parent.activateWindow()
+        return confirmed, delete_saved
+
+    def _resolve_session_members(
+        self, session_id: str, header: SessionHeader | None = None
+    ) -> tuple[SessionHeader, ...]:
+        if members := self._members.get(session_id):
+            return members
+        if header is None:
+            header = self.archive.get_session(session_id)
+            if header is None:
+                return ()
+        ids = self._overlaps.get(session_id, ())
+        return tuple(
+            member
+            for key in ids
+            if (member := self.archive.get_session(key)) is not None
+        ) or (header,)
+
+    def delete_sessions(self, session_ids: Sequence[str]) -> None:
         if self._editing:
             self._editing = False
             self._delegate.editing_row = None
             self._delegate.editing_title_h = 0
-        if len(members) > 1:
-            choice = QMessageBox.question(
-                self.window(),
-                _tr("History"),
-                _trn("Delete %n sessions?", len(members)),
-                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.Cancel,
-                QMessageBox.StandardButton.Cancel,
-            )
-            if choice != QMessageBox.StandardButton.Yes:
-                return
+        members_by_id = dict(self._members)
+        for session_id in session_ids:
+            if session_id not in members_by_id and (
+                resolved := self._resolve_session_members(session_id)
+            ):
+                members_by_id.update(
+                    dict.fromkeys(
+                        (session_id, *(member.id for member in resolved)), resolved
+                    )
+                )
+        plan = plan_session_deletion(session_ids, members_by_id, self._is_live)
+        if not plan.members:
+            if plan.excluded_live:
+                show_toast(_tr("Live sessions can't be deleted."), self)
+            return
+        confirmed, delete_saved = self._confirm_delete_sessions(
+            len(plan.members), excluded_live=plan.excluded_live
+        )
+        if not confirmed:
+            return
+        if self.session is not None and (
+            self._open_session_ids & {member.id for member in plan.members}
+        ):
+            self._close_session()
         deleted: list[DeletedSession] = []
-        for member in members:
+        for member in plan.members:
             if self._supersede_discard is not None:
                 self._supersede_discard(member.id)
             try:
@@ -1441,18 +1656,42 @@ class HistoryPage(QWidget):
             if snapshot is not None:
                 deleted.append(snapshot)
         if deleted:
+            removed_sentences: list[tuple[Vocabulary, SavedSentence]] = []
+            if delete_saved:
+                deleted_ids = {item.header.id for item in deleted}
+                for vocab in self._vocabularies():
+                    for sid in deleted_ids:
+                        for sentence in vocab.sentences_saved_in(sid):
+                            vocab.unsave_sentence(sentence.id, keep_clip=True)
+                            removed_sentences.append((vocab, sentence))
             for item in deleted:
                 self.detach_deleted_session(item.header.id)
             self.refresh()
-            self._offer_delete_undo(tuple(deleted))
+            self._offer_delete_undo(tuple(deleted), tuple(removed_sentences))
 
-    def _offer_delete_undo(self, deleted: tuple[DeletedSession, ...]) -> None:
+    def undo_delete(self) -> bool:
+        """Undo the latest session deletion batch if Undo is still open."""
+        action = self._run_undo
+        if action is None:
+            return False
+        action()
+        return True
+
+    def _offer_delete_undo(
+        self,
+        deleted: tuple[DeletedSession, ...],
+        removed_sentences: tuple[tuple[Vocabulary, SavedSentence], ...] = (),
+    ) -> None:
         previous_undo, self._finish_undo = self._finish_undo, None
         if previous_undo is not None:
             previous_undo(False)
         session_ids = tuple(item.header.id for item in deleted)
         self._undo_session_ids = session_ids
         settled = False
+
+        def finalize_sentences() -> None:
+            for vocab, sentence in removed_sentences:
+                vocab.delete_sentence_clip(sentence.id)
 
         def finish(closing: bool = False) -> None:
             nonlocal settled
@@ -1463,12 +1702,17 @@ class HistoryPage(QWidget):
                 self._undo_session_ids = ()
             if self._finish_undo is finish:
                 self._finish_undo = None
+            if self._run_undo is undo:
+                self._run_undo = None
+            if self._finalize_undo_sentences is finalize_sentences:
+                self._finalize_undo_sentences = None
             for item in deleted:
                 if item.owns_audio_deletion:
                     if closing and self.finish_deleted_recording_on_close is not None:
                         self.finish_deleted_recording_on_close(item.header.id)
                     else:
                         self.finish_deleted_recording(item.header.id)
+            finalize_sentences()
 
         def undo() -> None:
             nonlocal settled
@@ -1478,23 +1722,44 @@ class HistoryPage(QWidget):
             self._undo_session_ids = ()
             if self._finish_undo is finish:
                 self._finish_undo = None
+            if self._run_undo is undo:
+                self._run_undo = None
+            if self._finalize_undo_sentences is finalize_sentences:
+                self._finalize_undo_sentences = None
+            if (active := current_toast()) is not None and active.text() == message:
+                active.dismiss()
             failed: list[DeletedSession] = []
             for item in deleted:
                 try:
                     self.archive.restore_session(item)
                 except HistoryRestoreError:
                     failed.append(item)
+            failed_ids = {item.header.id for item in failed}
+            remaining_sentences: list[tuple[Vocabulary, SavedSentence]] = []
+            for vocab, sentence in removed_sentences:
+                if sentence.session_id in failed_ids:
+                    remaining_sentences.append((vocab, sentence))
+                else:
+                    vocab.restore_sentence(sentence)
             self.refresh()
             if failed:
-                self._offer_delete_undo(tuple(failed))
+                self._offer_delete_undo(tuple(failed), tuple(remaining_sentences))
 
         self._finish_undo = finish
+        self._run_undo = undo
+        self._finalize_undo_sentences = finalize_sentences
         message = (
             _tr("Session deleted — Undo")
             if len(deleted) == 1
             else _trn("%n sessions deleted — Undo", len(deleted))
         )
-        toast = show_toast(message, self, action=undo, expired=finish)
+        toast = show_toast(
+            message,
+            self,
+            duration=UNDO_TOAST_SEC.value,
+            action=undo,
+            expired=finish,
+        )
 
         def check_replaced_toast() -> None:
             if (
@@ -1505,14 +1770,39 @@ class HistoryPage(QWidget):
                 finish()
 
         QTimer.singleShot(
-            round(TOAST_DURATION_SEC.value * 1000), self, check_replaced_toast
+            round(UNDO_TOAST_SEC.value * 1000), self, check_replaced_toast
         )
+
+    def _finalize_pending_undo(self, *, closing: bool = False) -> None:
+        had_undo = bool(self._undo_session_ids)
+        finish_undo, self._finish_undo = self._finish_undo, None
+        self._undo_session_ids = ()
+        self._run_undo = None
+        finalize_sentences, self._finalize_undo_sentences = (
+            self._finalize_undo_sentences,
+            None,
+        )
+        if finish_undo is not None:
+            finish_undo(closing)
+        elif finalize_sentences is not None:
+            finalize_sentences()
+        if (toast := current_toast()) and (
+            had_undo or toast.text() == _tr("Session deleted — Undo")
+        ):
+            toast.dismiss()
 
     def prepare_delete_all(self) -> tuple[str, ...]:
         """Release the open player and close any pending session Undo."""
         self._close_session()
         session_ids, self._undo_session_ids = self._undo_session_ids, ()
         self._finish_undo = None
+        self._run_undo = None
+        finalize_sentences, self._finalize_undo_sentences = (
+            self._finalize_undo_sentences,
+            None,
+        )
+        if finalize_sentences is not None:
+            finalize_sentences()
         if (toast := current_toast()) and session_ids:
             toast.dismiss()
         return session_ids
@@ -1580,6 +1870,7 @@ class HistoryPage(QWidget):
     def _delete_existing(self) -> None:
         if self._pending_delete is not None:
             return
+        self._finalize_pending_undo()
         if self.prepare_delete_existing is not None:
             self._start_existing_action(self.prepare_delete_existing(), keep=False)
             return
@@ -1647,14 +1938,7 @@ class HistoryPage(QWidget):
     def finish_pending_keep_on_close(self) -> None:
         """Finish archive-backed widgets before the archive closes."""
         self._close_session()
-        had_undo = bool(self._undo_session_ids)
-        finish_undo, self._finish_undo = self._finish_undo, None
-        if finish_undo is not None:
-            finish_undo(True)
-        if (toast := current_toast()) and (
-            had_undo or toast.text() == _tr("Session deleted — Undo")
-        ):
-            toast.dismiss()
+        self._finalize_pending_undo(closing=True)
         pending = self._pending_keep
         if pending is not None and pending.done():
             self._keep_existing_finished(pending)
@@ -1796,9 +2080,11 @@ class HistoryPage(QWidget):
 
     def _display_source(self, header: SessionHeader) -> str:
         name = self._source_name(header.source_id)
-        if header.app_category == "microphone" and name == header.source_id:
-            return QApplication.translate("DesktopApp", "You")
-        return name
+        if name == header.source_id:
+            return display_source_name(
+                header.source_id, app_category=header.app_category
+            )
+        return display_source_name(name)
 
     def _grouped_headers(self) -> list[SessionHeader]:
         known = {header.id: header for header in self._loaded_headers}
@@ -1879,14 +2165,7 @@ class HistoryPage(QWidget):
             if only_saved and not (header.saved_count or header.new_word_count):
                 continue
             members = self._members.get(header.id, (header,))
-            live = (
-                header.ended_at is None
-                if self._is_live is None
-                else any(
-                    member.ended_at is None and self._is_live(member.id)
-                    for member in members
-                )
-            )
+            live = any(is_live_session(member, self._is_live) for member in members)
             pinned = bool(header.keep and show_pin)
             cache_key = (header, live, pinned, *display_context)
             display = self._shared_display_cache.get(cache_key)
@@ -2048,7 +2327,7 @@ class HistoryPage(QWidget):
     @staticmethod
     def _language_tags(codes: str) -> tuple[tuple[str, str], ...]:
         return tuple(
-            (code, language_name(code))
+            (code, spoken_tag_text(code) or language_name(code))
             for raw in codes.split(",")
             if (code := raw.strip())
         )

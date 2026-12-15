@@ -73,7 +73,7 @@ def copy(server: Path, ref: str) -> int:
     PLAN.write_bytes(theirs.replace(b"\r\n", b"\n"))
     lines = [
         "# Written by tools/tracking_plan.py; don't edit the copy by hand.",
-        f"# From hughnhugh/polyglotic-server {SERVER_PATH} at",
+        f"# From polyglotic/polyglotic-server {SERVER_PATH} at",
         f"# commit {commit}",
         f"{digest(theirs)}  tracking-plan.yaml",
     ]

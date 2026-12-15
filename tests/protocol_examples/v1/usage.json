@@ -32,6 +32,19 @@
         "lookups": 6,
         "saves": 2
       }
+    },
+    {
+      "id": "d3e4f5a6-b7c8-4d9e-8f0a-2b3c4d5e6f70",
+      "name": "session_review_used",
+      "v": 1,
+      "at": "2026-11-23T09:45:00.000Z",
+      "props": {
+        "opened": 1,
+        "list_tab_clicks": 2,
+        "word_steps": 8,
+        "sentence_jumps": 3,
+        "discards": 1
+      }
     }
   ]
 }

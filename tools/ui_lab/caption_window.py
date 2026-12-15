@@ -27,7 +27,7 @@ from datetime import UTC, datetime
 from functools import partial
 
 from PySide6.QtCore import QByteArray, QLocale, QPoint, QPointF, Qt, QTimeZone
-from PySide6.QtGui import QPainter, QPaintEvent, QRegion, QWheelEvent
+from PySide6.QtGui import QColor, QPainter, QPaintEvent, QRegion, QWheelEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.colour_palettes import BY_KEY
@@ -1134,8 +1134,9 @@ class _Together(QWidget):
     """A window and what opens over it or beside it (a top-level window of
     its own), drawn where they are on the screen."""
 
-    def __init__(self, parts: list[QWidget]) -> None:
+    def __init__(self, parts: list[QWidget], background: str | None = None) -> None:
         super().__init__()
+        self.background = background
         self.parts = parts
         self.left = min(p.x() for p in parts)
         self.top = min(p.y() for p in parts)
@@ -1151,9 +1152,122 @@ class _Together(QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
+        if self.background is not None:
+            painter.fillRect(self.rect(), QColor(self.background))
         for each, at, _ in self.places():
             each.render(painter, at, QRegion(), QWidget.RenderFlag.DrawChildren)
         painter.end()
+
+
+def light_panel(lab: Lab, background: str) -> QWidget:
+    shown = window(lab, look=CaptionLook().with_panel("light", False))
+    return _Together([shown], background)
+
+
+def recording(lab: Lab, *, gap: bool) -> QWidget:
+    """A paused transcript beside live captions, with a missing recording stretch."""
+    import json
+    from pathlib import Path
+    from tempfile import TemporaryDirectory
+
+    import numpy as np
+    from PySide6.QtTest import QTest
+
+    from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
+    from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
+    from polyglotic_desktop.core.history import KeepFor, Retention
+    from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
+    from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+    from polyglotic_desktop.ui_next.transcripts import Transcripts
+
+    class Silent:
+        def play_clip(self, load, sounding, ended, fallback=None) -> None:
+            ended(False)
+
+    now = datetime(2026, 12, 13, tzinfo=UTC)
+    stamp = now.isoformat()
+    folder = TemporaryDirectory(prefix="3029-")
+    archive = SqliteHistory(
+        Path(folder.name) / "demo.db", rules=Retention(KeepFor.FOREVER), now=now
+    )
+    windows = CaptionWindows(None, MIC, _areas)
+    windows.set_labels(LABELS, "You")
+    transcripts = Transcripts(windows, None)
+    lab.closing.extend(
+        (transcripts.close, windows.close, archive.close, folder.cleanup)
+    )
+    windows.set_captioned([("Discord.exe", APP)])
+    shown = windows.windows["Discord.exe"]
+    shown.always_shown = True
+    shown.resize(800, 490)
+    shown.show()
+    rows = []
+    refs: dict[object, LineRef] = {}
+    for n, (start, said, meant) in enumerate(
+        (
+            (0, "火车几点开？", "When does the train leave?"),
+            (3000, "下午三点。", "At three this afternoon."),
+            (6000, "我们还有时间。", "We still have time."),
+            (13000, "要不要喝杯咖啡？", "Would you like a coffee?"),
+            (16000, "好啊，走吧！", "Sure, let’s go!"),
+        ),
+        1,
+    ):
+        cid = CaptionId(f"demo-{n}")
+        refs[cid] = LineRef("demo", n)
+        update = CaptionUpdate(
+            cid, APP, CaptionKind.FINISHED, (clause(said, meant),), Language("zh")
+        )
+        windows.apply(update)
+        transcripts.apply(update)
+        rows.append(
+            SessionLine(
+                "demo",
+                n,
+                stamp,
+                said,
+                meant,
+                source_id=str(APP),
+                spoken_language="zh",
+                start_ms=start,
+                end_ms=start + 3000,
+                words_json=json.dumps(
+                    [{"original": [0, 2], "start_ms": start, "end_ms": start + 1500}]
+                ),
+            )
+        )
+    archive.add_lines(
+        SessionHeader("demo", stamp, None, str(APP), "Demo", "zh", "Demo", "", True),
+        rows,
+    )
+    windows.line_for = refs.get
+    audio = RecordedSession(
+        tuple(
+            Stretch(
+                "demo", start, 8000, frames, lambda offset, n: np.zeros(n, np.float32)
+            )
+            for start, frames in ((0, 72000), (13000, 48000))
+        ),
+        8000,
+        has_history_timing=True,
+    )
+    transcripts.use_live_recordings(
+        archive, lambda *_: audio, Silent(), lambda *_: None
+    )
+    transcripts.recording_started(APP, "demo")
+    shown.controls["transcript"].trigger()
+    panel = transcripts.side_panels.shown[shown]
+    panel.tabs["transcript"].click()
+    for _ in range(100):
+        QTest.qWait(10)
+        player = panel.findChild(SessionPlayback)
+        if player is not None and player.isVisible():
+            break
+    assert player is not None and player.timeline.has_gaps
+    player.timeline.setValue(11000 if gap else 6800)
+    lab.pump()
+    assert bool(panel.canvas.said_now) != gap
+    return shown
 
 
 def _first_window(lab: Lab) -> tuple[CaptionWindows, CaptionWindow]:
@@ -1366,3 +1480,25 @@ STATES = [
     for choice in (LongLines.DISPLAY_NEW_LINES, LongLines.GROUPED)
     for percent in (100, 200)
 ]
+
+STATES.extend(
+    [
+        State(
+            f"ui_next.w1_recording{suffix}",
+            partial(recording, gap=gap),
+            gated=False,
+            visual_checks=False,
+        )
+        for suffix, gap in (("", False), ("_gap", True))
+    ]
+    + [
+        State(
+            f"ui_next.w1_{name}",
+            partial(light_panel, background=bg),
+            gated=False,
+            scene=True,
+            visual_checks=False,
+        )
+        for name, bg in (("light_white", "#ffffff"), ("light_black", "#000000"))
+    ]
+)

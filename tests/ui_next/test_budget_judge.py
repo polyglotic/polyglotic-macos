@@ -2,12 +2,11 @@
 a slow moment of a busy PC passes on a second try, shown with both, and a
 saturated PC gets up to two tries more (decision 0040); a real slowdown -
 every run slower, or one run over 50 ms in every try - fails. Actions are
-made up: a sleep stands in for slow work, and the PC's load is set."""
+made up: only slow work advances the clock, and the PC's load is set."""
 
 import gc
 import itertools
 import sys
-import time
 from collections.abc import Iterator
 from importlib import import_module
 
@@ -15,6 +14,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests import budget_judge
 from tests.budget_judge import Sampled, sampled, within
+from tests.fakes import BudgetClock
 
 from polyglotic_desktop.perf import budgets
 from tools import busy_pc
@@ -40,7 +40,7 @@ class Action:
 
     def __call__(self) -> None:
         if next(self.calls) in self.slow:
-            time.sleep(SLOW)
+            budget_judge.time.sleep(SLOW)
 
 
 @pytest.fixture(autouse=True)
@@ -49,6 +49,7 @@ def judged(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[budget_judge.Judged
     unscaled budgets (GitHub's Mac has its own test, decision 0195)."""
     monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
     monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
+    monkeypatch.setattr(budget_judge, "time", BudgetClock())
     mine: list[budget_judge.Judged] = []
     monkeypatch.setattr(budget_judge, "JUDGED", mine)
     yield mine
@@ -127,12 +128,23 @@ def test_a_calm_pc_is_read_only_once_a_second_try_is_over(
     assert len(judged[-1].tries) == 2
 
 
-def test_every_run_slower_fails_on_its_median(qapp: QApplication) -> None:
-    action = Action(*range(1, 5))  # warm-up and timed, both tries
-    with pytest.raises(
-        AssertionError, match=f"click over its {budgets.CLICK.ms:.0f} ms"
-    ):
-        within(budgets.CLICK, lambda: sampled(qapp, [action]))
+@pytest.mark.parametrize(
+    "runs",
+    [(40.0,) * 9, (2.0,) * 8 + (60.0,)],
+    ids=["over-median-only", "over-slot-only"],
+)
+@pytest.mark.parametrize(
+    ("second_load", "tries"),
+    [(0.4, "both tries"), (0.95, "all 3 tries")],
+)
+def test_pinned_lookup_retries_then_rejects_each_budget_miss(
+    runs: tuple[float, ...], second_load: float, tries: str
+) -> None:
+    # A 60 ms delay on every pin also exceeds the 50 ms slot, so it
+    # cannot detect a broken 30 ms median check. Isolate each failure.
+    loads = iter((0.4, second_load, 0.4))
+    with pytest.raises(AssertionError, match=f"lookup_pinned over .* {tries}: try 1"):
+        within(budgets.LOOKUP_PINNED, lambda: Sampled(runs, busy=next(loads)))
 
 
 def test_the_warm_up_is_recorded_not_judged_unless_a_first_time_is(

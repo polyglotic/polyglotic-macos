@@ -28,7 +28,6 @@ from polyglotic_desktop.ui_next.views.transcript import (
     clear_of,
     match_spans,
     pattern,
-    rail_inline,
 )
 
 AREA = Rect(0, 0, 1920, 1040)
@@ -95,12 +94,6 @@ def test_the_languages_copied_are_the_window_s_and_its_second() -> None:
     assert found.languages() == [ZH]
 
 
-def test_it_keeps_a_thousand_lines() -> None:
-    found = filled(TRANSCRIPT_LINES + 30)
-    assert len(found.lines) == TRANSCRIPT_LINES
-    assert found.lines[0].caption_id == finished_updates(1, start=30)[0].caption_id
-
-
 def test_the_default_lists_the_newest_thousand_as_before() -> None:
     updates = finished_updates(TRANSCRIPT_LINES + 30)
     found = Transcript(APP, EN, mic=MIC)
@@ -108,6 +101,7 @@ def test_the_default_lists_the_newest_thousand_as_before() -> None:
         found.apply(update)
     assert len(found.lines) == TRANSCRIPT_LINES
     assert found.lines[0].caption_id == updates[30].caption_id
+    assert found.kept == TRANSCRIPT_LINES + 30
     assert found.foot().earlier == 30
     kept = found.captions_kept()
     assert len(kept) == TRANSCRIPT_LINES + 30
@@ -127,11 +121,6 @@ def test_a_caption_window_keeps_its_own_lines_whatever_the_transcript_keeps() ->
     assert len(window.lines) == CAPTION_WINDOW_LINES
     assert len(transcript.lines) == TRANSCRIPT_LINES
     assert len(transcript.captions_kept()) == 2_000
-
-
-def test_lines_kept_count_those_past_the_list() -> None:
-    found = filled(TRANSCRIPT_LINES + 30)
-    assert found.kept == TRANSCRIPT_LINES + 30
 
 
 def test_a_line_says_the_language_spoken_and_whether_it_was_checked() -> None:
@@ -275,7 +264,3 @@ def test_never_exactly_over_another_open_transcript() -> None:
     no_room = Rect(0, 0, 720, 520)  # the area is just the transcript's size
     whole = beside(None, DEFAULT_SIZE, no_room)
     assert clear_of(whole, [whole], no_room) == whole
-
-
-def test_the_rail_is_a_popover_below_700_px() -> None:
-    assert rail_inline(700) and not rail_inline(699)

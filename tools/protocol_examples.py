@@ -138,7 +138,7 @@ def copy(server: Path, ref: str) -> int:
         target.write_bytes(content.replace(b"\r\n", b"\n"))
     lines = [
         "# Written by tools/protocol_examples.py; don't edit the copy by hand.",
-        f"# From hughnhugh/polyglotic-server {SERVER_PATH}/ at",
+        f"# From polyglotic/polyglotic-server {SERVER_PATH}/ at",
         f"# commit {commit}",
         *(f"{digest(theirs[path])}  {path}" for path in sorted(theirs)),
     ]

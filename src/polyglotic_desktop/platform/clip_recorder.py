@@ -6,6 +6,7 @@ import sqlite3
 import threading
 import time
 import uuid
+import weakref
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import Future, ThreadPoolExecutor
 from contextlib import suppress
@@ -31,6 +32,8 @@ from polyglotic_desktop.ports.clips import CaptionRefs, ClipMode, Recording
 
 log = getLogger(__name__)
 _STORAGE_ERRORS = (OSError, sqlite3.Error, sf.LibsndfileError, ValueError)
+type _Span = tuple[str, str, int, int, str]
+type _Parts = Sequence[tuple[str, "_Holding", str]]
 
 
 class _Ring:
@@ -80,7 +83,11 @@ class _Caption:
 
 
 class _Holding:
-    def __init__(self, info: Recording, since: float) -> None:
+    def __init__(self, info: Recording, since: float, lock: threading.RLock) -> None:
+        # Only publish finished clips under the recorder lock. Encoding and
+        # ring access stay on the serial worker, outside this critical section.
+        self._lock = lock
+        self.saved_as: dict[str, str | None] = {}
         self.info = info
         self.since = round(since * RATE)
         self.history_bytes = 0
@@ -171,9 +178,10 @@ class _Holding:
         old = self.captions.get(key)
         if old is not None:
             self.history_bytes -= len(old.audio)
-        self.captions[key] = _Caption(
-            max(self.ring.first, start - margin), end + margin
-        )
+        with self._lock:
+            self.captions[key] = _Caption(
+                max(self.ring.first, start - margin), end + margin
+            )
         self.pending.add(key)
         if end + margin <= self.ring.end:
             self.freeze(key)
@@ -183,9 +191,11 @@ class _Holding:
         caption.end = min(caption.end, self.ring.end)
         pcm = self.ring.read(caption.start, caption.end)
         if len(pcm):
-            caption.audio = flac(pcm)
-            self.history_bytes += len(caption.audio)
-            self._evict(protected or set())
+            audio = flac(pcm)
+            with self._lock:
+                caption.audio = audio
+                self.history_bytes += len(audio)
+                self._evict(protected or set())
         self.pending.discard(key)
 
     def _evict(self, protected: set[str]) -> None:
@@ -198,6 +208,7 @@ class _Holding:
                 continue
             self.history_bytes -= len(caption.audio)
             del self.captions[key]
+            self.saved_as.pop(key, None)
 
     def flush(self, store: ClipStore) -> None:
         if self.written is not None and self.written < self.ring.end:
@@ -235,13 +246,16 @@ class ClipRecorder:
         self.clipping = False
         self._clipping: dict[str, _Holding] = {}
         self._label_of = label_of
-        self._waiting: dict[str, Sequence[tuple[_Holding, str]]] = {}
+        self._waiting: dict[str, tuple[_Parts, _Span | None]] = {}
+        self._pending_spans: dict[str, _Span] = {}
+        self._deleted_sentences: set[str] = set()
         self.store = store
         self._failed = failed
         self._space_failed = space_failed or failed
         self._worker = ThreadPoolExecutor(1, thread_name_prefix="local-clips")
         self._lock = threading.RLock()
         self._active: dict[str, _Holding] = {}
+        self._open_sessions: dict[int, tuple[str, str, _Holding]] = {}
         self._marked_removed: set[str] = set()
         self._session = uuid.uuid4().hex
         self._session_ids: dict[str, str] = {}
@@ -359,11 +373,13 @@ class ClipRecorder:
                 del self._clipping[source]
                 log.warning("Clipping dropped its window after a storage error")
                 return
-            if self._active.get(source) is held:
-                del self._active[source]
         if (writer := held.session_writer) is not None:
             with suppress(*_STORAGE_ERRORS):
                 writer.close()
+        with self._lock:
+            self._open_sessions.pop(id(held), None)
+            if self._active.get(source) is held:
+                del self._active[source]
         if (
             held.info.mode == ClipMode.SESSION
             and isinstance(error, OSError)
@@ -429,13 +445,15 @@ class ClipRecorder:
             else:
                 session = self._session
             info = Recording(uuid.uuid4().hex, session, time.time(), mode, label, 0)
-            held = _Holding(info, self.clock())
+            held = _Holding(info, self.clock(), self._lock)
             if (
                 mode == ClipMode.SESSION
                 and session_id is not None
                 and session_origin is not None
             ):
                 held.history_origin_frame = round(session_origin * RATE)
+            if mode == ClipMode.SESSION:
+                self._open_sessions[id(held)] = (session, source, held)
             if mode == ClipMode.SESSION and self.session_audio is not None:
                 audio = self.session_audio
                 # TODO(1319): make this origin part of History's session clock join.
@@ -458,15 +476,21 @@ class ClipRecorder:
             if held is not None:
 
                 def finish() -> None:
-                    if held.failed:
-                        return
-                    if held.session_writer is not None:
-                        held.session_writer.close()
-                    else:
-                        held.flush(self.store)
-                    for caption in tuple(held.pending):
-                        held.freeze(caption, self._protected(held))
-                    self._finish_saves()
+                    try:
+                        if held.failed:
+                            return
+                        if held.session_writer is not None:
+                            held.session_writer.close()
+                        else:
+                            held.flush(self.store)
+                        for caption in tuple(held.pending):
+                            held.freeze(caption, self._protected(held))
+                        self._finish_saves()
+                    finally:
+                        with self._lock:
+                            self._open_sessions.pop(id(held), None)
+                    if held.info.mode == ClipMode.SESSION and not held.failed:
+                        self._finish_pending_spans(held.info.session, source)
 
                 self._submit_recording(
                     finish,
@@ -497,8 +521,8 @@ class ClipRecorder:
                         each.freeze(caption, self._protected(each))
                 self._finish_saves()
                 return
-            for key, parts in tuple(self._waiting.items()):
-                if any(id(part) in windows for part, _ in parts):
+            for key, (parts, _fallback) in tuple(self._waiting.items()):
+                if any(id(part) in windows for _, part, _ in parts):
                     del self._waiting[key]
 
         if held:
@@ -517,7 +541,7 @@ class ClipRecorder:
                 self._label_of(source),
                 0,
             )
-            held = self._clipping[source] = _Holding(info, 0)
+            held = self._clipping[source] = _Holding(info, 0, self._lock)
         return held
 
     def _sentence_holding(self, source: str) -> _Holding | None:
@@ -592,8 +616,8 @@ class ClipRecorder:
     def _protected(self, held: _Holding) -> set[str]:
         return {
             caption
-            for parts in self._waiting.values()
-            for part, caption in parts
+            for parts, _fallback in self._waiting.values()
+            for _, part, caption in parts
             if part is held
         }
 
@@ -633,29 +657,185 @@ class ClipRecorder:
 
                 self._submit(save)
 
-    def save_sentence(self, key: str, captions: CaptionRefs) -> None:
-        with self._lock:
-            parts = [
-                (held, caption)
-                for source, caption in dict.fromkeys(captions)
-                if (held := self._sentence_holding(source)) is not None
-            ]
-            if parts and len(parts) == len(dict.fromkeys(captions)):
-                self._submit(lambda: self._save(key, parts))
+    def held_clip(self, source: str, key: str) -> Callable[[], bytes] | None:
+        """A revocable read of this exact completed caption, never its ring."""
 
-    def _save(self, key: str, parts: Sequence[tuple[_Holding, str]]) -> None:
-        if any(caption in held.pending for held, caption in parts):
-            self._waiting[key] = parts
+        def current() -> _Caption | None:
+            held = self._sentence_holding(source)
+            if held is None:
+                return None
+            saved = held.saved_as.get(key, "")
+            if saved is None or saved in self._marked_removed:
+                return None
+            return held.captions.get(key)
+
+        with self._lock:
+            caption = current()
+            if caption is None or not caption.audio:
+                return None
+            original = weakref.ref(caption)
+
+        def read() -> bytes:
+            with self._lock:
+                found = current()
+                return found.audio if found is not None and found is original() else b""
+
+        return read
+
+    def save_sentence(
+        self, key: str, captions: CaptionRefs, *, fallback_span: _Span | None = None
+    ) -> None:
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+            unique = list(dict.fromkeys(captions))
+            parts = [
+                (src, held, cap)
+                for src, cap in unique
+                if (held := self._sentence_holding(src)) is not None
+            ]
+            if parts and len(parts) == len(unique):
+                for _, held, cap in parts:
+                    held.saved_as[cap] = key
+                self._submit(lambda: self._save(key, parts, fallback_span))
+            elif fallback_span is not None:
+                sid, src, s0, s1, lbl = fallback_span
+                self.save_sentence_span(key, sid, src, s0, s1, label=lbl)
+
+    def save_sentence_span(
+        self,
+        key: str,
+        session_id: str,
+        source_id: str,
+        start_ms: int,
+        end_ms: int,
+        *,
+        margin_ms: int | None = None,
+        label: str = "",
+    ) -> None:
+        """Cut one exact owned span from a session recording, at Save or finalisation."""
+        if (
+            not key
+            or not session_id
+            or not source_id.strip()
+            or start_ms < 0
+            or end_ms <= start_ms
+        ):
+            return
+        margin = round(MARGIN.value * 1000) if margin_ms is None else margin_ms
+        spec: _Span = (
+            session_id,
+            source_id,
+            max(0, start_ms - margin),
+            end_ms + margin,
+            label or source_id,
+        )
+        with self._lock:
+            if key not in self._deleted_sentences:
+                self._submit(lambda: self._queue_or_cut_span(key, spec))
+
+    def _queue_or_cut_span(self, key: str, spec: _Span) -> None:
+        session_id, source_id = spec[0], spec[1]
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+            if any(
+                sid == session_id and src == source_id and not held.failed
+                for sid, src, held in self._open_sessions.values()
+            ):
+                self._pending_spans[key] = spec
+                return
+        self._cut_span(key, spec)
+
+    def _cut_span(
+        self, key: str, spec: _Span, *, allow_pending_deletion: bool = False
+    ) -> None:
+        session_id, source_id, cut_start, cut_end, label = spec
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+        if self.store.has(key):
+            return
+        start_frame = round(cut_start * RATE / 1000)
+        end_frame = round(cut_end * RATE / 1000)
+        if end_frame <= start_frame:
+            return
+        if (
+            self.session_audio is not None
+            and (self.session_audio.root / session_id).is_dir()
+        ):
+            pcm = self.session_audio.span_pcm(
+                session_id,
+                source_id,
+                start_frame,
+                end_frame,
+                allow_pending_deletion=allow_pending_deletion,
+            )
+        else:
+            pcm = self.store.session_span_pcm(
+                session_id, source_id, start_frame, end_frame
+            )
+        if pcm is None or not len(pcm):
+            return
+        encoded = flac(pcm)
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+            marked = key in self._marked_removed
+        self.store.append(
+            Recording(key, session_id, time.time(), ClipMode.SENTENCE, label, 0),
+            [(0, encoded)],
+        )
+        if marked:
+            self.store.mark_removed(key)
+
+    def _finish_pending_spans(
+        self, session_id: str, source_id: str | None = None
+    ) -> None:
+        with self._lock:
+            ready = [
+                (k, self._pending_spans.pop(k))
+                for k, s in tuple(self._pending_spans.items())
+                if s[0] == session_id and (source_id is None or s[1] == source_id)
+            ]
+        for key, spec in ready:
+            self._cut_span(key, spec, allow_pending_deletion=True)
+
+    def cancel_pending_spans(self, session_id: str) -> None:
+        """Drop queued live-span cuts for an excluded session before stopping it."""
+
+        def clear() -> None:
+            with self._lock:
+                for key in [
+                    k for k, s in self._pending_spans.items() if s[0] == session_id
+                ]:
+                    del self._pending_spans[key]
+
+        clear()
+        with self._lock:
+            self._submit(clear)
+
+    def _save(
+        self, key: str, parts: _Parts, fallback_span: _Span | None = None
+    ) -> None:
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+        if any(caption in held.pending for _, held, caption in parts):
+            self._waiting[key] = (parts, fallback_span)
             return
         blocks = []
-        at = 0
+        at = end = 0
         previous: _Holding | None = None
-        end = 0
-        for held, caption_id in parts:
+        for _, held, caption_id in parts:
             caption = held.captions.get(caption_id)
-            if caption is None:
-                return
-            if not caption.audio:
+            if caption is None or not caption.audio:
+                if fallback_span is not None:
+                    sid, src, s0, s1, lbl = fallback_span
+                    m = round(MARGIN.value * 1000)
+                    self._queue_or_cut_span(
+                        key, (sid, src, max(0, s0 - m), s1 + m, lbl)
+                    )
                 return
             data = caption.audio
             overlap = max(0, end - caption.start) if previous is held else 0
@@ -668,34 +848,62 @@ class ClipRecorder:
             blocks.append((at, data))
             at += count
             previous, end = held, caption.end
-        source = parts[0][0].info
+        if not blocks:
+            return
+        first_source, first_held, _ = parts[0]
+        source = first_held.info
+        with self._lock:
+            if key in self._deleted_sentences:
+                return
+            session_id = self.session_of(first_source) or source.session
+            marked = key in self._marked_removed
         self.store.append(
             Recording(
-                key, source.session, time.time(), ClipMode.SENTENCE, source.source, 0
+                key, session_id, time.time(), ClipMode.SENTENCE, source.source, 0
             ),
             blocks,
         )
-        with self._lock:
-            marked = key in self._marked_removed
         if marked:
             self.store.mark_removed(key)
 
     def _finish_saves(self) -> None:
         waiting, self._waiting = self._waiting, {}
-        for key, parts in waiting.items():
-            self._save(key, parts)
+        for key, (parts, fallback_span) in waiting.items():
+            self._save(key, parts, fallback_span)
 
     def has(self, key: str) -> bool:
         """Whether saved sentence `key` has its own clip, kept or still being
         saved: Listen plays it first (1128)."""
         with self._lock:
-            if key in self._marked_removed:
+            if key in self._marked_removed or key in self._deleted_sentences:
                 return False
             waiting = key in self._waiting
         return waiting or self.store.has(key)
 
-    def playback(self, key: str) -> Iterator[tuple[bytes, int]]:
+    def sentence_flac_size(self, key: str) -> int | None:
+        with self._lock:
+            if key in self._marked_removed or key in self._deleted_sentences:
+                return None
+        return self.store.sentence_flac_size(key)
+
+    def sentence_flac(self, key: str, *, max_bytes: int | None = None) -> bytes | None:
+        with self._lock:
+            if key in self._marked_removed or key in self._deleted_sentences:
+                return None
         self.drain()
+        with self._lock:
+            if key in self._marked_removed or key in self._deleted_sentences:
+                return None
+        return self.store.sentence_flac(key, max_bytes=max_bytes)
+
+    def playback(self, key: str) -> Iterator[tuple[bytes, int]]:
+        with self._lock:
+            if key in self._marked_removed or key in self._deleted_sentences:
+                return iter(())
+        self.drain()
+        with self._lock:
+            if key in self._marked_removed or key in self._deleted_sentences:
+                return iter(())
         return self.store.playback(key)
 
     def mark_sentence_removed(self, key: str) -> None:
@@ -717,17 +925,26 @@ class ClipRecorder:
     def delete_sentence(self, key: str) -> None:
         def remove() -> None:
             self._waiting.pop(key, None)
+            self._pending_spans.pop(key, None)
             self.store.delete(sentence=key)
 
         with self._lock:
             self._marked_removed.discard(key)
+            self._deleted_sentences.add(key)
+            self._pending_spans.pop(key, None)
+            # Keep the existing Undo and storage lifecycle. Revoke only this
+            # occurrence's playback in the bounded, in-memory clipping window.
+            for held in (*self._clipping.values(), *self._active.values()):
+                for caption, saved in held.saved_as.items():
+                    if saved == key:
+                        held.saved_as[caption] = None
             self._submit(remove)
 
-    def end_session(self) -> None:
+    def end_session(self, *, keep_windows: bool = True) -> None:
         with self._lock:
             for source in tuple(self._active):
                 self.stop(source)
-            self._close_windows(keep=True)
+            self._close_windows(keep=keep_windows)
             self._session = uuid.uuid4().hex
             self._session_ids.clear()
 
@@ -748,14 +965,22 @@ class ClipRecorder:
             return sources
 
     def discard_session(
-        self, session_id: str, *, finished: Callable[[bool], None] | None = None
+        self,
+        session_id: str,
+        *,
+        finished: Callable[[bool], None] | None = None,
+        keep_pending_spans: bool = True,
     ) -> None:
         """Finish and remove one session recording while retaining Saved clips."""
         with self._lock:
+            if not keep_pending_spans:
+                self.cancel_pending_spans(session_id)
             self.stop_history_session(session_id)
 
             def discard() -> None:
                 try:
+                    if keep_pending_spans:
+                        self._finish_pending_spans(session_id)
                     self.store.discard_session(session_id)
                     if self.session_audio is not None:
                         self.session_audio.delete(session_id)
@@ -774,6 +999,8 @@ class ClipRecorder:
         """Queue cleanup after the matching active writers have been stopped."""
 
         def discard() -> None:
+            for session_id in session_ids:
+                self._finish_pending_spans(session_id)
             self.store.discard_history_recordings(session_ids)
             if self.session_audio is not None:
                 for session_id in session_ids:
@@ -787,14 +1014,28 @@ class ClipRecorder:
         finished: Callable[[], None] = lambda: None,
     ) -> None:
         with self._lock:
-            if session is None or session == self._session:
+            if session is None:
+                self._pending_spans.clear()
+                self.end_session(keep_windows=False)
+                for session_id in tuple(self._session_holds):
+                    self.stop_history_session(session_id)
+            elif session == self._session:
                 self.end_session()
+                self.stop_history_session(session)
             else:
+                for key in [
+                    k for k, s in self._pending_spans.items() if s[0] == session
+                ]:
+                    del self._pending_spans[key]
+                self.stop_history_session(session)
                 for source, held in tuple(self._active.items()):
                     if held.info.session == session:
                         self.stop(source)
 
             def remove() -> None:
+                if session is None:
+                    self._waiting.clear()
+                    self._pending_spans.clear()
                 self.store.delete(session=session)
                 if self.session_audio is not None:
                     if session is None:

@@ -1,9 +1,9 @@
 # 0305 A pull request's Linux checks run on the public test copy
 
-- **Status:** superseded (2026-12-10, DECISIONS #346 / polyglotic-hq 2845:
-  `Checks (Linux)` now runs on GPUbox's private `[desktop-full-linux]` runner
-  via `tools/linux_ci.py`; `polyglotic-linux-spike` is private and archived,
-  and `tools/public_copy_checks.py` no longer defaults to it)
+- **Status:** superseded on 2026-12-10 (DECISIONS #346, polyglotic-hq 2845).
+  `Checks (Linux)` moved to a private runner, then to the `sola-linux-lg`
+  pool in #2010. [Linux CI](../../tools/linux_ci.py) runs the suite directly.
+  The public test repository is archived and its dispatch tool was removed.
 - **Date:** 2026-11-27
 - **Decided by:** the user agreed DECISIONS #266 (desktop pull requests run
   their suites through the public test copy) and #267 (no paid private

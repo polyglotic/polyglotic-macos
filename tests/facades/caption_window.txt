@@ -31,6 +31,7 @@ VIEW_GRACE_SEC	polyglotic_desktop.ui_next.views.card_window_defaults	VIEW_GRACE_
 WINDOW_FLAGS	polyglotic_desktop.ui_next.above_all	CAPTION_WINDOW_FLAGS
 _Drag	polyglotic_desktop.ui_next.caption_window	_Drag
 band_alpha	polyglotic_desktop.ui_next.caption.canvas	band_alpha
+band_bottom_y	polyglotic_desktop.ui_next.caption.canvas	band_bottom_y
 band_height	polyglotic_desktop.ui_next.caption.canvas	band_height
 band_style	polyglotic_desktop.ui_next.caption_window	band_style
 bar_ink	polyglotic_desktop.ui_next.caption.canvas	bar_ink
@@ -54,6 +55,7 @@ notice_text	polyglotic_desktop.ui_next.caption_window	notice_text
 one_layout	polyglotic_desktop.ui_next.caption_window	one_layout
 paint_loading	polyglotic_desktop.ui_next.caption.canvas	paint_loading
 panel_hint	polyglotic_desktop.ui_next.caption_window	panel_hint
+panel_insets	polyglotic_desktop.ui_next.caption.canvas	panel_insets
 pill_style	polyglotic_desktop.ui_next.caption_window	pill_style
 preset_name	polyglotic_desktop.ui_next.caption_window	preset_name
 reading_hint	polyglotic_desktop.ui_next.caption_window	reading_hint

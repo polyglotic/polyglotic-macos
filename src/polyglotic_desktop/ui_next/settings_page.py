@@ -76,7 +76,7 @@ from polyglotic_desktop.ui_next.settings_groups import (
     LanguageLabelCard,
     ListeningCard,
     SessionsExtras,
-    focus_home_sound,
+    focus_home_control,
     interface_language_note,
     language_label_summary,
 )
@@ -251,6 +251,7 @@ class SettingsPage(Page):
     """Keep sessions' choice (a `KeepFor`): `main` takes it as History's
     own choice does, its question before Don't keep included."""
     side_panel_tab_chosen = Signal(str)
+    open_transcript_on_close_chosen = Signal(bool)
     """Default tab when opening the caption side panel ("saved", "words", "transcript")."""
     language_link_limit_chosen = Signal(str, object)
     """Per-language word-link limit: `(language_code, int | None)`."""
@@ -402,6 +403,9 @@ class SettingsPage(Page):
                 )
                 self.sessions_extras.side_panel_tab_chosen.connect(
                     self.side_panel_tab_chosen
+                )
+                self.sessions_extras.open_transcript_on_close_chosen.connect(
+                    self.open_transcript_on_close_chosen
                 )
                 self.sessions_extras.side_panel_tab.currentTextChanged.connect(
                     self._refresh_group_summaries
@@ -572,6 +576,7 @@ class SettingsPage(Page):
         }
         for key, words in aliases.items():
             terms[key] = f"{terms.get(key, '')} {words}".strip()
+        terms["word_links"] += f" {_tr('New words')} {aliases['new_words']}"
         if self.audio_clips.recording_available:
             terms["recording_mode"] += f" {self.audio_clips.clipping.switch.text()}"
         for group, keys in _GROUP_ROWS.items():
@@ -593,6 +598,9 @@ class SettingsPage(Page):
             self.show_section,
             terms=terms["readings"],
         )
+        # Return on "pace" must reach Home before matching "space" in
+        # Delete history or a keyboard shortcut.
+        index_elsewhere(self._finder, aliases, self._go_elsewhere)
         for key, text, group, control in (
             (
                 "start_at_sign_in",
@@ -627,14 +635,18 @@ class SettingsPage(Page):
                 terms=terms["mandarin_script"],
             )
         for key, title, group, value_fn in (
-            ("pace", _tr("Speaking pace"), "listening", None),
-            ("new_words", _tr("New words"), "words", None),
             ("link_limits", _tr("Per-language link limits"), "words", None),
             (
                 "side_panel_tab",
                 _tr("Side panel"),
                 "sessions",
                 self.sessions_extras.side_panel_tab.currentText,
+            ),
+            (
+                "open_transcript_on_close",
+                _tr("Open the transcript when a caption window closes"),
+                "sessions",
+                None,
             ),
             ("sessions_own_speech", _tr("Your own speech"), "sessions", None),
         ):
@@ -658,19 +670,14 @@ class SettingsPage(Page):
             self.show_section,
             aliases["keyboard_shortcuts"],
         )
-        index_elsewhere(self._finder, aliases, self._go_elsewhere)
 
     def _go_elsewhere(self, destination: str, key: str) -> None:
         window = self.window()
         if isinstance(window, MainWindow):
             self._finder.field.clear()
             window.go_to(destination)
-            if (
-                destination == "home"
-                and key in ("speakers", "microphone", "own_speech")
-                and (home := window.pages.get("home")) is not None
-            ):
-                focus_home_sound(home, key)
+            if destination == "home" and (home := window.pages.get("home")) is not None:
+                focus_home_control(home, key)
 
     def _focus_search(self) -> None:
         self.verticalScrollBar().setValue(0)
@@ -788,6 +795,33 @@ class SettingsPage(Page):
             lambda v: self.window_theme_chosen.emit(str(v))
         )
         self._control_line(card, self.window_theme)
+        look = self._look
+        self.caption_panel = Segmented(
+            [
+                ("dark", _tr("Dark")),
+                ("light", _tr("Light")),
+                ("app", _tr("Match the app")),
+            ],
+            look.value.panel,
+        )
+        self.caption_panel.setObjectName("settings.caption_panel")
+        self.caption_panel.setAccessibleName(_tr("Caption windows"))
+        self.caption_panel.changed.connect(lambda value: look.set_panel(str(value)))
+        stop = look.subscribe(lambda: self.caption_panel.set_value(look.value.panel))
+        self.destroyed.connect(lambda *_: stop())
+        line = Flow()
+        line.setContentsMargins(INSET, 0, INSET, 0)
+        line.addWidget(label(_tr("Caption windows"), "CardTitle"))
+        line.add_stretch()
+        line.add_widget(self.caption_panel)
+        card.add(line)
+        hint = label(
+            _tr("Every caption window's panel. Also in each window's settings."),
+            "Dim",
+            wrap=True,
+        )
+        hint.setContentsMargins(INSET, 0, INSET, 0)
+        card.add(hint)
         return card
 
     def _text_size_row(self) -> Card:
@@ -1230,6 +1264,10 @@ class SettingsPage(Page):
     def show_side_panel_tab(self, tab: str) -> None:
         """Side panel default tab as the settings have it (`side_panel_tab`)."""
         self.sessions_extras.show_side_panel_tab(tab)
+
+    def show_open_transcript_on_close(self, on: bool) -> None:
+        """Whether closing a caption window opens its session transcript."""
+        self.sessions_extras.show_open_transcript_on_close(on)
         self._refresh_group_summaries()
 
     def show_language_link_limits(
@@ -1284,10 +1322,12 @@ class SettingsPage(Page):
             "delete_history": ("sessions", self.delete_history),
             "mandarin_script": ("listening", self.listening_card),
             "listening": ("listening", self.listening_card),
-            "pace": ("listening", self.listening_card.pace_row),
-            "new_words": ("words", self.word_links.new_words_row),
             "link_limits": ("words", self.word_links.link_limits_row),
             "side_panel_tab": ("sessions", self.sessions_extras.side_panel_row),
+            "open_transcript_on_close": (
+                "sessions",
+                self.sessions_extras.open_on_close_row,
+            ),
             "sessions_own_speech": ("sessions", self.sessions_extras.own_speech_row),
         }
         if key.startswith("hotkey."):

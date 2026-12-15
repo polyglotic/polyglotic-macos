@@ -173,3 +173,12 @@ LARGE_GLYPH_CACHE_ENTRIES = tunable(
     source="2924: entry cap so 0-byte empty-rect glyphs cannot grow unbounded",
 )
 """Maximum number of cached large-glyph entries (including empty-rect spaces)."""
+
+TOP_BUFFER_CAPTIONS = tunable(
+    "caption_window.top_buffer_captions",
+    1,
+    "captions",
+    (1.0, 2.0),
+    source="3034: keep one extra caption above the viewport so captions scroll off naturally instead of vanishing",
+)
+"""Extra captions kept rendered above the caption window's visible top edge."""

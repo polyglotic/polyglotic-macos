@@ -1,7 +1,5 @@
 """Linux's hotkeys (polyglotic-hq 546's slice 3, 570): X11's key grab where
-the session hands it every key, through a fake X server here; the real
-grab and a key pressed through the X server are `linux_desktop`
-(`.github/workflows/linux.yml`, `tools/linux_hotkey_checks.py`)."""
+the session hands it every key, through a fake X server."""
 
 import os
 import sys

@@ -99,7 +99,7 @@ def test_render_names_a_total_raise_by_its_dimension(tmp_path: Path) -> None:
     table = refactor_scorecard.render(root)
 
     assert "| total files | 448 | 2026-12-04 | x |" in table.splitlines()
-    assert "| Size raises in force | 0 | 1 | +1 |" in table
+    assert "| Size raises logged | 0 | 1 | +1 |" in table
 
 
 def test_render_still_names_a_file_raise(tmp_path: Path) -> None:
@@ -121,3 +121,18 @@ def test_render_still_names_a_file_raise(tmp_path: Path) -> None:
         "| `src/polyglotic_desktop/big.py` | 10,990 | 2026-12-01 | y |"
         in table.splitlines()
     )
+
+
+def test_scorecard_includes_historical_and_per_change_raises(tmp_path: Path) -> None:
+    old = {"file": "src/a.py", "new_ceiling": 801, "date": "2026-12-01", "reason": "a"}
+    root = raises_tree(tmp_path, [old])
+    folder = root / "tools/size_raises"
+    folder.mkdir()
+    new = {**old, "new_ceiling": 806, "date": "2026-12-12", "reason": "b"}
+    (folder / "change.json").write_text(json.dumps(new), "utf-8")
+
+    table = refactor_scorecard.render(root)
+
+    assert "| `src/a.py` | 801 | 2026-12-01 | a |" in table
+    assert "| `src/a.py` | 806 | 2026-12-12 | b |" in table
+    assert "| Size raises logged | 0 | 2 | +2 |" in table

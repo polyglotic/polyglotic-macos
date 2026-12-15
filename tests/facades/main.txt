@@ -14,6 +14,7 @@ ENGLISH_IN_ENGLISH	polyglotic_desktop.main	ENGLISH_IN_ENGLISH
 FEED_KEYS	polyglotic_desktop.main	FEED_KEYS
 FirstChoice	polyglotic_desktop.main	FirstChoice
 FirstCopy	polyglotic_desktop.main	FirstCopy
+HistoryHold	polyglotic_desktop.app.history_rollout	HistoryHold
 Hub	polyglotic_desktop.main	Hub
 Interface	polyglotic_desktop.main	Interface
 JAPANESE_DICTIONARY	polyglotic_desktop.adapters.japanese_dictionary	FILE_NAME
@@ -113,6 +114,7 @@ not_deleted_notice	polyglotic_desktop.main	not_deleted_notice
 not_working	polyglotic_desktop.main	not_working
 once_running	polyglotic_desktop.main	once_running
 open_pack	polyglotic_desktop.main.pack_delivery	open_pack
+open_session_after_close	polyglotic_desktop.main	open_session_after_close
 open_side_learner	polyglotic_desktop.main	open_side_learner
 open_update_folder	polyglotic_desktop.main	open_update_folder
 os_adapters	polyglotic_desktop.main.host	os_adapters

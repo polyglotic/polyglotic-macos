@@ -10,8 +10,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
 from tests.shell.test_recording_retention_quit import PCM
 
@@ -95,6 +96,23 @@ def probe(work: Path) -> None:
                         page.list.setCurrentRow(index)
                         break
                 assert page.tile_actions.delete_button.isVisible()
+
+                def confirm_delete() -> None:
+                    dialog = QApplication.activeModalWidget()
+                    if isinstance(dialog, QMessageBox):
+                        delete = next(
+                            (
+                                btn
+                                for btn in dialog.buttons()
+                                if dialog.buttonRole(btn)
+                                == QMessageBox.ButtonRole.DestructiveRole
+                            ),
+                            None,
+                        )
+                        assert delete is not None
+                        delete.click()
+
+                QTimer.singleShot(0, confirm_delete)
                 QTest.mouseClick(
                     page.tile_actions.delete_button, Qt.MouseButton.LeftButton
                 )

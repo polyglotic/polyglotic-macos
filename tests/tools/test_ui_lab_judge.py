@@ -48,6 +48,7 @@ def _label(text: str, name: str) -> lab.State:
     return lab.State(f"ui_next.w1_{name}", run, gated=True)
 
 
+@pytest.mark.usefixtures("lab_load")
 def test_the_judge_writes_its_kit(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

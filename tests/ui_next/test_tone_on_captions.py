@@ -3,10 +3,9 @@
 Look, one setting for every caption window and transcript, today's look at
 0 on both. The numbers at each slider's ends on every preset's panel, dark
 and light (Paper's cream): text never under the floor at the softest, every
-line at full ink at the crispest, 477's 5:1 for the quiet view in the
-middle; word links' colours told apart at every vibrance (they keep their
-colours: muted or vivid, two pairs fell under 13). Offscreen, made-up
-captions."""
+line at full ink at the crispest, word links' colours told apart at every
+vibrance (they keep their colours as muting or brightening put two pairs
+under 13). Offscreen, made-up captions."""
 
 from collections.abc import Iterator
 from dataclasses import asdict, replace
@@ -73,7 +72,6 @@ INKS = {
 def _look(
     preset: ColourPreset,
     *,
-    quiet: bool = False,
     contrast: int = 0,
     vibrance: int = 0,
 ) -> CaptionLook:
@@ -107,43 +105,31 @@ def _on(drawn: QColor, under: str) -> float:
     return contrast(_mix(under, drawn.name(), drawn.alphaF()), under)
 
 
-def _lines(quiet: bool) -> dict[str, float]:
-    # The old parametrization remains as a receipt, but Quiet is retired.
-    return INKS
-
-
-# -- contrast ----------------------------------------------------------------------
-
-
 def test_the_softest_is_quick_previews_faintness() -> None:
     assert Ink().provisional_alpha == SOFTEST == QUIET_ALPHA
 
 
-@pytest.mark.parametrize("quiet", [False, True], ids=["captions", "quiet"])
 @pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p.key)
-def test_contrast_0_draws_every_line_as_today(
-    preset: ColourPreset, quiet: bool
-) -> None:
-    ink = _ink(_look(preset, quiet=quiet))
-    for today in _lines(quiet).values():
+def test_contrast_0_draws_every_line_as_today(preset: ColourPreset) -> None:
+    ink = _ink(_look(preset))
+    for today in INKS.values():
         for colour in (ink.original, ink.translation):
             drawn = drawn_ink(colour, today, ink)
             assert drawn.name() == colour.name()
             assert drawn.alphaF() == pytest.approx(today, abs=0.002)
 
 
-@pytest.mark.parametrize("quiet", [False, True], ids=["captions", "quiet"])
 @pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p.key)
 def test_the_softest_still_reads_and_is_never_stronger_than_today(
-    preset: ColourPreset, quiet: bool
+    preset: ColourPreset,
 ) -> None:
     """Every line at the softest: at least the floor on the panel drawn
     solid (3.7:1) and 3:1 seen through it over a light or a black video -
     or today's, where today's is already under it - and never stronger
     than today's."""
-    soft, today_ink = _ink(_look(preset, quiet=quiet, contrast=-100)), None
-    today_ink = _ink(_look(preset, quiet=quiet))
-    for name, today in _lines(quiet).items():
+    soft = _ink(_look(preset, contrast=-100))
+    today_ink = _ink(_look(preset))
+    for name, today in INKS.items():
         for colour, was_colour in (
             (soft.original, today_ink.original),
             (soft.translation, today_ink.translation),
@@ -167,13 +153,10 @@ def test_the_softest_is_softer_than_today(preset: ColourPreset) -> None:
     assert _on(drawn, preset.background) < _on(was, preset.background) - 0.5
 
 
-@pytest.mark.parametrize("quiet", [False, True], ids=["captions", "quiet"])
 @pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p.key)
-def test_the_crispest_draws_every_line_at_full_ink(
-    preset: ColourPreset, quiet: bool
-) -> None:
-    ink = _ink(_look(preset, quiet=quiet, contrast=100))
-    for today in _lines(quiet).values():
+def test_the_crispest_draws_every_line_at_full_ink(preset: ColourPreset) -> None:
+    ink = _ink(_look(preset, contrast=100))
+    for today in INKS.values():
         for colour in (ink.original, ink.translation):
             assert drawn_ink(colour, today, ink).alphaF() == 1.0
 
@@ -383,10 +366,7 @@ def test_a_transcript_follows_contrast_and_vibrance(
 # -- thickness ---------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("quiet", [False, True], ids=["captions", "quiet"])
-def test_thickness_is_the_captions_weight_and_their_readings_a_step_above(
-    quiet: bool,
-) -> None:
+def test_thickness_is_the_captions_weight_and_their_readings_a_step_above() -> None:
     from polyglotic_desktop.ui_next.caption_window import caption_style
 
     today = caption_style(CaptionLook())
@@ -453,10 +433,9 @@ def test_thickness_is_kept_and_read_leniently() -> None:
 
 @pytest.mark.parametrize("vibrance", [-100, 100])
 @pytest.mark.parametrize("end", [-100, 0, 100])
-@pytest.mark.parametrize("quiet", [False, True], ids=["captions", "quiet"])
 @pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p.key)
 def test_every_corner_still_reads(
-    preset: ColourPreset, quiet: bool, end: int, vibrance: int
+    preset: ColourPreset, end: int, vibrance: int
 ) -> None:
     """Vibrance at an end, contrast at either end or the middle, every
     line of today's: at least the floor on the panel drawn solid and 3:1
@@ -464,9 +443,9 @@ def test_every_corner_still_reads(
     changes no colour). Vivid moved Paper's brown lighter: its Quick
     preview line fell from 2.85 to 2.68 on the cream until the floor
     held with the vibrance moved too."""
-    ink = _ink(_look(preset, quiet=quiet, contrast=end, vibrance=vibrance))
-    today_ink = _ink(_look(preset, quiet=quiet))
-    for today in _lines(quiet).values():
+    ink = _ink(_look(preset, contrast=end, vibrance=vibrance))
+    today_ink = _ink(_look(preset))
+    for today in INKS.values():
         for colour, was_colour in (
             (ink.original, today_ink.original),
             (ink.translation, today_ink.translation),

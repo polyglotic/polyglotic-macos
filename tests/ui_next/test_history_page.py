@@ -1,5 +1,6 @@
 import re
 import sqlite3
+import sys
 import time
 from concurrent.futures import Future
 from contextlib import closing, contextmanager
@@ -53,6 +54,7 @@ from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_text
 from polyglotic_desktop.ui_next.transcript_controls import TranscriptLineActions
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
+from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 
 def _history_shell(work, case):
@@ -111,8 +113,12 @@ def _history_shell(work, case):
                     return
                 window = built.windows.windows[SOURCE]
                 button = window.record_button
-                if case == "audio" and button.isChecked():
+                if case == "audio":
+                    # Keep Forever starts recording when capture starts. Stop it
+                    # before the first caption, even if the window appeared first.
+                    _wait_for(button.isChecked, "automatic recording did not start")
                     button.click()
+                    assert not button.isChecked()
                 built.transcripts.apply(_finished(WHOLE_SYSTEM, "first", "hola", "es"))
                 assert history.recorder.flush()
                 session = history.line_for("first").session_id
@@ -683,16 +689,28 @@ def _rename_history_row(page, session, title):
     assert page.archive.get_session(session.id).title == title
 
 
-def _delete_history_row(page, *sessions, undo=False, expire=False):
-    from tests.shell.test_recording_retention_quit import _wait_for
-
-    def confirm_group():
+def _confirm_delete_dialog(prompts: list[str] | None = None) -> None:
+    def accept() -> None:
         dialog = QApplication.activeModalWidget()
         if isinstance(dialog, QMessageBox):
-            dialog.button(QMessageBox.StandardButton.Yes).click()
+            if prompts is not None:
+                prompts.append(dialog.windowTitle())
+            delete = next(
+                (
+                    btn
+                    for btn in dialog.buttons()
+                    if dialog.buttonRole(btn) == QMessageBox.ButtonRole.DestructiveRole
+                ),
+                None,
+            )
+            assert delete is not None
+            delete.click()
 
-    if len(sessions) > 1:
-        QTimer.singleShot(0, confirm_group)
+    QTimer.singleShot(0, accept)
+
+
+def _delete_history_row(page, *sessions, undo=False, expire=False):
+    _confirm_delete_dialog()
     ids = {s.id for s in sessions}
     row = next(
         i
@@ -708,7 +726,10 @@ def _delete_history_row(page, *sessions, undo=False, expire=False):
         QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
         assert all(page.archive.get_session(sid) is not None for sid in ids)
     elif expire:
-        _wait_for(lambda: current_toast() is None, "Undo did not expire")
+        cutoff = time.monotonic() + UNDO_TOAST_SEC.value + 3.0
+        while current_toast() is not None:
+            assert time.monotonic() < cutoff, "Undo did not expire"
+            QTest.qWait(10)
     else:
         toast.dismiss()
 
@@ -945,10 +966,11 @@ def test_reopened_session_plays_and_seeks_across_a_gap(
         player = session.playback
         assert player is not None
         assert player.timeline.maximum() == 11_000 + offset
-        assert [label.text() for label in player.findChildren(QLabel)] == [
+        assert [player.elapsed.text(), player.duration_label.text()] == [
             "0:00",
             "0:13" if aligned else "0:11",
         ]
+        assert player.space_hint.text() == "Space"
         assert player.timeline.has_gaps
         player.play.click()
         first = speaker.load()
@@ -1216,6 +1238,7 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
     archive.add_mark(SessionMark("one", 1, "word", "saved-hola", 0, 4))
 
     page.list.setCurrentRow(1)
+    _confirm_delete_dialog()
     page.tile_actions.delete_button.click()
     assert archive.list_sessions() == []
     toast = current_toast()
@@ -1272,6 +1295,7 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
     archive = _archive(tmp_path)
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
+    _confirm_delete_dialog()
     page.tile_actions.delete_button.click()
     assert archive.list_sessions() == []
     toast = current_toast()
@@ -1302,12 +1326,14 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     writer = sqlite3.connect(tmp_path / "history.db")
     try:
         writer.execute("BEGIN IMMEDIATE")
+        _confirm_delete_dialog()
         page.tile_actions.delete_button.click()
         assert archive.get_session("one") is not None
         assert archive.open_at("one", 0)[0].original == "hola"
         assert page.tile_actions.delete_button.isEnabled()
     finally:
         writer.close()
+    _confirm_delete_dialog()
     page.tile_actions.delete_button.click()
     assert archive.get_session("one") is None
     writer = sqlite3.connect(tmp_path / "history.db")
@@ -1351,6 +1377,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     # still be retried after the conflict is removed.
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
+    _confirm_delete_dialog()
     page.tile_actions.delete_button.click()
     surviving = replace(header, title="Surviving conflict", notes="do not replace")
     archive.add_session(surviving)
@@ -1403,6 +1430,7 @@ def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, tmp_p
     page.keep_current()
     assert archive.list_sessions()[0].keep
     page.list.setCurrentRow(1)
+    _confirm_delete_dialog()
     page.delete_current()
     toast = current_toast()
     assert toast is not None
@@ -1596,16 +1624,13 @@ def test_overlapping_history_sessions_label_words_as_saved_during_the_time(
                 assert page.open_session(header.id)
                 session = page.session
                 assert session is not None
-                assert not session._saved_rail.isVisible()
-                session.saved_tab.click()
+                if not session._saved_rail.isVisible():
+                    session.saved_tab.click()
                 assert session._saved_rail.isVisible()
                 heading = session.new_words.accessibleName()
                 assert heading == "New words"
                 assert session.new_words.count() == 0
-                assert not any(
-                    label.isVisible() and label.text() == heading
-                    for label in session.findChildren(QLabel)
-                )
+                assert not session._saved_rail.new_words_heading.isVisible()
                 if header == one:
                     assert session.saved.item(0).text() == "hola\nhello"
         finally:
@@ -1766,7 +1791,12 @@ def test_app_window_opens_session_inside_history_and_keeps_history_selected(
     assert window.current == "history"
     assert window.nav_buttons["history"].isChecked()
     session = history.session
-    assert session is not None and session.isWindow() and session.isVisible()
+    assert (
+        session is not None
+        and not session.isWindow()
+        and session.window() is window
+        and session.isVisible()
+    )
     assert session.transcript.count() == 4
     if line is not None:
         assert history.session.transcript.currentRow() == line
@@ -2188,7 +2218,10 @@ def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, tmp
     history = HistoryPage(archive, zone=QTimeZone.utc())
     rows = [history.list.item(i).text() for i in range(history.list.count())]
     assert len(rows) == 2
-    assert "Discord · You · system" in rows[1]
+    assert (
+        "Discord · You · PC audio" in rows[1] or "Discord · You · Mac audio" in rows[1]
+    )
+    assert "system" not in rows[1].lower()
     QTest.keyClick(history.search, Qt.Key.Key_D)
     assert history.list.count() == 2
     row = next(
@@ -2209,11 +2242,12 @@ def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, tmp
         "speech 3",
         "speech 4",
     ]
+    system_name = "Mac audio" if sys.platform == "darwin" else "PC audio"
     assert [line.label for line in transcript.lines] == [
-        "system",
+        system_name,
         "You",
         "Discord",
-        "system",
+        system_name,
         "",
     ]
     discord = next(
@@ -2270,6 +2304,120 @@ def test_history_tags_count_spoken_captions_across_sources(qapp, tmp_path):
     assert "Spanish, English" in rows[1] and "French" not in rows[1]
 
 
+def test_history_mandarin_pill_matches_words_spoken_tag(qapp, tmp_path):
+    from polyglotic_desktop.ui_next.language_tags import spoken_tag_text
+
+    assert spoken_tag_text("zh") == "Mandarin"
+    archive = _archive(tmp_path)
+    base = datetime(2026, 11, 29, 12, tzinfo=UTC)
+    cases = (
+        ("mandarin", 0, "zh", ["zh"] * 3),
+        ("cantonese", 10, "yue", ["yue"] * 3),
+        ("traditional", 20, "zh-hant", []),
+    )
+    for session_id, offset, header_lang, line_langs in cases:
+        start = base + timedelta(minutes=offset)
+        header = replace(
+            _header(),
+            id=session_id,
+            started_at=start.isoformat(),
+            ended_at=(start + timedelta(minutes=4)).isoformat(),
+            languages=header_lang,
+            title=session_id,
+        )
+        if line_langs:
+            archive.add_lines(
+                header,
+                [
+                    SessionLine(
+                        session_id, i, header.started_at, code, "", spoken_language=code
+                    )
+                    for i, code in enumerate(line_langs)
+                ],
+            )
+        else:
+            archive.add_session(header)
+    history = HistoryPage(archive, zone=QTimeZone.utc())
+    try:
+        rows_by_id = {
+            history.list.item(i).data(Qt.ItemDataRole.UserRole): (
+                history.list.item(i).text(),
+                history._delegate._rows[i],
+            )
+            for i in range(history.list.count())
+            if history.list.item(i).data(Qt.ItemDataRole.UserRole) is not None
+        }
+        mandarin_text, mandarin_row = rows_by_id["mandarin"]
+        assert "Mandarin" in mandarin_text and "Chinese" not in mandarin_text
+        assert mandarin_row.languages == (("zh", "Mandarin"),)
+
+        cantonese_text, cantonese_row = rows_by_id["cantonese"]
+        assert "Cantonese" in cantonese_text
+        assert cantonese_row.languages == (("yue", "Cantonese"),)
+
+        trad_text, trad_row = rows_by_id["traditional"]
+        assert "Mandarin" in trad_text and "Chinese" not in trad_text
+        assert trad_row.languages == (("zh-hant", "Mandarin"),)
+    finally:
+        history.close()
+        archive.close()
+
+
+def test_history_short_mixed_sessions_show_secondary_language_pill_while_filtering_stray_noise(
+    qapp, tmp_path
+):
+    archive = _archive(tmp_path)
+    base = datetime(2026, 11, 29, 10, tzinfo=UTC)
+    cases = (
+        ("mixed_6_6", 0, ["yue"] * 6 + ["zh"] * 6),
+        ("mixed_5_3", 10, ["yue"] * 5 + ["zh"] * 3),
+        ("stray_20_1", 20, ["yue"] * 20 + ["zh"]),
+        ("stray_4_1", 30, ["yue"] * 4 + ["zh"]),
+        ("stray_20_2", 40, ["yue"] * 20 + ["zh"] * 2),
+        ("long_100_10", 50, ["yue"] * 100 + ["zh"] * 10),
+    )
+    for session_id, offset, line_langs in cases:
+        start = base + timedelta(minutes=offset)
+        header = replace(
+            _header(),
+            id=session_id,
+            started_at=start.isoformat(),
+            ended_at=(start + timedelta(minutes=4)).isoformat(),
+            languages="yue,en",
+            title=session_id,
+        )
+        archive.add_lines(
+            header,
+            [
+                SessionLine(
+                    session_id, i, header.started_at, code, "", spoken_language=code
+                )
+                for i, code in enumerate(line_langs)
+            ],
+        )
+    history = HistoryPage(archive, zone=QTimeZone.utc())
+    try:
+        rows_by_id = {
+            history.list.item(i).data(Qt.ItemDataRole.UserRole): (
+                history.list.item(i).text(),
+                history._delegate._rows[i],
+            )
+            for i in range(history.list.count())
+            if history.list.item(i).data(Qt.ItemDataRole.UserRole) is not None
+        }
+        for session_id in ("mixed_6_6", "mixed_5_3", "long_100_10"):
+            text, row = rows_by_id[session_id]
+            assert "Cantonese, Mandarin" in text, (session_id, text)
+            assert row.languages == (("yue", "Cantonese"), ("zh", "Mandarin"))
+        for session_id in ("stray_20_1", "stray_4_1", "stray_20_2"):
+            text, row = rows_by_id[session_id]
+            assert "Cantonese" in text and "Mandarin" not in text, (session_id, text)
+            assert row.languages == (("yue", "Cantonese"),)
+    finally:
+        history.close()
+        archive.close()
+
+
 def test_history_group_actions_cover_every_member(qapp, tmp_path, monkeypatch):
     archive = _archive(tmp_path)
     first = _header(keep=False)
@@ -2286,14 +2434,8 @@ def test_history_group_actions_cover_every_member(qapp, tmp_path, monkeypatch):
     assert {header.title for header in archive.list_sessions()} == {"Together"}
     QTest.keyClick(history.list.findChild(QLineEdit), Qt.Key.Key_Escape)
     history.list.setCurrentRow(1)
-    prompts = []
-    monkeypatch.setattr(
-        QMessageBox,
-        "question",
-        lambda _parent, _title, message, *_buttons: (
-            prompts.append(message) or QMessageBox.StandardButton.Yes
-        ),
-    )
+    prompts: list[str] = []
+    _confirm_delete_dialog(prompts)
     history.tile_actions.delete_button.click()
     assert prompts and "2" in prompts[0]
     assert archive.list_sessions() == []
@@ -2472,11 +2614,6 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
         for header in (first, second):
             archive.add_session(header)
 
-    def confirm_delete() -> None:
-        dialog = qapp.activeModalWidget()
-        if isinstance(dialog, QMessageBox):
-            dialog.button(QMessageBox.StandardButton.Yes).click()
-
     with (
         closing(make_app(store)) as desktop,
         closing(
@@ -2498,7 +2635,7 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
         }
 
         history.list.setCurrentRow(1)
-        QTimer.singleShot(0, confirm_delete)
+        _confirm_delete_dialog()
         history.tile_actions.delete_button.click()
         assert archive.list_sessions() == []
         toast = current_toast()

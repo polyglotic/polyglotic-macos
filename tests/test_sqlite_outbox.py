@@ -165,3 +165,26 @@ def test_an_outbox_out_of_reach_isnt_set_aside(tmp_path: Path) -> None:
         open_outbox(path)
     assert path.is_dir()
     assert not list(tmp_path.glob("outbox.unreadable-*"))
+
+
+def test_wal_uses_normal_sync_and_skips_noop_note_writes(tmp_path: Path) -> None:
+    path = tmp_path / "outbox.sqlite"
+    outbox = SqliteOutbox(path)
+    try:
+        assert outbox._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert outbox._db.execute("PRAGMA synchronous").fetchone() == (1,)
+        before = outbox._db.total_changes
+        outbox.save_note("missing", None)
+        assert outbox._db.total_changes == before
+        outbox.save_note("cursor", "1")
+        after_first = outbox._db.total_changes
+        assert after_first > before
+        outbox.save_note("cursor", "1")
+        assert outbox._db.total_changes == after_first
+    finally:
+        outbox.close()
+    reopened = SqliteOutbox(path)
+    try:
+        assert reopened.note("cursor") == "1"
+    finally:
+        reopened.close()

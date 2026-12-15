@@ -77,7 +77,6 @@ from PySide6.QtCore import (
     QSignalBlocker,
     QSize,
     Qt,
-    QThreadPool,
     QTimer,
     QVariantAnimation,
     Signal,
@@ -458,12 +457,26 @@ QPushButton[sourceChip="true"]:focus {{ border-color: {c.focus}; }}
 QWidget#session_page\\.review_drawer {{ background: {c.surface}; border-bottom: 1px solid {c.border}; }}
 QWidget#session_page\\.review_drawer[column="true"] {{
   background: {c.surface}; border-bottom: none; border-left: 1px solid {c.border}; }}
-QPushButton#session_page\\.review_toggle {{
-  background: transparent; border: none; border-bottom: 1px solid {c.border}; border-radius: 0px;
-  text-align: left; padding: 8px 16px; color: {c.text}; font-weight: 600; }}
-QPushButton#session_page\\.review_toggle:hover {{ background: {c.surface_2}; }}
-QPushButton#session_page\\.review_toggle:focus {{ border: 1px solid {c.focus}; }}
 QWidget#session_page\\.review_panel, QWidget#session_page\\.review_body {{ background: {c.surface}; }}
+QLabel[railTitle="true"] {{ font-size: {style.px(16)}px; font-weight: 700; color: {c.text}; }}
+QLabel[sectionHeading="true"] {{ font-size: {style.px(13)}px; font-weight: 700; color: {c.text}; }}
+QLabel[statValue="true"] {{ font-size: {style.px(18)}px; font-weight: 700; color: {c.text}; }}
+QFrame[reviewStat="true"] {{ background: {c.surface_2}; border-radius: 9px; }}
+QLabel[countPill="true"] {{
+  background: {c.surface_3}; color: {c.dim}; border-radius: 8px;
+  padding: 1px 7px; font-size: {style.px(11)}px; font-weight: 600; }}
+QFrame[metaChip="true"] {{ background: {c.surface}; border-radius: 10px; }}
+QFrame[sessionState="live"] {{
+  background: {c.surface_2}; border: 1px solid {c.success}; border-radius: 10px; }}
+QFrame[sessionState="live"] QLabel {{ color: {c.success}; font-weight: 600; font-size: {style.px(12)}px; }}
+QFrame[sessionState="ended"] {{
+  background: {c.surface_2}; border: 1px solid {c.border}; border-radius: 10px; }}
+QFrame[sessionState="ended"] QLabel {{ color: {c.dim}; font-weight: 600; font-size: {style.px(12)}px; }}
+QLabel[keycap="true"] {{
+  color: {c.dim}; border: 1px solid {c.border}; border-radius: 4px;
+  padding: 1px 6px; font-size: {style.px(11)}px; }}
+QWidget#session_page\\.narrow_tabs {{
+  background: {c.background}; border-bottom: 1px solid {c.border}; }}
 QListWidget#session_page\\.saved_list, QListWidget#session_page\\.new_words_list {{
   background: transparent; border: none; padding: 0px; }}
 QListWidget#session_page\\.saved_list::item, QListWidget#session_page\\.new_words_list::item {{
@@ -1309,6 +1322,31 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     def is_bookmarked(self, line: Line) -> bool:
         return saved_key(line) in self._saved_occurrences
 
+    def _line_by_key(self, key: int) -> Line | None:
+        return next((line for line in self.lines if line.key == key), None)
+
+    def sentence_save_state(self, key: int) -> bool | None:
+        """Whether line `key` is saved, or None when saving is unavailable."""
+        if self.learner is None or (line := self._line_by_key(key)) is None:
+            return None
+        if self.is_bookmarked(line):
+            return True
+        raw = (
+            self.editing.raw_line(line) or line
+            if self.editing is not None and self.editing.has_edits()
+            else line
+        )
+        return (
+            False
+            if line_sentence(raw, self._speaker, self.transcript.captions.caption)
+            is not None
+            else None
+        )
+
+    def toggle_sentence_save(self, key: int) -> bool:
+        line = self._line_by_key(key)
+        return self.save_line(line) if line is not None else False
+
     def _place_line_actions(self) -> None:
         hovered = next(
             (item for item in self.placed if item[0].key == self.hovered_line), None
@@ -1498,10 +1536,16 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if dragged:
             return
         line = self.line_at(event.position().y())
-        if line is not None:
-            self.line_clicked.emit(line.key)
         word = self._marked_at(event.position())
         found = self.word_at(word) if word is not None else None
+        self._last_click_was_word = found is not None and self.card is not None
+        if line is not None:
+            try:
+                self.line_clicked.emit(line.key)
+            finally:
+                self._last_click_was_word = False
+        else:
+            self._last_click_was_word = False
         if found is not None and self.card is not None:
             self.card.pin(found, self)  # a click keeps the lookup up, as today
 
@@ -2004,7 +2048,7 @@ class _AppTag(QWidget):
 
 
 class TranscriptShell(QWidget):
-    """Native window and tabs shared by live and kept transcripts."""
+    """Window or embedded container and tabs shared by live and kept transcripts."""
 
     def __init__(
         self,
@@ -2012,8 +2056,10 @@ class TranscriptShell(QWidget):
         theme: style.Theme | None = None,
         *,
         owner: QWidget | None = None,
+        as_window: bool = True,
     ) -> None:
-        super().__init__(owner, Qt.WindowType.Window)
+        flags = Qt.WindowType.Window if as_window else Qt.WindowType.Widget
+        super().__init__(owner, flags)
         self.setObjectName("transcript_window")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
         self.theme = theme or style.current()
@@ -2063,39 +2109,12 @@ class TranscriptShell(QWidget):
         return True
 
 
-LIVE_RECORDING_POLL_MS = 400
-"""Refresh the readable recording a few times a second while its view is open."""
-
-
-class _RecordingRead(QObject):
-    ready = Signal(object, object)
-
-
 def live_playback(
     audio: "RecordedSession", speaker: "ClipSpeaker", sounding: "Sounding"
 ) -> tuple["SessionPlayback", Callable[["RecordedSession"], None]]:
-    from polyglotic_desktop.ui_next.session_playback import (
-        SessionPlayback,
-        _elapsed,
-    )
+    from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 
-    class LivePlayback(SessionPlayback):
-        def update_audio(self, audio: "RecordedSession") -> None:
-            ranges = tuple(audio.recorded_ranges())
-            self._audio = audio
-            if ranges == self._ranges:
-                return
-            self._ranges = ranges
-            duration = audio.duration_ms
-            self.timeline.set_ranges(duration, ranges)
-            self.duration_label.setText(_elapsed(duration))
-
-        def _ended(self, generation: int, completed: bool) -> None:
-            # The finished stream may have used a shorter extent.
-            if generation == self._generation:
-                self.stop()
-
-    player = LivePlayback(audio, speaker, sounding)
+    player = SessionPlayback(audio, speaker, sounding)
     player.setObjectName("LiveRecording")
     player.timeline.setObjectName("LiveRecordingPosition")
     return player, player.update_audio
@@ -2200,9 +2219,13 @@ class TranscriptWindow(TranscriptShell):
         self._live_recording: str | None = None
         self._update_audio: Callable[[RecordedSession], None] | None = None
         self._reviewing_recording = False
+        from polyglotic_desktop.ui_next.session_playback import (
+            LIVE_RECORDING_POLL_MS,
+            _RecordingRead,
+        )
+
         self._recording_read = _RecordingRead()
         self._recording_read.ready.connect(self._show_recording)
-        self._reading_recording = False
         self._recording_poll = QTimer(self)
         self._recording_poll.setInterval(LIVE_RECORDING_POLL_MS)
         self._recording_poll.timeout.connect(self.poll_recording)
@@ -2672,26 +2695,16 @@ class TranscriptWindow(TranscriptShell):
         if key != self._live_recording:
             self._clear_recording()
             self._live_recording = key
-        if not self.isVisible() or self.isMinimized() or self._reading_recording:
+        if not self.isVisible() or self.isMinimized() or self._recording_read.busy:
             return
         if key is None or read is None:
             self._recording_poll.stop()
             return
         self._recording_poll.start()
-        self._reading_recording = True
-        ready = self._recording_read.ready
-
-        def load() -> None:
-            try:
-                audio = read(key)
-            except OSError:
-                audio = None
-            ready.emit(key, audio)
-
-        QThreadPool.globalInstance().start(load)
+        self._recording_read.start(key, lambda: read(key))
 
     def _show_recording(self, key: str, audio: "RecordedSession | None") -> None:
-        self._reading_recording = False
+        self._recording_read.busy = False
         if key != self.recording_key():
             self.poll_recording()
             return

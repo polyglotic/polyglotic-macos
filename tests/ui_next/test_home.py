@@ -10,11 +10,12 @@ from PySide6.QtCore import QByteArray, QPoint, QRect, Qt, QTimeZone
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QImage, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget, QWidgetAction
+from tests.ui.window_themes import THEMES
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.releases.updates import UpdateNow
 from polyglotic_desktop.ports.history import SessionHeader
-from polyglotic_desktop.ui import theme
+from polyglotic_desktop.ui.theme import MARGIN
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import label
 from polyglotic_desktop.ui_next.home import HomePage, StateCard
@@ -29,6 +30,7 @@ from polyglotic_desktop.ui_next.views.home import (
     AppStatus,
     Detail,
     HomeState,
+    JustEndedSession,
     ListeningState,
     LiveSessionStats,
     Picker,
@@ -714,13 +716,13 @@ def _over(colour: str, alpha: float, under: str) -> QColor:
 def _sidebar_themes() -> tuple[style.Theme, style.Theme]:
     return (
         style.Theme(
-            asdict(theme.MARGIN.dark),
-            theme.MARGIN.heading_family,
+            asdict(MARGIN.dark),
+            MARGIN.heading_family,
             dark=True,
         ),
         style.Theme(
-            asdict(theme.MARGIN.light),
-            theme.MARGIN.heading_family,
+            asdict(MARGIN.light),
+            MARGIN.heading_family,
             dark=False,
         ),
     )
@@ -1202,7 +1204,7 @@ def test_start_follows_the_last_app_to_begin_playing(qapp: QApplication) -> None
         card.start.click()
         assert commands.asked == [("start_captioning", (None,))]
         card.view.follow(Picker(captioned=(_row("discord"),)))
-        assert card.nothing.isHidden() and card.start.isVisible()
+        assert card.nothing.isHidden() and card.start.isHidden()
         assert not card.property("captionIdle")
         assert (
             card.active.isVisible()
@@ -1211,7 +1213,7 @@ def test_start_follows_the_last_app_to_begin_playing(qapp: QApplication) -> None
         card.rows["discord"].stop.click()
         assert commands.asked[-1] == ("remove", ("discord",))
         card.view.follow(Picker(captioned=(_row("discord"),), listening=False))
-        assert card.active.isHidden()
+        assert card.active.isHidden() and card.start.isVisible()
     finally:
         page.close()
         page.deleteLater()
@@ -1237,7 +1239,7 @@ def test_caption_badges_meet_text_contrast_in_every_window_theme(
 ) -> None:
     page, _ = home(Picker())
     try:
-        for look in theme.THEMES.values():
+        for look in THEMES.values():
             for palette in (look.dark, look.light):
                 page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette))))
                 card = page.picker_card
@@ -1399,7 +1401,8 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
 def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_and_shows_language_tags(
     qapp: QApplication,
 ) -> None:
-    """Row 78: Recent arrives below Sound & Caption windows with 0 px shift and shows language pills."""
+    """Row 78 + 3199 quick win 2: Recent arrives above Sound & Caption windows
+    without shifting the top What-to-caption card and shows language pills."""
 
     class _SoundCommands:
         def set_speaker_device(self, device: str | None) -> None:
@@ -1466,19 +1469,20 @@ def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_
         assert page.sound is not None
         assert not page.last_session.isVisibleTo(page)
 
-        sound_y_before = page.sound.mapTo(page, QPoint(0, 0)).y()
-        lock_y_before = page.lock.mapTo(page, QPoint(0, 0)).y()
+        captioning_y_before = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
 
         page.show_recent_sessions(headers, now=now, zone=utc)
         qapp.processEvents()
 
+        captioning_y_after = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
         sound_y_after = page.sound.mapTo(page, QPoint(0, 0)).y()
         lock_y_after = page.lock.mapTo(page, QPoint(0, 0)).y()
         recent_y = page.last_session.mapTo(page, QPoint(0, 0)).y()
 
-        assert sound_y_after == sound_y_before
-        assert lock_y_after == lock_y_before
-        assert recent_y >= sound_y_after + page.sound.height()
+        assert captioning_y_after == captioning_y_before
+        assert recent_y >= captioning_y_after + page.picker_card.captioning.height()
+        assert recent_y + page.last_session.height() <= sound_y_after
+        assert recent_y + page.last_session.height() <= lock_y_after
 
         visible = [slot for slot in page.recent_rows if slot.isVisibleTo(page)]
         assert len(visible) == 2
@@ -1515,7 +1519,7 @@ def test_home_recent_card_has_panel_border_matching_other_cards(
         duration_minutes=27,
     )
     try:
-        palette = theme.MARGIN.light
+        palette = MARGIN.light
         page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette), dark=False)))
         page.resize(1000, 740)
         page.show()
@@ -1612,3 +1616,196 @@ def test_playing_wave_show_event_reads_motion_preference_under_gc(
     finally:
         page.close()
         page.deleteLater()
+
+
+def test_start_cta_hides_while_actively_listening_and_preserves_keyboard_focus(
+    qapp: QApplication,
+) -> None:
+    """3206 / 3199 quick win 1: hide the competing 'Caption everything' CTA while
+    actively listening, restore it when idle or not listening, and keep keyboard
+    focus on a visible Home control when toggling."""
+    from tests.ui_next.made_up import tab_stops
+
+    discord = AddableApp("Discord", "Discord", True)
+    spotify = AddableApp("Spotify", "Spotify", False)
+    window = MainWindow(QAction("Quit"))
+    page, _ = home(Picker(available=(discord, spotify)))
+    window.add_page("home", "Home", page)
+    try:
+        window.resize(1000, 680)
+        window.show()
+        window.go_to("home")
+        window.activateWindow()
+        qapp.processEvents()
+        card = page.picker_card
+
+        # Idle: CTA is visible and focusable.
+        assert card.start.isVisibleTo(page)
+        assert card.start in tab_stops(window)
+        card.start.setFocus(Qt.FocusReason.TabFocusReason)
+        qapp.processEvents()
+        assert qapp.focusWidget() is card.start
+
+        # Actively listening: CTA hides, Pause + active row stay visible, and
+        # keyboard focus moves cleanly to a visible enabled Home control.
+        page.show_state(HomeState(ListeningState.LISTENING, chosen=True))
+        card.view.follow(
+            Picker(captioned=(_row("discord"),), available=(spotify,), listening=True)
+        )
+        qapp.processEvents()
+        assert not card.start.isVisibleTo(page)
+        assert page.state.pause.isVisibleTo(page)
+        assert card.rows["discord"].isVisibleTo(page)
+        assert card.start not in tab_stops(window)
+        focused = qapp.focusWidget()
+        assert focused is not None and focused is not card.start
+        assert focused.isVisibleTo(window) and page.isAncestorOf(focused)
+        QTest.keyClick(focused, Qt.Key.Key_Tab)
+        next_focus = qapp.focusWidget()
+        assert next_focus is not None and next_focus.isVisibleTo(window)
+
+        # Not actively listening (e.g. paused): CTA returns.
+        page.show_state(HomeState(ListeningState.LISTENING, chosen=True, paused=True))
+        card.view.follow(
+            Picker(captioned=(_row("discord"),), available=(spotify,), listening=False)
+        )
+        qapp.processEvents()
+        assert card.start.isVisibleTo(page)
+
+        # Back to idle: CTA remains visible and reachable by Tab.
+        page.show_state(HomeState(ListeningState.NOT_CONNECTED, chosen=False))
+        card.view.follow(Picker(available=(discord, spotify)))
+        qapp.processEvents()
+        assert card.start.isVisibleTo(page)
+        assert card.start in tab_stops(window)
+    finally:
+        window.close()
+
+
+def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
+    qapp: QApplication,
+) -> None:
+    """3206 / 3199 quick win 2: Recent and Just ended sit above secondary lower
+    utility cards (Sound, Caption windows) and visibly within the initial 680 px
+    MainWindow viewport height."""
+    from tests.ui_next.made_up import tab_stops
+
+    class _SoundCommands:
+        def set_speaker_device(self, device: str | None) -> None:
+            return None
+
+        def set_mic_device(self, device: str | None) -> None:
+            return None
+
+        def set_my_speech(self, on: bool) -> None:
+            return None
+
+        def look_for_devices(self, found: object) -> None:
+            return None
+
+        def mic_peak(self) -> float | None:
+            return None
+
+    theme = style.Theme(asdict(MARGIN.light), MARGIN.heading_family, dark=False)
+    style.use(theme)
+    apps = tuple(
+        AddableApp(name, name, name in ("Discord", "Spotify"))
+        for name in ("Discord", "Spotify", "Steam", "Video Player", "Web Browser")
+    )
+    actions = [QAction(t) for t in ("Pause captions", "Lock all", "Hide all")]
+    pause, lock, hide = actions
+    page = HomePage(
+        PickerView(Picker(available=apps), Commands()),  # type: ignore[arg-type]
+        pause,
+        lock,
+        hide,
+        colours=("#4dd0e1", "#a5d66f"),
+        sound=SoundView(Sound(), _SoundCommands()),
+    )
+    window = MainWindow(QAction("Quit"))
+    window.add_page("home", "Home", page)
+    now = datetime(2026, 11, 30, 12, tzinfo=UTC)
+    utc = QTimeZone(QByteArray(b"UTC"))
+    headers = tuple(
+        SessionHeader(
+            id=f"recent-fold-{i}",
+            started_at=f"2026-11-{29 - i:02d}T19:15:00+00:00",
+            ended_at=f"2026-11-{29 - i:02d}T19:42:00+00:00",
+            app_category="video",
+            source_id="Video Player",
+            languages="ja, en",
+            title=f"Evening lecture {i + 1}",
+            notes="",
+            keep=True,
+            saved_count=2,
+            new_word_count=5,
+            duration_minutes=27,
+        )
+        for i in range(3)
+    )
+    try:
+        window.set_theme(theme)
+        window.resize(1000, 680)
+        window.show()
+        window.go_to("home")
+        qapp.processEvents()
+        page.show_just_ended(JustEndedSession("recent-fold-0", 2, 5))
+        page.show_recent_sessions(headers, now=now, zone=utc)
+        qapp.processEvents()
+
+        viewport = page.viewport()
+        assert viewport.height() <= 680
+        assert page.sound is not None
+        assert page.last_session.isVisibleTo(page)
+        assert page.just_ended.isVisibleTo(page)
+        assert page.just_ended_review.isVisibleTo(page)
+        assert page.recent_rows[0].isVisibleTo(page)
+
+        recent_top = page.last_session.mapTo(viewport, QPoint(0, 0)).y()
+        recent_bottom = recent_top + page.last_session.height()
+        just_ended_bottom = (
+            page.just_ended.mapTo(viewport, QPoint(0, 0)).y() + page.just_ended.height()
+        )
+        first_row_bottom = (
+            page.recent_rows[0].mapTo(viewport, QPoint(0, 0)).y()
+            + page.recent_rows[0].height()
+        )
+        sound_top = page.sound.mapTo(viewport, QPoint(0, 0)).y()
+        lock_top = page.lock.mapTo(viewport, QPoint(0, 0)).y()
+
+        # Recent + Just ended + first session row all fit above the 680 px fold
+        # and sit strictly above Sound & Caption windows.
+        assert recent_top >= 0
+        assert just_ended_bottom <= viewport.height()
+        assert first_row_bottom <= viewport.height()
+        assert recent_bottom <= sound_top
+        assert recent_bottom <= lock_top
+
+        # Tab order matches the top-to-bottom layout: Recent controls come
+        # before Sound and Caption windows.
+        stops = tab_stops(window)
+        assert stops.index(page.just_ended_review) < stops.index(page.sound.speakers)
+        assert stops.index(page.recent_rows[0]) < stops.index(page.lock)
+
+        # Active listening with 3 recent rows also keeps Recent above the fold.
+        page.show_state(HomeState(ListeningState.LISTENING, chosen=True))
+        page.picker_card.view.follow(
+            Picker(
+                captioned=(_row("discord"),),
+                available=apps[1:],
+                listening=True,
+            )
+        )
+        qapp.processEvents()
+        active_recent_top = page.last_session.mapTo(viewport, QPoint(0, 0)).y()
+        active_first_row_bottom = (
+            page.recent_rows[0].mapTo(viewport, QPoint(0, 0)).y()
+            + page.recent_rows[0].height()
+        )
+        active_sound_top = page.sound.mapTo(viewport, QPoint(0, 0)).y()
+        assert active_recent_top >= 0
+        assert active_first_row_bottom <= viewport.height()
+        assert active_recent_top + page.last_session.height() <= active_sound_top
+    finally:
+        window.close()
+        style.use(style.Theme())

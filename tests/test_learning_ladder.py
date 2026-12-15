@@ -184,6 +184,7 @@ def test_the_ladder_digest_catches_a_migration_that_drops_a_row(
         SqliteLearningStore(path)
 
 
+@pytest.mark.timing
 def test_a_digest_check_at_30000_words_is_within_one_upgrades_budget(
     tmp_path: Path,
 ) -> None:

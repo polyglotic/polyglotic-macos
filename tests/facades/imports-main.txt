@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: 2967: split LineSpeaker/LineKaraoke into ui_next.line_karaoke and pure playback decision into ui_next.views.sentence_playback, keeping views.karaoke deferred
+# Reason: 3041: extract SidebarLiveStrip and LiveSessionBar into ui_next/live_strip.py
 PySide6
 __feature__
 polyglotic_desktop
@@ -209,6 +209,7 @@ polyglotic_desktop.ui_next.level_picker
 polyglotic_desktop.ui_next.line_actions
 polyglotic_desktop.ui_next.line_karaoke
 polyglotic_desktop.ui_next.list_keys
+polyglotic_desktop.ui_next.live_strip
 polyglotic_desktop.ui_next.lookup_card
 polyglotic_desktop.ui_next.main_window
 polyglotic_desktop.ui_next.maintenance

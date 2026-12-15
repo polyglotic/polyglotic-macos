@@ -144,10 +144,11 @@ def walked(
                 qapp.processEvents()
                 session = history.session
                 assert session is not None and session.isVisible()
-                assert session.parentWidget() is hub.window
+                assert session.window() is hub.window
+                assert hub.window.isAncestorOf(session)
                 session.saved_tab.click()
                 assert session.key_words.add_input.isVisible()
-                assert session.key_words.add_input.window() is session
+                assert session.key_words.add_input.window() is hub.window
                 session.back.click()
                 qapp.processEvents()
                 assert history.session is None and history.list.isVisible()

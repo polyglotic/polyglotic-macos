@@ -7,6 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
+from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.releases.updates import UpdateNow
 from polyglotic_desktop.core.shared.tunables import declarations
@@ -431,3 +432,39 @@ def test_sample_is_primary_only_before_the_first_session_while_offered() -> None
     assert not Picker(sample=Sample.ENDED, had_session=False).sample_is_primary
     assert not Picker(sample=Sample.PLAYING, had_session=False).sample_is_primary
     assert not Picker(sample=Sample.NONE, had_session=False).sample_is_primary
+
+
+def test_picker_show_start_button_hides_while_actively_listening() -> None:
+    assert Picker().show_start_button
+    assert not Picker().actively_listening
+    assert Picker(sample=Sample.OFFERED).show_start_button
+    assert not Picker(sample=Sample.PLAYING).show_start_button
+
+    active = Picker(captioned=(_row("Discord"),), listening=True)
+    assert active.actively_listening
+    assert not active.show_start_button
+
+    whole = Picker(
+        captioned=(AppRow("system", "Everything", "#fff", AppStatus.EVERYTHING),),
+        whole_system=True,
+        listening=False,
+    )
+    assert not whole.show_start_button
+
+    paused = Picker(captioned=(_row("Discord"),), listening=False)
+    assert not paused.actively_listening
+    assert paused.show_start_button
+
+    not_open = Picker(
+        captioned=(AppRow("Discord", "Discord", "#fff", AppStatus.NOT_OPEN),),
+        listening=True,
+    )
+    assert not not_open.actively_listening
+    assert not_open.show_start_button
+
+    hidden_paused = Picker(
+        captioned=(replace(_row("Discord"), sight=Sight.PAUSED),),
+        listening=True,
+    )
+    assert not hidden_paused.actively_listening
+    assert hidden_paused.show_start_button

@@ -22,6 +22,7 @@ from PySide6.QtCore import (
     QLocale,
     Qt,
     QTime,
+    QTimer,
     QTimeZone,
 )
 from PySide6.QtTest import QSignalSpy, QTest
@@ -32,6 +33,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
+    QMessageBox,
 )
 from tests.budget_judge import sampled, within
 from tests.learning.fakes import Clock
@@ -56,6 +58,24 @@ from polyglotic_desktop.ui_next.toast import current_toast
 
 NOW = datetime(2026, 11, 29, 18, tzinfo=UTC)
 UTC_ZONE = QTimeZone(b"UTC")
+
+
+def _confirm_delete() -> None:
+    def accept() -> None:
+        dialog = QApplication.activeModalWidget()
+        if isinstance(dialog, QMessageBox):
+            delete = next(
+                (
+                    btn
+                    for btn in dialog.buttons()
+                    if dialog.buttonRole(btn) == QMessageBox.ButtonRole.DestructiveRole
+                ),
+                None,
+            )
+            assert delete is not None
+            delete.click()
+
+    QTimer.singleShot(0, accept)
 
 
 def _store(path: Path) -> SqliteHistory:
@@ -389,6 +409,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
     try:
         _click_row(page, "b")
         assert page.tile_actions.delete_button.isVisible()
+        _confirm_delete()
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert "b" not in [
             page.list.item(i).data(Qt.ItemDataRole.UserRole)
@@ -406,6 +427,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
         _row(page, "b")
 
         _click_row(page, "b")
+        _confirm_delete()
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         toast = current_toast()
         assert toast is not None
@@ -467,6 +489,7 @@ def test_row21_empty_history_is_one_line_and_starts_captioning(
     try:
         assert page.list.isVisible() and not page.empty.isVisible()
         _click_row(page, "b")
+        _confirm_delete()
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert page.empty.isVisible() and not page.list.isVisible()
         toast = current_toast()
@@ -519,13 +542,13 @@ def _open(page: HistoryPage, session_id: str) -> SessionPage:
     _flush()
     session = page.session
     assert session is not None
-    assert session.isWindow() and session.isVisible()
+    assert session.isVisible() and session.window() is page.window()
     assert session.header.id == session_id
     return session
 
 
 def _activate(page: HistoryPage) -> None:
-    window = page.session or page
+    window = (page.session or page).window()
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)
 
@@ -1704,7 +1727,7 @@ def test_row_shows_time_range_length_live_now_note_key_words_and_searches_app(
             "Street food vlog",
             "49 min",
             "Video player",
-            "Chinese",
+            "Mandarin",
             "Hotpot words",
             "火锅, 排队",
         ]

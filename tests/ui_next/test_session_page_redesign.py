@@ -323,24 +323,25 @@ def test_responsive_review_column_and_collapsible_drawer_and_keyword_chips(
     archive, header = _seed_session(tmp_path)
     page = SessionPage(archive, header, review_seen=True)
     try:
-        # Below 1100 px: Review is a collapsible drawer above the transcript, collapsed by default once seen.
-        page.resize(960, 640)
+        # Below REVIEW_COLUMN_MIN_WIDTH (~860 px): Transcript / Review tabs below header/player.
+        page.resize(REVIEW_COLUMN_MIN_WIDTH.value - 40, 640)
         page.show()
         qapp.processEvents()
-        assert page.review_toggle.isVisible()
+        assert page._narrow_tabs.isVisible()
+        assert page.narrow_transcript_tab.isChecked()
         assert not page._saved_rail.isVisible()
         assert page.transcript.isVisible()
         assert (
-            page.review_toggle.mapTo(page, QPoint()).y()
+            page._narrow_tabs.mapTo(page, QPoint()).y()
             < page.transcript.mapTo(page, QPoint()).y()
         )
 
-        # Expanding Review keeps the transcript visible underneath.
-        page.review_toggle.click()
+        # Switching to the Review tab shows the full-height Review pane.
+        page.narrow_review_tab.click()
         qapp.processEvents()
         assert page._saved_rail.isVisible()
-        assert page.transcript.isVisible()
-        assert page.transcript.height() >= 140
+        assert not page.transcript.isVisible()
+        assert page._saved_rail.height() >= 200
 
         # Key-word chips add and remove cleanly and persist to SQLite.
         assert page.key_words.words() == ("greeting", "market")
@@ -354,10 +355,10 @@ def test_responsive_review_column_and_collapsible_drawer_and_keyword_chips(
         stored = archive.get_session(header.id)
         assert stored is not None and stored.key_words == "greeting, library"
 
-        # At >= 1100 px: Review moves to a right-hand column beside the transcript.
+        # At >= REVIEW_COLUMN_MIN_WIDTH (~860 px): Review sits beside the transcript.
         page.resize(REVIEW_COLUMN_MIN_WIDTH.value + 100, 720)
         qapp.processEvents()
-        assert not page.review_toggle.isVisible()
+        assert not page._narrow_tabs.isVisible()
         assert page._saved_rail.isVisible()
         assert page.transcript.isVisible()
         assert (

@@ -1,4 +1,4 @@
-# Linux desktop checks that GPUbox's `Checks (Linux)` (`ci.yml`) does not run
+# Linux desktop checks that `Checks (Linux)` (`ci.yml`) does not run
 # (polyglotic-hq 546, 550, 2845; DECISIONS #346, 2026-12-10). Triggered by hand
 # only (`workflow_dispatch`) on GitHub's hosted `ubuntu-24.04` runners in this
 # private repository: each run uses metered minutes.
@@ -7,7 +7,7 @@
 #   speech-dispatcher + espeak-ng, `tools/linux_session.sh`):
 #   - `linux_desktop` tests (libpulse on PipeWire, gnome-keyring Secret Service
 #     unlocked and locked);
-#   - History's 10,000-session slow search budget (`POLYGLOTIC_SLOW_BUDGETS=1`);
+#   - History's slow search budget and planted write slowdown (`POLYGLOTIC_SLOW_BUDGETS=1`);
 #   - the voice (591): Ubuntu's speech-dispatcher + espeak-ng heard at the
 #     PipeWire output monitor and measured (`voice-heard.jsonl`);
 #   - X11 source tours (`tools/app_tour.py --real-capture` and `--unlocking`,
@@ -16,7 +16,7 @@
 #   tours over a focused full-screen Wayland window (`--real-capture`,
 #   `--one-app`, `--unlocking`) and KDE's `ksecretd`/`kwalletd6` keyring probe.
 #
-# Lint, format, mypy, import-linter and the main pytest suite run on GPUbox in
+# Lint, format, mypy, import-linter and the main pytest suite run in
 # `ci.yml`'s `Checks (Linux)` and are not repeated here.
 #
 # Nothing here reaches the live server: no invite, no token, no secret.
@@ -64,7 +64,7 @@ jobs:
               libpulse0 gnome-keyring xvfb libxcb-cursor0 speech-dispatcher speech-dispatcher-espeak-ng
           } | tee versions.txt
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true
@@ -87,13 +87,13 @@ jobs:
           tests/test_linux_adapters.py tests/test_linux_capture.py
           tests/ui/test_apps_one_by_one.py
 
-      - name: History's 10,000-session search budget
+      - name: History's 10,000-session search budget and planted write slowdown
         if: ${{ !cancelled() }}
         env:
           POLYGLOTIC_SLOW_BUDGETS: "1"
         run: >-
           uv run --no-sync pytest -p no:cacheprovider -q -rs
-          tests/test_history_search_budget.py -k 10000
+          tests/test_history_search_budget.py -k "10000 or planted_slow_write"
 
       # The voice (591): speech-dispatcher's words, a recording and Home's
       # sample, each heard at the output's monitor - measures in the log
@@ -235,7 +235,7 @@ jobs:
             dpkg-query -W -f='${Package} ${Version}\n' mutter xwayland pipewire wireplumber gnome-keyring
           } | tee versions.txt
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: true

@@ -5,10 +5,13 @@ the real `Sources` (`wire_history`), every app's lines are kept whole,
 a meeting app's like any other (1163). Made-up captions only."""
 
 import threading
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
@@ -186,6 +189,8 @@ def test_separate_profile_owns_history_and_flushes_an_open_transcript_on_quit(
     source = SourceId("app-1")
     built.windows.set_captioned([("Made-up player", source)])
     built.transcripts.apply(finished(source, "Made-up transcript"))
+    built.windows.set_captioned([])
+    built.history.finish_session()
     assert built.history.recorder.flush()
     header = built.history_page.archive.list_sessions()[0]
     assert built.history_page.open_session(header.id)
@@ -807,3 +812,131 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
     )
     archive.close()
     reopened_store.close()
+
+
+def test_keep_them_serializes_with_search_indexing(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    timeout = 3.0  # Seconds per wait, short of the unclaimed Keep deadline.
+    indexing = threading.Event()
+    release = threading.Event()
+    expired = threading.Event()
+    calls: list[tuple[str, threading.Thread]] = []
+    index_chunk = SqliteHistory.index_search_chunk
+    mark_all = SqliteHistory.set_all_sessions_kept
+
+    def gated_index(archive: SqliteHistory) -> bool:
+        # The writer can also idle once at startup, before the first caption.
+        if (
+            archive.path != local_data
+            or indexing.is_set()
+            or not archive.session_count()
+        ):
+            return index_chunk(archive)
+        indexing.set()
+        if not release.wait(timeout):
+            expired.set()
+        more = index_chunk(archive)
+        if not more:  # A busy chunk can yield without indexing the line.
+            calls.append(("indexed", threading.current_thread()))
+        return more
+
+    def observed_mark(archive: SqliteHistory) -> bool:
+        if archive.path == local_data:
+            calls.append(("keep started", threading.current_thread()))
+        return mark_all(archive)
+
+    settings_path = tmp_path / "indexing-settings.json"
+    with closing(JsonSettingsStore(settings_path)) as seed:
+        Settings(seed).update(
+            learning="zh",
+            history_enabled=True,
+            history_keep_for=KeepFor.FOREVER.value,
+            kept_session_notice_shown=True,
+        )
+
+    player = PlayingApp(40, "player.exe", True, SourceCategory.VIDEO)
+    apps = ChangingAppList(player)
+    with (
+        monkeypatch.context() as patch,
+        closing(JsonSettingsStore(settings_path)) as store,
+        closing(DesktopApp(store, None, apps)) as desktop,
+        closing(new_interface(desktop, store, None, per_app=True)) as built,
+    ):
+        history = built.history
+        page = built.history_page
+        archive = built.history_archive
+        assert history is not None and page is not None and archive is not None
+        recorder = history.recorder
+        sources = sources_with_sample(FakePipeline(), apps)
+        sources.follow(AppSettings(whole_system=False, apps=("player.exe",)))
+        wire_history(history, sources, desktop)
+        source = sources.app_id("player.exe")
+        built.hub.open_caption_settings("keep_sessions")
+        qapp.processEvents()
+        setting = built.hub.settings.keep_for
+        assert setting.isVisible() and setting.currentData() is KeepFor.FOREVER
+
+        patch.setattr(SqliteHistory, "index_search_chunk", gated_index)
+        patch.setattr(SqliteHistory, "set_all_sessions_kept", observed_mark)
+        try:
+            text = "Synthetic words waiting for indexing"
+            built.transcripts.apply(finished(source, text))
+            assert indexing.wait(timeout)
+            (saved,) = archive.list_sessions()
+            assert not saved.keep
+            transcript = archive.open_at(saved.id, 0)
+            assert [line.original for line in transcript] == [text]
+
+            QTest.keyClick(setting, Qt.Key.Key_End)
+            qapp.processEvents()
+            assert page.keep_for.currentData() is KeepFor.NEVER
+            assert page.keep_existing.isVisible() and page.keep_existing.isEnabled()
+            assert desktop.settings.value.history_keep_for == KeepFor.FOREVER.value
+
+            queued = recorder._queue.qsize()
+            QTest.mouseClick(page.keep_existing, Qt.MouseButton.LeftButton)
+            assert recorder._queue.qsize() == queued + 1
+            qapp.processEvents()
+            pending = page._pending_keep
+            assert pending is not None and not pending.running() and not pending.done()
+            assert page._keep_deadline.remainingTime() > 0
+            assert not page.keep_existing.isEnabled()
+            assert desktop.settings.value.history_keep_for == KeepFor.FOREVER.value
+            assert (
+                AppSettings.from_stored(store.load()).history_keep_for
+                == KeepFor.FOREVER.value
+            )
+            assert history.live_keep_choice(source) is KeepFor.FOREVER
+            assert archive.get_session(saved.id) == saved
+            assert not calls
+        finally:
+            release.set()
+
+        assert recorder.flush(timeout)
+        qapp.processEvents()
+        assert not expired.is_set()
+        assert not pending.cancelled() and pending.result(timeout=0)
+        assert page._pending_keep is None
+        assert not page._keep_deadline.isActive()
+        assert page.keep_for.isEnabled() and page.keep_question.isHidden()
+        assert desktop.settings.value.history_keep_for == KeepFor.NEVER.value
+        assert history.live_keep_choice(source) is KeepFor.NEVER
+
+    with (
+        closing(JsonSettingsStore(settings_path)) as restored,
+        closing(DesktopApp(restored, None, ChangingAppList())) as app,
+        closing(new_interface(app, restored, None, per_app=True)) as restarted,
+    ):
+        assert app.settings.value.history_keep_for == KeepFor.NEVER.value
+        reopened = restarted.history_archive
+        assert reopened is not None and reopened.rules.keep_for is KeepFor.NEVER
+        rows = reopened.list_sessions()
+        # A false success can leave this transcript readable but unmarked.
+        assert [(row.id, row.keep) for row in rows] == [(saved.id, True)]
+        assert reopened.open_at(saved.id, 0) == transcript
+
+    assert calls == [("indexed", recorder._thread), ("keep started", recorder._thread)]

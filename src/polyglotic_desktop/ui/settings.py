@@ -335,6 +335,8 @@ class AppSettings:
     # Which tab the caption window's side panel opens on first (SIDE_PANEL_TABS;
     # UI preference only, never changes what data is kept).
     side_panel_tab: str = "saved"
+    # Open the kept session page when a caption window closes (3041; RULES #58).
+    open_transcript_on_close: bool = True
     # Clipping (#349, #350): a live Save keeps that sentence's clip. Record,
     # which keeps the session's audio in History, is separate.
     audio_clipping: bool = CLIPPING_DEFAULT.value == "on"
@@ -423,6 +425,7 @@ class AppSettings:
     # how strongly captions stand out, soft to crisp, and how vivid their
     # colours are, muted to vivid: -100 to 100 each, 0 the look as it was
     # (ui_next.views.tone; polyglotic-hq 481)
+    caption_panel: str = "dark"
     caption_contrast: int = 0
     long_lines: str = LongLines.GROUPED.value
     # seconds, with Instant; follows the default until changed
@@ -1295,6 +1298,7 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
         or (isinstance(v, int) and not isinstance(v, bool) and v in PAUSE_CHOICES)
     ),
     "reading_lines": _listed(_text_choice(READING_LANGUAGES)),
+    "caption_panel": _text_choice(("dark", "light", "app")),
     "caption_contrast": _number_in(-100, 100, whole=True),
     "reading_colour": _text_choice(ReadingColour),
     "reading_system": _text_choice(ReadingSystem),

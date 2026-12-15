@@ -24,6 +24,7 @@ from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import at_one_moment, finished_updates
+from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.recorded_captions import APP, clause, live
 
 from polyglotic_desktop import tunable_config
@@ -469,7 +470,7 @@ def test_translucent_overlapping_scripts_do_not_double_blend(
     assert _diff_outside_aa_envelope(direct, cached, threshold=4) == 0
 
 
-@pytest.mark.parametrize(
+_cjk_cases = pytest.mark.parametrize(
     ("n_chars", "edge"),
     [
         (160, TextEdge.NONE),
@@ -477,9 +478,26 @@ def test_translucent_overlapping_scripts_do_not_double_blend(
     ],
     ids=["160-cjk-plain", "100-cjk-outline"],
 )
+
+
+@_cjk_cases
 def test_cjk_2x_dpr_full_screen_does_not_thrash_cache(
     qapp: QApplication, n_chars: int, edge: TextEdge
 ) -> None:
+    _paint_cjk_frames(n_chars, edge)
+
+
+@pytest.mark.timing
+@_cjk_cases
+def test_cjk_2x_dpr_full_screen_repaints_within_frame_budget(
+    qapp: QApplication, n_chars: int, edge: TextEdge
+) -> None:
+    elapsed_ms = _paint_cjk_frames(n_chars, edge)
+    if not budgets_not_judged():
+        assert elapsed_ms < budgets.FRAME.ms
+
+
+def _paint_cjk_frames(n_chars: int, edge: TextEdge) -> float:
     """Dense CJK at 2.0x DPR / 4.0x hits cache on frame 2 within the 8 ms frame budget."""
     install(tunable_config.configuration({}, {}, {}))
     _GLYPHS.clear()
@@ -506,7 +524,6 @@ def test_cjk_2x_dpr_full_screen_does_not_thrash_cache(
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     assert before == set(_GLYPHS._entries)
     assert _GLYPHS.bytes_used <= 64 * 1024 * 1024
-    assert elapsed_ms < budgets.FRAME.ms
 
     # Returning to 1.0x DPR trims the cache back to the 1.0x ceiling (16 MB).
     img_1x = QImage(1200, 240, QImage.Format.Format_ARGB32_Premultiplied)
@@ -514,6 +531,7 @@ def test_cjk_2x_dpr_full_screen_does_not_thrash_cache(
     with QPainter(img_1x) as p:
         engine.paint(p, lines[0], laids[0], QPointF(10.0, 10.0), Ink(panel="#101418"))
     assert _GLYPHS.bytes_used <= 16 * 1024 * 1024
+    return elapsed_ms
 
 
 def test_empty_rect_glyphs_bounded_under_varying_rgb(qapp: QApplication) -> None:

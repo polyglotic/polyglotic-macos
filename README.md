@@ -1,6 +1,6 @@
 # Polyglotic desktop
 
-The app learners install. Windows first; macOS and Linux later.
+The app learners install on Windows, macOS and Linux.
 
 It captures one app's audio (or the whole system's) and the user's mic,
 detects speech on the PC, streams the speech to
@@ -19,11 +19,6 @@ with dictionary lookup and saved words.
 
 - **How it's organised:** [ARCHITECTURE.md](ARCHITECTURE.md); decisions in
   [docs/decisions/](docs/decisions/).
-
-Status: created 2026-11-04. Since 2026-11-04 the layout, checks and docs
-are in place (project 013); since then, capture, speech detection and the
-live-update timing rules (project 016); the dictionaries (project 018); the
-connection to the server, signing in and a replay source (project 022).
 
 ## Build it yourself
 
@@ -205,7 +200,7 @@ uv run python -m polyglotic_desktop.harness delete-learning --server http://127.
 (Set `PYTHONIOENCODING=utf-8` if the console can't print Chinese.)
 
 To see the interface without the server - every window and page in its
-states, on a recorded, made-up conversation (`ui/recorded_captions.py`),
+states, on a recorded, made-up conversation ([recorded captions](tools/recorded_captions.py)),
 as PNGs with their timings - run the UI lab (`tools/ui_lab`, offscreen;
 set `QT_QPA_FONTDIR=C:/Windows/Fonts` for Windows' fonts):
 
@@ -251,42 +246,25 @@ against a feed in a folder on this PC: `--updates <folder>`.
 
 ## Releasing
 
-A tag releases (decision 0018): `git tag -s v0.1.0 && git push origin
-v0.1.0` starts `.github/workflows/release.yml`, which builds and packs the
-app for `win-x64-alpha` (Velopack: `Polyglotic-win-x64-alpha-Setup.exe`,
-the update package, `releases.win-x64-alpha.json`), uploads it to the
-update storage (`tools/package/publish.sh`) and records every file's
-SHA-256 on a GitHub Release for the tag - the feed as the storage serves
-it, after Velopack's upload merged it with the releases already there,
-checked and (once there's a key) signed as served (decision 0020). **Until the domain and the update storage exist, nothing is
-uploaded:** the run keeps the build on a draft Release. One job builds
-and publishes (decision 0050), so a release never needs GitHub's
-artifact storage.
-To make it publish:
+The Windows [Release workflow](.github/workflows/release.yml) follows the
+[release plan](tools/package/release_plan.py) (decision 0044).
 
-1. Buy the domain; serve the R2 bucket at `https://updates.<domain>/` and
-   the server at `https://api.<domain>`; change `main.SERVER` and
-   `main.UPDATES` (and the test that expects `.invalid`) in a pull request.
-2. In the repo's settings, an environment `release` with the secrets
-   `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` (a token for the releases
-   bucket only), `R2_ENDPOINT` (`https://<account id>.r2.cloudflarestorage.com`)
-   and `R2_BUCKET`; and a repository variable `UPDATE_FEED`
-   (`https://updates.<domain>/`), which also turns on the daily feed check
-   (`.github/workflows/feed-check.yml`).
-3. Optional, recommended: the SSH key that signs your tags in
-   `.github/allowed_signers`; the workflow then refuses unsigned tags.
-4. Before the beta, the signed feed (decision 0019): `uv run python -m
-   tools.package.sign_feed generate` on a trusted PC; the private key as
-   the `release` environment's secret `FEED_SIGNING_KEY` (and in the
-   password manager), the public key in `main.FEED_KEYS` by a pull
-   request - released only after a signed feed has been published and
-   checked with that key: `uv run python -m tools.package.sign_feed
-   verify releases.win-x64-alpha.json --channel win-x64-alpha --key
-   <public key>` on the feed and `.sig` downloaded from the Release.
+- Pushing a version tag such as `vX.Y.Z` on `main` builds the app and
+  publishes it to `win-x64-alpha`.
+- A hotfix tag on its `release/vX.Y` branch records the build on a GitHub
+  Release. Promote it separately to each affected channel.
+- Running Release by hand on a tag checks the recorded package against its
+  SHA-256 and repacks the same build for the selected channel.
+- Running Release by hand on a branch rehearses the build and promotion
+  without publishing.
 
-A run by hand (Actions > Release > Run workflow) on a branch is a dry
-run: it builds and packs, publishes nothing. To undo a bad release,
-release the last good code as a newer version.
+The [release identity](src/polyglotic_desktop/core/releases/identity.py)
+defines the server, update host and trusted feed keys. Publishing uses the
+`release` environment's R2 credentials and `FEED_SIGNING_KEY`. Without the R2
+secret, a tag build stays on a draft Release. [The publisher](tools/package/publish.sh)
+checks the merged feed as served before signing it. The
+[daily feed check](.github/workflows/feed-check.yml) uses `UPDATE_FEED` to
+compare each channel with the checksums on its latest Release.
 
 **Dictionary packs** (decision 0122) are published apart from the app, to
 the same storage under `packs/`, with a list signed by the feed's key:
@@ -304,24 +282,45 @@ would go where - files first, the list last. `--upload` puts them in the
 bucket with wrangler (`npx wrangler login` first), then fetches the list
 back from `updates.polyglotic.io` and checks its signature.
 
-**Sending it to a friend** (project 032, item 11): the
-`Polyglotic-win-x64-alpha-Setup.exe` link sent to them directly - never on
-a public page - with its SHA-256 from the Release, and a plain sentence:
-"Windows will say it's from an unknown publisher, because we don't pay for
-a code-signing certificate yet; click 'More info', then 'Run anyway'. It
-installs for you only, no administrator needed, and updates itself."
-
 ## Checks
 
-CI runs the same checks, plus a secret scan (gitleaks): a pull request runs
-the ones that don't need Windows, on Linux; the Windows ones (the whole
-suite and the UI lab) run on a push to `main`, on a train of ready pull
-requests merged together, by hand, and on a pull request that changes CI
-itself or the dependencies ([decision 0167](docs/decisions/0167-the-release-train.md)).
-The checks don't run for a change to Markdown alone in the root, `docs/` or
-`.github/`, the secret scan always; a draft runs nothing until it's ready; a dependency audit (pip-audit) runs
-weekly. All of it runs on self-hosted runners on the user's PC
-([decision 0025](docs/decisions/0025-ci-on-self-hosted-runners.md)). Changes arrive as pull requests - see [CLAUDE.md](CLAUDE.md).
+[CI](.github/workflows/ci.yml) runs Linux checks on ready, non-stacked pull
+requests from this repository and on pushes to `main` and `release/*`.
+Pull requests targeting `sandbox/**` and most Markdown-only changes
+skip these checks. The path filters include
+Markdown read by tests. [Secrets](.github/workflows/secrets.yml) scans
+ready pull requests and pushes to `main` even for prose-only changes.
+
+The full Windows suite and UI lab run on a three-hour schedule when
+`main` changes, on eligible `release/*` pushes, on train pull requests,
+and by hand ([decision 0167](docs/decisions/0167-the-release-train.md),
+DECISIONS #378). Ordinary pull requests also run them for
+[Windows CI changes](.github/workflows/windows-parts.yml). Changes to
+`pyproject.toml` or `uv.lock` on ordinary pull requests run a
+[Windows dependency smoke test](.github/workflows/windows-dependencies.yml).
+
+The [dependency audit](.github/workflows/audit.yml) runs weekly and on
+pull requests changing the lockfile or the audit workflow. See
+[AGENTS.md](AGENTS.md) for the local checks before opening a pull request.
+
+The [Linux desktop](.github/workflows/linux.yml),
+[desktop integration](.github/workflows/linux-manners.yml),
+[fonts](.github/workflows/linux-fonts.yml), [typing](.github/workflows/linux-typing.yml)
+and [AppImage release checks](.github/workflows/linux-release.yml) run
+only by dispatch on metered GitHub-hosted runners.
+
+On Linux, `uv run python -m tools.linux_ci functional` schedules up to 20
+pytest batches. The [worker pool](tools/ci_workers.py) checks CPU affinity,
+available memory and cgroup limits. Desktop and Server jobs under the same
+Linux account share slots. Set `POLYGLOTIC_TEST_WORKERS=1` to reproduce a
+run serially or use a larger positive integer to cap this job. The last
+successful run's file times help start longer batches first.
+
+`uv run python -m tools.linux_ci timing` runs one pytest process at a time.
+After a successful functional step in the same Actions job, it collects only
+files where pytest found timing cases. A standalone run or a missing or stale
+selection scans all batches. Both paths let pytest select individual cases,
+including marked parameters.
 
 ## Licence
 

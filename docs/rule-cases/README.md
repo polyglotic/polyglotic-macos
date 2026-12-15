@@ -1,16 +1,19 @@
 # The desktop's rules as shared test cases
 
-What the app's rules must answer, as JSON, so a later port - a phone app
-(polyglotic-hq project 050 recommends Kotlin Multiplatform), or the
-server taking the timing rules over in protocol v2 - can be checked
-against the same cases, as polyglotic-server's protocol examples check
-each side's messages. Project 051, 2026-11-05.
+The four current files cover timing, levels, Chinese word splitting and
+caption display. A port can replay the same inputs and compare its answers
+with Desktop's. The [historical playout cases](#historical-playoutjson)
+remain available for older clients.
+
+Run `uv run python -m tools.rule_cases check` to compare the current files
+with regenerated answers, verify the historical snapshot and catch any
+unclassified JSON files.
 
 - **Where the cases come from:** every input is one this repo's tests of
   the rule use (`tests/test_timing.py`, `tests/learning/test_levels.py`,
-   `tests/lexicon/test_chinese.py`,
+  `tests/lexicon/test_chinese.py`,
   `tests/test_caption_display.py`); every expected answer is what the
-  rule gives today. `tools/rule_cases.py` writes the files;
+  rule gives today. `tools/rule_cases.py` writes the four current files;
   `tests/test_rule_cases.py` reads only the files and checks this app's
   rules against them.
 - **Changing a rule on purpose:** change the code and its tests, then
@@ -29,41 +32,35 @@ each side's messages. Project 051, 2026-11-05.
 speech, long-speech splits, breath cuts, turn cuts, joins, the lead-in.
 
 - `t0`, `frame_seconds` (0.032: 512 samples at 16 kHz).
-- Each case: `rules` (`TimingRules`' fields: `schedule` `every` /
-  `growing` / `glimpse`; `silence_hangover`; `breath_cut` `{after, pause,
-  limit}` or null; `turn_cut`; `join_gap`; `join_only_under`; `lead_in`),
-  `live_update_interval` (null: finished captions only), `pace_hint`
-  (the server's `pace`, or null), and `sources`, each with an `id`, a
-  `category` and a `pattern` of `[seconds, speaking]` stretches from the
-  start.
-- **Frames from a pattern:** frame `i` (from 0) of a source ends at
-  `t0 + (i + 1) x frame_seconds`, for `i` below `floor(total seconds /
-  frame_seconds)`; it is speech if its middle (`end - frame_seconds / 2`)
-  falls in a speaking stretch `[from, to)`. Every source's frames are fed
-  in order of their end time, then source id.
-- **Caption ids:** `c1`, `c2`, ... in the order the rules ask for new ones.
-- `decisions`, in order: a transcription request `{caption, kind (live /
-  finished), source, start, end, section (live updates; null otherwise),
-  replaces, at}` - `start`, `end` and `at` (the frame end that produced
-  it) in seconds after `t0` - or a withdrawal `{withdraw, source, reason}`.
-- **The caption modes** the app offers (Steady, Quick preview, Live
-  updates - `CaptionMode`, project 064) are the last three cases, named
-  for them: a port offering the modes uses exactly those `rules` and
-  `live_update_interval` (Live updates' interval is the learner's).
+- Each case specifies `rules`, `live_update_interval` (null for finished
+  captions only), the server's `pace_hint` or null, and one or more
+  `sources`. The rules include `silence_hangover`, `turn_cut`, `join_gap`,
+  `join_only_under`, `lead_in` and `breath_cut` (`{after, pause, limit}`
+  or null). Each source has an `id`, a `category` and a `pattern` of
+  `[seconds, speaking]` stretches from the start.
+- Frame `i` (from 0) ends at `t0 + (i + 1) x frame_seconds`. Use
+  `floor(total seconds / frame_seconds)` frames per source. A frame counts
+  as speech if its middle falls in a speaking stretch `[from, to)`. Feed
+  frames in order of their end time, then source ID.
+- Assign caption IDs `c1`, `c2`, ... in the order the rules request them.
+- Each entry in `decisions` is a transcription request or a withdrawal
+  (`withdraw`, `source`, `reason`). Requests carry `caption`, `kind`
+  (live or finished), `source`, `start`, `end`, `section` (null unless live),
+  `replaces` and `at`. Measure `start`, `end` and the frame end `at` in
+  seconds after `t0`.
+- The last three cases retain the former Steady, Quick preview and Live
+  updates labels. Each exercises the current timing code with its own
+  `rules` and `live_update_interval`.
 
 ## `levels.json` - the known line and the learning window
 
 `core/learning/levels.py`: whether a word is known, in the learning window
 or rarer. A word's `place` is the smaller of its frequency `rank` and its
 level's vocabulary (`level_words`); `null` when it has neither. On the
-`words` scale a word is `known` up to place `known`, `reached` up to
-`window_last` (`known` + `window_size`, the default when `null`) and
-`in_window` between the two. A `window_size` of `"unlimited"` has no end
-(`window_last` is `null`): every word is reached, those with no `place`
-too. On a level scheme's scale (a line kept as a level) it's known up to
-level `known` and the window is the next level, whatever number
-`window_size` is; unlimited, every level above it. `stored` is what the learning data keeps for the
-line: the scale and, for a level, the point half a level above it.
+`words` scale a word is `known` up to place `known` and `reached` up to
+`window_last` (`known` + `default_window`). On a level scale the window
+extends one level past the known line. The cases use the default window.
+`stored` keeps the scale and, for a level, the point half a level above it.
 
 ## `word-split.json` - the Chinese word split
 
@@ -79,6 +76,7 @@ of the dictionary is used.
 ## `display.json` - caption display rules
 
 `core/listening/display.py`:
+
 - `caption_rows`: a `caption` (clauses with `original`, `translations`
   and `links` by language; `live`; the spoken `language`), the overlay's
   `target` and `second` language and its `options` -> its `rows` (`text`,
@@ -95,13 +93,18 @@ of the dictionary is used.
   (null: arriving), the canvas, `gap`, `last_is_live`, `headroom`,
   `reanchor` -> the stack's `top`.
 
-## `playout.json` - the paced modes' playout and the two zones
+## Historical `playout.json`
 
-`core/listening/playout.py` (decision 0245): Steady's and Calm's words
-shown at the moment each was said plus a delay; and
-`ui_next/views/zones.py` (decision 0251): when a caption hands off from
-the live lines to the settled transcript. For the browser and phone
-clients (polyglotic-hq 535), which play captions out themselves.
+Desktop revision `7fd01147e1997e7d0568f7a37ec7aa49788f596e` contains the
+last change to [playout.json](playout.json) and both modules named in its
+`code` field. At that revision, `core/listening/playout.py` paced the words
+in Steady and Calm (decision 0245) and `ui_next/views/zones.py` handed
+captions from the live lines to the settled transcript (decision 0251).
+
+Desktop has since removed both rules. The file stays at its original path
+for browser and phone clients (polyglotic-hq 535). The `write` command
+leaves it untouched. The `check` command verifies its SHA-256 after
+normalising line endings. The following describes that snapshot.
 
 - `constants`: seconds (`delay`, `eager_delay`, `min_gap` between two
   words, `estimate_late`, `conversation_within`, `pause`) and line counts.
@@ -121,7 +124,7 @@ clients (polyglotic-hq 535), which play captions out themselves.
   seconds), `kind` (`live` / `finished`), `established` (code points, 0
   if absent), `replaces`, and `clauses` (`original`, a `translation` or
   none, and `words` when the server sent word times: `[start, end,
-  said_from, said_to]`, the span in code points).
+said_from, said_to]`, the span in code points).
   - **Driving it:** for each `heard` entry in order - first, while the
     playout's next due time is at or before the entry's `at`, release at
     that due time; then give it the entry at `at`. After the last, release

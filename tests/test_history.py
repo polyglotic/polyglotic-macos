@@ -1599,3 +1599,31 @@ def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
         assert [row.original for row in loaded] == [f"Line {n}" for n in range(1, 6)]
     finally:
         reopened.close()
+
+
+def test_history_uses_wal_normal_sync_and_scrubs_wal_on_discard(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "history.db"
+    archive = store(path)
+    try:
+        assert archive._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert archive._db.execute("PRAGMA synchronous").fetchone() == (1,)
+        first = replace(header(), id="session-discard")
+        second = replace(header(), id="session-lines")
+        archive.add_lines(
+            first, [replace(line("PLANTED DISCARD TEXT"), session_id=first.id)]
+        )
+        archive.add_lines(
+            second, [replace(line("PLANTED LINES TEXT"), session_id=second.id)]
+        )
+        assert archive.discard_session(first.id, discard_audio=False)
+        for candidate in (path, Path(f"{path}-wal"), Path(f"{path}-journal")):
+            if candidate.exists():
+                assert b"PLANTED DISCARD TEXT" not in candidate.read_bytes()
+        archive.discard_session_lines(second.id)
+        for candidate in (path, Path(f"{path}-wal"), Path(f"{path}-journal")):
+            if candidate.exists():
+                assert b"PLANTED LINES TEXT" not in candidate.read_bytes()
+    finally:
+        archive.close()

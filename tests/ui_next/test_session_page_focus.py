@@ -93,10 +93,11 @@ def test_opening_a_kept_session_shows_no_window_but_the_main_one(qapp, tmp_path)
 
     session = history.session
     assert session is not None
-    assert [w for w in shows.shown if w is not window] == [session]
-    assert session.isWindow() and not session.key_words.add_button.isWindow()
-    assert session.key_words.add_button.window() is session
-    assert QApplication.activeWindow() is session
+    assert [w for w in shows.shown if w is not window] == []
+    assert not session.isWindow() and not session.key_words.add_button.isWindow()
+    assert session.window() is window
+    assert session.key_words.add_button.window() is window
+    assert QApplication.activeWindow() is window
 
 
 def test_back_works_by_key_right_after_opening_a_session(qapp, tmp_path):
@@ -124,7 +125,7 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     assert with_word is not None
     with_word.saved_tab.click()
     assert with_word.key_words.add_button.isVisible()
-    assert with_word.key_words.add_button.window() is with_word
+    assert with_word.key_words.add_button.window() is _window
     assert not with_word.key_words.add_button.isEnabled()
     with_word.key_words.add_input.setText("hola")
     assert with_word.key_words.add_button.isEnabled()
@@ -140,5 +141,4 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     without.saved_tab.click()
     assert without.key_words.words() == ()
     assert not without.key_words.add_button.isEnabled()
-    assert without.key_words.add_button.window() is without
-    assert without.key_words.add_button.window() is not window_no
+    assert without.key_words.add_button.window() is window_no

@@ -1,43 +1,47 @@
 # CI (polyglotic-hq ENGINEERING.md, "Quality checks"). The release train
 # (decision 0167, polyglotic-hq 379):
 # - **A pull request** runs Checks (Linux) - lint, format, types, the
-#   import rule and the tests that don't need Windows - on gpubox's dedicated
-#   private runner, and the secret scan (secrets.yml).
-# - **The Windows jobs** (Checks (Windows), UI lab (Windows): windows.yml)
-#   run here on a push to main, on a pull request labelled `train` (Claude's
-#   train branch: ready pull requests merged together, checked once), and
-#   when run by hand (Actions > CI > Run workflow, any branch). A pull
-#   request that changes the Windows-only parts runs them too, through
-#   windows-parts.yml.
+#   import rule and the tests that don't need Windows - on the private
+#   sola-linux-lg runner pool, and the secret scan (secrets.yml).
+# - Windows checks and the UI lab run on a three-hour schedule when main
+#   changes, on eligible release/* pushes, train PRs and manual dispatch
+#   (DECISIONS #378). windows-parts.yml also runs them for Windows CI edits.
 # - **A draft** pull request runs nothing until it's marked ready.
 #
-# Not for a change to Markdown alone where nothing reads it (polyglotic-hq
-# project 055: Actions minutes): the root, docs/ and .github/. Markdown
-# anywhere else still runs CI. The secret scan runs on every change.
+# Skip prose-only edits (polyglotic-hq 055), but run for Markdown used
+# by tests. Ordered paths restore those inputs after the broad exclusions.
+# The separate secret scan in secrets.yml runs on every change.
 name: CI
 
 on:
   pull_request:
-    # The 0.2.0 sandbox builds first and tests in its phase C (polyglotic-hq
-    # 2300, DECISIONS #324): no CI on PRs into it until then. Secrets still run.
+    # Sandbox pull requests still receive the separate secret scan.
     branches-ignore: ["sandbox/**"]
     # ready_for_review: a draft marked ready runs, and the train's pull
     # request, opened as a draft with its label, starts its checks that way
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - "*.md"
-      - "docs/**/*.md"
-      - ".github/*.md"
+    paths: &checked-paths
+      - "**"
+      - "!*.md"
+      - "!docs/**/*.md"
+      - "!.github/*.md"
+      - "RELEASE-NOTES.md"
+      - "THIRD_PARTY_NOTICES.md"
+      - "docs/decisions/*.md"
+      - "!docs/decisions/template.md"
+      - "docs/design/DESIGN.md"
+      - "docs/display/RULEBOOK.md"
+      - "docs/rule-cases/README.md"
   push:
-    branches: [main]
-    paths-ignore:
-      - "*.md"
-      - "docs/**/*.md"
-      - ".github/*.md"
+    branches: [main, "release/*"]
+    paths: *checked-paths
+  schedule:
+    # DECISIONS #378 (2026-12-15): run Windows Checks and UI lab on main every
+    # 3 hours when main has new commits since the last Windows run.
+    - cron: "0 */3 * * *"
   workflow_dispatch:
 
-# A newer push cancels a superseded pull request run; merges to main are never
-# cancelled, so every merge to main gets its own CI result.
+# A newer run on the same branch or pull request cancels the older one.
 #
 # A pull request labelled `stacked` - a lower branch of a stack, whose top
 # pull request tests the whole tree - runs no jobs (polyglotic-hq 344: 50
@@ -46,21 +50,25 @@ on:
 # starts nothing; the next push (or a re-run) does.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
   linux:
-    # Only branches in our private repository may run on gpubox.
+    # Only branches in this repository may run on the shared private pool.
     name: Checks (Linux)
     if: >-
-      ${{ !github.event.pull_request.draft
+      ${{ github.event_name != 'schedule'
+      && !github.event.pull_request.draft
       && !contains(github.event.pull_request.labels.*.name, 'stacked')
       && (github.event_name != 'pull_request'
           || github.event.pull_request.head.repo.full_name == github.repository) }}
-    runs-on: [desktop-full-linux]
+    runs-on: [sola-linux-lg]
+    permissions:
+      actions: read
+      contents: read
     timeout-minutes: 60
     env:
       UV_CONCURRENT_INSTALLS: 2
@@ -71,17 +79,17 @@ jobs:
           persist-credentials: false
           fetch-depth: 0  # the pull request's base, for the literals' warning
 
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: false
 
-      # Nothing of the app is installed here: these two need the standard library only
+      # The size and literal checks need only the standard library.
       - name: Gate growth of large Python source files (847)
         run: uv run --no-project --python 3.12 python -m tools.size_ratchet
 
-      # A file's ceiling raised by hand, with no size_raises.json entry,
-      # looks like any other to the gate above: compare the base's (1802-8)
+      # Comparing against the base catches hand-edited ceilings with no
+      # matching entry in tools/size_raises/ (1802-8, 2062).
       # Each check below runs even when one above failed, once what it needs
       # is installed (polyglotic-hq 2831, 2026-12-09): one run shows every
       # failure, not the first job step's.
@@ -110,12 +118,30 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv sync --locked --python 3.12
 
+      - name: Verify offscreen Qt and font fallback
+        id: qt_smoke
+        if: ${{ !cancelled() && steps.qtlibs.outcome == 'success' && steps.install.outcome == 'success' }}
+        run: uv run --no-sync python -m tools.linux_qt_smoke
+
       - name: The interface's translations (.qm)
         id: qm
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: uv run --no-sync python -m tools.i18n build
 
+      # Each commit can extend the latest compatible main cache, including
+      # the Linux and macOS subdirectories from tools.mypy_platforms.
+      - name: Restore mypy cache
+        id: mypy_cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .mypy_cache
+          key: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-${{ github.sha }}
+          restore-keys: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-
+
       - name: Lint, format, types and import contracts
+        id: checks
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           uv run --no-sync ruff check --output-format=full
@@ -124,21 +150,137 @@ jobs:
           uv run --no-sync python -m tools.mypy_platforms
           uv run --no-sync lint-imports
 
+      - name: Save mypy cache
+        if: >-
+          ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.checks.outcome == 'success' && steps.mypy_cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .mypy_cache
+          key: ${{ steps.mypy_cache.outputs.cache-primary-key }}
+
       - name: Functional tests
-        if: ${{ !cancelled() && steps.qtlibs.outcome == 'success' && steps.qm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        env:
+          CI_METRICS_PATH: &metrics ${{ runner.temp }}/ci-metrics-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
         run: uv run --no-sync python -m tools.linux_ci functional
 
       - name: Timing tests
-        if: ${{ !cancelled() && steps.qtlibs.outcome == 'success' && steps.qm.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        env:
+          CI_METRICS_PATH: *metrics
         run: uv run --no-sync python -m tools.linux_ci timing
 
-  windows:
-    # Not on an ordinary pull request (decision 0167): a push to main, the
-    # train's pull request, or by hand
-    name: Windows
+      # Keep the build after timing and the real dictionary out of both lanes.
+      - if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/dictionary-sources
+          key: chinese-dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
+
+      - name: Build the pinned CC-CEDICT for word links and readings
+        id: cedict
+        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        run: |
+          uv run --no-sync python -m tools.dictionaries.build --only cedict
+          test -s build/dictionaries/cedict.sqlite
+
+      - name: Word links and readings on real CC-CEDICT
+        if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}
+        env:
+          POLYGLOTIC_REAL_DICTIONARIES: build/dictionaries
+        run: |
+          uv run --no-sync pytest -p no:cacheprovider \
+            'tests/tools/test_links_measured.py::test_no_known_word_is_linked_on_real_captions[zh]' \
+            tests/lexicon/test_reading_order.py \
+            tests/lexicon/test_chinese_readings.py
+
+      - name: Generate Linux CI report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        env:
+          CI_METRICS_PATH: *metrics
+          CI_JOB_STATUS: ${{ job.status }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 -m tools.ci_report
+
+      - name: Upload Linux CI report
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ci-report.html
+
+  windows_gate:
+    # DECISIONS #378 (2026-12-15): Windows Checks and the UI lab run on main on
+    # a 3-hour schedule (only when main moved), on release/* pushes, on train
+    # PRs, and on manual dispatch — not on every push to main.
+    name: Windows gate
     if: >-
-      ${{ github.event_name != 'pull_request' || (
-      contains(github.event.pull_request.labels.*.name, 'train')
-      && !github.event.pull_request.draft
-      && !contains(github.event.pull_request.labels.*.name, 'stacked')) }}
+      ${{ github.event_name == 'schedule'
+      || github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/'))
+      || (github.event_name == 'pull_request'
+          && contains(github.event.pull_request.labels.*.name, 'train')
+          && !github.event.pull_request.draft
+          && !contains(github.event.pull_request.labels.*.name, 'stacked')) }}
+    runs-on: [sola-linux-lg]
+    permissions:
+      actions: read
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - name: Decide whether Windows checks should run
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "schedule" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          should_run=$(python3 - <<'PY'
+          import json, os, urllib.request
+          repo = os.environ["REPO"]
+          head = os.environ["HEAD_SHA"]
+          token = os.environ["GITHUB_TOKEN"]
+          req = urllib.request.Request(
+              f"https://api.github.com/repos/{repo}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=20",
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=15) as resp:
+                  runs = json.load(resp).get("workflow_runs", [])
+              for run in runs:
+                  if run.get("conclusion") == "cancelled":
+                      continue
+                  if run.get("event") in ("schedule", "workflow_dispatch"):
+                      if run.get("head_sha") == head:
+                          print("false")
+                      else:
+                          print("true")
+                      raise SystemExit(0)
+          except Exception:
+              pass
+          print("true")
+          PY
+          )
+          echo "run=${should_run}" >> "$GITHUB_OUTPUT"
+
+  windows:
+    # Runs via windows_gate: periodic schedule on main when changed, release/*
+    # pushes, train PRs, or manual workflow_dispatch (DECISIONS #378).
+    name: Windows
+    needs: [windows_gate]
+    if: ${{ needs.windows_gate.outputs.run == 'true' }}
     uses: ./.github/workflows/windows.yml

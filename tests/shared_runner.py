@@ -17,7 +17,7 @@ import pytest
 SHARED_RUNNER = "POLYGLOTIC_SHARED_RUNNER"
 """Set to `1` on a shared cloud machine (a Claude cloud session): its
 `timing` and `internet` tests are skipped, as on Codex Cloud. The train,
-the UI lab, main's runs and the public copy never set it, so they judge
+the UI lab and main's runs never set it, so they judge
 budgets as before. Any other value, or none, changes nothing."""
 
 CODEX_CI = "CODEX_CI"

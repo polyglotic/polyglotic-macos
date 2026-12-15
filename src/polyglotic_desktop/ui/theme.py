@@ -8,8 +8,8 @@ Windows (project 054) applies within it. Glaze and Signal went with the
 flattened Settings (decision 0306): their names draw Margin. A theme is its colours and its heading face, used
 for page titles only; interface text stays on Windows' own fonts. Margin's
 rule: buttons are ink, and pink only ever marks - the focus ring, a
-selection. The caption windows stay near-black glass whatever the theme
-(projects 049 and 087): their colours are the caption settings'.
+selection. Caption windows default to near-black glass and can follow
+the app theme or stay light (3042).
 
 `use(mode, name)` selects the window's colours. Code that draws reads
 `current_palette()` for its colours (BG, TEXT, ...); `apply(choice, name)`

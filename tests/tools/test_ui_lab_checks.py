@@ -382,7 +382,7 @@ def test_a_caption_surfaces_words_are_never_written_down(
     before = QCursor.pos()
     QCursor.setPos(screen.geometry().topRight())
     try:
-        (result,) = lab.run([state], tmp_path)
+        (result,) = lab.run([state], tmp_path, timed=False)
     finally:
         QCursor.setPos(before)
     shown = [
@@ -399,52 +399,39 @@ def test_a_caption_surfaces_words_are_never_written_down(
         assert text.strip(" ,.。，") not in written
 
 
-TRANSLATIONS_BUILT: list[list[Path]] = []
-"""What each real build of the app's `.qm` files in this module made."""
-
-
-@pytest.fixture(autouse=True)
-def count_translation_builds(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Each real `i18n.build` of the app's `.qm` files, counted in
-    TRANSLATIONS_BUILT, whichever test runs it."""
-    real = i18n.build
-
-    def build(folder: Path = i18n.QM_DIR) -> list[Path]:
-        built = real(folder)
-        if folder == i18n.QM_DIR:
-            TRANSLATIONS_BUILT.append(built)
-        return built
-
-    monkeypatch.setattr(i18n, "build", build)
-
-
 @pytest.fixture
-def one_translation_build(
-    monkeypatch: pytest.MonkeyPatch, count_translation_builds: None
-) -> list[list[Path]]:
-    """The app's `.qm` files built for real once, for all of the test's
-    `cli.main` runs. Each run compiles every language's `.qm` again - most
-    of the gate test's time, 22 `lrelease` processes a run, four runs
-    (polyglotic-hq 1930) - and the `.ts` files don't change between them."""
-    real = i18n.build
-    built: list[list[Path]] = []
+def compiled_translations(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """Share a real app build across approval and three gate runs. The inputs
+    never change here, and each build launches lrelease for every language.
+    Count actual compilations independently of the cache (project 1930)."""
+    real_build = i18n.build
+    compile_qm = i18n.compile_qm
+    compiled: list[Path] = []
+    built: list[Path] | None = None
+
+    def record(source: Path, target: Path) -> None:
+        compile_qm(source, target)
+        compiled.append(source)
 
     def build(folder: Path = i18n.QM_DIR) -> list[Path]:
-        if folder != i18n.QM_DIR:  # not the app's: not the runs' build
-            return real(folder)
-        if not built:
-            built.append(real(folder))
-        return list(built[0])
+        nonlocal built
+        if folder != i18n.QM_DIR:
+            return real_build(folder)
+        if built is None:
+            built = real_build(folder)
+        return list(built)
 
+    monkeypatch.setattr(i18n, "compile_qm", record)
     monkeypatch.setattr(i18n, "build", build)
-    return built
+    return compiled
 
 
+@pytest.mark.usefixtures("lab_load")
 def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
     qapp: QApplication,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    one_translation_build: list[list[Path]],
+    compiled_translations: list[Path],
 ) -> None:
     def unnamed(lab_: lab.Lab) -> QWidget:
         shown = QWidget()
@@ -493,6 +480,9 @@ def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
             ("waived" in finding) == bool(waivers) for finding in written["findings"]
         )
         assert "## Code checks" in (out / "summary.md").read_text(encoding="utf-8")
+    assert sorted(compiled_translations) == sorted(
+        i18n.ts_path(language) for language in i18n.LANGUAGES
+    )
 
 
 def test_main_window_with_no_visible_page_text_fails_empty_content(qapp) -> None:
@@ -1129,22 +1119,3 @@ def test_only_a_surrounding_edge_counts_as_a_halo_on_a_thick_stroke() -> None:
     pixels[1, 1:9, :3] = pixels[2:9, 1, :3] = 0
     halo = checks._outline_halo(pixels, rect, QColor(*pen), QColor(*scene))
     assert halo is not None and halo.name() == "#000000"
-
-
-def test_the_gate_runs_share_one_translation_build(
-    qapp: QApplication,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    one_translation_build: list[list[Path]],
-) -> None:
-    """The gate test's approve run and three `--gate` runs share one real
-    build of the app's `.qm` files, the step that took most of their time
-    (polyglotic-hq 1930). One, not none: the session built them at the
-    start (`pytest_configure`), but the runs still build them as the
-    command line does. The last test in the file, so the gate test has
-    run; run alone (`-k`), it runs the gate test now."""
-    if not TRANSLATIONS_BUILT:
-        test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
-            qapp, tmp_path, monkeypatch, one_translation_build
-        )
-    assert len(TRANSLATIONS_BUILT) == 1

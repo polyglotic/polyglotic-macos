@@ -16,8 +16,9 @@ connections, and stops parts across:
   end and Ctrl+C);
 - planted faults (a swapped close, a doubled `aboutToQuit` connection, and a
   doubled settings connection) that must each fail the net;
-- the one quit path for each quit source (polyglotic-hq 1009): its order, the
-  running note removed, and the 3 s limit with a part that never returns;
+- the one quit path for each quit source (polyglotic-hq 1009): its order and
+  the running note removed; the 3 s limit for a hung part through Qt's
+  event loop and Windows' direct session-end callback;
 - the freeze watch as `main` installs it, and an improper exit end to end:
   the next start's offer, what it would send, and Report a problem sending
   it only after the learner's yes.
@@ -48,6 +49,8 @@ from tests.shell.recorder import (
     OTHER_LINE,
     PLANTED,
     QUIT_STARTED,
+    make_sample_dictionaries,
+    recorder_command,
 )
 
 from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
@@ -67,16 +70,7 @@ def record_in_subprocess(
 ) -> dict[str, Any]:
     """Run `tests.shell.recorder` in a fresh offscreen Python subprocess."""
     out = work_dir / f"{scenario}.json"
-    cmd = [
-        sys.executable,
-        "-m",
-        "tests.shell.recorder",
-        scenario,
-        "--work-dir",
-        str(work_dir / "run"),
-        "--out",
-        str(out),
-    ]
+    cmd = recorder_command(scenario, work_dir / "run", out)
     if fault is not None:
         cmd.extend(["--fault", fault])
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
@@ -135,6 +129,29 @@ def assert_matches_net(
         assert recorded.get("running_note_left") == expected["running_note_left"], (
             f"{name}: running note left: got {recorded.get('running_note_left')!r}"
         )
+
+
+def test_sample_dictionaries_are_independent_and_replace_only_the_samples(
+    tmp_path: Path,
+) -> None:
+    first = make_sample_dictionaries(tmp_path / "first")
+    second = make_sample_dictionaries(tmp_path / "second")
+    extra = first / "installed.sqlite"
+    extra.write_bytes(b"installed pack")
+    names = ("cedict.sqlite", "ecdict.sqlite")
+    for name in names:
+        sample = first / name
+        original = sample.read_bytes()
+        sample.write_bytes(b"changed")
+        assert (second / name).read_bytes() == original
+        # An in-place rewrite would also overwrite this other name for the old file.
+        (tmp_path / name).hardlink_to(sample)
+
+    assert make_sample_dictionaries(first) == first
+    for name in names:
+        assert (first / name).read_bytes() == (second / name).read_bytes()
+        assert (tmp_path / name).read_bytes() == b"changed"
+    assert extra.read_bytes() == b"installed pack"
 
 
 def test_recorded_baseline_covers_all_scenarios() -> None:
@@ -287,16 +304,7 @@ def run_recorder(
 ) -> tuple[subprocess.CompletedProcess[str], float]:
     """The recorder as `record_in_subprocess` runs it, for a run that may
     end without writing its trace; and the time it ended."""
-    cmd = [
-        sys.executable,
-        "-m",
-        "tests.shell.recorder",
-        scenario,
-        "--work-dir",
-        str(work_dir / "run"),
-        "--out",
-        str(work_dir / f"{scenario}.json"),
-    ]
+    cmd = recorder_command(scenario, work_dir / "run", work_dir / f"{scenario}.json")
     if hang is not None:
         cmd.extend(["--hang", hang])
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
@@ -313,6 +321,7 @@ def test_each_quit_source_takes_the_one_path_and_removes_the_note(
     scenario = QUIT_SOURCES[source]
     recorded = record_in_subprocess(scenario, tmp_path)
     assert_matches_net(recorded, load_recorded()[scenario])  # the order, pinned
+    assert (tmp_path / "run" / QUIT_STARTED).exists()
     stop = recorded["stop"]
     places = [stop.index(part) for part in ONE_PATH]
     assert places == sorted(places), f"{source}: {stop}"
@@ -321,13 +330,16 @@ def test_each_quit_source_takes_the_one_path_and_removes_the_note(
     assert not recorded["running_note_left"]
 
 
-@pytest.mark.parametrize("source", QUIT_SOURCES)
-def test_each_quit_source_ends_within_the_limit_when_a_part_hangs(
+@pytest.mark.parametrize("source", ["tray Quit", "Windows session end"])
+def test_shutdown_ends_within_the_limit_when_a_part_hangs(
     source: str, tmp_path: Path
 ) -> None:
-    """The server session's close never returns: the limit ends the app
-    within 3 s of the quit's start, says which part hung, and the running
-    note is gone first."""
+    """Qt and Windows' synchronous session end share the quit deadline.
+
+    The other sources reach the same cleanup, covered by their normal quit
+    tests. A hung session close must report the stopped part and clear the
+    running note before the deadline forces exit.
+    """
     done, ended = run_recorder(QUIT_SOURCES[source], tmp_path, hang="connection.close")
     run = tmp_path / "run"
     assert done.returncode == 1, done.stderr[-2000:]
@@ -350,7 +362,10 @@ def test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline(
     began = float((run / QUIT_STARTED).read_text("utf-8"))
     stalled = float((run / HANG_STARTED).read_text("utf-8"))
     assert began <= stalled <= ended
-    assert ended - began < QUIT_DEADLINE_SECONDS + LIMIT_SLACK_SECONDS
+    assert ended - began < QUIT_DEADLINE_SECONDS + LIMIT_SLACK_SECONDS, (
+        f"scan reached after {stalled - began:.3f} s, "
+        f"exit observed {ended - stalled:.3f} s later"
+    )
     assert not (run / "data" / "running.json").exists()
     stop = json.loads((run / "app_scan_stop_order.json").read_text("utf-8"))
     assert stop.count("desktop.close") == 1
@@ -451,6 +466,7 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
 ) -> None:
     # Unlike ordinary Restart now, the updater's forced-restart API exits
     # the process before Qt gets to run the close path.
+    make_sample_dictionaries(tmp_path / "run" / "dictionaries")
     done = subprocess.run(
         [
             sys.executable,
@@ -461,7 +477,8 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
                 "from tests.shell import recorder\n"
                 "from polyglotic_desktop.adapters.run_health import hard_exit\n"
                 "recorder._FakeUpdater.restart_into = lambda *_: hard_exit(0)\n"
-                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]))"
+                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]), "
+                "prepared_dictionaries=True)"
             ),
             str(tmp_path / "run"),
         ],

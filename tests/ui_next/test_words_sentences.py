@@ -4,10 +4,13 @@ original / translation texts"): the search over both sides, the
 saved-word filter, Show more and Remove. Offscreen,
 the sample dictionary, made-up sentences."""
 
+import gc
+import os
+import sys
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
-from time import perf_counter
+from time import perf_counter, thread_time
 from unittest.mock import patch
 
 import pytest
@@ -21,15 +24,19 @@ from PySide6.QtWidgets import (
     QStyleOptionComboBox,
     QWidget,
 )
+from tests import budget_judge, linux_click
 from tests.learning.fakes import Clock
 from tests.local_zone import local_zone
 from tests.ui_next.test_words import entry, page, settle, tools, windows_deleted
 from tools.i18n import __main__ as i18n
+from tools.pytest_budgets_not_judged import budgets_not_judged
+from tools.ui_lab import reference
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.perf.budgets import CLICK
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.interface_language import ENGLISH, OFFERED
@@ -603,6 +610,7 @@ def test_opened_word_with_no_saved_sentence_shows_empty_heard_in(
     assert not page.sentences.empty.accessibleDescription()
 
 
+@pytest.mark.timing
 @pytest.mark.row(35)
 def test_heard_in_200_sentences_is_answered_within_30_ms(
     page: WordsPage, tools: LearningTools
@@ -620,7 +628,8 @@ def test_heard_in_200_sentences_is_answered_within_30_ms(
     elapsed_ms = (perf_counter() - started) * 1_000
 
     assert len(found) == 200
-    assert elapsed_ms < 30, f'"Heard in" took {elapsed_ms:.1f} ms'
+    if not budgets_not_judged():
+        assert elapsed_ms < 30, f'"Heard in" took {elapsed_ms:.1f} ms'
 
 
 def test_words_save_repaints_the_open_sessions_marks(
@@ -970,17 +979,48 @@ def test_removing_the_last_sentence_after_its_list_closes_does_not_restore_scrol
     assert tools.vocabulary.sentences == []
 
 
+@pytest.mark.timing
 @pytest.mark.row(30)
 def test_removing_one_of_a_thousand_sentences_is_answered_within_30_ms(
-    page: WordsPage, tools: LearningTools
+    page: WordsPage, tools: LearningTools, qapp: QApplication
 ) -> None:
+    runner = os.environ.get("RUNNER_NAME", "")
+    samples: list[float] = []
+
+    def step() -> float:
+        samples.append(reference.time_step(qapp))
+        return samples[-1]
+
+    factor = linux_click.click_factor(sys.platform, runner, step)
     for n in range(1_000):
         save(tools, f"第{n}句", f"Sentence {n}")
     settle()
-    started = perf_counter()
-    rows(page)[10].remove.click()
-    elapsed_ms = (perf_counter() - started) * 1_000
-    assert elapsed_ms < 30, f"removal took {elapsed_ms:.1f} ms"
+    # As in budget_judge.sampled, keep cyclic collection of earlier Qt
+    # fixtures out of this single click. Removing a row has no warm-up.
+    collecting = gc.isenabled()
+    gc.disable()
+    try:
+        cpu_start = thread_time()
+        started = perf_counter()
+        rows(page)[10].remove.click()
+        elapsed_ms = (perf_counter() - started) * 1_000
+        cpu_ms = (thread_time() - cpu_start) * 1_000
+    finally:
+        if collecting:
+            gc.enable()
+    assert tools.vocabulary.saved_sentence_count == 999
+    assert len(page.sentences.undo_tiles) == 1
+    if samples:
+        budget_judge.NOTES.append(
+            f"{datetime.now(UTC).date()} UTC {runner} removal {elapsed_ms:.2f} ms "
+            f"(UI CPU {cpu_ms:.2f} ms), steps {[round(ms, 3) for ms in samples]} ms "
+            f"vs GPUbox {linux_click.REFERENCE_MS} ms, {factor:.4f}x, "
+            f"limit {CLICK.ms * factor:.2f} ms"
+        )
+    if not budgets_not_judged():
+        assert elapsed_ms < CLICK.ms * factor, (
+            f"removal took {elapsed_ms:.1f} ms ({cpu_ms:.1f} ms on the UI thread)"
+        )
 
 
 def test_what_the_count_says(qapp: QApplication) -> None:

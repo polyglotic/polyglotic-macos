@@ -117,15 +117,18 @@ from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next import capture_status, maintenance, style
 from polyglotic_desktop.ui_next.caption import canvas as caption_canvas_module
 from polyglotic_desktop.ui_next.caption_selection import word_rects
+from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import (
     BAND_HEIGHT,
     DESTINATIONS,
     MIN_PANEL,
+    NOTICE_GAP,
     POINT_POLL_MS,
     POINT_REST,
     STRIP,
     VIEW_GRACE_SEC,
     CaptionWindow,
+    StripLabels,
     _Drag,
     notice_text,
 )
@@ -1652,6 +1655,131 @@ def test_a_locked_window_never_holds_its_captions(window: CaptionWindow) -> None
     window.set_locked(False)
 
 
+def test_recording_strip_keeps_language_before_stop(tmp_path: Path) -> None:
+    import os
+    import subprocess
+
+    code = f"from {__name__} import _recording_strip; _recording_strip()"
+    command = [sys.executable, "-c", code, str(tmp_path)]
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    subprocess.run(command, env=env, timeout=70, check=True)
+
+
+def _recording_strip() -> None:
+    from itertools import pairwise
+
+    from tests.shell import recorder
+    from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
+
+    seed, wrap = recorder.seed_data_folder, recorder._install_main_wrappers
+    errors: list[Exception] = []
+
+    def profile(data, *, settings):
+        settings.update(source_chosen=True, whole_system=True, interface_language="en")
+        settings["history_enabled"] = True
+        settings.update(kept_session_notice_shown=True, audio_clip_notice_seen=True)
+        seed(data, settings=settings)
+
+    def exercise(interface):
+        window = interface.windows.windows[SOURCE]
+        clips = interface.history.recording
+        chip, record = window.chip, window.record_button
+        left = Qt.MouseButton.LeftButton
+        QApplication.sendEvent(window, _enter())
+        _wait_for(record.isVisible, "Record did not appear")
+        if record.isChecked():  # History may already be recording.
+            QTest.mouseClick(record, left)
+        assert clips.mode(SOURCE) is None
+        QTest.mouseClick(record, left)
+        least, name = window._minimum().width, chip.accessibleName()
+        labels: list[str] = []
+        row = [window.tag, chip, record, window.mic_button]
+        rest = (window.usage_ring, *window.buttons.values())
+        row.extend(b for b in rest if b.isVisible())
+        for width in (*range(1200, least, -16), least, 1200):
+            window.resize(width, 300)
+            assert clips.mode(SOURCE) == "session"
+            assert record.isChecked() and record.text() == "● Stop"
+            assert chip.toolTip() == chip.accessibleName() == name
+            assert all(b.isVisible() and b.width() > 0 for b in row)
+            for a, b in pairwise(row):
+                assert a.geometry().right() < b.x(), (width, a, b)
+            if not labels or labels[-1] != chip.text():
+                labels.append(chip.text())
+            if width == least:
+                assert window.tag.dot_only and not chip.icon().isNull()
+                QTest.mouseClick(chip, left)
+                assert window.languages.isVisible()
+                QTest.mouseClick(chip, left)
+        assert labels == ["Detect → English  ▾", "→ EN  ▾", "", "Detect → English  ▾"]
+        QTest.mouseClick(record, left)
+        assert not record.isChecked() and clips.mode(SOURCE) is None
+
+    def install(main, log, state, *, on_exec, **kwargs):
+        def drive(app):
+            try:
+                exercise(state["interface"])
+            except Exception as error:  # noqa: BLE001 - re-raise outside Qt's callback
+                errors.append(error)
+            on_exec(app)
+
+        wrap(main, log, state, on_exec=drive, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(recorder, "seed_data_folder", profile)
+        patch.setattr(recorder, "_install_main_wrappers", install)
+        result = recorder.run_scenario("normal_tray_quit", Path(sys.argv[1]))
+    if errors:
+        raise errors[0]
+    assert result["exit_code"] == 0
+
+
+@pytest.mark.parametrize("with_stop", [False, True], ids=["without-stop", "with-stop"])
+def test_band_gap_keeps_globe_on_left_at_widest_icon_width(
+    window: CaptionWindow, with_stop: bool
+) -> None:
+    """In icon mode the language globe stays left of the stretch (3124), so
+    _band_gap measures space between the left group and the right buttons."""
+    window.record_button.setVisible(with_stop)
+    window.record_button.setChecked(with_stop)
+    window._show_band(True)
+    # Find the widest width that enters StripLabels.ICONS (widest globe width).
+    widest_icon = None
+    least = window._minimum().width
+    for width in range(1200, least - 1, -4):
+        window.resize(width, 300)
+        if window.strip_labels is StripLabels.ICONS and not window.chip.isHidden():
+            widest_icon = width
+            break
+    assert widest_icon is not None
+    window.resize(widest_icon, 300)
+
+    gap_from, gap_to = window._band_gap()
+    left_widgets = [window.tag, window.chip]
+    if with_stop:
+        left_widgets.append(window.record_button)
+    expected_left = window.band.x() + max(w.x() + w.width() for w in left_widgets)
+    right_widgets = [
+        *(b for _, b in window._strip_buttons() if not b.isHidden()),
+        *(c for c in (window.mic_button, window.usage_ring) if not c.isHidden()),
+    ]
+    expected_right = window.band.x() + min(b.x() for b in right_widgets)
+    assert gap_from == expected_left + NOTICE_GAP
+    assert gap_to == expected_right - NOTICE_GAP
+    assert gap_to > gap_from
+
+    window.show_notice("OK")
+    assert window.notice.width() <= gap_to - gap_from
+    place = window._notice_place()
+    assert place.y() < window.caption_rect().y() + BAND_HEIGHT
+    assert place.x() >= gap_from
+    assert place.x() + window.notice.width() <= gap_to
+
+    window.show_notice("Paused")
+    if window.notice.width() > gap_to - gap_from:
+        assert window._notice_place().y() >= window.caption_rect().y() + BAND_HEIGHT
+
+
 @pytest.mark.parametrize("text_scale", [1.0, 2.0], ids=["100-percent", "200-percent"])
 def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     window: CaptionWindow, qapp: QApplication, text_scale: float
@@ -2291,17 +2419,14 @@ def test_kept_notice_actions_remain_inside_a_narrow_caption_window(
         style.use_text_scale(previous)
 
 
-def test_project_1190_surfaces_pass_the_lab_contrast_check_in_all_six_themes(
+def test_end_session_card_and_kept_notice_pass_contrast_in_every_theme(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    # As on origin/1328-cloud d82dc9027: the base's test without its
-    # SidePanel block. The end-session card (kept and not kept) and the
-    # kept-session notice keep their contrast check in all six themes.
     from dataclasses import asdict
 
+    from tests.ui.window_themes import THEMES
     from tools.ui_lab import checks
 
-    from polyglotic_desktop.ui import theme as window_themes
     from polyglotic_desktop.ui_next import style
     from polyglotic_desktop.ui_next.end_session import EndSessionCard
 
@@ -2317,9 +2442,8 @@ def test_project_1190_surfaces_pass_the_lab_contrast_check_in_all_six_themes(
         ]
 
     previous = style.current()
-    counts: dict[str, int] = {}
     try:
-        for family_name, family in sorted(window_themes.THEMES.items()):
+        for family_name, family in sorted(THEMES.items()):
             for mode in ("light", "dark"):
                 palette = getattr(family, mode)
                 chosen = style.Theme(
@@ -2348,20 +2472,10 @@ def test_project_1190_surfaces_pass_the_lab_contrast_check_in_all_six_themes(
                 window.show_kept_notice(lambda _change: None)
                 failures += contrast_findings(f"{key}.notice", window.kept_notice)
                 window.kept_ok.click()
-                counts[key] = len(failures)
                 assert failures == [], (key, failures)
                 qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     finally:
         style.use(previous)
-
-    assert counts == {
-        "glaze-dark": 0,
-        "glaze-light": 0,
-        "margin-dark": 0,
-        "margin-light": 0,
-        "signal-dark": 0,
-        "signal-light": 0,
-    }
 
 
 class Clock:
@@ -3046,17 +3160,23 @@ def test_a_renamed_app_is_renamed_on_its_window(window: CaptionWindow) -> None:
 
 
 def test_the_band_covers_whole_rows_never_half_a_label(window: CaptionWindow) -> None:
-    """On hover the strip half-covered the top line's label (112's
-    screenshots): now what it would cut isn't drawn - whole rows."""
+    """DECISIONS #379 (supersedes 113 / 151/W3 whole-row snapping under the band):
+    on hover, captions clip cleanly at `band_height() + 1.0` so nothing draws
+    under the band, while captions wholly above the band are excluded from placed."""
     window.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
-    line = next(ln for ln in window.view.lines if ln.label)
-    laid = window.canvas.laid_at(line, window.width() - 28)
-    assert laid.label is not None
-    straddling = BAND_HEIGHT - 10.0  # the label's top under the band, its foot below
-    top = window.canvas._clear_of_band([(line, laid, straddling)])
-    assert top >= straddling + laid.rows[0].top  # the label and its gap hidden
-    below = window.canvas._clear_of_band([(line, laid, BAND_HEIGHT + 4.0)])
-    assert below == BAND_HEIGHT + 1  # nothing under the band: nothing hidden
+    window._show_band(True)
+    window.canvas.grab()
+    band_edge = float(BAND_HEIGHT + 1.0)
+    assert window.canvas.clear_top == pytest.approx(band_edge)
+    for _, laid, rect in window.canvas.placed:
+        bottoms = [
+            rect.top() + row.top + row.layout.boundingRect().bottom()
+            for row in laid.rows
+        ]
+        assert any(bottom > band_edge + 0.01 for bottom in bottoms)
+    window._show_band(False)
+    window.canvas.grab()
+    assert window.canvas.clear_top == pytest.approx(float(PAD))
 
 
 def test_original_only_says_so_on_the_strip(window: CaptionWindow) -> None:
@@ -3131,25 +3251,32 @@ def test_notes_are_never_under_12_px(window: CaptionWindow) -> None:
 
 
 def test_the_top_row_is_never_cut_through_its_glyphs(window: CaptionWindow) -> None:
-    """151's W3 (176): with more captions than fit, the oldest row in view
-    was drawn cut at the panel's top, half its glyphs showing. Now only
-    whole rows show there, as under the band."""
+    """DECISIONS #379 (supersedes 151/W3 at-rest top-snapping): with more
+    captions than fit, captions remain rendered and naturally clipped at PAD
+    until their bottom scrolls completely above PAD."""
     assert not window.band_shown
+    saw_straddling = False
     for height in range(180, 420, 7):  # rows land at every offset
         window.resize(window.width(), height)
-        window.canvas.grab()  # painted: where it started
+        window.canvas.grab()  # painted: natural top clip edge stays at PAD
         top = window.canvas.clear_top
+        assert top == pytest.approx(float(PAD))
         for _, laid, rect in window.canvas.placed:
+            bottoms = [
+                rect.top() + row.top + row.layout.boundingRect().bottom()
+                for row in laid.rows
+            ]
+            assert any(bottom > top + 0.01 for bottom in bottoms), (
+                height,
+                bottoms,
+                top,
+            )
             for row in laid.rows:
                 row_top = rect.top() + row.top
-                row_foot = row_top + row.layout.boundingRect().height()
-                if row_foot > top:  # drawn, wholly or in part
-                    assert row_top >= top - 0.01, (height, row_top, top)
-    line = window.view.lines[-1]
-    laid = window.canvas.laid_at(line, window.width() - 28)
-    cut = 14.0 - laid.rows[0].top - 3.0  # its first row straddles the top
-    assert window.canvas._clear_of([(line, laid, cut)], 14.0) > 14.0
-    assert window.canvas._clear_of([(line, laid, 20.0)], 14.0) == 14.0
+                row_foot = row_top + row.layout.boundingRect().bottom()
+                if row_top < top - 1.0 and row_foot > top + 1.0:
+                    saw_straddling = True
+    assert saw_straddling
 
 
 LONG_ZH = (

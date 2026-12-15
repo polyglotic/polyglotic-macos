@@ -49,7 +49,9 @@
               18
             ],
             "key": true,
-            "confidence": 0.95
+            "confidence": 0.95,
+            "original_pos": "noun",
+            "translation_pos": "noun"
           },
           {
             "original": [
@@ -61,7 +63,8 @@
               26
             ],
             "key": true,
-            "confidence": 0.81
+            "confidence": 0.81,
+            "translation_pos": "adjective"
           }
         ]
       }

@@ -1,0 +1,749 @@
+"""Run the Linux entrypoint against small suites with real pytest and JUnit."""
+
+import itertools
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Any, Self
+
+import pytest
+
+from tools import ci_workers, linux_ci
+
+
+def run_lane(
+    root: Path, lane: str, *, with_time: bool = True
+) -> subprocess.CompletedProcess[str]:
+    project = Path(__file__).resolve().parents[2]
+    (root / "pytest.ini").write_text("[pytest]\nmarkers = timing: wall clock\n")
+    env = root / "env"
+    handoff = (
+        dict(line.split("=", 1) for line in env.read_text().splitlines())
+        if env.exists()
+        else {}
+    )
+    return subprocess.run(
+        [sys.executable, "-m", "tools.linux_ci", lane],
+        cwd=root,
+        check=False,
+        env={
+            **os.environ,
+            # A nested lane must never wait for a slot held by its parent.
+            "HOME": str(root),
+            linux_ci.TIMING_FILES: handoff.get(linux_ci.TIMING_FILES, ""),
+            "GITHUB_ENV": str(root / "env"),
+            "PATH": os.environ["PATH"] if with_time else str(root),
+            "CI_METRICS_PATH": str(root / "metrics"),
+            "GITHUB_STEP_SUMMARY": str(root / "summary"),
+            "PYTHONPATH": os.pathsep.join(map(str, (project / "src", project))),
+            # Expose the judge's warning on a passing test.
+            "PYTEST_ADDOPTS": "-s --tb=short",
+            "GITHUB_ACTIONS": "true",
+            "RUNNER_ENVIRONMENT": "self-hosted",
+            "GITHUB_EVENT_NAME": "pull_request",
+            "POLYGLOTIC_BUDGETS_NOT_JUDGED": "0",
+        },
+        timeout=30,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux PR frame notice")
+@pytest.mark.parametrize("fails", [False, True])
+def test_both_lanes_keep_the_budget_judges_verdict(tmp_path: Path, fails: bool) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_frames.py").write_text(
+        f"""
+from pathlib import Path
+
+import pytest
+
+from tests.budget_judge import Sampled, within
+from polyglotic_desktop.perf.budgets import FRAME, SLOT
+
+
+@pytest.mark.parametrize("lane", ["functional", pytest.param("timing", marks=pytest.mark.timing)])
+def test_frame(lane):
+    import os
+    assert "CI_METRICS_PATH" not in os.environ
+    with Path("runs").open("a") as log:
+        print(lane, file=log)
+    # A median miss is advisory on Linux PRs only while every run fits the slot.
+    duration = {"SLOT.ms" if fails else "FRAME.ms"} + 1
+    within(FRAME, lambda: Sampled((duration,), busy=0.0))
+"""
+    )
+    for lane in ("functional", "timing"):
+        result = run_lane(tmp_path, lane)
+        output = result.stdout + result.stderr
+        assert result.returncode == int(fails), output
+        assert f"ci_workers: {lane} wait=" in output and "running=" in output
+        if fails:
+            assert "ms (any one run" in output
+            assert "1 failed, 0 passed" in output
+            assert "::warning" not in output
+        else:
+            assert "::warning title=Timing notice" in output
+    assert (tmp_path / "runs").read_text().splitlines() == ["functional", "timing"]
+    rows = (tmp_path / "metrics").read_text("utf-8").splitlines()
+    for lane, batch, pool in zip(
+        ("functional", "timing"), rows[::2], rows[1::2], strict=True
+    ):
+        record = json.loads(batch)
+        assert record["lane"] == json.loads(pool)["lane"] == lane
+        assert record["batch"] == 1 and record["seconds"] > 0
+
+
+@pytest.mark.parametrize(("lane", "code"), [("timing", 1), ("functional", 3)])
+def test_session_failure_survives_a_report_with_no_failures(
+    tmp_path: Path, lane: str, code: int
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_example.py").write_text("def test_example(): pass\n")
+    (tests / "conftest.py").write_text(
+        "import pytest\n@pytest.hookimpl(trylast=True)\n"
+        f"def pytest_sessionfinish(session):\n    session.exitstatus = {code}\n"
+    )
+    result = run_lane(tmp_path, lane)
+    assert result.returncode == code, result.stdout + result.stderr
+    assert result.stdout.strip().endswith(
+        "0 passed" if lane == "timing" else "1 passed"
+    )
+
+
+def test_empty_functional_batch_keeps_a_session_failure_and_skips_handoff(
+    tmp_path: Path,
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_timed.py").write_text(
+        "import pytest\n@pytest.mark.timing\ndef test_timed(): pass\n"
+    )
+    # The real profile guard uses the default hook order and can fail after
+    # pytest has handed NO_TESTS_COLLECTED to every session-finish hook.
+    (tests / "conftest.py").write_text(
+        "import pytest\ndef pytest_sessionfinish(session, exitstatus):\n"
+        "    session.exitstatus = pytest.ExitCode.TESTS_FAILED\n"
+    )
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "functional batch 1 exited 1" in result.stdout
+    assert not (tmp_path / "env").exists()
+
+
+def test_timing_handoff_handles_mixed_marks_and_recollects_changed_files(
+    tmp_path: Path,
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    plain = tests / "test_plain.py"
+    plain.write_text(
+        "from pathlib import Path\nPath('collected').touch()\ndef test_plain(): pass\n"
+    )
+    (tests / "test_mixed.py").write_text(
+        "import pytest\n"
+        "@pytest.mark.parametrize('x', [1, pytest.param(2, marks=pytest.mark.timing)])\n"
+        "def test_mixed(x): assert x > 0\n"
+    )
+    (tests / "test_timed.py").write_text(
+        "import pytest\npytestmark = pytest.mark.timing\ndef test_timed(): pass\n"
+    )
+    ordinary = run_lane(tmp_path, "functional")
+    assert ordinary.returncode == 0, ordinary.stdout + ordinary.stderr
+    assert ordinary.stdout.strip().endswith("2 passed")
+    collected = tmp_path / "collected"
+    collected.unlink()
+    timing = run_lane(tmp_path, "timing")
+    assert timing.returncode == 0, timing.stdout + timing.stderr
+    assert timing.stdout.strip().endswith("2 passed")
+    assert not collected.exists()
+
+    plain.write_text("import pytest\n@pytest.mark.timing\ndef test_new(): pass\n")
+    changed = run_lane(tmp_path, "timing")
+    assert changed.returncode == 0, changed.stdout + changed.stderr
+    assert changed.stdout.strip().endswith("3 passed")
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux worker leases")
+def test_longest_batches_can_overlap_and_a_crash_keeps_the_other_verdicts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    root = Path(__file__).resolve().parents[2]
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HOME", str(tmp_path))
+    monkeypatch.setenv("PYTHONPATH", str(root))
+    monkeypatch.setenv("POLYGLOTIC_TEST_WORKERS", "2")
+    monkeypatch.setenv("GITHUB_ENV", str(tmp_path / "env"))
+    monkeypatch.setattr(ci_workers, "_resources", lambda: (2, 16 * ci_workers.GIB))
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    names = [f"tests/test_{name}.py" for name in ("crash", "first", "second")]
+    Path(names[0]).write_text("import os\ndef test_crash(): os._exit(3)\n")
+    for name, other in (("first", "second"), ("second", "first")):
+        (tests / f"test_{name}.py").write_text(
+            f"""
+from pathlib import Path
+import time
+
+def test_share(tmp_path, pytestconfig):
+    # The two workers must run together to reach this barrier.
+    Path("{name}").write_text(str(tmp_path) + " " + str(pytestconfig.cache.makedir("here")))
+    deadline = time.monotonic() + 10
+    while not Path("{other}").exists():
+        assert time.monotonic() < deadline
+        time.sleep(0.02)
+    assert "{name}" != "second", "expected failure from second batch"
+"""
+        )
+    history = tmp_path / "history"
+    history.write_text(json.dumps({names[1]: 10, names[2]: 20}))
+    code = linux_ci._run("functional", [[n] for n in names], tmp_path, history)
+    output = capsys.readouterr().out
+    assert code == 3, output
+    assert (
+        output.index("batch 3/3")
+        < output.index("batch 2/3")
+        < output.index("batch 1/3")
+    )
+    assert "NO REPORT functional batch 1 (exit 3)" in output
+    assert "expected failure from second batch" in output
+    assert "1 failed, 1 passed, 1 reports missing" in output
+    first, second = (Path(name).read_text().split() for name in ("first", "second"))
+    assert first[0] != second[0] and first[1] != second[1]
+    assert not (tmp_path / "env").exists()
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux process groups")
+def test_cancelling_the_lane_reaps_the_batch(tmp_path: Path) -> None:
+    import time
+
+    root = Path(__file__).resolve().parents[2]
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_wait.py").write_text(
+        "import time\nfrom pathlib import Path\n"
+        "def test_wait():\n"
+        "    Path('ready').touch()\n"
+        "    time.sleep(30)\n"
+    )
+    with subprocess.Popen(
+        [sys.executable, "-m", "tools.linux_ci", "functional"],
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            # Make pytest the direct child even when GNU time is installed.
+            "PATH": str(tmp_path),
+            "HOME": str(tmp_path),
+            "PYTHONPATH": str(root),
+            "GITHUB_ENV": str(tmp_path / "env"),
+        },
+    ) as process:
+        try:
+            deadline = time.monotonic() + 10
+            while not (tmp_path / "ready").exists():
+                assert process.poll() is None and time.monotonic() < deadline
+                time.sleep(0.02)
+            children = Path(f"/proc/{process.pid}/task/{process.pid}/children")
+            child = int(children.read_text().strip())
+            process.terminate()
+            assert process.wait(timeout=10) != 0
+            assert not Path(f"/proc/{child}").exists()
+        finally:
+            if process.poll() is None:
+                process.kill()
+
+
+@pytest.mark.skipif(
+    sys.platform != "linux" or not os.access("/var/tmp", os.W_OK | os.X_OK),
+    reason="runner with writable /var/tmp",
+)
+def test_completed_batch_releases_scratch_before_next_batch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("POLYGLOTIC_CI_SCRATCH", raising=False)
+    monkeypatch.setenv("POLYGLOTIC_TEST_WORKERS", "1")
+    monkeypatch.setenv("TMPDIR", str(tmp_path))
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_a.py").write_text(
+        """
+import tempfile
+from pathlib import Path
+
+def test_first(tmp_path, pytestconfig):
+    locations = [tmp_path, pytestconfig.cache.makedir("data"), tempfile.gettempdir()]
+    Path("locations").write_text("\\n".join(map(str, locations)))
+"""
+    )
+    (tests / "test_b.py").write_text(
+        """
+from pathlib import Path
+
+def test_second():
+    for path in Path("locations").read_text().splitlines():
+        assert not Path(path).exists(), path
+"""
+    )
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip().endswith("2 passed")
+    for path in (tmp_path / "locations").read_text().splitlines():
+        assert Path(path).is_relative_to("/var/tmp")
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux scratch fallback")
+def test_lane_uses_system_temp_when_var_tmp_is_read_only(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import tempfile
+
+    monkeypatch.delenv("POLYGLOTIC_CI_SCRATCH", raising=False)
+
+    def create(
+        *, prefix: str, dir: str | None = None
+    ) -> tempfile.TemporaryDirectory[str]:
+        if dir == "/var/tmp":
+            raise PermissionError(dir)
+        return tempfile.TemporaryDirectory(prefix=prefix, dir=dir)
+
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(linux_ci, "TemporaryDirectory", create)
+    with linux_ci._lane_directory("timing") as directory:
+        assert Path(directory).parent == tmp_path
+    assert not Path(directory).exists()
+
+
+def test_passing_tmp_path_is_deleted_at_teardown_while_failed_is_kept(
+    tmp_path: Path,
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_retention.py").write_text(
+        """
+from pathlib import Path
+
+
+def test_pass(tmp_path):
+    (tmp_path / "ok.txt").write_text("ok")
+    Path("pass_dir").write_text(str(tmp_path))
+
+
+def test_fail(tmp_path):
+    (tmp_path / "bad.txt").write_text("bad")
+    Path("fail_dir").write_text(str(tmp_path))
+    assert False, "keep failed tmp_path"
+
+
+def test_verify_retention():
+    pass_dir = Path(Path("pass_dir").read_text())
+    fail_dir = Path(Path("fail_dir").read_text())
+    assert not pass_dir.exists(), f"passing tmp_path survived teardown: {pass_dir}"
+    assert (fail_dir / "bad.txt").read_text() == "bad"
+"""
+    )
+    result = run_lane(tmp_path, "functional")
+    output = result.stdout + result.stderr
+    assert result.returncode == 1, output
+    assert "1 failed, 2 passed" in result.stdout, output
+
+
+def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from types import TracebackType
+
+    class FakePool:
+        def __init__(self, max_workers: int, *, timing: bool = False) -> None:
+            self._used = False
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(
+            self,
+            exc_type: type[BaseException] | None,
+            exc: BaseException | None,
+            tb: TracebackType | None,
+        ) -> None:
+            return None
+
+        def acquire(self, limit: int | None = None) -> int:
+            if self._used:
+                return 0
+            self._used = True
+            return min(limit or 1, 1)
+
+        def release(self, count: int) -> None:
+            self._used = False
+
+    # 12 batches: batch 1 has missing fs_out, batch 2 has multiple fs_out lines
+    # (last line is the outer GNU time total), batches 3-12 have distinct counts.
+    stderr_by_batch: dict[int, bytes] = {
+        1: b"warning without metrics\n",
+        2: (
+            b"nested wall=0.10 peak_process_KiB=100 fs_out=9999 exit=0\n"
+            b"wall=0.45 peak_process_KiB=51200 fs_out=150 exit=0\n"
+        ),
+        3: b"wall=0.20 peak_process_KiB=40000 fs_out=100 exit=0\n",
+        4: b"wall=0.30 peak_process_KiB=40000 fs_out=400 exit=0\n",
+        5: b"wall=0.10 peak_process_KiB=40000 fs_out=50 exit=0\n",
+        6: b"wall=0.80 peak_process_KiB=40000 fs_out=1200 exit=0\n",
+        7: b"wall=0.25 peak_process_KiB=40000 fs_out=300 exit=0\n",
+        8: b"wall=0.55 peak_process_KiB=40000 fs_out=800 exit=0\n",
+        9: b"wall=0.15 peak_process_KiB=40000 fs_out=200 exit=0\n",
+        10: b"wall=0.40 peak_process_KiB=40000 fs_out=600 exit=0\n",
+        11: b"wall=0.70 peak_process_KiB=40000 fs_out=900 exit=0\n",
+        12: b"wall=0.50 peak_process_KiB=40000 fs_out=700 exit=0\n",
+    }
+    scratch_bytes_by_batch = {i: i * 1024 for i in range(1, 13)}
+    scratch_bytes_by_batch[6] = 2 * 1024 * 1024  # 2.00 MiB peak
+    commands: list[list[str]] = []
+
+    class FakePopen:
+        def __init__(
+            self,
+            command: list[str],
+            *,
+            env: dict[str, str],
+            stdout: Any,
+            stderr: Any,
+            start_new_session: bool,
+        ) -> None:
+            commands.append(command)
+            batch_dir = Path(command[command.index("--ci-batch") + 1])
+            index = int(batch_dir.name)
+            scratch = batch_dir / "work"
+            (scratch / "payload.bin").write_bytes(b"x" * scratch_bytes_by_batch[index])
+            stderr.write(stderr_by_batch[index])
+            stderr.flush()
+            (batch_dir / "report.xml").write_text(
+                '<testsuite tests="1">'
+                f'<testcase classname="tests.test_b{index:02d}" '
+                f'file="tests/test_b{index:02d}.py" name="test_ok" time="0.01"/>'
+                "</testsuite>",
+                encoding="utf-8",
+            )
+
+        def poll(self) -> int:
+            return 0
+
+        def kill(self) -> None:
+            return None
+
+        def wait(self) -> int:
+            return 0
+
+    batches = [
+        [f"tests/test_b{i:02d}.py", f"tests/test_extra_{i:02d}.py"]
+        for i in range(1, 13)
+    ]
+    monkeypatch.setattr(linux_ci.sys, "platform", "linux")
+    monkeypatch.setattr(
+        linux_ci, "which", lambda name: "/usr/bin/time" if name == "time" else None
+    )
+    monkeypatch.setattr(linux_ci, "WorkerPool", FakePool)
+    monkeypatch.setattr(linux_ci.subprocess, "Popen", FakePopen)
+
+    code = linux_ci._run(
+        "functional", batches, tmp_path / "lane", tmp_path / "hist.json"
+    )
+    captured = capsys.readouterr()
+    assert code == 0, captured.out + captured.err
+
+    # Every batch invokes GNU time with fs_out=%O and pytest retention policy.
+    assert len(commands) == 12
+    for command in commands:
+        assert command[:3] == [
+            "/usr/bin/time",
+            "-f",
+            "wall=%e peak_process_KiB=%M fs_out=%O exit=%x",
+        ]
+        assert ("-o", "tmp_path_retention_policy=failed") in itertools.pairwise(command)
+
+    # Every batch's work directory was cleaned up after measuring scratch size.
+    for index in range(1, 13):
+        assert not (tmp_path / "lane" / str(index) / "work").exists()
+
+    # Lane total fs_out (150+100+400+50+1200+300+800+200+600+900+700 = 5400)
+    # and peak scratch (2.00 MiB / 2097152 bytes) are printed in the summary.
+    assert "total fs_out=5400 blocks" in captured.out, captured.out
+    assert "2.00 MiB (2097152 bytes)" in captured.out, captured.out
+
+    # Top 10 writers are ordered descending by fs_out, with batch 5 (50) and
+    # batch 1 (missing) omitted from the top 10.
+    top_header = "functional top 10 writers by fs_out:"
+    assert top_header in captured.out, captured.out
+    after_header = captured.out.split(top_header, 1)[1].splitlines()
+    writer_lines = [line for line in after_header if line.startswith("  batch ")]
+    assert len(writer_lines) == 10, writer_lines
+    expected_order = [6, 11, 8, 12, 10, 4, 7, 9, 2, 3]
+    for line, expected_batch in zip(writer_lines, expected_order, strict=True):
+        assert line.startswith(f"  batch {expected_batch}:"), line
+        assert f"tests/test_b{expected_batch:02d}.py" in line
+        assert f"tests/test_extra_{expected_batch:02d}.py" in line
+    assert "fs_out=1200 blocks" in writer_lines[0]
+    assert "2.00 MiB (2097152 bytes)" in writer_lines[0]
+    assert "fs_out=150 blocks" in writer_lines[8]
+    assert not any("batch 5:" in line or "batch 1:" in line for line in writer_lines)
+    assert captured.out.strip().endswith("12 passed")
+
+
+def test_real_lane_measures_scratch_size_before_cleanup(tmp_path: Path) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_scratch.py").write_text(
+        """
+import os
+from pathlib import Path
+
+
+def test_writes_to_tmpdir():
+    (Path(os.environ["TMPDIR"]) / "blob.bin").write_bytes(b"a" * 65536)
+"""
+    )
+    result = run_lane(tmp_path, "functional")
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert "functional disk summary:" in result.stdout, output
+    assert "peak scratch=" in result.stdout, output
+    assert "functional top 10 writers by fs_out:" in result.stdout, output
+    assert "tests/test_scratch.py" in result.stdout, output
+    # Scratch size includes at least the 65536-byte file written to TMPDIR.
+    match = re.search(r"peak scratch=\d+\.\d+ MiB \((\d+) bytes\)", result.stdout)
+    assert match is not None and int(match.group(1)) >= 65536, result.stdout
+    assert result.stdout.strip().endswith("1 passed")
+
+
+def test_lane_directory_honors_polyglotic_ci_scratch_and_falls_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    import tempfile
+
+    custom = tmp_path / "ramdisk"
+    custom.mkdir()
+    monkeypatch.setenv("POLYGLOTIC_CI_SCRATCH", str(custom))
+    with linux_ci._lane_directory("functional") as directory:
+        assert Path(directory).parent == custom
+        assert Path(directory).name.startswith("desktop-functional-")
+    assert not Path(directory).exists()
+    assert capsys.readouterr().out == ""
+
+    # Whitespace-only env var is treated as unset without printing a fallback note.
+    fallback_tmp = tmp_path / "sys_tmp"
+    fallback_tmp.mkdir()
+    monkeypatch.setattr(tempfile, "tempdir", str(fallback_tmp))
+    monkeypatch.setenv("POLYGLOTIC_CI_SCRATCH", "   ")
+    if sys.platform != "linux":
+        with linux_ci._lane_directory("timing") as directory:
+            assert Path(directory).parent == fallback_tmp
+        assert capsys.readouterr().out == ""
+
+    # Unusable POLYGLOTIC_CI_SCRATCH logs a clear note and falls back safely.
+    missing = tmp_path / "unmounted-ramdisk"
+    monkeypatch.setenv("POLYGLOTIC_CI_SCRATCH", str(missing))
+    var_tmp = tmp_path / "var_tmp"
+    var_tmp.mkdir()
+
+    def create_with_var_tmp(
+        *, prefix: str, dir: str | None = None
+    ) -> tempfile.TemporaryDirectory[str]:
+        if dir == "/var/tmp":
+            return tempfile.TemporaryDirectory(prefix=prefix, dir=str(var_tmp))
+        return tempfile.TemporaryDirectory(prefix=prefix, dir=dir)
+
+    monkeypatch.setattr(linux_ci.sys, "platform", "linux")
+    monkeypatch.setattr(linux_ci, "TemporaryDirectory", create_with_var_tmp)
+    with linux_ci._lane_directory("functional") as directory:
+        assert Path(directory).parent == var_tmp
+    note = capsys.readouterr().out
+    assert "POLYGLOTIC_CI_SCRATCH" in note and str(missing) in note
+
+    # If both POLYGLOTIC_CI_SCRATCH and /var/tmp fail, falls back to system temp.
+    def create_failing_var_tmp(
+        *, prefix: str, dir: str | None = None
+    ) -> tempfile.TemporaryDirectory[str]:
+        if dir == "/var/tmp":
+            raise PermissionError(dir)
+        return tempfile.TemporaryDirectory(prefix=prefix, dir=dir)
+
+    monkeypatch.setattr(linux_ci, "TemporaryDirectory", create_failing_var_tmp)
+    with linux_ci._lane_directory("timing") as directory:
+        assert Path(directory).parent == fallback_tmp
+    note = capsys.readouterr().out
+    assert "POLYGLOTIC_CI_SCRATCH" in note and "/var/tmp" in note
+
+
+def test_run_lane_places_scratch_inside_polyglotic_ci_scratch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scratch_root = tmp_path / "custom_scratch"
+    scratch_root.mkdir()
+    monkeypatch.setenv("POLYGLOTIC_CI_SCRATCH", str(scratch_root))
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_location.py").write_text(
+        """
+import os
+from pathlib import Path
+
+
+def test_tmp_location(tmp_path):
+    Path("where").write_text(f"{tmp_path}\\n{os.environ['TMPDIR']}")
+"""
+    )
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    for raw in (tmp_path / "where").read_text().splitlines():
+        assert Path(raw).resolve().is_relative_to(scratch_root.resolve())
+
+
+@pytest.mark.parametrize(("condition", "exit_code"), [("True", 0), ("False", 1)])
+def test_batched_linux_checks_run_without_gnu_time(
+    tmp_path: Path, condition: str, exit_code: int
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_example.py").write_text(
+        f"def test_example():\n    assert {condition}\n", encoding="utf-8"
+    )
+    result = run_lane(tmp_path, "functional", with_time=False)
+    assert result.returncode == exit_code, result.stdout + result.stderr
+    assert "GNU time unavailable" in result.stdout
+    assert "NO REPORT" not in result.stdout
+    expected = "1 failed, 0 passed" if exit_code else "1 passed"
+    assert result.stdout.rstrip().endswith(expected)
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux signals and core limits")
+@pytest.mark.parametrize("with_time", [False, True])
+def test_linux_crash_names_the_test(tmp_path: Path, with_time: bool) -> None:
+    if with_time and not shutil.which("time"):
+        pytest.skip("GNU time unavailable")
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_native_failure.py").write_text(
+        "import os, resource, sys\n"
+        "def test_abort_during_lookup(capsys):\n"
+        "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
+        "    with capsys.disabled():\n"
+        "        sys.stderr.buffer.write(b'prelude' * 40000 + b'\\xff lookup started\\n')\n"
+        "        sys.stderr.flush()\n"
+        "    os.abort()\n",
+        encoding="utf-8",
+    )
+    (tests / "test_next.py").write_text("def test_next(): pass\n", encoding="utf-8")
+    result = run_lane(tmp_path, "functional", with_time=with_time)
+    assert result.returncode == 1
+    code = 134 if with_time else -6
+    before, missing, tail = result.stdout.partition(
+        f"NO REPORT functional batch 1 (exit {code})"
+    )
+    assert missing
+    assert before.index("functional batch 1/2") < before.index("functional batch 2/2")
+    assert tail.endswith("1 passed, 1 reports missing\n")
+    assert "Fatal Python error: Aborted" in tail
+    assert re.search(
+        r'test_native_failure\.py", line \d+ in test_abort_during_lookup', tail
+    )
+    assert "\ufffd lookup started" in tail
+    assert len(tail) + len(result.stderr) < 70_000
+    if with_time:
+        assert "peak_process_KiB=" in tail
+        assert "peak_process_KiB=" in result.stderr
+    else:
+        assert "GNU time unavailable" in before
+
+
+def test_linux_missing_xml_even_on_zero_exit(tmp_path: Path) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_no_xml.py").write_text(
+        "import os, pytest\n@pytest.mark.timing\ndef test_no_xml(): os._exit(0)\n",
+        encoding="utf-8",
+    )
+    result = run_lane(tmp_path, "timing", with_time=False)
+    assert result.returncode == 1
+    assert "NO REPORT timing batch 1 (exit 0)" in result.stdout
+    assert result.stdout.endswith("0 passed, 1 reports missing\n")
+
+
+@pytest.fixture(scope="module", params=[False, True])
+def redirected_batches(
+    tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
+) -> tuple[str, str]:
+    if sys.platform != "linux":
+        pytest.skip("Linux signals and core limits")
+    if request.param and not shutil.which("time"):
+        pytest.skip("GNU time unavailable")
+    root = tmp_path_factory.mktemp("redirected")
+    tests = root / "tests"
+    tests.mkdir()
+    log = root / "build/faulthandler.log"
+    log.parent.mkdir()
+    log.write_bytes(b"stale-3011\n")
+    (tests / "conftest.py").write_text(
+        "pytest_plugins = ('tests.faulthandler_kept',)\n", encoding="utf-8"
+    )
+    (tests / "test_first.py").write_text(
+        "import os, resource, sys\n"
+        "def test_before_redirect(pytestconfig):\n"
+        "    path = pytestconfig.getoption('ci_batch') / 'faulthandler.log'\n"
+        "    with path.open('ab') as log:\n"
+        "        log.write(b'prelude' * 40000 + b'\\xff ready\\n')\n"
+        "def test_abort_after_redirect(capsys):\n"
+        "    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))\n"
+        "    with capsys.disabled():\n"
+        "        print('redirected-3011', file=sys.stderr, flush=True)\n"
+        "    os.abort()\n",
+        encoding="utf-8",
+    )
+    # The planner balances by file size. Give each file its own batch.
+    size = (tests / "test_first.py").stat().st_size
+    (tests / "test_second.py").write_bytes(
+        b"import os\ndef test_no_report(): os._exit(0)\n".ljust(size)
+    )
+    (tests / "test_third.py").write_bytes(b"def test_next(): pass\n".ljust(size))
+    result = run_lane(root, "functional", with_time=request.param)
+    assert result.returncode == 1
+    # Parallel workers write private traces. The old shared file stays intact.
+    assert log.read_bytes() == b"stale-3011\n"
+    code = 134 if request.param else -6
+    before, first, second = result.stdout.split("NO REPORT ")
+    assert "prelude" not in before + result.stderr
+    assert "prelude" in first
+    assert "Fatal Python error: Aborted" in first
+    assert "test_abort_after_redirect" in first
+    assert first.startswith(f"functional batch 1 (exit {code})")
+    assert second.startswith("functional batch 2 (exit 0)")
+    assert second.endswith("1 passed, 2 reports missing\n")
+    return first, second
+
+
+def test_linux_crash_after_plugin_redirect_names_the_test(
+    redirected_batches: tuple[str, str],
+) -> None:
+    first, _ = redirected_batches
+    assert "redirected-3011" in first
+    assert "Fatal Python error: Aborted" in first
+    assert re.search(r'test_first\.py", line \d+ in test_abort_after_redirect', first)
+    assert "\ufffd ready" in first
+    assert "stale-3011" not in first
+    assert len(first) < 70_000
+
+
+def test_missing_report_without_new_fault_omits_old_trace(
+    redirected_batches: tuple[str, str],
+) -> None:
+    _, second = redirected_batches
+    assert "test_abort_after_redirect" not in second
+    assert "Fatal Python error" not in second
+    assert "stale-3011" not in second
+    assert "redirected-3011" not in second

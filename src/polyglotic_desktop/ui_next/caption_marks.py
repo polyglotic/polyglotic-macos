@@ -42,11 +42,13 @@ from polyglotic_desktop.core.learning.vocabulary import Changed
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind, WordLinks
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next.caption_layout import (
+    LIGHT_LINK_CONTRAST,
     LINK_CONTRAST,
     LINK_MARK,
     SAVED_MARK,
     Mark,
 )
+from polyglotic_desktop.ui_next.views.caption_window import LIGHT_PANEL, LIGHT_SAVED
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.contrast import (
     AA_TEXT,
@@ -138,7 +140,13 @@ def _link_colours(
         for colour in LINK_COLORS
         if all(
             ciede2000(
-                readable_through(colour, background, opacity, 1.0, LINK_CONTRAST),
+                readable_through(
+                    colour,
+                    background,
+                    opacity,
+                    1.0,
+                    LIGHT_LINK_CONTRAST if background == LIGHT_PANEL else LINK_CONTRAST,
+                ),
                 row,
             )
             >= APART_FROM_TEXT
@@ -400,7 +408,9 @@ class CaptionMarks:
                     readable_on(
                         color,
                         self.panel.background,
-                        LINK_CONTRAST
+                        LIGHT_LINK_CONTRAST
+                        if self.panel.background == LIGHT_PANEL
+                        else LINK_CONTRAST
                         if QColor(self.panel.background).lightnessF() > 0.5
                         else AA_TEXT,
                     )
@@ -410,6 +420,8 @@ class CaptionMarks:
             ink = readable_through(
                 color, self.panel.background, self.panel.opacity, 1.0, AA_TEXT
             )
+            if self.panel.background == LIGHT_PANEL:
+                ink = readable_on(color, LIGHT_SAVED, AA_TEXT)
             format_.setForeground(QColor(ink))
             format_.setProperty(SAVED_MARK, True)
         else:
@@ -421,7 +433,15 @@ class CaptionMarks:
             # readable on the panel: the dash colour is picked for dark ones
             vivid = vibrant(color, self.panel.vibrance)
             format_.setUnderlineColor(
-                QColor(readable_on(vivid, self.panel.background, MARK_CONTRAST))
+                QColor(
+                    readable_on(
+                        vivid,
+                        LIGHT_SAVED
+                        if self.panel.background == LIGHT_PANEL
+                        else self.panel.background,
+                        MARK_CONTRAST,
+                    )
+                )
             )
         self._formats[(kind, color, link)] = format_
         return format_

@@ -20,7 +20,15 @@ from PySide6.QtWidgets import (
 from polyglotic_desktop.core.learning.levels import LINKS_FROM
 from polyglotic_desktop.core.listening.display import JapaneseReading, LanguageLabel
 from polyglotic_desktop.ui_next import controls, glyphs, style
-from polyglotic_desktop.ui_next.controls import INSET, Card, Flow, Row, Segmented, label
+from polyglotic_desktop.ui_next.controls import (
+    INSET,
+    Card,
+    Flow,
+    Row,
+    Segmented,
+    SwitchRow,
+    label,
+)
 from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
 from polyglotic_desktop.ui_next.languages import in_sentence, language_name
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
@@ -277,21 +285,25 @@ class LanguageLabelCard(Card):
         self.combo.blockSignals(blocked)
 
 
-def focus_home_sound(home_page: QWidget, key: str = "speakers") -> bool:
-    """Scroll Home to its Sound card and focus the requested control without
-    modifying Home (PARITY row 58)."""
+def focus_home_control(home_page: QWidget, key: str) -> None:
+    """Reach a visible Home control even after a hidden page has reflowed."""
     scroll = getattr(home_page, "page", home_page)
-    target_names = {
-        "speakers": "sound.speakers",
-        "microphone": "sound.mics",
-        "own_speech": "sound.my_speech",
-    }
-    wanted = target_names.get(key, "sound.speakers")
-    target = scroll.findChild(QWidget, wanted) or scroll.findChild(
-        QWidget, "sound.speakers"
-    )
-    if target is None:
-        return False
+    names: tuple[str, ...]
+    if key == "pace":
+        # Review sits beside the summary. Before the first session Recent
+        # is hidden, so offer the real captioning control on Home instead.
+        names = ("home.just_ended.review", "home.last_session.open", "picker.start")
+    else:
+        names = {
+            "microphone": ("sound.mics", "sound.speakers"),
+            "own_speech": ("sound.my_speech", "sound.speakers"),
+        }.get(key, ("sound.speakers",))
+    for name in names:
+        target = scroll.findChild(QWidget, name)
+        if target is not None and target.isVisible():
+            break
+    else:
+        return
 
     def land() -> None:
         if isinstance(scroll, QScrollArea):
@@ -304,7 +316,6 @@ def focus_home_sound(home_page: QWidget, key: str = "speakers") -> bool:
 
     land()
     QTimer.singleShot(0, target, land)
-    return True
 
 
 class ListeningCard(Card):
@@ -367,38 +378,6 @@ class ListeningCard(Card):
             stop = session_languages.subscribe(self.refresh)
             self.destroyed.connect(lambda *_: stop())
 
-        self.pace_row = QFrame()
-        self.pace_row.setObjectName("settings.listening.pace")
-        self.pace_row.setProperty("settingsRow", True)
-        self.pace_row.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.pace_row.setAccessibleName(_tr("Speaking pace"))
-        pace_col = QVBoxLayout(self.pace_row)
-        pace_col.setContentsMargins(INSET, 8, INSET, 8)
-        pace_col.setSpacing(4)
-        pace_head = Flow()
-        pace_head.addWidget(label(_tr("Speaking pace"), "RowTitle", wrap=True))
-        self.pace_info = InfoButton(
-            _tr(
-                "Measured in words per minute (wpm; default on for session "
-                "summaries). Live caption pace display is kept on hold "
-                "pending confirmation."
-            ),
-            "settings.listening.pace_info",
-        )
-        pace_head.addWidget(self.pace_info)
-        pace_col.addLayout(pace_head)
-        pace_note = label(
-            _tr(
-                "Tracked in words per minute (wpm) for session summaries; live "
-                "caption pace display is held while its format is confirmed."
-            ),
-            "Dim",
-            wrap=True,
-        )
-        pace_note.setObjectName("settings.listening.pace_note")
-        pace_col.addWidget(pace_note)
-        self.add(self.pace_row)
-
     def refresh(self) -> None:
         if self._languages is not None and self.mandarin_script is not None:
             self.mandarin_script.set_value(self._languages.value.traditional)
@@ -423,6 +402,7 @@ class SessionsExtras(QWidget):
     Settings › Sessions (PARITY row 47; call copy stays cut per RULES #34)."""
 
     side_panel_tab_chosen = Signal(str)
+    open_transcript_on_close_chosen = Signal(bool)
 
     def __init__(
         self,
@@ -480,6 +460,30 @@ class SessionsExtras(QWidget):
         panel_col.addWidget(panel_note)
         column.addWidget(self.side_panel_row)
 
+        self.open_on_close_row = QFrame()
+        self.open_on_close_row.setObjectName("settings.sessions.open_on_close")
+        self.open_on_close_row.setProperty("settingsRow", True)
+        self.open_on_close_row.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+        open_on_close_label = _tr("Open the transcript when a caption window closes")
+        self.open_on_close_row.setAccessibleName(open_on_close_label)
+        close_col = QVBoxLayout(self.open_on_close_row)
+        close_col.setContentsMargins(0, 4, 0, 4)
+        close_col.setSpacing(0)
+        self.open_transcript_on_close = SwitchRow(
+            open_on_close_label,
+            _tr(
+                "Shows the session's transcript and review when you close a caption "
+                "window that had lines."
+            ),
+            "settings.open_transcript_on_close",
+        )
+        self.open_transcript_on_close.switch.setChecked(True)
+        self.open_transcript_on_close.switch.toggled.connect(
+            self.open_transcript_on_close_chosen
+        )
+        close_col.addWidget(self.open_transcript_on_close)
+        column.addWidget(self.open_on_close_row)
+
         self.own_speech_row, own_col, self.own_speech_info = _subrow(
             "settings.sessions.own_speech",
             _tr("Your own speech"),
@@ -523,9 +527,12 @@ class SessionsExtras(QWidget):
         self.side_panel_tab.setCurrentIndex(index)
         self.side_panel_tab.blockSignals(blocked)
 
+    def show_open_transcript_on_close(self, on: bool) -> None:
+        self.open_transcript_on_close.switch.set_quietly(on)
+
 
 class WordsExtras(QWidget):
-    """Per-language link limits, Readings route and New words row inside
+    """Per-language link limits and the Readings route inside
     Settings › Words in captions (PARITY row 55)."""
 
     readings_wanted = Signal()
@@ -573,45 +580,23 @@ class WordsExtras(QWidget):
         readings_line.addWidget(self.open_readings)
         readings_col.addLayout(readings_line)
         column.addWidget(self.readings_row)
-        self.new_words_row, new_col, self.new_words_info = _subrow(
-            "look.new_words",
-            _tr("New words"),
-            _tr(
-                "Tracks unfamiliar words against your level (default: on via "
-                "Words beyond your level). Older profiles' saved choice is kept "
-                "on disk pending confirmation."
-            ),
-            "look.new_words_info",
-        )
-        new_note = label(
-            _tr(
-                "Unfamiliar words appear in the side panel's Words tab and in "
-                "History; choose Words beyond your level to focus links on them."
-            ),
-            "Dim",
-            wrap=True,
-        )
-        new_note.setObjectName("look.new_words_note")
-        new_col.addWidget(new_note)
-        column.addWidget(self.new_words_row)
 
     def event(self, event: QEvent) -> bool:
         """QLabel wraps between words. Break a longer run at grapheme boundaries."""
         handled = super().event(event)
         if event.type() in (QEvent.Type.Resize, QEvent.Type.LayoutRequest):
-            for name in ("look.link_limits_empty", "look.new_words_note"):
-                note = self.findChild(QLabel, name)
-                if note is None or not note.width():
-                    continue
-                text = note.text().replace("\n", "")
-                if text != note.text() or note.minimumSizeHint().width() > note.width():
-                    font, width = note.font(), note.width()
-                    lines = " ".join(
-                        controls.wrapped(word, font, width) for word in text.split(" ")
-                    )
-                    if lines != note.text():
-                        note.setAccessibleName(text)
-                        note.setText(lines)
+            note = self.findChild(QLabel, "look.link_limits_empty")
+            if note is None or not note.width():
+                return handled
+            text = note.text().replace("\n", "")
+            if text != note.text() or note.minimumSizeHint().width() > note.width():
+                font, width = note.font(), note.width()
+                lines = " ".join(
+                    controls.wrapped(word, font, width) for word in text.split(" ")
+                )
+                if lines != note.text():
+                    note.setAccessibleName(text)
+                    note.setText(lines)
         return handled
 
     def show_language_limits(self, limits: Sequence[tuple[str, int | None]]) -> None:

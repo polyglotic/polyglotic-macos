@@ -1201,7 +1201,9 @@ class Vocabulary:
         )
         self._keep_sentence(sentence)
         self._mark_sentence(sentence)
-        if self.sentence_clips is not None and captions:
+        if self.sentence_clips is not None and (
+            captions or (session_id is not None and line_number is not None)
+        ):
             self.sentence_clips.save_sentence(sentence.id, captions)
         return sentence
 

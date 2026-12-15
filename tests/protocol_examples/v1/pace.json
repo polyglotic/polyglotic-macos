@@ -1,4 +1,5 @@
 {
   "type": "pace",
-  "live_interval_min": 1.5
+  "live_interval_min": 3.0,
+  "live_updates": "off"
 }

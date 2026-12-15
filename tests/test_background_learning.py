@@ -12,6 +12,7 @@ from pathlib import Path
 
 import pytest
 from tests.test_learning_set_aside import filled
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -60,7 +61,7 @@ def test_what_a_write_was_given_is_copied_before_it_returns(tmp_path: Path) -> N
     store.close()
 
 
-def test_writes_run_on_one_other_thread_without_waiting(tmp_path: Path) -> None:
+def _queue_levels(tmp_path: Path) -> float:
     seen: list[str] = []
 
     class Slow(SqliteLearningStore):
@@ -73,10 +74,22 @@ def test_writes_run_on_one_other_thread_without_waiting(tmp_path: Path) -> None:
     start = time.perf_counter()
     for n in range(4):
         store.save_level(StoredLevel("hsk-2025", n))
-    assert time.perf_counter() - start < 0.05  # returned before any was written
+    elapsed = time.perf_counter() - start
     assert store.load().level == StoredLevel("hsk-2025", 3)  # in order
     assert len(set(seen)) == 1 and seen[0] != threading.current_thread().name
     store.close()
+    return elapsed
+
+
+def test_writes_run_in_order_on_one_other_thread(tmp_path: Path) -> None:
+    _queue_levels(tmp_path)
+
+
+@pytest.mark.timing
+def test_queuing_levels_returns_before_one_disk_write(tmp_path: Path) -> None:
+    elapsed = _queue_levels(tmp_path)
+    if not budgets_not_judged():
+        assert elapsed < 0.05
 
 
 def test_a_failed_write_is_logged_and_the_next_goes_on(

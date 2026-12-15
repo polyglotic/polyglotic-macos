@@ -1,31 +1,19 @@
-"""Every wall-clock budget test carries the `timing` mark (polyglotic-hq
-1784), so a shared runner can skip what it can't judge
-(`tests/shared_runner.py` where it has landed; `CODEX_CI` before it).
-
-A test function that calls `tests/budget_judge.py`'s wall-clock entry
-points - `timed`, `sampled` or `within` - must be marked `timing`: on
-itself, on its class, or through its class's or module's `pytestmark`.
-The ones unmarked when this guard came are listed in
-`tests/timing_marks_baseline.json`; the list only shrinks. A new unmarked
-budget test fails, and so does a listed one that is now marked or gone.
-
-python -m tests.test_timing_marks --update   # write the baseline from the tree
-"""
+"""Wall-clock budgets run in the timing lane. Judge policy stays functional."""
 
 from __future__ import annotations
 
 import ast
-import json
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
-BASELINE = TESTS / "timing_marks_baseline.json"
-UPDATE = "python -m tests.test_timing_marks --update"
-
-ENTRY_POINTS = frozenset({"timed", "sampled", "within"})
-"""`budget_judge`'s wall-clock entry points (`tests/budget_judge.py`)."""
+CLOCKS = {
+    "perf_counter",
+    "perf_counter_ns",
+    "monotonic",
+    "monotonic_ns",
+    "process_time",
+}
 JUDGE = "tests.budget_judge"
 
 
@@ -58,42 +46,6 @@ def _pytestmark_timing(body: list[ast.stmt]) -> bool:
     return False
 
 
-def _aliases(module: ast.Module) -> tuple[set[str], set[str]]:
-    """The names the entry points go by in `module` (imported anywhere in
-    it, inside functions too), and the names `budget_judge` itself goes by."""
-    functions: set[str] = set()
-    modules: set[str] = set()
-    for node in ast.walk(module):
-        if isinstance(node, ast.ImportFrom) and node.module == JUDGE:
-            functions |= {
-                a.asname or a.name for a in node.names if a.name in ENTRY_POINTS
-            }
-        elif isinstance(node, ast.ImportFrom) and node.module == "tests":
-            modules |= {
-                a.asname or a.name for a in node.names if a.name == "budget_judge"
-            }
-        elif isinstance(node, ast.Import):
-            modules |= {a.asname for a in node.names if a.name == JUDGE and a.asname}
-    return functions, modules
-
-
-def _calls_the_judge(test: ast.AST, functions: set[str], modules: set[str]) -> bool:
-    for node in ast.walk(test):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        if isinstance(func, ast.Name) and func.id in functions:
-            return True
-        if (
-            isinstance(func, ast.Attribute)
-            and func.attr in ENTRY_POINTS
-            and isinstance(func.value, ast.Name)
-            and func.value.id in modules
-        ):
-            return True
-    return False
-
-
 def _tests(
     module: ast.Module,
 ) -> Iterator[tuple[str, ast.FunctionDef | ast.AsyncFunctionDef, bool]]:
@@ -113,51 +65,163 @@ def _tests(
                     yield f"{node.name}::{each.name}", each, marked
 
 
-def unmarked_budget_tests(root: Path) -> list[str]:
-    """Every test under `root` that calls the judge and isn't marked
-    `timing`, as `path::name` with `path` relative to `root`'s parent."""
-    found: list[str] = []
-    for path in sorted(root.rglob("test_*.py")):
-        module = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
-        functions, modules = _aliases(module)
-        if not functions and not modules:
+def _imports(module: ast.Module) -> dict[str, str]:
+    names = {}
+    for node in ast.walk(module):
+        if isinstance(node, ast.ImportFrom):
+            for alias in node.names:
+                names[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+        elif isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.asname:
+                    names[alias.asname] = alias.name
+    return names
+
+
+def _name(call: ast.Call, imports: dict[str, str]) -> str:
+    name, dot, attr = ast.unparse(call.func).partition(".")
+    return imports.get(name, name) + dot + attr
+
+
+def _elapsed(node: ast.AST, imports: dict[str, str]) -> bool:
+    return (
+        isinstance(node, ast.BinOp)
+        and isinstance(node.op, ast.Sub)
+        and isinstance(node.left, ast.Call)
+        and _name(node.left, imports).removeprefix("time.") in CLOCKS
+    )
+
+
+def _ceiling(
+    check: ast.Compare, helpers: dict[str, ast.FunctionDef], imports: dict[str, str]
+) -> bool:
+    """Common manual budgets, excluding polling deadlines and two-sided pacing checks."""
+    if len(check.ops) != 1 or not isinstance(check.ops[0], ast.Lt | ast.LtE | ast.Gt):
+        return False
+    # A deadline (clock() < deadline) bounds a wait for correctness. A
+    # stopwatch (clock() - start < limit) gates measured performance.
+    left = check.left
+    if any(_elapsed(node, imports) for node in ast.walk(left)):
+        return True
+    if isinstance(left, ast.Name):
+        return left.id.startswith(("elapsed", "took", "overhead", "write_overhead"))
+    if isinstance(left, ast.Call):
+        return ast.unparse(left.func) in {
+            *helpers,
+            "median",
+            "statistics.median",
+            "max",
+        }
+    return False
+
+
+def _budget(
+    test: ast.AST,
+    helpers: dict[str, ast.FunctionDef],
+    imports: dict[str, str],
+    fake_clock: bool,
+) -> bool | None:
+    """True for measurements, False for synthetic judge tests, None otherwise."""
+    pending = [test]
+    seen = set()
+    judged = fixed = elapsed = ceiling = False
+    while pending:
+        body = pending.pop()
+        if body in seen:
             continue
+        seen.add(body)
+        for node in ast.walk(body):
+            if isinstance(node, ast.Call):
+                name = _name(node, imports)
+                if name in helpers:
+                    pending.append(helpers[name])
+                if name in {f"{JUDGE}.timed", f"{JUDGE}.sampled"}:
+                    if not fake_clock:
+                        return True
+                    judged = True
+                if name == f"{JUDGE}.within":
+                    judged = True
+                if name == f"{JUDGE}.Sampled" and node.args:
+                    runs = node.args[0]
+                    # Policy tests feed literal runs or repeat a supplied value.
+                    if isinstance(runs, ast.BinOp) and isinstance(runs.op, ast.Mult):
+                        fixed |= isinstance(runs.left, ast.Tuple) and all(
+                            isinstance(n, ast.Constant | ast.Name)
+                            for n in runs.left.elts
+                        )
+                    elif isinstance(runs, ast.Tuple):
+                        fixed |= all(isinstance(n, ast.Constant) for n in runs.elts)
+            elapsed |= _elapsed(node, imports)
+            if isinstance(node, ast.Assert) and isinstance(node.test, ast.Compare):
+                ceiling |= _ceiling(node.test, helpers, imports)
+    if elapsed and ceiling:
+        return True
+    return not (fixed or fake_clock) if judged else None
+
+
+def _fake_judge_clock(module: ast.Module, imports: dict[str, str]) -> bool:
+    """An autouse fixture can replace the judge's clock for every sample."""
+    for fixture in module.body:
+        if not isinstance(fixture, ast.FunctionDef) or not any(
+            isinstance(d, ast.Call)
+            and _name(d, imports) == "pytest.fixture"
+            and any(
+                k.arg == "autouse" and ast.unparse(k.value) == "True"
+                for k in d.keywords
+            )
+            for d in fixture.decorator_list
+        ):
+            continue
+        for call in ast.walk(fixture):
+            match call:
+                case ast.Call(
+                    func=ast.Attribute(attr="setattr"),
+                    args=[
+                        ast.Name(id=target),
+                        ast.Constant(value="time"),
+                        ast.Call() as clock,
+                    ],
+                ) if (
+                    imports.get(target) == JUDGE
+                    and _name(clock, imports) == "tests.fakes.BudgetClock"
+                ):
+                    return True
+    return False
+
+
+def misclassified(root: Path) -> list[str]:
+    found = []
+    for path in sorted(root.rglob("test_*.py")):
+        source = path.read_text(encoding="utf-8")
+        if not any(word in source for word in (*CLOCKS, "budget_judge")):
+            continue
+        module = ast.parse(source, filename=str(path))
+        imports = _imports(module)
+        helpers = {
+            n.name: n
+            for n in module.body
+            if isinstance(n, ast.FunctionDef) and not n.name.startswith("test")
+        }
         module_marked = _pytestmark_timing(module.body)
+        fake_clock = _fake_judge_clock(module, imports)
         for name, test, class_marked in _tests(module):
-            if module_marked or class_marked:
-                continue
-            if any(_is_timing(d) for d in test.decorator_list):
-                continue
-            if _calls_the_judge(test, functions, modules):
+            marked = (
+                module_marked
+                or class_marked
+                or any(_is_timing(d) for d in test.decorator_list)
+            )
+            budget = _budget(test, helpers, imports, fake_clock)
+            if budget is not None and budget != marked:
                 found.append(f"{path.relative_to(root.parent).as_posix()}::{name}")
     return found
 
 
-def baseline() -> list[str]:
-    listed: list[str] = json.loads(BASELINE.read_text(encoding="utf-8"))
-    return listed
-
-
-def test_the_baseline_lists_exactly_todays_unmarked_budget_tests() -> None:
-    found = set(unmarked_budget_tests(TESTS))
-    listed = set(baseline())
-    new = sorted(found - listed)
-    stale = sorted(listed - found)
-    assert not new, (
-        f"budget tests with no `timing` mark: {new}. Mark each "
-        "`@pytest.mark.timing` (a test that also checks behaviour may stay "
-        f"unmarked only by an explicit baseline change: {UPDATE})"
-    )
-    assert not stale, (
-        f"listed as unmarked but now marked or gone: {stale}. The list only "
-        f"shrinks: {UPDATE}"
-    )
+def test_every_wall_clock_budget_is_marked() -> None:
+    assert misclassified(TESTS) == []
 
 
 def test_a_new_unmarked_budget_test_fails(tmp_path: Path) -> None:
-    """A tree of fake test modules: only the unmarked one is found -
-    marked by decorator, by class, by `pytestmark` (one mark or a list),
-    or calling no judge, it isn't."""
+    """Allow marks inherited from the module or class and imports inside tests."""
     root = tmp_path / "tests"
     root.mkdir()
     (root / "test_unmarked.py").write_text(
@@ -202,21 +266,104 @@ def test_a_new_unmarked_budget_test_fails(tmp_path: Path) -> None:
         "    timed(qapp, lambda: None)\n",
         encoding="utf-8",
     )
-    assert unmarked_budget_tests(root) == [
+    assert misclassified(root) == [
         "tests/test_module_attribute.py::test_by_attribute",
         "tests/test_unmarked.py::test_new_budget",
     ]
 
 
-def main(argv: list[str]) -> int:
-    if argv != ["--update"]:
-        print(__doc__)
-        return 2
-    found = unmarked_budget_tests(TESTS)
-    BASELINE.write_text(json.dumps(found, indent=2) + "\n", encoding="utf-8")
-    print(f"{BASELINE.name}: {len(found)} unmarked budget tests")
-    return 0
+def test_helpers_fixed_samples_and_deadlines(tmp_path: Path) -> None:
+    root = tmp_path / "tests"
+    root.mkdir()
+    (root / "test_checks.py").write_text(
+        """import pytest
+import tests.budget_judge as judge
+from tests.budget_judge import within as enforce, Sampled as Runs
+from time import monotonic as clock, perf_counter
+
+def measure():
+    enforce(BUDGET, take)
+
+def test_indirect():
+    measure()
+
+def seconds():
+    start = clock()
+    work()
+    return clock() - start
+
+def test_ratio():
+    overhead = seconds() / seconds() - 1
+    assert overhead < 0.1
+
+def test_stopwatch():
+    start = perf_counter()
+    work()
+    assert perf_counter() - start < 0.01
+
+def test_direct_monotonic():
+    import time
+    started = time.monotonic()
+    work()
+    assert time.monotonic() - started < 0.01
+
+def test_alias():
+    started = clock()
+    work()
+    assert (clock() - started) * 1000 <= 10
+
+def test_configured_timeout():
+    deadline = clock() + timeout
+    stop()
+    assert clock() < deadline
+
+def test_deadline():
+    deadline = clock() + 3
+    while waiting():
+        assert clock() < deadline
+
+def test_fixed():
+    enforce(BUDGET, lambda: Runs((60.0,)))
+
+@pytest.mark.timing
+def test_misplaced_policy():
+    judge.within(BUDGET, lambda: judge.Sampled((60.0,)))
+
+def test_real():
+    enforce(BUDGET, lambda: Runs((seconds(),)))
+""",
+        encoding="utf-8",
+    )
+    assert misclassified(root) == [
+        "tests/test_checks.py::test_indirect",
+        "tests/test_checks.py::test_ratio",
+        "tests/test_checks.py::test_stopwatch",
+        "tests/test_checks.py::test_direct_monotonic",
+        "tests/test_checks.py::test_alias",
+        "tests/test_checks.py::test_misplaced_policy",
+        "tests/test_checks.py::test_real",
+    ]
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+def test_a_fake_judge_clock_does_not_exempt_manual_stopwatches(tmp_path: Path) -> None:
+    (tmp_path / "test_policy.py").write_text(
+        """import pytest
+import time
+from tests import budget_judge
+from tests.fakes import BudgetClock
+
+@pytest.fixture(autouse=True)
+def fake_time(monkeypatch):
+    monkeypatch.setattr(budget_judge, "time", BudgetClock())
+
+def test_policy():
+    budget_judge.sampled(qapp, actions)
+
+def test_manual():
+    started = time.monotonic()
+    work()
+    assert time.monotonic() - started < 1
+""",
+        encoding="utf-8",
+    )
+    assert misclassified(tmp_path) == [f"{tmp_path.name}/test_policy.py::test_manual"]

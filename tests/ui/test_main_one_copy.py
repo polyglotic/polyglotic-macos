@@ -22,6 +22,7 @@ from typing import NoReturn
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import ReadOnlySettings
@@ -415,6 +416,7 @@ def app_runs(tmp_path: Path) -> Iterator[list[subprocess.Popen[str]]]:
         run.communicate()
 
 
+@pytest.mark.timing
 @pytest.mark.windows_only  # main() itself: the OS's adapters
 def test_the_app_started_again_brings_the_first_forward_and_ends(
     tmp_path: Path, app_runs: list[subprocess.Popen[str]]
@@ -465,7 +467,8 @@ def test_the_app_started_again_brings_the_first_forward_and_ends(
     began = time.monotonic()
     second = start(data)
     assert second.wait(30) == 0, (tmp_path / "run-1.txt").read_text()
-    assert time.monotonic() - began < 20
+    if not budgets_not_judged():
+        assert time.monotonic() - began < 20
     forward = "a second start: the main window brought forward"
     end = time.monotonic() + 10
     while forward not in _log(data) and time.monotonic() < end:

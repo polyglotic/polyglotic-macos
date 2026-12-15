@@ -16,6 +16,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui_next.made_up import finished_updates
+from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
@@ -127,7 +128,8 @@ def test_opening_transcript_draws_within_30_ms(attached: Attached) -> None:
         shown.hide()
         attached.qapp.processEvents()
     took.sort()
-    assert took[len(took) // 2] <= OPEN_ATTACHED_MS, took
+    if not budgets_not_judged():
+        assert took[len(took) // 2] <= OPEN_ATTACHED_MS, took
 
 
 @pytest.mark.row(5)

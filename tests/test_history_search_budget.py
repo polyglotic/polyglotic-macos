@@ -1,8 +1,9 @@
 """History's large synthetic archive budgets (projects 1027 and 1057).
 
-The 10,000-session case is opt-in for the slow-budget CI run; the 1,000 case
-keeps the same 700-line shape in ordinary checks. Both timings are judged by
-the repository's budget judge rather than by an ad-hoc stopwatch assertion.
+The 10,000-session case and the planted slow write are opt-in. The 1,000 case
+keeps the same 700-line shape in ordinary checks. The judge checks read
+latency. The write comparison has a relative budget and index growth is a
+functional check.
 """
 
 from __future__ import annotations
@@ -12,6 +13,7 @@ import sqlite3
 import statistics
 import time
 from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
@@ -19,6 +21,7 @@ from pathlib import Path
 import pytest
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
+from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED, budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -43,16 +46,21 @@ side does strictly more work, so only noise can make it that much faster."""
 
 def write_judged_here() -> bool:
     """Whether this machine judges `WRITE_BUDGET`: a ratio of two timed
-    batches. GitHub's shared VMs are too noisy for it (the public copy read
-    +10.3 % and a broken negative on 2026-12-01 where gpubox passed), so there
-    it is noted, not judged - the public copy's own rule for budgets: the
-    train's own runners judge them."""
-    return os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+    batches. Shared GitHub VMs produced both +10.3% and a broken negative
+    on 2026-12-01 where the dedicated runner passed."""
+    return (
+        not budgets_not_judged()
+        and os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+    )
 
 
-WRITE_ROUNDS = 5
-"""Baseline and indexed batches alternate this many times (at least 5), and
-the medians are compared, so warm-up, file growth and fsync noise fall on both."""
+WRITE_ROUNDS = 21
+"""Alternate which side writes first and compare medians. Five rounds on
+the runner swung from -23.1% to +14%. More pairs reduce the influence
+of individual slow writes without relaxing the 10% budget."""
+PLANTED_ROUNDS = 5
+"""The deliberately slow trigger has a much larger effect and costs more
+per batch, so five rounds suffice to check the comparison detects it."""
 BATCHES_PER_ROUND = 20
 LINES_PER_BATCH = 50
 PLANTED_SESSIONS = 100
@@ -89,7 +97,9 @@ def _write_batches(store: SqliteHistory, prefix: str) -> float:
     return spent
 
 
-def _write_overhead(archive: SqliteHistory, *, extra: str = "") -> float:
+def _write_overhead(
+    archive: SqliteHistory, *, rounds: int = WRITE_ROUNDS, extra: str = ""
+) -> float:
     """The index's cost on the write path, in the same file: the baseline has
     the search triggers dropped (today's write path, no index work), the
     indexed side has them (plus `extra`, a planted fault). The two alternate,
@@ -135,11 +145,23 @@ def _write_overhead(archive: SqliteHistory, *, extra: str = "") -> float:
 
     baseline: list[float] = []
     with_index: list[float] = []
-    for round_ in range(WRITE_ROUNDS):
+    for round_ in range(rounds):
         sides = [(baseline, plain, "old"), (with_index, indexed, "new")]
         for into, write, prefix in sides if round_ % 2 == 0 else sides[::-1]:
             into.append(write(f"{prefix}-{round_}"))
-    return statistics.median(with_index) / statistics.median(baseline) - 1
+    return _relative_write_cost(baseline, with_index)
+
+
+def _relative_write_cost(
+    baseline: Sequence[float], with_index: Sequence[float]
+) -> float:
+    plain = statistics.median(baseline)
+    return (statistics.median(with_index) - plain) / plain
+
+
+def _check_write_budget(cost: float) -> None:
+    assert cost >= BROKEN_BELOW, f"a broken measurement: {cost:+.1%}"
+    assert cost <= WRITE_BUDGET, f"indexed writes over budget: {cost:+.1%}"
 
 
 def _fixture_lines(
@@ -206,13 +228,51 @@ def _sample(read: Callable[[], Sequence[object]]) -> Sampled:
     return Sampled(tuple(runs))
 
 
-@pytest.mark.parametrize("sessions", [1_000, 10_000])
-@pytest.mark.slow_budget
-def test_history_search_write_and_size_budgets(tmp_path: Path, sessions: int) -> None:
+@dataclass(frozen=True)
+class Archive:
+    path: Path
+    sessions: int
+    indexed_size: int
+    growth: float
+
+
+@pytest.fixture(scope="module", params=[1_000, 10_000])
+def history(
+    request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
+) -> Archive:
+    """Build once per size when both checks run together. Snapshot growth
+    before the write benchmark adds rows, regardless of test order."""
+    sessions = request.param
     if sessions == 10_000 and os.environ.get("POLYGLOTIC_SLOW_BUDGETS") != "1":
         pytest.skip("10,000 sessions run in the slow-budget CI job")
-    path = tmp_path / f"history-{sessions}.db"
+    path = tmp_path_factory.mktemp("history") / "history.db"
     _fill(path, sessions)
+    indexed_size = path.stat().st_size
+    measured = sqlite3.connect(path)
+    content_size = sum(
+        row[0]
+        for row in measured.execute(
+            "SELECT sum(pgsize) FROM dbstat WHERE name NOT LIKE 'lines_search%'"
+        )
+    )
+    measured.close()
+    growth = indexed_size / content_size - 1
+    return Archive(path, sessions, indexed_size, growth)
+
+
+@pytest.mark.slow_budget
+def test_history_index_growth(history: Archive) -> None:
+    budget_judge.NOTES.append(
+        f"history {history.sessions}x{LINES_PER_SESSION}: database "
+        f"{history.indexed_size / 1_048_576:.1f} MiB, index growth {history.growth:.1%}"
+    )
+    assert history.growth <= 0.60
+
+
+@pytest.mark.timing
+@pytest.mark.slow_budget
+def test_history_search_and_write_budgets(history: Archive) -> None:
+    path, sessions = history.path, history.sessions
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     headers = partial(archive.list_sessions, limit=HEADER_PAGE)
     open_at_line = partial(
@@ -237,31 +297,62 @@ def test_history_search_write_and_size_budgets(tmp_path: Path, sessions: int) ->
     archive.index_search_chunk(10_000)
     archive.close()
 
-    indexed_size = path.stat().st_size
-    measured = sqlite3.connect(path)
-    content_size = sum(
-        row[0]
-        for row in measured.execute(
-            "SELECT sum(pgsize) FROM dbstat WHERE name NOT LIKE 'lines_search%'"
-        )
-    )
-    measured.close()
-    growth = indexed_size / content_size - 1
     budget_judge.NOTES.append(
         f"history {sessions}x{LINES_PER_SESSION}: search p95 "
         f"{statistics.quantiles(sample[-1].runs, n=20)[18]:.1f} ms; "
-        f"write {write_overhead:+.1%}; "
-        f"database {indexed_size / 1_048_576:.1f} MiB, index growth {growth:.1%}"
+        f"write {write_overhead:+.1%}"
     )
-    assert growth <= 0.60
-    if not write_judged_here():
-        return
-    assert write_overhead >= BROKEN_BELOW, (
-        f"a broken measurement: {write_overhead:+.1%}"
-    )
-    assert write_overhead <= WRITE_BUDGET
+    if write_judged_here():
+        _check_write_budget(write_overhead)
 
 
+def test_the_write_budget_catches_only_a_sustained_index_slowdown() -> None:
+    # A pause in one round must not move the median. Reversing the two
+    # sides makes the same 11% difference a modest speedup.
+    plain = (100, 100, 100)
+    _check_write_budget(_relative_write_cost(plain, (109, 109, 500)))
+    _check_write_budget(_relative_write_cost(plain, (110, 110, 110)))
+    _check_write_budget(_relative_write_cost((111, 111, 111), plain))
+    with pytest.raises(AssertionError, match="indexed writes over budget"):
+        _check_write_budget(_relative_write_cost(plain, (111, 111, 10)))
+    with pytest.raises(AssertionError, match="broken measurement"):
+        _check_write_budget(_relative_write_cost(plain, (79, 79, 79)))
+
+
+def test_only_writes_with_the_planted_trigger_reach_the_index(tmp_path: Path) -> None:
+    # The search API also scans the unindexed tail. Query FTS directly
+    # to prove the trigger fired on just one side, in both round orders.
+    archive = SqliteHistory(
+        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
+    )
+    try:
+        _write_overhead(archive, rounds=2, extra=PLANTED_SLOW_TRIGGER)
+        assert archive._db.execute("SELECT count(*) FROM lines").fetchone()[0] == (
+            2 * 2 * BATCHES_PER_ROUND * LINES_PER_BATCH
+        )
+        # Every inserted original contains the trigram "inv" from "invented".
+        indexed = dict(
+            archive._db.execute(
+                "SELECT session_id, count(*) FROM lines_search JOIN lines"
+                " ON lines.rowid=lines_search.rowid WHERE lines_search MATCH 'inv'"
+                " GROUP BY session_id"
+            )
+        )
+        assert indexed == {
+            f"new-{round_}-{batch}": LINES_PER_BATCH
+            for round_ in range(2)
+            for batch in range(BATCHES_PER_ROUND)
+        }
+    finally:
+        archive.close()
+
+
+@pytest.mark.timing
+@pytest.mark.slow_budget
+@pytest.mark.skipif(
+    os.environ.get("POLYGLOTIC_SLOW_BUDGETS") != "1",
+    reason="the planted write ratio runs in the slow-budget CI job",
+)
 def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> None:
     """The write measurement is only worth its budget if it sees a slow write:
     the first design's unconditional index-on-insert trigger (63-76% on Codex
@@ -270,10 +361,15 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
     _fill(path, PLANTED_SESSIONS)
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     try:
-        overhead = _write_overhead(archive, extra=PLANTED_SLOW_TRIGGER)
+        overhead = _write_overhead(
+            archive, rounds=PLANTED_ROUNDS, extra=PLANTED_SLOW_TRIGGER
+        )
     finally:
         archive.close()
-    assert overhead > WRITE_BUDGET, f"the planted slow write measured {overhead:+.1%}"
+    if not budgets_not_judged():
+        assert overhead > WRITE_BUDGET, (
+            f"the planted slow write measured {overhead:+.1%}"
+        )
 
 
 def test_the_write_budget_is_judged_on_the_trains_runners_only(
@@ -281,9 +377,12 @@ def test_the_write_budget_is_judged_on_the_trains_runners_only(
 ) -> None:
     """2026-12-01: the public copy on GitHub's shared VMs failed this budget
     twice (+10.3 %, then a broken negative) where gpubox passed it."""
+    monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
     assert not write_judged_here()
     monkeypatch.setenv("RUNNER_ENVIRONMENT", "self-hosted")
     assert write_judged_here()
     monkeypatch.delenv("RUNNER_ENVIRONMENT")
     assert write_judged_here()
+    monkeypatch.setenv(BUDGETS_NOT_JUDGED, "1")
+    assert not write_judged_here()

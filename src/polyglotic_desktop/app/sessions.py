@@ -493,6 +493,8 @@ class SessionRecorder:
         self._urgent = threading.Event()
         self._urgent_lock = threading.Lock()
         self._urgent_pending = 0
+        self._commit_lock = threading.Lock()
+        self._first_commits: dict[str, bool] = {}
         # This queue is unbounded by design: dropping a finished caption would
         # break History's durability promise.  SimpleQueue has the same FIFO
         # and blocking operations we use without Queue's unused task-counting
@@ -515,6 +517,20 @@ class SessionRecorder:
                 self._urgent_pending -= 1
             if self._urgent_pending == 0:
                 self._urgent.clear()
+
+    def _set_first_commit(self, session_id: str, state: bool | None) -> None:
+        with self._commit_lock:
+            if state is True:
+                self._first_commits.setdefault(session_id, True)
+            elif state is False:
+                self._first_commits[session_id] = False
+            elif self._first_commits.get(session_id):
+                del self._first_commits[session_id]
+
+    def first_commit_pending(self, session_id: str) -> bool:
+        """Whether `session_id`'s first queued write has not yet finished."""
+        with self._commit_lock:
+            return self._first_commits.get(session_id, False)
 
     def finished(self, header: SessionHeader, line: SessionLine) -> None:
         """One finished line of a session, written soon on the worker."""
@@ -559,6 +575,8 @@ class SessionRecorder:
             header, number, at, snapshot, clock_origin, by_you, heard_words
         )
         if held is None:
+            if number == 1:
+                self._set_first_commit(header.id, True)
             self._queue.put_nowait(item)
             if self._queue.qsize() >= WRITE_BATCH_LINES:
                 self._urgent.set()
@@ -567,6 +585,8 @@ class SessionRecorder:
 
     def resume_captions(self, held: list[_Finished]) -> None:
         for item in held:
+            if item.number == 1:
+                self._set_first_commit(item.header.id, True)
             self._queue.put_nowait(item)
         if held:
             self._urgent.set()
@@ -574,6 +594,8 @@ class SessionRecorder:
     def replay_live_captions(self, held: list[_Finished]) -> Future[bool]:
         saved: Future[bool] = Future()
         if held:
+            if any(item.number == 1 for item in held):
+                self._set_first_commit(held[0].header.id, True)
             self._put_urgent(_ReplayLiveCaptions(tuple(held), saved))
         else:
             saved.set_result(True)
@@ -595,13 +617,11 @@ class SessionRecorder:
         if self._store_factory is not None:
             self._put_urgent(_ForgetHeard(word_id))
 
-    def write(
-        self,
-        header: SessionHeader,
-        lines: list[SessionLine],
-    ) -> None:
+    def write(self, header: SessionHeader, lines: list[SessionLine]) -> None:
         """A session's lines, queued for the storage worker."""
         if self.enabled:
+            if not lines or any(line.number == 1 for line in lines):
+                self._set_first_commit(header.id, True)
             self._put_urgent(_Write(header, lines))
 
     def header(self, header: SessionHeader) -> None:
@@ -632,6 +652,7 @@ class SessionRecorder:
     ) -> None:
         """Delete on the storage thread before starting recorded-audio cleanup."""
         if self.enabled:
+            self._set_first_commit(session_id, None)
             item = _Delete(session_id, discard_audio, only_unkept=only_unkept)
             with self._discard_lock:
                 if previous := self._discard_requests.get(session_id):
@@ -975,22 +996,26 @@ class SessionRecorder:
                         else:
                             taken.append(following)
                             break
-                saved = False
+                saved = committed = False
                 try:
                     if factory is None:
                         self._write(item.header, lines)
-                        saved = True
+                        saved = committed = True
                     elif store is None:
                         report_failure(item.header.id, retryable=item.saved is not None)
                     elif not lines:
                         store.add_session(item.header)
+                        committed = True
                     elif store.add_lines(item.header, lines, heard):
-                        saved = True
+                        saved = committed = True
                         backlog = True
+                        self._set_first_commit(item.header.id, False)
                         marks.record_lines(item.header.id, lines, store.add_mark)
                         self._saved(item.header.id)
                 except OSError:
                     report_failure(item.header.id, retryable=item.saved is not None)
+                finally:
+                    self._set_first_commit(item.header.id, False if committed else None)
                 if item.saved is not None:
                     if saved and item.header.id not in unrecovered_failures:
                         failed_sessions.discard(item.header.id)
@@ -1209,6 +1234,7 @@ class CaptionArchiveSubscription:
         self._started_at: datetime | None = None
         self._excluded_sources: set[str] = set()
         self._lines: dict[str, LineRef] = {}
+        self._live_spans: dict[tuple[str, int], tuple[str, str, int, int, str]] = {}
         self._reserved_ids: dict[str, str] = {}
         self._discarded_sources: set[str] = set()
         self._live_discards: dict[str, LiveDiscard] = {}
@@ -1256,6 +1282,12 @@ class CaptionArchiveSubscription:
     def line_for(self, caption_key: object) -> LineRef | None:
         """The archive identity assigned when this caption finished."""
         return self._lines.get(str(caption_key))
+
+    def live_line_span(
+        self, session_id: str, line_number: int
+    ) -> tuple[str, str, int, int, str] | None:
+        """Timing span for a live line before the async History worker flushes."""
+        return self._live_spans.get((session_id, line_number))
 
     def _open_header(
         self, source: str, facts: SourceFacts, now: datetime, languages: str
@@ -1326,6 +1358,21 @@ class CaptionArchiveSubscription:
         ):
             if caption_id is not None:
                 self._lines[str(caption_id)] = reference
+        if update.times is not None:
+            start_ms = round(
+                (update.times.speech_start - self.clock_origin.monotonic_s) * 1000
+            )
+            end_ms = round(
+                (update.times.speech_end - self.clock_origin.monotonic_s) * 1000
+            )
+            if start_ms >= 0 and end_ms > start_ms and source_id.strip():
+                self._live_spans[(header.id, number)] = (
+                    header.id,
+                    source_id,
+                    start_ms,
+                    end_ms,
+                    header.title or source_id,
+                )
         discard = self._live_discards.get(source_id)
         held = None
         if discard is not None:
@@ -1482,6 +1529,9 @@ class CaptionArchiveSubscription:
         self._lines = {
             key: ref for key, ref in self._lines.items() if ref.session_id != session_id
         }
+        self._live_spans = {
+            key: span for key, span in self._live_spans.items() if key[0] != session_id
+        }
         self._delete_session(session_id, only_unkept=False)
 
     def tick(self) -> None:
@@ -1628,6 +1678,7 @@ class CaptionArchiveSubscription:
         self._live_discards.clear()
         self._keep_results.clear()
         self._lines.clear()
+        self._live_spans.clear()
         self._awaiting_quit.clear()
         self._started_at = None
         self._excluded_sources.clear()
@@ -1654,6 +1705,9 @@ class CaptionArchiveSubscription:
         self.detach_session(session_id)
         self._lines = {
             key: ref for key, ref in self._lines.items() if ref.session_id != session_id
+        }
+        self._live_spans = {
+            key: span for key, span in self._live_spans.items() if key[0] != session_id
         }
         self.delete_session(session_id)
 

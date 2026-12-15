@@ -198,15 +198,16 @@ def test_row31_show_in_transcript_opens_the_kept_session_at_the_line_and_back_re
 
     history = window.pages["history"]
     assert isinstance(history, HistoryPage)
-    assert window.current == "words"
+    assert window.current == "history"
     session = history.session
-    assert session is not None and session.isWindow() and session.isVisible()
+    assert session is not None and session.window() is window and session.isVisible()
     current = session.transcript.currentItem()
     assert current is not None
     assert current.data(Qt.ItemDataRole.UserRole) == 3
     assert bar.value() == where
 
-    QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
+    if not session._split_review():
+        QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
     saved = next(
         session.saved.item(i)
         for i in range(session.saved.count())
@@ -218,8 +219,8 @@ def test_row31_show_in_transcript_opens_the_kept_session_at_the_line_and_back_re
     current = session.transcript.currentItem()
     assert current is not None and current.data(Qt.ItemDataRole.UserRole) == 1
 
-    session.activateWindow()
-    assert QTest.qWaitForWindowActive(session)
+    window.activateWindow()
+    assert QTest.qWaitForWindowActive(window)
     QTest.keyClick(session, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
     settle()
     assert window.current == "words"

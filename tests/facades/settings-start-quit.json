@@ -13,6 +13,7 @@
           "better_voice_quiet": [],
           "built_ins": 7,
           "caption_contrast": 0,
+          "caption_panel": "dark",
           "changed": [
             "learning",
             "targets",
@@ -75,6 +76,7 @@
           "my_speech": null,
           "no_second_language": [],
           "not_now_learning": [],
+          "open_transcript_on_close": true,
           "pause_hidden_after": 15,
           "preset": "everyday",
           "preset_languages": {},
@@ -186,6 +188,7 @@
           "built_ins": 7,
           "caption_contrast": 0,
           "caption_mic": false,
+          "caption_panel": "dark",
           "changed": [
             "main_window_size"
           ],
@@ -230,6 +233,7 @@
           "no_second_language": [],
           "not_now_learning": [],
           "opacity": 0.88,
+          "open_transcript_on_close": true,
           "overlay_geometry": {},
           "overlay_position": "bottom_centre",
           "overlay_width": null,

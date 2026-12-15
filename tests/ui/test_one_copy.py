@@ -15,6 +15,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtCore import SIGNAL, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.os_words import pc_mac_or_linux
 from polyglotic_desktop.ui import one_copy
@@ -117,10 +118,12 @@ def test_a_copy_still_asking_its_first_questions_does_nothing_yet(
     assert done == []  # the command isn't kept for later: a hotkey isn't either
 
 
+@pytest.mark.timing
 def test_a_command_with_no_copy_running_ends_at_once(name: str) -> None:
     began = time.monotonic()
     assert one_copy.tell(name, "hide") is one_copy.Told.NO_COPY
-    assert time.monotonic() - began < 2
+    if not budgets_not_judged():
+        assert time.monotonic() - began < 2
 
 
 def test_only_the_hotkeys_commands_are_asked() -> None:
@@ -185,6 +188,7 @@ def test_during_the_first_runs_questions_the_question_comes_forward(
         qapp.processEvents()
 
 
+@pytest.mark.timing
 def test_a_copy_that_is_quitting_answers_no_more(
     qapp: QApplication, starts: SecondStarts, name: str
 ) -> None:
@@ -200,7 +204,8 @@ def test_a_copy_that_is_quitting_answers_no_more(
 
     assert said == "False []"
     assert shown == []
-    assert time.monotonic() - began < 4  # not the wait: there's nobody to ask
+    if not budgets_not_judged():
+        assert time.monotonic() - began < 4  # not the wait: there's nobody to ask
 
 
 def test_it_stops_answering_as_the_app_quits(qapp: QApplication, name: str) -> None:
@@ -295,10 +300,12 @@ def test_a_greeting_that_isnt_ours_is_no_answer(name: str, greeting: str) -> Non
         other.communicate()
 
 
+@pytest.mark.timing
 def test_nobody_listening_is_no_answer_at_once(name: str) -> None:
     began = time.monotonic()
     assert not ask_to_show(name, lambda pid: None, 5.0)
-    assert time.monotonic() - began < 2
+    if not budgets_not_judged():
+        assert time.monotonic() - began < 2
 
 
 # --- A start: the lock, or the copy that holds it asked ------------------------------

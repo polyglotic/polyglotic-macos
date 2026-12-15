@@ -13,6 +13,7 @@ input comes from; docs/rule-cases/README.md how to read the files.
 import json
 from collections.abc import Iterable, Mapping
 from pathlib import Path
+from shutil import copytree
 from typing import Any
 
 import pytest
@@ -71,10 +72,24 @@ def test_the_files_are_what_the_rules_give_now() -> None:
     assert rule_cases.main(["check"]) == 0
 
 
+@pytest.mark.parametrize("name", ["untracked.json", "playout.json"])
+def test_check_rejects_unknown_or_changed_historical_cases(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    name: str,
+) -> None:
+    folder = copytree(FOLDER, tmp_path / "cases")
+    monkeypatch.setattr(rule_cases, "FOLDER", folder)
+    (folder / name).write_text("{}", encoding="utf-8")
+    assert rule_cases.main(["check"]) == 1
+    assert name in capsys.readouterr().out
+
+
 def test_every_file_is_described() -> None:
     readme = (FOLDER / "README.md").read_text(encoding="utf-8")
-    for name in rule_cases.BUILDERS:
-        assert f"`{name}`" in readme, name
+    for path in FOLDER.glob("*.json"):
+        assert f"`{path.name}`" in readme, path.name
 
 
 # -- timing ----------------------------------------------------------------------------

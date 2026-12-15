@@ -7,7 +7,6 @@ from tests.budget_judge import Sampled, within
 from polyglotic_desktop.perf import budgets
 
 
-@pytest.mark.timing
 def test_a_missed_budget_is_recorded_not_failed_when_not_judged(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -22,7 +21,6 @@ def test_a_missed_budget_is_recorded_not_failed_when_not_judged(
     assert judged.verdict() == "not judged"
 
 
-@pytest.mark.timing
 def test_a_missed_budget_still_fails_without_the_switch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

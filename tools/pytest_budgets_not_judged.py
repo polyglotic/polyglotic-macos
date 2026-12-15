@@ -1,4 +1,10 @@
-"""Run timing-marked pytest cases with budget enforcement disabled."""
+"""Optional pytest plugin to exercise timed actions without enforcing budgets.
+
+The judge and manual measurements share `budgets_not_judged()`. Run the
+action either way and guard only its latency, CPU or measured ratio check.
+Correctness deadlines, memory and storage limits remain functional so they
+also run on shared hosts that skip timing tests entirely.
+"""
 
 from __future__ import annotations
 
@@ -9,7 +15,7 @@ import pytest
 
 BUDGETS_NOT_JUDGED = "POLYGLOTIC_BUDGETS_NOT_JUDGED"
 """Boolean environment switch: 1 disables enforcement, unset or other values
-enforce budgets. Release PRs use it to run timing tests on shared runners."""
+enforce budgets. Load with `-p tools.pytest_budgets_not_judged` to set it for timing cases."""
 _ENABLED = "1"
 
 

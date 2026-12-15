@@ -431,8 +431,8 @@ class _LookGroup(Panel):
 
 
 class WordLinksPanel(_LookGroup):
-    """The global word-link coverage, style, per-language limits, Readings
-    route and New words note (PARITY row 55)."""
+    """Global word-link coverage, style, per-language limits and the
+    Readings route (PARITY row 55)."""
 
     readings_wanted = Signal()
     language_link_limit_chosen = Signal(str, object)
@@ -520,8 +520,6 @@ class WordLinksPanel(_LookGroup):
         self.readings_info = self._extras.readings_info
         self.readings_summary = self._extras.readings_summary
         self.open_readings = self._extras.open_readings
-        self.new_words_row = self._extras.new_words_row
-        self.new_words_info = self._extras.new_words_info
         self.add(self._extras)
         self.bind(view)
         self.refresh()

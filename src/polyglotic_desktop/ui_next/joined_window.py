@@ -74,6 +74,7 @@ from polyglotic_desktop.ui_next.caption_window import (
     BarInk,
     CaptionWindow,
     _Drag,
+    band_bottom_y,
     band_height,
     band_style,
     bar_ink,
@@ -82,6 +83,7 @@ from polyglotic_desktop.ui_next.caption_window import (
     least_size,
     lock_tip,
     notice_style,
+    panel_insets,
     restore_minimised,
     say_resized,
     work_areas,
@@ -126,6 +128,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     separate_wanted = Signal()
     lock_wanted = Signal()
     all_settings_wanted = Signal()
+    panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
 
     def __init__(
@@ -380,6 +383,8 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def refresh_settings(self) -> None:
         self._sync_controls()
+        if self.popover is not None and self.popover.isVisible():
+            self.popover.refresh()
 
     def restyle(self) -> None:
         """Its controls at the text size now and in its columns' panel's
@@ -406,9 +411,10 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     def _place_bar(self) -> None:
         size = self.bar.sizeHint()
         caption = self.caption_rect()
+        insets = panel_insets(self.look.background)
         self.bar.setGeometry(
-            caption.right() + 1 - placement.CORNER_ZONE - size.width(),
-            caption.y() + placement.EDGE_ZONE - 1,
+            caption.right() + 1 - placement.CORNER_ZONE - insets.right - size.width(),
+            caption.y() + insets.top + placement.EDGE_ZONE - 1,
             size.width(),
             band_height() - placement.EDGE_ZONE,
         )
@@ -421,7 +427,12 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             caption = self.caption_rect()
             fit_notice(self.notice, caption.width())
             hint = self.columns and self.columns[0].hint_showing()
-            top = band_height() + NOTICE_GAP // 2 if self.band_shown or hint else 6
+            insets = panel_insets(self.look.background)
+            top = (
+                band_bottom_y(self.look.background) + NOTICE_GAP // 2
+                if self.band_shown or hint
+                else insets.top + 6
+            )
             self.notice.move(
                 caption.x() + (caption.width() - self.notice.width()) // 2,
                 caption.y() + top,

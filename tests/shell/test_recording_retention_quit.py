@@ -39,8 +39,8 @@ SAVED_PCM = -PCM
 SOURCE = str(WHOLE_SYSTEM)
 
 
-def _wait_for(check, explanation: str) -> None:
-    cutoff = time.monotonic() + 5
+def _wait_for(check, explanation: str, *, seconds: float = 5.0) -> None:
+    cutoff = time.monotonic() + seconds
     while not check():
         assert time.monotonic() < cutoff, explanation
         QTest.qWait(10)

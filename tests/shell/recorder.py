@@ -28,6 +28,7 @@ import urllib.request
 from collections.abc import Callable, Mapping, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Self
 
 import pytest
@@ -160,16 +161,30 @@ def load_main_module(fault: str | None, work_dir: Path) -> Any:
     return module
 
 
+@functools.cache
+def _sample_dictionaries() -> tuple[tuple[str, bytes], ...]:
+    """Share the SQLite build cost without retaining any caller's writable files."""
+    with TemporaryDirectory() as directory:
+        cedict = Path(directory) / "cedict.sqlite"
+        ecdict = Path(directory) / "ecdict.sqlite"
+        write_sample(cedict)
+        run = EntryRecord("ecdict:run", "run", "", "rʌn", ("v. 跑",), 202)
+        write_dictionary(
+            ecdict,
+            {"dictionary": "ecdict"},
+            [run],
+            {"run": ["ecdict:run"]},
+        )
+        return tuple((path.name, path.read_bytes()) for path in (cedict, ecdict))
+
+
 def make_sample_dictionaries(folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    write_sample(folder / "cedict.sqlite")
-    run = EntryRecord("ecdict:run", "run", "", "rʌn", ("v. 跑",), 202)
-    write_dictionary(
-        folder / "ecdict.sqlite",
-        {"dictionary": "ecdict"},
-        [run],
-        {"run": ["ecdict:run"]},
-    )
+    for name, contents in _sample_dictionaries():
+        path = folder / name
+        # Match write_dictionary's replacement semantics even for linked files.
+        path.unlink(missing_ok=True)
+        path.write_bytes(contents)
     return folder
 
 
@@ -1345,19 +1360,38 @@ def _install_main_wrappers(
     _wrap_deferred_modules(log, state)
 
 
+def recorder_command(scenario: str, work_dir: Path, out: Path) -> list[str]:
+    """Prepare fresh files here so short-lived children share the parent's build."""
+    make_sample_dictionaries(work_dir / "dictionaries")
+    return [
+        sys.executable,
+        "-m",
+        "tests.shell.recorder",
+        scenario,
+        "--work-dir",
+        str(work_dir),
+        "--prepared-dictionaries",
+        "--out",
+        str(out),
+    ]
+
+
 def run_scenario(
     scenario: str,
     work_dir: Path,
     *,
     fault: str | None = None,
     hang: str | None = None,
+    prepared_dictionaries: bool = False,
 ) -> dict[str, Any]:
     """Run one named shell lifecycle scenario and return its recorded trace."""
     main_mod = load_main_module(fault, work_dir)
     log = EventLog()
     state: dict[str, Any] = {}
     data = work_dir / "data"
-    dicts = make_sample_dictionaries(work_dir / "dictionaries")
+    dicts = work_dir / "dictionaries"
+    if not prepared_dictionaries:
+        make_sample_dictionaries(dicts)
     updates_dir = work_dir / "updates"
     updates_dir.mkdir(parents=True, exist_ok=True)
     report_path = work_dir / "check-report.json"
@@ -2330,6 +2364,7 @@ def main() -> None:
         ),
     )
     parser.add_argument("--work-dir", type=Path, required=True)
+    parser.add_argument("--prepared-dictionaries", action="store_true")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--fault", choices=FAULTS, default=None)
     parser.add_argument("--hang", choices=HANGS, default=None)
@@ -2344,16 +2379,7 @@ def main() -> None:
             sub_dir = parsed.work_dir / name
             sub_out = sub_dir / "result.json"
             done = subprocess.run(
-                [
-                    sys.executable,
-                    "-m",
-                    "tests.shell.recorder",
-                    name,
-                    "--work-dir",
-                    str(sub_dir),
-                    "--out",
-                    str(sub_out),
-                ],
+                recorder_command(name, sub_dir, sub_out),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -2378,7 +2404,11 @@ def main() -> None:
             print("SHELL_NET_B64_END")
         return
     result = run_scenario(
-        parsed.scenario, parsed.work_dir, fault=parsed.fault, hang=parsed.hang
+        parsed.scenario,
+        parsed.work_dir,
+        fault=parsed.fault,
+        hang=parsed.hang,
+        prepared_dictionaries=parsed.prepared_dictionaries,
     )
     parsed.out.parent.mkdir(parents=True, exist_ok=True)
     parsed.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

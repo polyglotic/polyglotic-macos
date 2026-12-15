@@ -11,8 +11,10 @@ tools.scene_replay judge`; these are the quick cases.
 
 import math
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
+from functools import cache
+from types import MappingProxyType
 
 import pytest
 from PySide6.QtGui import QColor
@@ -37,14 +39,32 @@ LAST_LINKS = {
 }
 
 
-def replay(stream: str, setup: str, plant: str | None = None) -> list[Frame]:
+def replay(stream: str, setup: str, plant: str | None = None) -> tuple[Frame, ...]:
     with plants.planted(plant):
-        return list(
+        return tuple(
             drive.play(streams.load(stream), drive.Setup.named(setup), ink=True)
         )
 
 
-def _rows(frames: list[Frame], state: str) -> list[Row]:
+Capture = Callable[[str, str], tuple[Frame, ...]]
+CaptureThemes = Callable[[], Mapping[str, tuple[Frame, ...]]]
+
+
+@pytest.fixture(scope="module")
+def capture(qapp: QApplication) -> Capture:
+    """Share immutable observations after Qt has closed the replay's windows.
+
+    Each planted fault still takes its own capture under the altered renderer.
+    """
+
+    @cache
+    def photographed(stream: str, setup: str) -> tuple[Frame, ...]:
+        return replay(stream, setup)
+
+    return photographed
+
+
+def _rows(frames: tuple[Frame, ...], state: str) -> list[Row]:
     return [
         row
         for frame in frames
@@ -89,7 +109,7 @@ def _assert_painted_palette(rows: list[Row], name: str) -> dict[str, int]:
     return own
 
 
-def _faded_in(frames: list[Frame], key: int) -> int:
+def _faded_in(frames: tuple[Frame, ...], key: int) -> int:
     """The first frame at least the link fade's duration after caption `key`
     was first photographed finished: its links' fade-in (1499) has ended."""
     finished = next(
@@ -101,7 +121,7 @@ def _faded_in(frames: list[Frame], key: int) -> int:
     return finished + math.ceil(float(LINK_FADE_SEC.value) / FRAME - 1e-9)
 
 
-def _newest_linked_rows(frames: list[Frame], key: int) -> list[Row]:
+def _newest_linked_rows(frames: tuple[Frame, ...], key: int) -> list[Row]:
     """Caption `key`'s linked rows in every finished frame. A link bar is a
     link's final ink only once its fade-in has ended, so bars photographed
     earlier are dropped; the glyphs are judged on every frame."""
@@ -140,44 +160,51 @@ def _set_transcript_theme(themed: style.Theme) -> Callable[[drive.Stage, int], N
     return apply
 
 
-def _caption_themes() -> dict[str, list[Frame]]:
+@pytest.fixture(scope="module")
+def capture_caption_themes(capture: Capture) -> CaptureThemes:
     """The linked-words stream on a caption panel in a dark and a light look."""
-    return {
-        "dark": replay(LINKED, "panel+links"),
-        "light": list(
-            drive.play(
-                streams.load(LINKED),
-                drive.Setup.named("panel+links"),
-                each=lambda stage, n: (
-                    stage.windows[0].set_look(
-                        CaptionLook(
-                            original=BY_KEY["paper"].original,
-                            translation=BY_KEY["paper"].translation,
-                            background=BY_KEY["paper"].background,
-                            opacity=BY_KEY["paper"].opacity,
-                            word_links=stage.windows[0].look.word_links,
+
+    # Render on the first call, after the test has parked the cursor.
+    @cache
+    def photographed() -> Mapping[str, tuple[Frame, ...]]:
+        frames = {
+            "dark": capture(LINKED, "panel+links"),
+            "light": tuple(
+                drive.play(
+                    streams.load(LINKED),
+                    drive.Setup.named("panel+links"),
+                    each=lambda stage, n: (
+                        stage.windows[0].set_look(
+                            CaptionLook(
+                                original=BY_KEY["paper"].original,
+                                translation=BY_KEY["paper"].translation,
+                                background=BY_KEY["paper"].background,
+                                opacity=BY_KEY["paper"].opacity,
+                                word_links=stage.windows[0].look.word_links,
+                            )
                         )
-                    )
-                    if n == 0
-                    else None
-                ),
-                ink=True,
-            )
-        ),
-    }
+                        if n == 0
+                        else None
+                    ),
+                    ink=True,
+                )
+            ),
+        }
+        return MappingProxyType(frames)
+
+    return photographed
 
 
 @pins("ink.links-clear-of-the-text")
 def test_plain_rows_and_arrow_links_read_in_both_themes(
-    qapp: QApplication,
+    capture_caption_themes: CaptureThemes,
 ) -> None:
     """The real painters' effective inks clear their actual light/dark paper.
 
     Exercise the caption presets and the Transcript's caption surface under
     both interface themes.
     """
-    caption_states = _caption_themes()
-    for name, frames in caption_states.items():
+    for name, frames in capture_caption_themes().items():
         rows = _rows(frames, "finished")
         assert rows, f"no {name} finished caption was photographed"
         assert any(row.bars for row in rows), f"no {name} arrow link was painted"
@@ -202,7 +229,7 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
     look = CaptionLook()
     for name, palette in (("light", theme.MARGIN.light), ("dark", theme.MARGIN.dark)):
         themed = style.Theme(vars(palette), dark=name == "dark")
-        frames = list(
+        frames = tuple(
             drive.play(
                 streams.load(LINKED),
                 drive.Setup.named("transcript+links"),
@@ -235,11 +262,13 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
 
 
 @pins("ink.links-clear-of-the-text")
-def test_link_bars_read_after_their_fade_in_both_themes(qapp: QApplication) -> None:
+def test_link_bars_read_after_their_fade_in_both_themes(
+    capture_caption_themes: CaptureThemes,
+) -> None:
     """Once a finished caption's links have faded in (1499), every link bar
     clears its paper in both themes: the frame is photographed the fade's
     duration after the caption finished, read from the tunable."""
-    for name, frames in _caption_themes().items():
+    for name, frames in capture_caption_themes().items():
         newest = max(row.key for row in _rows(frames, "finished"))
         faded_in = _faded_in(frames, newest)
         assert faded_in < len(frames), f"the {name} replay ends inside the fade"
@@ -276,19 +305,19 @@ OWN = [
 @pins("ink.own-colours")
 @pytest.mark.parametrize(("stream", "setup"), OWN)
 def test_each_row_is_in_its_own_colour(
-    qapp: QApplication, stream: str, setup: str
+    capture: Capture, stream: str, setup: str
 ) -> None:
-    frames = replay(stream, setup)
+    frames = capture(stream, setup)
     assert _rows(frames, "finished"), "no finished caption was photographed"
     assert properties.own_colours(frames) == []
 
 
 @pins("ink.own-colours")
 def test_the_transcript_is_where_rows_take_the_interfaces_colours(
-    qapp: QApplication,
+    capture: Capture,
 ) -> None:
     """The transcript now keeps the two rows distinct like the live style."""
-    assert properties.own_colours(replay(LINKED, "transcript+links")) == []
+    assert properties.own_colours(capture(LINKED, "transcript+links")) == []
 
 
 @breaks("ink.own-colours")
@@ -311,9 +340,9 @@ SPOKEN = [
 @pins("ink.fainter-while-spoken")
 @pytest.mark.parametrize(("stream", "setup"), SPOKEN)
 def test_text_still_being_spoken_is_fainter(
-    qapp: QApplication, stream: str, setup: str
+    capture: Capture, stream: str, setup: str
 ) -> None:
-    frames = replay(stream, setup)
+    frames = capture(stream, setup)
     assert _rows(frames, "live"), "no caption still being spoken was photographed"
     assert properties.fainter_while_spoken(frames) == []
 
@@ -344,8 +373,8 @@ STEPS = [
 
 @pins("ink.older-captions-step-back")
 @pytest.mark.parametrize(("stream", "setup"), STEPS)
-def test_older_captions_step_back(qapp: QApplication, stream: str, setup: str) -> None:
-    frames = replay(stream, setup)
+def test_older_captions_step_back(capture: Capture, stream: str, setup: str) -> None:
+    frames = capture(stream, setup)
     assert properties.older_step_back(frames) == []
 
 
@@ -369,17 +398,17 @@ LINKS = [
 @pytest.mark.parametrize(("stream", "setup"), LINKS)
 @pytest.mark.windows_only
 def test_a_link_is_one_colour_at_both_ends(
-    qapp: QApplication, stream: str, setup: str
+    capture: Capture, stream: str, setup: str
 ) -> None:
-    frames = replay(stream, setup)
+    frames = capture(stream, setup)
     assert any(row.bars for frame in frames for row in frame.rows), "no link drawn"
     assert properties.one_link_colour(frames) == []
 
 
 @pins("ink.a-link-is-one-colour")
-def test_the_transcript_draws_no_word_links(qapp: QApplication) -> None:
+def test_the_transcript_draws_no_word_links(capture: Capture) -> None:
     """Where the rule does not hold: the transcript draws no links at all."""
-    frames = replay(LINKED, "transcript+links")
+    frames = capture(LINKED, "transcript+links")
     assert _rows(frames, "finished")
     assert not any(row.bars for frame in frames for row in frame.rows)
 
@@ -401,8 +430,8 @@ def test_the_distance_kept_from_the_text_is_the_one_the_rulebook_states() -> Non
 
 @pins("ink.links-clear-of-the-text")
 @pytest.mark.parametrize("setup", ["panel+links", "joined+links"])
-def test_no_link_reads_like_its_rows_text(qapp: QApplication, setup: str) -> None:
-    frames = replay(LINKED, setup)
+def test_no_link_reads_like_its_rows_text(capture: Capture, setup: str) -> None:
+    frames = capture(LINKED, setup)
     drawn = {
         colour for frame in frames for row in frame.rows for *_, colour in row.bars
     }
@@ -424,9 +453,9 @@ def test_the_orange_beside_the_gold_is_seen(qapp: QApplication) -> None:
 @pins("ink.no-links-while-spoken")
 @pytest.mark.parametrize("setup", ["panel+links", "joined+links"])
 def test_a_caption_still_being_spoken_has_no_links(
-    qapp: QApplication, setup: str
+    capture: Capture, setup: str
 ) -> None:
-    frames = replay(LINKED, setup)
+    frames = capture(LINKED, setup)
     assert _rows(frames, "live"), "no caption still being spoken was photographed"
     assert properties.no_links_while_spoken(frames) == []
 

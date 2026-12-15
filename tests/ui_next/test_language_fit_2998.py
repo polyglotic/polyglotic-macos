@@ -174,20 +174,20 @@ def test_word_link_notes_fit(scene: lab.Lab) -> None:
     cards = shown.findChildren(WordLinksPanel)
     assert len(cards) == 2
     for card in cards:
-        for name in ("look.link_limits_empty", "look.new_words_note"):
-            note = card.findChild(QLabel, name)
-            assert note is not None and note.wordWrap()
-            for text in (note.text(), "unspaced" * 20):
-                note.setText(text)
-                scene.pump()
-                panels.fits(shown)
-                scene.pump()
-                assert_fits(note)
-                assert note.height() >= note.heightForWidth(note.width())
-                assert note.text().replace("\n", "") == text.replace("\n", "")
-                for box in (note.parentWidget(), card):
-                    assert box is not None
-                    assert box.minimumSizeHint().width() <= box.width()
+        assert card.findChild(QLabel, "look.new_words_note") is None
+        note = card.findChild(QLabel, "look.link_limits_empty")
+        assert note is not None and note.wordWrap()
+        for text in (note.text(), "unspaced" * 20):
+            note.setText(text)
+            scene.pump()
+            panels.fits(shown)
+            scene.pump()
+            assert_fits(note)
+            assert note.height() >= note.heightForWidth(note.width())
+            assert note.text().replace("\n", "") == text.replace("\n", "")
+            for box in (note.parentWidget(), card):
+                assert box is not None
+                assert box.minimumSizeHint().width() <= box.width()
 
 
 @pytest.mark.parametrize(("language", "label"), [("th", "ทั้งหมด"), ("hi", "सभी")])

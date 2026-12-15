@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from math import ceil
 from pathlib import Path
 
+import shiboken6
 from PySide6.QtCore import (
     QEvent,
     QObject,
@@ -31,6 +32,7 @@ from PySide6.QtGui import (
     QWheelEvent,
 )
 from PySide6.QtWidgets import (
+    QAbstractButton,
     QApplication,
     QBoxLayout,
     QHBoxLayout,
@@ -47,8 +49,13 @@ from polyglotic_desktop.app.session_recall import session_recall
 from polyglotic_desktop.app.transcript_player import current_word
 from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.learning.sentences import SavedSentence, SentencePart
-from polyglotic_desktop.core.learning.vocabulary import Vocabulary
+from polyglotic_desktop.core.learning.vocabulary import (
+    Changed,
+    Vocabulary,
+    VocabularyChanged,
+)
 from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.core.shared import LearningEvent
 from polyglotic_desktop.ports.history import (
     LineRef,
     SessionHeader,
@@ -64,9 +71,12 @@ from polyglotic_desktop.ui_next.archive_presentation import (
     ArchivePresentation,
     _timed_line,
     archive_line_text,
+    display_source_name,
+    session_header_parts,
     session_header_summary,
 )
 from polyglotic_desktop.ui_next.copying import TYPING
+from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
 from polyglotic_desktop.ui_next.line_actions import (
     LineSpeaker,
@@ -75,7 +85,9 @@ from polyglotic_desktop.ui_next.line_actions import (
     edited_mark,
     key_tooltip,
 )
+from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
+from polyglotic_desktop.ui_next.selection_reading import SelectionReading
 from polyglotic_desktop.ui_next.session_chrome import (
     SessionClock,
     SessionHeaderBar,
@@ -102,6 +114,7 @@ from polyglotic_desktop.ui_next.transcript_window import (
 )
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.history_tiles import SESSION_OPEN_WIDTH
 from polyglotic_desktop.ui_next.views.lookup import Learner
 from polyglotic_desktop.ui_next.word_links_control import (
     WordLinksToggle,
@@ -115,6 +128,15 @@ def _tr(text: str) -> str:
 
 def _trn(text: str, n: int) -> str:
     return QApplication.translate("SessionPage", text, None, n)
+
+
+def _detach_vocabs(
+    vocabs: list[Vocabulary],
+    listener: Callable[[LearningEvent | VocabularyChanged], None],
+) -> None:
+    for vocab in tuple(vocabs):
+        vocab.unsubscribe(listener)
+    vocabs.clear()
 
 
 def _as_heard_only_match(row: SessionLine, query: str) -> bool:
@@ -142,6 +164,7 @@ class SessionPage(TranscriptShell):
     back_wanted = Signal()
     closed = Signal()
     links_wanted = Signal(bool)
+    pop_out_wanted = Signal()
     WINDOW_LINES = 4000
     LAYOUT_BATCH = 32
 
@@ -162,6 +185,9 @@ class SessionPage(TranscriptShell):
         now: datetime | Callable[[], datetime] | None = None,
         zone: QTimeZone | None = None,
         owner: QWidget | None = None,
+        as_window: bool = True,
+        on_pop_out: Callable[[], None] | None = None,
+        session_state: str | None = None,
         playback: SessionPlayback | None = None,
         playback_for: Callable[[str], SessionPlayback | None] | None = None,
         delete_session: Callable[[], None] | None = None,
@@ -169,18 +195,23 @@ class SessionPage(TranscriptShell):
         save_folder: SaveFolder | None = None,
         look: CaptionLook | None = None,
         learner: Learner | None = None,
+        card: LookupCard | None = None,
+        say_it: SelectionReading | None = None,
         line_speaker: LineSpeaker | None = None,
         local_keys: LocalKeys | None = None,
     ) -> None:
         title = QApplication.translate("TranscriptWindow", "{app} - Transcript")
-        super().__init__(
-            title.format(app=header.title or header.source_id), owner=owner
+        app_title = header.title or display_source_name(
+            header.source_id, app_category=header.app_category
         )
+        super().__init__(title.format(app=app_title), owner=owner, as_window=as_window)
         self._local_keys = local_keys or LocalKeys()
-        self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, owner is not None)
+        self.setAttribute(
+            Qt.WidgetAttribute.WA_DeleteOnClose, as_window and owner is not None
+        )
         self.back_wanted.connect(self.close)
-        initial_h = max(560, min(900, round(560 * style.text_scale() / 1.3)))
-        self.resize(960, initial_h)
+        if as_window:
+            self._apply_window_size(owner)
         self.archive, self.header = archive, header
         self._group = group
         self._reader = group or archive
@@ -188,8 +219,10 @@ class SessionPage(TranscriptShell):
         self._playback_for = playback_for
         self._delete_session_cb = delete_session
         self._learner = learner
+        self._subscribed_vocabs: list[Vocabulary] = []
         self._fallback_new_words = tuple(new_words)
         self._new_words_loaded = False
+        self._new_words_sort = "count"
         self._new_word_rows: list[SessionWordRow] = []
         self._editing_line: SessionLine | None = None
         self._editing_sentence: tuple[Vocabulary, SavedSentence] | None = None
@@ -226,20 +259,28 @@ class SessionPage(TranscriptShell):
         self.playback: SessionPlayback | None = None
 
         # --- 1. Header -------------------------------------------------------
+        status_text, detail_chips = self._session_details(header, has_lines=bool(lines))
         header_bar = SessionHeaderBar(
             header.title,
-            self._session_status(header, has_lines=bool(lines)),
+            status_text,
+            chips=detail_chips,
+            audio_kept=playback is not None,
+            session_state=session_state,
             can_export=bool(lines),
             on_back=self.back_wanted.emit,
             on_export=self.save_as,
             on_more=self._open_more_menu,
             on_rename=self._rename,
+            on_pop_out=(on_pop_out or self.pop_out_wanted.emit)
+            if not as_window
+            else None,
             parent=self,
         )
         layout.addWidget(header_bar)
         self._header_bar = header_bar
         self.navigation = header_bar.navigation
         self.back = header_bar.back
+        self.pop_out_button = header_bar.pop_out_button
         self.save_button = header_bar.save_button
         self.more_button = header_bar.more_button
         self.title = header_bar.title
@@ -253,6 +294,22 @@ class SessionPage(TranscriptShell):
         self._player_layout.setSpacing(0)
         self._player_host.hide()
         layout.addWidget(self._player_host)
+
+        # --- 2b. Narrow-mode tabs below player (shown < REVIEW_COLUMN_MIN_WIDTH)
+        self._narrow_tabs = QWidget(self)
+        self._narrow_tabs.setObjectName("session_page.narrow_tabs")
+        narrow_row = QHBoxLayout(self._narrow_tabs)
+        narrow_row.setContentsMargins(16, 4, 16, 4)
+        narrow_row.setSpacing(8)
+        narrow_seg, self.narrow_transcript_tab, self.narrow_review_tab = (
+            self._transcript_tabs(self._show_tab)
+        )
+        self.narrow_transcript_tab.setObjectName("session_page.tab_transcript")
+        self.narrow_review_tab.setObjectName("session_page.tab_review")
+        narrow_row.addWidget(narrow_seg)
+        narrow_row.addStretch(1)
+        self._narrow_tabs.hide()
+        layout.addWidget(self._narrow_tabs)
 
         # --- 3. Body: Transcript + Responsive Review -------------------------
         self._review = QWidget(self)
@@ -269,6 +326,7 @@ class SessionPage(TranscriptShell):
         tabs, self.transcript_tab, self.saved_tab = self._transcript_tabs(
             self._show_tab
         )
+        self._toolbar_tabs = tabs
         self.links_button = word_links_button(self, "session_page.links")
         self.links_button.setChecked(self._links.is_on)
         self.links_button.clicked.connect(self._toggle_links)
@@ -282,6 +340,7 @@ class SessionPage(TranscriptShell):
         self._source_colors = toolbar.source_colors
         if toolbar.all_sources is not None:
             self.all_sources = toolbar.all_sources
+        self.source_buttons = getattr(toolbar, "source_buttons", {})
         self.find_box = toolbar.find_box
         transcript_layout.addWidget(toolbar)
 
@@ -303,6 +362,26 @@ class SessionPage(TranscriptShell):
             source_color=self._source_color,
         )
         self.transcript.colors = TranscriptColors.of(self.theme)
+        self.transcript.card = card
+        self.transcript.use_say_it(say_it)
+        if learner is not None:
+            self.transcript.sentence_vocabulary = lambda language, save: save(
+                learner.of(language).vocabulary
+            )
+            learners: Sequence[Learner] = tuple(getattr(learner, "every", (learner,)))
+            seen_v: set[int] = set()
+            for each in learners:
+                vocab = each.vocabulary
+                if id(vocab) not in seen_v:
+                    seen_v.add(id(vocab))
+                    vocab.subscribe(self._on_vocabulary_changed)
+                    self._subscribed_vocabs.append(vocab)
+            if self._subscribed_vocabs:
+                vocabs = self._subscribed_vocabs
+                listener = self._on_vocabulary_changed
+                self.destroyed.connect(
+                    lambda *_args, _v=vocabs, _fn=listener: _detach_vocabs(_v, _fn)
+                )
         self.transcript.use_line_speaker(line_speaker)
         self.transcript.copy_wanted.connect(self._copy_line)
         self.transcript.saved_changed.connect(self.refresh_saved_marks)
@@ -381,16 +460,16 @@ class SessionPage(TranscriptShell):
                 header.id, key_words=words
             ),
             on_open_study=open_study,
+            on_sort_new_words=self._resort_new_words,
         )
-        self._review_drawer = SessionReviewDrawer(
-            self._saved_rail, self._toggle_review_drawer, parent=self._review
-        )
-        self.review_toggle = self._review_drawer.toggle
+        self._review_drawer = SessionReviewDrawer(self._saved_rail, parent=self._review)
 
         self.quick_recall = self._saved_rail.quick_recall
         self.quick_recall.line_wanted.connect(self.open_at_line)
         self.saved = self._saved_rail.saved
         self.new_words = self._saved_rail.new_words
+        self.saved.installEventFilter(self)
+        self.new_words.installEventFilter(self)
         self.notes = self._saved_rail.notes
         self.key_words = self._saved_rail.key_words
 
@@ -421,15 +500,19 @@ class SessionPage(TranscriptShell):
 
         self._review_seen = review_seen
         self._saved_open = bool(
-            open_saved or (not review_seen and bool(saved_sentences))
+            open_saved or (not review_seen and self.saved.count() > 0)
         )
         self._words_timer = QTimer(self)
         self._words_timer.setSingleShot(True)
         self._words_timer.timeout.connect(self._ensure_new_words)
 
-        # Populate new words immediately when the Review drawer is already open
+        # Populate new words immediately when Review is visible (wide or open)
         # or only cheap fallback words exist; otherwise stay lazy for 4,000-line open.
-        if self._saved_open or (self._learner is None and self._fallback_new_words):
+        if (
+            self._saved_open
+            or self._split_review()
+            or (self._learner is None and self._fallback_new_words)
+        ):
             self._ensure_new_words()
 
         self._review_layout.addWidget(self._review_drawer)
@@ -467,6 +550,64 @@ class SessionPage(TranscriptShell):
         elif playback_for is not None:
             self._connect_recorded_playback()
 
+    def _apply_window_size(self, owner: QWidget | None = None) -> None:
+        screen = (
+            owner.screen() if owner is not None else None
+        ) or QApplication.primaryScreen()
+        avail = screen.availableGeometry() if screen is not None else None
+        wanted_w = SESSION_OPEN_WIDTH.value
+        wanted_h = max(620, min(900, round(620 * style.text_scale() / 1.3)))
+        if avail is not None:
+            wanted_w = min(wanted_w, avail.width())
+            wanted_h = min(wanted_h, avail.height())
+        self.resize(wanted_w, wanted_h)
+
+    def pop_out(self) -> None:
+        """Detach an embedded session view into its own standalone window."""
+        if not self.isWindow():
+            owner = self.window()
+            self.setParent(None, Qt.WindowType.Window)
+            self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose, True)
+            self._apply_window_size(owner)
+            self.pop_out_button.hide()
+            self.show()
+            self.raise_()
+            self.activateWindow()
+
+    def set_session_state(self, state: str | None) -> None:
+        """Update the Live / Ended badge in the session header."""
+        self.status.set_session_state(state)
+
+    def mark_ended(self) -> None:
+        """Mark an open live session view as Ended without closing it."""
+        self.set_session_state("ended")
+
+    def toggle_playback(self) -> bool:
+        """Toggle play/pause when a player is visible (Space shortcut)."""
+        if self.playback is None or not self.playback.isVisible():
+            return False
+        return self.playback.toggle_playback()
+
+    def _detach_vocabulary(self) -> None:
+        _detach_vocabs(self._subscribed_vocabs, self._on_vocabulary_changed)
+
+    def _on_vocabulary_changed(self, event: LearningEvent | VocabularyChanged) -> None:
+        if (
+            not shiboken6.isValid(self)
+            or not shiboken6.isValid(self.transcript)
+            or not shiboken6.isValid(self.saved)
+            or not shiboken6.isValid(self.new_words)
+        ):
+            self._detach_vocabulary()
+            return
+        if isinstance(event, VocabularyChanged):
+            self.transcript.learning_changed(event.what.value)
+            if event.what is Changed.SENTENCES:
+                self.refresh_saved_marks()
+            for row in self._new_word_rows:
+                row.sync()
+            self._sync_review_counts()
+
     def _sync_window_tooltips(self) -> None:
         key = self._local_keys.window_key_label(WindowAction.BACK)
         self.back.setToolTip(key_tooltip(self.back.text(), key))
@@ -490,7 +631,12 @@ class SessionPage(TranscriptShell):
 
     def _open_more_menu(self) -> None:
         menu = self.more_menu()
-        menu.exec(self.more_button.mapToGlobal(self.more_button.rect().bottomLeft()))
+        try:
+            menu.exec(
+                self.more_button.mapToGlobal(self.more_button.rect().bottomLeft())
+            )
+        finally:
+            menu.deleteLater()
 
     def _delete_session(self) -> None:
         if self._delete_session_cb is not None:
@@ -509,14 +655,19 @@ class SessionPage(TranscriptShell):
         )
         self.transcript.has_recorded_line = self._has_recorded_line
         if not self._playback_connected:
-            self.transcript.line_clicked.connect(self.play_recorded_line)
+            self.transcript.line_clicked.connect(self._on_transcript_line_clicked)
             self._playback_connected = True
+
+    def _on_transcript_line_clicked(self, number: int) -> None:
+        if getattr(self.transcript, "_last_click_was_word", False):
+            return
+        self.play_recorded_line(number)
 
     def _disconnect_recorded_playback(self) -> None:
         self.transcript.recorded_listen = None
         self.transcript.has_recorded_line = None
         if self._playback_connected:
-            self.transcript.line_clicked.disconnect(self.play_recorded_line)
+            self.transcript.line_clicked.disconnect(self._on_transcript_line_clicked)
             self._playback_connected = False
 
     def _attach_playback(self, playback: SessionPlayback) -> None:
@@ -524,6 +675,7 @@ class SessionPage(TranscriptShell):
         self._player_layout.addWidget(playback)
         self._player_host.show()
         playback.show()
+        self.status.set_audio_kept(True)
         playback.set_caption_ranges(
             [(start, end) for start, _, end in self._timed_lines]
         )
@@ -539,6 +691,7 @@ class SessionPage(TranscriptShell):
             self._player_layout.removeWidget(self.playback)
             self.playback = None
         self._player_host.hide()
+        self.status.set_audio_kept(False)
         self._recorded_coverage.clear()
         if self._playback_for is None:
             self._disconnect_recorded_playback()
@@ -592,6 +745,9 @@ class SessionPage(TranscriptShell):
             self.title.editingFinished.emit()
         if self.key_words.isModified():
             self.key_words._commit_input()
+        self._detach_vocabulary()
+        if shiboken6.isValid(self.transcript):
+            self.transcript.use_say_it(None)
         super().closeEvent(event)
         if event.isAccepted():
             if self.playback is not None:
@@ -637,16 +793,16 @@ class SessionPage(TranscriptShell):
                 ref.line_number,
             ),
             on_open=self.open_at_line,
+            sort_by=self._new_words_sort,
+            on_changed=self._sync_review_counts,
         )
         self._saved_rail.sync_new_words_visibility()
-        self._sync_review_toggle_label()
+        self._sync_review_counts()
 
-    def _toggle_review_drawer(self, checked: bool) -> None:
-        self._review_seen = True
-        self._saved_open = checked
-        if checked:
-            self._ensure_new_words()
-        self._arrange_review()
+    def _resort_new_words(self, mode: str) -> None:
+        self._new_words_sort = mode
+        self._new_words_loaded = False
+        self._ensure_new_words()
 
     def _show_tab(self, saved: bool) -> None:
         if saved:
@@ -657,18 +813,28 @@ class SessionPage(TranscriptShell):
             self._saved_open = False
         self._arrange_review()
 
-    def _sync_review_toggle_label(self) -> None:
-        self._review_drawer.sync_toggle_label(
-            expanded=self._saved_open,
-            saved_count=self.saved.count(),
-            new_words_count=self.new_words.count() if self._new_words_loaded else 0,
+    def _sync_review_counts(self) -> None:
+        saved_count = self.saved.count()
+        words_count = self.new_words.count() if self._new_words_loaded else 0
+        self._saved_rail.set_stats(
+            saved=saved_count,
+            new_words=words_count,
+            lines=len(self._lines),
+        )
+        total = saved_count + words_count
+        self.narrow_review_tab.setText(
+            _tr("Review ({count})").format(count=total) if total else _tr("Review")
         )
 
     def _arrange_review(self) -> None:
         column = self._split_review()
+        self._narrow_tabs.setVisible(not column)
+        self._toolbar_tabs.setVisible(column)
+        self.narrow_transcript_tab.setChecked(not self._saved_open)
+        self.narrow_review_tab.setChecked(self._saved_open)
         self.transcript_tab.setChecked(column or not self._saved_open)
         self.saved_tab.setChecked(self._saved_open)
-        self._sync_review_toggle_label()
+        self._sync_review_counts()
         if (
             (column or self._saved_open)
             and not self._new_words_loaded
@@ -676,33 +842,20 @@ class SessionPage(TranscriptShell):
             and not self._words_timer.isActive()
         ):
             self._words_timer.start(0)
-        header_h = max(self._header_bar.height(), self._header_bar.sizeHint().height())
-        player_h = (
-            max(self._player_host.height(), self._player_host.sizeHint().height())
-            if not self._player_host.isHidden()
-            else 0
-        )
-        avail_height = (
-            self._review.height()
-            if self._review.height() > 100
-            else max(240, self.height() - header_h - player_h)
-        )
         with (
             self._line_navigation(),
             QSignalBlocker(self.transcript.verticalScrollBar()),
         ):
-            self._transcript_pane.setVisible(True)
             self._review_drawer.apply_layout(
                 self._review_layout,
                 self._transcript_pane,
                 column=column,
                 expanded=self._saved_open,
                 host_width=self.width(),
-                avail_height=avail_height,
                 new_words_loaded=self._new_words_loaded,
             )
             current = self.transcript.currentItem()
-            if current is not None:
+            if current is not None and not self._transcript_pane.isHidden():
                 self.transcript.scrollToItem(
                     current, QListWidget.ScrollHint.EnsureVisible
                 )
@@ -898,10 +1051,34 @@ class SessionPage(TranscriptShell):
                     event.accept()
                     return True
             return super().eventFilter(watched, event)
+        if watched in (self.saved, self.new_words):
+            if (
+                isinstance(event, QKeyEvent)
+                and event.type() == QEvent.Type.KeyPress
+                and event.key() == Qt.Key.Key_Space
+                and event.modifiers() == Qt.KeyboardModifier.NoModifier
+                and not event.isAutoRepeat()
+                and not isinstance(
+                    QApplication.focusWidget(), (TYPING, QAbstractButton)
+                )
+                and self.toggle_playback()
+            ):
+                event.accept()
+                return True
+            return super().eventFilter(watched, event)
         if watched is not self.transcript or self._navigating_line:
             return super().eventFilter(watched, event)
         direction = 0
         if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+            if (
+                event.key() == Qt.Key.Key_Space
+                and event.modifiers() == Qt.KeyboardModifier.NoModifier
+                and not event.isAutoRepeat()
+                and not isinstance(QApplication.focusWidget(), TYPING)
+                and self.toggle_playback()
+            ):
+                event.accept()
+                return True
             if (
                 event.key() == Qt.Key.Key_E
                 and event.modifiers() == Qt.KeyboardModifier.NoModifier
@@ -929,10 +1106,20 @@ class SessionPage(TranscriptShell):
         return super().eventFilter(watched, event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        focused = QApplication.focusWidget()
+        if (
+            event.key() == Qt.Key.Key_Space
+            and event.modifiers() == Qt.KeyboardModifier.NoModifier
+            and not event.isAutoRepeat()
+            and not isinstance(focused, (TYPING, QAbstractButton))
+            and self.toggle_playback()
+        ):
+            event.accept()
+            return
         if (
             event.key() == Qt.Key.Key_E
             and event.modifiers() == Qt.KeyboardModifier.NoModifier
-            and not isinstance(QApplication.focusWidget(), TYPING)
+            and not isinstance(focused, TYPING)
         ):
             self._open_editor()
             event.accept()
@@ -1040,7 +1227,7 @@ class SessionPage(TranscriptShell):
                     )
             self._saved_rail.sync_saved_visibility()
             self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
-            self._sync_review_toggle_label()
+            self._sync_review_counts()
         marked = tuple(dict.fromkeys(self._saved_numbers()))
         marked_set = set(marked)
         for number, index in self._indexes_by_number.items():
@@ -1086,7 +1273,10 @@ class SessionPage(TranscriptShell):
             previous = self._group.members[self._lines[index - 1].session_id].source_id
             if source == previous:
                 return ""
-        return self._group.names[row.session_id]
+        member = self._group.members[row.session_id]
+        return display_source_name(
+            self._group.names[row.session_id], app_category=member.app_category
+        )
 
     def _copy_line(self, number: int, part: str) -> None:
         row = self._line(number)
@@ -1338,10 +1528,43 @@ class SessionPage(TranscriptShell):
     def _two_line(original: str, translation: str) -> str:
         return f"{original}\n{translation}" if translation else original
 
-    def _session_status(self, header: SessionHeader, *, has_lines: bool) -> str:
+    def _session_details(
+        self, header: SessionHeader, *, has_lines: bool
+    ) -> tuple[str, list[tuple[Glyph, str, str]]]:
         if not has_lines and not header.keep:
-            return _tr("This session wasn't kept")
-        return session_header_summary(header, self._zone)
+            msg = _tr("This session wasn't kept")
+            return msg, [(Glyph.HISTORY, msg, "session_page.chip.status")]
+        sources: list[tuple[str, str]] = []
+        if self._group is not None:
+            seen: set[str] = set()
+            for sid, member in self._group.members.items():
+                name = display_source_name(
+                    self._group.names[sid], app_category=member.app_category
+                )
+                if name not in seen:
+                    seen.add(name)
+                    sources.append((member.app_category, name))
+        day, time_range, length, resolved, spoken = session_header_parts(
+            header, self._zone, sources=sources
+        )
+        summary = session_header_summary(header, self._zone, sources=sources)
+        chips: list[tuple[Glyph, str, str]] = []
+        if day:
+            chips.append((Glyph.CALENDAR, day, "session_page.chip.date"))
+        when = " · ".join(filter(None, (time_range, length)))
+        if when:
+            chips.append((Glyph.TIMING, when, "session_page.chip.time"))
+        for idx, (category, name) in enumerate(resolved):
+            glyph = (
+                Glyph.MIC
+                if category == "microphone"
+                or name == QApplication.translate("DesktopApp", "You")
+                else Glyph.SPEAKER
+            )
+            chips.append((glyph, name, f"session_page.chip.source_{idx}"))
+        if spoken:
+            chips.append((Glyph.LANGUAGES, spoken, "session_page.chip.languages"))
+        return summary, chips
 
     def _local_datetime(self, at: str) -> datetime:
         """Convert transcript instants using the offset at that exact minute."""
@@ -1414,7 +1637,7 @@ class SessionPage(TranscriptShell):
             self._saved_rail.sync_saved_visibility()
             self._saved_sentence_lines = (*self._saved_sentence_lines, row.number)
             self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
-            self._sync_review_toggle_label()
+            self._sync_review_counts()
             self.refresh_saved_marks()
         return vocabulary, sentence
 

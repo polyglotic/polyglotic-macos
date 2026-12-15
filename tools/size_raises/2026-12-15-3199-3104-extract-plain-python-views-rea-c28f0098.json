@@ -1,0 +1,8 @@
+{
+  "by": 430,
+  "date": "2026-12-15",
+  "dimension": "physical_lines",
+  "new_ceiling": 170395,
+  "prior_ceiling": 169965,
+  "reason": "3199/3104: extract plain-Python views/reading_queue.py and wire bounded 585 reading hold"
+}

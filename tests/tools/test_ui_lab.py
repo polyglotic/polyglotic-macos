@@ -27,6 +27,8 @@ from PySide6.QtWidgets import (
 )
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
+from tests.fakes import BudgetClock
+from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED, budgets_not_judged
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import caption_window, home, lab, new_parts, pages
 
@@ -40,19 +42,16 @@ from polyglotic_desktop.ui_next.views.caption_window import StoredWindows
 from polyglotic_desktop.ui_next.words_page import WordsPage
 from tools import busy_pc, ci_lock, start_record, timing_record
 
+pytestmark = pytest.mark.usefixtures("lab_load")
 
-@pytest.fixture(autouse=True)
-def load(monkeypatch: pytest.MonkeyPatch) -> list[float]:
-    """The PC's load as the lab reads it: 10 % (quiet)
-    unless a test says otherwise."""
-    readings = [0.1]
-    monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: readings[0])
-    monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *args, **kwargs: readings[0])
-    return readings
+
+@pytest.fixture
+def lab_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(lab, "time", BudgetClock())
 
 
 def slow_state(lab_: lab.Lab) -> QWidget:
-    lab_.time("click", lambda: time.sleep(0.06), budget=budgets.CLICK)
+    lab_.time("click", lambda: lab.time.sleep(0.06), budget=budgets.CLICK)
     return QLabel("slow")
 
 
@@ -330,7 +329,17 @@ def test_learner_caption_actions_reach_the_timing_gate(tmp_path: Path) -> None:
     assert resize.over_budget() == ["resize_drag_step"]
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_a_state_writes_its_png_and_json(tmp_path: Path) -> None:
+    _check_resize(tmp_path)
+
+
+@pytest.mark.timing
+def test_a_caption_resize_meets_the_frame_budget(tmp_path: Path) -> None:
+    _check_resize(tmp_path)
+
+
+def _check_resize(tmp_path: Path) -> None:
     state = next(s for s in new_parts.STATES if s.name == "ui_next.caption_window_1000")
     (result,) = lab.run([state], tmp_path)
     assert (tmp_path / f"{state.name}.png").stat().st_size > 1000
@@ -338,18 +347,20 @@ def test_a_state_writes_its_png_and_json(tmp_path: Path) -> None:
     assert written["gated"] is True
     resize = written["actions"]["resize_step"]
     assert resize["n"] == 30 and resize["budget"] == "frame"
-    assert resize["within"] is True
     assert written["spans"]["caption_window.paint"]["n"] >= 30
-    assert result.over_budget() == []
+    if not budgets_not_judged():
+        assert resize["within"] is True
+        assert result.over_budget() == []
     assert "| ui_next.caption_window_1000 | resize_step |" in (
         tmp_path / "summary.md"
     ).read_text(encoding="utf-8")
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_busy_every_try_is_unmeasured_but_checks_still_fail(
-    tmp_path: Path, load: list[float]
+    tmp_path: Path, lab_load: list[float]
 ) -> None:
-    load[0] = 0.9
+    lab_load[0] = 0.9
     state = lab.State("ui_next.busy", slow_state, gated=True)
     (result,) = lab.run([state], tmp_path)
     assert result.tries == busy_pc.MOST_TRIES
@@ -360,6 +371,7 @@ def test_busy_every_try_is_unmeasured_but_checks_still_fail(
     assert result.failed()
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_each_wait_for_a_calm_pc_reads_the_load_briefly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -379,14 +391,15 @@ def test_each_wait_for_a_calm_pc_reads_the_load_briefly(
     assert result.reference_ms is not None
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_a_run_of_the_checks_alone_never_waits_for_a_calm_pc(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, load: list[float]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, lab_load: list[float]
 ) -> None:
     """`--checks-only` (every other language's runs, four at once) judges
     no budget: no wait for a calm PC, no reference step, no try again - a
     second's wait before each of their states made them 17-26 minutes
     (polyglotic-hq 994). Its checks still fail it."""
-    load[0] = 0.9
+    lab_load[0] = 0.9
     waits: list[object] = []
     monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *a: waits.append(a))
     state = lab.State("ui_next.slow", slow_state, gated=True)
@@ -403,18 +416,22 @@ def test_a_run_of_the_checks_alone_never_waits_for_a_calm_pc(
     assert waits == []
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(("required", "fails"), [(False, 0), (True, 1)])
 def test_all_busy_is_a_warning_except_on_the_mandatory_measurement_run(
     tmp_path: Path,
-    load: list[float],
+    lab_load: list[float],
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     required: bool,
     fails: int,
 ) -> None:
-    load[0] = 0.9
+    lab_load[0] = 0.9
     state = lab.State("ui_next.busy", slow_state, gated=True)
     monkeypatch.setattr(cli, "new_states", lambda: [state])
+    # Exercise the timing gate even when the host has no reference pictures.
+    monkeypatch.setattr(cli.goldens, "GOLDENS", None)
+    monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     args = [  # the budgets judged, as CI's walks are (not --checks-only: 994)
         "--gate",
@@ -443,6 +460,7 @@ def test_all_busy_is_a_warning_except_on_the_mandatory_measurement_run(
     assert ("required timing not measured" in said) is required
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_quiet_over_budget_still_fails(tmp_path: Path) -> None:
     (result,) = lab.run([lab.State("ui_next.quiet", slow_state, gated=True)], tmp_path)
     assert not result.timing_unmeasured
@@ -450,6 +468,7 @@ def test_quiet_over_budget_still_fails(tmp_path: Path) -> None:
     assert result.failed()
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(("gated", "fails"), [(True, 1), (False, 0)])
 def test_only_a_new_part_over_budget_fails_the_gate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, gated: bool, fails: int
@@ -458,6 +477,9 @@ def test_only_a_new_part_over_budget_fails_the_gate(
     monkeypatch.setattr(new_parts, "STATES", [state])
     # only these states, whatever the lab gains later (not each module's list)
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
+    # Exercise the timing gate even when the host has no reference pictures.
+    monkeypatch.setattr(cli.goldens, "GOLDENS", None)
+    monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     assert cli.main(["--gate", "--out", str(tmp_path)]) == fails
     written = json.loads((tmp_path / f"{state.name}.json").read_text(encoding="utf-8"))
@@ -465,6 +487,7 @@ def test_only_a_new_part_over_budget_fails_the_gate(
     assert ("click" in written["first_try"]) is gated  # a new part ran twice
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(
     ("slow", "fails"),
     [((1,), 0), ((1, 7), 1)],
@@ -477,7 +500,7 @@ def test_a_new_part_over_budget_is_run_once_more_and_both_runs_shown(
 
     def click() -> None:
         if next(calls) in slow:  # six clicks a run: 1-6, then 7-12
-            time.sleep(0.06)
+            lab.time.sleep(0.06)
 
     def state(lab_: lab.Lab) -> QWidget:
         lab_.time("click", click, repeat=6, budget=budgets.CLICK)
@@ -492,6 +515,7 @@ def test_a_new_part_over_budget_is_run_once_more_and_both_runs_shown(
     assert "on try 2 (try 1 over: median" in table
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(
     ("slow", "tries", "fails"),
     [((1, 7, 13), 4, 0), ((1, 7, 13, 19), 4, 0)],
@@ -499,17 +523,17 @@ def test_a_new_part_over_budget_is_run_once_more_and_both_runs_shown(
 )
 def test_a_saturated_pc_gets_two_runs_more_and_says_so(
     tmp_path: Path,
-    load: list[float],
+    lab_load: list[float],
     slow: tuple[int, ...],
     tries: int,
     fails: int,
 ) -> None:
-    load[0] = 0.97
+    lab_load[0] = 0.97
     calls = itertools.count(1)
 
     def click() -> None:
         if next(calls) in slow:  # six clicks a run: 1-6, 7-12, 13-18, 19-24
-            time.sleep(0.06)
+            lab.time.sleep(0.06)
 
     def state(lab_: lab.Lab) -> QWidget:
         lab_.time("click", click, repeat=6, budget=budgets.CLICK)
@@ -523,6 +547,7 @@ def test_a_saturated_pc_gets_two_runs_more_and_says_so(
     assert "on try 4 (try 1 over: median" in table and "the PC 97% busy)" in table
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(
     ("slow", "tries", "fails"),
     [((1,), 1, 0), ((1, 2, 3, 6, 7, 8), 2, 1)],
@@ -541,7 +566,7 @@ def test_a_first_show_is_judged_on_the_median_of_five_fresh_ones(
 
         def show() -> None:
             if next(shows) in slow:  # five shows a try: 1-5, then 6-10
-                time.sleep(0.06)
+                lab.time.sleep(0.06)
 
         return show
 
@@ -613,6 +638,7 @@ def test_words_first_show_passes_a_slow_moment_in_each_try(
     assert max(result.actions["page_switch_cold_each"].samples) >= 60
 
 
+@pytest.mark.timing
 def test_words_first_show_slow_every_time_is_a_budgets_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -621,6 +647,7 @@ def test_words_first_show_slow_every_time_is_a_budgets_verdict(
     `budget_judge`'s words (`remote_test.py`'s BUDGET), not as a bare
     assertion GitHub's machines can't tell from a broken test."""
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
+    monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary
     monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
     with pytest.raises(AssertionError, match=r"over its [\d.]+ ms \(any one run"):
@@ -698,27 +725,9 @@ def test_each_state_begins_at_the_runs_app_text_size() -> None:
         style.use_app_text_size("normal")
 
 
-class LabClock:
-    """The lab's clock in a gate's test (`time` in `tools.ui_lab.lab`): its
-    `sleep` moves it on and sleeps nothing, so a click takes what the test
-    says, whatever the PC. GitHub's Mac slept 50 and 60 ms as 125 and 151,
-    and a click as slow as main's read as twice as slow (polyglotic-hq 420:
-    the first Mac run of the suite)."""
-
-    def __init__(self) -> None:
-        self.seconds = 0.0
-        self.monotonic = time.monotonic  # the lab's waits: the PC's own
-
-    def perf_counter(self) -> float:
-        return self.seconds
-
-    def sleep(self, seconds: float) -> None:
-        self.seconds += seconds
-
-
 def clicks_taking(ms: float) -> lab.State:
     """A gated state whose six clicks each take `ms` (the click's budget: 30),
-    on the lab's clock: a `LabClock` in a gate's test."""
+    on the lab's clock: a `BudgetClock` in a gate's test."""
 
     def state(lab_: lab.Lab) -> QWidget:
         lab_.time(
@@ -741,7 +750,6 @@ def gate(
     monkeypatch.setattr(new_parts, "STATES", [state])
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
     monkeypatch.setattr(cli.goldens, "GOLDENS", None)  # the budgets alone
-    monkeypatch.setattr(lab, "time", LabClock())
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
@@ -757,6 +765,7 @@ def gate(
 MAIN = timing_record.kind(100, "normal", "en")
 
 
+@pytest.mark.usefixtures("lab_clock")
 @pytest.mark.parametrize(
     ("main_ms", "fails"),
     [(60.0, 0), (30.0, 1)],
@@ -794,6 +803,7 @@ def test_a_pull_request_over_budget_fails_only_if_slower_than_main(
         assert "main's (1234abcd) median 60.0" in said
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_main_is_held_to_the_budget_alone_and_keeps_its_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -818,6 +828,7 @@ def test_main_is_held_to_the_budget_alone_and_keeps_its_record(
     assert 60 <= kept.median_ms < 120 and kept.longest_ms >= kept.median_ms
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_a_gate_run_in_a_test_never_keeps_this_pcs_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -838,6 +849,7 @@ def test_a_gate_run_in_a_test_never_keeps_this_pcs_record(
     assert not pc.exists() or not any(pc.iterdir())
 
 
+@pytest.mark.usefixtures("lab_clock")
 def test_without_a_record_a_pull_request_is_held_to_the_budget(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:

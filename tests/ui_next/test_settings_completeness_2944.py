@@ -278,8 +278,8 @@ def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call
 def test_row_55_words_groups_link_limits_readings_and_new_words_together(
     qapp: QApplication,
 ) -> None:
-    """Row 55 (#settings:words): per-language link limits, Readings link + live
-    summary, and New words (kept unretired) land together inside Words in captions."""
+    """Row 55: Word links, per-language limits and the live Readings summary
+    stay together without a separate New words explanation."""
     look = LookView(
         CaptionLook(
             reading_lines=("zh",),
@@ -295,7 +295,9 @@ def test_row_55_words_groups_link_limits_readings_and_new_words_together(
     assert wl.coverage_info.isVisible()
     assert wl.link_limits_row.isVisible() and wl.link_limits_info.isVisible()
     assert wl.readings_row.isVisible() and wl.readings_info.isVisible()
-    assert wl.new_words_row.isVisible() and wl.new_words_info.isVisible()
+    assert wl.coverage.isVisible() and wl.word_links.isVisible()
+    assert wl.findChild(QWidget, "look.new_words") is None
+    assert wl.findChild(QWidget, "look.new_words_info") is None
     assert "2" in wl.readings_summary.text()
 
     # Per-language DescribedCombo offers Your level + LINKS_FROM choices and emits changes.
@@ -353,15 +355,15 @@ def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_sy
     )
     QApplication.installTranslator(translator)
     try:
-        _win, page, _sound = _window(qapp)
+        window, page, _sound = _window(qapp)
     finally:
         QApplication.removeTranslator(translator)
 
     for query, key in (
         ("wpm", "pace"),
         ("sprechtempo-test", "pace"),
-        ("unfamiliar", "new_words"),
-        ("neuewoerter-test", "new_words"),
+        ("unfamiliar", "word_links"),
+        ("neuewoerter-test", "word_links"),
         ("link limit", "link_limits"),
         ("side panel tab", "side_panel_tab"),
         ("own speech", "sessions_own_speech"),
@@ -370,12 +372,15 @@ def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_sy
         btn = page.findChild(QAbstractButton, f"settings.result.{key}")
         assert btn is not None and btn.isVisible(), (query, key)
 
-    # Opening Pace lands on Listening's Speaking pace row and lights it.
+    field = _search(page, "neuewoerter-test")
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    qapp.processEvents()
+    assert page.word_links.isVisible() and page.word_links.property("lit")
+    assert page.findChild(QWidget, "settings.listening.pace") is None
     field = _search(page, "wpm")
     QTest.keyClick(field, Qt.Key.Key_Return)
     qapp.processEvents()
-    assert page.listening_card.pace_row.isVisible()
-    assert bool(page.listening_card.pace_row.property("lit"))
+    assert window.current == "home" and not field.text()
 
 
 def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
@@ -434,10 +439,9 @@ def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes
     assert bool(page.listening_card.property("lit"))
     assert not bool(page.reading.property("lit"))
 
-    # New sub-rows each land and light their own QFrame row.
+    # Word links and each remaining sub-row light on arrival.
     for key, target in (
-        ("pace", page.listening_card.pace_row),
-        ("new_words", page.word_links.new_words_row),
+        ("word_links", page.word_links),
         ("link_limits", page.word_links.link_limits_row),
         ("side_panel_tab", page.sessions_extras.side_panel_row),
         ("sessions_own_speech", page.sessions_extras.own_speech_row),

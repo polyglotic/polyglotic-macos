@@ -9,6 +9,7 @@ import hashlib
 import html
 import io
 import json
+import re
 import sqlite3
 import tempfile
 import zipfile
@@ -18,7 +19,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pytest
+import soundfile as sf
 from anki.collection import Collection as AnkiCollection
 from anki.collection import ImportAnkiPackageRequest
 from tests.learning.fakes import Clock, MemoryLearningStore
@@ -38,6 +41,7 @@ from polyglotic_desktop.core.learning.vocabulary import (
     EntryText,
     Vocabulary,
 )
+from polyglotic_desktop.core.listening.clip_limits import STORE_MIB
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
 from polyglotic_desktop.ports.anki_deck import DeckSentence
 
@@ -65,12 +69,25 @@ class Collection:
     note_models: dict[str, str]  # guid -> note type name
     cards: dict[str, list[int]]  # guid -> template ordinals
     field_bytes: dict[str, bytes]  # guid -> SQLite's serialized field payload
+    media: dict[str, bytes]  # Anki filename -> contents of the numbered zip member
 
 
-def read_apkg(data: bytes) -> Collection:
+def _read_media(archive: zipfile.ZipFile, count: int) -> dict[str, bytes]:
+    names = json.loads(archive.read("media"))
+    if not count:
+        assert sorted(archive.namelist()) == ["collection.anki2", "media"]
+        assert names == {}
+        return {}
+    assert set(names) == {str(i) for i in range(count)}
+    assert sorted(archive.namelist()) == sorted(["collection.anki2", "media", *names])
+    assert len({name.casefold() for name in names.values()}) == count
+    assert all(re.fullmatch(r"[a-zA-Z0-9_-]+\.flac", name) for name in names.values())
+    return {name: archive.read(index) for index, name in names.items()}
+
+
+def read_apkg(data: bytes, *, media_count: int = 0) -> Collection:
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        assert set(archive.namelist()) == {"collection.anki2", "media"}
-        assert json.loads(archive.read("media")) == {}
+        media = _read_media(archive, media_count)
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "c.anki2"
             path.write_bytes(archive.read("collection.anki2"))
@@ -109,6 +126,7 @@ def read_apkg(data: bytes) -> Collection:
         note_models,
         {g: sorted(c) for g, c in cards.items()},
         field_bytes,
+        media,
     )
 
 
@@ -492,6 +510,100 @@ def test_a_changed_sentence_card_carries_a_new_note_types_changed() -> None:
     assert (NOTE_TYPES_CHANGED, digest) == SENTENCE_TYPE
     assert c.note_models == {"polyglotic:sentence:a": "Polyglotic Chinese sentence"}
     assert c.decks[str(1_791_606_101)] == "Polyglotic::Chinese"
+
+
+def _clip(sample: int) -> bytes:
+    out = io.BytesIO()
+    pcm = np.array([sample, 0, -sample, 0] * 400, dtype=np.int16)
+    sf.write(out, pcm, 16_000, format="FLAC", subtype="PCM_16")
+    return out.getvalue()
+
+
+def _sentence(key: str, clip: bytes | None = None) -> DeckSentence:
+    # Even the very same words can be said twice, with different audio.
+    return DeckSentence(
+        f"polyglotic:sentence:{key}", "en", "I run.", "I run.", "", "", key,
+        ("polyglotic", "polyglotic::sentence"), WHEN, clip_flac=clip,
+    )  # fmt: skip
+
+
+def test_sentence_package_attaches_only_its_own_clip() -> None:
+    writer = GenankiDeckWriter()
+    first, last = _clip(421), _clip(853)
+    a, b, c = _sentence("a", first), _sentence("b"), _sentence("c", last)
+    exports = []
+    for order in ((a, b, c), (c, a, b), (a, b, c)):
+        package = read_apkg(writer.build([], sentences=order), media_count=2)
+        assert set(package.notes) == {a.guid, b.guid, c.guid}
+        assert package.notes[b.guid]["SentenceAudio"] == ""
+        sounds = {f"[sound:{name}]": data for name, data in package.media.items()}
+        for sentence, expected in ((a, first), (c, last)):
+            fields = package.notes[sentence.guid]
+            assert fields["SentenceID"] == sentence.sentence_id
+            assert sounds[fields["SentenceAudio"]] == expected
+        exports.append(package.notes)
+    assert exports[0] == exports[1] == exports[2]
+
+    # Anki can already have the old file when the same note gets new audio.
+    replacement = _clip(997)
+    changed = read_apkg(
+        writer.build([], sentences=[_sentence("a", replacement)]), media_count=1
+    )
+    assert set(changed.media).isdisjoint(package.media)
+    (filename,) = changed.media
+    assert changed.notes[a.guid]["SentenceAudio"] == f"[sound:{filename}]"
+    assert changed.media[filename] == replacement
+
+
+def test_sentence_package_keeps_missing_audio_empty() -> None:
+    writer = GenankiDeckWriter()
+    words = deck_notes([note(RUN, "I run.")])
+    sentences = [_sentence(key) for key in "abcde"]
+    plain = read_apkg(writer.build(words, sentences=sentences))
+    sentences[1] = _sentence("b", _clip(302))
+    sentences[3] = _sentence("d", _clip(731))
+    sentences[4] = _sentence("e", b"")
+    data = writer.build(words, sentences=sentences)
+    mixed = read_apkg(data, media_count=2)
+
+    word = "polyglotic:ecdict:run"
+    assert set(mixed.notes) == {word, *(f"polyglotic:sentence:{k}" for k in "abcde")}
+    assert mixed.field_bytes[word] == plain.field_bytes[word]
+    assert mixed.notes[word]["WordAudio"] == mixed.notes[word]["SentenceAudio"] == ""
+    for key in "ace":
+        guid_ = f"polyglotic:sentence:{key}"
+        assert mixed.notes[guid_]["SentenceAudio"] == ""
+        assert mixed.field_bytes[guid_] == plain.field_bytes[guid_]
+    for key in "bd":
+        assert mixed.notes[f"polyglotic:sentence:{key}"]["SentenceAudio"]
+    assert mixed.note_models == plain.note_models
+    assert mixed.cards == plain.cards
+    assert times(data)[0] == dict.fromkeys(mixed.notes, int(WHEN.timestamp()))
+    name = "Polyglotic English sentence"
+    model = mixed.models[name]
+    assert model["id"] == str(1_791_606_202)
+    assert model["flds"] == plain.models[name]["flds"]
+    assert model["tmpls"] == plain.models[name]["tmpls"]
+    assert (
+        "{{SentenceAudio}}{{^SentenceAudio}}{{tts en_US:Sentence}}{{/SentenceAudio}}"
+        in model["tmpls"][0]["qfmt"]
+    )
+    # Reusing the writer after clips disappear must leave no stale media.
+    absent = [_sentence("b"), _sentence("d", b"OggS-session")]
+    empty = read_apkg(writer.build(words, sentences=absent))
+    assert all(fields["SentenceAudio"] == "" for fields in empty.notes.values())
+
+
+def test_sentence_package_refuses_more_audio_than_the_clip_store_can_hold() -> None:
+    # Reuse one synthetic clip to cross the input limit without allocating it.
+    out = io.BytesIO()
+    samples = np.random.default_rng(3062).uniform(-1, 1, 16_000 * 10)
+    sf.write(out, samples, 16_000, format="FLAC", subtype="PCM_16")
+    clip = out.getvalue()
+    count = STORE_MIB.value * 1024**2 // len(clip) + 1
+    sentences = [_sentence(str(index), clip) for index in range(count)]
+    with pytest.raises(OSError, match="audio"):
+        GenankiDeckWriter().build([], sentences=sentences)
 
 
 @pytest.mark.row(33)

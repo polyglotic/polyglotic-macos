@@ -14,7 +14,7 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Protocol
+from typing import Literal, Protocol
 
 import pytest
 
@@ -65,10 +65,17 @@ def _from_hicon(icon: object) -> QImage:
     return image
 
 
-def _until(found: Callable[[], object], seconds: float, what: str, log: Path) -> None:
-    end = time.monotonic() + seconds
+def _until(
+    found: Callable[[], object],
+    seconds: float,
+    what: str,
+    log: Path,
+    *,
+    clock: Callable[[], float] = time.monotonic,
+) -> None:
+    end = clock() + seconds
     while not found():
-        if time.monotonic() > end:
+        if clock() > end:
             raise AssertionError(f"no {what} in {seconds:g} s: {_tail(log)}")
         time.sleep(0.2)
 
@@ -350,9 +357,67 @@ def test_the_tray_icon_shows_pause_and_a_click_brings_the_window_back(
     different icon for paused); with the main window closed to the tray, a
     click on the icon brings it back (141: a click on the icon opens the
     main window). On a stand-in taskbar (`tools/stand_in_taskbar.py`)."""
+    denials: list[Path] = []
+
+    def read_on_retry(path: Path, attempt: int) -> str:
+        if attempt == 1:
+            denials.append(path)
+            raise PermissionError(13, "Access denied", path)
+        return path.read_text(encoding="utf-8")
+
+    _tray_round_trip(tmp_path, read_on_retry)
+    assert denials == [tmp_path / "out" / "main.json"] * 2
+
+
+@pytest.mark.windows_only
+def test_unreadable_tray_state_never_confirms_hide(tmp_path: Path) -> None:
+    attempts: list[int] = []
+
+    class NoReopen(StandInTaskbar):
+        def click(self, icon: TrayIcon, what: Literal["context", "select"]) -> None:
+            assert what != "select", "reopening before observing hide"
+            super().click(icon, what)
+
+    def denied(path: Path, attempt: int) -> str:
+        attempts.append(attempt)
+        raise PermissionError(13, "Access denied", path)
+
+    # Cross the hide deadline on the second denial. App startup uses real time.
+    ticks = iter((0.0, 29.9, 30.1))
+    with pytest.raises(AssertionError, match="^no main window hidden in 30 s:"):
+        _tray_round_trip(tmp_path, denied, taskbar_type=NoReopen, clock=ticks.__next__)
+    assert attempts == [1, 2]
+
+
+def _tray_round_trip(
+    tmp_path: Path,
+    read: Callable[[Path, int], str],
+    *,
+    taskbar_type: type[StandInTaskbar] = StandInTaskbar,
+    clock: Callable[[], float] = time.monotonic,
+) -> None:
     command, out = _app_command(tmp_path)
     log = tmp_path / "app.txt"
-    with PrivateDesktop() as desktop, StandInTaskbar(desktop) as taskbar:
+
+    def wait_for_main(expected: bool, what: str) -> None:
+        """Read Qt's own visibility. A service's session shows no windows."""
+        attempts = 0
+        observed: bool | None = None
+
+        def matches() -> bool:
+            nonlocal attempts, observed
+            attempts += 1
+            try:
+                state = read(out / "main.json", attempts)
+            except PermissionError:
+                return False
+            observed = json.loads(state)["shows"]
+            return observed is expected
+
+        _until(matches, 30, what, log, clock=clock)
+        assert attempts > 1 and observed is expected
+
+    with PrivateDesktop() as desktop, taskbar_type(desktop) as taskbar:
         started = desktop.start(command, env=QT, cwd=ROOT, output=log)
         try:
             _until(lambda: (out / "shown.json").exists(), 90, "main window", log)
@@ -368,10 +433,6 @@ def test_the_tray_icon_shows_pause_and_a_click_brings_the_window_back(
             paused = _from_hicon(taskbar.icons()[0].icon)
             assert paused.size() == idle.size() and paused != idle
 
-            def main_shown() -> bool:  # as Qt has it: a service's session shows none
-                said = json.loads((out / "main.json").read_text(encoding="utf-8"))
-                return bool(said["shows"])
-
             # Keep the old state open through the next write, as a polling
             # reader can on Windows. The driver must still publish the hide.
             with (out / "main.json").open("rb"):
@@ -379,9 +440,9 @@ def test_the_tray_icon_shows_pause_and_a_click_brings_the_window_back(
                 _until(
                     lambda: (out / "main.json.part").exists(), 30, "pending hide", log
                 )
-            _until(lambda: not main_shown(), 30, "main window hidden", log)
+            wait_for_main(False, "main window hidden")
             taskbar.click(taskbar.icons()[0], "select")  # a left click on the icon
-            _until(main_shown, 30, "main window back", log)
+            wait_for_main(True, "main window back")
 
             (out / "quit").touch()
             assert started.wait(30) == 0, _tail(log)

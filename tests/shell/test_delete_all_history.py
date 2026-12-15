@@ -12,9 +12,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QLocale, Qt
+from PySide6.QtCore import QLocale, Qt, QTimer
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
@@ -160,9 +160,27 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                         history.list.setCurrentRow(index)
                         break
                 assert history.tile_actions.delete_button.isVisible()
+
+                def confirm_delete() -> None:
+                    dialog = QApplication.activeModalWidget()
+                    if isinstance(dialog, QMessageBox):
+                        delete = next(
+                            (
+                                btn
+                                for btn in dialog.buttons()
+                                if dialog.buttonRole(btn)
+                                == QMessageBox.ButtonRole.DestructiveRole
+                            ),
+                            None,
+                        )
+                        assert delete is not None
+                        delete.click()
+
+                QTimer.singleShot(0, confirm_delete)
                 QTest.mouseClick(
                     history.tile_actions.delete_button, Qt.MouseButton.LeftButton
                 )
+                QApplication.processEvents()
                 old_undo = current_toast()
                 assert old_undo is not None and old_undo.isVisible()
                 assert archive.get_session(UNDO) is None

@@ -15,6 +15,7 @@ import time
 import wave
 
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.platform.speaking import (
     CHUNK_PAUSE_SEC,
@@ -392,6 +393,7 @@ def test_a_reading_is_said_a_chunk_at_a_time_each_hushed_on_its_own(
         speaker.close()
 
 
+@pytest.mark.timing
 @pytest.mark.xfail(
     sys.platform == "darwin",
     reason="polyglotic-hq 523: on GitHub's Mac a word is told 0.10-0.17 s late"
@@ -415,7 +417,8 @@ def test_each_word_is_told_as_it_sounds(outputs: list[Output]) -> None:
         for (_, _, _, at), due in zip(
             read.spoken, (first, first + 0.1, first + 0.2, second), strict=True
         ):
-            assert due + LEAD_SEC - 0.01 <= at <= due + LEAD_SEC + 0.08
+            if not budgets_not_judged():
+                assert due + LEAD_SEC - 0.01 <= at <= due + LEAD_SEC + 0.08
     finally:
         speaker.close()
 
@@ -531,9 +534,7 @@ class SaysVoices(Voices):
         return made
 
 
-def test_a_word_the_voice_says_itself_is_hushed_while_it_plays(
-    outputs: list[Output],
-) -> None:
+def _hush_while_playing(outputs: list[Output]) -> float:
     """591: speech-dispatcher plays its own sound - no output is made, and
     the captions are hushed from when it was asked, ahead again before the
     hush runs out, until it ends."""
@@ -548,7 +549,7 @@ def test_a_word_the_voice_says_itself_is_hushed_while_it_plays(
         assert heard.ended == [("bonjour", True)]
         assert outputs == []  # the voice played it, not the app
         starts = [start for _, start, _ in heard.sounding]
-        assert starts[0] >= before and starts[0] - before < 0.1  # from the ask
+        assert starts[0] >= before
         assert all(s == pytest.approx(HUSH_AHEAD_SEC) for _, _, s in heard.sounding)
         # hushed without a gap, to past its end (1 s)
         covered = before
@@ -557,8 +558,22 @@ def test_a_word_the_voice_says_itself_is_hushed_while_it_plays(
             covered = max(covered, start + seconds)
         assert covered >= starts[0] + 1.0 and covered <= after + HUSH_AHEAD_SEC
         assert voices.says[0].heard and not voices.says[0].stopped
+        return starts[0] - before
     finally:
         speaker.close()
+
+
+def test_a_word_the_voice_says_itself_is_hushed_while_it_plays(
+    outputs: list[Output],
+) -> None:
+    _hush_while_playing(outputs)
+
+
+@pytest.mark.timing
+def test_hushing_starts_within_100_ms_of_the_request(outputs: list[Output]) -> None:
+    elapsed = _hush_while_playing(outputs)
+    if not budgets_not_judged():
+        assert elapsed < 0.1
 
 
 def test_a_word_the_voice_says_itself_is_stopped_and_one_it_refuses_fails(

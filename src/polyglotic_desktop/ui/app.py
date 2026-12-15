@@ -391,6 +391,7 @@ class DesktopApp(QObject):
         )
         self.start_at_sign_in.setVisible(False)
         self.quit = self._action("app.quit", self.tr("Quit"))
+        self.quitting = False
         self.before_quit: Callable[[Callable[[], None]], None] | None = None
         self.install_update = self._action("app.install_update", "")
         """The tray's "Restart to install version X", while an update is
@@ -1208,6 +1209,7 @@ class DesktopApp(QObject):
         closes and saves every window as before."""
 
         def finish() -> None:
+            self.quitting = True
             if on_approval is not None:
                 on_approval()
             app = QApplication.instance()

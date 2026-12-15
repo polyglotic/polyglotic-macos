@@ -63,7 +63,6 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.settings_popover import (
-    ACCENT,
     SettingsPopover,
 )
 from polyglotic_desktop.ui_next.views import placement
@@ -169,11 +168,7 @@ class CaptionSetUp(SettingsPopover):
         self.start = QPushButton(_tr("Start captions"), row)
         self.start.setObjectName("caption_set_up.start")
         self.start.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.start.setStyleSheet(
-            f"QPushButton {{ background: {ACCENT}; color: {ACCENT_TEXT}; border: none;"
-            f" border-radius: 6px; padding: 5px 14px; font-weight: 600;"
-            f" text-align: center; }}"
-        )
+        self._style_start_button()
         self.start.clicked.connect(self.done)
         line.addWidget(self.start, 0, Qt.AlignmentFlag.AlignVCenter)
         column.addWidget(
@@ -186,6 +181,19 @@ class CaptionSetUp(SettingsPopover):
             )
         )
         return row
+
+    def _style_start_button(self) -> None:
+        palette = self._palette()
+        self.start.setStyleSheet(
+            f"QPushButton {{ background: {palette.accent}; color: {palette.accent_text};"
+            f" border: none; border-radius: 6px; padding: 5px 14px; font-weight: 600;"
+            f" text-align: center; }}"
+        )
+
+    def _apply_theme(self) -> None:
+        super()._apply_theme()
+        if hasattr(self, "start"):
+            self._style_start_button()
 
     # -- where it shows -------------------------------------------------------------------
 

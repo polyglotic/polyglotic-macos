@@ -6,11 +6,14 @@ import json
 import time
 from collections.abc import Generator
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication, QLabel
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -138,8 +141,21 @@ def test_session_playback_stops_speaker_keeps_highlight_on_pause_and_moves_on_se
 
 
 def test_archive_karaoke_respects_speaker_colour_theme_and_whole_line_fallback(
-    qapp: QApplication, tmp_path
+    qapp: QApplication, tmp_path: Path
 ) -> None:
+    _archive_karaoke_repaint_ms(qapp, tmp_path)
+
+
+@pytest.mark.timing
+def test_archive_karaoke_repaints_within_budget(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    elapsed_ms = _archive_karaoke_repaint_ms(qapp, tmp_path)
+    if not budgets_not_judged():
+        assert elapsed_ms < 50.0
+
+
+def _archive_karaoke_repaint_ms(qapp: QApplication, tmp_path: Path) -> float:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
     archive = SqliteHistory(
         tmp_path / "group.db", rules=Retention(KeepFor.FOREVER), now=now
@@ -278,7 +294,7 @@ def test_archive_karaoke_respects_speaker_colour_theme_and_whole_line_fallback(
         assert painted == [
             [Words(RowKind.ORIGINAL, 0, 0, len("Untimed fallback line"))]
         ]
-        assert elapsed_ms < 50.0
+        return elapsed_ms
     finally:
         page.close()
         archive.close()

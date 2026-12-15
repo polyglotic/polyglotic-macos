@@ -698,6 +698,7 @@ def draw(
     at: QPointF,
     colour: QColor,
     colours: Sequence[QColor | None] = (),
+    full_ink: bool = False,
 ) -> None:
     """Draws `readings` over a row drawn at `at`, in `colour` a little
     fainter - or each in its own of `colours` (one per reading; None: in
@@ -705,9 +706,10 @@ def draw(
     whose readings all come to one colour - Grey with no word link joining
     one (532), or Custom - is drawn in one call (1720's finding 1)."""
     painter.save()
-    faint = _faint(colour)
+    # Light panels already set the minimum ink for readable text.
+    faint = colour if full_ink else _faint(colour)
     if any(reading.font is not None for reading in readings):
-        _marks(painter, readings, at, faint, colours)
+        _marks(painter, readings, at, faint, colours, full_ink)
         painter.restore()
         return
     from polyglotic_desktop.ui_next.caption.large_glyphs import (
@@ -718,7 +720,7 @@ def draw(
     layout = _drawn(readings, font)
     shared = _shared(colour, colours, layout.lineCount())
     if shared is not None:
-        pen = faint if shared is colour else _faint(shared)
+        pen = shared if full_ink else faint if shared is colour else _faint(shared)
         if is_large_layout(painter, layout):
             draw_glyph_runs(painter, at, layout.glyphRuns(), pen)
         else:
@@ -729,7 +731,7 @@ def draw(
         large = is_large_layout(painter, layout)
         for i in range(layout.lineCount()):
             own = colours[i] if i < len(colours) else None
-            pen = faint if own is None else _faint(own)
+            pen = faint if own is None else own if full_ink else _faint(own)
             if large:
                 draw_glyph_runs(painter, at, layout.lineAt(i).glyphRuns(), pen)
             else:
@@ -761,12 +763,13 @@ def _marks(
     at: QPointF,
     faint: QColor,
     colours: Sequence[QColor | None],
+    full_ink: bool,
 ) -> None:
     """Marks on their letters (`Placed.font`), each in its colour - a
     language's readings are all marks or none (`MARKED`)."""
     for i, reading in enumerate(readings):
         own = colours[i] if i < len(colours) else None
-        painter.setPen(faint if own is None else _faint(own))
+        painter.setPen(faint if own is None else own if full_ink else _faint(own))
         if reading.font is not None:
             painter.setFont(reading.font)
         painter.drawText(QPointF(at.x() + reading.x, at.y() + reading.y), reading.text)

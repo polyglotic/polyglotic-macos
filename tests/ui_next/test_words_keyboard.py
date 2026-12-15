@@ -1206,10 +1206,12 @@ def test_saved_words_delete_undo_restores_id_category_note_ctrl_c_and_jumps(
     assert restored.note == "remember this note"
 
 
-def test_arrow_keys_on_500_sentences_touch_only_changed_rows(
+def test_arrow_keys_touch_only_changed_sentence_rows(
     page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    for n in range(500):
+    # Count row updates directly. Leave plenty of untouched rows beyond the five moves.
+    count = 20
+    for n in range(count):
         tools.vocabulary.save_sentence(
             (SentencePart(f"句{n}", f"Line {n}", (), "Fixture"),),
             f"句{n}",
@@ -1217,11 +1219,11 @@ def test_arrow_keys_on_500_sentences_touch_only_changed_rows(
             "en",
         )
     card = page.sentences
-    card.shown = 500
+    card.shown = count
     card.refresh()
     settle()
     shown = rows(page)
-    assert len(shown) == 500
+    assert len(shown) == count
 
     QTest.mouseClick(shown[0], Qt.MouseButton.LeftButton)
     touched = 0
@@ -1238,7 +1240,7 @@ def test_arrow_keys_on_500_sentences_touch_only_changed_rows(
     )
     for step in range(5):
         _send_key(shown[step], Qt.Key.Key_Down)
-    # 5 Down presses = 2 rows touched per step (old unselected, new selected) = 10, never 500*5.
+    # 5 Down presses = 2 rows touched per step (old unselected, new selected) = 10.
     assert touched == 10
     assert [s.id for s in card.selected_sentences()] == [shown[5].sentence_id]
 
