@@ -10,6 +10,7 @@ fidelity and keeping the maximised 1440p frame within `perf.budgets.FRAME`.
 from __future__ import annotations
 
 import math
+import sys
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -19,7 +20,15 @@ from datetime import UTC, datetime
 import pytest
 import shiboken6
 from PySide6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
-from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPicture, QTextLayout
+from PySide6.QtGui import (
+    QColor,
+    QFont,
+    QGlyphRun,
+    QImage,
+    QPainter,
+    QPicture,
+    QTextLayout,
+)
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
@@ -62,6 +71,11 @@ LARGE_TEXT_WINDOW = (2560, 1400)
 LARGE_TEXT_SIZE = 4.0
 LARGE_TEXT_FRAMES = 30
 COMPARE_WINDOW = (1280, 640)
+# Quarter-pixel bin quantization residual (<= 1 / (2 * 4) = 0.125 px) can shift
+# local 1-px AA peak coverage by up to ceil(255 / 8) = 32/255 vs continuous
+# direct drawing, still well below double-blending or 0.5-px snap (~57-190/255).
+_SUBPIXEL_AA_THRESHOLD = 32
+_DARWIN_AA_THRESHOLD = _SUBPIXEL_AA_THRESHOLD if sys.platform == "darwin" else 4
 
 
 def _open_window(
@@ -278,13 +292,15 @@ def test_large_text_paint_matches_direct_drawing(
     finally:
         install(tunable_config.configuration({}, {}, {}))
 
-    if exact_y:
+    if exact_y and sys.platform != "darwin":
         over, max_diff = _diff_over(direct_img, cached_img, threshold=4)
         assert over == 0, (
             f"{over} pixels differed > 4/255 (max channel diff {max_diff})"
         )
     else:
-        outside = _diff_outside_aa_envelope(direct_img, cached_img, threshold=4)
+        outside = _diff_outside_aa_envelope(
+            direct_img, cached_img, threshold=_DARWIN_AA_THRESHOLD
+        )
         assert outside == 0, f"{outside} pixels fell outside 1-px AA envelope"
 
 
@@ -467,7 +483,9 @@ def test_translucent_overlapping_scripts_do_not_double_blend(
     assert len(_GLYPHS) > 0
     # Single-blend white@0.6 over #101418 (R=16) peaks at ~159; double-blend hits ~216.
     assert _max_red_channel(cached) <= _max_red_channel(direct) + 4
-    assert _diff_outside_aa_envelope(direct, cached, threshold=4) == 0
+    assert (
+        _diff_outside_aa_envelope(direct, cached, threshold=_DARWIN_AA_THRESHOLD) == 0
+    )
 
 
 _cjk_cases = pytest.mark.parametrize(
@@ -576,7 +594,9 @@ def test_live_caption_with_established_prefix_uses_cache_and_matches_direct(
         engine, line, 1400, 240, LARGE_TEXT_SIZE, ink, disable_cache=False
     )
     assert len(_GLYPHS) > 0
-    assert _diff_outside_aa_envelope(direct, cached, threshold=4) == 0
+    assert (
+        _diff_outside_aa_envelope(direct, cached, threshold=_DARWIN_AA_THRESHOLD) == 0
+    )
 
 
 def test_reading_lines_with_per_link_colours_use_cache_and_match_direct(
@@ -696,3 +716,236 @@ def test_oversized_glyph_fallback_restores_painter_pen_alpha(
         assert _max_red_channel(right_crop) <= 145
     finally:
         install(tunable_config.configuration({}, {}, {}))
+
+
+def _unhinted_glyph_runs(text: str, pixel_size: int = 84) -> list[QGlyphRun]:
+    """Build unhinted large-text glyph runs matching macOS CoreText fractional placement."""
+    font = QFont("Segoe UI")
+    font.setPixelSize(pixel_size)
+    font.setHintingPreference(QFont.HintingPreference.PreferNoHinting)
+    layout = QTextLayout(text, font)
+    layout.beginLayout()
+    layout.createLine().setLineWidth(2000)
+    layout.endLayout()
+    return layout.glyphRuns()
+
+
+def _paint_runs_image(
+    runs: list[QGlyphRun],
+    at: QPointF,
+    colour: QColor,
+    *,
+    width: int,
+    height: int,
+    dpr: float,
+    offsets: tuple[tuple[float, float], ...] = (),
+    use_cache: bool,
+) -> QImage:
+    img = QImage(
+        math.ceil(width * dpr),
+        math.ceil(height * dpr),
+        QImage.Format.Format_ARGB32_Premultiplied,
+    )
+    img.setDevicePixelRatio(dpr)
+    img.fill(QColor("#101418"))
+    with QPainter(img) as p:
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        if use_cache:
+            draw_glyph_runs(p, at, runs, colour, offsets=offsets)
+        else:
+            p.setPen(colour)
+            if offsets:
+                for dx, dy in offsets:
+                    for run in runs:
+                        p.drawGlyphRun(QPointF(at.x() + dx, at.y() + dy), run)
+            else:
+                for run in runs:
+                    p.drawGlyphRun(at, run)
+    return img
+
+
+@pytest.mark.parametrize("mode", ["plain", "outline", "translucent-overlap"])
+@pytest.mark.parametrize("dpr", [1.0, 2.0], ids=["1x-dpr", "2x-dpr"])
+def test_fractional_subpixel_glyphs_match_direct_drawing(
+    qapp: QApplication, mode: str, dpr: float
+) -> None:
+    """Fractional subpixel positions match direct drawGlyphRun across plain,
+    outline, and translucent overlapping runs even after warming integer phase."""
+    install(tunable_config.configuration({}, {}, {}))
+    _GLYPHS.clear()
+    text = "नमस्ते हिन्दी परीक्षण" if mode == "translucent-overlap" else "Wavey AVTo 12345"
+    runs = _unhinted_glyph_runs(text, pixel_size=84)
+    # Shift positions by non-integer subpixel amounts so every platform exercises
+    # continuous fractional coordinates like macOS CoreText. Keep GPOS-joined
+    # Devanagari glyphs on their shaped relative offsets while shifting the line
+    # to a fractional subpixel origin.
+    if mode == "translucent-overlap":
+        shifted = runs
+    else:
+        shifted = []
+        for run in runs:
+            copy = QGlyphRun(run)
+            positions = copy.positions()
+            copy.setPositions(
+                [
+                    QPointF(
+                        pos.x() + (i % 4) * (0.25 / dpr) + (0.04 / dpr),
+                        pos.y() + ((i + 1) % 4) * (0.25 / dpr),
+                    )
+                    for i, pos in enumerate(positions)
+                ]
+            )
+            shifted.append(copy)
+
+    offsets: tuple[tuple[float, float], ...] = ()
+    colour = QColor("#ffffff")
+    if mode == "outline":
+        step = 3.0 / dpr
+        offsets = (
+            (0.0, 0.0),
+            (-step, 0.0),
+            (step, 0.0),
+            (0.0, -step),
+            (0.0, step),
+            (-step, -step),
+            (step, -step),
+            (-step, step),
+            (step, step),
+        )
+        colour = QColor("#000000")
+    elif mode == "translucent-overlap":
+        colour = QColor(255, 255, 255)
+        colour.setAlphaF(0.6)
+
+    # Warm the cache at integer (0, 0) phase first so omitting phase from the
+    # cache key would reuse the wrong-phase pixmap on the fractional draw below.
+    _paint_runs_image(
+        runs,
+        QPointF(20.0, 20.0),
+        colour,
+        width=1100,
+        height=200,
+        dpr=dpr,
+        offsets=offsets,
+        use_cache=True,
+    )
+
+    at = QPointF(20.0 + 0.5 / dpr, 20.0 + 0.25 / dpr)
+    direct = _paint_runs_image(
+        shifted,
+        at,
+        colour,
+        width=1100,
+        height=200,
+        dpr=dpr,
+        offsets=offsets,
+        use_cache=False,
+    )
+    cached = _paint_runs_image(
+        shifted,
+        at,
+        colour,
+        width=1100,
+        height=200,
+        dpr=dpr,
+        offsets=offsets,
+        use_cache=True,
+    )
+    assert len(_GLYPHS) > 0
+    if mode == "translucent-overlap":
+        assert _max_red_channel(cached) <= _max_red_channel(direct) + 4
+    outside = _diff_outside_aa_envelope(
+        direct, cached, threshold=_SUBPIXEL_AA_THRESHOLD
+    )
+    assert outside == 0, (
+        f"{mode}@{dpr}x: {outside} pixels fell outside 1-px AA envelope"
+    )
+
+    # Exact quarter-pixel offset with unhinted glyphs also avoids large pixel drift.
+    if mode in ("plain", "outline"):
+        quarter_runs = [QGlyphRun(run) for run in runs]
+        for run in quarter_runs:
+            run.setPositions(
+                [QPointF(round(pos.x()), round(pos.y())) for pos in run.positions()]
+            )
+        exact_at = QPointF(20.0 + 0.5 / dpr, 20.0 + 0.5 / dpr)
+        direct_q = _paint_runs_image(
+            quarter_runs,
+            exact_at,
+            colour,
+            width=1100,
+            height=200,
+            dpr=dpr,
+            offsets=offsets,
+            use_cache=False,
+        )
+        cached_q = _paint_runs_image(
+            quarter_runs,
+            exact_at,
+            colour,
+            width=1100,
+            height=200,
+            dpr=dpr,
+            offsets=offsets,
+            use_cache=True,
+        )
+        # FreeType overlap micro-delta is ~13/255; phase mismatch is ~180/255.
+        over, max_diff = _diff_over(direct_q, cached_q, threshold=16)
+        assert over == 0, (
+            f"{mode}@{dpr}x exact quarter-pixel: {over} pixels differed > 16/255 "
+            f"(max channel diff {max_diff})"
+        )
+
+
+@pytest.mark.parametrize("dpr", [1.0, 2.0], ids=["1x-dpr", "2x-dpr"])
+def test_subpixel_phase_cache_keys_differentiate_and_reuse(
+    qapp: QApplication, dpr: float
+) -> None:
+    """Distinct quarter-pixel phases cache separately; identical phases reuse."""
+    install(tunable_config.configuration({}, {}, {}))
+    _GLYPHS.clear()
+    runs = _unhinted_glyph_runs("A", pixel_size=84)
+    for run in runs:
+        run.setPositions([QPointF(0.0, 0.0)])
+    colour = QColor("#ffffff")
+
+    def paint_at(dx_dev: float, dy_dev: float) -> None:
+        _paint_runs_image(
+            runs,
+            QPointF(20.0 + dx_dev / dpr, 20.0 + dy_dev / dpr),
+            colour,
+            width=200,
+            height=200,
+            dpr=dpr,
+            use_cache=True,
+        )
+
+    # Integer coordinate creates a single (0, 0) phase entry.
+    paint_at(0.0, 0.0)
+    assert len(_GLYPHS) == 1
+    first_keys = set(_GLYPHS._entries)
+
+    # Identical coordinate and another coordinate in the same bin reuse it.
+    paint_at(0.0, 0.0)
+    paint_at(0.05, -0.05)
+    assert set(_GLYPHS._entries) == first_keys
+
+    # Each distinct quarter-pixel phase adds one distinct cache entry.
+    expected = 1
+    for dx_dev, dy_dev in ((0.25, 0.0), (0.5, 0.0), (0.75, 0.0), (0.0, 0.5)):
+        paint_at(dx_dev, dy_dev)
+        expected += 1
+        assert len(_GLYPHS) == expected
+
+    # Repainting all distinct phases hits the existing entries without thrashing.
+    before = set(_GLYPHS._entries)
+    for dx_dev, dy_dev in (
+        (0.0, 0.0),
+        (0.25, 0.0),
+        (0.5, 0.0),
+        (0.75, 0.0),
+        (0.0, 0.5),
+    ):
+        paint_at(dx_dev, dy_dev)
+    assert set(_GLYPHS._entries) == before

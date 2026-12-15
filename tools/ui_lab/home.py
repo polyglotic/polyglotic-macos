@@ -657,9 +657,11 @@ def home_last_session(lab: Lab) -> QWidget:
         zone=QTimeZone(QByteArray(b"America/New_York")),
     )
     lab.pump()
-    built.home.ensureWidgetVisible(built.home.last_session)
+    built.home.ensureWidgetVisible(built.home.recent_sessions)
     lab.pump()
-    assert built.home.last_session.isVisible(), "the Recent sessions card isn't shown"
+    assert built.home.recent_sessions.isVisible(), (
+        "the Recent sessions card isn't shown"
+    )
     assert built.home.all_history.isVisible(), "All of History isn't shown"
     assert sum(row.isVisible() for row in built.home.recent_rows) == 3
     no_horizontal_scrollbar(built)

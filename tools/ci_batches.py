@@ -12,6 +12,10 @@ NEEDS_RELEASE_TAGS = ("tests/test_schema_versions.py",)
 """The Windows and macOS jobs fetch the release history for these checks."""
 
 
+SERIAL_QUIT = "tests/shell/test_stalled_scan.py"
+"""A correctness deadline that needs a batch of its own after parallel work."""
+
+
 # Shell journeys repeatedly start fresh apps. In the December 2026 Linux
 # profile they took 683 s per 333 kB of source versus 2,034 s per 8,777 kB
 # elsewhere. Use a fixed weight so both lanes agree even on a cold runner.
@@ -35,7 +39,8 @@ def make_plan(root: Path, batches: int) -> list[list[str]]:
             * (SHELL_WEIGHT if name.startswith("tests/shell/") else 1),
         )
         for name in sorted(
-            files.difference(NEEDS_RELEASE_TAGS), key=lambda s: s.split("/")
+            files.difference(NEEDS_RELEASE_TAGS, {SERIAL_QUIT}),
+            key=lambda s: s.split("/"),
         )
     ]
     total = sum(weight for _, weight in items) or 1
@@ -47,6 +52,8 @@ def make_plan(root: Path, batches: int) -> list[list[str]]:
         index = min(count - 1, (2 * done + weight) * count // (2 * total))
         plan[index].append(name)
         done += weight
+    if SERIAL_QUIT in files:
+        plan.append([SERIAL_QUIT])
     return [batch for batch in plan if batch]
 
 

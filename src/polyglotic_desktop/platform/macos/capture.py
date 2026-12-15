@@ -51,16 +51,15 @@ from typing import Any
 import numpy as np
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.capture_restarts import Backoff, why
+from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
 from polyglotic_desktop.platform.macos import apps, devices
-from polyglotic_desktop.platform.timeline import Timeline, wanted_device
+from polyglotic_desktop.platform.timeline import Stamper, Timeline, wanted_device
 from polyglotic_desktop.ports.capture import (
     APP_CLOSED,
     NOT_ALLOWED,
     AppCaptureSupport,
     AppCaptureTrial,
     AudioCallback,
-    TrialOutcome,
 )
 
 log = logging.getLogger(__name__)
@@ -68,10 +67,6 @@ log = logging.getLogger(__name__)
 DIAGNOSTIC_INTERVAL_SEC = 60.0
 DEVICE_POLL_SEC = 1.0
 WAKE_SEC = 0.1  # wake at least this often without audio
-RESYNC_SEC = 0.2
-"""How far a piece's arrival may stray from the time its samples count to
-before the stamps start again from its arrival (a stall, a lost buffer, a
-device's clock drifting from the app's)."""
 NOT_ALLOWED_AFTER_SEC = 10.0
 """How long a capture may get only zeros while something plays before it
 says it isn't allowed."""
@@ -167,25 +162,6 @@ class Resampler:
         self._first += len(samples)
         self._last = float(data[-1])
         return out
-
-
-class Stamper:
-    """When each piece's first sample was captured, on the app's clock: the
-    first from its arrival less its length, the rest counted on in samples
-    - so stamps don't jitter with the threads - until a piece's arrival
-    strays more than RESYNC_SEC from its count (then from its arrival)."""
-
-    def __init__(self) -> None:
-        self._next: float | None = None
-
-    def __call__(self, arrival: float, seconds: float) -> float:
-        guess = arrival - seconds
-        if self._next is None or abs(guess - self._next) > RESYNC_SEC:
-            start = guess
-        else:
-            start = self._next
-        self._next = start + seconds
-        return start
 
 
 class Permission:
@@ -312,7 +288,7 @@ class _Opening:
             result[0].close()
 
 
-class _Capture:
+class _Capture(CaptureThread):
     """The thread that runs one capture: opens its stream, delivers its
     audio converted and continuous, watches for silence it isn't allowed
     past, and reopens it when what it should capture changes - or, after a
@@ -326,39 +302,16 @@ class _Capture:
     device's name."""
 
     def __init__(self) -> None:
-        self._thread: threading.Thread | None = None
-        self._stop = threading.Event()
+        super().__init__()
         self._delivering = threading.Lock()
-        self._capturing: str | None = None
-        self._error: str | None = None
-        self._restarts = 0  # failures it tried again after (566)
-
-    @property
-    def capturing(self) -> str | None:
-        return self._capturing
-
-    @property
-    def error(self) -> str | None:
-        return self._error
-
-    @property
-    def restarts(self) -> int:
-        return self._restarts
 
     def start(self, on_audio: AudioCallback) -> None:
-        if self._thread is not None:
-            return
-        self._stop.clear()
-
         def deliver(start: float, samples: bytes) -> None:
             with self._delivering:
                 if not self._stop.is_set():
                     on_audio(start, samples)
 
-        self._thread = threading.Thread(
-            target=self._run, args=(deliver,), name=type(self).__name__, daemon=True
-        )
-        self._thread.start()
+        super().start(deliver)
 
     def retire(self) -> None:
         """End delivery now. The capture thread closes its Core Audio stream."""
@@ -368,9 +321,7 @@ class _Capture:
 
     def stop(self) -> None:
         self.retire()
-        if self._thread is not None:
-            self._thread.join(timeout=3)
-            self._thread = None
+        self._join()
 
     # What each kind of capture decides:
     def _target(self) -> Hashable | None:
@@ -589,30 +540,6 @@ def app_capture_support() -> AppCaptureSupport:
     nothing is captured at all, since every capture of what the Mac plays
     is a tap (the system capture says why)."""
     return AppCaptureSupport.YES if taps_supported() else AppCaptureSupport.NO
-
-
-def no_windows_build() -> str:
-    """`OsAdapters.windows_build`: none on a Mac (the log's line on trying
-    apps one by one is Windows' alone: taps are promised from 14.2)."""
-    return ""
-
-
-class Trial:
-    """The `AppCaptureTrial` port: never needed on a Mac (taps are promised
-    from 14.2: `app_capture_support`), kept so `main` can ask the same."""
-
-    def __init__(self) -> None:
-        self._lock = threading.Lock()
-        self._outcome: TrialOutcome | None = None
-
-    @property
-    def outcome(self) -> TrialOutcome | None:
-        return self._outcome
-
-    def tell(self, outcome: TrialOutcome) -> None:
-        with self._lock:
-            if self._outcome is None:
-                self._outcome = outcome
 
 
 @dataclass(frozen=True, slots=True)

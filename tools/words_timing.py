@@ -96,7 +96,7 @@ class Learner:
             last, window = self.shown[-1]
             self.tools.changed.disconnect(last.learning_changed)  # type: ignore[attr-defined]
             window.close()  # type: ignore[attr-defined]
-        page = WordsPage(self.tools, None)
+        page = WordsPage(self.tools)
         self.tools.changed.connect(page.learning_changed)
         window = window_with(self.lab, "words", page)
         self.shown.append((page, window))

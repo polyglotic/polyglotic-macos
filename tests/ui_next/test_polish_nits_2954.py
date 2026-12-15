@@ -98,6 +98,7 @@ def test_nit5_side_panel_you_heading_keeps_bold_blue_mark(qapp: QApplication) ->
         session.close()
 
 
+@pytest.mark.row(84)
 def test_nit6_joined_window_shows_one_kept_notice_not_per_column(
     qapp: QApplication,
 ) -> None:

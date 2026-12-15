@@ -210,10 +210,6 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
         def language(self) -> str:
             return "en"
 
-        @property
-        def is_chinese(self) -> bool:
-            return False
-
     for t in (zh_tools, en_tools_raw):
         t.prepare()
         deadline = time.monotonic() + 60
@@ -222,7 +218,7 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
             time.sleep(0.005)
         assert t.texts_read_ahead, "the read ahead never came back"
 
-    page = WordsPage([zh_tools, _SecondLanguage(en_tools_raw)], None)  # type: ignore[list-item]
+    page = WordsPage([zh_tools, _SecondLanguage(en_tools_raw)])  # type: ignore[list-item]
     retained_module_windows.append(lambda: (page,))
     page.resize(960, 740)
     page.show()

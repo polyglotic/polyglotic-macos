@@ -132,6 +132,8 @@ class PanelWordsList(QListWidget):
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setSpacing(4)
         self.widgets: list[PanelWordRow] = []
+        self._icon_ink: tuple[str, str, str] | None = None
+        self._tag_surface: tuple[bool, str, str] | None = None
         self._visible_count = 0
         self._expanded: EntryId | None = None
         self._sig: object = None
@@ -151,6 +153,28 @@ class PanelWordsList(QListWidget):
         self._visible_count = 0
         self.widgets.clear()
         self.clear()
+
+    def set_surface(
+        self,
+        *,
+        icon_ink: tuple[str, str, str] | None = None,
+        tag_surface: tuple[bool, str, str] | None = None,
+    ) -> None:
+        self._icon_ink = icon_ink
+        self._tag_surface = tag_surface
+        for widget in self.widgets:
+            widget.set_surface(icon_ink=icon_ink, tag_surface=tag_surface)
+
+    def _row_height(self, widget: PanelWordRow) -> int:
+        if (layout := widget.layout()) is not None:
+            layout.activate()
+        avail = max(200, self.viewport().width() - 2 * self.spacing())
+        h = (
+            widget.heightForWidth(avail)
+            if widget.hasHeightForWidth()
+            else widget.sizeHint().height()
+        )
+        return max(h, widget.sizeHint().height()) + 4
 
     def show_words(
         self,
@@ -204,11 +228,14 @@ class PanelWordsList(QListWidget):
                 widget.toggled.connect(self._toggle_row)
                 widget.changed.connect(self.save_changed.emit)
                 widget.reveal_wanted.connect(self._on_reveal)
+                widget.set_surface(
+                    icon_ink=self._icon_ink, tag_surface=self._tag_surface
+                )
                 self.setItemWidget(list_item, widget)
                 self.widgets.append(widget)
             list_item.setData(Qt.ItemDataRole.UserRole, item_data)
             list_item.setData(Qt.ItemDataRole.AccessibleTextRole, accessible)
-            list_item.setSizeHint(QSize(0, widget.sizeHint().height()))
+            list_item.setSizeHint(QSize(0, self._row_height(widget)))
             list_item.setHidden(False)
         for idx in range(len(rows), len(self.widgets)):
             if (list_item := self.item(idx)) is not None:
@@ -234,7 +261,7 @@ class PanelWordsList(QListWidget):
             if other.expanded != should_open:
                 other.set_expanded(should_open)
                 if (list_item := self.item(idx)) is not None:
-                    list_item.setSizeHint(QSize(0, other.sizeHint().height()))
+                    list_item.setSizeHint(QSize(0, self._row_height(other)))
             if other is widget:
                 self.setCurrentRow(idx)
         self.doItemsLayout()
@@ -262,6 +289,8 @@ class PanelSavedView(QStackedWidget):
         self.setObjectName("caption.side_panel.saved_view")
         self.cards: list[SavedCard] = []
         self._icon_ink: tuple[str, str, str] | None = None
+        self._tag_surface: tuple[bool, str, str] | None = None
+        self._reading_surface: tuple[str, str, str, str, bool] | None = None
         self._sig: object = None
 
         self.scroll_area = QScrollArea(self)
@@ -288,7 +317,11 @@ class PanelSavedView(QStackedWidget):
         self.addWidget(self.empty)
 
     def _mount_card(self, card: SavedCard, *, full_actions: bool) -> None:
-        card.set_icon_ink(self._icon_ink)
+        card.set_surface(
+            icon_ink=self._icon_ink,
+            tag_surface=self._tag_surface,
+            reading_surface=self._reading_surface,
+        )
         card.selected.connect(self.card_selected.emit)
         card.reveal_wanted.connect(self.reveal_wanted.emit)
         if full_actions:
@@ -477,6 +510,23 @@ class PanelSavedView(QStackedWidget):
         self._icon_ink = ink
         for card in self.cards:
             card.set_icon_ink(ink)
+
+    def set_surface(
+        self,
+        *,
+        icon_ink: tuple[str, str, str] | None,
+        tag_surface: tuple[bool, str, str] | None = None,
+        reading_surface: tuple[str, str, str, str, bool] | None = None,
+    ) -> None:
+        self._icon_ink = icon_ink
+        self._tag_surface = tag_surface
+        self._reading_surface = reading_surface
+        for card in self.cards:
+            card.set_surface(
+                icon_ink=icon_ink,
+                tag_surface=tag_surface,
+                reading_surface=reading_surface,
+            )
 
     def highlight(
         self, selected_line: int | None, selected_word: EntryId | None

@@ -92,6 +92,7 @@ def test_every_choice_is_off_until_the_user_says_yes(qapp: QApplication) -> None
     assert dialog.choices() == (False, False, True, False)
 
 
+@pytest.mark.row(82)
 @pytest.mark.parametrize("country", ["AU", "US", "NZ"])
 def test_fresh_profiles_share_usage_in_the_three_default_countries(
     qapp: QApplication, country: str
@@ -100,6 +101,7 @@ def test_fresh_profiles_share_usage_in_the_three_default_countries(
     assert ConsentDialog(country=country).choices() == (True, False, False, True)
 
 
+@pytest.mark.row(82)
 @pytest.mark.parametrize("country", ["CA", "DE", "GB", "CH", "JP", None])
 def test_fresh_profiles_do_not_share_usage_in_any_other_region(
     qapp: QApplication, country: str | None
@@ -123,6 +125,7 @@ def test_settings_show_the_choices_so_far(qapp: QApplication) -> None:
     )
 
 
+@pytest.mark.row(82)
 @pytest.mark.parametrize(
     ("locale_name", "expected"), [("en_AU", True), ("de_DE", False)]
 )
@@ -348,6 +351,7 @@ def test_first_run_data_has_three_blocks_while_history_is_off(
     dialog.close()
 
 
+@pytest.mark.row(82)
 @pytest.mark.parametrize("is_mac", [False, True], ids=["pc", "mac"])
 def test_first_run_data_has_the_kept_block_while_history_is_on(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, is_mac: bool
@@ -394,6 +398,7 @@ OLD_KEPT_HERE = (
 TRANSLATIONS = Path(__file__).resolve().parents[2] / "translations"
 
 
+@pytest.mark.row(82)
 @pytest.mark.parametrize("is_mac", [False, True], ids=["pc", "mac"])
 def test_kept_here_says_words_and_transcripts_until_deleted_and_recordings_only_kept(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, is_mac: bool
@@ -457,6 +462,7 @@ def test_kept_here_text_is_translated_in_every_catalogue() -> None:
             assert old not in sources, catalogue.name
 
 
+@pytest.mark.row(82)
 @pytest.mark.timing
 def test_first_run_data_next_answers_within_one_interface_slot(
     qapp: QApplication,

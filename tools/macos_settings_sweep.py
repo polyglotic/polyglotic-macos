@@ -46,15 +46,18 @@ from functools import partial
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QRect, Qt, QTimer
+from PySide6.QtCore import QPoint, QRect, Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QCheckBox,
     QComboBox,
     QListWidget,
     QPushButton,
     QSlider,
+    QStyle,
+    QStyleOptionButton,
     QWidget,
 )
 
@@ -431,10 +434,26 @@ def _pick(combo: QComboBox, index: int) -> None:
     QTest.keyClick(view, Qt.Key.Key_Return)
 
 
+def _click_pos(button: QAbstractButton) -> QPoint:
+    """A visible point inside `button`'s active hit area."""
+    if isinstance(button, QCheckBox):
+        option = QStyleOptionButton()
+        button.initStyleOption(option)
+        target = button.style().subElementRect(
+            QStyle.SubElement.SE_CheckBoxClickRect, option, button
+        )
+        if target.isEmpty():
+            target = button.rect()
+    else:
+        target = button.rect()
+    visible = target.intersected(button.visibleRegion().boundingRect())
+    return (visible if not visible.isEmpty() else target).center()
+
+
 def _press(button: QAbstractButton) -> None:
     if not _shown(button):
         raise RuntimeError(f"{name_of(button)} unavailable")
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=_click_pos(button))
 
 
 def _moves(control: QWidget) -> Iterator[tuple[Callable[[], None], Callable[[], None]]]:
@@ -457,7 +476,7 @@ def _moves(control: QWidget) -> Iterator[tuple[Callable[[], None], Callable[[], 
         else:
             yield down, up
     elif isinstance(control, QAbstractButton) and control.isCheckable():
-        toggle = partial(QTest.keyClick, control, Qt.Key.Key_Space)
+        toggle = partial(_press, control)
         yield toggle, toggle
 
 

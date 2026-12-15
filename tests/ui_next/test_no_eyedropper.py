@@ -27,7 +27,7 @@ def deleted() -> Iterator[None]:
 
 def test_a_categorys_colour_on_words_has_no_eyedropper(qapp: QApplication) -> None:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
-    page = words_page.WordsPage(tools, None)
+    page = words_page.WordsPage(tools)
     MADE.append(page)
     page.resize(900, 700)
     page.show()

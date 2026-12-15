@@ -3,6 +3,7 @@
 import io
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -59,6 +60,38 @@ def test_carry_is_idempotent_and_dry_run_does_not_write(tmp_path: Path) -> None:
     changed = path.read_bytes()
     assert carry.carry_file(path, [change], 0, False).carried == 0
     assert path.read_bytes() == changed
+
+
+def test_carry_preserves_explicit_and_inherited_source_files(tmp_path: Path) -> None:
+    path = tmp_path / "polyglotic_de.ts"
+    path.write_text(
+        '<TS language="de"><context><name>Home</name>'
+        '<message><location filename="../a.py"/><source>A</source></message>'
+        '<message><location filename="../a.py"/><source>B</source></message>'
+        '<message><location filename="../b.py"/><source>C</source></message>'
+        "<message><location/><source>Old</source><translation>Alt</translation></message>"
+        "</context><context><name>More</name>"
+        "<message><source>No location</source></message>"
+        "<message><location/><source>D</source></message>"
+        "</context></TS>",
+        encoding="utf-8",
+    )
+    moved = carry.Change(("Home", "Old", ""), ("Welcome", "New", ""))
+    assert carry.carry_file(path, [moved], 0, False).carried == 1
+    root = ET.parse(path)
+    locations = [node.find("location") for node in root.iter("message")]
+    assert [loc.attrib if loc is not None else None for loc in locations] == [
+        {"filename": "../a.py"},
+        {},
+        {"filename": "../b.py"},
+        {},
+        None,
+        {"filename": "../b.py"},
+        {"filename": "../b.py"},
+    ]
+    assert ts.write(
+        path, "de", carry._messages_in(path), ts.read(path)
+    ) == path.read_text(encoding="utf-8")
 
 
 def test_map_format_and_moved_context(tmp_path: Path) -> None:

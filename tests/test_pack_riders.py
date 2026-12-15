@@ -501,6 +501,13 @@ def test_a_later_publish_keeps_the_built_in_entry_and_a_new_one_replaces_it(
     again = tmp_path / "bucket-again"
     extra = ("--packs", str(built), "--version", "2026.12.1")
     assert published(monkeypatch, again, *extra, previous=built_in / LIST) == 0
+    # Without --audio, even recordings beside the packs stay out of the offers.
+    offers = offers_in(again)
+    assert sorted((o.language, o.meanings) for o in offers) == [
+        ("ru", "en"),
+        ("ru", "zh"),
+    ]
+    assert all(o.riders == () for o in offers)
     assert built_in_of(again) == built_in_of(built_in)  # kept
     newer = tmp_path / "bucket-newer"
     audio = recorded_chinese(tmp_path / "zh-audio-newer")
@@ -615,3 +622,19 @@ def test_on_a_metered_connection_a_built_in_dictionarys_recordings_wait(
         finish(again)
         assert [p.name for _, p in allowed.riders] == [f"cedict-{CEDICT_VERSION}.audio"]
         assert names(tmp_path / "packs") == [f"cedict-{CEDICT_VERSION}.audio"]
+
+
+def test_write_audio_is_byte_repeatable_with_64k_pages(tmp_path: Path) -> None:
+    import sqlite3
+
+    from polyglotic_desktop.adapters.audio_file import PAGE_SIZE
+
+    first = tmp_path / "nested" / "a.audio"
+    second = tmp_path / "nested" / "b.audio"
+    clips = [("b", b"OggS-b" * 20), ("a", b"OggS-a" * 20)]
+    write_audio(first, {"dictionary": "wiktru"}, OGG_HEAD, clips)
+    write_audio(second, {"dictionary": "wiktru"}, OGG_HEAD, reversed(clips))
+    assert first.read_bytes() == second.read_bytes()
+    with sqlite3.connect(first) as db:
+        assert db.execute("PRAGMA page_size").fetchone() == (PAGE_SIZE,)
+        assert db.execute("PRAGMA integrity_check").fetchone() == ("ok",)

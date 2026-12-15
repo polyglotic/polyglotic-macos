@@ -26,11 +26,11 @@ structure, sections 5 and 7).
 Holds apps' names, which stay on this PC; no caption text.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import StrEnum
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.unreachable import Side, Unreachable, side
@@ -779,33 +779,24 @@ class PickerView(Shared[Picker]):
 # -- sidebar live strip ---------------------------------------------------------------
 
 
-@dataclass(frozen=True, slots=True)
-class LiveStripSource:
+class LiveStripSource(NamedTuple):
     """One live captioned source shown in the sidebar live strip."""
 
     key: str
-    name: str = ""
-    app: str = ""
+    name: str
+    app: str
 
 
 @dataclass(frozen=True, slots=True)
 class LiveStripState:
     """Sidebar live strip state while captioning (1017 §3)."""
 
-    active: bool = False
-    key: str = ""
-    name: str = ""
-    app: str = ""
+    key: str | None = None
     sources: tuple[LiveStripSource, ...] = ()
     joined: bool = False
 
 
-def _live_source(
-    row: AppRow, session_titles: Mapping[str, str] | None
-) -> LiveStripSource:
-    titled = (session_titles or {}).get(row.key, "").strip()
-    if titled and titled != row.label:
-        return LiveStripSource(row.key, titled, row.label)
+def _live_source(row: AppRow) -> LiveStripSource:
     if row.key not in (SYSTEM, EVERYTHING_ELSE) and row.label != row.key:
         return LiveStripSource(row.key, row.label, row.key)
     return LiveStripSource(row.key, "", row.label)
@@ -815,7 +806,6 @@ def live_strip_state(
     state: HomeState,
     captioned: Sequence[AppRow],
     *,
-    session_titles: Mapping[str, str] | None = None,
     joined: bool = False,
 ) -> LiveStripState:
     """Return the sidebar live strip's state from Home's state and active rows."""
@@ -826,26 +816,14 @@ def live_strip_state(
         or not captioned
     ):
         return LiveStripState()
-    sources = tuple(_live_source(each, session_titles) for each in captioned)
     primary = next(
-        (
-            source
-            for each, source in zip(captioned, sources, strict=True)
-            if each.status is AppStatus.PLAYING
-        ),
-        sources[0],
+        (row for row in captioned if row.status is AppStatus.PLAYING), captioned[0]
     )
     return LiveStripState(
-        True,
-        primary.key,
-        primary.name,
-        primary.app,
-        sources=sources,
-        joined=joined and len(sources) > 1,
+        key=primary.key,
+        sources=tuple(_live_source(row) for row in captioned),
+        joined=joined and len(captioned) > 1,
     )
-
-
-# -- last session ---------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -858,8 +836,8 @@ class JustEndedSession:
 
 
 @dataclass(frozen=True, slots=True)
-class LastSessionRow:
-    """Home's clickable History-backed Last session row (1017 §3)."""
+class RecentSessionRow:
+    """A History session shown in Home's Recent card."""
 
     session_id: str
     title: str
@@ -872,16 +850,13 @@ class LastSessionRow:
     languages: tuple[str, ...] = ()
 
 
-def last_session_row(header: SessionHeader | None) -> LastSessionRow | None:
-    """Project one `SessionHeader` for Home's Last session row, or None."""
-    if header is None:
-        return None
+def _recent_session_row(header: SessionHeader) -> RecentSessionRow:
     languages = tuple(
         dict.fromkeys(
             code for raw in header.languages.split(",") if (code := raw.strip())
         )
     )
-    return LastSessionRow(
+    return RecentSessionRow(
         session_id=header.id,
         title=header.title.strip(),
         started_at=header.started_at,
@@ -895,23 +870,13 @@ def last_session_row(header: SessionHeader | None) -> LastSessionRow | None:
 
 
 def recent_session_rows(
-    headers: Sequence[SessionHeader], *, limit: int | None = None
-) -> tuple[LastSessionRow, ...]:
-    """Project up to `limit` newest `SessionHeader`s for Home's Recent card."""
-    cap = RECENT_SESSIONS_LIMIT.value if limit is None else max(0, limit)
-    if cap == 0:
-        return ()
-    rows: list[LastSessionRow] = []
-    for header in headers:
-        row = last_session_row(header)
-        if row is not None:
-            rows.append(row)
-            if len(rows) >= cap:
-                break
-    return tuple(rows)
+    headers: Sequence[SessionHeader],
+) -> tuple[RecentSessionRow, ...]:
+    """Apply the live limit even if it changed during the History read."""
+    return tuple(_recent_session_row(h) for h in headers[: RECENT_SESSIONS_LIMIT.value])
 
 
-def session_duration_minutes(row: LastSessionRow) -> int:
+def session_duration_minutes(row: RecentSessionRow) -> int:
     """Whole session duration in minutes, falling back to start/end timestamps."""
     if row.duration_minutes > 0:
         return row.duration_minutes

@@ -12,12 +12,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
-from PySide6.QtCore import Qt, QTimer, QTimeZone
+import pytest
+from PySide6.QtCore import Qt, QTimeZone
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
 from tests.ui.test_sample import sources_with_sample
+from tests.ui_next.history_delete import confirm_delete
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import recover_interrupted_recording
@@ -347,6 +349,7 @@ def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
         desktop.close()
 
 
+@pytest.mark.row(18)
 def test_retention_treats_recovered_sessions_like_ordinary_sessions(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -481,22 +484,7 @@ def test_retention_treats_recovered_sessions_like_ordinary_sessions(
 
             # Deleting a recovered session removes its DB row and session clips,
             # while keeping any saved sentence clip intact.
-            def confirm_delete() -> None:
-                dialog = QApplication.activeModalWidget()
-                if isinstance(dialog, QMessageBox):
-                    delete = next(
-                        (
-                            btn
-                            for btn in dialog.buttons()
-                            if dialog.buttonRole(btn)
-                            == QMessageBox.ButtonRole.DestructiveRole
-                        ),
-                        None,
-                    )
-                    assert delete is not None
-                    delete.click()
-
-            QTimer.singleShot(0, confirm_delete)
+            confirm_delete()
             built.history_page.delete_session(kept_id)
             toast = current_toast()
             assert toast is not None

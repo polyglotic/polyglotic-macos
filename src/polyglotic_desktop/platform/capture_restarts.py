@@ -91,6 +91,9 @@ class CaptureThread:
 
     def stop(self) -> None:
         self._stop.set()
+        self._join()
+
+    def _join(self) -> None:
         if self._thread is not None:
             self._thread.join(timeout=3)
             self._thread = None

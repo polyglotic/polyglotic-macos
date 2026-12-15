@@ -5,14 +5,12 @@ an outline, black around light text and white around dark, in Settings >
 Look's caption text. No Brightness slider: on a panel it's Contrast.
 Offscreen, a made-up caption."""
 
-from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui_next.colour_palettes import BY_KEY, PRESETS
 from tests.ui_next.made_up import EN, finished_updates
@@ -25,17 +23,6 @@ from polyglotic_desktop.ui_next.caption_window import look_ink
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, TextEdge
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.tone import edge_colour
-
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            shiboken6.delete(made)
 
 
 def test_the_edge_stands_furthest_from_the_text() -> None:

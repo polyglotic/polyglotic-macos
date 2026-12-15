@@ -33,7 +33,8 @@ one replaces an older. `write_meanings` writes one, for `tools/dictionaries`.
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Protocol
 
@@ -232,6 +233,22 @@ class ShelfView:
         return file.meanings(entry_id) if file is not None else None
 
 
+@contextmanager
+def _in_memory_sqlite(path: Path) -> Iterator[sqlite3.Connection]:
+    """Build a SQLite file in memory, compact it, and replace `path`."""
+    db = sqlite3.connect(":memory:")
+    try:
+        yield db
+        db.commit()
+        db.execute("VACUUM")
+        raw = db.serialize()
+    finally:
+        db.close()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    path.write_bytes(raw)
+
+
 def write_meanings(
     path: Path,
     info: Mapping[str, str],
@@ -248,27 +265,11 @@ def write_meanings(
     for entry_id, senses, _ in kept:
         if any("\n" in sense or not sense for sense in senses):
             raise ValueError(f"{entry_id}: an empty meaning or one with a line break")
-    path.unlink(missing_ok=True)
-    db = sqlite3.connect(path)
-    try:
+    with _in_memory_sqlite(path) as db:
         db.executescript(SCHEMA)
         made = sum(1 for _, _, machine in kept if machine)
-        facts = {
-            **info,
-            "kind": KIND,
-            "format": FORMAT,
-            "entries": str(len(kept)),
-            "machine_made": str(made),
-        }
+        facts = {**info, "kind": KIND, "format": FORMAT}
+        facts.update(entries=str(len(kept)), machine_made=str(made))
         db.executemany("INSERT INTO info VALUES (?, ?)", sorted(facts.items()))
-        db.executemany(
-            "INSERT INTO meanings VALUES (?, ?, ?)",
-            (
-                (entry_id, "\n".join(senses), int(machine))
-                for entry_id, senses, machine in kept
-            ),
-        )
-        db.commit()
-        db.execute("VACUUM")
-    finally:
-        db.close()
+        meanings_rows = ((e, "\n".join(s), int(m)) for e, s, m in kept)
+        db.executemany("INSERT INTO meanings VALUES (?, ?, ?)", meanings_rows)

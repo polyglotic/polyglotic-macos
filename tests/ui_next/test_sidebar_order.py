@@ -157,7 +157,7 @@ def test_sidebar_live_strip_appears_above_home_only_while_captioning_and_opens_l
     window = with_history.hub.window
     desktop = with_history.hub.desktop
     wire_transcripts(with_history.transcripts, desktop)
-    strip = window.live_strip
+    strip = window.live_strips[0]
     assert strip.objectName() == "sidebar.live_strip"
     assert not strip.isVisible()
 
@@ -256,7 +256,7 @@ def test_row79_sidebar_live_strip_lists_two_sources_highlights_active_study_and_
     assert with_history.windows.joined_window.in_study
 
 
-def test_home_last_session_loads_off_ui_thread_and_opens_history_session(
+def test_home_recent_opens_the_only_session_with_its_save_counts(
     qapp: QApplication, local_data: Path
 ) -> None:
     archive = SqliteHistory(
@@ -310,22 +310,19 @@ def test_home_last_session_loads_off_ui_thread_and_opens_history_session(
     window.show()
     try:
         assert built.history is not None
-        # Confirm latest_session() executes on the history-store worker thread.
-        assert built.history.recorder._thread is not threading.current_thread()
         assert built.history.recorder.flush()
         for _ in range(20):
             QApplication.processEvents()
-            if built.hub.home.last_session.isVisibleTo(built.hub.home):
+            if built.hub.home.recent_sessions.isVisibleTo(built.hub.home):
                 break
         home_page = built.hub.home
-        assert home_page.last_session.isVisibleTo(home_page)
-        assert home_page.last_session_title.text() == "Evening lecture"
-        assert "Video Player" in home_page.last_session_meta.text()
-        assert "1 saved" in home_page.last_session_meta.text()
-        assert "1 saved · 1 saved word" in home_page.last_session_meta.text()
+        assert home_page.recent_sessions.isVisibleTo(home_page)
+        (row,) = home_page.recent_rows
+        assert row.title_label.text() == "Evening lecture"
+        assert "Video Player" in row.meta_label.text()
+        assert "1 saved · 1 saved word" in row.meta_label.text()
 
-        # Clicking the Last session row opens History at that exact session ID.
-        QTest.mouseClick(home_page.last_session_button, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(row, Qt.MouseButton.LeftButton)
         QApplication.processEvents()
         assert window.current == "history"
         assert built.history_page is not None
@@ -338,22 +335,38 @@ def test_home_last_session_loads_off_ui_thread_and_opens_history_session(
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def test_home_last_session_stays_hidden_when_history_is_off_or_empty(
+def test_home_recent_stays_hidden_when_history_is_off_or_empty(
     without_history: Interface, with_history: Interface
 ) -> None:
-    assert not without_history.hub.home.last_session.isVisibleTo(
+    assert not without_history.hub.home.recent_sessions.isVisibleTo(
         without_history.hub.home
     )
     assert with_history.history is not None
     assert with_history.history.recorder.flush()
     QApplication.processEvents()
-    assert not with_history.hub.home.last_session.isVisibleTo(with_history.hub.home)
+    assert not with_history.hub.home.recent_sessions.isVisibleTo(with_history.hub.home)
 
 
 @pytest.mark.row(78)
 def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication, local_data: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Observe the actual Home query. History can also read larger pages on the UI thread.
+    reads: list[threading.Thread] = []
+    list_sessions = SqliteHistory.list_sessions
+
+    def observe(
+        archive: SqliteHistory,
+        *,
+        limit: int = 100,
+        before: tuple[str, str] | None = None,
+    ) -> list[SessionHeader]:
+        if limit == 3 and before is None:
+            reads.append(threading.current_thread())
+        return list_sessions(archive, limit=limit, before=before)
+
+    monkeypatch.setattr(SqliteHistory, "list_sessions", observe)
+
     archive = SqliteHistory(
         local_data,
         rules=Retention(KeepFor.FOREVER),
@@ -401,11 +414,13 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
     window.show()
     try:
         assert built.history is not None
-        assert built.history.recorder._thread is not threading.current_thread()
         assert built.history.recorder.flush()
+        assert reads and all(
+            thread is built.history.recorder._thread for thread in reads
+        )
         for _ in range(20):
             QApplication.processEvents()
-            if built.hub.home.last_session.isVisibleTo(built.hub.home):
+            if built.hub.home.recent_sessions.isVisibleTo(built.hub.home):
                 break
         home_page = built.hub.home
         visible = [

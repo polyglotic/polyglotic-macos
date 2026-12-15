@@ -9,13 +9,12 @@ word link's colour / Custom"; the Word links group: "Colour the linked
 words too". Each saved; drawn in the link's colour, readable on every
 preset's panel. Offscreen, made-up captions and the sample CC-CEDICT."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from dataclasses import replace
 from itertools import cycle
 from pathlib import Path
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import (
     QColor,
@@ -26,7 +25,7 @@ from PySide6.QtGui import (
     QTextLayout,
     QTextLine,
 )
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
 from tests.ui.test_learning_load_view import LINE, SPANS
@@ -35,6 +34,7 @@ from tests.ui_next.made_up import EN, finished_updates, live_update
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_reading_lines import made_up
 from tests.ui_next.test_reading_lines_shown import PINYIN, read_window
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
@@ -76,18 +76,7 @@ from polyglotic_desktop.ui_next.views.contrast import (
     contrast,
 )
 
-MADE: list[QWidget] = []
 ORANGE, VIOLET = QColor(LINK_COLORS[0]), QColor(LINK_COLORS[1])
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 def placed(*starts: int) -> tuple[reading_lines.Placed, ...]:
@@ -503,7 +492,7 @@ def test_a_caption_windows_ink_follows_the_look(qapp: QApplication) -> None:
         "Discord.exe", APP, WindowChoices(), SourceLabel("Discord", "#4dd0e1"),
         mic=MIC, areas=areas, learner=chinese_tools(),
     )  # fmt: skip
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(look)
     window.view.apply(finished("a"))
     window.apply_changed(new_caption=True)
@@ -654,7 +643,6 @@ def test_a_live_update_with_both_sides_coloured_is_within_a_new_captions_budget(
         reading_colour=ReadingColour.LINK,
     )
     window = read_window(qapp, 150, look)
-    MADE.append(window)
     pool = finished_updates(8)
     grown = [
         replace(
@@ -701,7 +689,6 @@ def grey_window(qapp: QApplication) -> CaptionWindow:
     their default Grey (`read_window`'s), 150 captions: every row's
     readings share one muted grey."""
     window = read_window(qapp, 150)
-    MADE.append(window)
     assert window.look.word_links is WordLinks.OFF
     assert window.look.reading_colour is ReadingColour.GREY
     return window

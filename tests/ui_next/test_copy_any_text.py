@@ -83,7 +83,7 @@ def pages() -> list[QWidget]:
         LearningPage(),
         settings,
         homepage,
-        WordsPage(tools_for(ChineseDictionary(chinese_sample()), "hsk-2025"), None),
+        WordsPage(tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")),
     ]
 
 

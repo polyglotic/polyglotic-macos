@@ -209,8 +209,8 @@ class LearningEvent(Message):
             raise ValueError("learning entry events need id, entry_id and at")
         elif self.language is not None or self.word is not None:
             raise ValueError("learning entry events carry no language or word")
-        elif self.kind != "status" and self.status is not None:
-            raise ValueError("status goes only with kind status")
+        elif (self.kind == "status") != (self.status is not None):
+            raise ValueError("status goes with kind status, and only there")
         return self
 
 

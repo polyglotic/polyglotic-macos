@@ -1,7 +1,7 @@
 """W1j, the joined window's states (polyglotic-hq project 109's structure,
 section 2a and 10.6), held to their budgets: idle (three columns), hovered
 (every column's strip and the window's controls; the third column empty),
-two apps, Strip, a column's settings popover open, and the window's;
+two apps, a column's settings popover open, and the window's;
 paused and a notice - each once, over the whole window (109's 2a, part 3).
 
 The windows are made by `CaptionWindows` on a 1920 x 1040 work area, each
@@ -18,7 +18,7 @@ from functools import partial
 
 from PySide6.QtCore import QPoint, QPointF
 from PySide6.QtGui import QPainter, QPaintEvent, QRegion
-from PySide6.QtWidgets import QAbstractItemView, QListWidget, QWidget
+from PySide6.QtWidgets import QWidget
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.perf import budgets
@@ -314,16 +314,6 @@ def notice(lab: Lab) -> QWidget:
     lab.time("notice_change", change, repeat=11, budget=budgets.FRAME)
     lab.pump()
     return window
-
-
-def _show_source_change(transcript: QListWidget, source: str) -> None:
-    """Frame the named heading together with captions on either side of it."""
-    item = next(
-        transcript.item(n)
-        for n in range(transcript.count())
-        if transcript.item(n).text().startswith(f"{source}\n")
-    )
-    transcript.scrollToItem(item, QAbstractItemView.ScrollHint.PositionAtCenter)
 
 
 STATES = [

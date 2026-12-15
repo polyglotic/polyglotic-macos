@@ -89,13 +89,6 @@ REHEARSAL_COMMAND = "polyglotic-rehearsal.exe"
 MIN_WINDOWS = "10.0.19041.0"  # Windows 10 2004: uap10, and what the Store lists
 TESTED_WINDOWS = "10.0.26200.0"  # Windows 11 25H2, where it was installed
 
-CAPABILITIES = ("runFullTrust", "microphone")
-"""What the package declares. `runFullTrust`: a desktop app, not in an app
-container - restricted, so the Store asks why at submission. `microphone`:
-the mic as a source, with its own switch in Windows' privacy settings.
-Capturing an app's or the system's sound (WASAPI loopback) has no
-capability to declare."""
-
 # The package's own files, beside the app's (`compare` allows only these)
 OWN_FILES = re.compile(
     r"^(AppxManifest\.xml|AppxBlockMap\.xml|\[Content_Types\]\.xml"
@@ -192,7 +185,11 @@ def store_version(version: str) -> str:
 
 
 def manifest(identity: Identity, version: str) -> str:
-    """AppxManifest.xml for the app at `version` (MAJOR.MINOR.PATCH)."""
+    """AppxManifest.xml for the app at `version` (MAJOR.MINOR.PATCH).
+
+    The Store asks why we need runFullTrust for this desktop app. Windows gates
+    microphone capture separately, while WASAPI loopback needs no capability.
+    """
     description = "Live captions and translations of what you hear, for learners."
     visual = (
         f"<uap:VisualElements DisplayName={quoteattr(identity.display_name)}"

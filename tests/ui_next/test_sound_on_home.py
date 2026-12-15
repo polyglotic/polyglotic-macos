@@ -6,17 +6,17 @@ two cards. No real device is opened or listed here."""
 
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import replace
 
 import numpy as np
 import pytest
-import shiboken6
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakeCapture, FakePipeline
+from tests.window_sweep import kept_widgets
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.core.listening.sources import SourceId
@@ -41,18 +41,6 @@ HEADSET_MIC = SoundDevice("{in-2}", "Headset Microphone (USB Headset)")
 PLUGGED = SoundDevices(
     (HEADSET, SPEAKERS), (HEADSET_MIC, LAPTOP_MIC), SPEAKERS.id, LAPTOP_MIC.id
 )
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each page and card deleted when its test ends (261)."""
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 class Commands:
@@ -278,7 +266,7 @@ def test_the_mics_peak_is_there_only_while_it_is_captured() -> None:
 
 def card_of(view: SoundView, qapp: QApplication) -> SoundCard:
     card = SoundCard(view)
-    MADE.append(card)
+    kept_widgets.append(card)
     card.resize(560, 400)
     card.show()
     qapp.processEvents()
@@ -301,7 +289,7 @@ def test_the_devices_are_listed_once_the_card_is_shown_not_while(
     commands.look_for_devices = counted  # type: ignore[method-assign]
     view = view_with(Sound(), commands)
     card = SoundCard(view)
-    MADE.append(card)
+    kept_widgets.append(card)
     card.resize(560, 400)
     card.show()
     assert listed == [] and card.speakers.count() == 1  # Windows' default only
@@ -339,6 +327,7 @@ def test_an_unplugged_choice_says_the_default_is_used(qapp: QApplication) -> Non
     )
 
 
+@pytest.mark.row(74)
 def test_what_you_hear_and_what_you_say_are_told_apart(qapp: QApplication) -> None:
     card = card_of(view_with(Sound(PLUGGED)), qapp)
     words = card.speakers_row.detail.text()
@@ -370,6 +359,7 @@ def test_the_meter_reads_only_while_what_i_say_is_captioned(qapp: QApplication) 
 # -- as `main` wires it --------------------------------------------------------------
 
 
+@pytest.mark.row(74)
 def test_the_hub_saves_the_choices_and_captions_what_i_say(qapp: QApplication) -> None:
     built = Built(MemorySettingsStore({"apps": ["Chat.exe"]}))
     try:
@@ -471,7 +461,7 @@ def test_long_device_names_elide_without_clipping_and_keep_a_tooltip(
         long_mic.id,
     )
     card = SoundCard(view_with(Sound(devices), Commands(devices)))
-    MADE.append(card)
+    kept_widgets.append(card)
     card.setStyleSheet(style.stylesheet(style.current()))
     card.resize(320, 400)
     card.show()
@@ -496,6 +486,7 @@ def test_long_device_names_elide_without_clipping_and_keep_a_tooltip(
     assert card.mics.toolTip() == HEADSET_MIC.name
 
 
+@pytest.mark.row(74)
 def test_every_window_switch_matches_picker_marks_and_summary(
     qapp: QApplication,
 ) -> None:

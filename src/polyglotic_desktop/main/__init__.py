@@ -294,7 +294,6 @@ from polyglotic_desktop.core.listening.history import copied_text, newest_finish
 from polyglotic_desktop.core.listening.hotkeys import (
     ALTERNATIVE_COUNT,
     DICTATE,
-    LIVE_SPACE,
     Hotkey,
     HotkeyScope,
     Platform,
@@ -568,7 +567,7 @@ from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
 from polyglotic_desktop.ui_next.views.speech import BetterVoice
 from polyglotic_desktop.ui_next.views.words import level_line
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
-from polyglotic_desktop.ui_next.words_page import OpenLanguages, WordsPage
+from polyglotic_desktop.ui_next.words_page import WordsPage
 
 if TYPE_CHECKING:  # imported where first used, after the window's first paint
     import argparse
@@ -2193,12 +2192,10 @@ class Hub:
         apps: AppsWithSound,
         per_app: bool | AppsOneByOne,
         save_folder: SaveFolder | None = None,
-        opened: OpenLanguages | None = None,
         transcripts_kept: Callable[[], bool] | None = None,
     ) -> None:
         """`save_folder`: where Words' exports open their save dialogs -
-        the transcripts' too (`new_interface`). `opened`: which of Words'
-        language sections were left open."""
+        the transcripts' too (`new_interface`)."""
         self.desktop, self.windows, self.apps = desktop, windows, apps
         self.panels, self._app_capture = panels, per_app
         self.sources: Sources | None = None
@@ -2263,12 +2260,10 @@ class Hub:
         start_parts.done("page_home")  # with the main window itself
         self.words: WordsPage | None = None
         tools = desktop.tools
-        if tools is not None:  # a section per full language open (306)
+        if tools is not None:
             self.words = WordsPage(
                 list(tools.every),
-                windows.card,
                 save_folder,
-                opened,
                 local_keys=windows.local_keys,
             )
             tools.changed.connect(self.words.learning_changed)  # every language's
@@ -3393,14 +3388,8 @@ class Hub:
             picker.captioned,
             joined=self.windows.joined_window is not None,
         )
-        self._live_session_key = strip.key if strip.active else None
-        if strip.active:
-            self.window.set_live_sessions(
-                tuple((each.key, each.name, each.app) for each in strip.sources),
-                joined=strip.joined,
-            )
-        else:
-            self.window.set_live_sessions(())
+        self._live_session_key = strip.key
+        self.window.set_live_sessions(strip.sources, joined=strip.joined)
         self.desktop.show_state_title(self.home.state.title_label.text(), sample_on)
         self.desktop.show_hidden(*hidden_line(picker.captioned))
 
@@ -3466,7 +3455,9 @@ class Hub:
         if not self._open_study_in_front(key):
             self.windows.transcript_wanted.emit(key, None)
 
-    def _open_live_session(self, key: str = "") -> None:
+    def _open_live_session(self, key: str) -> None:
+        # Stored app lists can contain an empty key with a nonempty display
+        # label. Keep the primary source fallback for those older settings.
         target = key or self._live_session_key
         if not target:
             return
@@ -3572,7 +3563,7 @@ class Interface:
     history_archive: SqliteHistory | None = None
     finish_history_close: Callable[[], None] | None = None
     history_page: HistoryPage | None = None
-    refresh_last_session: Callable[[], None] = lambda: None
+    refresh_recent_sessions: Callable[[], None] = lambda: None
     recovered_orphans: frozenset[str] = frozenset()
     quitting: bool = False
 
@@ -3922,7 +3913,6 @@ def new_interface(
         found_apps,
         per_app,
         save_folder,
-        OpenLanguages(store),
         lambda: transcripts_are_kept(history_enabled_at_start, desktop.settings.value),
     )
     hub.wire_study(
@@ -3949,7 +3939,7 @@ def new_interface(
     hub.settings.audio_clips.refresh_visibility()
     start_parts.done("hub")  # the main window's wiring, after its pages
     page = None
-    refresh_last_session: Callable[[], None] = lambda: None
+    refresh_recent_sessions: Callable[[], None] = lambda: None
 
     def forget_heard_words(word_ids: Iterable[str]) -> None:
         if history is not None:
@@ -4199,30 +4189,32 @@ def new_interface(
                 )
             )
 
-        refresh_last_session = fetch_recent_sessions
+        refresh_recent_sessions = fetch_recent_sessions
         windows.history_saved.connect(
             lambda _session_id: fetch_recent_sessions(),
             Qt.ConnectionType.QueuedConnection,
         )
 
-        def on_latest_session_changed(_header: object) -> None:
+        def on_recent_sessions_changed() -> None:
             if (
                 ended_id := hub.home.just_ended_session_id
             ) is not None and history_archive.get_session(ended_id) is None:
                 hub.home.show_just_ended(None)
             fetch_recent_sessions()
 
-        page.latest_session_changed.connect(on_latest_session_changed)
+        page.recent_sessions_changed.connect(on_recent_sessions_changed)
 
-        def open_last_session(session_id: str, *, open_saved: bool = False) -> None:
+        def open_recent_session(session_id: str, *, open_saved: bool = False) -> None:
             hub.window.go_to("history")
             if not page.open_session(session_id, open_saved=open_saved):
                 if open_saved:
                     hub.home.show_just_ended(None)
                 fetch_recent_sessions()
 
-        hub.home.open_last_session.connect(open_last_session)
-        hub.home.review_just_ended.connect(partial(open_last_session, open_saved=True))
+        hub.home.open_recent_session.connect(open_recent_session)
+        hub.home.review_just_ended.connect(
+            partial(open_recent_session, open_saved=True)
+        )
         hub._live_session_id_for = history.session_id_for
         fetch_recent_sessions()
     # the text size changed - Windows' or the app's own (Settings > App)
@@ -4242,7 +4234,7 @@ def new_interface(
         history_archive,
         page.finish_pending_keep_on_close if page is not None else None,
         page,
-        refresh_last_session,
+        refresh_recent_sessions,
         recovered_orphans,
     )
 
@@ -4490,22 +4482,6 @@ class LocalHotkeys(QObject):
         return True
 
 
-class LocalLiveShortcut(LocalHotkeys):
-    """Backwards-compatible wrapper for the default Space-to-live shortcut."""
-
-    def __init__(self, app: QApplication, live: QAction) -> None:
-        self.live = live
-        super().__init__(app, lambda _name: self.live.trigger())
-
-    @property
-    def enabled(self) -> bool:
-        return LIVE_SPACE in self.bindings
-
-    @enabled.setter
-    def enabled(self, on: bool) -> None:
-        self.set_bindings({LIVE_SPACE: Hotkey.LIVE.value} if on else {})
-
-
 def _noop() -> None:
     pass
 
@@ -4561,10 +4537,6 @@ class AppHotkeys:
         self.available = True
         """Whether this desktop allows global hotkeys (False for `NoHotkeys`)."""
         self.box_listening = False
-
-    @property
-    def live_space(self) -> bool:
-        return self.local_bound.get(LIVE_SPACE) == Hotkey.LIVE.value
 
     def follow(
         self,
@@ -6217,11 +6189,10 @@ class AppsOneByOne(QObject):
         settings: Settings,
         build: str,
         app_version: str,
-        new_trial: Callable[[], AppCaptureTrial],
         parent: QObject | None = None,
     ) -> None:
         super().__init__(parent)
-        self.support, self._settings, self._new_trial = support, settings, new_trial
+        self.support, self._settings = support, settings
         self._build = build
         self._here = {"windows": build, "app": app_version}
         fell_back = settings.value.app_capture_fell_back
@@ -6239,7 +6210,9 @@ class AppsOneByOne(QObject):
         return self.support is AppCaptureSupport.TRY and not self.on
 
     def _start_trial(self) -> None:
-        self.trial = self._new_trial()
+        from polyglotic_desktop.platform.capture_restarts import Trial
+
+        self.trial = Trial()
         self._watch.start()
 
     def _say(self, line: str) -> None:
@@ -7876,7 +7849,6 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         desktop.settings,
         system.windows_build(),
         release.version,  # this copy's, not what it tells the server (0224)
-        system.app_capture_trial,
         desktop,
     )
     start_parts.done("app")
@@ -8121,7 +8093,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         sync_mic=sync_mic,
         is_capturing=is_capturing,
         history_page=interface.history_page,
-        refresh_last_session=lambda: interface.refresh_last_session(),
+        refresh_recent_sessions=interface.refresh_recent_sessions,
         on_show_history_session_end=lambda: show_history_session_end(
             history=interface.history,
             windows=windows,
@@ -8306,7 +8278,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
     def closed_session_end(session_id: str, saved: int, new_words: int) -> None:
         hub.home.show_just_ended(JustEndedSession(session_id, saved, new_words))
-        interface.refresh_last_session()
+        interface.refresh_recent_sessions()
         open_session_after_close(
             session_id,
             open_on_close=desktop.settings.value.open_transcript_on_close,
@@ -9270,7 +9242,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         )
         windows.line_speaker = line_speaker
         transcripts.line_speaker = line_speaker
-    # a word or selection said in a basic voice says a better one can be
+    # A word said in a basic voice says a better one can be
     # added, until "Don't show again" for its language (polyglotic-hq 518)
     better = BetterVoice(
         lambda: desktop.settings.value.better_voice_quiet,
@@ -9351,9 +9323,6 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
                 lambda: clips.playback(key), pipeline.hush, lambda _: None
             )
         )
-    # a selection read aloud from its card or the transcript's menu, in the
-    # same voices - hushed in the captions a sentence at a time, never while
-    # dictation has the mic (polyglotic-hq 495, decision 0229)
     dictation_held = [False]
     say_it: SelectionReading | None = None
     if speaker is not None:
@@ -9361,16 +9330,10 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
             speaker,
             hush=pipeline.hush,
             blocked=lambda: dictation_held[0],
-            first=lambda: (
-                RowKind.TRANSLATION
-                if desktop.settings.value.say_it_translation_first
-                else RowKind.ORIGINAL
-            ),
             remember=lambda kind: desktop.settings.update(  # once a change
                 say_it_translation_first=kind is RowKind.TRANSLATION
             ),
             parent=desktop,
-            better=better,
         )
         windows.use_say_it(say_it)
         transcripts.use_say_it(say_it)

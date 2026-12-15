@@ -16,13 +16,14 @@ import pytest
 import shiboken6
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QFontMetricsF, QImage, QPainter, QPainterPath
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
 from tests.ui_next.test_caption_window import areas
 from tests.ui_next.test_flow import PAIRED, ROWS
 from tests.ui_next.test_reading_lines import made_up
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import (
     APP,
     CONTROLS,
@@ -75,17 +76,6 @@ from polyglotic_desktop.ui_next.views.panels import LookView
 from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
 PINYIN = CaptionLook(reading_lines=("zh",), japanese_reading=JapaneseReading.OFF)
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 # -- drawn -----------------------------------------------------------------------------
@@ -205,7 +195,7 @@ def read_window(
         "Discord.exe", APP, chosen, SourceLabel("Discord", "#4dd0e1"), mic=MIC,
         areas=areas, learner=chinese_tools(ready),
     )  # fmt: skip
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(look)
     for update in finished_updates(captions):
         window.view.apply(update)
@@ -335,7 +325,7 @@ def test_without_chinese_learned_no_empty_band_over_a_translation(
         "Discord.exe", APP, replace(WindowChoices(), translate_into=ZH),
         SourceLabel("Discord", "#4dd0e1"), mic=MIC, areas=areas, learner=english,
     )  # fmt: skip
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(PINYIN)
     window.show()
     window.resize(900, 460)
@@ -666,7 +656,7 @@ def test_a_transcript_shows_pinyin_with_the_caption_windows(
         "Discord.exe", transcript, SourceLabel("Discord", "#4dd0e1"),
         TranscriptChoices(), style.current(), chinese_tools(),
     )  # fmt: skip
-    MADE.append(window)
+    kept_widgets.append(window)
     shown = window.list
     shown.set_reading(PINYIN)
     assert shown.engine.style.reading_lines == frozenset({"zh"})

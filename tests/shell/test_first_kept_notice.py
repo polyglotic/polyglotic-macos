@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,6 +14,7 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -311,26 +310,13 @@ def test_expected_notice_matches_platform_wording(
     assert _expected_notice() == expected
 
 
+@pytest.mark.row(84)
 @pytest.mark.parametrize("action", ["change", "ok"])
 def test_first_kept_notice_stays_dismissed_and_recordings_survive_restart(
     tmp_path: Path, action: str
 ) -> None:
     for stage in ("first", "reopen"):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_first_kept_notice",
-                str(tmp_path),
-                action,
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        result = run_probe(__file__, tmp_path, action, stage)
         assert result.returncode == 0, result.stdout + result.stderr
 
 

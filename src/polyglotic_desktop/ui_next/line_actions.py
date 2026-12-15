@@ -284,6 +284,13 @@ def key_tooltip(name: str, key: str) -> str:
     return _tr("{name} ({key})").format(name=name, key=key) if key else name
 
 
+def save_hint() -> str:
+    # Saved sentences shares the caption hint without loading the caption renderer.
+    return QApplication.translate(
+        "CaptionWindow", "Hover a caption and click the bookmark to save it"
+    )
+
+
 def pc_voice_notice() -> str:
     """One-time notice on first Listen press using a PC voice (1017 §5)."""
     return os_words.pc_or_mac(

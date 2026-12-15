@@ -2,12 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor, QMouseEvent, QPainter
-from PySide6.QtWidgets import QStyle, QWidget
+from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QMouseEvent, QPainter
+from PySide6.QtWidgets import (
+    QButtonGroup,
+    QFrame,
+    QHBoxLayout,
+    QPushButton,
+    QSizePolicy,
+    QStyle,
+    QWidget,
+)
 
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.history import join_text
@@ -15,6 +24,9 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.caption_window import LivePill
+from polyglotic_desktop.ui_next.controls import GlyphButton
+from polyglotic_desktop.ui_next.glyphs import Glyph
+from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
@@ -27,6 +39,85 @@ from polyglotic_desktop.ui_next.views.side_panel import (
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
     from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+
+
+class SegmentTabButton(QPushButton):
+    """Segmented tab button whose sizeHint always reserves its DemiBold label width."""
+
+    _PAD_X = 10
+    """Matches horizontal padding (4 px * 2) plus 2 px glyph overhang safety margin."""
+
+    def __init__(
+        self, text: str, parent: QWidget | None = None, *, font_px: int = 12
+    ) -> None:
+        super().__init__(text, parent)
+        self._font_px = font_px
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+
+    def _bold_font(self) -> QFont:
+        bold = QFont(self.font())
+        bold.setPixelSize(self._font_px)
+        bold.setWeight(QFont.Weight.DemiBold)
+        return bold
+
+    def _needed_width(self) -> int:
+        text = self.text()
+        if not text:
+            return 0
+        fm = QFontMetrics(self._bold_font())
+        return max(fm.horizontalAdvance(text), fm.boundingRect(text).width())
+
+    def sizeHint(self) -> QSize:
+        base = super().sizeHint()
+        fm = QFontMetrics(self._bold_font())
+        width = self._needed_width() + self._PAD_X
+        height = max(base.height(), fm.height() + 8)
+        return QSize(width, height)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+
+def build_tab_strip(
+    parent: QWidget,
+    items: tuple[tuple[str, str], ...],
+    on_click: Callable[[], None],
+) -> tuple[QFrame, dict[str, QPushButton]]:
+    """Build the segmented tab strip with bold-aware SegmentTabButtons."""
+    frame = QFrame(parent)
+    frame.setProperty("segmented", True)
+    tab_layout = QHBoxLayout(frame)
+    tab_layout.setContentsMargins(2, 2, 2, 2)
+    tab_layout.setSpacing(1)
+    group = QButtonGroup(parent)
+    buttons: dict[str, QPushButton] = {}
+    for key, title in items:
+        button = SegmentTabButton(title, frame)
+        button.clicked.connect(on_click)
+        button.setProperty("tabKey", key)
+        button.setCheckable(True)
+        group.addButton(button)
+        tab_layout.addWidget(button)
+        buttons[key] = button
+    return frame, buttons
+
+
+def header_glyph_button(
+    glyph: Glyph,
+    parent: QWidget,
+    object_name: str,
+    accessible_name: str,
+    on_click: Callable[[], None],
+) -> GlyphButton:
+    """Compact square header GlyphButton sized to fit 320 px docked panels."""
+    button = GlyphButton(glyph, parent)
+    button.setObjectName(object_name)
+    button.setAccessibleName(accessible_name)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.setFixedSize(GlyphButton.TARGET, GlyphButton.TARGET)
+    button.clicked.connect(on_click)
+    attach_icon_tooltip(button)
+    return button
 
 
 class PanelResizeGrip(QWidget):
@@ -80,7 +171,7 @@ def paint_glass_surface(
     g = docked_glass_palette(look)
     fill = QColor(g.background)
     fill.setAlphaF(g.opacity)
-    seam = QColor(20, 24, 32, 31) if g.light else QColor(255, 255, 255, 26)
+    seam = QColor(20, 24, 32, 46) if g.light else QColor(255, 255, 255, 40)
     painter = QPainter(panel)
     painter.fillRect(panel.rect(), fill)
     cap, geo = host.caption_rect(), panel.geometry()
@@ -104,11 +195,13 @@ def panel_stylesheet(
     """Stylesheet for SidePanel: Option A caption glass when docked, app theme when wide."""
     g = docked_glass_palette(look) if docked and look is not None else None
     bg = "transparent" if g else theme["BG"]
-    card_bg = g.tint(0.06, 0.05) if g else theme["SURFACE"]
-    card_hover = g.tint(0.10, 0.09) if g else theme["SURFACE_2"]
-    card_sel = g.tint(0.16, 0.14) if g else theme["SURFACE_2"]
-    border = g.tint(0.12, 0.14) if g else theme["BORDER"]
-    chip_on = g.tint(0.18, 0.15) if g else theme["SURFACE_3"]
+    card_bg = g.tint(0.09, 0.07) if g else theme["SURFACE"]
+    card_hover = g.tint(0.15, 0.12) if g else theme["SURFACE_2"]
+    card_sel = g.tint(0.22, 0.18) if g else theme["SURFACE_2"]
+    border = g.tint(0.22, 0.22) if g else theme["BORDER"]
+    chip_on = g.tint(0.24, 0.20) if g else theme["SURFACE_3"]
+    footer_bg = g.tint(0.14, 0.11) if g else theme["SURFACE"]
+    footer_border = g.tint(0.30, 0.28) if g else theme["BORDER"]
     text = g.text if g else theme["TEXT"]
     dim = g.dim if g else theme["TEXT_DIM"]
     accent = g.accent if g else theme["ACCENT"]
@@ -116,34 +209,74 @@ def panel_stylesheet(
     focus = g.focus if g else theme["FOCUS"]
     key_ink = QColor(accent_text)
     ink_rgb = f"{key_ink.red()},{key_ink.green()},{key_ink.blue()}"
-    glass_extra = (
-        f"""
+    tab_px = 12
+    faint_px = style.px(12)
+    play_px = min(style.px(13), 14)
+    play_h = max(24, play_px + 10)
+    glass_extra = ""
+    if g:
+        tick_path = style.tick(g.accent_text)
+        tick_img = f' image: url("{tick_path}");' if tick_path else ""
+        scroll_handle = g.tint(0.32, 0.28)
+        scroll_hover = g.tint(0.48, 0.44)
+        glass_extra = f"""
 QWidget[objectName="caption.side_panel"] {{ color: {g.text}; }}
-QLabel {{ color: {g.text}; background: transparent; }}
+QLabel {{ color: {g.text}; background: transparent; selection-background-color: {card_sel}; selection-color: {g.text}; }}
 QLabel[role="Dim"] {{ color: {g.dim}; }}
-QLabel[role="Faint"], QLabel[foot="true"] {{ color: {g.faint}; }}
+QLabel[role="Faint"] {{ color: {g.faint}; font-size: {faint_px}px; }}
+QLabel[foot="true"] {{ color: {g.dim}; font-size: {tab_px}px; }}
 QLabel#side_panel\\.saved_card\\.translation {{ color: {g.translation}; }}
-QFrame[segmented="true"] {{ background: {g.tint(0.06)}; border: 1px solid {border}; border-radius: 7px; }}
-QFrame[segmented="true"] QPushButton {{ background: transparent; color: {g.dim}; border: none; border-radius: 5px; padding: 3px 8px; }}
-QFrame[segmented="true"] QPushButton:hover {{ color: {g.text}; }}
+QFrame[segmented="true"] {{ background: {g.tint(0.09, 0.08)}; border: 1px solid {border}; border-radius: 7px; }}
+QFrame[segmented="true"] QPushButton {{ background: transparent; color: {g.dim}; border: none; border-radius: 5px; padding: 3px 4px; font-size: {tab_px}px; }}
+QFrame[segmented="true"] QPushButton:hover {{ color: {g.text}; background: {g.tint(0.08, 0.06)}; }}
 QFrame[segmented="true"] QPushButton:checked {{ background: {card_sel}; color: {g.text}; font-weight: 600; }}
-QPushButton, QToolButton {{ color: {g.text}; background: transparent; border: 1px solid {border}; border-radius: 6px; padding: 3px 8px; }}
+QPushButton, QToolButton {{ color: {g.text}; background: {card_bg}; border: 1px solid {border}; border-radius: 6px; padding: 3px 8px; }}
 QPushButton:hover:enabled, QToolButton:hover:enabled {{ background: {card_hover}; }}
-QPushButton:disabled, QToolButton:disabled {{ color: {g.faint}; }}
-QToolButton[kind="icon"] {{ border: none; padding: 3px; }}
-QLineEdit {{ background: {g.tint(0.08, 0.06)}; color: {g.text}; border: 1px solid {border}; border-radius: 6px; padding: 4px 8px; placeholder-text-color: {g.faint}; }}
+QPushButton:pressed:enabled, QToolButton:pressed:enabled {{ background: {card_sel}; }}
+QPushButton:checked, QToolButton:checked {{ background: {chip_on}; color: {g.text}; border-color: {g.accent}; font-weight: 600; }}
+QPushButton:focus, QToolButton:focus {{ border-color: {g.focus}; }}
+QPushButton:disabled, QToolButton:disabled {{ color: {g.faint}; background: transparent; }}
+QPushButton[kind="quiet"], QToolButton[kind="quiet"] {{ background: transparent; color: {g.dim}; border: 1px solid {border}; padding: 3px 8px; }}
+QPushButton[kind="quiet"]:hover:enabled, QToolButton[kind="quiet"]:hover:enabled {{ background: {card_hover}; color: {g.text}; }}
+QPushButton[kind="quiet"]:pressed:enabled, QToolButton[kind="quiet"]:pressed:enabled {{ background: {card_sel}; color: {g.text}; }}
+QPushButton[kind="quiet"]:focus, QToolButton[kind="quiet"]:focus {{ border-color: {g.focus}; }}
+QPushButton[kind="primary"], QToolButton[kind="primary"] {{ background: {g.accent}; color: {g.accent_text}; border: 1px solid {g.accent}; font-weight: 600; }}
+QPushButton[kind="primary"]:hover:enabled, QToolButton[kind="primary"]:hover:enabled {{ background: {g.text}; color: {g.accent_text}; border-color: {g.text}; }}
+QPushButton[kind="primary"]:disabled, QToolButton[kind="primary"]:disabled {{ background: {card_bg}; color: {g.faint}; border-color: {border}; }}
+QToolButton[kind="icon"] {{ background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px; }}
+QToolButton[kind="icon"]:hover:enabled {{ background: {card_hover}; border-color: {border}; }}
+QToolButton[kind="icon"]:pressed:enabled {{ background: {card_sel}; border-color: {border}; }}
+QToolButton[kind="icon"]:checked {{ background: {card_sel}; border-color: {border}; }}
+QToolButton[kind="icon"]:checked:hover:enabled {{ background: {chip_on}; border-color: {g.accent}; }}
+QToolButton[kind="icon"]:focus {{ border-color: {g.focus}; }}
+QLineEdit {{ background: {g.tint(0.10, 0.08)}; color: {g.text}; border: 1px solid {border}; border-radius: 6px; padding: 4px 8px; placeholder-text-color: {g.dim}; selection-background-color: {card_sel}; selection-color: {g.text}; }}
 QLineEdit:focus {{ border-color: {g.focus}; }}
 QCheckBox {{ color: {g.text}; }}
+QCheckBox::indicator {{ border: 1px solid {g.dim}; background: transparent; }}
+QCheckBox::indicator:hover {{ border-color: {g.text}; }}
+QCheckBox::indicator:checked {{ background: {g.accent}; border-color: {g.accent};{tick_img} }}
+QScrollBar:vertical {{ background: transparent; width: 8px; margin: 2px; }}
+QScrollBar::handle:vertical {{ background: {scroll_handle}; border-radius: 3px; min-height: 28px; }}
+QScrollBar::handle:vertical:hover {{ background: {scroll_hover}; }}
+QSlider::groove:horizontal {{ height: 4px; background: {g.track_color}; border-radius: 2px; }}
+QSlider::sub-page:horizontal {{ background: {g.accent}; border-radius: 2px; }}
+QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; background: {g.accent}; border: 1px solid {g.accent_text}; }}
+QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 9px; }}
 QWidget#SessionPlayback {{ background: transparent; border: none; }}
-QPushButton#SessionPlay {{ background: {g.accent}; color: {g.accent_text}; border: none; border-radius: 10px; min-width: {style.px(36)}px; padding: 3px 10px; font-weight: 600; }}
+QPushButton#SessionPlay {{ background: {g.accent}; color: {g.accent_text}; border: none; border-radius: 10px; min-width: 48px; min-height: {play_h}px; padding: 2px 12px; font-size: {play_px}px; font-weight: 600; }}
+QPushButton#SessionPlay:hover:enabled {{ background: {g.text}; color: {g.accent_text}; }}
+QPushButton#SessionPlay:pressed:enabled {{ background: {g.dim}; color: {g.accent_text}; }}
+QPushButton#SessionPlay:focus {{ border: 1px solid {g.focus}; }}
 """
-        if g
-        else ""
-    )
     return (
         style.stylesheet(theme)
         + f"""
 QWidget[objectName="caption.side_panel"] {{ background: {bg}; }}
+QFrame[segmented="true"] QPushButton {{ padding: 3px 4px; font-size: {tab_px}px; }}
+QFrame[segmented="true"] QPushButton:checked {{ font-weight: 600; }}
+QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 9px; }}
+QWidget#SessionPlayback {{ background: transparent; border: none; }}
+QPushButton#SessionPlay {{ min-height: {play_h}px; padding: 2px 12px; font-size: {play_px}px; }}
 QScrollArea#caption\\.side_panel\\.saved_scroll, QWidget#caption\\.side_panel\\.saved_container {{ background: transparent; border: none; }}
 QListWidget#caption\\.side_panel\\.words {{ background: transparent; border: none; padding: 0px; }}
 QListWidget#caption\\.side_panel\\.words::item {{ padding: 0px; border-radius: 8px; }}
@@ -212,6 +345,22 @@ def apply_player_surface(
         player.set_surface_colors()
 
 
+def glass_widget_surface(
+    look: CaptionLook, *, docked: bool
+) -> tuple[
+    tuple[bool, str, str] | None,
+    tuple[str, str, str, str, bool] | None,
+]:
+    """Return `(tag_surface, reading_surface)` for docked glass vs wide app theme."""
+    if not docked:
+        return None, None
+    g = docked_glass_palette(look)
+    return (
+        (not g.light, g.background, g.dim),
+        (g.background, g.text, g.dim, g.accent, not g.light),
+    )
+
+
 def glass_canvas_colors(
     look: CaptionLook, theme: style.Theme, *, docked: bool
 ) -> tuple[CaptionLook | None, TranscriptColors, float, tuple[str, str, str] | None]:
@@ -221,6 +370,10 @@ def glass_canvas_colors(
     g = docked_glass_palette(look)
     colors = TranscriptColors(
         background=g.background,
+        surface="#e2e5eb" if g.light else "#141820",
+        surface_2="#d8dce4" if g.light else "#1c222e",
+        surface_3="#cfd5e0" if g.light else "#252d3d",
+        border="#b8c0ce" if g.light else "#343d4f",
         text=g.text,
         translation=g.translation,
         dim=g.dim,
@@ -228,6 +381,7 @@ def glass_canvas_colors(
         accent=g.accent,
         accent_text=g.accent_text,
         focus=g.focus,
+        marker="#f2d68a" if g.light else "#5c2440",
         light=g.light,
     )
     return look, colors, g.opacity, (g.dim, g.accent, g.faint)

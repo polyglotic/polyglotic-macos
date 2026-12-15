@@ -339,9 +339,7 @@ def test_the_new_pages_stand_in_for_todays(hub: tuple[DesktopApp, Hub]) -> None:
         "learning",
         "account",
     ]  # as shown (row 41); `learning` is named Languages, History is off
-    assert (
-        built.words is not None and built.words._card is not None
-    )  # the windows' card
+    assert pages["words"] is built.words
 
 
 def test_the_theme_is_todays_setting_both_ways(hub: tuple[DesktopApp, Hub]) -> None:

@@ -37,16 +37,16 @@ PANEL_GAP_PX = tunable(
 )
 DOCKED_PANEL_MIN_OPACITY = tunable(
     "side_panel.min_opacity",
-    0.90,
+    0.58,
     "opacity",
-    (0.80, 1.0),
-    source="HQ 3043: readability floor (~90 %) for small text in the docked glass panel.",
+    (0.57, 1.0),
+    source="HQ 3353 / DECISIONS #386: follow CaptionLook.opacity down to the WCAG AA (4.5:1) readability floor for small text over bright/dark backdrops.",
 )
 
 
 def docked_panel_opacity(look: CaptionLook) -> float:
-    """Effective docked glass opacity: follows How solid above the readability floor."""
-    return min(1.0, max(look.text_opacity, DOCKED_PANEL_MIN_OPACITY.value))
+    """Effective docked glass opacity: follows CaptionLook.opacity above the AA floor."""
+    return min(1.0, max(look.opacity, DOCKED_PANEL_MIN_OPACITY.value))
 
 
 CARD_PAD_PX = tunable(

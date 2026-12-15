@@ -26,7 +26,6 @@ LearningTools	polyglotic_desktop.ui.learning	LearningTools
 LevelPicker	polyglotic_desktop.ui_next.level_picker	LevelPicker
 LocalDictationKey	polyglotic_desktop.main	LocalDictationKey
 LocalHotkeys	polyglotic_desktop.main	LocalHotkeys
-LocalLiveShortcut	polyglotic_desktop.main	LocalLiveShortcut
 MaintenanceSoon	polyglotic_desktop.main	MaintenanceSoon
 MandarinScript	polyglotic_desktop.main	MandarinScript
 MicAsked	polyglotic_desktop.main	MicAsked

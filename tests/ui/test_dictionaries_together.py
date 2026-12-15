@@ -22,6 +22,7 @@ import pytest
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
+from tests.packs_storage import Bucket, tree_hash
 from tests.test_sqlite_dictionary import write_sample
 from tests.ui.fakes import tools_beside
 from tools.recorded_captions import APP, MIC, clause, finished
@@ -84,25 +85,33 @@ def dictionaries(folder: Path) -> Path:
     return folder
 
 
-def opened(
-    tmp_path: Path, main_language: str, also: tuple[str, ...]
-) -> tuple[LearningTools, list[BackgroundLearningStore | SqliteDictionary]]:
-    """The tools as `main` opens them: the main language's, then every
-    other full language learned beside it, with Russian's pack opened as
-    `main.open_pack` opens a downloaded one (327), and every language
-    learned told to the tools (`set_choices`, as the app does). With them,
-    what to close."""
-    folder = dictionaries(tmp_path / "dictionaries")
-    path = folder / "wiktru-en.sqlite"
+@pytest.fixture(scope="module")
+def dictionary_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
+    folder = dictionaries(tmp_path_factory.mktemp("dictionaries") / "dictionaries")
     write_dictionary(
-        path,
+        folder / "wiktru-en.sqlite",
         {"dictionary": "wiktru"},
         list(RUSSIAN.by_id.values()),
         RUSSIAN.forms,
         lemmas=RUSSIAN.lemmas,
         form_readings=RUSSIAN.form_readings,
     )
-    pack, file = main.open_pack(path, "ru")
+    return Bucket(folder, tree_hash(folder))
+
+
+def opened(
+    bucket: Bucket,
+    tmp_path: Path,
+    main_language: str,
+    also: tuple[str, ...],
+) -> tuple[LearningTools, list[BackgroundLearningStore | SqliteDictionary]]:
+    """The tools as `main` opens them: the main language's, then every
+    other full language learned beside it, with Russian's pack opened as
+    `main.open_pack` opens a downloaded one (327), and every language
+    learned told to the tools (`set_choices`, as the app does). With them,
+    what to close."""
+    folder = bucket.unchanged()
+    pack, file = main.open_pack(folder / "wiktru-en.sqlite", "ru")
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, main_language == "en", data, {"ru": pack})
     languages = LearningLanguages.of(main_language, also)
@@ -113,13 +122,16 @@ def opened(
 
 @pytest.fixture(params=["zh", "en"])
 def both(
-    qapp: QApplication, tmp_path: Path, request: pytest.FixtureRequest
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> Iterator[LearningTools]:
     """Chinese and English learned, either main - and Russian, with its
     pack: its learning data opens beside theirs (decision 0175)."""
     main_language = request.param
     other = "en" if main_language == "zh" else "zh"
-    tools, stores = opened(tmp_path, main_language, (other, "ru"))
+    tools, stores = opened(dictionary_bucket, tmp_path, main_language, (other, "ru"))
     assert [t.language for t in tools.every] == [main_language, other, "ru"]
     yield tools
     for store in stores:
@@ -226,11 +238,11 @@ def test_a_word_is_saved_in_its_own_languages_learning_data(
 
 
 def test_with_one_language_learned_a_row_keeps_its_own(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
 ) -> None:
     """Only Chinese learned: an English word in a Chinese row is still
     "Chinese for it" (306), and nothing moves to a dictionary not open."""
-    tools, stores = opened(tmp_path, "zh", ())
+    tools, stores = opened(dictionary_bucket, tmp_path, "zh", ())
     try:
         assert tools.word_language("English", "zh") == "zh"
         lookup = Lookup(tools)
@@ -242,12 +254,12 @@ def test_with_one_language_learned_a_row_keeps_its_own(
 
 
 def test_a_russian_word_stays_its_rows_where_russian_isnt_learned(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
 ) -> None:
     """Russian's pack on this PC but Russian not learned (stopped, say):
     nothing moves to it - a Cyrillic word in an English row is English's
     to answer, as before."""
-    tools, stores = opened(tmp_path, "en", ("zh",))
+    tools, stores = opened(dictionary_bucket, tmp_path, "en", ("zh",))
     try:
         assert "ru" in tools.basic
         assert tools.word_language("руку", "en") == "en"
@@ -443,15 +455,15 @@ def test_every_word_of_a_mixed_caption_opens_its_own_languages_card_in_every_lay
 
 
 def test_a_language_added_while_the_other_is_open_takes_its_words_at_once(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
 ) -> None:
     """English alone, then Chinese added during the run (`open_added`'s
     `tools_beside`): a Chinese word in an English line is found and looked
     up in Chinese's from then on - no restart."""
-    tools, stores = opened(tmp_path, "en", ())
+    tools, stores = opened(dictionary_bucket, tmp_path, "en", ())
     try:
         assert tools.word_at("I run to 北京", 9, "en") is None
-        folder, data = tmp_path / "dictionaries", tmp_path / "data"
+        folder, data = dictionary_bucket.unchanged(), tmp_path / "data"
         added = LearningLanguages.of("en", ("zh",))
         stores += [s for _, s in tools_beside(tools, folder, data, added)]
         assert tools.word_at("I run to 北京", 9, "en") == (9, 11)

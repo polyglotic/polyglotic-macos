@@ -105,7 +105,6 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QFileDialog,
     QHBoxLayout,
     QLabel,
@@ -201,19 +200,11 @@ from polyglotic_desktop.ui_next.line_karaoke import (
     canvas_has_recording,
     canvas_listen_line,
 )
-from polyglotic_desktop.ui_next.lookup_card import (
-    LookupCard,
-    better_voice_steps,
-    dismiss_text,
-    never_again_text,
-)
+from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.os_words import hotkeys_here
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.sentence_card import (
-    retry_sentence_save,
-    say_it_text,
-)
+from polyglotic_desktop.ui_next.sentence_card import retry_sentence_save
 from polyglotic_desktop.ui_next.toast import Toast, show_toast
 from polyglotic_desktop.ui_next.transcript_controls import (
     BOOKMARK_TARGET,
@@ -243,13 +234,11 @@ from polyglotic_desktop.ui_next.views.sentence_links import (
 from polyglotic_desktop.ui_next.views.sentence_playback import target_for_line
 from polyglotic_desktop.ui_next.views.sentences import (
     SavedKey,
-    Selected,
     SentenceVocabulary,
     forget_unsaved,
     line_sentence,
     save_occurrence,
     saved_key,
-    selected_sentence,
 )
 from polyglotic_desktop.ui_next.views.tone import vibrant
 from polyglotic_desktop.ui_next.views.transcript import (
@@ -263,7 +252,6 @@ from polyglotic_desktop.ui_next.views.transcript import (
     TranscriptChoices,
     match_spans,
     rail_inline,
-    selected_pieces,
     selected_spans,
     selected_text,
 )
@@ -303,6 +291,7 @@ STYLE = CaptionStyle(
     row_gap=2.0,
     clause_gap=5.0,
     weight=QFont.Weight.Normal,
+    own_right=True,
 )
 """The transcript's type: a page to read, not captions over a video."""
 YOU = "#7c9cff"
@@ -616,7 +605,6 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.card: LookupCard | None = None
         """The lookup card every caption window and transcript shares."""
         self.say_it: SelectionReading | None = None
-        """Reads the selection aloud from its menu (polyglotic-hq 495)."""
         self.said_now: dict[int, list[Words]] = {}
         """The word being read aloud, by line key: lit behind it."""
         self.source_color: str = ""
@@ -899,6 +887,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             self._theme_colors = self.colors = colors
         self._sync_link_marks(self._look)
         self._formats.clear()
+        self.bar._saved_ink = QColor(self.colors.focus)
+        self.bar._search_ink = QColor(self.colors.translation)
+        self.bar.update()
         self._place_line_actions()
         self.update()
 
@@ -970,6 +961,14 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         with spans.span("transcript.paint"):
             self._paint()
 
+    def _own_right(self, line: Line) -> bool:
+        return line.by_you and self.engine.style.own_right
+
+    def _heading_x(self, line: Line, heading: _Heading) -> float:
+        if self._own_right(line):
+            return PAD + self._width() - heading.layout.lineAt(0).naturalTextWidth()
+        return float(PAD)
+
     def _paint(self) -> None:
         colors = self.colors
         lines = self.lines
@@ -1002,23 +1001,25 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.placed, self.drawn = [], []
         for item in placed:
             line = item.line
+            right = self._own_right(line)
             heading = self._heading(line)
             top = PAD + item.top
+            heading_x = self._heading_x(line, heading)
             painter.setPen(QColor(colors.faint))
             heading.layout.draw(
-                painter, QPointF(PAD, top), self._heading_marks(heading)
+                painter, QPointF(heading_x, top), self._heading_marks(heading)
             )
             if heading.dot is not None:
                 paint_heading_dot(
                     painter,
-                    PAD + heading.dot[0],
+                    heading_x + heading.dot[0],
                     top,
                     heading.height,
                     self.colors.readable(heading.dot[1]),
                 )
             laid = self._laid(line)
             rows_top = top + heading.height + HEADING_GAP * self._scale()
-            at = QPointF(PAD, rows_top)
+            at = QPointF(PAD + (width - laid.width if right else 0.0), rows_top)
             if self.focused_line == line.key:
                 tint = QColor(colors.focus)
                 tint.setAlphaF(FOCUSED_LINE_ALPHA.value)
@@ -1044,10 +1045,11 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                 self.hovered_line != line.key or self._press is not None
             ) and self.is_bookmarked(line):
                 side = style.px(LINE_ACTION_ICON_PX.value)
+                bookmark_x = float(PAD) if right else PAD + width - side
                 glyphs.paint(
                     painter,
                     glyphs.Glyph.SAVE_FILLED,
-                    QRectF(PAD + width - side, top, side, side),
+                    QRectF(bookmark_x, top, side, side),
                     QColor(colors.text),
                 )
         painter.restore()
@@ -1355,10 +1357,12 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     def _save_rect(self, key: int) -> QRectF:
         """The resting bookmark's hit area, in list coordinates."""
         side = style.px(BOOKMARK_TARGET)
-        line = next((rect for found, rect in self.placed if found.key == key), None)
-        if line is None:
+        found = next((item for item in self.placed if item[0].key == key), None)
+        if found is None:
             return QRectF()
-        return QRectF(line.right() - side, line.top(), side, side)
+        line, rect = found
+        x = rect.left() if self._own_right(line) else rect.right() - side
+        return QRectF(x, rect.top(), side, side)
 
     def is_bookmarked(self, line: Line) -> bool:
         return saved_key(line) in self._saved_occurrences
@@ -1429,12 +1433,18 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                 else ""
             ),
         )
-        pill_x = round(rect.right()) - pill.width()
-        pill_y = round(max(PAD, rect.top()))
         heading = self._heading(line)
-        heading_right = PAD + heading.layout.lineAt(0).naturalTextWidth()
-        if heading_right + 4 > pill_x:
-            pill_y = round(max(PAD, rect.top() + heading.height + 2))
+        pill_y = round(max(PAD, rect.top()))
+        if self._own_right(line):
+            pill_x = round(rect.left())
+            heading_left = rect.right() - heading.layout.lineAt(0).naturalTextWidth()
+            if pill_x + pill.width() + 4 > heading_left:
+                pill_y = round(max(PAD, rect.top() + heading.height + 2))
+        else:
+            pill_x = round(rect.right()) - pill.width()
+            heading_right = PAD + heading.layout.lineAt(0).naturalTextWidth()
+            if heading_right + 4 > pill_x:
+                pill_y = round(max(PAD, rect.top() + heading.height + 2))
         pill.move(pill_x, pill_y)
         if pill.isHidden():
             pill.show()
@@ -1486,7 +1496,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             return None
         heading = self._heading(line)
         layout = heading.layout.lineAt(0)
-        x = pos.x() - PAD
+        x = pos.x() - self._heading_x(line, heading)
         if (
             pos.y() < rect.top() + heading.height
             and 0 <= x <= layout.naturalTextWidth()
@@ -1689,13 +1699,6 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             self.copy_selection()
             say_copied(QCursor.pos(), self)
 
-    def sentence_selected(self) -> Selected | None:
-        """What's selected, as a sentence to save (polyglotic-hq 459)."""
-        if self.anchor is None or self.head is None:
-            return None
-        pieces = selected_pieces(self.lines, self.anchor, self.head)
-        return selected_sentence(pieces, self._speaker)
-
     def _speaker(self, line: Line) -> str:
         if line.by_you:
             return self.you.name
@@ -1704,8 +1707,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         return label.name if isinstance(label, SourceLabel) else ""
 
     def use_say_it(self, reading: SelectionReading | None) -> None:
-        """The selection menu's Say it reads through `reading`; the word it
-        says lights here (polyglotic-hq 495)."""
+        """Highlight the current word when the app-wide reader speaks this line."""
         if self.say_it is not None:
             self.say_it.lit.disconnect(self._said_now)
         self.say_it = reading
@@ -1716,28 +1718,6 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if owner is self and words != self.said_now:
             self.said_now = words
             self.update()
-
-    def better_voice(self, reading: SelectionReading, language: str) -> QMessageBox:
-        """Read in a basic voice (polyglotic-hq 518): how to add a better
-        one, "Don't show again" for the language and Dismiss - a box over
-        the transcript, which has the keyboard already (no caption window's
-        to keep)."""
-        box = QMessageBox(self)
-        box.setIcon(QMessageBox.Icon.Information)
-        box.setWindowTitle(say_it_text())
-        box.setText(better_voice_steps(language))
-        box.setCheckBox(QCheckBox(never_again_text(language), box))
-        box.addButton(dismiss_text(), QMessageBox.ButtonRole.AcceptRole)
-        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-
-        def done(_result: int) -> None:
-            ticked = box.checkBox().isChecked()
-            if reading.notice_for(self) is not None:
-                reading.dismiss(ticked)
-
-        box.finished.connect(done)
-        box.open()
-        return box
 
     def select_all(self) -> None:
         """Every line listed (a search's matches while searching)."""

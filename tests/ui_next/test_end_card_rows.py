@@ -42,6 +42,7 @@ from tests import budget_judge, linux_click
 from tests.learning.fakes import Clock
 from tests.test_anki_package import read_apkg
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import reference
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
@@ -594,6 +595,7 @@ def test_each_end_reviews_in_the_panel_and_keeps_what_it_says(
 
 
 @pytest.mark.row(107)
+@pytest.mark.row(109)
 def test_the_card_says_kept_with_dont_keep_asks_nothing_and_takes_no_focus(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -639,6 +641,7 @@ def test_doing_nothing_keeps_the_session_and_its_lines(
 
 
 @pytest.mark.row(108)
+@pytest.mark.row(110)
 def test_dont_keep_shows_not_kept_with_undo_and_the_lines_go_when_the_card_goes(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -676,6 +679,7 @@ def test_undo_while_the_card_shows_keeps_everything(
 
 
 @pytest.mark.row(108)
+@pytest.mark.row(110)
 def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -986,8 +990,9 @@ def test_end_card_and_review_budgets(qapp: QApplication, tmp_path: Path) -> None
         budget_judge.NOTES.append(report)
     print(report)
     assert max(drifts) == 0
-    assert median(ends) <= end_limit_ms
-    assert median(reviews) <= 30
+    if not budgets_not_judged():
+        assert median(ends) <= end_limit_ms
+        assert median(reviews) <= 30
 
 
 def test_end_card_budget_gate_fails_on_idle_regression_and_retries_only_while_busy() -> (

@@ -413,13 +413,24 @@ NOT_BESIDE_MAIN = (budgets.START_FROM_SOURCE, budgets.START_PACKED)
 main's, a start 200 ms slower (304's first wheel guard) would barely fail."""
 
 
+def _main_budget_run() -> bool:
+    # Linux now measures main nightly and on manual qualification. Main must
+    # face the absolute budgets instead of excusing misses against itself.
+    return start_record.on_main() or (
+        sys.platform == "linux"
+        and os.environ.get("RUNNER_ENVIRONMENT") == "self-hosted"
+        and os.environ.get("GITHUB_REF") == "refs/heads/main"
+        and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
+    )
+
+
 def beside_main(test: str, budget: Budget, last: Sampled) -> str:
     """For a comparable test over budget on Windows or Linux:
     main's record of it, if the last try isn't `timing_record.SLOWER` - the
     words for the verdict - else "" (it fails)."""
     if (
         sys.platform not in BESIDE_MAIN_ON
-        or start_record.on_main()
+        or _main_budget_run()
         or budget == budgets.FRAME
         or budget in NOT_BESIDE_MAIN
     ):
@@ -441,7 +452,7 @@ def beside_main(test: str, budget: Budget, last: Sampled) -> str:
 def keep_mains_record() -> bool:
     """On CI's run of main, on Windows or Linux: every judgement's last try
     kept as main's record for this machine (decision 0136). False if not kept."""
-    if sys.platform not in BESIDE_MAIN_ON or not start_record.on_main() or not JUDGED:
+    if sys.platform not in BESIDE_MAIN_ON or not _main_budget_run() or not JUDGED:
         return False
     new = {
         j.test: timing_record.Timing(j.tries[-1].median, j.tries[-1].longest)

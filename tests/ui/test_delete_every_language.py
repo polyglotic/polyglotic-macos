@@ -37,7 +37,7 @@ from polyglotic_desktop.core.lexicon.entries import (
 )
 from polyglotic_desktop.core.shared import LearningEvent, WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.words_page import OpenLanguages, WordsPage
+from polyglotic_desktop.ui_next.words_page import WordsPage
 
 ZH_SENTENCE = "周末一起去打游戏吧"
 EN_SENTENCE = "They run every weekend"
@@ -366,7 +366,7 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
     zh.learn_beside(en)
     learned(zh, "电脑", ZH_SENTENCE)
     learned(en, "run", EN_SENTENCE)
-    page = WordsPage(list(zh.every), None, opened=OpenLanguages())
+    page = WordsPage(list(zh.every))
     zh.changed.connect(page.learning_changed)  # every language's, as `main` does
     page.resize(900, 700)
     page.show()

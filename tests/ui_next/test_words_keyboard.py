@@ -120,7 +120,7 @@ def _shown_sentence_ids(words: WordsPage) -> list[str]:
 
 
 def _show_sqlite_words(tools: LearningTools) -> WordsPage:
-    words = WordsPage(tools, None)
+    words = WordsPage(tools)
     tools.changed.connect(words.learning_changed)
     words.resize(900, 700)
     words.show()
@@ -444,7 +444,7 @@ def test_clean_quit_flushes_words_undo_before_clips_close(
     clips = ClipRecorder(store, clock=lambda: 0)
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     tools.vocabulary.sentence_clips = clips
-    words_page = WordsPage(tools, None)
+    words_page = WordsPage(tools)
     tools.changed.connect(words_page.learning_changed)
     words_page.resize(900, 700)
     words_page.show()
@@ -921,10 +921,10 @@ def test_typing_and_empty_delete_in_search_new_category_and_note_never_removes_r
         dialog.deleteLater()
 
 
-# -- Saved words click, double-click, F2, navigation, delete and undo -------------------
+# Saved words navigation, deletion and undo
 
 
-def test_saved_word_plain_click_selects_and_double_click_or_f2_opens_note_editor(
+def test_unified_words_open_details_and_run_icon_actions_on_click(
     page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     page.activateWindow()

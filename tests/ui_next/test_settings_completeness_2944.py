@@ -7,13 +7,10 @@ Each parity row has a dedicated test that fails on the base commit (`a1561b44d`)
 from __future__ import annotations
 
 import gc
-from collections.abc import Iterator
 from functools import partial
 
 import pytest
-import shiboken6
 from PySide6.QtCore import Qt, QTranslator
-from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -23,7 +20,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from tests.budget_judge import Sampled, timed, within
-from tests.ui.fakes import MemorySettingsStore
+from tests.ui.fakes import FakeSoundCommands, MemorySettingsStore
+from tests.ui_next.settings_window import search, show_settings
 
 from polyglotic_desktop.core.learning.levels import LINKS_FROM, LinkChoice
 from polyglotic_desktop.core.listening.display import JapaneseReading, WordLinks
@@ -48,35 +46,6 @@ WARM_RESULT_OPENED = Budget(
     "A warm Settings result opened: landed and lit",
 )
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
-
-class _FakeSoundCommands:
-    def set_speaker_device(self, device: str | None) -> None:
-        return None
-
-    def set_mic_device(self, device: str | None) -> None:
-        return None
-
-    def set_my_speech(self, on: bool) -> None:
-        return None
-
-    def look_for_devices(self, found: object) -> None:
-        return None
-
-    def mic_peak(self) -> float | None:
-        return None
-
 
 def _window(
     qapp: QApplication,
@@ -84,32 +53,15 @@ def _window(
     look: LookView | None = None,
 ) -> tuple[MainWindow, SettingsPage, SoundCard]:
     home = Page("Home")
-    sound = SoundCard(SoundView(Sound(), _FakeSoundCommands()))
+    sound = SoundCard(SoundView(Sound(), FakeSoundCommands()))
     home.content.addWidget(sound)
     page = SettingsPage(
         [("en", "English"), ("de", "Deutsch"), ("ja", "日本語")],
         look=look or LookView(CaptionLook()),
         session_languages=LanguagesView(SessionLanguages()),
     )
-    window = MainWindow(QAction("Quit"))
-    MADE.append(window)
-    window.add_page("home", "Home", home)
-    window.add_page("learning", "Languages", QWidget())
-    window.add_page("settings", "Settings", page, "foot")
-    window.resize(1100, 740)
-    window.show()
-    window.go_to("settings")
-    qapp.processEvents()
+    window = show_settings(qapp, page, home)
     return window, page, sound
-
-
-def _search(page: SettingsPage, text: str) -> QLineEdit:
-    field = page.findChild(QLineEdit, "settings.search")
-    assert field is not None
-    field.setFocus()
-    field.clear()
-    QTest.keyClicks(field, text)
-    return field
 
 
 def _group_summary(page: SettingsPage, group: str) -> str:
@@ -376,16 +328,16 @@ def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_sy
         ("side panel tab", "side_panel_tab"),
         ("own speech", "sessions_own_speech"),
     ):
-        _search(page, query)
+        search(page, query)
         btn = page.findChild(QAbstractButton, f"settings.result.{key}")
         assert btn is not None and btn.isVisible(), (query, key)
 
-    field = _search(page, "neuewoerter-test")
+    field = search(page, "neuewoerter-test")
     QTest.keyClick(field, Qt.Key.Key_Return)
     qapp.processEvents()
     assert page.word_links.isVisible() and page.word_links.property("lit")
     assert page.findChild(QWidget, "settings.listening.pace") is None
-    field = _search(page, "wpm")
+    field = search(page, "wpm")
     QTest.keyClick(field, Qt.Key.Key_Return)
     qapp.processEvents()
     assert window.current == "home" and not field.text()
@@ -403,7 +355,7 @@ def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     qapp.processEvents()
     assert page.back_to_rows.isVisible()
 
-    field = _search(page, "completely-unknown-xyz")
+    field = search(page, "completely-unknown-xyz")
     empty = page.findChild(QLabel, "settings.search_empty")
     help_btn = page.findChild(QAbstractButton, "settings.search_help")
     more_btn = page.findChild(QAbstractButton, "settings.search_more")
@@ -429,7 +381,7 @@ def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes
     _win, page, _sound = _window(qapp)
 
     # Search -> Readings lights ReadingLinesPanel.
-    field = _search(page, "romaji")
+    field = search(page, "romaji")
     QTest.keyClick(field, Qt.Key.Key_Return)
     qapp.processEvents()
     assert page.reading is not None and page.reading.isVisible()

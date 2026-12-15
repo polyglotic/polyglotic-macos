@@ -3,16 +3,15 @@ and settled live-to-finished transitions (polyglotic-hq 2878)."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import pytest
-import shiboken6
 from PySide6.QtGui import QImage
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
 from tests.ui.fakes import chinese_tools
+from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
@@ -47,18 +46,6 @@ EN = Language("en")
 ID = Language("id")
 MS = Language("ms")
 JA = Language("ja")
-
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def _cleanup() -> Iterator[None]:
-    yield
-    while MADE:
-        widget = MADE.pop()
-        if shiboken6.isValid(widget):
-            widget.close()
-            shiboken6.delete(widget)
 
 
 class _SimpleSpaceSplit:
@@ -130,7 +117,7 @@ def _window(
         learner=learner,
         areas=lambda: [Rect(0, 0, 1920, 1080)],
     )
-    MADE.append(window)
+    kept_widgets.append(window)
     window.always_shown = True
     if language_sizes is not None:
         window.set_language_sizes(language_sizes)

@@ -22,6 +22,7 @@ from pathlib import Path
 import pytest
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
+from tests.ui_next.history_seed import save_history
 from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED, budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -377,9 +378,10 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
     Cloud) is planted on a small archive and must come out over budget."""
     path = tmp_path / "history-planted.db"
     with closing(
-        SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+        SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     ) as seed:
         _fill(seed, PLANTED_SESSIONS)
+        save_history(seed, path)
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     try:
         overhead = _write_overhead(

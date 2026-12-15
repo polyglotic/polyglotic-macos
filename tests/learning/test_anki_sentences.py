@@ -357,7 +357,7 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
             search_lines={},
             reading_ahead=False,
         )
-        page = WordsPage([learner], None)
+        page = WordsPage([learner])
         page.use_sentence_clips(lambda sentences: attach_owned_clips(clips, sentences))
         try:
             apkg_path = tmp_path / "exported.apkg"

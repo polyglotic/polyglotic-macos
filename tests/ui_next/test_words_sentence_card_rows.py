@@ -567,7 +567,7 @@ def test_words_has_zero_1013_tooltip_violations(
     settle()
     model = page.words.words
     for col_index, column in enumerate(model.columns):
-        tip = model.tip(model.index(0, col_index))
+        tip = model.index(0, col_index).data(Qt.ItemDataRole.ToolTipRole)
         if column in (Column.SAVE, Column.KNOWN, Column.MORE):
             assert tip
         else:
@@ -818,7 +818,7 @@ def test_row36_examples_credit_never_duplicates_when_translation_absent_or_same(
         "computer",
         LookupContext(""),
     )
-    page = WordsPage(learning, None)
+    page = WordsPage(learning)
     page.resize(640, 640)
     page.show()
     try:

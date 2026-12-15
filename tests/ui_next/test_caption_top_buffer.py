@@ -436,8 +436,8 @@ def test_top_buffer_works_docked_in_study_and_popped_out(qapp: QApplication) -> 
             assert _above_viewport_count(window) == TOP_BUFFER_CAPTIONS.value
 
             # Dock into Study page (with live Side panel beside it) via the real live strip.
-            assert built.hub.window.live_strip.isVisible()
-            built.hub.window.live_strip.click()
+            assert built.hub.window.live_strips[0].isVisible()
+            built.hub.window.live_strips[0].click()
             qapp.processEvents()
             assert built.hub.window.current == "study"
             assert window.in_study

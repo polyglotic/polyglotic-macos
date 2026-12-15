@@ -7,7 +7,7 @@ signal's receiver count, event filters and each QTimer's interval, single
 shot and state. A split that drops or doubles a `.connect`, loses a timer or
 an event filter changes it; renaming a local or moving code does not.
 Each capture runs in a fresh process (it needs its own QApplication).
-Accept an intended change with
+Accept an intended change on the current system with
 `uv run python -m tests.ui.wiring_snapshot --update` (Qt lock).
 """
 
@@ -20,13 +20,13 @@ import sys
 from pathlib import Path
 
 import pytest
-from tests.ui.wiring_snapshot import GOLDEN
+from tests.ui.wiring_snapshot import GOLDEN, Snapshot, read_records, update_record
 
 ROOT = Path(__file__).parents[2]
 QUIT = "/DesktopApp[0]/app.quit "
 
 
-def capture(tmp_path: Path, plant: str | None = None) -> dict[str, dict[str, object]]:
+def capture(tmp_path: Path, plant: str | None = None) -> Snapshot:
     out = tmp_path / f"wiring-{plant or 'as-is'}.json"
     command = [sys.executable, "-m", "tests.ui.wiring_snapshot", "--out", str(out)]
     if plant:
@@ -42,9 +42,7 @@ def capture(tmp_path: Path, plant: str | None = None) -> dict[str, dict[str, obj
     return json.loads(out.read_text(encoding="utf-8"))
 
 
-def differences(
-    before: dict[str, dict[str, object]], after: dict[str, dict[str, object]]
-) -> list[str]:
+def differences(before: Snapshot, after: Snapshot) -> list[str]:
     """One line per object or field that differs, naming the object path."""
     lines = []
     for path in sorted(before.keys() | after.keys()):
@@ -71,28 +69,56 @@ Windows (the train). Missing on one of these is the bug, not a skip (1995);
 only another system (darwin) skips."""
 
 
-@pytest.fixture(scope="module")
-def golden() -> dict[str, dict[str, object]]:
-    if not GOLDEN.exists():
-        if sys.platform in RECORDED:
-            pytest.fail(f"no wiring record for {sys.platform} ({GOLDEN.name})")
-        pytest.skip(f"no wiring record for {sys.platform} ({GOLDEN.name})")
-    record = json.loads(GOLDEN.read_text(encoding="utf-8"))
-    assert isinstance(record, dict) and record, (
-        f"empty or invalid wiring record: {GOLDEN.name}"
-    )
-    return record
+def expected_record(path: Path, system: str) -> Snapshot:
+    records = read_records(path)
+    if system not in records:
+        message = f"no wiring record for {system} ({path.name})"
+        if system in RECORDED:
+            pytest.fail(message)
+        pytest.skip(message)
+    assert records[system], f"empty wiring record for {system} ({path.name})"
+    return records[system]
+
+
+@pytest.mark.parametrize(("system", "other"), [("linux", "win32"), ("win32", "linux")])
+def test_update_preserves_the_other_record(
+    tmp_path: Path, system: str, other: str
+) -> None:
+    path = tmp_path / GOLDEN.name
+    before: Snapshot = {"/button": {"children": 1}, "/timer": {"active": True}}
+    after: Snapshot = {"/button": {"children": 0}, "/menu": {"children": 1}}
+    update_record(path, system, before)
+    update_record(path, other, before)
+    original = path.read_bytes()
+    assert json.loads(original)["shared"] == before
+
+    update_record(path, system, after)
+    assert read_records(path) == {system: after, other: before}
+    update_record(path, system, before)
+    assert path.read_bytes() == original
+
+
+def test_shared_rows_do_not_count_as_a_platform_record(tmp_path: Path) -> None:
+    path = tmp_path / GOLDEN.name
+    update_record(path, "linux", {"/button": {"children": 1}})
+    with pytest.raises(pytest.fail.Exception, match="no wiring record for win32"):
+        expected_record(path, "win32")
+    with pytest.raises(pytest.skip.Exception, match="no wiring record for darwin"):
+        expected_record(path, "darwin")
 
 
 @pytest.fixture(scope="module")
-def as_is(tmp_path_factory: pytest.TempPathFactory) -> dict[str, dict[str, object]]:
+def golden() -> Snapshot:
+    return expected_record(GOLDEN, sys.platform)
+
+
+@pytest.fixture(scope="module")
+def as_is(tmp_path_factory: pytest.TempPathFactory) -> Snapshot:
     """A capture of today's wiring in its own process, on any system."""
     return capture(tmp_path_factory.mktemp("wiring"))
 
 
-def test_the_wiring_is_today_s(
-    golden: dict[str, dict[str, object]], as_is: dict[str, dict[str, object]]
-) -> None:
+def test_the_wiring_is_today_s(golden: Snapshot, as_is: Snapshot) -> None:
     changed = differences(golden, as_is)
     assert not changed, "\n".join(
         [*changed, "If meant: uv run python -m tests.ui.wiring_snapshot --update"]
@@ -103,7 +129,7 @@ def test_the_wiring_is_today_s(
     ("plant", "change"), [("double", "3 -> 4"), ("drop", "3 -> 0")]
 )
 def test_a_planted_doubled_or_dropped_connect_fails(
-    tmp_path: Path, as_is: dict[str, dict[str, object]], plant: str, change: str
+    tmp_path: Path, as_is: Snapshot, plant: str, change: str
 ) -> None:
     """Against a fresh capture, so it holds on every system, and so it also
     shows two processes give the same record apart from the plant."""
@@ -119,7 +145,7 @@ the record (its `triggered` has three, `changed` and `hovered` one)."""
 
 
 def test_a_new_connection_missing_from_the_record_fails(
-    tmp_path: Path, as_is: dict[str, dict[str, object]]
+    tmp_path: Path, as_is: Snapshot
 ) -> None:
     """1995: one `.connect` on a signal with no receivers recorded is one
     difference, naming the object and the signal."""

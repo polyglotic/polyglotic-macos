@@ -602,6 +602,24 @@ def test_learning_entry_events_forbid_lookup_gap_and_mismatched_status() -> None
     assert valid.status == "learning"
 
 
+def test_status_learning_event_requires_status() -> None:
+    event_id = "00000000-0000-4000-8000-000000000001"
+    entry_id = "ecdict:x"
+    at = "2026-11-28T10:40:00.000Z"
+    with pytest.raises(ValidationError, match="status"):
+        protocol.LearningEvent(id=event_id, kind="status", entry_id=entry_id, at=at)
+    with pytest.raises(ValidationError, match="status"):
+        protocol.LearningEvent(
+            id=event_id, kind="status", entry_id=entry_id, at=at, status=None
+        )
+    statuses: tuple[protocol.Status, ...] = ("new", "learning", "known", "ignored")
+    for status in statuses:
+        event = protocol.LearningEvent(
+            id=event_id, kind="status", entry_id=entry_id, at=at, status=status
+        )
+        assert event.status == status
+
+
 def test_usage() -> None:
     expected = example("usage")
     events = tuple(

@@ -1889,14 +1889,37 @@ class PickerCard(Card):
             widget.setEnabled(not value.full)
 
 
-class _LastSessionButton(QPushButton):
-    """Clickable Last session row sized to its wrapped title and metadata."""
+class _RecentSessionRow(QPushButton):
+    """Reusable Recent row sized to its wrapped title and metadata."""
 
-    def __init__(self) -> None:
+    def __init__(self, name: str, on_open: Callable[[str], None]) -> None:
         super().__init__()
         policy = self.sizePolicy()
         policy.setHeightForWidth(True)
         self.setSizePolicy(policy)
+
+        self.session_id: str | None = None
+        self._languages: tuple[str, ...] = ()
+        self.language_tags: list[QLabel] = []
+        self.setObjectName(name)
+        self.setProperty("lastSessionRow", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.clicked.connect(
+            lambda: on_open(self.session_id) if self.session_id else None
+        )
+        box = QVBoxLayout(self)
+        box.setContentsMargins(12, 8, 12, 8)
+        box.setSpacing(2)
+        self._head_row = QHBoxLayout()
+        self._head_row.setContentsMargins(0, 0, 0, 0)
+        self._head_row.setSpacing(6)
+        self.title_label = label("", "RowTitle", wrap=True, copyable=False)
+        self.title_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self._head_row.addWidget(self.title_label, 1)
+        box.addLayout(self._head_row)
+        self.meta_label = label("", "Dim", wrap=True, copyable=False)
+        self.meta_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        box.addWidget(self.meta_label)
 
     def _content_height(self, width: int) -> int:
         layout = self.layout()
@@ -1937,35 +1960,6 @@ class _LastSessionButton(QPushButton):
         if layout is not None and layout.hasHeightForWidth():
             return layout.heightForWidth(width)
         return super().heightForWidth(width)
-
-
-class _RecentSessionRow(_LastSessionButton):
-    """Reusable clickable Recent session row with stable two-line geometry."""
-
-    def __init__(self, name: str, on_open: Callable[[str], None]) -> None:
-        super().__init__()
-        self.session_id: str | None = None
-        self._languages: tuple[str, ...] = ()
-        self.language_tags: list[QLabel] = []
-        self.setObjectName(name)
-        self.setProperty("lastSessionRow", True)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.clicked.connect(
-            lambda: on_open(self.session_id) if self.session_id else None
-        )
-        box = QVBoxLayout(self)
-        box.setContentsMargins(12, 8, 12, 8)
-        box.setSpacing(2)
-        self._head_row = QHBoxLayout()
-        self._head_row.setContentsMargins(0, 0, 0, 0)
-        self._head_row.setSpacing(6)
-        self.title_label = label("", "RowTitle", wrap=True, copyable=False)
-        self.title_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        self._head_row.addWidget(self.title_label, 1)
-        box.addLayout(self._head_row)
-        self.meta_label = label("", "Dim", wrap=True, copyable=False)
-        self.meta_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-        box.addWidget(self.meta_label)
 
     def _set_languages(self, languages: tuple[str, ...]) -> None:
         if languages == self._languages:
@@ -2047,7 +2041,7 @@ class HomePage(Page):
     open_app_folder_wanted = Signal()
     """The not-writable card's Open folder: `main` opens the folder holding
     this copy so the learner can move it to ~/Applications (640)."""
-    open_last_session = Signal(str)
+    open_recent_session = Signal(str)
     """A History-backed Recent session row was clicked: open that session ID."""
     review_just_ended = Signal(str)
     """Review was clicked on the Just ended summary at the top of Recent."""
@@ -2083,12 +2077,10 @@ class HomePage(Page):
         self.content.addWidget(self.picker_card)
         self._add_alpha_notice()
 
-        self._last_session_id: str | None = None
         self._just_ended: JustEndedSession | None = None
-        self.last_session = Card()
-        self.last_session.setObjectName("home.last_session")
-        self.last_session.setProperty("homePanel", True)
-        self.recent_sessions = self.last_session
+        self.recent_sessions = Card()
+        self.recent_sessions.setObjectName("home.last_session")
+        self.recent_sessions.setProperty("homePanel", True)
         recent_head = QHBoxLayout()
         recent_head.setContentsMargins(0, 0, 0, 0)
         recent_head.setSpacing(8)
@@ -2098,7 +2090,7 @@ class HomePage(Page):
         self.all_history.setObjectName("home.recent.all_history")
         self.all_history.clicked.connect(self.open_history_wanted)
         recent_head.addWidget(self.all_history)
-        self.last_session.add(recent_head)
+        self.recent_sessions.add(recent_head)
         self.just_ended = QFrame()
         self.just_ended.setObjectName("home.just_ended")
         self.just_ended.setProperty("banner", True)
@@ -2113,20 +2105,19 @@ class HomePage(Page):
         self.just_ended_review.clicked.connect(self._open_just_ended_review)
         just_ended_row.addWidget(self.just_ended_review)
         self.just_ended.hide()
-        self.last_session.add(self.just_ended)
+        self.recent_sessions.add(self.just_ended)
         recent_list = self._recent_list = QVBoxLayout()
         recent_list.setContentsMargins(0, 0, 0, 0)
         recent_list.setSpacing(6)
-        first = _RecentSessionRow("home.last_session.open", self.open_last_session.emit)
+        first = _RecentSessionRow(
+            "home.last_session.open", self.open_recent_session.emit
+        )
         first.hide()
         recent_list.addWidget(first)
         self.recent_rows = [first]
-        self.last_session_button = first
-        self.last_session_title = first.title_label
-        self.last_session_meta = first.meta_label
-        self.last_session.add(recent_list)
-        self.last_session.hide()
-        self.picker_card.column.insertWidget(1, self.last_session)
+        self.recent_sessions.add(recent_list)
+        self.recent_sessions.hide()
+        self.picker_card.column.insertWidget(1, self.recent_sessions)
         QWidget.setTabOrder(self.picker_card.apps_again, self.all_history)
         QWidget.setTabOrder(self.all_history, self.just_ended_review)
         QWidget.setTabOrder(self.just_ended_review, first)
@@ -2427,9 +2418,7 @@ class HomePage(Page):
         self._just_ended = summary
         if summary is None:
             self.just_ended.hide()
-            if not any(slot.session_id for slot in self.recent_rows):
-                self.last_session.hide()
-            self.picker_card.set_has_recent_sessions(self._last_session_id is not None)
+            self._sync_recent_visibility()
             return
         #: Summary at the top of Home's Recent after a session ends on window close or Stop.
         text = _tr("Just ended · {saved} · {new_words}").format(
@@ -2438,25 +2427,19 @@ class HomePage(Page):
         )
         self.just_ended_summary.setText(text)
         self.just_ended.show()
-        self.last_session.show()
-        self.picker_card.set_has_recent_sessions(True)
-
-    def show_last_session(
-        self,
-        header: SessionHeader | None,
-        *,
-        now: datetime | None = None,
-        zone: QTimeZone | None = None,
-    ) -> None:
-        """Show one History-backed session row, or hide Recent when absent."""
-        self.show_recent_sessions(
-            (header,) if header is not None else (), now=now, zone=zone
-        )
+        self._sync_recent_visibility()
 
     @property
     def has_recent_sessions(self) -> bool:
         """Whether Recent currently displays at least one History session."""
-        return self._last_session_id is not None or self._just_ended is not None
+        return (
+            self._just_ended is not None or self.recent_rows[0].session_id is not None
+        )
+
+    def _sync_recent_visibility(self) -> None:
+        visible = self.has_recent_sessions
+        self.recent_sessions.setVisible(visible)
+        self.picker_card.set_has_recent_sessions(visible)
 
     def show_recent_sessions(
         self,
@@ -2465,20 +2448,11 @@ class HomePage(Page):
         now: datetime | None = None,
         zone: QTimeZone | None = None,
     ) -> None:
-        """Show up to the newest three History sessions in reusable slots."""
+        """Show the newest History sessions in reusable slots."""
         rows = recent_session_rows(headers)
-        if not rows:
-            self._last_session_id = None
-            for slot in self.recent_rows:
-                slot.clear_row()
-            self.last_session.setVisible(self._just_ended is not None)
-            self.picker_card.set_has_recent_sessions(self._just_ended is not None)
-            return
-        self._last_session_id = rows[0].session_id
-        self.picker_card.set_has_recent_sessions(True)
         for index in range(len(self.recent_rows), len(rows)):
             slot = _RecentSessionRow(
-                f"home.recent.open.{index}", self.open_last_session.emit
+                f"home.recent.open.{index}", self.open_recent_session.emit
             )
             self._recent_list.addWidget(slot)
             QWidget.setTabOrder(self.recent_rows[-1], slot)
@@ -2514,7 +2488,7 @@ class HomePage(Page):
                 _tr("Open recent session: {title}").format(title=title),
                 languages=row.languages,
             )
-        self.last_session.show()
+        self._sync_recent_visibility()
 
     @staticmethod
     def _format_session_time(started_at: str, now: datetime, zone: QTimeZone) -> str:

@@ -1,25 +1,9 @@
-"""How long a card must stay readable before another may take it out of
-reading (polyglotic-hq 585's reading rules, decision 255, built into Steady's
-cards by 583).
-Every value is here, named, so the rules change in one edit.
+"""Reading settings for the live caption queue and override validation.
 
-A card's need to be read is `READ_START_SEC` plus its characters at a
-reading pace - slower for what was said (the learner's new language)
-than for its translation (their own) - between `READ_LEAST_SEC` and
-`READ_MOST_SEC`. A card is read once both sides are:
-
-- **what was said:** its need from its first word shown, and at least
-  `AFTER_LAST_WORD_SEC` after its last;
-- **its translation:** its need from when it landed; with none yet, the
-  card waits for it until `TRANSLATION_AWAITED_SEC` after its last word.
-
-Short captions sharing a line are one card: their need is counted on the
-card's whole text. Each value says its unit and the range it can be tuned
-in: the values are 585's; the ranges are 583's guesses, not measured.
-Plain Python, no Qt.
+The queue times originals and translations by script. Keep the former
+card settings registered so existing override files still load and pass
+through the same reading rules.
 """
-
-from dataclasses import dataclass
 
 from polyglotic_desktop.core.shared.tunables import tunable
 
@@ -110,7 +94,7 @@ TRANSLATION_AWAITED_SEC = tunable(
 """Seconds: a card with no translation yet waits for one this long
 after its last word, then may go (585: translations came 2.2 s after the
 last word at p50)."""
-# Other windows place a new card immediately unless the override enables a hold.
+# Rule R5 still limits the per-mode hold overrides.
 HOLD_EVERYDAY = tunable(
     "dwell.hold_everyday", 0.0, "seconds", (0, 8), source="585 rule 5"
 )
@@ -120,52 +104,3 @@ HOLD_CONVERSATION = tunable(
 HOLD_LEARNING = tunable(
     "dwell.hold_learning", 0.0, "seconds", (0, 10), source="585 rule 5"
 )
-OTHER_HOLDS = {
-    "everyday": HOLD_EVERYDAY,
-    "conversation": HOLD_CONVERSATION,
-    "learning": HOLD_LEARNING,
-}
-
-
-def _unspaced(char: str) -> bool:
-    return "㐀" <= char <= "鿿" or "぀" <= char <= "ヿ"
-
-
-def need(text: str, pace: float, pace_spaced: float) -> float:
-    """Seconds to read `text` at `pace` characters a second for Chinese
-    and Japanese, `pace_spaced` for other letters."""
-    unspaced = sum(1 for c in text if _unspaced(c))
-    spaced = sum(1 for c in text if c.isalnum() and not _unspaced(c))
-    seconds = READ_START_SEC.value + unspaced / pace + spaced / pace_spaced
-    return min(READ_MOST_SEC.value, max(READ_LEAST_SEC.value, seconds))
-
-
-@dataclass(slots=True)
-class Reading:
-    """One card as it has been shown: when, and what."""
-
-    first: float
-    """Its first word shown."""
-    last: float
-    """Its last word shown (what was said last grew)."""
-    said: str = ""
-    meant: str = ""
-    landed: float | None = None
-    """Its translation landed (last changed); None: none yet."""
-    awaited: bool = True
-    """A translation will come (the window translates what it says)."""
-
-    def read_by(self) -> float:
-        """When it has stood readable long enough on both sides."""
-        said = max(
-            self.first + need(self.said, SAID_PACE.value, SAID_PACE_SPACED.value),
-            self.last + AFTER_LAST_WORD_SEC.value,
-        )
-        if self.meant and self.landed is not None:
-            meant = self.landed + need(
-                self.meant, MEANT_PACE.value, MEANT_PACE_SPACED.value
-            )
-            return max(said, meant)
-        if self.awaited:
-            return max(said, self.last + TRANSLATION_AWAITED_SEC.value)
-        return said

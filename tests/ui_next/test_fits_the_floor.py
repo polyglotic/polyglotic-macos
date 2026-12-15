@@ -1,7 +1,7 @@
 """The main window at its floor (760 x 520) in every language and text size
 (polyglotic-hq 354): rows wrap (`controls.Flow`), a long button's words
 wrap (`WrapButton`, `WrapCheckBox`), a choice of several goes onto two
-lines (`Segmented`), a word table's columns narrow (`word_table.fitted`)
+lines (`Segmented`), a word table's columns narrow
 and the sidebar at a large text size is only as wide as its words need.
 The whole window, every page and Settings section, in every language: the
 UI lab's `w4_pages_at_floor`."""
@@ -11,13 +11,11 @@ from unittest.mock import patch
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QEvent, QPoint, QRect, Qt
+from PySide6.QtCore import QEvent, QRect
 from PySide6.QtGui import QAction, QFont
-from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QPushButton,
-    QStyleFactory,
     QVBoxLayout,
     QWidget,
 )
@@ -29,16 +27,16 @@ from polyglotic_desktop.ui_next.controls import (
     SwitchButton,
     WrapButton,
     WrapCheckBox,
-    WrapRadioButton,
     least_width,
     wrapped,
 )
 from polyglotic_desktop.ui_next.main_window import FLOOR, FRAME, SIZE, MainWindow
+from polyglotic_desktop.ui_next.views.words import MultiWordRows
 from polyglotic_desktop.ui_next.word_table import (
     LEAST_MEANING,
     LEAST_WORD,
     Column,
-    fitted,
+    WordTable,
 )
 
 SENTENCE = "Show a hidden caption window when speech starts in its app"
@@ -175,32 +173,6 @@ def test_a_switch_and_a_check_box_wrap(qapp: QApplication) -> None:
         each.deleteLater()
 
 
-def test_a_wrapped_radio_button_accepts_clicks_on_its_last_line(
-    qapp: QApplication,
-) -> None:
-    holder = QWidget()
-    column = QVBoxLayout(holder)
-    button = WrapRadioButton(SENTENCE)
-    native = QStyleFactory.create("Fusion")
-    assert native is not None
-    native.setParent(button)
-    button.setStyle(native)
-    column.addWidget(button)
-    one = button.sizeHint()
-    holder.resize(one.width() // 2, 300)
-    holder.show()
-    qapp.processEvents()
-    assert button.height() > one.height()
-    metrics = button.fontMetrics()
-    point = QPoint(
-        one.width() - metrics.horizontalAdvance(SENTENCE) + 1,
-        button.height() - metrics.lineSpacing() // 2,
-    )
-    QTest.mouseClick(button, Qt.MouseButton.LeftButton, pos=point)
-    assert button.isChecked()
-    holder.deleteLater()
-
-
 def test_chinese_breaks_between_any_characters(qapp: QApplication) -> None:
     font = QFont()
     text = "同时为电脑播放的其他声音加字幕"
@@ -217,18 +189,27 @@ def test_a_segmented_choice_wraps_its_choices(qapp: QApplication) -> None:
     choices.deleteLater()
 
 
-def test_a_tables_columns_narrow_to_leave_the_meaning_room() -> None:
-    """At the design sizes (a text size factor of 1.0: the app's Smaller
-    since decision 0244), where the least widths are as named."""
-    widths = {Column.WORD: 150, Column.ADD: 110, Column.KNOWN: 90}
-    least = {Column.WORD: LEAST_WORD, Column.ADD: 60, Column.KNOWN: 70}
-    assert fitted(widths, least, 1000) == widths  # room: as they were
-    room = 150 + 110 + 90 + LEAST_MEANING - 50
-    narrowed = fitted(widths, least, room)
-    assert narrowed[Column.WORD] == 100 and narrowed[Column.ADD] == 110  # word first
-    room = LEAST_WORD + 60 + 90 + LEAST_MEANING
-    narrowed = fitted(widths, least, room)
-    assert narrowed == {Column.WORD: LEAST_WORD, Column.ADD: 60, Column.KNOWN: 90}
+def test_a_tables_columns_narrow_to_leave_the_meaning_room(qapp: QApplication) -> None:
+    table = WordTable(MultiWordRows({}))
+    try:
+        table.resize(style.px(1000), 200)
+        table.show()
+        qapp.processEvents()
+        word = table.words.columns.index(Column.WORD)
+        meaning = table.words.columns.index(Column.MEANING)
+        wide = table.columnWidth(word)
+        icons = [
+            table.columnWidth(i) for i in range(meaning + 1, table.words.columnCount())
+        ]
+        table.resize(table.minimumSizeHint().width(), 200)
+        qapp.processEvents()
+        assert table.columnWidth(word) == style.px(LEAST_WORD) < wide
+        assert table.columnWidth(meaning) >= style.px(LEAST_MEANING)
+        assert [
+            table.columnWidth(i) for i in range(meaning + 1, table.words.columnCount())
+        ] == icons
+    finally:
+        table.deleteLater()
 
 
 @pytest.mark.parametrize("size", ["larger", "largest"])

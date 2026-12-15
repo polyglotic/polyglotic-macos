@@ -66,21 +66,23 @@ def _settings(rng: random.Random, number: int) -> Json:
 
 def _learning_events(rng: random.Random, number: int) -> Json:
     actions = ("looked_up", "saved", "unsaved", "status")
-    return {
-        "schema_version": 1,
-        "events": [
-            {
-                "id": f"made-up-event-{number}-{item}",
-                "entry_id": f"made-up-entry-{number}-{item}",
-                "kind": rng.choice(actions),
-                "at": (
-                    datetime(2026, 1, 1, tzinfo=UTC)
-                    + timedelta(seconds=item * rng.randint(1, 60))
-                ).isoformat(),
-            }
-            for item in range(rng.randint(0, 12))
-        ],
-    }
+    statuses = ("new", "learning", "known", "ignored")
+    events: list[Json] = []
+    for item in range(rng.randint(0, 12)):
+        kind = rng.choice(actions)
+        event: Json = {
+            "id": f"made-up-event-{number}-{item}",
+            "entry_id": f"made-up-entry-{number}-{item}",
+            "kind": kind,
+            "at": (
+                datetime(2026, 1, 1, tzinfo=UTC)
+                + timedelta(seconds=item * rng.randint(1, 60))
+            ).isoformat(),
+        }
+        if kind == "status":
+            event["status"] = rng.choice(statuses)
+        events.append(event)
+    return {"schema_version": 1, "events": events}
 
 
 GENERATORS: dict[str, Generator] = {

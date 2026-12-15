@@ -6,8 +6,11 @@ line here is made up.
 
 import re
 import sqlite3
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -55,52 +58,58 @@ def _session(store: SqliteHistory, n: int, texts: list[str]) -> SessionHeader:
 
 
 def test_a_three_letter_search_uses_the_index_not_a_scan(tmp_path: Path) -> None:
-    store = _open(tmp_path / "history.db")
-    for n in range(200):
-        _session(store, n, [f"linea {n} uno", f"otra frase {n}", "nada aqui"])
-    store.edit_line("s007", 1, "la casa roja", "the red house", NOW.isoformat())
-    store.edit_line("s150", 2, "una casa", "a house", NOW.isoformat())
-    exact = _session(store, 200, ["Eine Stra\u00dfe"])
-    expanded = _session(store, 201, ["Eine Strasse"])
-    while store.index_search_chunk():
-        pass
-    assert [row.id for row in store.search_sessions("Stra\u00dfe")] == [
-        exact.id,
-        expanded.id,
-    ]
+    path = tmp_path / "history.db"
+    with closing(_open(Path(":memory:"))) as seed:
+        for n in range(200):
+            _session(seed, n, [f"linea {n} uno", f"otra frase {n}", "nada aqui"])
+        seed.edit_line("s007", 1, "la casa roja", "the red house", NOW.isoformat())
+        seed.edit_line("s150", 2, "una casa", "a house", NOW.isoformat())
+        exact = _session(seed, 200, ["Eine Stra\u00dfe"])
+        expanded = _session(seed, 201, ["Eine Strasse"])
+        while seed.index_search_chunk():
+            pass
+        save_history(seed, path)
 
-    statements: list[str] = []
-    store._db.set_trace_callback(statements.append)
+    store = _open(path)
     try:
-        found = store.search_lines("casa")
-        kinds = store.search_match_kinds("casa")
-    finally:
-        store._db.set_trace_callback(None)
+        assert [row.id for row in store.search_sessions("Stra\u00dfe")] == [
+            exact.id,
+            expanded.id,
+        ]
 
-    assert {(line.session_id, line.number) for line in found} == {
-        ("s007", 1),
-        ("s150", 2),
-    }
-    assert kinds == (False, True)
-    selects = [
-        s for s in statements if s.lstrip().upper().startswith(("SELECT", "WITH"))
-    ]
-    assert selects, "search_lines ran no SELECT"
-    probe = sqlite3.connect(tmp_path / "history.db")
-    probe.create_function("casefold", 1, str.casefold, deterministic=True)
-    try:
-        scans = {
-            select: [
-                step[3]
-                for step in probe.execute(f"EXPLAIN QUERY PLAN {select}")
-                if READS_LINES.search(step[3]) and not BY_KEY.match(step[3])
-            ]
-            for select in selects
+        statements: list[str] = []
+        store._db.set_trace_callback(statements.append)
+        try:
+            found = store.search_lines("casa")
+            kinds = store.search_match_kinds("casa")
+        finally:
+            store._db.set_trace_callback(None)
+
+        assert {(line.session_id, line.number) for line in found} == {
+            ("s007", 1),
+            ("s150", 2),
         }
+        assert kinds == (False, True)
+        selects = [
+            s for s in statements if s.lstrip().upper().startswith(("SELECT", "WITH"))
+        ]
+        assert selects, "search_lines ran no SELECT"
+        probe = sqlite3.connect(path)
+        probe.create_function("casefold", 1, str.casefold, deterministic=True)
+        try:
+            scans = {
+                select: [
+                    step[3]
+                    for step in probe.execute(f"EXPLAIN QUERY PLAN {select}")
+                    if READS_LINES.search(step[3]) and not BY_KEY.match(step[3])
+                ]
+                for select in selects
+            }
+        finally:
+            probe.close()
+        assert {s: steps for s, steps in scans.items() if steps} == {}
     finally:
-        probe.close()
-    assert {s: steps for s, steps in scans.items() if steps} == {}
-    store.close()
+        store.close()
 
 
 def test_lines_on_disk_are_unchanged_by_an_edit(tmp_path: Path) -> None:

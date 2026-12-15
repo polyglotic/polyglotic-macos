@@ -123,7 +123,7 @@ def _make_mixed_words_page(
 ) -> tuple[WordsPage, LearningTools]:
     zh_tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     _seed_mixed_sentences(zh_tools, count)
-    page = WordsPage(zh_tools, None)
+    page = WordsPage(zh_tools)
     page.sentences._readings._source = _synthetic_readings
     page.sentences._readings.enabled_languages = frozenset({"zh", "yue"})
     page.sentences.shown = shown

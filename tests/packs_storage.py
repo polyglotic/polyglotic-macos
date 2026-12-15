@@ -50,6 +50,8 @@ def tiny_pack(
         )
         for n, (_, head, said, meaning) in enumerate(WORDS, start=1)
     ]
+    # Keep the 20,000-row download near 1.2 MB gzipped. Repeating each
+    # digest inflates the SQLite files but adds little to the HTTP transfer.
     records += [
         EntryRecord(
             entry_id=f"{dictionary}:{n}",
@@ -57,8 +59,10 @@ def tiny_pack(
             traditional="",
             reading="",
             meanings=(
-                hashlib.sha256(str(n).encode()).hexdigest() * 3,
-            ),  # not squeezable
+                base64.b64encode(
+                    hashlib.shake_128(str(n).encode()).digest(40)
+                ).decode(),
+            ),
             frequency_rank=None,
             levels=(),
         )

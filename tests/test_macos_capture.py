@@ -30,7 +30,6 @@ from polyglotic_desktop.platform.macos.capture import (
     Permission,
     Resampler,
     SilenceWatch,
-    Stamper,
     Stream,
     SystemCapture,
     TapTarget,
@@ -120,24 +119,6 @@ def test_sound_above_8khz_does_not_fold_back_into_speech() -> None:
 def test_16khz_passes_through() -> None:
     audio = tone(300, SR, 0.1)
     assert np.array_equal(Resampler(SR)(audio), audio)
-
-
-# -- stamps -------------------------------------------------------------------
-
-
-def test_stamps_count_on_through_jittery_arrivals() -> None:
-    stamp = Stamper()
-    first = stamp(10.010, 0.010)
-    second = stamp(10.035, 0.010)  # arrived 15ms late
-    third = stamp(10.028, 0.010)
-    assert first == pytest.approx(10.0)
-    assert second == pytest.approx(10.01) and third == pytest.approx(10.02)
-
-
-def test_stamps_start_again_after_a_stall() -> None:
-    stamp = Stamper()
-    stamp(10.01, 0.01)
-    assert stamp(11.0, 0.01) == pytest.approx(10.99)  # 1s lost: from its arrival
 
 
 # -- a permission not given ---------------------------------------------------
@@ -447,6 +428,29 @@ def _retire_capture(audio: "CoreAudio") -> float:
         release.set()
         cap.stop()
     return elapsed
+
+
+def test_retiring_waits_for_the_current_callback_and_discards_queued_audio() -> None:
+    stream = Stream()
+    for _ in range(2):
+        stream.put(bytes(640), Format(SR, 1))
+    cap = MicCapture(open_mic=lambda uid: (stream, uid), default=lambda: "mic")
+    entered = threading.Event()
+    finished: list[bytes] = []
+
+    def hear(_start: float, data: bytes) -> None:
+        entered.set()
+        cap._stop.wait(3)  # keep this callback active until retirement starts
+        finished.append(data)
+
+    cap.start(hear)
+    try:
+        assert entered.wait(3)
+        cap.retire()
+        assert finished == [bytes(640)]
+    finally:
+        cap.stop()
+    assert len(finished) == 1  # the queued packet never reached the old source
 
 
 def test_retiring_caption_capture_releases_ui_before_native_close(

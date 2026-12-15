@@ -590,12 +590,17 @@ def runs(
     draft: bool = False,
     same_repository: bool = True,
     ref: str = "refs/heads/main",
+    base_ref: str = "",
+    step: str | None = None,
 ) -> bool:
     """Whether a job's `if` lets it run for this event, read as GitHub would
     for the few forms the workflows use: `github.event_name`, `github.ref`,
     the pull request's `draft` and `contains(...labels.*.name, '...')`,
     with `!`, `&&`, `||`, `!=` and `==`. A job without an `if` always runs."""
-    condition = str(workflow(workflow_name)["jobs"][job].get("if", "${{ true }}"))
+    selected = workflow(workflow_name)["jobs"][job]
+    if step:
+        selected = next(s for s in selected["steps"] if s.get("name") == step)
+    condition = str(selected.get("if", "${{ true }}"))
     expression = condition.strip().removeprefix("${{").removesuffix("}}")
     expression = re.sub(
         r"contains\(github\.event\.pull_request\.labels\.\*\.name,\s*'([^']+)'\)",
@@ -603,10 +608,16 @@ def runs(
         expression,
     )
     expression = re.sub(
-        r"startsWith\(github\.ref,\s*'([^']+)'\)",
-        r"ref.startswith('\1')",
+        r"startsWith\(github\.(ref|base_ref),\s*'([^']+)'\)",
+        r"\1.startswith('\2')",
         expression,
     )
+    # Evaluate the step after its prerequisites succeed.
+    expression = expression.replace("!cancelled()", "True")
+    for prerequisite in ("qt_smoke", "qm"):
+        expression = expression.replace(
+            f"steps.{prerequisite}.outcome == 'success'", "True"
+        )
     expression = expression.replace("github.event.pull_request.draft", "draft")
     expression = expression.replace(
         "github.event.pull_request.head.repo.full_name == github.repository",
@@ -627,6 +638,7 @@ def runs(
         {
             "event": event,
             "ref": ref,
+            "base_ref": base_ref,
             "same_repository": same_repository,
             "labels": list(labels) if pull_request else [],
             "draft": draft if pull_request else None,
@@ -640,8 +652,8 @@ def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -
     A pull request and push to main run Checks (Linux). Windows Checks and
     the UI lab run on main on a 3-hour schedule (when main moved, gated by
     `windows_gate`), on `release/*` pushes, on the train's pull request
-    (`train`), and on manual `workflow_dispatch`. A draft runs nothing, and
-    a `stacked` PR runs nothing."""
+    (`train`), and on manual `workflow_dispatch`. Draft and `stacked` PRs
+    skip ci.yml. A ready `stacked` PR still gets the separate secret scan."""
     ci = workflow("ci.yml")
     assert ci[True]["push"]["branches"] == ["main", "release/*"]
     assert ci[True]["schedule"] == [{"cron": "0 */3 * * *"}]
@@ -668,6 +680,7 @@ def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -
         assert not runs("ci.yml", job, "pull_request", "train", draft=True)
     assert not runs("secrets.yml", "secrets", "pull_request", draft=True)
     assert runs("secrets.yml", "secrets", "pull_request")
+    assert runs("secrets.yml", "secrets", "pull_request", "stacked")
     assert runs("secrets.yml", "secrets", "push")
     # the train opens as a draft with its label, then is marked ready: that
     # event starts its checks, with the label already on it
@@ -858,9 +871,9 @@ def test_windows_dependencies_run_a_locked_smoke_on_the_checks_runner() -> None:
 
 def test_the_macos_job_runs_only_by_hand_on_githubs_mac_and_keeps_a_day() -> None:
     """polyglotic-hq 408, 410: GitHub's macOS minutes are paid for on this
-    private repo (DECISIONS #190), so the job runs only when Claude starts
-    it on the user's word - never on a push, a pull request or a schedule -
-    with a time limit, and keeps what it uploads one day."""
+    private repo (DECISIONS #190). Dispatch requires the user's approval.
+    The workflow allows only manual runs, limits their duration and
+    keeps uploads for one day."""
     macos = workflow("macos.yml")
     assert set(macos[True]) == {"workflow_dispatch"}
     (job,) = macos["jobs"].values()

@@ -1,11 +1,4 @@
-"""Tables from a recording: what the replay saw, by surface.
-
-- `paths_table`: which layout path laid captions out on each surface and in
-  each Long lines arrangement (827's SPEC, section 1.1, as the code runs
-  today rather than as it was read on 2026-11-24).
-- `rules_table`: on how many runs of each surface each rule's property
-  held, for a recording made with `record --properties`.
-"""
+"""Report the caption layout paths used by surface and Long lines setting."""
 
 from collections import Counter
 from typing import Any
@@ -26,15 +19,11 @@ MODES = {
 }
 
 
-def _setup(run: dict[str, Any]) -> Setup:
-    return Setup.named(run["run"].partition("@")[2])
-
-
 def paths_table(recorded: dict[str, Any]) -> str:
     seen: dict[tuple[str, bool], Counter[str]] = {}
     total: Counter[tuple[str, bool]] = Counter()
     for run in recorded["runs"]:
-        setup = _setup(run)
+        setup = Setup.named(run["run"].partition("@")[2])
         key = (setup.surface, setup.paired)
         total[key] += 1
         seen.setdefault(key, Counter()).update(run.get("paths", ()))
@@ -52,22 +41,4 @@ def paths_table(recorded: dict[str, Any]) -> str:
                 f"| {MODES[surface]} | {'Display new lines' if paired else 'Grouped'}"
                 f" | {total[key]} | " + " | ".join(cells) + " |"
             )
-    return "\n".join(rows) + "\n"
-
-
-def rules_table(recorded: dict[str, Any], rules: list[str]) -> str:
-    held: dict[str, Counter[str]] = {surface: Counter() for surface in SURFACES}
-    total: Counter[str] = Counter()
-    for run in recorded["runs"]:
-        surface = _setup(run).surface
-        total[surface] += 1
-        for rule in rules:
-            held[surface][rule] += rule not in run.get("broken", {})
-    rows = [
-        "| Rule | " + " | ".join(SURFACES) + " |",
-        "|---|" + "---:|" * len(SURFACES),
-    ]
-    for rule in rules:
-        cells = [f"{held[s][rule]}/{total[s]}" for s in SURFACES]
-        rows.append(f"| `{rule}` | " + " | ".join(cells) + " |")
     return "\n".join(rows) + "\n"

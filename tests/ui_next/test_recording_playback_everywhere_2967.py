@@ -127,6 +127,10 @@ class _FakeSpeaker:
         self.stops += 1
 
 
+def _history(now: datetime) -> SqliteHistory:
+    return SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
+
+
 def _tone(seconds: float, rate: int = VAD_SAMPLE_RATE) -> np.ndarray:
     n = round(seconds * rate)
     t = np.arange(n, dtype=np.float32) / rate
@@ -283,9 +287,7 @@ def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
     header = SessionHeader(
@@ -484,9 +486,7 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
     header = SessionHeader(
@@ -669,9 +669,7 @@ def test_live_unflushed_line_uses_voice_then_switches_to_recording_once_flushed(
     tmp_path: Path,
 ) -> None:
     now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
     header = SessionHeader(
@@ -763,12 +761,10 @@ def test_live_unflushed_line_uses_voice_then_switches_to_recording_once_flushed(
 
 
 def test_history_and_saved_sentences_tooltips_reflect_recording_vs_voice(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "hist.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     header = SessionHeader(
         "s-hist",
         now.isoformat(),
@@ -853,9 +849,7 @@ def test_unsaved_line_plays_own_span(
     qapp: QApplication, tmp_path: Path, mode: str
 ) -> None:
     now = datetime(2026, 12, 13, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(
         ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
@@ -999,12 +993,10 @@ class _Output(_FakeSpeaker):
 
 
 @pytest.fixture
-def recorded_panel(qapp: QApplication, tmp_path: Path):
+def recorded_panel(qapp: QApplication):
     now = datetime(2026, 12, 13, tzinfo=UTC)
     stamp = now.isoformat()
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = _history(now)
     speaker = _Output()
     windows = CaptionWindows(None, areas=lambda: [AREA])
     windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
@@ -1254,7 +1246,7 @@ def clipping(qapp, tmp_path):
 
 @contextmanager
 def _clipping(qapp, tmp_path, worker=None, *, late=False):
-    db = SqliteHistory(tmp_path / "history", rules=Retention(KeepFor.FOREVER), now=_NOW)
+    db = _history(_NOW)
     audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(
         ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
@@ -1987,8 +1979,8 @@ def snapshot(src, offsets):
 
 
 @contextmanager
-def timeline(tmp_path, *, partial=False, equal=False, live=None, worker=None):
-    db = SqliteHistory(tmp_path / "history", rules=Retention(KeepFor.FOREVER), now=_NOW)
+def timeline(*, partial=False, equal=False, live=None, worker=None):
+    db = _history(_NOW)
     speaker = worker or _Output()
     w = CaptionWindows(None, areas=lambda: [AREA])
     w.set_labels(_LABELS, "You")
@@ -2094,7 +2086,7 @@ def test_follow_audio_actually_delivered(qapp, tmp_path, grow, restart):
             )
             clips.frame(src, 10.0, tone(hz, seconds))
         clips.drain()
-        with timeline(tmp_path, partial=True, live=audio) as d:
+        with timeline(partial=True, live=audio) as d:
             p = d.ready()
             initial = p.timeline.maximum()
             assert 2700 < initial < 3200
@@ -2153,7 +2145,7 @@ def test_available_at_end(qapp, tmp_path, view, action):
         clips.start(A, "Demo", ClipMode.SESSION, session_id="s", session_origin=10.0)
         clips.frame(A, 10.0, tone(440, 3.1))
         clips.drain()
-        with timeline(tmp_path, partial=True, live=audio, worker=out.worker) as d:
+        with timeline(partial=True, live=audio, worker=out.worker) as d:
             if view:
                 d.panel.source_chips[view].click()
             player = d.ready()
@@ -2252,8 +2244,8 @@ def test_available_at_end(qapp, tmp_path, view, action):
 
 
 @pytest.mark.parametrize("partial,ms", [(False, 2000), (True, 2370)])
-def test_overlap(qapp, tmp_path, partial, ms):
-    with timeline(tmp_path, partial=partial) as d:
+def test_overlap(qapp, partial, ms):
+    with timeline(partial=partial) as d:
         p = d.ready()
         d.move(p, ms)
         p.play.click()
@@ -2265,8 +2257,8 @@ def test_overlap(qapp, tmp_path, partial, ms):
         assert canvas.said_now[canvas.focused_line][0].start == 0
 
 
-def test_sources(qapp, tmp_path):
-    with timeline(tmp_path) as d:
+def test_sources(qapp):
+    with timeline() as d:
         p = d.ready()
         assert p.timeline.gap_ranges == ((3000, 4000),)
         d.move(p, 1150)
@@ -2323,8 +2315,8 @@ def test_sources(qapp, tmp_path):
             assert all(s == src for s, _ in d.offsets) and d.offsets[-1][1] == after
 
 
-def test_missing_source(qapp, tmp_path):
-    with timeline(tmp_path, partial="missing") as d:
+def test_missing_source(qapp):
+    with timeline(partial="missing") as d:
         p = d.ready()
         d.move(p, 2400)
         p.play.click()
@@ -2336,8 +2328,8 @@ def test_missing_source(qapp, tmp_path):
         assert canvas.said_now[canvas.focused_line][0].start == 0
 
 
-def test_step_unrecorded(qapp, tmp_path):
-    with timeline(tmp_path, partial="missing") as d:
+def test_step_unrecorded(qapp):
+    with timeline(partial="missing") as d:
         p = d.ready()
         d.move(p, 1150)
         p.play.click()
@@ -2363,8 +2355,8 @@ def _steps(p, back, forward):
 
 
 @pytest.mark.parametrize("history", [False, True])
-def test_same_start(qapp, tmp_path, history):
-    with timeline(tmp_path, equal=True) as d:
+def test_same_start(qapp, history):
+    with timeline(equal=True) as d:
         if not history:
             p = d.ready()
             d.move(p, 1150)

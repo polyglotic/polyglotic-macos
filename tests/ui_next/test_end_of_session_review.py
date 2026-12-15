@@ -361,7 +361,7 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     after = matching_row().text()
     assert "saved word" not in after and "new word" not in after
     QTest.mouseClick(hub.window.nav_buttons["home"], left)
-    built.refresh_last_session()
+    built.refresh_recent_sessions()
     assert history.recorder.flush()
     until(lambda: "saved word" not in recent.meta_label.text(), seconds=5)
     assert recent.isVisible() and recent.session_id == sid
@@ -706,7 +706,7 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
         home.show()
         qapp.processEvents()
         assert not windows._end_cards
-        assert home.last_session.isVisible()
+        assert home.recent_sessions.isVisible()
         assert home.just_ended.isVisible()
         assert home.just_ended_summary.text() == "Just ended · 1 saved · 3 new words"
         assert home.just_ended_review.isVisible()

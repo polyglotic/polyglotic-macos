@@ -17,6 +17,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import Built, MemorySettingsStore
+from tests.ui_next import reading_window
 from tests.ui_next import test_furigana_shown as furigana
 from tests.ui_next import test_lookup_card as cards
 from tests.ui_next.made_up import at_one_moment
@@ -48,9 +49,8 @@ from polyglotic_desktop.ui_next.views.captions import line_time
 windows = cards.windows
 keys = cards.keys
 problem = cards.problem
-deleted = furigana.deleted
 learner = furigana.learner
-__all__ = ["deleted", "keys", "learner", "problem", "windows"]
+__all__ = ["keys", "learner", "problem", "windows"]
 
 
 @pytest.fixture(autouse=True)
@@ -173,7 +173,7 @@ NAMED = {"es": "Spanish", "ja": "Japanese"}
 def _at_rest(learner: LearningTools) -> CaptionWindow:
     """The real window at its default choices and the app's default look,
     with HEARD said into it."""
-    shown = furigana.window(learner, caption_look(AppSettings(), own=("en",)))
+    shown = reading_window.window(learner, caption_look(AppSettings(), own=("en",)))
     shown.setGeometry(0, 40, 780, 740)  # on the 800 x 800 test screen: in reach
     # They all arrive at one moment (578), then the clock steps past the
     # app's default arrival, so every caption is in its place at rest.

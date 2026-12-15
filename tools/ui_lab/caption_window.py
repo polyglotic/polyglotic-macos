@@ -302,21 +302,52 @@ class _LabSpeaker:
         pass
 
 
-def rest(lab: Lab) -> QWidget:
-    """Captions only, at rest (PARITY row 1): no pace readout, change-only
-    language labels, and readings where the language has one."""
+def _learning_window(lab: Lab, look: CaptionLook | None = None) -> CaptionWindow:
     shown = CaptionWindow(
         "lab",
         APP,
         WindowChoices(),
         LABELS[APP],
-        CaptionLook(reading_lines=("zh",)),
+        look,
         mic=MIC,
         areas=_areas,
         learner=chinese_tools(),
     )
     shown.set_labels(LABELS, "You")
     shown.always_shown = True
+    lab.closing.append(shown.close)
+    return shown
+
+
+def _show_lines(lab: Lab, shown: CaptionWindow, count: int = CAPTIONS) -> None:
+    for update in finished(count, APP):
+        shown.view.apply(update)
+    shown.apply_changed(new_caption=True)
+    shown.show()
+    lab.pump()
+    shown.canvas.repaint()
+
+
+def _hover_last_line(lab: Lab, shown: CaptionWindow) -> None:
+    target = shown.canvas.placed[-1][2].center()
+    shown._hover(target)
+    lab.pump()
+    shown.canvas.repaint()
+    assert shown.hovered_line is not None and shown.line_actions.isVisible()
+
+
+def _save_at_rest(shown: CaptionWindow, key: int) -> None:
+    assert shown.save_line(key)
+    toast = current_toast()
+    if toast is not None:
+        toast.dismiss()
+    shown.leaveEvent(None)
+
+
+def rest(lab: Lab) -> QWidget:
+    """Captions only, at rest (PARITY row 1): no pace readout, change-only
+    language labels, and readings where the language has one."""
+    shown = _learning_window(lab, CaptionLook(reading_lines=("zh",)))
     for index, (lang, said, meant) in enumerate(
         (
             ("es", "Hola a todos.", "Hello everyone."),
@@ -341,41 +372,20 @@ def rest(lab: Lab) -> QWidget:
     lab.pump()
     shown.canvas.repaint()
     assert shown.hovered_line is None and not shown.line_actions.isVisible()
-    lab.closing.append(shown.close)
     return shown
 
 
 def line_hover(lab: Lab) -> QWidget:
     """Caption hovered (PARITY row 2): Save, Listen and Copy over the line in
     order, each naming its key (S, L, C), with zero layout shift."""
-    shown = CaptionWindow(
-        "lab",
-        APP,
-        WindowChoices(),
-        LABELS[APP],
-        None,
-        mic=MIC,
-        areas=_areas,
-        learner=chinese_tools(),
-    )
-    shown.set_labels(LABELS, "You")
-    shown.always_shown = True
+    shown = _learning_window(lab)
     shown.line_speaker = LineSpeaker(
         _LabSpeaker(), lambda lang: Voice("lab", "Lab", lang)
     )
-    for update in finished(CAPTIONS, APP):
-        shown.view.apply(update)
-    shown.apply_changed(new_caption=True)
-    shown.show()
-    lab.pump()
-    shown.canvas.repaint()
+    _show_lines(lab, shown)
     before = [(line.key, rect) for line, _, rect in shown.canvas.placed]
-    target = shown.canvas.placed[-1][2].center()
-    shown._hover(target)
-    lab.pump()
-    shown.canvas.repaint()
+    _hover_last_line(lab, shown)
     assert [(line.key, rect) for line, _, rect in shown.canvas.placed] == before
-    assert shown.hovered_line is not None and shown.line_actions.isVisible()
     template = QApplication.translate("LineActions", "{name} ({key})")
     for button, action, key in (
         (shown.line_save_button, LineKey.SAVE, "S"),
@@ -387,45 +397,23 @@ def line_hover(lab: Lab) -> QWidget:
         assert button.toolTip() == template.format(
             name=button.accessibleName(), key=key
         )
-    lab.closing.append(shown.close)
     return shown
 
 
 def _hint_state(lab: Lab, text: str, key: str = "", *, saved: bool = False) -> QWidget:
-    shown = CaptionWindow(
-        "lab",
-        APP,
-        WindowChoices(),
-        LABELS[APP],
-        None,
-        mic=MIC,
-        areas=_areas,
-        learner=chinese_tools(),
-    )
-    shown.set_labels(LABELS, "You")
-    shown.always_shown = True
+    shown = _learning_window(lab)
     shown.hint_reserved = True
-    for update in finished(6, APP):
-        shown.view.apply(update)
-    shown.apply_changed(new_caption=True)
-    shown.show()
-    lab.pump()
-    shown.canvas.repaint()
+    _show_lines(lab, shown, 6)
     if saved:
         # Keep the penultimate caption when the hint leaves room for two.
         visible = shown.canvas.placed
         assert visible
         target_line = visible[-2 if len(visible) > 1 else -1][0]
-        assert shown.save_line(target_line.key)
-        toast = current_toast()
-        if toast is not None:
-            toast.dismiss()
-        shown.leaveEvent(None)
+        _save_at_rest(shown, target_line.key)
     shown.set_hint(text, key)
     lab.pump()
     shown.canvas.repaint()
     assert shown.notice.isVisible() and shown.notice.text() == text
-    lab.closing.append(shown.close)
     return shown
 
 
@@ -448,64 +436,22 @@ def caption_hovered(lab: Lab) -> QWidget:
     """Pointer hovering a caption block (polyglotic-hq 950): soft theme-matched
     tint over that caption alone and floating Save/Copy icon buttons on its
     margin, without shifting caption layout."""
-    shown = CaptionWindow(
-        "lab",
-        APP,
-        WindowChoices(),
-        LABELS[APP],
-        None,
-        mic=MIC,
-        areas=_areas,
-        learner=chinese_tools(),
-    )
-    shown.set_labels(LABELS, "You")
-    shown.always_shown = True
-    for update in finished(CAPTIONS, APP):
-        shown.view.apply(update)
-    shown.apply_changed(new_caption=True)
-    shown.show()
-    lab.pump()
-    shown.canvas.repaint()
-    target = shown.canvas.placed[-1][2].center()
-    shown._hover(target)
-    lab.pump()
-    shown.canvas.repaint()
-    assert shown.hovered_line is not None and shown.line_actions.isVisible()
-    lab.closing.append(shown.close)
+    shown = _learning_window(lab)
+    _show_lines(lab, shown)
+    _hover_last_line(lab, shown)
     return shown
 
 
 def caption_saved(lab: Lab) -> QWidget:
     """A saved caption at rest (polyglotic-hq 1017 / 2854): resting filled
     bookmark in the reserved trailing gutter, no hover pill, no HH:MM."""
-    shown = CaptionWindow(
-        "lab",
-        APP,
-        WindowChoices(),
-        LABELS[APP],
-        None,
-        mic=MIC,
-        areas=_areas,
-        learner=chinese_tools(),
-    )
-    shown.set_labels(LABELS, "You")
-    shown.always_shown = True
-    for update in finished(CAPTIONS, APP):
-        shown.view.apply(update)
-    shown.apply_changed(new_caption=True)
-    shown.show()
-    lab.pump()
-    shown.canvas.repaint()
+    shown = _learning_window(lab)
+    _show_lines(lab, shown)
     target_line = shown.canvas.placed[-2][0]
-    assert shown.save_line(target_line.key)
-    toast = current_toast()
-    if toast is not None:
-        toast.dismiss()
-    shown.leaveEvent(None)
+    _save_at_rest(shown, target_line.key)
     lab.pump()
     shown.canvas.repaint()
     assert shown.hovered_line is None and not shown.line_actions.isVisible()
-    lab.closing.append(shown.close)
     return shown
 
 

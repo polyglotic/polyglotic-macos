@@ -1,13 +1,15 @@
 """A capture's waits between tries after it failed, and how its errors are
-logged (polyglotic-hq 557, decision 0266). Plain numbers."""
+logged (polyglotic-hq 557, decision 0266)."""
 
 from polyglotic_desktop.platform.capture_restarts import (
     FIRST_SEC,
     MAX_SEC,
     RESET_AFTER_SEC,
     Backoff,
+    Trial,
     why,
 )
+from polyglotic_desktop.ports.capture import TrialOutcome
 
 
 def test_the_wait_doubles_from_the_first_up_to_the_most() -> None:
@@ -37,3 +39,11 @@ def test_an_error_is_logged_by_its_type_and_windows_code_never_its_text() -> Non
     assert why(Refused("Couldn't capture My Secret Game")) == "Refused 0x88890008"
     assert why(OSError("Couldn't open AirPods Pro")) == "OSError"
     assert why(RuntimeError("a caption's text")) == "RuntimeError"
+
+
+def test_the_trials_first_outcome_stands() -> None:
+    trial = Trial()
+    assert trial.outcome is None
+    trial.tell(TrialOutcome(False, "silent"))
+    trial.tell(TrialOutcome(True))
+    assert trial.outcome == TrialOutcome(False, "silent")

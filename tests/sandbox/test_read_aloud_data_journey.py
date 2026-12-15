@@ -4,15 +4,13 @@ The caption text and voices are synthetic.  The platform speech boundary is
 the only fake: it records the chunks and voice it was asked to play.
 """
 
-from PySide6.QtCore import QPoint, QRect
-from PySide6.QtWidgets import QApplication, QMainWindow
+from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import chinese_tools
 
-from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.core.listening.read_aloud import Stretch
+from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.ports.speaker import Voice
+from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
-from polyglotic_desktop.ui_next.sentence_card import SentenceCard
-from polyglotic_desktop.ui_next.views.sentences import SideAloud
 
 
 class PlatformSpeech:
@@ -35,41 +33,26 @@ class PlatformSpeech:
         pass
 
 
-def test_caption_say_it_uses_bundled_fillers_and_regional_voice(
+def test_saved_caption_uses_bundled_fillers_and_regional_voice(
     qapp: QApplication,
 ) -> None:
-    """Click the shown Speak action, through preparation, to platform speech."""
-    main_window = QMainWindow()
-    main_window.resize(640, 360)
-    main_window.show()
     platform = PlatformSpeech()
     reading = SelectionReading(platform)
-    card = SentenceCard(main_window)
-    card.reading = reading
-    side = SideAloud(
-        RowKind.ORIGINAL,
-        "zh-hant",
-        (Stretch("嗯，這是合成的字幕。", 1),),
-        (),
-    )
-
+    vocabulary = chinese_tools().vocabulary
+    text = "嗯，這是合成的字幕。"
+    vocabulary.save_sentence((SentencePart(text),), text, "", spoken_language="zh-hant")
+    card = SavedSentences(lambda: vocabulary, language="zh")
     try:
-        card.offer(lambda: False, QPoint(20, 20), QRect(0, 0, 640, 360), (side,))
+        card.use_say_it(reading)
+        card.show()
+        row = card.select_newest()
         qapp.processEvents()
-        picture = main_window.grab()
-        assert not picture.isNull()
-
-        ((speak, offered_side),) = card.sides
-        assert offered_side is side
-        speak.click()
-
-        assert platform.reads == [
-            (("這是合成的字幕。",), platform.taiwan),
-        ]
+        assert row is not None and row.play.isVisible()
+        assert not card.grab().isNull()
+        row.play.click()
+        assert platform.reads == [(("這是合成的字幕。",), platform.taiwan)]
     finally:
         reading.stop()
         card.close()
-        main_window.close()
         card.deleteLater()
-        main_window.deleteLater()
         qapp.processEvents()

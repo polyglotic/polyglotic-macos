@@ -6,7 +6,7 @@
 Reports the checklist's items that the repos can answer, each PASS or FAIL
 with its evidence, and exits 1 on any FAIL:
 
-1. the commit is on `main`, CI passed on it, and Package passed on it or
+1. the commit is on `main`, full manual CI passed on it, and Package passed on it or
    on the last commit before it that changed what Package builds (its
    build runs `--check-install` on the packed app);
 2. `RELEASE-NOTES.md` at the commit has the version's notes;
@@ -96,9 +96,25 @@ def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
     if git("merge-base", "--is-ancestor", sha, "origin/main") is None:
         item.fail(f"{sha[:7]} isn't on origin/main: a release is a tag on main")
         return item
-    ci = latest(runs("ci.yml", sha))
+    # A push checks functional behavior, and the schedule can be Windows-only.
+    # A partial success cannot qualify a release. A newer failed or pending
+    # check on main still blocks it until the next full dispatch passes.
+    ci = latest(
+        [
+            run
+            for run in runs("ci.yml", sha)
+            if run.get("headSha") == sha
+            and run.get("headBranch") == "main"
+            and (
+                run.get("event") == "workflow_dispatch"
+                or run.get("conclusion") != "success"
+            )
+        ]
+    )
     if ci is None:
-        item.fail(f"CI hasn't run on {sha[:7]}")
+        item.fail(
+            f"Full CI hasn't run on {sha[:7]}. Dispatch ci.yml on main before tagging."
+        )
     elif ci.get("status") != "completed":
         item.fail(f"CI on {sha[:7]} is {ci.get('status')} (run {ci.get('databaseId')})")
     elif ci.get("conclusion") != "success":
@@ -420,7 +436,7 @@ def git_in(folder: Path) -> Git:
 def github_runs(workflow: str, sha_or_branch: str) -> list[dict[str, object]]:
     """Runs of `workflow` on a commit (40 hex characters) or a branch, newest first."""
     which = "--commit" if len(sha_or_branch) == 40 else "--branch"
-    fields = "databaseId,status,conclusion,headSha,event,createdAt"
+    fields = "databaseId,status,conclusion,headSha,headBranch,event,createdAt"
     done = subprocess.run(
         ["gh", "run", "list", "--workflow", workflow, which, sha_or_branch,
          "--limit", "40", "--json", fields],

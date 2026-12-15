@@ -12,7 +12,17 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QByteArray, QLocale, QPoint, Qt, QTime, QTimer, QTimeZone
+from PySide6.QtCore import (
+    QBuffer,
+    QByteArray,
+    QIODevice,
+    QLocale,
+    QPoint,
+    Qt,
+    QTime,
+    QTimer,
+    QTimeZone,
+)
 from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -28,6 +38,7 @@ from PySide6.QtWidgets import (
 )
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import MemorySettingsStore, make_app
+from tests.ui_next.history_delete import confirm_delete
 from tests.ui_next.history_seed import history_archive, save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -57,6 +68,14 @@ from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_te
 from polyglotic_desktop.ui_next.transcript_controls import TranscriptLineActions
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
+
+
+def _assert_png_capture(widget: QWidget) -> None:
+    """Exercise both rendering and PNG encoding without keeping unused captures."""
+    buffer = QBuffer()
+    assert buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    assert widget.grab().save(buffer, "PNG")
+    assert buffer.size() > 0
 
 
 def _history_shell(work, case):
@@ -107,7 +126,7 @@ def _history_shell(work, case):
                 state["desktop"].show_window()
                 hub = built.hub.window
                 app.processEvents()
-                assert hub.grab().save(str(work / "startup.png"))
+                _assert_png_capture(hub)
                 hub.nav_buttons["history"].click()
                 assert page.isVisible()
                 if reopen:
@@ -143,7 +162,7 @@ def _history_shell(work, case):
                     _assert_audio_mark(page, session, "Recording")
                     silent = dict(_session_rows(page))["one"]
                     assert "Recording" not in silent and "Recorded audio" not in silent
-                    assert hub.grab().save(str(work / "recording.png"))
+                    _assert_png_capture(hub)
                     button.click()
                     clips.drain()
                     _wait_for(
@@ -152,7 +171,7 @@ def _history_shell(work, case):
                     assert "Recording" not in row()
                     _assert_audio_mark(page, session, "Recorded audio")
                     assert dict(_session_rows(page))["one"] == silent
-                    assert hub.grab().save(str(work / "recorded.png"))
+                    _assert_png_capture(hub)
                 elif case == "rename":
                     assert "Untitled" in dict(_session_rows(page))["one"]
                     page.rename_session(session)
@@ -180,7 +199,7 @@ def _history_shell(work, case):
                     assert len(_session_rows(page)) == 1
                 if case == "audio":
                     assert "Recorded audio" in row() and "Recording" not in row()
-                    assert hub.grab().save(str(work / "ended.png"))
+                    _assert_png_capture(hub)
             except Exception as error:  # noqa: BLE001 - propagate out of the Qt callback
                 errors.append(error)
             finally:
@@ -711,28 +730,8 @@ def _rename_history_row(page, session, title):
     assert page.archive.get_session(session.id).title == title
 
 
-def _confirm_delete_dialog(prompts: list[str] | None = None) -> None:
-    def accept() -> None:
-        dialog = QApplication.activeModalWidget()
-        if isinstance(dialog, QMessageBox):
-            if prompts is not None:
-                prompts.append(dialog.text())
-            delete = next(
-                (
-                    btn
-                    for btn in dialog.buttons()
-                    if dialog.buttonRole(btn) == QMessageBox.ButtonRole.DestructiveRole
-                ),
-                None,
-            )
-            assert delete is not None
-            delete.click()
-
-    QTimer.singleShot(0, accept)
-
-
 def _delete_history_row(page, *sessions, undo=False, expire=False):
-    _confirm_delete_dialog()
+    confirm_delete()
     ids = {s.id for s in sessions}
     row = next(
         i
@@ -1256,7 +1255,7 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
     archive.add_mark(SessionMark("one", 1, "word", "saved-hola", 0, 4))
 
     page.list.setCurrentRow(1)
-    _confirm_delete_dialog()
+    confirm_delete()
     page.tile_actions.delete_button.click()
     assert archive.list_sessions() == []
     toast = current_toast()
@@ -1293,27 +1292,26 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
     qapp, tmp_path
 ):
     header = _header()
+    tail = SessionLine(
+        "one", 100_001, header.started_at, "original 100001", "meaning 100001"
+    )
+
+    def lines():
+        # Secure deletion and Undo rewrite the entire transcript. Keep the
+        # prefix compact but give every original and translation a unique value.
+        for n in range(1, 100_001):
+            yield SessionLine("one", n, header.started_at, f"a{n}", f"b{n}")
+        yield tail
+
     with closing(history_archive(Path(":memory:"))) as seed:
         seed.add_session(header)
-        seed.add_lines(
-            header,
-            [
-                SessionLine(
-                    "one",
-                    number,
-                    header.started_at,
-                    f"original {number}",
-                    f"meaning {number}",
-                )
-                for number in range(1, 100_002)
-            ],
-        )
+        seed.add_lines(header, lines())
         save_history(seed, tmp_path / "history.db")
 
     archive = _archive(tmp_path)
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
-    _confirm_delete_dialog()
+    confirm_delete()
     page.tile_actions.delete_button.click()
     assert archive.list_sessions() == []
     toast = current_toast()
@@ -1324,9 +1322,9 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
     archive = _archive(tmp_path)
     restored = archive.open_at("one", 0, limit=-1)
     assert len(restored) == 100_001
-    assert restored[-1] == SessionLine(
-        "one", 100_001, header.started_at, "original 100001", "meaning 100001"
-    )
+    assert restored[-1] == tail
+    for actual, expected in zip(restored, lines(), strict=True):
+        assert actual == expected
     archive.close()
 
 
@@ -1344,14 +1342,14 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     writer = sqlite3.connect(tmp_path / "history.db")
     try:
         writer.execute("BEGIN IMMEDIATE")
-        _confirm_delete_dialog()
+        confirm_delete()
         page.tile_actions.delete_button.click()
         assert archive.get_session("one") is not None
         assert archive.open_at("one", 0)[0].original == "hola"
         assert page.tile_actions.delete_button.isEnabled()
     finally:
         writer.close()
-    _confirm_delete_dialog()
+    confirm_delete()
     page.tile_actions.delete_button.click()
     assert archive.get_session("one") is None
     writer = sqlite3.connect(tmp_path / "history.db")
@@ -1395,7 +1393,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     # still be retried after the conflict is removed.
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
-    _confirm_delete_dialog()
+    confirm_delete()
     page.tile_actions.delete_button.click()
     surviving = replace(header, title="Surviving conflict", notes="do not replace")
     archive.add_session(surviving)
@@ -1448,7 +1446,7 @@ def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, tmp_p
     page.keep_current()
     assert archive.list_sessions()[0].keep
     page.list.setCurrentRow(1)
-    _confirm_delete_dialog()
+    confirm_delete()
     page.delete_current()
     toast = current_toast()
     assert toast is not None
@@ -2458,7 +2456,7 @@ def test_history_group_actions_cover_every_member(qapp, tmp_path, monkeypatch):
     QTest.keyClick(history.list.findChild(QLineEdit), Qt.Key.Key_Escape)
     history.list.setCurrentRow(1)
     prompts: list[str] = []
-    _confirm_delete_dialog(prompts)
+    confirm_delete(prompts)
     history.tile_actions.delete_button.click()
     assert prompts and "2" in prompts[0]
     assert archive.list_sessions() == []
@@ -2658,7 +2656,7 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
         }
 
         history.list.setCurrentRow(1)
-        _confirm_delete_dialog()
+        confirm_delete()
         history.tile_actions.delete_button.click()
         assert archive.list_sessions() == []
         toast = current_toast()

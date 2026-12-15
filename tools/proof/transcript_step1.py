@@ -44,7 +44,6 @@ from polyglotic_desktop.ui_next.views.placement import Rect
 WIDTH_PX = 520
 HEIGHT_PX = 300
 FONT_PX = 16
-SCALE = 1.0
 FORMATS = ("txt", "srt", "csv")
 WINDOWS = ("alpha", "beta")
 STATES = ("open", "after-close")

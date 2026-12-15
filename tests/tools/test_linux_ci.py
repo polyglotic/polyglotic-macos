@@ -16,7 +16,12 @@ from tools import ci_workers, linux_ci
 
 
 def run_lane(
-    root: Path, lane: str, *, with_time: bool = True, options: str = ""
+    root: Path,
+    lane: str,
+    *,
+    with_time: bool = True,
+    options: str = "",
+    quiet: bool = False,
 ) -> subprocess.CompletedProcess[str]:
     project = Path(__file__).resolve().parents[2]
     (root / "pytest.ini").write_text("[pytest]\nmarkers = timing: wall clock\n")
@@ -27,7 +32,7 @@ def run_lane(
         else {}
     )
     return subprocess.run(
-        [sys.executable, "-m", "tools.linux_ci", lane],
+        [sys.executable, "-m", "tools.linux_ci", lane, *(["--quiet"] if quiet else [])],
         cwd=root,
         check=False,
         env={
@@ -99,6 +104,34 @@ def test_frame(lane):
         record = json.loads(batch)
         assert record["lane"] == json.loads(pool)["lane"] == lane
         assert record["batch"] == 1 and record["seconds"] > 0
+
+
+def test_standalone_timing_keeps_one_complete_report_even_on_failure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    monkeypatch.setenv("CI_TIMING_REPORTS", str(reports))
+    for name in ("pass", "fail"):
+        (tests / f"test_{name}.py").write_text(
+            "import os, pytest\n"
+            "from pathlib import Path\n"
+            "@pytest.mark.timing\n"
+            f"def test_{name}():\n"
+            "    assert 'CI_TIMING_REPORTS' not in os.environ\n"
+            "    with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:\n"
+            f"        print('{name}', file=out)\n"
+            f"    assert {name == 'pass'}\n"
+        )
+    result = run_lane(tmp_path, "timing")
+    assert result.returncode == 1, result.stdout + result.stderr
+    assert "1 failed, 1 passed" in result.stdout
+    assert (reports / "1-summary.md").read_text().splitlines() == ["fail", "pass"]
+    xml = (reports / "1-report.xml").read_text()
+    assert 'test_fail"' in xml and 'test_pass"' in xml
+    assert len((tmp_path / "metrics").read_text().splitlines()) == 2
 
 
 @pytest.mark.parametrize(("lane", "code"), [("timing", 1), ("functional", 3)])
@@ -294,20 +327,24 @@ def test_share(tmp_path, pytestconfig):
 
 
 @pytest.mark.skipif(sys.platform != "linux", reason="Linux process groups")
-def test_cancelling_the_lane_reaps_the_batch(tmp_path: Path) -> None:
+@pytest.mark.parametrize("args", [["functional"], ["timing", "--quiet"]])
+def test_cancelling_the_lane_reaps_the_batch(
+    tmp_path: Path, args: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     import time
 
     root = Path(__file__).resolve().parents[2]
     tests = tmp_path / "tests"
     tests.mkdir()
     (tests / "test_wait.py").write_text(
-        "import time\nfrom pathlib import Path\n"
-        "def test_wait():\n"
+        "import pytest, time\nfrom pathlib import Path\n"
+        + ("@pytest.mark.timing\n" if "timing" in args else "")
+        + "def test_wait():\n"
         "    Path('ready').touch()\n"
         "    time.sleep(30)\n"
     )
     with subprocess.Popen(
-        [sys.executable, "-m", "tools.linux_ci", "functional"],
+        [sys.executable, "-m", "tools.linux_ci", *args],
         cwd=tmp_path,
         env={
             **os.environ,
@@ -328,6 +365,9 @@ def test_cancelling_the_lane_reaps_the_batch(tmp_path: Path) -> None:
             process.terminate()
             assert process.wait(timeout=10) != 0
             assert not Path(f"/proc/{child}").exists()
+            monkeypatch.setenv("HOME", str(tmp_path))
+            with ci_workers.WorkerPool(1) as peer:
+                assert peer.acquire() == 1
         finally:
             if process.poll() is None:
                 process.kill()

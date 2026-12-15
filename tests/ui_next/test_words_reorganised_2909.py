@@ -87,7 +87,7 @@ def test_b1_three_tabs_show_filters_sort_and_progress_numbers_only(
     zh.vocabulary.set_status(study.entry_id, WordStatus.KNOWN)
     zh.vocabulary.set_status(life.entry_id, WordStatus.IGNORED)
 
-    page = WordsPage(zh, None)
+    page = WordsPage(zh)
     page.resize(900, 700)
     page.show()
     settle()
@@ -174,7 +174,7 @@ def test_b3_unified_across_languages_and_filter_only_when_two_plus(
     )
 
     # Single language: filter hidden
-    single = WordsPage(zh, None)
+    single = WordsPage(zh)
     single.resize(900, 700)
     single.show()
     settle()
@@ -184,7 +184,7 @@ def test_b3_unified_across_languages_and_filter_only_when_two_plus(
         single.close()
 
     # Two languages: one list across languages + visible filter
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     page.resize(900, 700)
     page.show()
     settle()
@@ -220,7 +220,7 @@ def test_b4_anki_leaves_words_except_temporary_header_button(
     zh.vocabulary.save(
         computer.entry_id, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
-    page = WordsPage(zh, None)
+    page = WordsPage(zh)
     page.resize(900, 700)
     page.show()
     settle()
@@ -647,7 +647,7 @@ def test_f5_opened_word_keeps_tab_and_clicking_any_tab_or_back_closes_word(
     zh.vocabulary.save(
         computer.entry_id, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
-    page = WordsPage(zh, None)
+    page = WordsPage(zh)
     page.resize(900, 700)
     page.show()
     settle()
@@ -714,7 +714,7 @@ def test_f6_language_tag_is_non_elided_pill_reserving_width_before_heard_elision
     from polyglotic_desktop.ui_next.language_tags import (
         TAG_GAP,
         TAG_PAD_X,
-        details_with_tag_layout,
+        details_with_pills_layout,
         pill_font,
     )
     from polyglotic_desktop.ui_next.main_window import MainWindow
@@ -733,7 +733,7 @@ def test_f6_language_tag_is_non_elided_pill_reserving_width_before_heard_elision
 
     style.use_app_text_size("normal")  # 1.3x default app scale
     win = MainWindow(QAction("Quit"))
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     win.add_page("words", "Words", page, "top")
     try:
         for width in (760, 900):
@@ -753,15 +753,16 @@ def test_f6_language_tag_is_non_elided_pill_reserving_width_before_heard_elision
                 tag = item.language_tag
                 assert tag in ("Mandarin", "English")
                 assert tag not in item.details and "Chinese" not in item.details
-                elided, details_room, pill_x, pill_w = details_with_tag_layout(
+                elided, details_room, placed = details_with_pills_layout(
                     item.details,
-                    tag,
+                    (tag,),
                     room,
                     details_metrics,
                     tag_metrics,
                     pad_x=style.px(TAG_PAD_X),
                     gap=style.px(TAG_GAP),
                 )
+                ((pill_x, pill_w),) = placed
                 assert pill_w == tag_metrics.horizontalAdvance(tag) + 2 * style.px(
                     TAG_PAD_X
                 )
@@ -786,7 +787,7 @@ def test_f7_export_anki_menu_offers_named_export_per_language_under_all_language
         computer.entry_id, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
     en.vocabulary.save(run_entry.entry_id, "run", "", "", "to run", LookupContext(""))
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     page.resize(900, 700)
     page.show()
     settle()

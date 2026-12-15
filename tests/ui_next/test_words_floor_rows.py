@@ -56,7 +56,7 @@ def click_tab(page: WordsPage, tab: int) -> None:
 
 
 def shown(tools: LearningTools) -> WordsPage:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -178,7 +178,7 @@ def on_words(size: tuple[int, int]) -> tuple[MainWindow, WordsPage]:
     """A learner some weeks in (the UI lab's), on Words in the main window
     at `size`."""
     tools = full_tools()
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     window = MainWindow(QAction("Quit"))
     window.add_page("home", "Home", QWidget())

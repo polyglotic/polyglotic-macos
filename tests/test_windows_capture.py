@@ -1,7 +1,4 @@
-"""The parts of Windows capture that need no audio device: keeping captured
-audio continuous, which device to capture, app categories, and tracing a
-browser's audio process to its main one. (The captures themselves were
-checked by hand on Windows 11 - project 016's report.)"""
+"""Windows capture with fake streams, app categories and process grouping."""
 
 import ctypes
 import logging
@@ -26,12 +23,7 @@ from polyglotic_desktop.platform.windows.apps import (
     own_name,
     top_process,
 )
-from polyglotic_desktop.platform.windows.capture import (
-    MAX_FILL_SEC,
-    Timeline,
-    _Capture,
-    wanted_device,
-)
+from polyglotic_desktop.platform.windows.capture import _Capture
 from polyglotic_desktop.platform.windows.categories import category_of
 from polyglotic_desktop.platform.windows.devices import AudioDevice, outputs_playing
 from polyglotic_desktop.ports.capture import (
@@ -41,75 +33,7 @@ from polyglotic_desktop.ports.capture import (
     TrialOutcome,
 )
 
-SR = 16000
-
-
-def samples(seconds: float) -> bytes:
-    return b"\x01\x00\x00\x00" * round(seconds * SR)
-
-
-def seconds(data: bytes) -> float:
-    return len(data) / 4 / SR
-
-
-def test_continuous_packets_pass_through() -> None:
-    timeline = Timeline()
-    out = timeline.packet(10.0, samples(0.01)) + timeline.packet(10.0101, samples(0.01))
-    assert [start for start, _ in out] == pytest.approx([10.0, 10.01])
-    assert timeline.end == pytest.approx(10.02)
-
-
-def test_a_gap_becomes_silence() -> None:
-    timeline = Timeline()
-    timeline.packet(10.0, samples(0.01))
-    out = timeline.packet(10.51, samples(0.01))
-    (gap_start, gap), (start, _) = out
-    assert gap_start == pytest.approx(10.01) and seconds(gap) == pytest.approx(0.5)
-    assert set(gap) == {0} and start == pytest.approx(10.51)
-
-
-def test_a_long_outage_is_filled_only_partly_then_skipped() -> None:
-    timeline = Timeline()
-    timeline.packet(10.0, samples(0.01))
-    (_, gap), (start, _) = timeline.packet(70.0, samples(0.01))
-    assert seconds(gap) == pytest.approx(MAX_FILL_SEC) and start == pytest.approx(70.0)
-
-
-def test_an_overlap_is_dropped_so_time_only_moves_forward() -> None:
-    timeline = Timeline()
-    timeline.packet(10.0, samples(0.5))
-    ((start, rest),) = timeline.packet(10.3, samples(0.3))
-    assert start == pytest.approx(10.5) and seconds(rest) == pytest.approx(0.1)
-    assert timeline.packet(10.0, samples(0.1)) == []
-
-
-def test_idle_fills_silence_up_to_shortly_before_now() -> None:
-    timeline = Timeline()
-    assert timeline.idle(5.0) == []  # nothing captured yet
-    timeline.packet(10.0, samples(0.01))
-    assert timeline.idle(10.12) == []  # within the margin
-    ((start, gap),) = timeline.idle(11.0)
-    assert start == pytest.approx(10.01) and seconds(gap) == pytest.approx(0.89)
-
-
-def test_an_ending_source_gets_enough_silence_to_finish_its_speech() -> None:
-    timeline = Timeline()
-    assert timeline.ending() == []  # nothing captured: nothing to finish
-    timeline.packet(10.0, samples(0.5))
-    ((start, tail),) = timeline.ending()
-    assert start == pytest.approx(10.5) and set(tail) == {0}
-    assert seconds(tail) > 0.8  # the pause that finishes a speech segment
-
-
-def test_wanted_device_follows_the_proof_of_concept() -> None:
-    assert wanted_device("usb", lambda: ["usb", "jack"], lambda: "jack") == "usb"
-    assert wanted_device("usb", lambda: ["jack"], lambda: "jack") == "jack"  # unplugged
-    assert wanted_device(None, lambda: ["usb", "jack"], lambda: "jack") == "jack"
-
-    def broken() -> list[str]:
-        raise OSError("no audio service")
-
-    assert wanted_device("usb", broken, lambda: "jack") is None
+PACKET = b"\x01\x00\x00\x00" * 160  # 10 ms at 16 kHz
 
 
 def test_speaker_hold_uses_the_configured_loopback_or_an_unset_default(
@@ -230,7 +154,7 @@ class _FakeStream:
 
     def packets(self) -> list[tuple[float, bytes]]:
         self._at += 0.01
-        return [(self._at, samples(0.01))]
+        return [(self._at, PACKET)]
 
     def close(self) -> None:
         self.closed = True
@@ -328,14 +252,6 @@ def test_a_refusal_is_windows_code_never_the_errors_text() -> None:
     assert capture.refusal(timed_out) == TrialOutcome(False, "no answer")
 
 
-def test_the_trials_first_outcome_stands() -> None:
-    trial = capture.Trial()
-    assert trial.outcome is None
-    trial.tell(TrialOutcome(False, "silent"))
-    trial.tell(TrialOutcome(True))
-    assert trial.outcome == TrialOutcome(False, "silent")
-
-
 class _Packets:
     """Stands in for a started `_Stream`: packets of `sound` or of silence
     (zeros), or none at all."""
@@ -352,7 +268,7 @@ class _Packets:
         if not self.give:
             return []
         self._at += 0.01
-        return [(self._at, samples(0.01) if self.sound else bytes(640))]
+        return [(self._at, PACKET if self.sound else bytes(len(PACKET)))]
 
     def close(self) -> None:
         self.closed = True
@@ -458,7 +374,7 @@ def test_capture_refreshes_its_inventory_after_a_failed_open(
 def _app_capture(
     monkeypatch: pytest.MonkeyPatch,
     stream: _Packets | OSError,
-    trial: capture.Trial | None,
+    trial: capture_restarts.Trial | None,
     peak: float,
 ) -> tuple[capture.AppCapture, list[int]]:
     """An app's capture (of this test's own process, so it isn't gone) with
@@ -498,7 +414,7 @@ def _run(app: capture.AppCapture, until: Any, seconds: float = 2.0) -> list[byte
 def test_sound_through_an_apps_capture_is_it_working(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    trial = capture.Trial()
+    trial = capture_restarts.Trial()
     app, _ = _app_capture(monkeypatch, _Packets(sound=True), trial, peak=0.5)
     _run(app, lambda: trial.outcome is not None)
     assert trial.outcome == TrialOutcome(True)
@@ -507,7 +423,7 @@ def test_sound_through_an_apps_capture_is_it_working(
 def test_windows_refusing_an_apps_capture_is_told_by_its_code(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    trial = capture.Trial()
+    trial = capture_restarts.Trial()
     refused = OSError(None, "Couldn't capture the app: 0x80070005", None, -2147024891)
     app, _ = _app_capture(monkeypatch, refused, trial, peak=0.5)
     _run(app, lambda: trial.outcome is not None)
@@ -522,7 +438,7 @@ def test_silence_while_windows_hears_the_app_play_is_it_failing(
     """Silence from the capture - zeros, or no packets at all - while
     Windows' meter of the app's sessions says it plays (HEARD_PEAK and
     over) for SILENT_AFTER_SEC: not working here."""
-    trial = capture.Trial()
+    trial = capture_restarts.Trial()
     stream = _Packets(sound=False, packets=packets)
     app, asked = _app_capture(monkeypatch, stream, trial, peak=0.5)
     _run(app, lambda: trial.outcome is not None)
@@ -535,7 +451,7 @@ def test_silence_while_the_app_is_quiet_tells_nothing(
 ) -> None:
     """The app keeps a stream open and plays nothing (its meter under
     HEARD_PEAK): silence is right, so the trial goes on."""
-    trial = capture.Trial()
+    trial = capture_restarts.Trial()
     quiet = capture.HEARD_PEAK / 2
     app, asked = _app_capture(monkeypatch, _Packets(sound=False), trial, peak=quiet)
     _run(app, lambda: len(asked) > 30)
@@ -662,7 +578,7 @@ def test_a_stream_that_keeps_failing_is_reopened_after_a_wait_not_at_once(
 def test_everything_else_tells_the_trial_only_of_a_refusal(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    trial = capture.Trial()
+    trial = capture_restarts.Trial()
 
     def refuse(process_id: int, leave_out: bool = False) -> object:
         assert leave_out  # everything but the app

@@ -977,12 +977,67 @@ def test_real_recorder_constructs_and_writes_store_on_worker(tmp_path: Path) -> 
     archive.close()
 
 
+def test_recent_read_failure_does_not_stop_the_history_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.app import sessions
+
+    # Only the session query should consume the one-shot interrupt, never
+    # a search index update while the test thread is scheduling the read.
+    monkeypatch.setattr(sessions, "SEARCH_INDEX_IDLE_SECONDS", None)
+    path = tmp_path / "history.db"
+    armed = threading.Event()
+
+    def interrupt() -> int:
+        if armed.is_set():
+            armed.clear()
+            return 1
+        return 0
+
+    def open_store() -> SqliteHistory:
+        archive = store(path)
+        archive._db.set_progress_handler(interrupt, 1)
+        return archive
+
+    second = replace(line(), number=2, original="After interruption")
+    with closing(
+        sessions.sqlite_recorder(open_store, now=lambda: NOW, enabled=True)
+    ) as recorder:
+        recorder.finished(header(), line())
+        assert recorder.flush()
+        armed.set()
+        assert recorder.recent_sessions(limit=3).result(timeout=5) == ()
+        assert not armed.is_set()
+
+        recorder.finished(header(), second)
+        assert recorder.flush()
+        (saved,) = recorder.recent_sessions(limit=3).result(timeout=5)
+        assert saved.id == header().id
+
+    with closing(store(path)) as reopened:
+        assert reopened.lines_after(saved.id, None, limit=3) == [line(), second]
+
+
+def test_session_list_error_does_not_report_an_empty_archive(tmp_path: Path) -> None:
+    # The retention confirmation asks for one row before discarding History.
+    with closing(store(tmp_path / "history.db")) as archive:
+        archive.add_lines(header(), [line()])
+        archive._db.set_progress_handler(lambda: 1, 1)
+        try:
+            with pytest.raises(OSError):
+                archive.list_sessions(limit=1)
+        finally:
+            archive._db.set_progress_handler(None, 0)
+        assert [item.id for item in archive.list_sessions(limit=1)] == [header().id]
+
+
 def test_disabled_real_recorder_never_creates_file(tmp_path: Path) -> None:
     from polyglotic_desktop.app.sessions import caption_archive, sqlite_recorder
 
     path = tmp_path / "history.db"
     recorder = sqlite_recorder(lambda: store(path), now=lambda: NOW, enabled=False)
     recorder.finished(header(), line())
+    assert recorder.recent_sessions(limit=3).result(timeout=5) == ()
     recorder.close()
     assert not path.exists()
     assert (
@@ -1596,8 +1651,7 @@ def test_recorder_batches_finished_captions_and_wakes_immediately_on_flush(
                 )
             )
         assert subscription.recorder.flush(5)
-        latest = subscription.recorder.latest_session().result(timeout=5)
-        assert latest is not None
+        (latest,) = subscription.recorder.recent_sessions(limit=1).result(timeout=5)
     finally:
         subscription.close()
     reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW)

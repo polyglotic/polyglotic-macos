@@ -44,7 +44,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLayout,
     QPushButton,
-    QRadioButton,
     QScrollArea,
     QSizePolicy,
     QStyle,
@@ -224,25 +223,6 @@ class WrapCheckBox(_Wraps, QCheckBox):
 
     def _one_line(self) -> QSize:
         return QCheckBox.sizeHint(self)
-
-
-class WrapRadioButton(_Wraps, QRadioButton):
-    """A radio button whose label wraps at narrow widths."""
-
-    _element = QStyle.ControlElement.CE_RadioButton
-
-    def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
-        super().__init__(text, parent)
-        self._setup()
-
-    def _one_line(self) -> QSize:
-        return QRadioButton.sizeHint(self)
-
-    def hitButton(self, pos: QPoint) -> bool:
-        if self.width() < self._one_line().width():
-            # Qt's native hit area can cover only the unwrapped line.
-            return self.rect().contains(pos)
-        return super().hitButton(pos)
 
 
 def right_row(*buttons: QWidget) -> Flow:

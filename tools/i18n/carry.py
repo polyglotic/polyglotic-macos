@@ -318,19 +318,22 @@ def _messages_in(path: Path) -> list[extract.Message]:
     import xml.etree.ElementTree as ET
 
     messages: list[extract.Message] = []
+    # Qt carries the first location's filename across contexts. A message
+    # with no location neither inherits the previous file nor resets it.
+    filename = ""
     for context in ET.parse(path).getroot().iter("context"):
         name = context.findtext("name") or ""
         for node in context.iter("message"):
             location = node.find("location")
+            if location is not None:
+                filename = location.get("filename", filename)
             messages.append(
                 extract.Message(
                     name,
                     node.findtext("source") or "",
                     node.findtext("comment") or "",
                     node.get("numerus") == "yes",
-                    (
-                        location.get("filename", "") if location is not None else ""
-                    ).removeprefix("../"),
+                    filename.removeprefix("../") if location is not None else "",
                     note=node.findtext("extracomment") or "",
                 )
             )

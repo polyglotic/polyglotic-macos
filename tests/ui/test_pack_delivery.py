@@ -22,10 +22,9 @@ import pytest
 from PySide6.QtCore import QPointF
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
-from tests import packs_storage
+from tests import packs_storage, test_pack_downloads, test_pack_riders
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE, PUBLIC, publish, tiny_pack
-from tools.package import publish_packs
+from tests.packs_storage import PUBLIC, Bucket, publish, tiny_pack
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.pack_downloads import PackFolder
@@ -213,10 +212,13 @@ def settle(milliseconds: int) -> None:
         time.sleep(0.01)
 
 
+plain_bucket = test_pack_downloads.bucket
+audio_bucket = test_pack_riders.bucket
+
+
 @pytest.fixture
 def server(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    plain_bucket: Bucket,
     qapp: QApplication,
     caplog: pytest.LogCaptureFixture,
 ) -> Iterator[StandIn]:
@@ -224,12 +226,7 @@ def server(
     # machine once waited 20 s for a 1 kB pack and said nothing of why - a
     # failed try waits 5 s, then 15, for the next (polyglotic-hq 578)
     caplog.set_level(logging.INFO, logger="polyglotic_desktop")
-    built = tmp_path / "built"
-    tiny_pack(built)
-    tiny_pack(built, meanings="zh")
-    out = tmp_path / "bucket"
-    assert publish(monkeypatch, out, built) == 0
-    with StandIn(out) as stand_in:
+    with StandIn(plain_bucket.unchanged()) as stand_in:
         yield stand_in
 
 
@@ -474,6 +471,18 @@ def test_none_published_is_no_dictionary_yet_and_retry_finds_one_published_since
     packs.close()
 
 
+def _publish_update(
+    server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    built = tmp_path / "built2"
+    tiny_pack(built, padding=10)
+    tiny_pack(built, meanings="zh", padding=10)
+    newer = tmp_path / "bucket2"
+    previous = server.folder / "packs" / "v1" / "list.signed"
+    assert publish(monkeypatch, newer, built, "2026.12.1", previous) == 0
+    server.folder = newer
+
+
 def test_a_newer_version_swaps_in_while_its_language_is_open(
     server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -486,13 +495,7 @@ def test_a_newer_version_swaps_in_while_its_language_is_open(
     before = [e.entry_id for e in first.lookup("дом")]
     old_file = folder / "wiktru-en-2026.11.14.sqlite"
     # a newer version published (the same words, more of them)
-    built = tmp_path / "built2"
-    tiny_pack(built, padding=10)
-    tiny_pack(built, meanings="zh", padding=10)
-    newer = tmp_path / "bucket2"
-    previous = server.folder / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, newer, built, "2026.12.1", previous) == 0
-    server.folder = newer
+    _publish_update(server, tmp_path, monkeypatch)
     packs.check_updates()  # quiet: not metered here
     until(lambda: basic["ru"] is not first)
     assert [e.headword for e in basic["ru"].lookup("дом")] == ["дом"]  # answers now
@@ -674,18 +677,19 @@ def test_learning_asks_for_the_list_once_in_a_while(
 
 
 def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    qapp: QApplication,
+    plain_bucket: Bucket,
 ) -> None:
     """The pack's recorded words come down after it and are said without a
     restart; Learning says they're there, with who said them; removing the
     pack deletes them with it (decisions 0133, 0192)."""
-    from tests.test_pack_riders import OGG_HEAD, built_with_audio, published
+    from tests.test_pack_riders import OGG_HEAD, published, recorded
 
     from polyglotic_desktop.platform.recorded_voices import Recordings
 
-    out = tmp_path / "bucket"
-    built = built_with_audio(tmp_path / "built")
-    assert publish(monkeypatch, out, built) == 0  # the packs alone, first
+    out = plain_bucket.unchanged()
     recordings = Recordings()
     basic: dict[str, BasicDictionary] = {}
     folder = tmp_path / "packs"
@@ -706,6 +710,7 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
         assert "recorded" not in main_line_text(packs)
         packs.close()
     # then its recordings, beside the pack already published
+    built = recorded(tmp_path / "audio")
     with_audio = tmp_path / "bucket-audio"
     extra = ("--audio", str(built), "--riders-only", "--version", "2026.11.14")
     assert published(monkeypatch, with_audio, *extra, previous=out / LIST) == 0
@@ -758,7 +763,7 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
 )
 def test_the_offer_names_the_recordings_size_before_the_download(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    audio_bucket: Bucket,
     qapp: QApplication,
     version: str,
     recorded: bool,
@@ -766,19 +771,7 @@ def test_the_offer_names_the_recordings_size_before_the_download(
     """DECISIONS #192 (B; polyglotic-hq 423): the recordings come by
     themselves after the dictionary, so Learning's offer says both sizes -
     only where the list has recordings this app takes (0.1.7 on: 0192)."""
-    from tests.test_pack_riders import built_with_audio, published
-
-    built = built_with_audio(tmp_path / "built")
-    out = tmp_path / "bucket"
-    no_list = tmp_path / "no-list.signed"
-    no_list.write_bytes(
-        publish_packs.sign_list(
-            publish_packs.list_bytes([], 1), publish_packs.private_key_from(PRIVATE)
-        )
-    )
-    extra = ("--packs", str(built), "--audio", str(built), "--version", "2026.11.14")
-    assert published(monkeypatch, out, *extra, previous=no_list) == 0
-    with StandIn(out) as stand_in:
+    with StandIn(audio_bucket.unchanged()) as stand_in:
         packs = main.PackDelivery(
             tmp_path / "packs",
             {},
@@ -1010,6 +1003,7 @@ def test_a_cancelled_first_built_in_fetch_is_not_retried(
 
 
 def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
+    plain_bucket: Bucket,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     qapp: QApplication,
@@ -1023,16 +1017,13 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
     from tests.test_pack_riders import (
         CEDICT_VERSION,
         OGG_HEAD,
-        built_with_audio,
         published_built_in,
         recorded_chinese,
     )
 
     from polyglotic_desktop.platform.recorded_voices import Recordings
 
-    packs_only = tmp_path / "bucket"
-    built = built_with_audio(tmp_path / "built")
-    assert publish(monkeypatch, packs_only, built) == 0
+    packs_only = plain_bucket.unchanged()
     out = tmp_path / "bucket-cedict"
     audio = recorded_chinese(tmp_path / "zh-audio")
     extra = ("--version", CEDICT_VERSION)
@@ -1185,13 +1176,7 @@ def test_the_replaced_file_is_closed_and_deleted_when_nothing_else_holds_it(
     connections = list(packs._files["ru"]._connections._under_way)
     assert connections
     old_file = folder / "wiktru-en-2026.11.14.sqlite"
-    built = tmp_path / "built2"
-    tiny_pack(built, padding=10)
-    tiny_pack(built, meanings="zh", padding=10)
-    newer = tmp_path / "bucket2"
-    previous = server.folder / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, newer, built, "2026.12.1", previous) == 0
-    server.folder = newer
+    _publish_update(server, tmp_path, monkeypatch)
     packs.check_updates()
     until(lambda: packs.line("ru").installed_version == "2026.12.1")
     QTest.qWait(main.PACK_OLD_CLOSED_AFTER_MS + 900)
@@ -1228,13 +1213,7 @@ def test_feed_update_swaps_open_pack_reads_new_entry_and_releases_old_on_close(
             ("wiktru:3", "окно", "окно́", "window"),
         ),
     )
-    built = tmp_path / "built2"
-    tiny_pack(built, padding=10)
-    tiny_pack(built, meanings="zh", padding=10)
-    newer = tmp_path / "bucket2"
-    previous = server.folder / "packs" / "v1" / "list.signed"
-    assert publish(monkeypatch, newer, built, "2026.12.1", previous) == 0
-    server.folder = newer
+    _publish_update(server, tmp_path, monkeypatch)
     packs.check_updates()
     until(lambda: basic["ru"] is not first)
     assert [e.meanings[0] for e in basic["ru"].lookup("дом")] == ["updated house"]

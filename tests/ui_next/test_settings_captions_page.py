@@ -7,12 +7,10 @@ tests/ui_next/test_settings_eight_rows.py; the journey from an old file:
 tests/sandbox/test_settings_eight_rows_journey.py."""
 
 import time
-from collections.abc import Iterator
 from pathlib import Path
 from threading import Event
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QRect, QTimer
 from PySide6.QtGui import QAction
 from PySide6.QtWidgets import (
@@ -23,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from tests.ui_next.test_caption_window import window_of
+from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
@@ -36,30 +35,13 @@ from polyglotic_desktop.ui_next.settings_popover import ROWS, WINDOW_ROWS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
 
-MADE: list[SettingsPage] = []
-"""The pages a test made, deleted after it (`deleted`)."""
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each page deleted at the end of its test, its panels with it - not
-    left to the interpreter's exit, where a page's panels, still bound to
-    their views, crashed Linux's run now and then (exit code 134,
-    "malloc_consolidate()": #416's first CI run)."""
-    yield
-    while MADE:
-        page = MADE.pop()
-        if shiboken6.isValid(page):
-            page.close()
-            shiboken6.delete(page)
-
 
 def page_with(
     look: LookView | None = None, languages: tuple[tuple[str, str], ...] = ()
 ) -> SettingsPage:
     page = SettingsPage(languages, look=look or LookView(CaptionLook()))
     page.resize(1100, 700)
-    MADE.append(page)
+    kept_widgets.append(page)
     return page
 
 

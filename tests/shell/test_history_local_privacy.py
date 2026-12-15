@@ -1,7 +1,5 @@
 """Check that local History stays out of the ordinary reporting paths."""
 
-import os
-import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -9,6 +7,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QCheckBox
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 
 from polyglotic_desktop.adapters.feedback_files import FeedbackFolder
 from polyglotic_desktop.adapters.problem_report_files import ProblemReportFolder
@@ -111,14 +110,7 @@ def probe(work: Path) -> None:
 
 
 def test_history_text_stays_out_of_reports_logs_and_outbox(tmp_path: Path) -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "tests.shell.test_history_local_privacy", str(tmp_path)],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, tmp_path)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

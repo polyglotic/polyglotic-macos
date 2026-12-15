@@ -255,7 +255,7 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         "caption_window.py",
         (
             r"^(SourceTag|MicButton|_OverlayScrollBar)\.|"
-            r"^(bar_ink|band_alpha|_paint_glyph|band_style|card_bar_style|"
+            r"^(bar_ink|band_alpha|band_style|card_bar_style|"
             r"pill_style|notice_style|laid_width|fit_glyph|shade)$|"
             r"^CaptionWindow\.(toggle_\w+|_?(sync|place|step|schedule|on|hide|reveal|"
             r"update)_(scroll_)?bar\w*|_bar_\w+|_\w*band\w*|_chip_\w+|"
@@ -299,7 +299,7 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
             r"_sync_strip|_fold|show_label|\w*rail\w*|\w*popover\w*|_export|"
             r"_copy_line|save_as|save_to|_keep_minimum|set_notice|set_theme|_slid)$|"
             r"^TranscriptList\.(copy_selection|selectedText|select_all|"
-            r"_add_\w+|use_say_it|_said_now|better_voice\.done|contextMenuEvent|"
+            r"_add_\w+|use_say_it|_said_now|contextMenuEvent|"
             r"menu_at|line_menu|_speaker|_sync_bar|_bar_moved)$"
         ),
         "the transcript window's strip, rail, menus and exports",

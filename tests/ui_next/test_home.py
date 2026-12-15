@@ -10,6 +10,7 @@ from PySide6.QtCore import QByteArray, QPoint, QRect, Qt, QTimeZone
 from PySide6.QtGui import QAction, QColor, QGuiApplication, QImage, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget, QWidgetAction
+from tests.ui.fakes import FakeSoundCommands
 from tests.ui.window_themes import THEMES
 
 from polyglotic_desktop.core.listening.hidden import Sight
@@ -87,11 +88,13 @@ def home(picker: Picker) -> tuple[HomePage, Commands]:
     return page, commands
 
 
-def test_home_shows_the_last_sessions_mean_and_peak(qapp: QApplication) -> None:
+def test_recent_row_opens_the_session_and_clears_when_history_empties(
+    qapp: QApplication,
+) -> None:
     """2855: retired pace-only Last session card replaced by clickable History row."""
     page, _ = home(Picker())
     opened: list[str] = []
-    page.open_last_session.connect(opened.append)
+    page.open_recent_session.connect(opened.append)
     header = SessionHeader(
         id="session-42",
         started_at="2026-11-29T19:15:00+00:00",
@@ -107,35 +110,49 @@ def test_home_shows_the_last_sessions_mean_and_peak(qapp: QApplication) -> None:
         duration_minutes=27,
     )
 
-    page.show_last_session(
-        header,
+    page.show_recent_sessions(
+        (header,),
         now=datetime(2026, 11, 30, 12, tzinfo=UTC),
         zone=QTimeZone(QByteArray(b"UTC")),
     )
 
-    assert page.last_session.isVisibleTo(page)
-    assert page.last_session_title.text() == "Evening lecture"
-    meta = page.last_session_meta.text()
+    assert page.recent_sessions.isVisibleTo(page)
+    (row,) = page.recent_rows
+    assert row.title_label.text() == "Evening lecture"
+    meta = row.meta_label.text()
     assert "Yesterday" in meta
     assert "Video Player" in meta
     assert "4 saved" in meta
     assert "12 saved words" in meta
     assert "avg" not in meta and "peak" not in meta
 
-    page.last_session_button.click()
+    row.click()
     assert opened == ["session-42"]
 
-    page.show_last_session(None)
-    assert not page.last_session.isVisibleTo(page)
+    # The summary and History rows arrive independently at session end.
+    summary = JustEndedSession(header.id)
+    page.show_just_ended(summary)
+    page.show_just_ended(None)
+    assert page.recent_sessions.isVisibleTo(page) and page.has_recent_sessions
+    page.show_just_ended(summary)
+    page.show_recent_sessions(())
+    assert page.recent_sessions.isVisibleTo(page) and page.has_recent_sessions
+    assert not row.isVisibleTo(page)
+    row.click()
+    assert opened == ["session-42"]
+
+    page.show_just_ended(None)
+    assert not page.recent_sessions.isVisibleTo(page)
+    assert not page.has_recent_sessions
 
 
-def test_home_keeps_both_speakers_in_a_saved_session_with_no_own_speech(
+def test_recent_row_uses_untitled_and_omits_zero_counts(
     qapp: QApplication,
 ) -> None:
     """2855: an untitled History session with zero counts still renders cleanly."""
     page, _ = home(Picker())
     opened: list[str] = []
-    page.open_last_session.connect(opened.append)
+    page.open_recent_session.connect(opened.append)
     header = SessionHeader(
         id="session-untitled",
         started_at="2026-11-30T09:05:00+00:00",
@@ -148,23 +165,25 @@ def test_home_keeps_both_speakers_in_a_saved_session_with_no_own_speech(
         keep=False,
     )
 
-    page.show_last_session(
-        header,
+    page.show_recent_sessions(
+        (header,),
         now=datetime(2026, 11, 30, 12, tzinfo=UTC),
         zone=QTimeZone(QByteArray(b"UTC")),
     )
 
-    assert page.last_session.isVisibleTo(page)
-    assert page.last_session_title.text() == "Untitled"
-    meta = page.last_session_meta.text()
+    assert page.recent_sessions.isVisibleTo(page)
+    (row,) = page.recent_rows
+    assert row.title_label.text() == "Untitled"
+    meta = row.meta_label.text()
     assert "Today" in meta
     assert "Discord" in meta
     assert "saved" not in meta and "new word" not in meta
     assert "avg" not in meta and "peak" not in meta
-    page.last_session_button.click()
+    row.click()
     assert opened == ["session-untitled"]
 
 
+@pytest.mark.row(77)
 def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
     page, commands = home(
         Picker(
@@ -1181,6 +1200,7 @@ def test_home_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
     page.deleteLater()
 
 
+@pytest.mark.row(74)
 def test_start_follows_the_last_app_to_begin_playing(qapp: QApplication) -> None:
     discord = AddableApp("Discord.exe", "Discord", True)
     player = AddableApp("player.exe", "Video Player", False)
@@ -1219,6 +1239,7 @@ def test_start_follows_the_last_app_to_begin_playing(qapp: QApplication) -> None
         page.deleteLater()
 
 
+@pytest.mark.row(74)
 def test_quiet_sources_and_empty_list_offer_everything(qapp: QApplication) -> None:
     quiet = AddableApp("discord.exe", "Discord", False)
     for available in ((), (quiet,)):
@@ -1234,6 +1255,7 @@ def test_quiet_sources_and_empty_list_offer_everything(qapp: QApplication) -> No
             page.deleteLater()
 
 
+@pytest.mark.row(74)
 def test_caption_badges_meet_text_contrast_in_every_window_theme(
     qapp: QApplication,
 ) -> None:
@@ -1334,7 +1356,7 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
     page, _ = home(Picker())
     opened: list[str] = []
     history_clicks: list[bool] = []
-    page.open_last_session.connect(opened.append)
+    page.open_recent_session.connect(opened.append)
     page.open_history_wanted.connect(lambda: history_clicks.append(True))
     now = datetime(2026, 11, 30, 12, tzinfo=UTC)
     utc = QTimeZone(QByteArray(b"UTC"))
@@ -1363,7 +1385,7 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
         page.show_recent_sessions(headers, now=now, zone=utc)
         qapp.processEvents()
 
-        assert page.last_session.isVisibleTo(page)
+        assert page.recent_sessions.isVisibleTo(page)
         assert page.recent_title.text() == "Recent"
         assert page.all_history.isVisibleTo(page)
         assert page.all_history.text() == "All of History"
@@ -1376,7 +1398,7 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
         ]
         assert "27 min" in visible[0].meta_label.text()
 
-        before_card_height = page.last_session.height()
+        before_card_height = page.recent_sessions.height()
         before_heights = [slot.height() for slot in visible]
 
         updated = (make_header(0, saved=4, new_words=12), *headers[1:])
@@ -1385,7 +1407,7 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
 
         assert "4 saved" in visible[0].meta_label.text()
         assert "12 saved words" in visible[0].meta_label.text()
-        assert page.last_session.height() == before_card_height
+        assert page.recent_sessions.height() == before_card_height
         assert [slot.height() for slot in visible] == before_heights
 
         visible[1].click()
@@ -1398,27 +1420,11 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
 
 
 @pytest.mark.row(78)
-def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_and_shows_language_tags(
+def test_home_recent_sits_above_sound_and_caption_windows_and_shows_language_tags(
     qapp: QApplication,
 ) -> None:
     """Row 78 + 3199 quick win 2: Recent arrives above Sound & Caption windows
     without shifting the top What-to-caption card and shows language pills."""
-
-    class _SoundCommands:
-        def set_speaker_device(self, device: str | None) -> None:
-            return None
-
-        def set_mic_device(self, device: str | None) -> None:
-            return None
-
-        def set_my_speech(self, on: bool) -> None:
-            return None
-
-        def look_for_devices(self, found: object) -> None:
-            return None
-
-        def mic_peak(self) -> float | None:
-            return None
 
     actions = [QAction(t) for t in ("Pause captions", "Lock all", "Hide all")]
     pause, lock, hide = actions
@@ -1428,7 +1434,7 @@ def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_
         lock,
         hide,
         colours=("#4dd0e1", "#a5d66f"),
-        sound=SoundView(Sound(), _SoundCommands()),
+        sound=SoundView(Sound(), FakeSoundCommands()),
     )
     now = datetime(2026, 11, 30, 12, tzinfo=UTC)
     utc = QTimeZone(QByteArray(b"UTC"))
@@ -1467,7 +1473,7 @@ def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_
         page.show()
         qapp.processEvents()
         assert page.sound is not None
-        assert not page.last_session.isVisibleTo(page)
+        assert not page.recent_sessions.isVisibleTo(page)
 
         captioning_y_before = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
 
@@ -1477,12 +1483,12 @@ def test_home_recent_sits_below_sound_and_caption_windows_without_shifting_them_
         captioning_y_after = page.picker_card.captioning.mapTo(page, QPoint(0, 0)).y()
         sound_y_after = page.sound.mapTo(page, QPoint(0, 0)).y()
         lock_y_after = page.lock.mapTo(page, QPoint(0, 0)).y()
-        recent_y = page.last_session.mapTo(page, QPoint(0, 0)).y()
+        recent_y = page.recent_sessions.mapTo(page, QPoint(0, 0)).y()
 
         assert captioning_y_after == captioning_y_before
         assert recent_y >= captioning_y_after + page.picker_card.captioning.height()
-        assert recent_y + page.last_session.height() <= sound_y_after
-        assert recent_y + page.last_session.height() <= lock_y_after
+        assert recent_y + page.recent_sessions.height() <= sound_y_after
+        assert recent_y + page.recent_sessions.height() <= lock_y_after
 
         visible = [slot for slot in page.recent_rows if slot.isVisibleTo(page)]
         assert len(visible) == 2
@@ -1526,8 +1532,8 @@ def test_home_recent_card_has_panel_border_matching_other_cards(
         page.show_recent_sessions((header,), now=now, zone=utc)
         qapp.processEvents()
 
-        assert page.last_session.property("homePanel") is True
-        for panel in (page.picker_card.captioning, page.last_session):
+        assert page.recent_sessions.property("homePanel") is True
+        for panel in (page.picker_card.captioning, page.recent_sessions):
             image = panel.grab().toImage()
             border_pixel = image.pixelColor(image.width() // 2, 0).name()
             assert border_pixel == palette.BORDER.lower()
@@ -1618,6 +1624,7 @@ def test_playing_wave_show_event_reads_motion_preference_under_gc(
         page.deleteLater()
 
 
+@pytest.mark.row(74)
 def test_start_cta_hides_while_actively_listening_and_preserves_keyboard_focus(
     qapp: QApplication,
 ) -> None:
@@ -1690,22 +1697,6 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
     MainWindow viewport height."""
     from tests.ui_next.made_up import tab_stops
 
-    class _SoundCommands:
-        def set_speaker_device(self, device: str | None) -> None:
-            return None
-
-        def set_mic_device(self, device: str | None) -> None:
-            return None
-
-        def set_my_speech(self, on: bool) -> None:
-            return None
-
-        def look_for_devices(self, found: object) -> None:
-            return None
-
-        def mic_peak(self) -> float | None:
-            return None
-
     theme = style.Theme(asdict(MARGIN.light), MARGIN.heading_family, dark=False)
     style.use(theme)
     apps = tuple(
@@ -1720,7 +1711,7 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
         lock,
         hide,
         colours=("#4dd0e1", "#a5d66f"),
-        sound=SoundView(Sound(), _SoundCommands()),
+        sound=SoundView(Sound(), FakeSoundCommands()),
     )
     window = MainWindow(QAction("Quit"))
     window.add_page("home", "Home", page)
@@ -1756,13 +1747,13 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
         viewport = page.viewport()
         assert viewport.height() <= 680
         assert page.sound is not None
-        assert page.last_session.isVisibleTo(page)
+        assert page.recent_sessions.isVisibleTo(page)
         assert page.just_ended.isVisibleTo(page)
         assert page.just_ended_review.isVisibleTo(page)
         assert page.recent_rows[0].isVisibleTo(page)
 
-        recent_top = page.last_session.mapTo(viewport, QPoint(0, 0)).y()
-        recent_bottom = recent_top + page.last_session.height()
+        recent_top = page.recent_sessions.mapTo(viewport, QPoint(0, 0)).y()
+        recent_bottom = recent_top + page.recent_sessions.height()
         just_ended_bottom = (
             page.just_ended.mapTo(viewport, QPoint(0, 0)).y() + page.just_ended.height()
         )
@@ -1797,7 +1788,7 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
             )
         )
         qapp.processEvents()
-        active_recent_top = page.last_session.mapTo(viewport, QPoint(0, 0)).y()
+        active_recent_top = page.recent_sessions.mapTo(viewport, QPoint(0, 0)).y()
         active_first_row_bottom = (
             page.recent_rows[0].mapTo(viewport, QPoint(0, 0)).y()
             + page.recent_rows[0].height()
@@ -1805,7 +1796,7 @@ def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
         active_sound_top = page.sound.mapTo(viewport, QPoint(0, 0)).y()
         assert active_recent_top >= 0
         assert active_first_row_bottom <= viewport.height()
-        assert active_recent_top + page.last_session.height() <= active_sound_top
+        assert active_recent_top + page.recent_sessions.height() <= active_sound_top
     finally:
         window.close()
         style.use(style.Theme())

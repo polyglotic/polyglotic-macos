@@ -80,7 +80,7 @@ class SessionRecordingCoordinator:
         sync_mic: Callable[[], None],
         is_capturing: Callable[[str], bool],
         history_page: HistoryPage | None = None,
-        refresh_last_session: Callable[[], None] = _noop,
+        refresh_recent_sessions: Callable[[], None] = _noop,
         on_show_history_session_end: Callable[[], None] = _noop,
         on_reset_live_context: Callable[[], None] = _noop,
         first_notice_seen: Callable[[], bool] = _always_true,
@@ -97,7 +97,7 @@ class SessionRecordingCoordinator:
         self.sync_mic = sync_mic
         self.is_capturing = is_capturing
         self.history_page = history_page
-        self.refresh_last_session = refresh_last_session
+        self.refresh_recent_sessions = refresh_recent_sessions
         self.on_show_history_session_end = on_show_history_session_end
         self.on_reset_live_context = on_reset_live_context
         self.first_notice_seen = first_notice_seen
@@ -166,7 +166,7 @@ class SessionRecordingCoordinator:
         if self.history_page is not None:
             for sid in finished.session_ids:
                 self.history_page.mark_session_ended(sid)
-        self.refresh_last_session()
+        self.refresh_recent_sessions()
 
     def _flush_closing_sources(self) -> None:
         for src in tuple(self.closing_sources):
@@ -348,7 +348,7 @@ class SessionRecordingCoordinator:
         self.closing_sources.clear()
         self._finish_open_history_sessions()
         self.follow_record_exclusions(allow_auto_start=False)
-        self.refresh_last_session()
+        self.refresh_recent_sessions()
 
     def begin_listening_session(self) -> None:
         if self.history is None:
@@ -359,7 +359,7 @@ class SessionRecordingCoordinator:
             self._finish_open_history_sessions()
             if self.history.has_active_sessions():
                 self.history.finish_session(self._dispatch_ui)
-            self.refresh_last_session()
+            self.refresh_recent_sessions()
         begin_history_listening(self.history, clock=self.clock)
 
     def session_playback_for(

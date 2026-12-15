@@ -567,7 +567,7 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     assert (reopened_saved.session_id, reopened_saved.line_number) == original_location
     shown.line_for = history.line_for
     tools.changed.connect(shown.learning_changed)
-    words = WordsPage(tools, None)
+    words = WordsPage(tools)
     tools.changed.connect(words.learning_changed)
     words.resize(900, 700)
     words.show()

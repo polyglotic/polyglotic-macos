@@ -7711,12 +7711,6 @@
   ],
   [
     "SavedSentences",
-    "No saved sentences yet. Select several words in the caption window, then choose Save sentence.",
-    "",
-    false
-  ],
-  [
-    "SavedSentences",
     "Oldest first",
     "",
     false
@@ -7801,49 +7795,7 @@
   ],
   [
     "SentenceCard",
-    "Add a {language} voice",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Add an {language} voice",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
     "Couldn't save it",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Look it up",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Save sentence",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Say it",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Say it in {language}",
-    "",
-    false
-  ],
-  [
-    "SentenceCard",
-    "Stop",
     "",
     false
   ],
@@ -11839,12 +11791,6 @@
   ],
   [
     "Words",
-    "Ignored",
-    "",
-    false
-  ],
-  [
-    "Words",
     "Just starting - no words known yet",
     "",
     false
@@ -11936,12 +11882,6 @@
   [
     "Words",
     "Only words not yet exported in this format",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Play",
     "",
     false
   ],
@@ -12056,12 +11996,6 @@
   [
     "Words",
     "Sort words",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Stop",
     "",
     false
   ],
@@ -12286,12 +12220,6 @@
     "{known} known · {new} unknown · {unheard} not heard",
     "",
     false
-  ],
-  [
-    "Words",
-    "{language} · %Ln word(s) met",
-    "",
-    true
   ],
   [
     "Words",

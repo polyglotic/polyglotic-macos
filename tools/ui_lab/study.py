@@ -89,7 +89,7 @@ def _study_interface(
     built.hub.window.resize(*scaled(STUDY_SIZE))
     built.hub.window.show()
     lab.pump()
-    built.hub.window.live_strip.click()
+    built.hub.window.live_strips[0].click()
     lab.pump()
     split = built.hub.window.findChild(QSplitter, "study.divider")
     assert split is not None

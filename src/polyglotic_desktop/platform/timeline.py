@@ -1,7 +1,6 @@
-"""Keeping a capture's audio continuous, and which device it follows - the
-parts of capture every OS shares (Windows' WASAPI and macOS' Core Audio
-alike, polyglotic-hq 411).
+"""Timing and device selection shared by native captures (polyglotic-hq 411).
 
+- `Stamper`: Linux and macOS infer packet times from arrivals and sample counts.
 - `Timeline`: loopback and taps deliver nothing (or a stall) while nothing
   plays; gaps become silence, overlaps are dropped, so the audio a source
   delivers is continuous on the app's clock and its times only move
@@ -16,11 +15,31 @@ from collections.abc import Callable
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 
+RESYNC_SEC = 0.2  # tolerate thread jitter, then resync after stalls or clock drift
 GAP_SEC = 0.05  # a jump bigger than this in packet times is a gap or an overlap
 IDLE_FILL_BEHIND_SEC = 0.1  # with no packets, fill silence up to this long ago
 MAX_FILL_SEC = 2.0  # the most silence a gap is filled with
 ENDING_SILENCE_SEC = 1.0  # after an app closes: more than the 0.8s pause
 BYTES_PER_SAMPLE = 4  # float32 mono
+
+
+class Stamper:
+    """When each piece's first sample was captured, on the app's clock: the
+    first from its arrival less its length, the rest counted on in samples
+    - so stamps don't jitter with the threads - until a piece's arrival
+    strays more than RESYNC_SEC from its count (then from its arrival)."""
+
+    def __init__(self) -> None:
+        self._next: float | None = None
+
+    def __call__(self, arrival: float, seconds: float) -> float:
+        guess = arrival - seconds
+        if self._next is None or abs(guess - self._next) > RESYNC_SEC:
+            start = guess
+        else:
+            start = self._next
+        self._next = start + seconds
+        return start
 
 
 class Timeline:

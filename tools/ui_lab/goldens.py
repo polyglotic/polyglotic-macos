@@ -28,7 +28,6 @@ from PySide6.QtGui import QImage
 
 from tools.ui_lab import machines
 
-GOLDENS_ROOT = Path(__file__).resolve().parent / "goldens"
 DEFAULT_GOLDENS = machines.ci_machine().goldens_path
 GOLDENS = DEFAULT_GOLDENS
 MADE_WITH = "goldens.json"

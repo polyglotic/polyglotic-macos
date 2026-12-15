@@ -73,10 +73,16 @@ def test_without_a_record_the_budget_is_the_gate() -> None:
         within(budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: samples(9.1))
 
 
+@pytest.mark.parametrize(
+    "event",
+    ["push", "schedule", "workflow_dispatch"] if sys.platform == "linux" else ["push"],
+)
 def test_main_is_held_to_the_budget_and_keeps_its_record(
     monkeypatch: pytest.MonkeyPatch,
+    event: str,
 ) -> None:
-    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "self-hosted")
     monkeypatch.setenv("GITHUB_REF", "refs/heads/main")
     mains(9.1, 9.1)
     with pytest.raises(
@@ -88,6 +94,18 @@ def test_main_is_held_to_the_budget_and_keeps_its_record(
     record = timing_record.load(budget_judge.RECORD_KIND)
     assert record is not None and record.commit == "abcdef1234"
     assert record.timings[this_test()] == timing_record.Timing(3.0, 3.0)  # the last
+
+
+def test_dispatch_on_a_pr_branch_compares_without_replacing_main(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "self-hosted")
+    monkeypatch.setenv("GITHUB_REF", "refs/heads/example")
+    mains(8.6, 9.0)
+    within(budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: samples(9.1))
+    assert budget_judge.JUDGED[0].as_main
+    assert not budget_judge.keep_mains_record()
 
 
 def test_a_start_keeps_its_own_judging() -> None:

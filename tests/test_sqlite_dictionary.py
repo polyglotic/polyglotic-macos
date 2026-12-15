@@ -1,9 +1,11 @@
 """The dictionary file adapter: what's written is read back the same, in
 order, with merges followed - and a file in another format is refused."""
 
+import functools
 import sqlite3
 import threading
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from tests.lexicon.sample import chinese_sample
@@ -23,16 +25,43 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ports.dictionary import EntryRecord
 
 
-def write_sample(path: Path) -> None:
+@functools.cache
+def _sample_bytes() -> bytes:
     fake = chinese_sample(frequency_ranks=RANKS)
-    write_dictionary(
-        path,
-        {"dictionary": "cedict"},
-        list(fake.by_id.values()),
-        fake.forms,
-        fake.meaning_words,
-        merged={"cedict:merged0000": fake.forms["电脑"][0]},
-    )
+    with TemporaryDirectory() as directory:
+        path = Path(directory) / "cedict.sqlite"
+        write_dictionary(
+            path,
+            {"dictionary": "cedict"},
+            list(fake.by_id.values()),
+            fake.forms,
+            fake.meaning_words,
+            merged={"cedict:merged0000": fake.forms["电脑"][0]},
+        )
+        return path.read_bytes()
+
+
+def write_sample(path: Path) -> None:
+    path.unlink(missing_ok=True)
+    path.write_bytes(_sample_bytes())
+
+
+@functools.cache
+def sample_dictionary_bytes() -> tuple[tuple[str, bytes], ...]:
+    """Share the sample SQLite builds without retaining any caller's writable files."""
+    with TemporaryDirectory() as directory:
+        ecdict = Path(directory) / "ecdict.sqlite"
+        run = EntryRecord("ecdict:run", "run", "", "rʌn", ("v. 跑",), 202)
+        write_dictionary(
+            ecdict,
+            {"dictionary": "ecdict"},
+            [run],
+            {"run": ["ecdict:run"]},
+        )
+        return (
+            ("cedict.sqlite", _sample_bytes()),
+            ("ecdict.sqlite", ecdict.read_bytes()),
+        )
 
 
 def test_what_is_written_reads_back_the_same(tmp_path: Path) -> None:

@@ -81,10 +81,10 @@ def test_kept_row_reuses_verified_links_and_does_not_guess_language(qapp):
     )
 
 
-def test_history_opens_readings_for_the_known_spoken_language_only(qapp, tmp_path):
+def test_history_opens_readings_for_the_known_spoken_language_only(qapp):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
     archive = SqliteHistory(
-        tmp_path / "readings.db", rules=Retention(KeepFor.FOREVER), now=start
+        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=start
     )
     header = SessionHeader(
         "readings",
@@ -155,12 +155,12 @@ def test_history_opens_readings_for_the_known_spoken_language_only(qapp, tmp_pat
 @pytest.mark.parametrize("text_size", ["normal", "largest"])
 @pytest.mark.row(115)
 def test_replay_lights_fast_words_and_their_translated_spans(
-    qapp, tmp_path, monkeypatch, text_size
+    qapp, monkeypatch, text_size
 ):
     monkeypatch.setattr(style, "_text_scale", 1.0)
     monkeypatch.setattr(style, "_app_text_size", style.APP_TEXT_SIZES[text_size])
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(tmp_path / "timed.db", rules=Retention(), now=start)
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(), now=start)
     header = SessionHeader(
         "timed",
         start.isoformat(),
@@ -340,11 +340,11 @@ def test_replay_lights_fast_words_and_their_translated_spans(
 @pytest.mark.timing
 @pytest.mark.parametrize("at_line", [None, 3999])
 def test_4000_linked_rows_open_within_the_session_budget(
-    qapp: QApplication, tmp_path, at_line: int | None
+    qapp: QApplication, at_line: int | None
 ):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
     archive = SqliteHistory(
-        tmp_path / "linked.db", rules=Retention(KeepFor.FOREVER), now=start
+        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=start
     )
     header = SessionHeader(
         "linked",

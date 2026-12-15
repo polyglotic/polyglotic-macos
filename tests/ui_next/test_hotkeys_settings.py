@@ -42,6 +42,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey
 from polyglotic_desktop.core.listening.hotkeys import (
     DICTATE,
+    LIVE_SPACE,
     Hotkey,
     HotkeyScope,
 )
@@ -422,7 +423,7 @@ def test_the_app_takes_its_hotkeys_again_when_one_changes() -> None:
     assert len(held.alternatives["pause"]) == 2
     assert "ctrl+alt+shift+p" not in held.alternatives["pause"]
     assert held.not_working(["lock", "pause", "copy"]) == ["pause", "copy"]
-    assert held.live_space
+    assert held.local_bound[LIVE_SPACE] == "live"
     assert held.not_working(["live"]) == []
     assert not held.follow(hotkey_keys({}), dictation)  # nothing changed
     before = len(FakeHotkeys.made)
@@ -430,7 +431,7 @@ def test_the_app_takes_its_hotkeys_again_when_one_changes() -> None:
     assert first.stopped
     second = FakeHotkeys.made[before]
     assert {"f9", "ctrl+alt+c"} <= set(second.bindings)
-    assert not held.live_space
+    assert LIVE_SPACE not in held.local_bound
     second.bindings["f9"]()
     assert pressed == ["live"]
     # dictation's key made a hotkey's (a file edited by hand): dictation keeps it
@@ -811,43 +812,56 @@ def test_back_to_live_hides_a_key_when_global_keys_are_unavailable(
     assert window.pill.keycap.text() == ""
 
 
-def test_space_goes_live_but_a_focused_edit_keeps_it(qapp: QApplication) -> None:
-    from PySide6.QtTest import QTest
-    from PySide6.QtWidgets import QLineEdit
-    from tests.ui_next.test_caption_window import window_of
+@pytest.fixture
+def default_hotkeys(qapp: QApplication) -> Iterator[DesktopApp]:
+    desktop = DesktopApp(MemorySettingsStore({}), None, FakeAppList())
+    hotkeys = AppHotkeys(FakeHotkeys, desktop.hotkey_pressed.emit)
+    local = LocalHotkeys(qapp, desktop.hotkey_pressed.emit)
+    keys = hotkey_keys({})
+    hotkeys.follow(keys, scopes=hotkey_scopes(keys, {}))
+    local.set_bindings(hotkeys.local_bound)
+    desktop.set_hotkeys(keys)
+    try:
+        yield desktop
+    finally:
+        qapp.removeEventFilter(local)
+        local.deleteLater()
+        hotkeys.stop()
+        desktop.close()
 
-    from polyglotic_desktop.main import LocalLiveShortcut
 
+def test_space_goes_live_but_a_focused_edit_keeps_it(
+    qapp: QApplication, default_hotkeys: DesktopApp
+) -> None:
     window = window_of(qapp, captions=25)
-    action = QAction(window)
     calls: list[bool] = []
-    action.triggered.connect(lambda: calls.append(True))
-    action.triggered.connect(window.go_live)
-    shortcut = LocalLiveShortcut(qapp, action)
-    shortcut.enabled = True
+    default_hotkeys.go_live.triggered.connect(lambda: calls.append(True))
+    default_hotkeys.go_live.triggered.connect(window.go_live)
     try:
         window.canvas.scroll_by(400)
         assert not window.view.scroll.following
         QTest.keyClick(window, Qt.Key.Key_Space)
+        qapp.processEvents()
         assert calls == [True]
+        assert window.view.scroll.following
 
         window.canvas.scroll_by(400)
         line = QLineEdit(window)
         line.show()
         line.setFocus()
+        assert qapp.focusWidget() is line
         QTest.keyClick(line, Qt.Key.Key_Space)
+        qapp.processEvents()
         assert line.text() == " "
         assert calls == [True]
         assert not window.view.scroll.following
     finally:
-        qapp.removeEventFilter(shortcut)
-        shortcut.deleteLater()
         window.close()
 
 
 @pytest.mark.parametrize("kind", ["caption", "transcript", "joined"])
 def test_space_still_goes_live_after_clicking_back_on_window_text(
-    qapp: QApplication, kind: str
+    qapp: QApplication, kind: str, default_hotkeys: DesktopApp
 ) -> None:
     """A click back on displayed text must not turn Space into typing."""
     captions = [window_of(qapp, captions=25)]
@@ -870,15 +884,8 @@ def test_space_still_goes_live_after_clicking_back_on_window_text(
         text = captions[0]
         click_at = captions[0].canvas.geometry().center()
     away = QLineEdit()
-    desktop = DesktopApp(MemorySettingsStore({}), None, FakeAppList())
     calls: list[bool] = []
-    desktop.go_live.triggered.connect(lambda: calls.append(True))
-    hotkeys = AppHotkeys(FakeHotkeys, desktop.hotkey_pressed.emit)
-    local = LocalHotkeys(qapp, desktop.hotkey_pressed.emit)
-    keys = hotkey_keys({})
-    hotkeys.follow(keys, scopes=hotkey_scopes(keys, {}))
-    local.set_bindings(hotkeys.local_bound)
-    desktop.set_hotkeys(keys)
+    default_hotkeys.go_live.triggered.connect(lambda: calls.append(True))
     try:
         window.show()
         qapp.processEvents()
@@ -901,14 +908,10 @@ def test_space_still_goes_live_after_clicking_back_on_window_text(
         qapp.processEvents()
         assert calls == [True, True]
     finally:
-        qapp.removeEventFilter(local)
-        local.deleteLater()
-        hotkeys.stop()
         away.close()
         window.close()
         for caption in captions:
             caption.close()
-        desktop.close()
 
 
 LONGEST_LIVE_WORDS = [

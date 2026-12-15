@@ -377,6 +377,18 @@ class SavedCard(QFrame):
                 button.ink = ink
                 button.update()
 
+    def set_surface(
+        self,
+        *,
+        icon_ink: tuple[str, str, str] | None,
+        tag_surface: tuple[bool, str, str] | None = None,
+        reading_surface: tuple[str, str, str, str, bool] | None = None,
+    ) -> None:
+        self.set_icon_ink(icon_ink)
+        if self.language_tag is not None:
+            self.language_tag.set_surface(tag_surface)
+        self.original_label.set_surface_colors(reading_surface)
+
     def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() == Qt.MouseButton.LeftButton:
             self.selected.emit(self)
@@ -546,7 +558,25 @@ class PanelWordRow(QFrame):
         self.meaning_label: QLabel | None = None
         self._save_button: QPushButton | None = None
         self._reveal_button: QPushButton | None = None
+        self._icon_ink: tuple[str, str, str] | None = None
+        self._tag_surface: tuple[bool, str, str] | None = None
         self.bind(occurrence, learner, show_key=show_key, expanded=expanded)
+
+    def set_surface(
+        self,
+        *,
+        icon_ink: tuple[str, str, str] | None = None,
+        tag_surface: tuple[bool, str, str] | None = None,
+    ) -> None:
+        self._icon_ink = icon_ink
+        self._tag_surface = tag_surface
+        for button in self.findChildren(GlyphButton):
+            if button.ink != icon_ink:
+                button.ink = icon_ink
+                button.update()
+        for tag in self.findChildren(LanguageTag):
+            tag.set_surface(tag_surface)
+        self.update()
 
     def bind(
         self,

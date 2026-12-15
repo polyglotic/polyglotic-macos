@@ -18,16 +18,19 @@ import time
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
-from shutil import copyfileobj, rmtree, which
+from shutil import copyfile, copyfileobj, rmtree, which
 from tempfile import TemporaryDirectory
 
-from tools.ci_batches import load, make_plan, read_reports, report
+from tools.ci_batches import SERIAL_QUIT, load, make_plan, read_reports, report
+from tools.ci_quiet import quiet_timing_pool
 from tools.ci_workers import WorkerPool, worker_env
 from tools.release_src_cache import RELEASE_SRC_CACHE_ENV, rmtree_writable
 
 # A single pytest accumulated 1.4 GiB by the middle of the suite on gpubox.
 # Keep the file-size cuts stable and use prior durations only to order them.
 BATCHES = 24
+# Bound the time a stalled pytest can keep other jobs out of a quiet run.
+QUIET_RUN_SECONDS = 360
 TIMING_FILES = "POLYGLOTIC_TIMING_FILES"
 SCRATCH_ENV = "POLYGLOTIC_CI_SCRATCH"
 # Keep room for pytest's fault traceback, capped at 64 KiB per diagnostic stream.
@@ -147,18 +150,18 @@ def _manifest(files: list[str], selected: set[str]) -> str:
     return f"{digest.hexdigest()}:{names}"
 
 
-def _timing_batches(batches: list[list[str]]) -> list[list[str]]:
+def _timing_files(batches: list[list[str]]) -> list[str]:
     # A standalone run or incomplete collection still discovers every file.
     # Never use a previous checkout's timings to *select* tests.
+    files = [name for batch in batches for name in batch]
     manifest = os.environ.get(TIMING_FILES, "")
     if manifest:
-        files = [name for batch in batches for name in batch]
         with suppress(ValueError, TypeError):
             selected = set(json.loads(manifest.partition(":")[2]))
             if selected and manifest == _manifest(files, selected):
-                return [[name for name in files if name in selected]]
+                return [name for name in files if name in selected]
         print("Stale timing selection. Collecting all files.", flush=True)
-    return batches
+    return files
 
 
 def _remember(history: Path, times: dict[str, float]) -> None:
@@ -201,7 +204,9 @@ def _start(
     directory: Path,
     files: list[str],
     metrics: list[str],
-    cache_dir: Path | None = None,
+    *,
+    cache_dir: Path,
+    quiet: bool,
 ) -> subprocess.Popen[bytes]:
     scratch = directory / "work"
     scratch.mkdir(parents=True)
@@ -215,7 +220,10 @@ def _start(
         "timing" if lane == "timing" else "not timing",
         "-p",
         "tools.pytest_empty_ok",
-        "--empty-selection-ok",
+        # Only the standalone workflow requires a complete measurement.
+        *([] if quiet else ["--empty-selection-ok"]),
+        # A broken module must fail the lane without hiding all other samples.
+        *(["--continue-on-collection-errors"] if lane == "timing" else []),
         "--ci-batch",
         str(directory),
         "--basetemp",
@@ -234,11 +242,11 @@ def _start(
     env["TMPDIR"] = str(scratch)
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONFAULTHANDLER"] = "1"
-    if cache_dir is not None:
-        env[RELEASE_SRC_CACHE_ENV] = str(cache_dir)
+    env[RELEASE_SRC_CACHE_ENV] = str(cache_dir)
     env.pop("GITHUB_ENV", None)
     # Tests exercise nested worker pools. Only the lane owns the metrics file.
     env.pop("CI_METRICS_PATH", None)
+    env.pop("CI_TIMING_REPORTS", None)
     if "GITHUB_STEP_SUMMARY" in env:
         env["GITHUB_STEP_SUMMARY"] = str(directory / "summary.md")
     with (
@@ -300,7 +308,14 @@ def _record_batch(lane: str, index: int, started: float) -> None:
             print("Could not append batch metrics", file=sys.stderr)
 
 
-def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
+def _run(
+    lane: str,
+    batches: list[list[str]],
+    root: Path,
+    history: Path,
+    *,
+    quiet: bool = False,
+) -> int:
     timer = which("time") if sys.platform == "linux" else None
     metrics = [timer, "-f", METRICS_FORMAT] if timer else []
     if not metrics:
@@ -309,7 +324,12 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
         )
 
     pending = list(range(1, len(batches) + 1))
+    serial = None
     if lane == "functional":
+        # Keep the stalled quit deadline on every PR, without competing with
+        # the other pytest processes or waiting for an optional timing run.
+        if batches[-1] == [SERIAL_QUIT]:
+            serial = pending.pop()
         times = {k: v for k, v in load(history).items() if isinstance(v, int | float)}
         pending.sort(
             key=lambda i: sum(times.get(name, 0) for name in batches[i - 1]),
@@ -322,9 +342,16 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
     started: dict[int, float] = {}
     exits: dict[int, tuple[int, _BatchOutcome]] = {}
     try:
-        with WorkerPool(len(batches), timing=lane == "timing") as pool:
+        with (
+            quiet_timing_pool()
+            if quiet
+            else WorkerPool(len(batches), timing=lane == "timing")
+        ) as pool:
             try:
-                while pending or active:
+                while pending or active or serial:
+                    if not pending and not active and serial:
+                        pending.append(serial)
+                        serial = None
                     if pending:
                         for _ in range(pool.acquire(len(pending))):
                             index = pending.pop(0)
@@ -340,6 +367,7 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
                                 files,
                                 metrics,
                                 cache_dir=cache_dir,
+                                quiet=quiet,
                             )
                     for index, process in list(active.items()):
                         if (code := process.poll()) is not None:
@@ -348,6 +376,13 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
                             print(f"{lane} batch {index} exited {code}", flush=True)
                             exits[index] = code, _finish(root / str(index))
                             pool.release(1)
+                        elif (
+                            quiet
+                            and time.monotonic() - started[index] >= QUIET_RUN_SECONDS
+                        ):
+                            raise SystemExit(
+                                "Quiet timing exceeded the measurement deadline"
+                            )
                     if pending or active:
                         time.sleep(0.2)
             finally:
@@ -384,6 +419,14 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
             missing.append(f"{lane} batch {index} (exit {code}){outcome.diagnostics}")
         else:
             reports.append(root / str(index) / "report.xml")
+    if lane == "timing" and (destination := os.environ.get("CI_TIMING_REPORTS")):
+        # The nightly artifact keeps pytest durations and the judge's actual
+        # budget samples separate. Both would be deleted with the scratch tree.
+        for path in reports:
+            for name in ("report.xml", "summary.md"):
+                source = path.with_name(name)
+                if source.is_file():
+                    copyfile(source, Path(destination) / f"{path.parent.name}-{name}")
     results = read_reports(reports)
     _report_disk_usage(lane, disk_usage)
     report_code = report(results, missing)
@@ -424,15 +467,22 @@ def _lane_directory(lane: str) -> TemporaryDirectory[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mark", choices=("functional", "timing"))
-    lane = parser.parse_args().mark
+    parser.add_argument(
+        "--quiet", action="store_true", help="wait for exclusive Linux timing"
+    )
+    args = parser.parse_args()
+    lane = args.mark
+    if args.quiet and lane != "timing":
+        parser.error("--quiet requires the timing lane")
     batches = make_plan(Path.cwd(), BATCHES)
-    if lane == "timing":
-        batches = _timing_batches(batches)
     if not batches:
         parser.error("No test batches found")
+    if lane == "timing":
+        # Only a small fraction runs. Collect once even without a functional handoff.
+        batches = [_timing_files(batches)]
     history = Path.home() / ".polyglotic-ci" / "desktop-functional.json"
     with _lane_directory(lane) as directory:
-        return _run(lane, batches, Path(directory), history)
+        return _run(lane, batches, Path(directory), history, quiet=args.quiet)
 
 
 if __name__ == "__main__":

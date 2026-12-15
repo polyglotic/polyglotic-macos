@@ -108,6 +108,18 @@ echo "source_parts='$APT_TEST_DIR/sources.list.d'"
     return tmp_path
 
 
+def _command(apt: Path) -> list[str]:
+    return ["bash", str(SCRIPT), str(apt / "qt-libs")]
+
+
+def _run(
+    apt: Path, *, check: bool = True, timeout: int = 10
+) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        _command(apt), check=check, capture_output=True, text=True, timeout=timeout
+    )
+
+
 FONTS = ("DejaVuSans.ttf", "NotoSans-Regular.ttf", "wqy-microhei.ttc")
 
 
@@ -123,13 +135,7 @@ def test_complete_host_bypasses_apt(
     config.write_text("#!/bin/bash\nexit 99\n", encoding="utf-8")
     config.chmod(0o755)
     target = apt / "qt-libs"
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(target)],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt)
     assert run.stdout.splitlines() == [
         f"FONTCONFIG_FILE={target}/fonts.conf",
         "QT_QPA_PLATFORM=offscreen",
@@ -164,13 +170,7 @@ def test_one_missing_dependency_uses_private_ubuntu_packages(
     monkeypatch.setenv("TEST_FONTS", "\n".join(f for f in FONTS if f != missing))
     monkeypatch.setenv("LD_LIBRARY_PATH", "/existing")
     target = apt / "qt-libs"
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(target)],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt)
     assert (apt / "update.args").exists()
     packages = (apt / "cache.args").read_text(encoding="utf-8").splitlines()
     assert {
@@ -196,15 +196,28 @@ def test_older_ubuntu_uses_the_pre_time64_glib_package(
     apt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("APT_TEST_LEGACY", "1")
-    subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=True,
-        capture_output=True,
-        timeout=10,
-    )
+    subprocess.run(_command(apt), check=True, capture_output=True, timeout=10)
     packages = (apt / "cache.args").read_text(encoding="utf-8").splitlines()
     assert "libglib2.0-0" in packages
     assert "libglib2.0-0t64" not in packages
+
+
+MIRROR = "https://mirror.example.org/pub/ubuntu"
+APT_LOGS = ("update.args", "cache.args", "fonts-wqy-microhei.args")
+
+
+def _assert_apt_options(apt: Path) -> None:
+    update_args = (apt / "update.args").read_text(encoding="utf-8").splitlines()
+    source_opts = {arg for arg in update_args if arg.startswith("Dir::Etc::Source")}
+    assert len(source_opts) == 2
+    expected = source_opts | {
+        "Acquire::http::Timeout=20",
+        "Acquire::https::Timeout=20",
+        "Acquire::Retries=3",
+    }
+    for log in APT_LOGS:
+        contents = (apt / log).read_text(encoding="utf-8").splitlines()
+        assert expected.issubset(contents)
 
 
 def test_mirror_preserves_source_metadata_and_reaches_all_apt_commands(
@@ -222,22 +235,15 @@ def test_mirror_preserves_source_metadata_and_reaches_all_apt_commands(
     (apt / "sources.list").write_text(legacy, encoding="utf-8")
     (apt / "sources.list.d" / "ubuntu.sources").write_text(deb822, encoding="utf-8")
     (apt / "sources.list.d" / "vendor.list").write_text(third_party, encoding="utf-8")
-    mirror = "https://mirror.example.org/pub/ubuntu"
-    monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", mirror + "/")
+    monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", MIRROR + "/")
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt)
 
-    assert legacy.replace("http://archive.ubuntu.com/ubuntu/", mirror) in run.stderr
+    assert legacy.replace("http://archive.ubuntu.com/ubuntu/", MIRROR) in run.stderr
     assert (
         deb822.replace(
             "https://security.ubuntu.com/ubuntu/ http://gb.archive.ubuntu.com/ubuntu",
-            f"{mirror} {mirror}",
+            f"{MIRROR} {MIRROR}",
         )
         in run.stderr
     )
@@ -247,21 +253,10 @@ def test_mirror_preserves_source_metadata_and_reaches_all_apt_commands(
         encoding="utf-8"
     ) == deb822
     assert "QT_QPA_PLATFORM=offscreen" in run.stdout
-
-    update_args = (apt / "update.args").read_text(encoding="utf-8").splitlines()
-    source_opts = {arg for arg in update_args if arg.startswith("Dir::Etc::Source")}
-    assert len(source_opts) == 2
-    expected = source_opts | {
-        "Acquire::http::Timeout=20",
-        "Acquire::https::Timeout=20",
-        "Acquire::Retries=3",
-    }
-    for log in ("update.args", "cache.args", "fonts-wqy-microhei.args"):
-        contents = (apt / log).read_text(encoding="utf-8").splitlines()
-        assert expected.issubset(contents)
+    _assert_apt_options(apt)
 
 
-@pytest.mark.parametrize("mirror", [None, "https://mirror.example.org/pub/ubuntu"])
+@pytest.mark.parametrize("mirror", [None, MIRROR])
 def test_a_third_party_source_cannot_fail_the_update(
     apt: Path, monkeypatch: pytest.MonkeyPatch, mirror: str | None
 ) -> None:
@@ -293,13 +288,7 @@ def test_a_third_party_source_cannot_fail_the_update(
     if mirror:
         monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", mirror + "/")
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt)
 
     expected_uri = mirror or "http://archive.ubuntu.com/ubuntu/"
     assert f"deb [arch=amd64] {expected_uri} noble main" in run.stderr
@@ -312,17 +301,8 @@ def test_a_third_party_source_cannot_fail_the_update(
         encoding="utf-8"
     ) == deb822
     assert "QT_QPA_PLATFORM=offscreen" in run.stdout
-
-    update_args = (apt / "update.args").read_text(encoding="utf-8").splitlines()
-    source_opts = {arg for arg in update_args if arg.startswith("Dir::Etc::Source")}
-    assert len(source_opts) == 2
-    expected = source_opts | {
-        "Acquire::http::Timeout=20",
-        "Acquire::https::Timeout=20",
-        "Acquire::Retries=3",
-    }
-    for log in ("update.args", "cache.args", "fonts-wqy-microhei.args"):
-        assert expected.issubset((apt / log).read_text(encoding="utf-8").splitlines())
+    _assert_apt_options(apt)
+    for log in APT_LOGS:
         assert not any(
             host in (apt / log).read_text(encoding="utf-8")
             for host in ("packages.example.org", "ppa.launchpadcontent.net")
@@ -346,7 +326,7 @@ AZURE_AND_SECURITY = (
 copy of the archive (1850 M10)."""
 
 
-@pytest.mark.parametrize("mirror", [None, "https://mirror.example.org/pub/ubuntu"])
+@pytest.mark.parametrize("mirror", [None, MIRROR])
 def test_azure_archive_stanza_is_kept_and_rewritten_to_the_mirror(
     apt: Path, monkeypatch: pytest.MonkeyPatch, mirror: str | None
 ) -> None:
@@ -356,13 +336,7 @@ def test_azure_archive_stanza_is_kept_and_rewritten_to_the_mirror(
     if mirror:
         monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", mirror + "/")
 
-    subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    _run(apt)
 
     updated = (apt / "apt-get-sources.log").read_text(encoding="utf-8")
     uri = mirror or "http://azure.archive.ubuntu.com/ubuntu/"
@@ -370,9 +344,7 @@ def test_azure_archive_stanza_is_kept_and_rewritten_to_the_mirror(
     assert f"URIs: {uri}\nSuites: noble-security\n" in updated
 
 
-def test_a_non_ubuntu_source_is_still_dropped(
-    apt: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_non_ubuntu_source_is_still_dropped(apt: Path) -> None:
     (apt / "sources.list.d" / "ubuntu.sources").write_text(
         "Types: deb\n"
         "URIs: http://security.ubuntu.com/ubuntu/\n"
@@ -392,13 +364,7 @@ def test_a_non_ubuntu_source_is_still_dropped(
         encoding="utf-8",
     )
 
-    subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=True,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    _run(apt)
 
     updated = (apt / "apt-get-sources.log").read_text(encoding="utf-8")
     assert "Suites: noble-security" in updated
@@ -407,25 +373,21 @@ def test_a_non_ubuntu_source_is_still_dropped(
     assert "deb " not in updated
 
 
-def test_a_failing_apt_cache_fails_the_step(
-    apt: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def _use_archive(apt: Path) -> None:
     (apt / "sources.list").write_text(
         "deb http://archive.ubuntu.com/ubuntu/ noble main\n", encoding="utf-8"
     )
+
+
+def test_a_failing_apt_cache_fails_the_step(apt: Path) -> None:
+    _use_archive(apt)
     (apt / "bin" / "apt-cache").write_text(
         "#!/usr/bin/env bash\necho 'E: The package cache file is corrupted' >&2\n"
         "echo fonts-dejavu-core\nexit 100\n",
         encoding="utf-8",
     )
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt, check=False)
 
     assert run.returncode != 0
     assert not run.stdout
@@ -437,18 +399,10 @@ def test_update_failure_stops_before_download_with_the_system_sources(
     apt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("POLYGLOTIC_APT_TIMEOUT_SECONDS", "1")
-    (apt / "sources.list").write_text(
-        "deb http://archive.ubuntu.com/ubuntu/ noble main\n", encoding="utf-8"
-    )
+    _use_archive(apt)
     monkeypatch.setenv("APT_TEST_FAIL_OFFICIAL", "1")
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt, check=False)
 
     assert run.returncode == 1
     assert not run.stdout
@@ -475,13 +429,7 @@ def test_system_sources_timeout_retries_against_archive(
     monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
     monkeypatch.setenv("APT_TEST_SLOW", "system")
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    run = _run(apt, check=False, timeout=30)
 
     assert run.returncode == 0
     phases = (apt / "apt-get-phases.log").read_text(encoding="utf-8").splitlines()
@@ -503,24 +451,20 @@ def test_system_sources_timeout_retries_against_archive(
     assert "QT_QPA_PLATFORM=offscreen" in run.stdout
 
 
+def _slow_mirrors(apt: Path, monkeypatch: pytest.MonkeyPatch, which: str) -> None:
+    _use_archive(apt)
+    monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", "https://mirror.example.org/ubuntu")
+    monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
+    monkeypatch.setenv("APT_TEST_SLOW", which)
+
+
 def test_a_slow_first_mirror_falls_back_to_the_archive(
     apt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (apt / "sources.list").write_text(
-        "deb http://archive.ubuntu.com/ubuntu/ noble main\n", encoding="utf-8"
-    )
-    monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", "https://mirror.example.org/ubuntu")
-    monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
-    monkeypatch.setenv("APT_TEST_SLOW", "first")
+    _slow_mirrors(apt, monkeypatch, "first")
 
     deadline = time.monotonic() + 7
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    run = _run(apt, check=False, timeout=30)
 
     assert run.returncode == 0
     assert time.monotonic() < deadline
@@ -533,21 +477,10 @@ def test_a_slow_first_mirror_falls_back_to_the_archive(
 def test_both_mirrors_slow_fails_by_name_within_the_caps(
     apt: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    (apt / "sources.list").write_text(
-        "deb http://archive.ubuntu.com/ubuntu/ noble main\n", encoding="utf-8"
-    )
-    monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", "https://mirror.example.org/ubuntu")
-    monkeypatch.setenv("POLYGLOTIC_APT_WALL_SECONDS", "2")
-    monkeypatch.setenv("APT_TEST_SLOW", "both")
+    _slow_mirrors(apt, monkeypatch, "both")
 
     deadline = time.monotonic() + 7
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
+    run = _run(apt, check=False, timeout=30)
 
     assert run.returncode == 1
     assert time.monotonic() < deadline
@@ -555,6 +488,11 @@ def test_both_mirrors_slow_fails_by_name_within_the_caps(
         "Qt libraries: both mirrors failed within 2 s each "
         "(https://mirror.example.org/ubuntu, archive.ubuntu.com)"
     ) in run.stderr
+
+
+def _update_phases(apt: Path) -> list[str]:
+    phases = (apt / "apt-get-phases.log").read_text(encoding="utf-8")
+    return [line for line in phases.splitlines() if line.startswith("enter|update|")]
 
 
 @pytest.mark.parametrize(
@@ -576,23 +514,11 @@ def test_fallback_differs_from_a_failed_archive_primary(
         monkeypatch.setenv("POLYGLOTIC_APT_MIRROR", mirror)
     monkeypatch.setenv("APT_TEST_FAIL_OFFICIAL", "1")
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt, check=False)
 
     assert run.returncode == 1
     assert not run.stdout
-    updates = [
-        line.split("|", 2)[2]
-        for line in (apt / "apt-get-phases.log")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.startswith("enter|update|")
-    ]
+    updates = [line.split("|", 2)[2] for line in _update_phases(apt)]
     hosts = [re.findall(r"https?://([^/\s]+)", sources) for sources in updates]
     assert hosts == [["archive.ubuntu.com"]]
     primary = mirror or "image sources"
@@ -622,22 +548,10 @@ def test_a_security_host_failure_still_falls_back_to_the_archive(apt: Path) -> N
         encoding="utf-8",
     )
 
-    run = subprocess.run(
-        ["bash", str(SCRIPT), str(apt / "qt-libs")],
-        check=False,
-        capture_output=True,
-        text=True,
-        timeout=10,
-    )
+    run = _run(apt, check=False)
 
     assert run.returncode == 0
-    updates = [
-        line
-        for line in (apt / "apt-get-phases.log")
-        .read_text(encoding="utf-8")
-        .splitlines()
-        if line.startswith("enter|update|")
-    ]
+    updates = _update_phases(apt)
     assert len(updates) == 2  # the image's sources, then the fallback
     assert "security.ubuntu.com" not in updates[1]
     assert "is the host that failed" not in run.stderr

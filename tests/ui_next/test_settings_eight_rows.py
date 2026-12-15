@@ -4,11 +4,9 @@ Clipping follows the open History archive. Existing audio keeps the
 management action available.
 """
 
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QObject, QPoint, Qt, QTimer, QUrl, Slot
 from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtTest import QSignalSpy, QTest
@@ -22,6 +20,7 @@ from PySide6.QtWidgets import (
 )
 from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import MemorySettingsStore
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import MIC
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -55,24 +54,11 @@ ROWS = (
 )
 """The ordinary settings, in order with recording available."""
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each page deleted at the end of its test, its panels with it."""
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
 
 def page_with(look: LookView | None = None) -> SettingsPage:
     page = SettingsPage([("de", "Deutsch")], look=look or LookView(CaptionLook()))
     page.resize(900, 700)  # the main window's room for a page
-    MADE.append(page)
+    kept_widgets.append(page)
     return page
 
 
@@ -80,7 +66,7 @@ def shown(qapp: QApplication, page: SettingsPage) -> SettingsPage:
     """`page` in a real main window, as `main` holds it (beside Home, its
     entry at the sidebar's foot), opened by a click on that entry."""
     window = MainWindow(QAction("Quit"))
-    MADE.append(window)
+    kept_widgets.append(window)
     window.add_page("home", "Home", QWidget())
     window.add_page("settings", "Settings", page, "foot")
     window.resize(1100, 740)
@@ -676,7 +662,7 @@ def test_a_way_in_to_hotkeys_lands_there_when_the_window_was_hidden(
     `show_section("hotkeys")`, then shows the window (`main.py:4393-4395`)."""
     page = page_with()
     window = MainWindow(QAction("Quit"))
-    MADE.append(window)
+    kept_widgets.append(window)
     window.add_page("home", "Home", QWidget())
     window.add_page("settings", "Settings", page, "foot")
     window.resize(900, 600)

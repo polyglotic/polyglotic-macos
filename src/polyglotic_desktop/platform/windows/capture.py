@@ -32,7 +32,7 @@ Windows recorded them (their QPC position, the same clock as
   (polyglotic-hq 557, decision 0266: such a thread ended for good, and
   quietly, and an app's failed open was never tried again).
 - **Silence:** loopback delivers nothing while nothing plays, so gaps are
-  filled with zeros (`platform.timeline.Timeline`, shared with macOS), and
+  filled with zeros (`platform.timeline.Timeline`, shared with macOS and Linux), and
   the audio a source delivers is continuous.
 """
 
@@ -48,10 +48,8 @@ from typing import NamedTuple
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.capture_restarts import Backoff, CaptureThread, why
-from polyglotic_desktop.platform.capture_restarts import Trial as CaptureTrial
-from polyglotic_desktop.platform.timeline import BYTES_PER_SAMPLE as _BYTES_PER_SAMPLE
 from polyglotic_desktop.platform.timeline import (
-    MAX_FILL_SEC,  # noqa: F401 - its tests read it here
+    BYTES_PER_SAMPLE,
     Timeline,
     wanted_device,
 )
@@ -145,8 +143,8 @@ _FORMAT = _WAVEFORMATEX(
     _WAVE_FORMAT_IEEE_FLOAT,
     1,
     VAD_SAMPLE_RATE,
-    VAD_SAMPLE_RATE * _BYTES_PER_SAMPLE,
-    _BYTES_PER_SAMPLE,
+    VAD_SAMPLE_RATE * BYTES_PER_SAMPLE,
+    BYTES_PER_SAMPLE,
     32,
     0,
 )
@@ -337,7 +335,7 @@ class _Stream:
             self._get(
                 byref(data), byref(frames), byref(flags), byref(position), byref(qpc)
             )
-            n = frames.value * _BYTES_PER_SAMPLE
+            n = frames.value * BYTES_PER_SAMPLE
             silent = flags.value & _BUFFERFLAGS_SILENT or not data
             out.append(
                 (qpc.value / 1e7, bytes(n) if silent else ctypes.string_at(data, n))
@@ -356,9 +354,6 @@ class _Stream:
         if self.event:
             _kernel32.CloseHandle(self.event)
             self.event = None
-
-
-Trial = CaptureTrial
 
 
 class _CaptureTarget(NamedTuple):

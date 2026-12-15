@@ -71,12 +71,12 @@ def docked_glass_palette(look: CaptionLook) -> DockedGlassPalette:
         light=light,
         text=readable_on(look.original, worst_under, AA_TEXT),
         translation=readable_on(look.translation, worst_under, AA_TEXT),
-        dim=readable_on("#4a505c" if light else "#c2c9d6", worst_under, AA_TEXT),
-        faint=readable_on("#525866" if light else "#a8b1c2", worst_under, AA_TEXT),
+        dim=readable_on("#323845" if light else "#d2d8e4", worst_under, AA_TEXT),
+        faint=readable_on("#404756" if light else "#bcc5d4", worst_under, AA_TEXT),
         accent="#1d2430" if light else "#e9ecf1",
         accent_text="#ffffff" if light else "#11151d",
         focus="#7b4fd6" if light else "#ff8fbe",
-        track_color="#cfd4dc" if light else "#3a4252",
+        track_color="#9da6b5" if light else "#4c566a",
         shade="20,24,32" if light else "255,255,255",
     )
 

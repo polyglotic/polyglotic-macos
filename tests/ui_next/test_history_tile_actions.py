@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import pytest
 from PySide6.QtCore import (
     QCoreApplication,
     QEvent,
@@ -12,7 +13,6 @@ from PySide6.QtCore import (
     QPointF,
     QRect,
     Qt,
-    QTimer,
     QTimeZone,
 )
 from PySide6.QtGui import QColor, QKeySequence, QMouseEvent
@@ -22,9 +22,9 @@ from PySide6.QtWidgets import (
     QApplication,
     QLineEdit,
     QListWidgetItem,
-    QMessageBox,
     QToolTip,
 )
+from tests.ui_next.history_delete import confirm_delete
 from tools.ui_lab.checks import tab_order
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -131,26 +131,6 @@ def _flush() -> None:
     QApplication.processEvents()
 
 
-def _confirm_delete(prompts: list[str] | None = None) -> None:
-    def accept() -> None:
-        dialog = QApplication.activeModalWidget()
-        if isinstance(dialog, QMessageBox):
-            if prompts is not None:
-                prompts.append(dialog.text())
-            delete = next(
-                (
-                    btn
-                    for btn in dialog.buttons()
-                    if dialog.buttonRole(btn) == QMessageBox.ButtonRole.DestructiveRole
-                ),
-                None,
-            )
-            assert delete is not None
-            delete.click()
-
-    QTimer.singleShot(0, accept)
-
-
 def test_history_has_no_universal_action_bar_and_actions_live_inside_the_tile(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -240,7 +220,7 @@ def test_hovering_another_tile_acts_on_the_hovered_tile_not_the_selected_one(
         page.list.setCurrentItem(_row(page, "newer"))
         older = _row(page, "older")
         _hover_row(page, older)
-        _confirm_delete()
+        confirm_delete()
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert archive.get_session("older") is None
         assert archive.get_session("newer") is not None
@@ -314,7 +294,7 @@ def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
         assert page.list.hasFocus()
 
         # Delete key on the focused tile deletes with Undo.
-        _confirm_delete()
+        confirm_delete()
         QTest.keyClick(page.list, Qt.Key.Key_Delete)
         assert archive.get_session("one") is None
         toast = current_toast()
@@ -327,6 +307,7 @@ def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
         archive.close()
 
 
+@pytest.mark.row(18)
 def test_ask_mode_offers_keep_on_unkept_tile_and_supersedes_discard(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -395,6 +376,7 @@ def test_forever_mode_hides_keep_pin_on_grouped_tiles(
         archive.close()
 
 
+@pytest.mark.row(18)
 def test_grouped_tile_actions_open_rename_keep_and_delete_the_whole_group(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -460,7 +442,7 @@ def test_grouped_tile_actions_open_rename_keep_and_delete_the_whole_group(
 
         prompts: list[str] = []
         page.list.setCurrentRow(1)
-        _confirm_delete(prompts)
+        confirm_delete(prompts)
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         assert prompts and "2" in prompts[0]
         assert archive.list_sessions() == []
@@ -474,6 +456,7 @@ def test_grouped_tile_actions_open_rename_keep_and_delete_the_whole_group(
         archive.close()
 
 
+@pytest.mark.row(18)
 def test_header_only_session_keeps_its_language_pills_while_spoken_counts_still_filter(
     qapp: QApplication, tmp_path: Path
 ) -> None:

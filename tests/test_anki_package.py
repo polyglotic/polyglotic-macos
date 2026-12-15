@@ -273,20 +273,27 @@ def test_an_empty_export_is_still_a_valid_file() -> None:
 def test_nothing_is_left_in_the_temp_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """In a temp folder of the test's own: the PC's is shared with other
-    test runs making the same folders (polyglotic-hq 197)."""
+    """The collection is built in memory: nothing touches the PC's temp
+    folder (polyglotic-hq 197)."""
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     made: list[str] = []
-    real = tempfile.TemporaryDirectory
+    real_dir = tempfile.TemporaryDirectory
+    real_mkdtemp = tempfile.mkdtemp
 
-    def recorded(*args: Any, **kwargs: Any) -> tempfile.TemporaryDirectory[str]:
-        folder = real(*args, **kwargs)
+    def recorded_dir(*args: Any, **kwargs: Any) -> tempfile.TemporaryDirectory[str]:
+        folder = real_dir(*args, **kwargs)
         made.append(folder.name)
         return folder
 
-    monkeypatch.setattr(tempfile, "TemporaryDirectory", recorded)
+    def recorded_mkdtemp(*args: Any, **kwargs: Any) -> str:
+        folder = real_mkdtemp(*args, **kwargs)
+        made.append(folder)
+        return folder
+
+    monkeypatch.setattr(tempfile, "TemporaryDirectory", recorded_dir)
+    monkeypatch.setattr(tempfile, "mkdtemp", recorded_mkdtemp)
     GenankiDeckWriter().build(deck_notes([note(DURIAN)]))
-    assert [Path(name).parent for name in made] == [tmp_path]  # it used this one
+    assert made == []
     assert list(tmp_path.iterdir()) == []
 
 

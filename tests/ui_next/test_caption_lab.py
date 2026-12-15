@@ -7,18 +7,17 @@ file's Lab keys stay on disk and change nothing (1663's migration rule).
 Then the loading sign, which the Lab once offered a choice of."""
 
 import json
-from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPointF
 from PySide6.QtGui import QColor, QImage, QPainter
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import finished_updates, live_update
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_newest_line_brighter import _inks
+from tests.window_sweep import kept_widgets
 from tools.ui_lab.lab import SCENE
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -46,8 +45,6 @@ from polyglotic_desktop.ui_next.views.lab import (
     newness,
 )
 
-MADE: list[QWidget] = []
-
 EVERY_LAB_KEY = {
     "new_for": 6.0,
     "new_fade": "instant",
@@ -71,17 +68,6 @@ EVERY_LAB_KEY = {
 """Every retired Lab key at a valid value other than its default."""
 
 
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each window deleted when its test ends (261)."""
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
-
 class Clock:
     def __init__(self) -> None:
         self.now = 100.0
@@ -94,7 +80,7 @@ def arrived(qapp: QApplication, clock: Clock) -> CaptionWindow:
     """A window of 3 captions, then 3 more arriving together at `clock`."""
     look = CaptionLook(arrival=Arrival.STEP)  # in place, not sliding in
     window = window_of(qapp, captions=3, look=look)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.clock = clock
     for update in finished_updates(3, start=3):
         window.view.apply(update)
@@ -236,7 +222,7 @@ def test_the_underline_follows_word_links_steps() -> None:
 def test_the_spacing_is_fixed_whatever_the_file_says(qapp: QApplication) -> None:
     value = AppSettings.from_stored({"caption_lab": EVERY_LAB_KEY})
     window = window_of(qapp, captions=4, look=caption_look(value))
-    MADE.append(window)
+    kept_widgets.append(window)
     style = window.canvas.engine.style
     assert (style.row_gap, style.clause_gap, style.caption_gap) == (2.0, 8.0, 10.0)
     assert window.canvas._gap() == 10.0
@@ -280,7 +266,7 @@ def test_the_ellipsis_leaves_it_to_a_live_lines_own(
 ) -> None:
     """The retired ellipsis rule cannot hide dots while a live line exists."""
     window = window_of(qapp, captions=2)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.always_shown = True
     window.set_listening(True)
     monkeypatch.setattr(
@@ -327,7 +313,7 @@ def test_the_dots_light_up_in_turn() -> None:
 
 def test_the_window_draws_the_sign(qapp: QApplication) -> None:
     window = window_of(qapp, captions=2)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.always_shown = True
     window.set_listening(True)
     window.canvas.repaint()

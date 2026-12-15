@@ -106,13 +106,21 @@ def write(
         by_context.setdefault(message.context, []).append(message)
     for context in sorted(by_context):
         lines += ["<context>", f"    <name>{_x(context)}</name>"]
+        # Qt inherits the file for <location/>. Spell it out again at each
+        # context boundary so editing one context cannot affect another.
+        previous_file = ""
         for message in by_context[context]:
             translation = old.translations.get(message.key, Translation())
             if plurals_only and translation.empty:
                 translation = Translation(english_forms(message.source), done=True)
             numerus = ' numerus="yes"' if message.numerus else ""
             lines.append(f"    <message{numerus}>")
-            lines.append(f'        <location filename="../{message.file}"/>')
+            if message.file:
+                if message.file == previous_file:
+                    lines.append("        <location/>")
+                else:
+                    lines.append(f'        <location filename="../{message.file}"/>')
+                    previous_file = message.file
             lines.append(f"        <source>{_x(message.source)}</source>")
             if message.comment:
                 lines.append(f"        <comment>{_x(message.comment)}</comment>")

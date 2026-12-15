@@ -32,7 +32,7 @@ from polyglotic_desktop.main import (
     open_side_learner,
     pack_learner_tools,
 )
-from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
+from polyglotic_desktop.ports.capture import PlayingApp, SoundDevices, SourceCategory
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
@@ -51,6 +51,25 @@ class MemorySettingsStore:
     def save(self, values: Mapping[str, object]) -> None:
         self.values = dict(values)
         self.saves += 1
+
+
+class FakeSoundCommands:
+    """Keep the Sound card idle in layout and navigation tests."""
+
+    def set_speaker_device(self, device: str | None) -> None:
+        return None
+
+    def set_mic_device(self, device: str | None) -> None:
+        return None
+
+    def set_my_speech(self, on: bool) -> None:
+        return None
+
+    def look_for_devices(self, found: Callable[[SoundDevices], None]) -> None:
+        return None
+
+    def mic_peak(self) -> float | None:
+        return None
 
 
 class FakeAppList:

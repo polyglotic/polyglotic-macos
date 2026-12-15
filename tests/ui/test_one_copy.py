@@ -118,6 +118,13 @@ def test_a_copy_still_asking_its_first_questions_does_nothing_yet(
     assert done == []  # the command isn't kept for later: a hotkey isn't either
 
 
+def test_a_missing_copy_cannot_accept_commands_or_bring_a_window_forward(
+    name: str,
+) -> None:
+    assert one_copy.tell(name, "hide") is one_copy.Told.NO_COPY
+    assert not ask_to_show(name, lambda pid: pytest.fail("no copy to show"), 5.0)
+
+
 @pytest.mark.timing
 def test_a_command_with_no_copy_running_ends_at_once(name: str) -> None:
     began = time.monotonic()
@@ -188,7 +195,6 @@ def test_during_the_first_runs_questions_the_question_comes_forward(
         qapp.processEvents()
 
 
-@pytest.mark.timing
 def test_a_copy_that_is_quitting_answers_no_more(
     qapp: QApplication, starts: SecondStarts, name: str
 ) -> None:
@@ -199,11 +205,17 @@ def test_a_copy_that_is_quitting_answers_no_more(
     starts.show_with(lambda: shown.append("shown"))
     starts.close()  # as Quit does (`aboutToQuit`), before the copy ends
 
-    began = time.monotonic()
-    said = _asked(qapp, name, wait=5.0)
-
-    assert said == "False []"
+    assert _asked(qapp, name, wait=5.0) == "False []"
     assert shown == []
+
+
+@pytest.mark.timing
+def test_a_second_start_learns_at_once_that_the_first_copy_is_quitting(
+    qapp: QApplication, starts: SecondStarts, name: str
+) -> None:
+    starts.close()
+    began = time.monotonic()
+    assert _asked(qapp, name, wait=5.0) == "False []"
     if not budgets_not_judged():
         assert time.monotonic() - began < 4  # not the wait: there's nobody to ask
 

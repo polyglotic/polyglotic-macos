@@ -128,7 +128,7 @@ def test_words_first_search_makes_no_search_line_after_the_read_ahead(
     met = tools.vocabulary.met_entries()
     assert tools.search_lines
     assert set(tools.search_lines) == {e for e in met if tools.describe(e)}
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     try:
         page.resize(900, 700)
         page.show()
@@ -157,7 +157,7 @@ def test_words_first_search_reads_nothing_after_the_read_ahead(
     read_ahead(qapp, tools)
     assert {thread for _, thread in file.reads} == {"dictionary"}
     file.reads.clear()
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     try:
         page.resize(900, 700)
         page.show()
@@ -192,7 +192,7 @@ def test_a_word_the_read_ahead_didnt_find_is_read_when_wanted(
 def opened_at_once(qapp: QApplication, tools: LearningTools) -> WordsPage:
     """Words opened as the app starts: just after `prepare`, before its
     hand-back - wired as `main` wires it."""
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
     page.tabs.setCurrentIndex(1)

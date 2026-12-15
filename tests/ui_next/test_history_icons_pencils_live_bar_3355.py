@@ -352,20 +352,21 @@ def test_live_bar_and_sidebar_strip_pulse_and_show_return_affordance(
     window.resize(1000, 680)
     window.show()
     QApplication.processEvents()
+    (strip,) = window.live_strips
     try:
         assert not window.live_bar.isVisible()
         assert not window.live_bar.pulsing
-        assert not window.live_strip.isVisible()
-        assert not window.live_strip.pulsing
+        assert not strip.isVisible()
+        assert not strip.pulsing
 
         window.set_live_sessions((("system", "PC audio", ""),))
         window.go_to("settings")
         QApplication.processEvents()
 
         assert window.live_bar.isVisible()
-        assert window.live_strip.isVisible()
+        assert strip.isVisible()
         assert window.live_bar.pulsing
-        assert window.live_strip.pulsing
+        assert strip.pulsing
         assert window.live_bar.return_cue_text == "Return to captions"
 
         # Verify Light and Dark theme repaints succeed cleanly.
@@ -373,34 +374,34 @@ def test_live_bar_and_sidebar_strip_pulse_and_show_return_affordance(
             window.set_theme(_theme(dark=dark))
             QApplication.processEvents()
             assert not window.live_bar.grab().isNull()
-            assert not window.live_strip.grab().isNull()
+            assert not strip.grab().isNull()
 
         # Navigating to Study hides live_bar and stops its pulse timer cleanly.
         window.go_to("study")
         QApplication.processEvents()
         assert not window.live_bar.isVisible()
         assert not window.live_bar.pulsing
-        assert window.live_strip.isVisible()
-        assert window.live_strip.pulsing
+        assert strip.isVisible()
+        assert strip.pulsing
 
         # Reduced-motion disables pulsing without hiding the bar.
         window.go_to("settings")
         QApplication.processEvents()
         assert window.live_bar.pulsing
         window.live_bar.set_reduced_motion(True)
-        window.live_strip.set_reduced_motion(True)
+        strip.set_reduced_motion(True)
         assert not window.live_bar.pulsing
-        assert not window.live_strip.pulsing
+        assert not strip.pulsing
 
         # Clearing live sessions hides both and leaves zero active pulse timers.
         window.live_bar.set_reduced_motion(False)
-        window.live_strip.set_reduced_motion(False)
+        strip.set_reduced_motion(False)
         window.set_live_sessions(())
         QApplication.processEvents()
         assert not window.live_bar.isVisible()
-        assert not window.live_strip.isVisible()
+        assert not strip.isVisible()
         assert not window.live_bar.pulsing
-        assert not window.live_strip.pulsing
+        assert not strip.pulsing
     finally:
         window.close()
         style.use(previous)
@@ -432,6 +433,7 @@ def test_live_bar_and_sidebar_strip_respect_os_reduced_motion(
     window.resize(1000, 680)
     window.show()
     QApplication.processEvents()
+    (strip,) = window.live_strips
     try:
         # 1. Showing live indicators while OS ReducedMotion is active stays static without set_reduced_motion(True).
         window.set_live_sessions((("system", "PC audio", ""),))
@@ -439,32 +441,32 @@ def test_live_bar_and_sidebar_strip_respect_os_reduced_motion(
         QApplication.processEvents()
 
         assert window.live_bar.isVisible()
-        assert window.live_strip.isVisible()
+        assert strip.isVisible()
         assert window.live_bar._pulse.active is False
-        assert window.live_strip._pulse.active is False
+        assert strip._pulse.active is False
         assert window.live_bar._pulse.phase == 0.5
-        assert window.live_strip._pulse.phase == 0.5
+        assert strip._pulse.phase == 0.5
 
         # 2. When OS ReducedMotion turns off, showing/syncing starts pulsing; turning it back on stops on tick.
         reduced = False
         window.live_bar.hide()
-        window.live_strip.hide()
+        strip.hide()
         QApplication.processEvents()
         window.live_bar.show()
-        window.live_strip.show()
+        strip.show()
         QApplication.processEvents()
 
         assert window.live_bar._pulse.active is True
-        assert window.live_strip._pulse.active is True
+        assert strip._pulse.active is True
 
         reduced = True
         QTest.qWait(live_strip_module.LIVE_DOT_PULSE_MS.value * 3)
         QApplication.processEvents()
 
         assert window.live_bar._pulse.active is False
-        assert window.live_strip._pulse.active is False
+        assert strip._pulse.active is False
         assert window.live_bar._pulse.phase == 0.5
-        assert window.live_strip._pulse.phase == 0.5
+        assert strip._pulse.phase == 0.5
     finally:
         window.close()
         style.use(previous)

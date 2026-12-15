@@ -39,9 +39,9 @@ type's is `NOTE_TYPES_CHANGED`, not the time of writing: exporting again
 leaves the learner's own edits alone - to a note or to our note types -
 until we change that word, or the cards (polyglotic-hq project 162).
 
-The temporary collection is made in a folder of ours and deleted before
-the bytes are returned (genanki's own `write_to_file` leaves its file in
-the system's temp folder, and these are the learner's words).
+The collection is built in memory and serialized directly into the zip
+(genanki's own `write_to_file` writes a temporary file to the system's
+temp folder, and these are the learner's words).
 """
 
 import hashlib
@@ -50,12 +50,10 @@ import itertools
 import json
 import re
 import sqlite3
-import tempfile
 import time
 import zipfile
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from polyglotic_desktop.core.listening.clip_limits import STORE_MIB
@@ -421,23 +419,22 @@ class GenankiDeckWriter:
 def _zip(
     package: Any, note_times: Mapping[str, datetime], media: Mapping[str, bytes]
 ) -> bytes:
-    with tempfile.TemporaryDirectory(prefix="polyglotic-apkg-") as folder:
-        database = Path(folder) / "collection.anki2"
-        now = time.time()
-        connection = sqlite3.connect(database)
-        try:
-            cursor = connection.cursor()
-            package.write_to_db(cursor, now, itertools.count(int(now * 1000)))
-            _stamp(cursor, note_times)
-            connection.commit()
-        finally:
-            connection.close()
-        out = io.BytesIO()
-        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
-            archive.write(database, "collection.anki2")
-            archive.writestr("media", json.dumps(dict(enumerate(media))))
-            for index, clip in enumerate(media.values()):
-                archive.writestr(str(index), clip, zipfile.ZIP_STORED)
+    now = time.time()
+    connection = sqlite3.connect(":memory:")
+    try:
+        cursor = connection.cursor()
+        package.write_to_db(cursor, now, itertools.count(int(now * 1000)))
+        _stamp(cursor, note_times)
+        connection.commit()
+        db_bytes = connection.serialize()
+    finally:
+        connection.close()
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("collection.anki2", db_bytes)
+        archive.writestr("media", json.dumps(dict(enumerate(media))))
+        for index, clip in enumerate(media.values()):
+            archive.writestr(str(index), clip, zipfile.ZIP_STORED)
     return out.getvalue()
 
 

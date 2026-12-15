@@ -10,12 +10,12 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-import shiboken6
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui.test_cantonese_cards import tools_with
 from tests.ui_next.made_up import EN
-from tests.ui_next.test_caption_window import areas
-from tools.recorded_captions import APP, MIC, clause, finished
+from tests.ui_next.reading_window import readings, window
+from tests.window_sweep import kept_widgets
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
@@ -23,29 +23,17 @@ from polyglotic_desktop.core.listening.display import (
     ReadingSystem,
     RowKind,
 )
-from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import reading_lines
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
 
 YUE = Language("yue")
 JYUTPING = CaptionLook(reading_lines=("yue",))
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 @pytest.fixture
@@ -58,30 +46,6 @@ def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
 def looker(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
     """Cantonese's pack here, but only Chinese learned."""
     yield from tools_with(tmp_path, ("zh",))
-
-
-def window(tools: LearningTools, look: CaptionLook, **choices: object) -> CaptionWindow:
-    shown = CaptionWindow(
-        "Discord.exe", APP, replace(WindowChoices(), **choices),  # type: ignore[arg-type]
-        SourceLabel("Discord", "#4dd0e1"), mic=MIC, areas=areas, learner=tools,
-    )  # fmt: skip
-    MADE.append(shown)
-    shown.set_look(look)
-    shown.show()
-    shown.resize(900, 460)
-    return shown
-
-
-def readings(shown: CaptionWindow, kind: RowKind) -> list[str]:
-    QApplication.processEvents()
-    shown.canvas.repaint()
-    return [
-        placed.text
-        for _, laid, _ in shown.canvas.placed
-        for row in laid.rows
-        if row.row.kind is kind
-        for placed in row.above
-    ]
 
 
 def said_in_cantonese(shown: CaptionWindow) -> None:
@@ -133,7 +97,7 @@ def test_each_language_has_its_own_switch_and_the_rest_are_shared(
 ) -> None:
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
-    MADE.append(panel)
+    kept_widgets.append(panel)
     # Japanese is on by default (Both, polyglotic-hq 1010); the shared size,
     # place and colour are fixed since their rows went (decision 0306)
     assert panel.japanese.value() is JapaneseReading.BOTH

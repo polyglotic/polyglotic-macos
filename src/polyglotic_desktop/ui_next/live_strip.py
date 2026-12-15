@@ -206,7 +206,7 @@ def _paint_live_chrome(
 class SidebarLiveStrip(WrapButton):
     """Status strip above Home while captioning (1017 §3); hidden when idle."""
 
-    def __init__(self, name: str = "sidebar.live_strip") -> None:
+    def __init__(self, name: str) -> None:
         super().__init__()
         self.source_key = ""
         self.setObjectName(name)
@@ -284,6 +284,9 @@ class LiveSessionBar(QPushButton):
     def set_reduced_motion(self, on: bool) -> None:
         self._pulse.set_reduced_motion(on)
         self.update()
+
+    def sync_visibility(self, page: str) -> None:
+        self.setVisible(bool(self._entries) and page != "study")
 
     def set_entries(self, entries: Sequence[tuple[str, str]]) -> None:
         self._entries = tuple(entries)

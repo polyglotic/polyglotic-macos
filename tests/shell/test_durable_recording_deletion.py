@@ -17,6 +17,7 @@ from tests.shell import recorder
 from tests.shell import test_delete_unkept_recordings as bulk
 from tests.shell import test_opus_recovery_startup as archived
 from tests.shell import test_recording_retention_quit as live
+from tests.shell.probe import run_probe
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
     PROVISION_COMMAND,
@@ -75,21 +76,7 @@ def _start(work: Path, stage: str, action: str) -> None:
 
 
 def _launch(work: Path, stage: str, action: str) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_durable_recording_deletion",
-            str(work),
-            stage,
-            action,
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, work, stage, action)
     expected = INTERRUPTED_DELETE if stage == "interrupt" else 0
     assert result.returncode == expected, result.stdout + result.stderr
 

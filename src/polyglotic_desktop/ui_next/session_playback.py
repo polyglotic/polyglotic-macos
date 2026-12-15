@@ -405,8 +405,9 @@ class SessionPlayback(QWidget):
         self._controls.addWidget(self.duration_label)
         if isinstance(layout := self.layout(), QBoxLayout):
             layout.setDirection(QBoxLayout.Direction.TopToBottom)
-            layout.setContentsMargins(0, 0, 0, 0)
-            layout.setSpacing(style.px(4))
+            layout.setContentsMargins(8, 6, 8, 6)
+            layout.setSpacing(5)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
     def set_surface_colors(
         self,

@@ -1,30 +1,8 @@
-"""Say it: a selection read aloud (polyglotic-hq 495, 488's design; decision
-0229) - the sentence card's "Say it" row and the transcript's "Say it"
-menu, over the `Reader` port, on the interface thread.
+"""Read saved sentences in the PC's voice for their language (decision 0229).
 
-- **A button a language:** what was said, or its translation, each by its
-  language's own name ("中文", "English") - the side used last first,
-  remembered app-wide (`first`, `remember`: the settings').
-- **What is read:** the side in its spoken form (`core.listening.read_aloud`:
-  mended at caption cuts, fillers out, years as years), a sentence at a
-  time, in the PC's voice for its language (`views.speech.voice_for`). No
-  voice: the button says so, and leads to the OS's speech settings.
-- **Stopping:** a click on the playing button; Esc, a click elsewhere or a
-  new selection (the selection goes: `stop_for`); another Say it, or the
-  lookup card's say it (one speaker for both); the card going; dictation
-  starting (`stop`, from `main`). Never started while dictation's key is
-  held (`blocked`).
-- **A basic voice** (a Mac's compact one) brings the better-voice notice
-  where Say it was asked (`notice`, polyglotic-hq 518).
-- **The word being said** is told (`lit`) to the window that asked, which
-  lights it.
-- **Kept out of the captions:** each sentence's sound is handed to the
-  captions' hush as it starts (decision 0077), so stopping half-way hushes
-  no more.
-
-Nothing is sent anywhere: made and played on the PC; the sound of the last
-readings is kept in memory only (`platform.speaking.KEPT_BYTES`). Holds
-caption text while reading it: never logged.
+The shared reader reports the words to highlight as playback advances.
+Hush each sentence as it starts so an interruption never suppresses later
+audio. Caption text stays on the PC and must never be logged.
 """
 
 from collections.abc import Callable
@@ -41,9 +19,6 @@ from polyglotic_desktop.ui_next.views.speech import (
     MAC_SPEECH_SETTINGS,
     NORMAL,
     SPEECH_SETTINGS,
-    BetterVoice,
-    Say,
-    system_voice,
     voice_for,
 )
 
@@ -75,28 +50,17 @@ class SelectionReading(QObject):
         reader: Reader,
         hush: Sounding | None = None,
         blocked: Callable[[], bool] = lambda: False,
-        first: Callable[[], RowKind] = lambda: RowKind.ORIGINAL,
         remember: Callable[[RowKind], None] = lambda _kind: None,
         open_url: Callable[[str], None] = _open,
         parent: QObject | None = None,
-        better: BetterVoice | None = None,
     ) -> None:
-        """`hush`: told as each sentence's sound starts (the speech
-        pipeline's); `blocked`: whether dictation's key is held; `first`:
-        the side used last; `remember`: a side was used; `open_url`: opens
-        the OS's speech settings; `better`: when a better voice is worth
-        adding (518; None: never)."""
         super().__init__(parent)
         self.reader = reader
         self.hush = hush
         self._blocked = blocked
-        self._first = first
+        # Continue recording the spoken side for settings shared with older builds.
         self._remember = remember
         self._open_url = open_url
-        self._better = better
-        self.notice: tuple[object, str] | None = None
-        """Whose reading played in a basic voice, and its language, while
-        that window says a better voice can be added (518)."""
         self._serial = 0
         self.reading: tuple[object, SideAloud, ReadAloud] | None = None
         """Whose side is being read, and its spoken form."""
@@ -105,11 +69,6 @@ class SelectionReading(QObject):
         self._recheck.timeout.connect(self._look_again)
         self._spoken.connect(self._on_spoken)
         self._ended.connect(self._on_ended)
-
-    def ordered(self, sides: tuple[SideAloud, ...]) -> tuple[SideAloud, ...]:
-        """`sides` with the one used last first."""
-        first = self._first()
-        return tuple(sorted(sides, key=lambda side: side.kind is not first))
 
     def voice(self, side: SideAloud) -> Voice | None:
         """The PC's voice for the side's language; with none, asked again
@@ -123,11 +82,6 @@ class SelectionReading(QObject):
         if found is None and not self._recheck.isActive():
             self._recheck.start()
         return found
-
-    def state(self, owner: object, side: SideAloud) -> Say:
-        if self.voice(side) is None:
-            return Say.NO_VOICE
-        return Say.SPEAKING if self.reads(owner, side) else Say.READY
 
     def reads(self, owner: object, side: SideAloud) -> bool:
         """Whether `side` of `owner`'s selection is being read now."""
@@ -150,8 +104,6 @@ class SelectionReading(QObject):
         if not made.chunks:
             return
         self._remember(side.kind)
-        due = self._better is not None and self._better.due(voice, side.language)
-        self.notice = (owner, side.language) if due else None
         self._serial += 1
         serial = self._serial
         before = self.reading
@@ -180,28 +132,8 @@ class SelectionReading(QObject):
         self.changed.emit()
 
     def stop_for(self, owner: object) -> None:
-        """Stops the reading if it is `owner`'s: its selection or card went
-        (its notice with it)."""
-        if self.notice is not None and self.notice[0] is owner:
-            self.notice = None
         if self.reading is not None and self.reading[0] is owner:
             self.stop()
-
-    def notice_for(self, owner: object) -> str | None:
-        """The language of `owner`'s better-voice notice, if it shows one."""
-        notice = self.notice
-        return notice[1] if notice is not None and notice[0] is owner else None
-
-    def dismiss(self, never_again: bool) -> None:
-        """The notice's Dismiss: it goes - for good in its language with
-        "Don't show again" ticked."""
-        notice = self.notice
-        if notice is None:
-            return
-        if never_again and self._better is not None:
-            self._better.silence(notice[1])
-        self.notice = None
-        self.changed.emit()
 
     def add_voice(self) -> None:
         """Windows' speech settings, where Add voices is; a Mac's Spoken
@@ -209,10 +141,6 @@ class SelectionReading(QObject):
         are in words (591)."""
         if not on_linux():
             self._open_url(pc_or_mac(SPEECH_SETTINGS, MAC_SPEECH_SETTINGS))
-
-    def system_voice(self) -> bool:
-        """Whether the PC's own voices answer (`views.speech.system_voice`)."""
-        return system_voice(self.reader.voices())
 
     def _sounding(self, start: float, seconds: float) -> None:
         if self.hush is not None:

@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import errno
-import os
-import subprocess
 import sys
 import time
 from contextlib import closing
@@ -18,7 +16,9 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.ui_next.history_delete import confirm_delete, delete_row
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -475,21 +475,6 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         )
                         page.list.setCurrentItem(row)
 
-                    def confirm_delete() -> None:
-                        dialog = QApplication.activeModalWidget()
-                        if isinstance(dialog, QMessageBox):
-                            delete = next(
-                                (
-                                    btn
-                                    for btn in dialog.buttons()
-                                    if dialog.buttonRole(btn)
-                                    == QMessageBox.ButtonRole.DestructiveRole
-                                ),
-                                None,
-                            )
-                            assert delete is not None
-                            delete.click()
-
                     select_original()
                     assert page.tile_actions.delete_button.isVisible()
                     if case not in END_CARD_UNDO_CASES:
@@ -519,7 +504,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         capture.drain()
                         page.refresh()
                         select_original()
-                    QTimer.singleShot(0, confirm_delete)
+                    confirm_delete()
                     QTest.mouseClick(
                         page.tile_actions.delete_button, Qt.MouseButton.LeftButton
                     )
@@ -703,35 +688,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                             page = interface.history_page
                             interface.hub.window.go_to("history")
                             QTest.keyClicks(page.search, "Synthetic caption")
-                            for row in range(page.list.count()):
-                                if (
-                                    page.list.item(row).data(Qt.ItemDataRole.UserRole)
-                                    == target_id
-                                ):
-                                    page.list.setCurrentRow(row)
-                                    break
-                            assert page.tile_actions.delete_button.isVisible()
-
-                            def confirm_discard_undo_delete() -> None:
-                                dialog = QApplication.activeModalWidget()
-                                if isinstance(dialog, QMessageBox):
-                                    delete = next(
-                                        (
-                                            btn
-                                            for btn in dialog.buttons()
-                                            if dialog.buttonRole(btn)
-                                            == QMessageBox.ButtonRole.DestructiveRole
-                                        ),
-                                        None,
-                                    )
-                                    assert delete is not None
-                                    delete.click()
-
-                            QTimer.singleShot(0, confirm_discard_undo_delete)
-                            QTest.mouseClick(
-                                page.tile_actions.delete_button,
-                                Qt.MouseButton.LeftButton,
-                            )
+                            delete_row(page, target_id)
                             assert archive.get_session(target_id) is None
                             toast = current_toast()
                             assert toast is not None and toast.isVisible()
@@ -846,21 +803,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
 
 def _run_child(work: Path, case: str, stage: str) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_recording_storage_failure",
-            str(work),
-            case,
-            stage,
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, work, case, stage)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

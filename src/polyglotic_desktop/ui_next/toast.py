@@ -38,7 +38,6 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
 SURFACE = "#191d24"
 BORDER = "#2a303b"
 TEXT = "#e9ecf2"
-"""The settings popover and sentence card's colours."""
 RADIUS = 9
 PAD_X = 12
 PAD_Y = 6

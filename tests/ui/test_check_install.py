@@ -18,15 +18,13 @@ from typing import Any
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import Sampled, within
-from tests.test_sqlite_dictionary import write_sample
+from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
-from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
 from polyglotic_desktop.main import diagnostics
 from polyglotic_desktop.main.diagnostics import check_install as run_check_install
 from polyglotic_desktop.perf.budgets import START_FROM_SOURCE
-from polyglotic_desktop.ports.dictionary import EntryRecord
 
 
 def check_install(*args: Any, **kwargs: Any) -> int:
@@ -35,14 +33,8 @@ def check_install(*args: Any, **kwargs: Any) -> int:
 
 def sample_dictionaries(folder: Path) -> Path:
     folder.mkdir()
-    write_sample(folder / "cedict.sqlite")
-    run = EntryRecord("ecdict:run", "run", "", "rʌn", ("v. 跑",), 202)
-    write_dictionary(
-        folder / "ecdict.sqlite",
-        {"dictionary": "ecdict"},
-        [run],
-        {"run": ["ecdict:run"]},
-    )
+    for name, contents in sample_dictionary_bytes():
+        (folder / name).write_bytes(contents)
     return folder
 
 

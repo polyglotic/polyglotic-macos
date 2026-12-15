@@ -1,8 +1,8 @@
 # The Mac build, proved on GitHub's macOS machine (polyglotic-hq 408, 410;
 # decision 0186): by hand only - never on a push or a pull request. GitHub's
 # macOS minutes cost money on this private repo (US$0.062 a minute,
-# 2026-11-16: about US$2-3 a whole run), so Claude runs it only on the
-# user's word (polyglotic-hq DECISIONS #190), with what's needed ticked.
+# 2026-11-16: about US$2-3 a whole run). Run only with the user's explicit
+# approval (polyglotic-hq DECISIONS #190) and select only the checks needed.
 #
 # One job on `macos-26` (Apple M1, 3 cores, 7 GB, signed in to a desktop
 # session, passwordless sudo, no sound device), each part run even when
@@ -66,7 +66,7 @@
 #   restarted, with settings, the keychain item and the designated
 #   requirement kept (tools/package/macos_update_from_release.sh).
 #
-# How Claude runs it (gh, from a desktop worktree):
+# Manual dispatch with user approval (gh, from a desktop worktree)
 #   gh workflow run macos.yml --ref <branch> [-f pack=false -f measure=false ...]
 #   gh run list --workflow macos.yml --limit 3          # the run's id
 #   gh run watch <id> --exit-status                     # or look later

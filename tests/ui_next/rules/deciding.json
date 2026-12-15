@@ -6,7 +6,7 @@
   "the joined window's bar and its place on the screen": 11,
   "the transcript window's strip, rail, menus and exports": 25,
   "where the window itself sits on the screen": 9,
-  "window chrome: the bar, its buttons and the scroll bar": 47
+  "window chrome: the bar, its buttons and the scroll bar": 46
  },
  "deciding": [
   {
@@ -3502,7 +3502,7 @@
    "name": "CaptionLineCanvas.toggle_sentence_save"
   },
   {
-   "choices": 12,
+   "choices": 17,
    "file": "ui_next/transcript_window.py",
    "in_paint": true,
    "kinds": [
@@ -3522,7 +3522,7 @@
    "name": "CaptionLineCanvas._set_karaoke_words"
   },
   {
-   "choices": 7,
+   "choices": 8,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [
@@ -3650,16 +3650,6 @@
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [
-    "what",
-    "where"
-   ],
-   "name": "CaptionLineCanvas.sentence_selected"
-  },
-  {
-   "choices": 2,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
     "what"
    ],
    "name": "CaptionLineCanvas._speaker"
@@ -3683,15 +3673,6 @@
     "when"
    ],
    "name": "CaptionLineCanvas._said_now"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "CaptionLineCanvas.better_voice.done"
   },
   {
    "choices": 3,
@@ -3756,7 +3737,7 @@
    "name": "CaptionLineCanvas.menu_at"
   },
   {
-   "choices": 9,
+   "choices": 10,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [
@@ -5268,33 +5249,6 @@
    "name": "Glide.to"
   },
   {
-   "choices": 1,
-   "file": "ui_next/views/dwell.py",
-   "in_paint": false,
-   "kinds": [],
-   "name": "_unspaced"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/views/dwell.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "when"
-   ],
-   "name": "need"
-  },
-  {
-   "choices": 6,
-   "file": "ui_next/views/dwell.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "when"
-   ],
-   "name": "Reading.read_by"
-  },
-  {
    "choices": 3,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
@@ -5996,25 +5950,6 @@
     "when"
    ],
    "name": "SideAloud.lit"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/views/sentences.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "when"
-   ],
-   "name": "sides_aloud"
-  },
-  {
-   "choices": 8,
-   "file": "ui_next/views/sentences.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "worth_saving"
   },
   {
    "choices": 1,
@@ -6860,10 +6795,10 @@
    "lines": 9
   },
   "ui_next/caption_window.py": {
-   "aside": 88,
-   "choosing": 235,
-   "functions": 347,
-   "lines": 5691
+   "aside": 87,
+   "choosing": 234,
+   "functions": 345,
+   "lines": 5654
   },
   "ui_next/joined_window.py": {
    "aside": 11,
@@ -6885,9 +6820,9 @@
   },
   "ui_next/transcript_window.py": {
    "aside": 25,
-   "choosing": 137,
-   "functions": 205,
-   "lines": 3484
+   "choosing": 135,
+   "functions": 203,
+   "lines": 3474
   },
   "ui_next/views/arrivals.py": {
    "aside": 0,
@@ -6921,9 +6856,9 @@
   },
   "ui_next/views/dwell.py": {
    "aside": 0,
-   "choosing": 3,
-   "functions": 3,
-   "lines": 171
+   "choosing": 0,
+   "functions": 0,
+   "lines": 106
   },
   "ui_next/views/flow.py": {
    "aside": 0,
@@ -6963,9 +6898,9 @@
   },
   "ui_next/views/sentences.py": {
    "aside": 0,
-   "choosing": 12,
-   "functions": 13,
-   "lines": 404
+   "choosing": 10,
+   "functions": 11,
+   "lines": 316
   },
   "ui_next/views/tone.py": {
    "aside": 0,

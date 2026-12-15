@@ -5,8 +5,7 @@ plainly plays - said once, remembered for this Windows update and this
 version of the app, tried again after an update of either or from Home's
 "Try apps again". Windows 11 (and the documented build 20348) as before.
 
-Windows is a stand-in here: its support (yes, try, no), the trial's outcome
-and the captures. Nothing here ran on a real Windows 10."""
+The real trial receives outcomes from simulated Windows captures."""
 
 from collections.abc import Iterator
 
@@ -40,38 +39,15 @@ HERE = {"windows": "19045.5131", "app": "0.5.0"}
 REFUSED = TrialOutcome(False, "refused 0x88890008")
 
 
-class StandInTrial:
-    """Stands in for Windows' `Trial`: the captures' first outcome stands."""
-
-    def __init__(self) -> None:
-        self.outcome: TrialOutcome | None = None
-
-    def tell(self, outcome: TrialOutcome) -> None:
-        if self.outcome is None:
-            self.outcome = outcome
-
-
-class Trials:
-    """Each trial made, in order."""
-
-    def __init__(self) -> None:
-        self.made: list[StandInTrial] = []
-
-    def __call__(self) -> StandInTrial:
-        self.made.append(StandInTrial())
-        return self.made[-1]
-
-
 def made(
     support: AppCaptureSupport,
     stored: dict[str, object] | None = None,
     build: str = HERE["windows"],
     app: str = HERE["app"],
-) -> tuple[AppsOneByOne, Settings, Trials, MemorySettingsStore]:
+) -> tuple[AppsOneByOne, Settings, MemorySettingsStore]:
     store = MemorySettingsStore(stored)
     settings = Settings(store)
-    trials = Trials()
-    return AppsOneByOne(support, settings, build, app, trials), settings, trials, store
+    return AppsOneByOne(support, settings, build, app), settings, store
 
 
 # -- the rule --------------------------------------------------------------------
@@ -120,32 +96,32 @@ def test_the_logs_line_is_content_free_and_says_what_happened() -> None:
 def test_windows_11_is_as_before(qapp: QApplication) -> None:
     """Promised: on, no trial (the captures do exactly what they did), and
     nothing changes whatever happens."""
-    per_app, settings, trials, _ = made(YES, build="26200.7171")
-    assert per_app.on and per_app.trial is None and trials.made == []
+    per_app, settings, _ = made(YES, build="26200.7171")
+    assert per_app.on and per_app.trial is None
     assert not per_app.fell_back
     per_app.check()
     per_app.try_again()
-    assert per_app.on and trials.made == [] and settings.value == AppSettings()
+    assert per_app.on and per_app.trial is None and settings.value == AppSettings()
     assert per_app.line.endswith("promised")
 
 
 def test_older_windows_10_is_as_before(qapp: QApplication) -> None:
-    per_app, _, trials, _ = made(NO, build="18363.1556")
-    assert not per_app.on and per_app.trial is None and trials.made == []
+    per_app, _, _ = made(NO, build="18363.1556")
+    assert not per_app.on and per_app.trial is None
     assert not per_app.fell_back  # nothing to try again
     per_app.try_again()
     assert not per_app.on
 
 
 def test_windows_10_tries_and_keeps_apps_when_it_works(qapp: QApplication) -> None:
-    per_app, settings, trials, _ = made(TRY)
+    per_app, settings, _ = made(TRY)
     changed: list[bool] = []
     per_app.changed.connect(lambda: changed.append(per_app.on))
-    assert per_app.on and per_app.trial is trials.made[0]
+    assert per_app.on and per_app.trial is not None
     assert per_app.line.endswith("trying")
     per_app.check()  # nothing shown yet: still trying
     assert per_app.on and per_app.line.endswith("trying")
-    trials.made[0].tell(TrialOutcome(True))
+    per_app.trial.tell(TrialOutcome(True))
     per_app.check()
     assert per_app.on and changed == [] and per_app.line.endswith("tried: it worked")
     assert settings.value.app_capture_fell_back == {}
@@ -154,11 +130,12 @@ def test_windows_10_tries_and_keeps_apps_when_it_works(qapp: QApplication) -> No
 def test_windows_10_falls_back_says_so_once_and_remembers_it(
     qapp: QApplication,
 ) -> None:
-    per_app, settings, trials, store = made(TRY)
+    per_app, settings, store = made(TRY)
     changed: list[bool] = []
     per_app.changed.connect(lambda: changed.append(per_app.on))
-    trials.made[0].tell(REFUSED)
-    trials.made[0].tell(TrialOutcome(True))  # later: the first outcome stands
+    assert per_app.trial is not None
+    per_app.trial.tell(REFUSED)
+    per_app.trial.tell(TrialOutcome(True))  # later: the first outcome stands
     per_app.check()
     per_app.check()
     assert changed == [False]  # once
@@ -170,28 +147,29 @@ def test_windows_10_falls_back_says_so_once_and_remembers_it(
     )
 
     # the next start, on this Windows update and this app: not tried again
-    again, _, trials_again, _ = made(TRY, store.values)
-    assert not again.on and again.fell_back and trials_again.made == []
+    again, _, _ = made(TRY, store.values)
+    assert not again.on and again.fell_back and again.trial is None
     assert again.line.endswith("not tried: it failed here before (refused 0x88890008)")
     # after a Windows update: tried again
-    updated, _, trials_updated, _ = made(TRY, store.values, build="19045.5247")
-    assert updated.on and len(trials_updated.made) == 1
+    updated, _, _ = made(TRY, store.values, build="19045.5247")
+    assert updated.on and updated.trial is not None
 
 
 def test_try_apps_again_tries_afresh(qapp: QApplication) -> None:
-    per_app, settings, trials, store = made(
+    per_app, settings, store = made(
         TRY, {"app_capture_fell_back": {**HERE, "why": "silent"}}
     )
     changed: list[bool] = []
     per_app.changed.connect(lambda: changed.append(per_app.on))
     assert not per_app.on and per_app.fell_back
     per_app.try_again()
-    assert per_app.on and changed == [True] and len(trials.made) == 1
-    assert per_app.trial is trials.made[0] and per_app.line.endswith("trying")
+    assert per_app.on and changed == [True]
+    assert per_app.trial is not None and per_app.line.endswith("trying")
     assert settings.value.app_capture_fell_back == {}
     assert store.values["app_capture_fell_back"] == {}
+    trial = per_app.trial
     per_app.try_again()  # it's on: nothing to try again
-    assert len(trials.made) == 1
+    assert per_app.trial is trial
 
 
 def test_the_record_holds_no_apps_name_and_survives_a_restart() -> None:
@@ -217,7 +195,7 @@ def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back(
 ) -> None:
     """The trial's fallback is read when sources next follow the settings:
     the app's source goes, everything the PC plays comes."""
-    per_app, _, trials, _ = made(TRY)
+    per_app, _, _ = made(TRY)
     pipeline = FakePipeline()
     sources = Sources(
         pipeline,  # type: ignore[arg-type]
@@ -231,7 +209,8 @@ def test_the_sources_move_to_everything_the_pc_plays_when_it_falls_back(
     value = AppSettings(whole_system=False, apps=("Web Browser",))
     sources.follow(value)
     assert sources.plan is not None and not sources.plan.whole_system
-    trials.made[0].tell(REFUSED)
+    assert per_app.trial is not None
+    per_app.trial.tell(REFUSED)
     per_app.check()
     sources.follow(value)
     assert sources.plan.whole_system and pipeline.calls[-1].startswith("system:system:")

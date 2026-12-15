@@ -609,10 +609,15 @@ class SqliteHistory:
         if before is not None:
             where = " WHERE (sessions.started_at, sessions.id) < (?, ?)"
             parameters = (*before, limit)
-        rows = self._db.execute(
-            f"SELECT {self._HEADER_COLUMNS} FROM sessions{self._HEADER_JOINS}{where}{self._HEADER_GROUP} ORDER BY started_at DESC, sessions.id DESC LIMIT ?",
-            parameters,
-        ).fetchall()
+        try:
+            rows = self._db.execute(
+                f"SELECT {self._HEADER_COLUMNS} FROM sessions{self._HEADER_JOINS}{where}{self._HEADER_GROUP} ORDER BY started_at DESC, sessions.id DESC LIMIT ?",
+                parameters,
+            ).fetchall()
+        except sqlite3.Error as error:
+            # Only the Recent card can treat a failed read as unavailable.
+            # Retention must distinguish a failed check from an empty archive.
+            raise OSError("Could not read History sessions") from error
         return self._headers(rows)
 
     @staticmethod

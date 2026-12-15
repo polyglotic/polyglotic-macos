@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
-import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,6 +13,7 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, SOURCE, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -351,21 +350,7 @@ def test_history_worker_failure_does_not_claim_saved_and_recovers(
     tmp_path: Path, case: str
 ) -> None:
     for stage in ("first", "reopen"):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_history_worker_failure",
-                str(tmp_path),
-                case,
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        result = run_probe(__file__, tmp_path, case, stage)
         assert result.returncode == 0, result.stdout + result.stderr
 
 

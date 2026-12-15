@@ -50,6 +50,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     LineSpeaker,
     actions,
     by_key,
+    save_hint,
 )
 from polyglotic_desktop.ui_next.saved_sentences import (
     SHOWN,
@@ -103,17 +104,16 @@ def rows(page: WordsPage) -> list[SentenceRow]:
 
 
 def test_empty_saved_help_uses_the_installed_language(
-    qapp: QApplication, tools: LearningTools, tmp_path: Path
+    qapp: QApplication, tools: LearningTools
 ) -> None:
     """Both empty Saved surfaces use every shipped interface catalog."""
-    built = {
-        path.stem.removeprefix("polyglotic_"): path for path in i18n.build(tmp_path)
-    }
+    i18n.ensure_built()
+    english_tip = save_hint()
     for language in OFFERED:
         if language == ENGLISH:
             continue
         translator = QTranslator()
-        assert translator.load(str(built[language]))
+        assert translator.load(str(i18n.qm_path(language)))
         assert qapp.installTranslator(translator)
         try:
             card = SavedSentences(lambda: tools.vocabulary)
@@ -122,14 +122,14 @@ def test_empty_saved_help_uses_the_installed_language(
             assert rendered and rendered != "Save a caption to keep it here"
             assert card.empty.text() == rendered
             card.deleteLater()
-            page = WordsPage(tools, None)
+            page = WordsPage(tools)
             page.show()
             settle()
             refreshed = page.sentences
             assert refreshed.empty.isVisible() and refreshed.empty.text() == rendered
             assert refreshed.subtitle is not None and not refreshed.subtitle.isVisible()
             tip = refreshed.empty.toolTip()
-            assert tip and not tip.startswith("No saved sentences yet.")
+            assert tip and tip == save_hint() != english_tip
             assert refreshed.empty.accessibleDescription() == tip
             page.close()
             page.deleteLater()
@@ -358,10 +358,7 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
     from polyglotic_desktop.main import wire_caption_windows
 
     cue = "Save a caption to keep it here"
-    help_text = (
-        "No saved sentences yet. Select several words in the caption "
-        "window, then choose Save sentence."
-    )
+    help_text = "Hover a caption and click the bookmark to save it"
     left = Qt.MouseButton.LeftButton
     built = Built(
         MemorySettingsStore({"apps": ["Web Browser"], "learning": "zh"}),
@@ -1212,7 +1209,7 @@ def test_chosen_tab_stays_while_the_page_is_reopened_but_not_in_a_new_run(
     page.show()
     settle()
     assert page.tabs.currentIndex() == 2
-    another_run = WordsPage(tools, None)
+    another_run = WordsPage(tools)
     assert another_run.tabs.currentIndex() == 0
     another_run.close()
 
@@ -1580,6 +1577,6 @@ def test_row36_opened_word_hides_empty_copy_when_history_matches_exist(
         assert page.sentences.empty.text() == "Save a caption to keep it here"
         assert page.sentences.subtitle is not None
         assert not page.sentences.subtitle.isVisibleTo(page)
-        assert "Select several words" in page.sentences.empty.toolTip()
+        assert page.sentences.empty.toolTip() == save_hint()
     finally:
         archive.close()

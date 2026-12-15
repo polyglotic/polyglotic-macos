@@ -9,44 +9,29 @@ Offscreen, made-up captions and made-up packs (Japanese's word split is
 the real one, Sudachi small)."""
 
 from collections.abc import Iterator
-from dataclasses import replace
 from pathlib import Path
 
 import pytest
-import shiboken6
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import tools_beside
 from tests.ui.test_cantonese_cards import CANTONESE
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
-from tests.ui_next.test_caption_window import areas
-from tools.recorded_captions import APP, MIC, clause, finished
+from tests.ui_next.reading_window import window
+from tools.recorded_captions import clause, finished
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import JapaneseReading, RowKind
-from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
 
 YUE, JA = Language("yue"), Language("ja")
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 @pytest.fixture
@@ -75,14 +60,7 @@ def heard_in_turn(tools: LearningTools) -> CaptionWindow:
     Cantonese, Japanese and English by turns."""
     look = caption_look(AppSettings(interface_language="en", targets=("en",)), ("en",))
     assert look.japanese_reading is JapaneseReading.BOTH
-    shown = CaptionWindow(
-        "Discord.exe", APP, replace(WindowChoices(), translate_into=EN),
-        SourceLabel("Discord", "#4dd0e1"), mic=MIC, areas=areas, learner=tools,
-    )  # fmt: skip
-    MADE.append(shown)
-    shown.set_look(look)
-    shown.show()
-    shown.resize(900, 520)
+    shown = window(tools, look, translate_into=EN, height=520)
     shown.set_spoken_language(None)  # Detect: each line its own language
     for n in range(2):
         for said, meant, language in (

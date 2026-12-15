@@ -5,6 +5,10 @@ from collections.abc import Callable, Iterable, Iterator
 import shiboken6
 from PySide6.QtWidgets import QApplication, QWidget
 
+# Keep Python-owned widgets alive through the test, even when a helper returns
+# only a child. The sweep must destroy the window before its last reference goes.
+kept_widgets: list[QWidget] = []
+
 
 def sweep_test_windows(
     retained_module_windows: list[Callable[[], Iterable[QWidget]]],
@@ -16,6 +20,8 @@ def sweep_test_windows(
     # for a Qt-owned widget such as a combo box's popup frame.
     before = set(app.allWidgets()) if isinstance(app, QApplication) else set()
     yield
+    owned = kept_widgets.copy()
+    kept_widgets.clear()
     app = QApplication.instance()
     if not isinstance(app, QApplication):
         return
@@ -35,3 +41,4 @@ def sweep_test_windows(
             widget.deleteLater()
     before.clear()
     finish_deferred_deletes(app)
+    assert not any(shiboken6.isValid(widget) for widget in owned)

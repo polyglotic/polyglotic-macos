@@ -1,7 +1,4 @@
-"""Words - today's Vocabulary, renamed (polyglotic-hq project 109's
-structure, section 7; 049) - as plain Python, no Qt: what a word's row
-shows, which rows a search finds, the learner's level in words, and the
-page's sections, one per language learned (`language_groups`).
+"""The unified Words list, search and progress by language.
 
 Every word comes from Learning (`Vocabulary`) and the dictionary, through
 what `main` hands over (`WordsLearner`: today's learning tools). A row's
@@ -27,20 +24,8 @@ from polyglotic_desktop.ports.dictionary import Example, Gender
 
 MAX_ROWS = 300
 """Words listed at once (today's): filter or search for the rest."""
-YOUR_WORDS_ROWS = 8
-"""Your words lists this many until Show all - the search finds the rest.
-Every word met, listed, ran the page's length (the user, polyglotic-hq
-250: "only need to show several lines")."""
 SAVED_WORDS_ROWS = 8
-"""Saved words lists this many until Show all. Every saved word, listed,
-ran the page's length as Your words had (polyglotic-hq 258, the user's
-F24 in 250)."""
-KEEP_HEARING_FIRST = 5
-"""Words you keep hearing lists this many first; each Show more adds
-`KEEP_HEARING_STEP` (up to `MAX_ROWS`). Twenty at once was a long list
-before Your words (the user, polyglotic-hq 250: "should have a show more
-button")."""
-KEEP_HEARING_STEP = 10
+"""Show the first eight matches until the learner chooses Show all."""
 
 
 class WordsLearner(Protocol):
@@ -49,9 +34,6 @@ class WordsLearner(Protocol):
 
     @property
     def vocabulary(self) -> Vocabulary: ...
-
-    @property
-    def is_chinese(self) -> bool: ...
 
     @property
     def language(self) -> str:
@@ -210,33 +192,6 @@ class WordRows:
             if query in search_text:
                 found.append(entry_id)
         return found
-
-
-@dataclass(frozen=True, slots=True)
-class LanguageGroup:
-    """A language's section of Words: open or not, and whether it opens and
-    closes at all."""
-
-    language: str
-    open: bool
-    folds: bool
-
-
-def language_groups(
-    languages: Sequence[str], opened: Mapping[str, bool]
-) -> list[LanguageGroup]:
-    """Words' sections, one per language learned, in order (polyglotic-hq
-    250, the user's F23). With one, it's simply open: nothing to fold. With
-    several, each opens and closes and stays as the learner left it
-    (`opened`, kept between runs); one never touched is open if it's the
-    first - the language learned now - and closed otherwise (polyglotic-hq
-    248: one language open at a time to start with)."""
-    if len(languages) <= 1:
-        return [LanguageGroup(language, True, False) for language in languages]
-    return [
-        LanguageGroup(language, opened.get(language, n == 0), True)
-        for n, language in enumerate(languages)
-    ]
 
 
 @dataclass(frozen=True, slots=True)

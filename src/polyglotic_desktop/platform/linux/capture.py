@@ -55,10 +55,10 @@ import numpy as np
 
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.capture_restarts import CaptureThread
-from polyglotic_desktop.platform.capture_restarts import Trial as CaptureTrial
 from polyglotic_desktop.platform.linux import apps, pulse
-from polyglotic_desktop.platform.timeline import BYTES_PER_SAMPLE, Timeline
+from polyglotic_desktop.platform.timeline import BYTES_PER_SAMPLE, Stamper, Timeline
 from polyglotic_desktop.ports.capture import (
+    APP_CLOSED,
     SOUND_PEAK,
     AppCaptureSupport,
     AppCaptureTrial,
@@ -69,17 +69,11 @@ from polyglotic_desktop.ports.capture import (
 DEVICE_POLL_SEC = 1.0
 WAKE_SEC = 0.05
 """How long one pass of the connection's loop may wait for audio."""
-RESYNC_SEC = 0.2
-"""How far a piece's arrival may stray from the time its samples count to
-before the stamps start again from its arrival (a stall, a lost piece)."""
 RECONNECT_SEC = 2.0
 LEVEL_CHECK_SEC = 10.0
 """Positive seconds without sound before diagnosing a device. Allows ordinary
 startup and short pauses without leaving an empty caption window unexplained."""
 log = logging.getLogger(__name__)
-NO_MIC = CaptureIssue.MIC
-NO_OUTPUT = CaptureIssue.OUTPUT
-APP_CLOSED = "The app has closed."
 MIX_BEHIND_SEC = 0.1
 """How long several streams' audio waits to be summed: a piece of one
 arriving that late still counts (each comes about every 20 ms, 547)."""
@@ -121,25 +115,6 @@ class Server(Protocol):
 
 def connect() -> Server:
     return pulse.PulseServer()
-
-
-class Stamper:
-    """When each piece's first sample was captured, on the app's clock: the
-    first from its arrival less its length, the rest counted on in samples
-    - so stamps don't jitter with the threads - until a piece's arrival
-    strays more than RESYNC_SEC from its count (then from its arrival)."""
-
-    def __init__(self) -> None:
-        self._next: float | None = None
-
-    def __call__(self, arrival: float, seconds: float) -> float:
-        guess = arrival - seconds
-        if self._next is None or abs(guess - self._next) > RESYNC_SEC:
-            start = guess
-        else:
-            start = self._next
-        self._next = start + seconds
-        return start
 
 
 def output_monitor(
@@ -194,9 +169,6 @@ class _Signal:
         if self.last_frame is None or now - self.last_frame >= LEVEL_CHECK_SEC:
             return CaptureIssue.NO_FRAMES
         return CaptureIssue.SILENT
-
-
-Trial = CaptureTrial
 
 
 class _Capture(CaptureThread):
@@ -390,7 +362,7 @@ class SystemCapture(_Capture):
     changes - or the output the learner chose, while it's plugged in."""
 
     KIND = "speaker monitor"
-    MISSING = NO_OUTPUT
+    MISSING = CaptureIssue.OUTPUT
 
     def __init__(
         self,
@@ -411,7 +383,7 @@ class MicCapture(_Capture):
     input - never an output's monitor (no microphone, then)."""
 
     KIND = "microphone"
-    MISSING = NO_MIC
+    MISSING = CaptureIssue.MIC
 
     def _wanted(self, server: Server) -> tuple[str, str] | None:
         return microphone(server, self.device_id)
@@ -689,8 +661,3 @@ def app_capture_support(
     except OSError:
         return AppCaptureSupport.NO
     return AppCaptureSupport.YES
-
-
-def no_windows_build() -> str:
-    """`OsAdapters.windows_build`: none on Linux."""
-    return ""

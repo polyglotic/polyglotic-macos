@@ -570,8 +570,8 @@ def _write_replayed_sessions(out: Path) -> None:
     after each, the exposures, the daily counts and the coverage it keeps."""
     recorded: dict[str, Any] = {}
     now = [AT]
-    with tempfile.TemporaryDirectory() as folder, _dictionary(out, "zh") as dictionary:
-        store = SqliteLearningStore(Path(folder) / "learning.sqlite")
+    with _dictionary(out, "zh") as dictionary:
+        store = SqliteLearningStore(":memory:")
         try:
             vocabulary = Vocabulary(
                 store,

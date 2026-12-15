@@ -110,9 +110,9 @@ jobs:
           version: "0.13.5"
           enable-cache: false
 
-      # The notes' one source (polyglotic-hq RELEASING.md section 10, G7): a
-      # tag whose version has no section in RELEASE-NOTES.md stops here,
-      # before the build. A dry run (no tag) checks the file still parses.
+      # RELEASE-NOTES.md is the source for every channel (G7). A tag without
+      # a matching version section stops before the build. A dry run checks
+      # that the file still parses.
       - name: The release notes for this version (RELEASE-NOTES.md)
         env:
           TAG: ${{ steps.tag.outputs.tag }}

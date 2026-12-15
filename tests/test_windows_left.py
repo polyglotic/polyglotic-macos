@@ -15,18 +15,23 @@ def _isolate_plugin(pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setenv("PYTHONPATH", str(Path(windows_left.__file__).parents[1]))
 
 
-@pytest.mark.parametrize("lane", ["ui", "ui_next"])
-def test_ui_fixture_removes_a_window_before_the_next_test(
+def _ui_fixture(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, lane: str
-) -> None:
+) -> Path:
     monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     _isolate_plugin(pytester, monkeypatch)
     source = Path(__file__).parent / lane / "conftest.py"
     target = pytester.path / lane
     target.mkdir()
-    (target / "conftest.py").write_text(
-        source.read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    (target / "conftest.py").write_bytes(source.read_bytes())
+    return target
+
+
+@pytest.mark.parametrize("lane", ["ui", "ui_next"])
+def test_ui_fixture_removes_a_window_before_the_next_test(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, lane: str
+) -> None:
+    target = _ui_fixture(pytester, monkeypatch, lane)
     (target / "test_isolation.py").write_text(
         """
 import pytest
@@ -69,14 +74,7 @@ def test_2_gets_only_the_shared_control(shared_control):
 def test_per_test_sweep_preserves_lazily_created_module_fixture_windows(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, lane: str
 ) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _isolate_plugin(pytester, monkeypatch)
-    source = Path(__file__).parent / lane / "conftest.py"
-    target = pytester.path / lane
-    target.mkdir()
-    (target / "conftest.py").write_text(
-        source.read_text(encoding="utf-8"), encoding="utf-8"
-    )
+    target = _ui_fixture(pytester, monkeypatch, lane)
     (target / "test_lazy_module_window.py").write_text(
         """
 from collections.abc import Callable, Iterable
@@ -187,16 +185,9 @@ def test_a_file_that_leaves_a_window_fails_with_its_class_and_test(
     )
 
 
-def test_a_leaking_ui_file_is_reported_then_swept(
-    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _isolate_plugin(pytester, monkeypatch)
-    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
-    ui = pytester.path / "ui"
-    ui.mkdir()
-    (ui / "conftest.py").write_text(
-        """
+# A module sweep deliberately leaves leaked windows alive long enough for the
+# reporting plugin to attribute them. The real UI fixtures sweep after each test.
+_MODULE_SWEEP = """
 from collections.abc import Iterator
 import pytest
 from PySide6.QtCore import QCoreApplication, QEvent
@@ -212,64 +203,59 @@ def close_the_files_windows() -> Iterator[None]:
             widget.close()
             widget.deleteLater()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-""",
-        encoding="utf-8",
-    )
-    (ui / "test_leaker.py").write_text(
-        """
-from PySide6.QtWidgets import QApplication, QWidget
+"""
+
+_LEAK_ONE = """
+from PySide6.QtWidgets import QWidget
 left_open = None
 
 def test_leaks_one_window():
     global left_open
     left_open = QWidget()
     left_open.show()
-""",
-        encoding="utf-8",
-    )
+"""
+
+_UI_LEAK_REPORT = [
+    "*test file swept 1 top-level Qt window(s):*QWidget*ui/test_leaker.py::test_leaks_one_window*",
+    "*top test files whose Qt windows were swept*",
+    "1  ui/test_leaker.py:*QWidget*ui/test_leaker.py::test_leaks_one_window*",
+    "top-level Qt windows alive at session end: 0",
+]
+
+
+def _swept_file(
+    pytester: pytest.Pytester,
+    monkeypatch: pytest.MonkeyPatch,
+    filename: str,
+    source: str = _LEAK_ONE,
+) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    _isolate_plugin(pytester, monkeypatch)
+    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
+    target = pytester.path / filename
+    target.parent.mkdir()
+    (target.parent / "conftest.py").write_text(_MODULE_SWEEP, encoding="utf-8")
+    target.write_text(source, encoding="utf-8")
+
+
+def test_a_leaking_ui_file_is_reported_then_swept(
+    pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _swept_file(pytester, monkeypatch, "ui/test_leaker.py")
 
     result = pytester.runpytest_subprocess("-q", "ui")
 
     result.assert_outcomes(passed=1, warnings=1)
-    result.stdout.fnmatch_lines(
-        [
-            "*test file swept 1 top-level Qt window(s):*QWidget*ui/test_leaker.py::test_leaks_one_window*",
-            "*top test files whose Qt windows were swept*",
-            "1  ui/test_leaker.py:*QWidget*ui/test_leaker.py::test_leaks_one_window*",
-            "top-level Qt windows alive at session end: 0",
-        ]
-    )
+    result.stdout.fnmatch_lines(_UI_LEAK_REPORT)
 
 
 def test_a_ui_file_above_its_window_baseline_fails(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _isolate_plugin(pytester, monkeypatch)
-    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
-    ui = pytester.path / "ui"
-    ui.mkdir()
-    (ui / "conftest.py").write_text(
-        """
-from collections.abc import Iterator
-import pytest
-from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
-
-@pytest.fixture(scope="module", autouse=True)
-def close_the_files_windows() -> Iterator[None]:
-    app = QApplication.instance() or QApplication([])
-    before = {id(widget) for widget in app.topLevelWidgets()}
-    yield
-    for widget in app.topLevelWidgets():
-        if id(widget) not in before:
-            widget.close()
-            widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-""",
-        encoding="utf-8",
-    )
-    (ui / "test_over_baseline.py").write_text(
+    _swept_file(
+        pytester,
+        monkeypatch,
+        "ui/test_over_baseline.py",
         """
 from PySide6.QtWidgets import QWidget
 left_open = None
@@ -279,7 +265,6 @@ def test_first_owner():
     left_open = QWidget()
     left_open.show()
 """,
-        encoding="utf-8",
     )
 
     result = pytester.runpytest_subprocess("-q", "ui/test_over_baseline.py")
@@ -297,32 +282,10 @@ def test_first_owner():
 def test_a_ui_file_reports_windows_without_failing(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _isolate_plugin(pytester, monkeypatch)
-    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
-    ui = pytester.path / "ui"
-    ui.mkdir()
-    (ui / "conftest.py").write_text(
-        """
-from collections.abc import Iterator
-import pytest
-from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
-
-@pytest.fixture(scope="module", autouse=True)
-def close_the_files_windows() -> Iterator[None]:
-    app = QApplication.instance() or QApplication([])
-    before = {id(widget) for widget in app.topLevelWidgets()}
-    yield
-    for widget in app.topLevelWidgets():
-        if id(widget) not in before:
-            widget.close()
-            widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-""",
-        encoding="utf-8",
-    )
-    (ui / "test_two_extra_windows.py").write_text(
+    _swept_file(
+        pytester,
+        monkeypatch,
+        "ui/test_two_extra_windows.py",
         """
 from PySide6.QtWidgets import QWidget
 left_open = []
@@ -332,7 +295,6 @@ def test_leaves_two_extra_windows():
     for window in left_open:
         window.show()
 """,
-        encoding="utf-8",
     )
 
     result = pytester.runpytest_subprocess("-q", "ui")
@@ -350,43 +312,7 @@ def test_leaves_two_extra_windows():
 def test_a_leaking_window_making_tools_file_is_reported_then_swept(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
-    _isolate_plugin(pytester, monkeypatch)
-    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
-    tools = pytester.path / "tools"
-    tools.mkdir()
-    (tools / "conftest.py").write_text(
-        """
-from collections.abc import Iterator
-import pytest
-from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
-
-@pytest.fixture(scope="module", autouse=True)
-def close_the_files_windows() -> Iterator[None]:
-    app = QApplication.instance() or QApplication([])
-    before = {id(widget) for widget in app.topLevelWidgets()}
-    yield
-    for widget in app.topLevelWidgets():
-        if id(widget) not in before:
-            widget.close()
-            widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-""",
-        encoding="utf-8",
-    )
-    (tools / "test_ui_lab_open_beta.py").write_text(
-        """
-from PySide6.QtWidgets import QWidget
-left_open = None
-
-def test_leaks_one_window():
-    global left_open
-    left_open = QWidget()
-    left_open.show()
-""",
-        encoding="utf-8",
-    )
+    _swept_file(pytester, monkeypatch, "tools/test_ui_lab_open_beta.py")
 
     result = pytester.runpytest_subprocess(
         "-q", "-p", "no:cacheprovider", "tools/test_ui_lab_open_beta.py"
@@ -405,44 +331,8 @@ def test_leaks_one_window():
 def test_ui_report_works_without_pytest_cache(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
     monkeypatch.delenv("POLYGLOTIC_WINDOWS_LEFT_REPORT", raising=False)
-    _isolate_plugin(pytester, monkeypatch)
-    pytester.makeconftest('pytest_plugins = ("tests.windows_left",)')
-    ui = pytester.path / "ui"
-    ui.mkdir()
-    (ui / "conftest.py").write_text(
-        """
-from collections.abc import Iterator
-import pytest
-from PySide6.QtCore import QCoreApplication, QEvent
-from PySide6.QtWidgets import QApplication
-
-@pytest.fixture(scope="module", autouse=True)
-def close_the_files_windows() -> Iterator[None]:
-    app = QApplication.instance() or QApplication([])
-    before = {id(widget) for widget in app.topLevelWidgets()}
-    yield
-    for widget in app.topLevelWidgets():
-        if id(widget) not in before:
-            widget.close()
-            widget.deleteLater()
-    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-""",
-        encoding="utf-8",
-    )
-    (ui / "test_leaker.py").write_text(
-        """
-from PySide6.QtWidgets import QApplication, QWidget
-left_open = None
-
-def test_leaks_one_window():
-    global left_open
-    left_open = QWidget()
-    left_open.show()
-""",
-        encoding="utf-8",
-    )
+    _swept_file(pytester, monkeypatch, "ui/test_leaker.py")
     pytester.makepyfile(
         test_clean="""
         def test_does_not_use_qt():
@@ -453,14 +343,7 @@ def test_leaks_one_window():
     result = pytester.runpytest_subprocess("-q", "-p", "no:cacheprovider")
 
     result.assert_outcomes(passed=2, warnings=1)
-    result.stdout.fnmatch_lines(
-        [
-            "*test file swept 1 top-level Qt window(s):*QWidget*ui/test_leaker.py::test_leaks_one_window*",
-            "*top test files whose Qt windows were swept*",
-            "1  ui/test_leaker.py:*QWidget*ui/test_leaker.py::test_leaks_one_window*",
-            "top-level Qt windows alive at session end: 0",
-        ]
-    )
+    result.stdout.fnmatch_lines(_UI_LEAK_REPORT)
 
 
 def test_a_non_qt_run_does_not_load_qt(

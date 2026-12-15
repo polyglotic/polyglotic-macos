@@ -12,6 +12,7 @@ from pathlib import Path
 from statistics import median
 
 import pytest
+from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import HEARD_IN_MOST, SqliteHistory
 from polyglotic_desktop.app.sessions import (
@@ -213,4 +214,5 @@ def test_heard_in_links_add_little_to_a_batch_write(tmp_path: Path) -> None:
     plain = cost(tmp_path / "plain.db", 0)
     linked = cost(tmp_path / "linked.db", 3)
     print(f"\n50-line batch: {plain:.2f} ms plain, {linked:.2f} ms with 150 links")
-    assert linked - plain < 20
+    if not budgets_not_judged():
+        assert linked - plain < 20

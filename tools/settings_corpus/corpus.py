@@ -12,21 +12,13 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY as WINDOWS_KEY,
 )
 from polyglotic_desktop.ui_next.views.caption_window import StoredWindows, WindowChoices
-from polyglotic_desktop.ui_next.views.transcript import (
-    STORED_KEY as TRANSCRIPTS_KEY,
-)
 from polyglotic_desktop.ui_next.views.transcript import StoredTranscripts
 
 CORPUS_DIR = Path(__file__).resolve().parent / "files"
 """Directory holding one made-up real-shaped JSON file per release format."""
 
 WORDS_OPEN_KEY = "words_open"
-"""Words page section fold state key (`ui_next.words_page.OPEN_KEY`)."""
-
-SIDE_STORE_KEYS = frozenset(
-    {WINDOWS_KEY, TRANSCRIPTS_KEY, SAVE_FOLDER_KEY, WORDS_OPEN_KEY}
-)
-"""Top-level keys owned by side stores outside `AppSettings`."""
+"""Older versions store per-language fold state here."""
 
 ALWAYS_NORMALISED_FIELDS = frozenset({"language_links_chosen"})
 """Fields intentionally normalised on every read, including the language-link

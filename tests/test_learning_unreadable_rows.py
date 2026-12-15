@@ -5,10 +5,14 @@ table are a fault in how the app reads them, or a newer app's values: the
 store is refused, nothing written. Real SQLite files, the bad values put
 in directly; made-up text."""
 
+import functools
+import json
 import logging
 import sqlite3
+from contextlib import closing
 from datetime import UTC, date, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from tests.learning.test_vocabulary import lookup
@@ -16,6 +20,7 @@ from tests.learning.test_vocabulary import lookup
 from polyglotic_desktop.adapters.sqlite_learning import (
     LearningStoreUnreadableError,
     SqliteLearningStore,
+    level_file,
     too_many_unreadable,
     unreadable_in,
 )
@@ -36,40 +41,63 @@ SENTENCE = "我的电脑又卡了"
 STATUSES = 60
 
 
+@functools.cache
+def _filled_files() -> tuple[bytes, bytes]:
+    level = StoredLevel("hsk-2025", 3.5)
+    store = SqliteLearningStore(":memory:")
+    try:
+        store.save_level(level)
+        for n in range(STATUSES):
+            store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
+        for n in range(3):
+            store.save_word(
+                StoredSavedWord(
+                    f"cedict:w{n}", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
+                )
+            )  # fmt: skip
+            store.save_deck_word(
+                StoredDeckWord(
+                    f"cedict:d{n}", "电脑", "電腦", "diàn nǎo", "computer",
+                    SENTENCE, "My computer froze again", AT,
+                )
+            )  # fmt: skip
+        store.save_anki_exports(
+            [StoredAnkiExport(f"cedict:d{n}", AT) for n in range(3)]
+        )
+        store.save_exposures(
+            [
+                StoredExposures(f"cedict:{n:06d}", 3, 1, 0, date(2026, 11, 7))
+                for n in range(3)
+            ],
+            {date(2026, 11, 7): {"cedict:000000": 2}},
+        )
+        # what was heard (polyglotic-hq 163)
+        store.add_coverage(
+            [StoredCoverage(date(2026, 11, day), 90, 5, 5) for day in (5, 6, 7)]
+        )
+        store.add_listening(
+            [StoredListening(date(2026, 11, day), "video", 600.0) for day in (5, 6, 7)]
+        )
+        with TemporaryDirectory() as scratch:
+            target = Path(scratch) / "learning.sqlite"
+            with closing(sqlite3.connect(target)) as destination:
+                store._db.backup(destination)
+                destination.execute("PRAGMA journal_mode = WAL")
+            return target.read_bytes(), json.dumps(
+                {"scheme": level.scheme, "midpoint": level.midpoint}
+            ).encode("utf-8")
+    finally:
+        store.close()
+
+
 def filled(path: Path) -> None:
     """A learning store with something in every table."""
-    store = SqliteLearningStore(path)
-    store.save_level(StoredLevel("hsk-2025", 3.5))
-    for n in range(STATUSES):
-        store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
-    for n in range(3):
-        store.save_word(
-            StoredSavedWord(
-                f"cedict:w{n}", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
-            )
-        )  # fmt: skip
-        store.save_deck_word(
-            StoredDeckWord(
-                f"cedict:d{n}", "电脑", "電腦", "diàn nǎo", "computer",
-                SENTENCE, "My computer froze again", AT,
-            )
-        )  # fmt: skip
-    store.save_anki_exports([StoredAnkiExport(f"cedict:d{n}", AT) for n in range(3)])
-    store.save_exposures(
-        [
-            StoredExposures(f"cedict:{n:06d}", 3, 1, 0, date(2026, 11, 7))
-            for n in range(3)
-        ],
-        {date(2026, 11, 7): {"cedict:000000": 2}},
-    )
-    # what was heard (polyglotic-hq 163)
-    store.add_coverage(
-        [StoredCoverage(date(2026, 11, day), 90, 5, 5) for day in (5, 6, 7)]
-    )
-    store.add_listening(
-        [StoredListening(date(2026, 11, day), "video", 600.0) for day in (5, 6, 7)]
-    )
-    store.close()
+    db_bytes, level_bytes = _filled_files()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(db_bytes)
+    # Mirror SqliteLearningStore.save_level's sidecar (decision 0048) so tests
+    # asserting no writes on open see the level already matched.
+    level_file(path).write_bytes(level_bytes)
 
 
 GOOD = AT.isoformat()

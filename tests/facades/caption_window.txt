@@ -61,7 +61,7 @@ preset_name	polyglotic_desktop.ui_next.caption_window	preset_name
 reading_hint	polyglotic_desktop.ui_next.caption_window	reading_hint
 reduced_motion	polyglotic_desktop.ui_next.caption.canvas	reduced_motion
 restore_minimised	polyglotic_desktop.ui_next.caption_window	restore_minimised
-save_hint	polyglotic_desktop.ui_next.caption_window	save_hint
+save_hint	polyglotic_desktop.ui_next.line_actions	save_hint
 say_resized	polyglotic_desktop.ui_next.caption_window	say_resized
 shade	polyglotic_desktop.ui_next.caption.canvas	shade
 time	polyglotic_desktop.ui_next.caption_window	time

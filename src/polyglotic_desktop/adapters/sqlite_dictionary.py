@@ -674,9 +674,13 @@ def write_dictionary(
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     try:
+        # In-memory rollback journal and no fsync avoid per-DDL journal churn.
+        db.execute("PRAGMA journal_mode = MEMORY")
+        db.execute("PRAGMA synchronous = OFF")
         db.execute("PRAGMA foreign_keys = ON")
-        db.executescript(SCHEMA)
         db.execute("BEGIN")
+        for statement in filter(None, map(str.strip, SCHEMA.split(";"))):
+            db.execute(statement)
         info = dict(info)
         info.pop("sense_classes_version", None)
         info["format"] = FORMAT

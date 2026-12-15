@@ -64,7 +64,6 @@ from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.study_page import StudyPage
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import (
-    LIGHT_BACKING,
     LIGHT_PANEL,
     LIGHT_TEXT,
     LIGHT_TRANSLATION,
@@ -203,6 +202,9 @@ def _live_app(
     )
     wire_caption_windows(built.windows, desktop, lambda: None)
     wire_transcripts(built.transcripts, desktop)
+    built.windows.set_look(
+        built.windows.look.with_panel(caption_panel, app_dark=style.current().dark)
+    )
     built.windows.set_captioned([("system", WHOLE_SYSTEM)])
     desktop.set_connection(ConnectionState.LISTENING)
     listener = QtListener(desktop, None)
@@ -230,7 +232,7 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
     from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
 
     assert PANEL_GAP_PX.value == 0
-    assert 0.85 <= DOCKED_PANEL_MIN_OPACITY.value <= 0.95
+    assert 0.55 <= DOCKED_PANEL_MIN_OPACITY.value <= 0.65
 
     for panel_choice, app_dark, expected_bg in (
         ("dark", False, "#0a0c10"),
@@ -240,9 +242,9 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
     ):
         low_look = CaptionLook(opacity=0.25).with_panel(panel_choice, app_dark=app_dark)
         floor = docked_panel_opacity(low_look)
-        assert floor >= DOCKED_PANEL_MIN_OPACITY.value
-        if expected_bg == LIGHT_PANEL:
-            assert floor >= LIGHT_BACKING
+        assert floor == pytest.approx(DOCKED_PANEL_MIN_OPACITY.value, abs=0.005)
+        mid_look = CaptionLook(opacity=0.65).with_panel(panel_choice, app_dark=app_dark)
+        assert docked_panel_opacity(mid_look) == pytest.approx(0.65, abs=0.005)
         high_look = CaptionLook(opacity=0.97).with_panel(
             panel_choice, app_dark=app_dark
         )
@@ -326,7 +328,9 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
         assert panel.canvas.colors.background == LIGHT_PANEL
         assert panel.canvas.colors.text == LIGHT_TEXT
         assert panel.canvas.colors.translation == LIGHT_TRANSLATION
-        assert panel.glass_opacity >= LIGHT_BACKING
+        assert panel.glass_opacity == pytest.approx(
+            built.windows.look.opacity, abs=0.01
+        )
 
         # Popping out to wide Study view restores app theme (while caption look stays dark).
         built.windows.set_look(built.windows.look.with_panel("dark", app_dark=False))
@@ -395,7 +399,7 @@ def test_side_panel_button_checked_tint_and_state_syncs_every_way(
 
         # Opening Study ("Show both") checks it; "Captions only" unchecks; "Show both" checks;
         # "Pop out captions" (detach) unchecks the floating caption window's button.
-        built.hub.window.live_strip.click()
+        built.hub.window.live_strips[0].click()
         qapp.processEvents()
         study = built.hub.window.pages["study"]
         assert isinstance(study, StudyPage)
@@ -869,3 +873,427 @@ def test_decisions_380_panel_player_tracks_and_highlights_transcript_in_time(
             line.key == panel.model.lines[2].key for line, _ in panel.canvas.placed
         )
         assert panel.model.lines[2].key in panel.canvas.said_now
+
+
+def test_preview28_strict_caption_look_theme_isolation(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """3353 (1): Docked SidePanel strictly follows CaptionLook (never Main App theme)
+    for header buttons, close button, slider handle, icon buttons, LanguageTag, and Words."""
+    from polyglotic_desktop.ui_next.controls import GlyphButton
+    from polyglotic_desktop.ui_next.glyphs import Glyph
+    from polyglotic_desktop.ui_next.language_tags import TAG_DARK, TAG_LIGHT
+    from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
+
+    # App Dark + Caption Light: nothing in docked SidePanel may inherit dark app surfaces/handle.
+    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+        built,
+        listener,
+    ):
+        assert style.current().dark
+        listener.caption_updated(
+            finished(
+                "iso-1",
+                clause("电脑游戏很有趣。", "Computer games are fun."),
+                source=WHOLE_SYSTEM,
+            )
+        )
+        qapp.processEvents()
+        caption = built.windows.windows["system"]
+        caption.save_line(caption.view.lines[0].key)
+        caption.setGeometry(200, 300, 640, 360)
+        caption.controls["transcript"].trigger()
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel is not None and panel.isVisible()
+
+        g = docked_glass_palette(caption.look)
+        assert g.light
+        assert isinstance(panel.close_button, GlyphButton)
+        assert panel.close_button.glyph is Glyph.CLOSE
+        assert panel.close_button.accessibleName() == "Close side panel"
+        assert (
+            panel.close_button.ink == panel.links_button.ink == panel.popout_button.ink
+        )
+        assert panel.close_button.ink is not None
+
+        sheet = panel.styleSheet()
+        assert "QSlider::handle:horizontal" in sheet
+        # Handle in glass_extra must use the light-glass dark accent, not App Dark's #e9ecf1.
+        last_handle = sheet.rsplit("QSlider::handle:horizontal", 1)[-1].split("}", 1)[0]
+        assert g.accent in last_handle
+        assert 'QToolButton[kind="icon"] {' in sheet
+        last_icon_btn = sheet.rsplit('QToolButton[kind="icon"] {', 1)[-1].split("}", 1)[
+            0
+        ]
+        assert "background: transparent" in last_icon_btn
+
+        # Header buttons rendered on light glass must not have a dark-app box fill.
+        for btn in (panel.links_button, panel.popout_button, panel.close_button):
+            img = _render_argb(btn)
+            corner = img.pixelColor(1, 1)
+            assert corner.alpha() == 0 or corner.lightnessF() > 0.5, (
+                btn.objectName(),
+                corner.name(),
+                corner.alpha(),
+            )
+
+        # SavedCard LanguageTag must use TAG_LIGHT (dark ink on light glass), NOT TAG_DARK.
+        panel.tabs["saved"].click()
+        qapp.processEvents()
+        assert panel.saved_cards
+        tag = panel.saved_cards[0].language_tag
+        assert tag is not None
+        assert tag.pill_fg != TAG_DARK["zh"]
+        assert contrast(tag.pill_fg, tag.pill_bg) >= AA_TEXT
+        # Light pill background must stay light, not App Dark SURFACE (#181d27).
+        from PySide6.QtGui import QColor
+
+        assert QColor(tag.pill_bg).lightnessF() > 0.65, (tag.pill_bg, tag.pill_fg)
+        assert TAG_LIGHT["zh"]
+
+        # Words tab receives glass surface and keeps legible light-glass styling.
+        panel.tabs["words"].click()
+        qapp.processEvents()
+        assert panel.words.count() >= 1
+        row_widget = panel.words.itemWidget(panel.words.item(0))
+        assert isinstance(row_widget, PanelWordRow)
+        row_widget.set_expanded(True)
+        qapp.processEvents()
+        assert row_widget.reveal_button.isVisible()
+        # Reveal button (kind="quiet") must NOT have dark-app SURFACE (#181d27) fill.
+        rev_img = _render_argb(row_widget.reveal_button)
+        rev_px = rev_img.pixelColor(2, rev_img.height() // 2)
+        assert rev_px.alpha() == 0 or rev_px.lightnessF() > 0.5, (
+            rev_px.name(),
+            rev_px.alpha(),
+        )
+
+        # Switch to App Light + Caption Dark: LanguageTag flips to dark-glass palette.
+        built.windows.set_look(built.windows.look.with_panel("dark", app_dark=False))
+        qapp.processEvents()
+        panel.tabs["saved"].click()
+        qapp.processEvents()
+        tag_dark = panel.saved_cards[0].language_tag
+        assert tag_dark is not None
+        assert QColor(tag_dark.pill_bg).lightnessF() < 0.35, (
+            tag_dark.pill_bg,
+            tag_dark.pill_fg,
+        )
+        assert contrast(tag_dark.pill_fg, tag_dark.pill_bg) >= AA_TEXT
+
+
+def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """3353 (2): docked_panel_opacity follows look.opacity across translucent (0.65)
+    and opaque (1.0) in both Dark and Light, and tracks per-window opacity changes."""
+    from polyglotic_desktop.ui_next.views.panel_placement import (
+        DOCKED_PANEL_MIN_OPACITY,
+        docked_panel_opacity,
+    )
+
+    assert DOCKED_PANEL_MIN_OPACITY.value <= 0.65
+    for panel_choice, app_dark in (("dark", True), ("light", True), ("light", False)):
+        for target in (0.65, 0.78, 0.88, 1.0):
+            look = CaptionLook(opacity=target).with_panel(
+                panel_choice, app_dark=app_dark
+            )
+            assert docked_panel_opacity(look) == pytest.approx(target, abs=0.005), (
+                panel_choice,
+                target,
+            )
+
+    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+        built,
+        listener,
+    ):
+        listener.caption_updated(
+            finished("op-1", clause("你好世界", "Hello world"), source=WHOLE_SYSTEM)
+        )
+        qapp.processEvents()
+        caption = built.windows.windows["system"]
+        caption.setGeometry(200, 300, 640, 320)
+        caption.controls["transcript"].trigger()
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel is not None and panel.isVisible()
+
+        # Per-window opacity slider propagates to docked SidePanel cleanly.
+        built.windows._set_opacity(caption, 0.65)
+        qapp.processEvents()
+        assert panel.glass_opacity == pytest.approx(0.65, abs=0.01)
+        img_low = _render_argb(panel)
+        alpha_low = img_low.pixelColor(panel.width() - 6, panel.height() - 6).alphaF()
+        assert abs(alpha_low - 0.65) <= 0.03
+
+        built.windows._set_opacity(caption, 1.0)
+        qapp.processEvents()
+        assert panel.glass_opacity == pytest.approx(1.0, abs=0.01)
+        img_full = _render_argb(panel)
+        alpha_full = img_full.pixelColor(panel.width() - 6, panel.height() - 6).alphaF()
+        assert alpha_full >= 0.98
+
+
+def test_preview28_tabs_and_header_never_clip_at_320_and_360_px(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """3353 (3): Transcript, Words (N), Saved (N), and header buttons never clip or
+    overlap at 320 px minimum width or 360 px standard width."""
+    from PySide6.QtGui import QFont, QFontMetrics
+
+    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+        built,
+        listener,
+    ):
+        for i in range(4):
+            listener.caption_updated(
+                finished(
+                    f"tab-{i}",
+                    clause("电脑游戏很有趣。", "Computer games are fun."),
+                    source=WHOLE_SYSTEM,
+                )
+            )
+        qapp.processEvents()
+        caption = built.windows.windows["system"]
+        caption.save_line(caption.view.lines[0].key)
+        caption.controls["transcript"].trigger()
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel is not None and panel.isVisible()
+
+        panel.tabs["words"].setText("Words (12)")
+        panel.tabs["saved"].setText("Saved (3)")
+        prev_scale = next(
+            (
+                name
+                for name, factor in style.APP_TEXT_SIZES.items()
+                if factor == style.app_text_size()
+            ),
+            "normal",
+        )
+        try:
+            for app_size in ("smaller", "normal"):
+                style.use_app_text_size(app_size)
+                panel._apply_surface()
+                for width in (320, 360):
+                    caption.set_panel_width(width)
+                    qapp.processEvents()
+                    assert panel.width() == width
+                    for active in ("transcript", "words", "saved"):
+                        panel.tabs[active].click()
+                        qapp.processEvents()
+                        # Check tab buttons fit their bold text without clipping.
+                        for key, btn in panel.tabs.items():
+                            bold = QFont(btn.font())
+                            bold.setWeight(QFont.Weight.DemiBold)
+                            fm = QFontMetrics(bold)
+                            needed = max(
+                                fm.horizontalAdvance(btn.text()),
+                                fm.boundingRect(btn.text()).width(),
+                            )
+                            assert btn.width() >= needed + 6, (
+                                app_size,
+                                width,
+                                active,
+                                key,
+                                btn.text(),
+                                btn.width(),
+                                needed,
+                            )
+                        # Check header controls stay strictly within panel bounds without overlap.
+                        tab_frame = panel.tabs["transcript"].parentWidget()
+                        assert tab_frame is not None
+                        controls = [
+                            w
+                            for w in (
+                                tab_frame,
+                                panel.links_button,
+                                panel.popout_button,
+                                panel.close_button,
+                            )
+                            if w.isVisible()
+                        ]
+                        prev_right = -1
+                        for ctrl in controls:
+                            g = ctrl.geometry()
+                            assert g.left() >= 0 and g.right() < panel.width(), (
+                                app_size,
+                                width,
+                                active,
+                                ctrl.objectName(),
+                                g,
+                                panel.width(),
+                            )
+                            assert g.left() >= prev_right, (
+                                app_size,
+                                width,
+                                active,
+                                ctrl.objectName(),
+                                g.left(),
+                                prev_right,
+                            )
+                            prev_right = g.right()
+        finally:
+            style.use_app_text_size(prev_scale)
+
+
+def test_preview28_grey_text_contrast_and_recorder_footer_separation(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """3353 (4): Stronger dim/faint/track contrast in docked glass palette and visual
+    separation for the side-panel recorder footer."""
+    from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
+
+    for panel_choice in ("dark", "light"):
+        for opacity in (0.65, 1.0):
+            look = CaptionLook(opacity=opacity).with_panel(panel_choice, app_dark=True)
+            g = docked_glass_palette(look)
+            # Strong contrast against solid panel background.
+            assert contrast(g.dim, g.background) >= 7.0, (panel_choice, opacity, g.dim)
+            assert contrast(g.faint, g.background) >= 6.0, (
+                panel_choice,
+                opacity,
+                g.faint,
+            )
+            # Scrubber track visibly distinct from panel background.
+            assert contrast(g.track_color, g.background) >= 1.7, (
+                panel_choice,
+                g.track_color,
+                g.background,
+            )
+            # AA floor holds over worst-case white/black video at this opacity.
+            for video in ("#000000", "#ffffff"):
+                under = _mix(video, g.background, g.opacity)
+                assert contrast(g.dim, under) >= AA_TEXT
+                assert contrast(g.faint, under) >= AA_TEXT
+
+    with _recorded_docked_panel(qapp, tmp_path) as (panel, player, _speaker):
+        sheet = panel.styleSheet()
+        footer_rule = sheet.rsplit('QFrame[panelFooter="true"]', 1)[-1].split("}", 1)[0]
+        assert "background: transparent" not in footer_rule
+        assert "border: none" not in footer_rule
+        assert panel._player_box.isVisible()
+        assert player.play.height() >= player.play.fontMetrics().height() + 4
+        layout = player.layout()
+        assert layout is not None
+        margins = layout.contentsMargins()
+        assert margins.top() >= 6 and margins.bottom() >= 6
+
+
+def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    """3353 (5): by_you ('You') captions right-align their heading and text rows in
+    CaptionLineCanvas (SidePanel Transcript & TranscriptWindow), placing hover actions
+    and resting bookmark on the left."""
+    from tools.recorded_captions import APP, MIC
+
+    from polyglotic_desktop.ui_next.transcript_window import PAD, TranscriptWindow
+    from polyglotic_desktop.ui_next.views.transcript import (
+        Transcript,
+        TranscriptChoices,
+    )
+
+    transcript = Transcript(APP, Language("en"), mic=MIC, show_mic=True)
+    u_other = finished("t-other", clause("Hello there."), source=APP)
+    u_you = finished("t-you", clause("Hi back."), source=MIC)
+    transcript.apply(u_other)
+    transcript.apply(u_you)
+
+    win = TranscriptWindow(
+        "Demo",
+        transcript,
+        SourceLabel("Demo", "#4dd0e1"),
+        TranscriptChoices(),
+        learner=chinese_tools(),
+    )
+    win.resize(520, 420)
+    win.show()
+    qapp.processEvents()
+    try:
+        canvas = win.list
+        canvas.repaint()
+        assert len(canvas.drawn) == 2
+        (other_line, other_laid, other_at), (you_line, you_laid, you_at) = canvas.drawn
+        assert not other_line.by_you and you_line.by_you
+
+        other_rect = (
+            other_laid.rows[0]
+            .layout.lineAt(0)
+            .naturalTextRect()
+            .translated(other_at.x(), other_at.y() + other_laid.rows[0].top)
+        )
+        you_rect = (
+            you_laid.rows[0]
+            .layout.lineAt(0)
+            .naturalTextRect()
+            .translated(you_at.x(), you_at.y() + you_laid.rows[0].top)
+        )
+        # Other speaker left-aligned near PAD; You speaker right-aligned near right edge.
+        assert other_rect.left() < PAD + 10
+        assert you_rect.left() > canvas.width() / 2
+        assert abs(you_rect.right() - (PAD + canvas._width())) <= 8
+
+        # Hover action pill: right side for other speaker, left side for You.
+        canvas.hovered_line = other_line.key
+        canvas._place_line_actions()
+        assert canvas._pill is not None and canvas._pill.isVisible()
+        other_pill_x = canvas._pill.x()
+        assert other_pill_x > canvas.width() / 2
+
+        canvas.hovered_line = you_line.key
+        canvas._place_line_actions()
+        assert canvas._pill is not None and canvas._pill.isVisible()
+        you_pill_x = canvas._pill.x()
+        assert you_pill_x == PAD
+
+        # Resting bookmark hit rect: right for other, left for You.
+        assert canvas._save_rect(other_line.key).left() > canvas.width() / 2
+        assert canvas._save_rect(you_line.key).left() == PAD
+    finally:
+        win.close()
+        win.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+    # Also verify inside docked SidePanel Transcript tab with mixed sources.
+    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+        built,
+        listener,
+    ):
+        caption = built.windows.windows["system"]
+        caption.setGeometry(200, 300, 640, 360)
+        built.windows.mic = MIC
+        built.windows.set_show_mic("system", True)
+        listener.caption_updated(
+            finished("sp-other", clause("Other speaker."), source=WHOLE_SYSTEM)
+        )
+        listener.caption_updated(finished("sp-you", clause("My reply."), source=MIC))
+        qapp.processEvents()
+        caption.controls["transcript"].trigger()
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel is not None and panel.isVisible()
+        panel.tabs["transcript"].click()
+        qapp.processEvents()
+        panel.canvas.repaint()
+        assert len(panel.canvas.drawn) == 2
+        (sp_other, sp_other_laid, sp_other_at), (sp_you, sp_you_laid, sp_you_at) = (
+            panel.canvas.drawn
+        )
+        assert not sp_other.by_you and sp_you.by_you
+        sp_other_rect = (
+            sp_other_laid.rows[0]
+            .layout.lineAt(0)
+            .naturalTextRect()
+            .translated(sp_other_at.x(), sp_other_at.y() + sp_other_laid.rows[0].top)
+        )
+        sp_you_rect = (
+            sp_you_laid.rows[0]
+            .layout.lineAt(0)
+            .naturalTextRect()
+            .translated(sp_you_at.x(), sp_you_at.y() + sp_you_laid.rows[0].top)
+        )
+        assert sp_other_rect.left() < PAD + 10
+        assert sp_you_rect.left() > panel.canvas.width() / 2
+        assert abs(sp_you_rect.right() - (PAD + panel.canvas._width())) <= 8

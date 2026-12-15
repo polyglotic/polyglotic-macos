@@ -1,21 +1,25 @@
-"""Keep the stalled scan's hard deadline away from parallel Linux batches."""
+"""Share a checkpointed consent seed across shell subprocesses."""
+
+from pathlib import Path
 
 import pytest
-from tests.shared_runner import shared_runner
 
 
-@pytest.hookimpl(tryfirst=True)
-def pytest_collection_modifyitems(
-    config: pytest.Config, items: list[pytest.Item]
+@pytest.fixture(scope="session")
+def consent_template(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    from tests.shell.recorder import save_seed_consent
+
+    # Closing the only connection checkpoints the seed and preserves WAL mode,
+    # which SQLite cannot enable on an in-memory database.
+    path = tmp_path_factory.mktemp("consent") / "outbox.sqlite"
+    save_seed_consent(path)
+    return path
+
+
+@pytest.fixture(autouse=True)
+def share_consent_template(
+    consent_template: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Only tools.linux_ci passes --ci-batch. Put this case in its serial
-    # lane before -m selection and the timing-file handoff. It remains a
-    # functional deadline everywhere else, including on shared hosts.
-    if not config.getoption("ci_batch", default=None) or shared_runner():
-        return
-    for item in items:
-        if item.nodeid == (
-            "tests/shell/test_shell_net.py::"
-            "test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline"
-        ):
-            item.add_marker("timing")
+    from tests.shell.recorder import CONSENT_TEMPLATE_ENV
+
+    monkeypatch.setenv(CONSENT_TEMPLATE_ENV, str(consent_template))

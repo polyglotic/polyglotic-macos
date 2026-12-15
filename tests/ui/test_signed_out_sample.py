@@ -20,6 +20,8 @@ from pathlib import Path
 from time import monotonic
 from typing import Any
 
+import pytest
+
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -291,6 +293,7 @@ def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
     return found
 
 
+@pytest.mark.row(80)
 def test_signed_out_the_sample_shows_its_made_captions_without_sending_anything(
     tmp_path: Path,
 ) -> None:

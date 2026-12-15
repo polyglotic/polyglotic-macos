@@ -165,7 +165,7 @@ def test_side_panel_default_tab_saved_and_used_by_panel_and_study_while_keeping_
         assert panel.isVisible()
         assert panel.tabs["transcript"].isChecked()
 
-        built.hub.window.live_strip.click()
+        built.hub.window.live_strips[0].click()
         qapp.processEvents()
         assert built.hub.window.current == "study"
         split = built.hub.window.findChild(QSplitter, "study.divider")
@@ -188,7 +188,7 @@ def test_side_panel_default_tab_saved_and_used_by_panel_and_study_while_keeping_
         assert reopened.hub.settings.sessions_extras.side_panel_tab.currentData() == (
             "words"
         )
-        reopened.hub.window.live_strip.click()
+        reopened.hub.window.live_strips[0].click()
         qapp.processEvents()
         assert reopened.hub.window.current == "study"
         study_panel = reopened.hub.window.findChild(SidePanel)

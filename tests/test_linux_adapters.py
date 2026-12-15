@@ -19,7 +19,7 @@ import pytest
 from polyglotic_desktop.connection.app import AppInfo, first_channel, this_release
 from polyglotic_desktop.connection.protocol import Hello, HelloAuth
 from polyglotic_desktop.main import OsAdapters, os_adapters, this_copys_release
-from polyglotic_desktop.platform.linux import apps, capture, not_yet, on_top, system
+from polyglotic_desktop.platform.linux import apps, capture, on_top, system
 from polyglotic_desktop.platform.linux.one_copy import FileLock
 from polyglotic_desktop.platform.linux.secret_service import (
     FileKeyring,
@@ -97,7 +97,13 @@ def test_what_isnt_there_yet_says_so_through_its_port() -> None:
     assert linux.type_text("hello") is False
     assert linux.keys("escape") is False
     assert linux.foreground_watch(lambda: None).start() is False
-    assert not_yet.same_name("Polyglotic") == "Polyglotic"
+
+
+def test_the_taskbar_keeps_the_name_when_running_from_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("APPIMAGE", raising=False)
+    assert os_adapters("linux").taskbar_identity("Polyglotic") == "Polyglotic"
 
 
 def test_the_voice_and_the_sample_are_linuxs_own() -> None:

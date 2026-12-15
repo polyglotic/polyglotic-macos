@@ -190,11 +190,6 @@ class _ConfirmEnded:
 
 
 @dataclass(slots=True)
-class _LatestSession:
-    result: Future[SessionHeader | None]
-
-
-@dataclass(slots=True)
 class _RecentSessions:
     limit: int
     result: Future[tuple[SessionHeader, ...]]
@@ -224,7 +219,6 @@ type _Op = (
     | _DeleteAll
     | _Flush
     | _ConfirmEnded
-    | _LatestSession
     | _RecentSessions
     | _EditLine
     | None
@@ -351,6 +345,7 @@ class FinishedHistorySession:
 
 
 class _Store(Protocol):
+    def list_sessions(self, *, limit: int) -> list[SessionHeader]: ...
     def add_session(self, header: SessionHeader) -> None: ...
     def add_lines(
         self,
@@ -747,16 +742,7 @@ class SessionRecorder:
         self._put_urgent(_DeleteAll(recording_ids, discard_audio, result))
         return result
 
-    def latest_session(self) -> Future[SessionHeader | None]:
-        """Read the newest session header on the history worker thread."""
-        result: Future[SessionHeader | None] = Future()
-        if not self.enabled:
-            result.set_result(None)
-            return result
-        self._put_urgent(_LatestSession(result))
-        return result
-
-    def recent_sessions(self, limit: int = 3) -> Future[tuple[SessionHeader, ...]]:
+    def recent_sessions(self, limit: int) -> Future[tuple[SessionHeader, ...]]:
         """Read up to `limit` newest session headers on the history worker thread."""
         result: Future[tuple[SessionHeader, ...]] = Future()
         if not self.enabled or limit <= 0:
@@ -934,7 +920,6 @@ class SessionRecorder:
                     _RetryDeletes,
                     _ChangeExisting,
                     _DeleteAll,
-                    _LatestSession,
                     _RecentSessions,
                     _EditLine,
                     _ForgetHeard,
@@ -1070,27 +1055,14 @@ class SessionRecorder:
                         store.edit_line(session, line, *item.text, item.at)
                 except OSError:
                     report_failure(item.ref.session_id)
-            elif isinstance(item, _LatestSession):
-                header: SessionHeader | None = None
-                if store is not None:
-                    reader = getattr(store, "list_sessions", None)
-                    if reader is not None:
-                        try:
-                            found = reader(limit=1)
-                        except OSError:
-                            found = []
-                        header = found[0] if found else None
-                if not item.result.done():
-                    item.result.set_result(header)
             elif isinstance(item, _RecentSessions):
                 headers: tuple[SessionHeader, ...] = ()
                 if store is not None:
-                    reader = getattr(store, "list_sessions", None)
-                    if reader is not None:
-                        try:
-                            headers = tuple(reader(limit=item.limit))
-                        except OSError:
-                            headers = ()
+                    try:
+                        headers = tuple(store.list_sessions(limit=item.limit))
+                    except OSError:
+                        # Home can retry on the next save. Keep processing queued writes.
+                        headers = ()
                 if not item.result.done():
                     item.result.set_result(headers)
             elif isinstance(item, _Delete):

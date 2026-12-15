@@ -4,15 +4,12 @@ live elsewhere said where (2890; PARITY rows 61 and 62)."""
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QLocale, Qt, QTranslator
-from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -21,6 +18,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QWidget,
 )
+from tests.ui_next.settings_window import search, show_settings
 
 from polyglotic_desktop.ui import interface_language
 from polyglotic_desktop.ui_next.main_window import MainWindow
@@ -35,22 +33,11 @@ from polyglotic_desktop.ui_next.views.panels import (
 if TYPE_CHECKING:
     from polyglotic_desktop.main import Interface
 
-MADE: list[QWidget] = []
 READINGS = (
     "kana romaji furigana pinyin zhuyin bopomofo jyutping "
     "romanization pronunciation respelling"
 )
 """The readings' search words' source text, as the code has it."""
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 class _Readings(QTranslator):
@@ -74,25 +61,8 @@ def window_with(qapp: QApplication) -> tuple[MainWindow, SettingsPage]:
         look=LookView(CaptionLook()),
         session_languages=LanguagesView(SessionLanguages()),
     )
-    window = MainWindow(QAction("Quit"))
-    MADE.append(window)
-    window.add_page("home", "Home", QWidget())
-    window.add_page("learning", "Languages", QWidget())
-    window.add_page("settings", "Settings", page, "foot")
-    window.resize(1100, 740)
-    window.show()
-    window.go_to("settings")
-    qapp.processEvents()
+    window = show_settings(qapp, page, QWidget())
     return window, page
-
-
-def search(page: SettingsPage, text: str) -> QLineEdit:
-    field = page.findChild(QLineEdit, "settings.search")
-    assert field is not None
-    field.setFocus()
-    field.clear()
-    QTest.keyClicks(field, text)
-    return field
 
 
 def result(page: SettingsPage, key: str) -> QWidget:

@@ -66,6 +66,7 @@ def test_without_a_learners_tools_there_is_no_line(qapp: QApplication) -> None:
     built.close()
 
 
+@pytest.mark.row(80)
 def test_set_your_level_opens_the_setting(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:

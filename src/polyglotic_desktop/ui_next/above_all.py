@@ -1,5 +1,5 @@
 """The windows that float over everything - the caption windows, their
-popovers, the lookup and sentence cards, the dictation sign - as each OS
+popovers, the lookup card, the dictation sign - as each OS
 needs them (polyglotic-hq 546, 547, 550).
 
 - `ABOVE_ALL`: on Linux, Qt's `X11BypassWindowManagerHint` beside the

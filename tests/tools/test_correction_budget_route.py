@@ -12,6 +12,10 @@ CORRECTION = "{}::{}".format(
     ROOT / "tests/ui_next/test_moved_characters.py",
     "test_a_one_word_correction_within_0_05_ms",
 )
+STUDY = "{}::{}".format(
+    ROOT / "tests/ui_next/test_study_page.py",
+    "test_live_caption_frames_in_study_fit_16_ms",
+)
 PACE = "{}::{}".format(
     ROOT / "tests/test_pace.py", "test_add_stays_within_the_point_zero_five_ms_budget"
 )
@@ -20,7 +24,7 @@ PACE = "{}::{}".format(
 def test_plugin_runs_actions_without_enforcing_manual_budgets(
     pytester: pytest.Pytester, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Use controlled clocks to force both actions over budget."""
+    """Use controlled clocks to force the actions over budget."""
     monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.delenv("CODEX_CI", raising=False)
     monkeypatch.delenv("POLYGLOTIC_SHARED_RUNNER", raising=False)
@@ -34,6 +38,9 @@ def test_plugin_runs_actions_without_enforcing_manual_budgets(
                 "test_a_one_word_correction_within_0_05_ms"
             ):
                 ticks = iter(index * 0.000051 for index in range(101))
+                item.module.perf_counter = lambda: next(ticks)
+            elif item.nodeid.endswith("test_live_caption_frames_in_study_fit_16_ms"):
+                ticks = iter(range(2 * item.module.FRAME_COUNT))
                 item.module.perf_counter = lambda: next(ticks)
             elif item.nodeid.endswith("test_add_stays_within_the_point_zero_five_ms_budget"):
                 ticks = iter((0.0, 1.0))  # 0.1 ms per add
@@ -49,13 +56,20 @@ def test_plugin_runs_actions_without_enforcing_manual_budgets(
         "tools.pytest_budgets_not_judged",
         CORRECTION,
         PACE,
+        STUDY,
     )
-    functional.assert_outcomes(passed=2)
+    functional.assert_outcomes(passed=3)
 
-    judged = pytester.runpytest_subprocess("-q", "-p", "slow_clocks", CORRECTION, PACE)
-    judged.assert_outcomes(failed=2)
+    judged = pytester.runpytest_subprocess(
+        "-q", "-p", "slow_clocks", CORRECTION, PACE, STUDY
+    )
+    judged.assert_outcomes(failed=3)
     judged.stdout.fnmatch_lines(
-        ["*assert statistics.median(times) < 0.05*", "*assert elapsed_ms < 0.05*"]
+        [
+            "*assert statistics.median(times) < 0.05*",
+            "*assert elapsed_ms < 0.05*",
+            "*assert p95 <= FRAME_MS*",
+        ]
     )
 
 

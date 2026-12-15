@@ -514,7 +514,7 @@ def test_words_saved_sentences_and_word_detail_word_links_toggle_and_karaoke(
                 desc.meaning,
                 LookupContext(SAMPLE_ORIG, SAMPLE_TRANS),
             )
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.setStyleSheet(style.stylesheet(style.current()))
     page.follow_look(ARROWS_LOOK)
     wanted: list[bool] = []
@@ -659,7 +659,7 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
     tools.vocabulary.save_sentence(
         (part,), SAMPLE_ORIG, SAMPLE_TRANS, "en", spoken_language="zh"
     )
-    words = WordsPage(tools, None)
+    words = WordsPage(tools)
     words.follow_look(panels.look.value)
     words.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
     windows.look_changed.connect(lambda: words.follow_look(panels.look.value))

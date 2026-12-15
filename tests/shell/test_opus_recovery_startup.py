@@ -3,9 +3,7 @@
 from __future__ import annotations
 
 import json
-import os
 import sqlite3
-import subprocess
 import sys
 from contextlib import closing
 from datetime import UTC, datetime
@@ -17,6 +15,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -392,20 +391,7 @@ def probe(work: Path, case: str) -> None:
 def test_interrupted_audio_follows_retention_at_real_startup(
     tmp_path: Path, case: str
 ) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_opus_recovery_startup",
-            str(tmp_path),
-            case,
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, tmp_path, case)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

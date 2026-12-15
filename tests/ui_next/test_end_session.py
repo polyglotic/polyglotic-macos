@@ -268,6 +268,7 @@ def test_quiet_action_is_inline_wraps_with_separator_and_stays_inside(
     assert card.findChild(QPushButton, "caption.end_session.dont_keep") is not None
 
 
+@pytest.mark.row(109)
 def test_never_keep_card_has_no_question(qapp: QApplication) -> None:
     parent = QWidget()
     card = EndSessionCard(parent, 2, kept=False, delete=lambda: None)
@@ -278,6 +279,7 @@ def test_never_keep_card_has_no_question(qapp: QApplication) -> None:
     assert card.findChild(QWidget, "caption.end_session.dont_keep") is None
 
 
+@pytest.mark.row(109)
 def test_first_game_notice_declines_and_is_not_shown_again(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -315,6 +317,7 @@ def test_first_game_notice_declines_and_is_not_shown_again(
     history.close()
 
 
+@pytest.mark.row(109, 110)
 def test_a_game_session_ends_with_the_generic_keep_or_discard(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -432,6 +435,7 @@ def test_dont_keep_leaves_only_a_content_free_header(tmp_path: Path) -> None:
     assert key_words == 0
 
 
+@pytest.mark.row(110)
 def test_real_history_file_keeps_lines_when_card_gets_no_action(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -443,6 +447,7 @@ def test_real_history_file_keeps_lines_when_card_gets_no_action(
     history.close()
 
 
+@pytest.mark.row(110)
 def test_real_history_file_deletes_lines_only_after_card_finishes(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -488,6 +493,7 @@ def test_real_history_file_deletes_lines_only_after_card_finishes(
         )
 
 
+@pytest.mark.row(110)
 def test_real_history_file_keeps_lines_after_undo(
     qapp: QApplication, tmp_path: Path
 ) -> None:

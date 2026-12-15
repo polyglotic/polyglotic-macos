@@ -62,7 +62,6 @@ from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.help_page import HelpPage
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.learning_page import LearningPage
-from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.main_window import (
     FLOOR,
     FLOOR_SCALE,
@@ -262,7 +261,7 @@ def switches(lab: Lab, window: MainWindow, key: str) -> None:
 
 def words_empty(lab: Lab) -> QWidget:
     tools = made_up_tools(40)
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page)
     switches(lab, window, "words")
@@ -271,9 +270,7 @@ def words_empty(lab: Lab) -> QWidget:
 
 def _full_words(lab: Lab, size: tuple[int, int]) -> tuple[MainWindow, WordsPage]:
     tools = full_tools()
-    card = LookupCard(tools)
-    lab.closing.append(card.close)
-    page = WordsPage(tools, card)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page, size)
     switches(lab, window, "words")
@@ -511,7 +508,7 @@ def words_two_languages(lab: Lab) -> QWidget:
     """Words for a learner of two languages: one unified list with language filter."""
     chinese = full_tools()
     english = english_tools()
-    page = WordsPage([chinese, english], None)
+    page = WordsPage([chinese, english])
     for tools in (chinese, english):
         tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page)
@@ -853,7 +850,7 @@ def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWi
 
     def run(lab: Lab) -> QWidget:
         tools = learner_tools(learner, heard_dictionary())
-        page = WordsPage(tools, None)
+        page = WordsPage(tools)
         page.select_tab(2)
         tools.changed.connect(page.learning_changed)
         window = window_with(lab, "words", page)
@@ -917,7 +914,7 @@ def words_met(met: int) -> Callable[[Lab], QWidget]:
                 last, window = shown[-1]
                 tools.changed.disconnect(last.learning_changed)
                 window.close()
-            page = WordsPage(tools, None)
+            page = WordsPage(tools)
             page.select_tab(1)
             tools.changed.connect(page.learning_changed)
             shown.append((page, window_with(lab, "words", page)))
@@ -980,7 +977,7 @@ def words_reading(lab: Lab) -> QWidget:
         return ranks(runs)
 
     zh.words_in_ranks = held  # type: ignore[method-assign]
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.read_ahead_done.connect(page.learning_changed)
     tools.prepare()
     page.select_tab(2)

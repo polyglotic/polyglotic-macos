@@ -1,7 +1,5 @@
 """Home and Settings drive the live archive through the desktop shell."""
 
-import os
-import subprocess
 import sys
 import traceback
 from pathlib import Path
@@ -13,6 +11,7 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QToolButton
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -312,18 +311,12 @@ def probe(work: Path, case: str) -> None:
     assert receipt["exit_code"] == 0
 
 
+@pytest.mark.row(49, 76)
 @pytest.mark.parametrize(
     "case", ["expiry", "undo", "never", "pin", "pictures", "settings-never"]
 )
 def test_home_retention_from_live_desktop(tmp_path: Path, case: str) -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "tests.shell.test_live_retention", str(tmp_path), case],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, tmp_path, case)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

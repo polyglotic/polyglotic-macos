@@ -56,6 +56,7 @@ _UNTURNED = (
 )
 _PAD_PX = 2.0
 _AA_OVERLAP_PX = 0.5
+_SUBPIXEL_BINS = 4
 
 
 @dataclass(slots=True)
@@ -109,6 +110,16 @@ def _has_overlap(boxes: list[tuple[float, float, float, float]]) -> bool:
     return False
 
 
+def _glyph_box(
+    left: float, top: float, right: float, bottom: float, dpr: float
+) -> tuple[float, float, int, int]:
+    ox = math.floor((left - _PAD_PX) * dpr) / dpr
+    oy = math.floor((top - _PAD_PX) * dpr) / dpr
+    pw = math.ceil((right + _PAD_PX - ox) * dpr)
+    ph = math.ceil((bottom + _PAD_PX - oy) * dpr)
+    return ox, oy, pw, ph
+
+
 def _rasterize_glyph(
     raw: QRawFont,
     gid: int,
@@ -118,6 +129,8 @@ def _rasterize_glyph(
     ph: int,
     dpr: float,
     rgb: int,
+    sub_x: float = 0.0,
+    sub_y: float = 0.0,
 ) -> QPixmap:
     """Rasterize one glyph at full RGB opacity into a tight premultiplied pixmap."""
     pm = QPixmap(pw, ph)
@@ -126,7 +139,7 @@ def _rasterize_glyph(
     single = QGlyphRun()
     single.setRawFont(raw)
     single.setGlyphIndexes([gid])
-    single.setPositions([QPointF(-ox, -oy)])
+    single.setPositions([QPointF(sub_x - ox, sub_y - oy)])
     with QPainter(pm) as pm_painter:
         pm_painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         pm_painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
@@ -209,33 +222,33 @@ class LargeGlyphCache:
         rgb: int,
         limit: int,
         offsets: Sequence[tuple[float, float]],
+        sub_x: float = 0.0,
+        sub_y: float = 0.0,
     ) -> _GlyphBitmap | None:
         """Rasterize one glyph (or fused outline halo); None if oversized."""
         rect = raw.boundingRect(gid)
         if rect.isEmpty():
             return _GlyphBitmap(QPixmap(), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0)
+        left, top = rect.left() + sub_x, rect.top() + sub_y
+        right, bottom = rect.right() + sub_x, rect.bottom() + sub_y
+        base_ox, base_oy, base_pw, base_ph = _glyph_box(left, top, right, bottom, dpr)
         if offsets:
-            min_dx = min(dx for dx, _ in offsets)
-            max_dx = max(dx for dx, _ in offsets)
-            min_dy = min(dy for _, dy in offsets)
-            max_dy = max(dy for _, dy in offsets)
-            ox = math.floor((rect.left() + min_dx - _PAD_PX) * dpr) / dpr
-            oy = math.floor((rect.top() + min_dy - _PAD_PX) * dpr) / dpr
-            pw = math.ceil((rect.right() + max_dx + _PAD_PX - ox) * dpr)
-            ph = math.ceil((rect.bottom() + max_dy + _PAD_PX - oy) * dpr)
-            nbytes = pw * ph * 4
-            if pw <= 0 or ph <= 0 or nbytes > limit:
-                return None
-            base_ox = math.floor((rect.left() - _PAD_PX) * dpr) / dpr
-            base_oy = math.floor((rect.top() - _PAD_PX) * dpr) / dpr
-            base_pw = math.ceil((rect.right() + _PAD_PX - base_ox) * dpr)
-            base_ph = math.ceil((rect.bottom() + _PAD_PX - base_oy) * dpr)
-            if base_pw <= 0 or base_ph <= 0:
-                return None
-            # Rasterize the vector glyph once, then stamp the snapped outline offsets.
-            base_pm = _rasterize_glyph(
-                raw, gid, base_ox, base_oy, base_pw, base_ph, dpr, rgb
+            min_dx, max_dx = min(dx for dx, _ in offsets), max(dx for dx, _ in offsets)
+            min_dy, max_dy = min(dy for _, dy in offsets), max(dy for _, dy in offsets)
+            ox, oy, pw, ph = _glyph_box(
+                left + min_dx, top + min_dy, right + max_dx, bottom + max_dy, dpr
             )
+        else:
+            min_dx = max_dx = min_dy = max_dy = 0.0
+            ox, oy, pw, ph = base_ox, base_oy, base_pw, base_ph
+        nbytes = pw * ph * 4
+        if base_pw <= 0 or base_ph <= 0 or pw <= 0 or ph <= 0 or nbytes > limit:
+            return None
+        base_pm = _rasterize_glyph(
+            raw, gid, base_ox, base_oy, base_pw, base_ph, dpr, rgb, sub_x, sub_y
+        )
+        if offsets:
+            # Rasterize the vector glyph once, then stamp the snapped outline offsets.
             pm = QPixmap(pw, ph)
             pm.setDevicePixelRatio(dpr)
             pm.fill(Qt.GlobalColor.transparent)
@@ -244,32 +257,16 @@ class LargeGlyphCache:
                     sx = round((base_ox + dx - ox) * dpr) / dpr
                     sy = round((base_oy + dy - oy) * dpr) / dpr
                     halo_painter.drawPixmap(QPointF(sx, sy), base_pm)
-            return _GlyphBitmap(
-                pm,
-                ox,
-                oy,
-                rect.left() + min_dx,
-                rect.top() + min_dy,
-                rect.right() + max_dx,
-                rect.bottom() + max_dy,
-                nbytes,
-            )
-        ox = math.floor((rect.left() - _PAD_PX) * dpr) / dpr
-        oy = math.floor((rect.top() - _PAD_PX) * dpr) / dpr
-        pw = math.ceil((rect.right() + _PAD_PX - ox) * dpr)
-        ph = math.ceil((rect.bottom() + _PAD_PX - oy) * dpr)
-        nbytes = pw * ph * 4
-        if pw <= 0 or ph <= 0 or nbytes > limit:
-            return None
-        pm = _rasterize_glyph(raw, gid, ox, oy, pw, ph, dpr, rgb)
+        else:
+            pm = base_pm
         return _GlyphBitmap(
             pm,
             ox,
             oy,
-            rect.left(),
-            rect.top(),
-            rect.right(),
-            rect.bottom(),
+            rect.left() + min_dx,
+            rect.top() + min_dy,
+            rect.right() + max_dx,
+            rect.bottom() + max_dy,
             nbytes,
         )
 
@@ -300,11 +297,7 @@ class LargeGlyphCache:
             return True
         self._sync_context()
         rgb = colour.rgb() & 0x00FFFFFF
-        offset_key = (
-            tuple((round(dx * dpr), round(dy * dpr)) for dx, dy in offsets)
-            if offsets
-            else ()
-        )
+        offset_key = tuple((round(dx * dpr), round(dy * dpr)) for dx, dy in offsets)
         font_key = (
             raw.familyName(),
             raw.styleName(),
@@ -325,6 +318,7 @@ class LargeGlyphCache:
         if self._bytes > limit or len(self._entries) > entry_limit:
             self._evict(limit, entry_limit)
         ax, ay = at.x(), at.y()
+        scale = dpr * _SUBPIXEL_BINS
         base_opacity = painter.opacity()
         faded = alpha < 1.0
         # Cached runs (including COLR/CPAL colour emoji) fade uniformly via
@@ -338,12 +332,18 @@ class LargeGlyphCache:
             painter.setOpacity(base_opacity * alpha)
         try:
             for gid, pos in zip(gids, positions, strict=True):
-                key = (font_key, gid)
+                gx, gy = ax + pos.x(), ay + pos.y()
+                base_x, phase_x = divmod(round(gx * scale), _SUBPIXEL_BINS)
+                base_y, phase_y = divmod(round(gy * scale), _SUBPIXEL_BINS)
+                key = (font_key, gid, phase_x, phase_y)
                 entry = self._entries.get(key)
                 if entry is not None:
                     self._entries.move_to_end(key)
                 else:
-                    entry = self._build_entry(raw, gid, dpr, rgb, limit, offsets)
+                    sub_x, sub_y = phase_x / scale, phase_y / scale
+                    entry = self._build_entry(
+                        raw, gid, dpr, rgb, limit, offsets, sub_x, sub_y
+                    )
                     if entry is None:
                         _draw_fallback_glyph(painter, at, raw, gid, pos, rgb, offsets)
                         continue
@@ -351,12 +351,10 @@ class LargeGlyphCache:
                     self._bytes += entry.nbytes
                     self._evict(limit, entry_limit)
                 if not entry.pixmap.isNull():
-                    px = round((ax + pos.x() + entry.origin_x) * dpr)
-                    py = round((ay + pos.y() + entry.origin_y) * dpr)
+                    px = base_x + round(entry.origin_x * dpr)
+                    py = base_y + round(entry.origin_y * dpr)
                     if blits is not None and boxes is not None:
                         blits.append((px, py, entry.pixmap))
-                        gx = ax + pos.x()
-                        gy = ay + pos.y()
                         boxes.append(
                             (
                                 gx + entry.tight_left - _AA_OVERLAP_PX,

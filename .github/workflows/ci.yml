@@ -1,16 +1,18 @@
-# CI (polyglotic-hq ENGINEERING.md, "Quality checks"). The release train
-# (decision 0167, polyglotic-hq 379):
-# - **A pull request** runs Checks (Linux) - lint, format, types, the
-#   import rule and the tests that don't need Windows - on the private
-#   sola-linux-lg runner pool, and the secret scan (secrets.yml).
+# CI and the release train (polyglotic-docs/engineering/ci.md,
+# decision 0167, polyglotic-hq 379).
+# - Ready, non-stacked pull requests from this repository run Checks
+#   (Linux) on sola-linux-lg when the branch and path filters match.
+# - Linux timing budgets run on release candidates and manual dispatch.
+#   timing.yml handles nightly checks and opt-in measurements on a PR branch.
 # - Windows checks and the UI lab run on a three-hour schedule when main
 #   changes, on eligible release/* pushes, train PRs and manual dispatch
 #   (DECISIONS #378). windows-parts.yml also runs them for Windows CI edits.
-# - **A draft** pull request runs nothing until it's marked ready.
+# - Draft pull requests wait until they're marked ready.
 #
 # Skip prose-only edits (polyglotic-hq 055), but run for Markdown used
 # by tests. Ordered paths restore those inputs after the broad exclusions.
-# The separate secret scan in secrets.yml runs on every change.
+# The separate scan in secrets.yml covers ready PRs regardless of paths
+# or target branch, and every push to main.
 name: CI
 
 on:
@@ -43,11 +45,10 @@ on:
 
 # A newer run on the same branch or pull request cancels the older one.
 #
-# A pull request labelled `stacked` - a lower branch of a stack, whose top
-# pull request tests the whole tree - runs no jobs (polyglotic-hq 344: 50
-# runs queued for three runners, 2026-11-15). A label, not a base branch:
-# the stack's top isn't based on main either. Adding or taking off a label
-# starts nothing; the next push (or a re-run) does.
+# Lower PRs labelled `stacked` skip this workflow's jobs because the top
+# PR tests the whole tree (polyglotic-hq 344, 50 runs queued for three
+# runners on 2026-11-15). The label matters because even the top PR can
+# target a branch other than main. Label changes alone start no checks.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -167,12 +168,17 @@ jobs:
         run: uv run --no-sync python -m tools.linux_ci functional
 
       - name: Timing tests
-        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        if: >-
+          ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success'
+          && (github.event_name == 'workflow_dispatch'
+              || startsWith(github.ref, 'refs/heads/release/')
+              || startsWith(github.base_ref, 'release/')
+              || contains(github.event.pull_request.labels.*.name, 'train')) }}
         env:
           CI_METRICS_PATH: *metrics
         run: uv run --no-sync python -m tools.linux_ci timing
 
-      # Keep the build after timing and the real dictionary out of both lanes.
+      # Always test the real dictionary, even when timing is skipped.
       - if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:

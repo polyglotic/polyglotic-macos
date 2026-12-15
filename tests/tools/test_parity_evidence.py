@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Collection, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,12 @@ ROW_42_TEST_CHECKS = {
     "no_more_list",
 }
 ROW_47_TEST_CHECKS = ["retention_controls", "one_ask_before_quitting", "no_calls_line"]
+ACTION_TIMINGS = {
+    4: (30, ("second_press_removal", "undo_restoration")),
+    6: (30, ("zero_px_movement", "drawing_within_budget")),
+    11: (50, ("show_line",)),
+    24: (16, ("marks_right_edge", "bracket_stepping")),
+}
 
 
 def state_for(number: int) -> str:
@@ -71,55 +78,15 @@ def write_case(
             "binding_source": "test owner mapping",
         }
         records = index["evidence"]
-        for theme in ("light", "dark"):
-            for size in ("smallest", "largest"):
-                records.append(
-                    make_record(
-                        evidence,
-                        number,
-                        "capture",
-                        state=state,
-                        theme=theme,
-                        text_size=size,
-                    )
-                )
-        records.extend(
-            [
-                make_record(evidence, number, "behaviour", state=state),
-                make_record(evidence, number, "check", name=f"row_{number}_specific"),
-            ]
+        # Filenames encode creation order, so keep the initial captures together.
+        captures = list(state_captures(evidence, number, state))
+        records.extend(captures)
+        records.append(make_record(evidence, number, "behaviour", state=state))
+        records.append(
+            make_record(evidence, number, "check", name=f"row_{number}_specific")
         )
-        for theme in ("light", "dark"):
-            for size in ("smallest", "largest"):
-                mock = make_record(
-                    evidence,
-                    number,
-                    "mock",
-                    state=state,
-                    theme=theme,
-                    text_size=size,
-                )
-                records.append(mock)
-                records.append(
-                    make_record(
-                        evidence,
-                        number,
-                        "judgement",
-                        state=state,
-                        theme=theme,
-                        text_size=size,
-                        aspects=["layout", "hierarchy", "words"],
-                        capture_sha256=next(
-                            item["sha256"]
-                            for item in records
-                            if item["kind"] == "capture"
-                            and item["row"] == number
-                            and item["theme"] == theme
-                            and item["text_size"] == size
-                        ),
-                        mock_sha256=mock["sha256"],
-                    )
-                )
+        for capture in captures:
+            add_judgement(evidence, records, number, capture)
     write_index(evidence, index)
     return matrix, evidence, index
 
@@ -212,37 +179,94 @@ def write_index(directory: Path, index: dict[str, Any]) -> None:
     )
 
 
-def add_state_evidence(
-    directory: Path,
-    records: list[dict[str, object]],
-    owner: int,
-    behaviour_row: int,
-    state: str,
-) -> None:
-    """Add independent four-variant visuals and the referencing row's action."""
+def state_captures(
+    directory: Path, row: int, state: str
+) -> Iterator[dict[str, object]]:
     for theme in ("light", "dark"):
         for size in ("smallest", "largest"):
-            capture = make_record(
-                directory, owner, "capture", state=state, theme=theme, text_size=size
+            yield make_record(
+                directory, row, "capture", state=state, theme=theme, text_size=size
             )
-            mock = make_record(
-                directory, owner, "mock", state=state, theme=theme, text_size=size
+
+
+def add_judgement(
+    directory: Path,
+    records: list[dict[str, object]],
+    row: int,
+    capture: dict[str, object],
+) -> None:
+    variant = {key: capture[key] for key in ("state", "theme", "text_size")}
+    mock = make_record(directory, row, "mock", **variant)
+    records.append(mock)
+    records.append(
+        make_record(
+            directory,
+            row,
+            "judgement",
+            **variant,
+            aspects=["layout", "hierarchy", "words"],
+            capture_sha256=capture["sha256"],
+            mock_sha256=mock["sha256"],
+        )
+    )
+
+
+def replace_states(
+    directory: Path, index: dict[str, Any], row: int, *states: str
+) -> None:
+    """Replace the initial state evidence, preserving other rows and row checks."""
+    binding = index["rows"][str(row)]
+    binding["states"] = list(states)
+    binding["required_states"] = list(states)
+    records = index["evidence"]
+    old_state = state_for(row)
+    records[:] = [
+        item
+        for item in records
+        if not (item["row"] == row and item.get("state") == old_state)
+    ]
+    for state in states:
+        for capture in state_captures(directory, row, state):
+            records.append(capture)
+            add_judgement(directory, records, row, capture)
+        records.append(make_record(directory, row, "behaviour", state=state))
+
+
+def add_reference_timing(
+    directory: Path,
+    index: dict[str, Any],
+    row: int,
+    budget: float,
+    measured: float | None,
+) -> None:
+    index["rows"][str(row)]["timing_budgets_ms"] = [budget]
+    records = index["evidence"]
+    if measured is not None:
+        records.append(
+            make_record(
+                directory,
+                row,
+                "timing",
+                name=str(budget),
+                measured_ms=measured,
+                machine="reference",
             )
-            records.extend((capture, mock))
-            records.append(
-                make_record(
-                    directory,
-                    owner,
-                    "judgement",
-                    state=state,
-                    theme=theme,
-                    text_size=size,
-                    aspects=["layout", "hierarchy", "words"],
-                    capture_sha256=capture["sha256"],
-                    mock_sha256=mock["sha256"],
-                )
-            )
-    records.append(make_record(directory, behaviour_row, "behaviour", state=state))
+        )
+    records.append(make_record(directory, row, "reference"))
+
+
+def add_action_evidence(
+    directory: Path, index: dict[str, Any], row: int, measured: int | None
+) -> None:
+    # Row 124 exercises the saved-marks obligations under a different row number.
+    budget, checks = ACTION_TIMINGS[24 if row == 124 else row]
+    binding = index["rows"][str(row)]
+    binding["checks"].extend(checks)
+    binding["required_checks"].extend(checks)
+    index["evidence"].extend(
+        make_record(directory, row, "check", name=name) for name in checks
+    )
+    add_reference_timing(directory, index, row, budget, measured)
 
 
 def test_complete_fixture_passes_repeatably_and_hashes_each_file_once(
@@ -275,46 +299,9 @@ def test_saved_marks_state_requires_pictures_checks_and_16_ms_at_any_row(
     tmp_path: Path, row: int, measured: int, complete: bool
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(row, "Saved marks and stepping")])
-    binding = index["rows"][str(row)]
-    state = "w4_session_saved_marks"
-    binding.update(
-        {
-            "matrix_cells": [
-                "Saved marks and stepping",
-                f"existing `{state}`",
-                "actions-1",
-                "behaviour",
-            ],
-            "states": [state],
-            "required_states": [state],
-            "checks": [f"row_{row}_specific", "marks_right_edge", "bracket_stepping"],
-            "required_checks": [
-                f"row_{row}_specific",
-                "marks_right_edge",
-                "bracket_stepping",
-            ],
-            "timing_budgets_ms": [16],
-            "timing_machine": "reference",
-        }
-    )
-    records = index["evidence"]
-    records[:] = [item for item in records if item.get("state") is None]
-    add_state_evidence(evidence, records, row, row, state)
-    records.extend(
-        [
-            make_record(evidence, row, "check", name="marks_right_edge"),
-            make_record(evidence, row, "check", name="bracket_stepping"),
-            make_record(
-                evidence,
-                row,
-                "timing",
-                name="16",
-                measured_ms=measured,
-                machine="reference",
-            ),
-            make_record(evidence, row, "reference"),
-        ]
-    )
+    replace_states(evidence, index, row, "w4_session_saved_marks")
+    add_action_evidence(evidence, index, row, measured)
+    index["rows"][str(row)]["timing_machine"] = "reference"
     write_index(evidence, index)
 
     result, messages, _ = check(matrix, evidence, SHA)
@@ -573,6 +560,21 @@ def test_settings_obligations_are_owned_by_the_checker(tmp_path: Path) -> None:
     assert "row 52: as-today mapping missing exceptions" in messages
 
 
+def add_settings_evidence(
+    directory: Path, index: dict[str, Any], state: str, checks: Collection[str]
+) -> None:
+    replace_states(directory, index, 42, state)
+    binding = index["rows"]["42"]
+    # The Settings policy stays sorted even when evidence arrives in set order.
+    ordered = sorted(checks)
+    binding["checks"].extend(ordered)
+    binding["required_checks"].extend(ordered)
+    index["evidence"].extend(
+        make_record(directory, 42, "check", name=name) for name in checks
+    )
+    add_reference_timing(directory, index, 42, 37.5, 37.5)
+
+
 @pytest.mark.parametrize(
     ("removed", "reason"),
     [
@@ -595,37 +597,10 @@ def test_row_42_each_owner_obligation_is_independently_required(
     tmp_path: Path, removed: str, reason: str
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
-    checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
     state = "w4_settings_first" if removed == "state" else ROW_42_TEST_STATE
+    add_settings_evidence(evidence, index, state, ROW_42_TEST_CHECKS)
     binding = index["rows"]["42"]
-    binding.update(
-        {
-            "states": [state],
-            "required_states": [state],
-            "checks": checks.copy(),
-            "required_checks": checks.copy(),
-            "timing_budgets_ms": [37.5],
-        }
-    )
-    records = [item for item in index["evidence"] if item.get("state") is None]
-    index["evidence"] = records
-    add_state_evidence(evidence, records, 42, 42, state)
-    records.extend(
-        make_record(evidence, 42, "check", name=name) for name in ROW_42_TEST_CHECKS
-    )
-    records.extend(
-        [
-            make_record(
-                evidence,
-                42,
-                "timing",
-                name="37.5",
-                measured_ms=37.5,
-                machine="reference",
-            ),
-            make_record(evidence, 42, "reference"),
-        ]
-    )
+    records = index["evidence"]
     if removed.startswith("capture_"):
         _, removed_theme, removed_size = removed.split("_")
         records[:] = [
@@ -656,36 +631,7 @@ def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
     """Row 42 bound to ``state`` with the four current Settings checks, 37.5 ms timing."""
     tmp_path.mkdir()
     matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
-    checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
-    index["rows"]["42"].update(
-        {
-            "states": [state],
-            "required_states": [state],
-            "checks": checks.copy(),
-            "required_checks": checks.copy(),
-            "timing_budgets_ms": [37.5],
-        }
-    )
-    records = [item for item in index["evidence"] if item.get("state") is None]
-    index["evidence"] = records
-    add_state_evidence(evidence, records, 42, 42, state)
-    records.extend(
-        make_record(evidence, 42, "check", name=name)
-        for name in sorted(ROW_42_TEST_CHECKS)
-    )
-    records.extend(
-        [
-            make_record(
-                evidence,
-                42,
-                "timing",
-                name="37.5",
-                measured_ms=37.5,
-                machine="reference",
-            ),
-            make_record(evidence, 42, "reference"),
-        ]
-    )
+    add_settings_evidence(evidence, index, state, sorted(ROW_42_TEST_CHECKS))
     write_index(evidence, index)
     return matrix, evidence
 
@@ -715,34 +661,7 @@ def test_row_4_owner_policy_and_30_ms_boundary(
     tmp_path: Path, measured: int, complete: bool
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(4, "Undo an unsaved line")])
-    binding = index["rows"]["4"]
-    binding.update(
-        {
-            "checks": ["row_4_specific", "second_press_removal", "undo_restoration"],
-            "required_checks": [
-                "row_4_specific",
-                "second_press_removal",
-                "undo_restoration",
-            ],
-            "timing_budgets_ms": [30],
-        }
-    )
-    records = index["evidence"]
-    records.extend(
-        [
-            make_record(evidence, 4, "check", name="second_press_removal"),
-            make_record(evidence, 4, "check", name="undo_restoration"),
-            make_record(
-                evidence,
-                4,
-                "timing",
-                name="30",
-                measured_ms=measured,
-                machine="reference",
-            ),
-            make_record(evidence, 4, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 4, measured)
     write_index(evidence, index)
 
     result, messages, _ = check(matrix, evidence, SHA)
@@ -779,18 +698,13 @@ def test_manifest_binds_judgement_verdict_aspects_and_hashes(
 
 def test_row_50_does_not_invent_an_844_obligation(tmp_path: Path) -> None:
     matrix, evidence, index = write_case(tmp_path, [(50, "Delete sessions")])
-    binding = index["rows"]["50"]
-    states = [
+    replace_states(
+        evidence,
+        index,
+        50,
         "w4_settings_sessions_delete",
         "w4_settings_sessions_deleted",
-    ]
-    binding["states"] = states
-    binding["required_states"] = states
-    index["evidence"] = [
-        item for item in index["evidence"] if item.get("state") is None
-    ]
-    for state in binding["states"]:
-        add_state_evidence(evidence, index["evidence"], 50, 50, state)
+    )
     write_index(evidence, index)
 
     complete, messages, _ = check(matrix, evidence, SHA)
@@ -863,33 +777,7 @@ def test_row_6_state_checks_and_owner_declared_30_ms_budget(
     tmp_path: Path, measured: int, complete: bool
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(6, "Saved side")])
-    binding = index["rows"]["6"]
-    binding.update(
-        {
-            "checks": ["row_6_specific", "zero_px_movement", "drawing_within_budget"],
-            "required_checks": [
-                "row_6_specific",
-                "zero_px_movement",
-                "drawing_within_budget",
-            ],
-            "timing_budgets_ms": [30],
-        }
-    )
-    index["evidence"].extend(
-        [
-            make_record(evidence, 6, "check", name="zero_px_movement"),
-            make_record(evidence, 6, "check", name="drawing_within_budget"),
-            make_record(
-                evidence,
-                6,
-                "timing",
-                name="30",
-                measured_ms=measured,
-                machine="reference",
-            ),
-            make_record(evidence, 6, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 6, measured)
     write_index(evidence, index)
 
     result, messages, _ = check(matrix, evidence, SHA)
@@ -899,25 +787,7 @@ def test_row_6_state_checks_and_owner_declared_30_ms_budget(
 
 def test_row_6_rejects_missing_timing(tmp_path: Path) -> None:
     matrix, evidence, index = write_case(tmp_path, [(6, "Saved side")])
-    binding = index["rows"]["6"]
-    binding.update(
-        {
-            "checks": ["row_6_specific", "zero_px_movement", "drawing_within_budget"],
-            "required_checks": [
-                "row_6_specific",
-                "zero_px_movement",
-                "drawing_within_budget",
-            ],
-            "timing_budgets_ms": [30],
-        }
-    )
-    index["evidence"].extend(
-        [
-            make_record(evidence, 6, "check", name="zero_px_movement"),
-            make_record(evidence, 6, "check", name="drawing_within_budget"),
-            make_record(evidence, 6, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 6, measured=None)
     write_index(evidence, index)
 
     assert any(
@@ -931,28 +801,7 @@ def test_row_11_state_check_and_50_ms_budget(
     tmp_path: Path, measured: int, complete: bool
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(11, "Show the line")])
-    binding = index["rows"]["11"]
-    binding.update(
-        {
-            "checks": ["row_11_specific", "show_line"],
-            "required_checks": ["row_11_specific", "show_line"],
-            "timing_budgets_ms": [50],
-        }
-    )
-    index["evidence"].extend(
-        [
-            make_record(evidence, 11, "check", name="show_line"),
-            make_record(
-                evidence,
-                11,
-                "timing",
-                name="50",
-                measured_ms=measured,
-                machine="reference",
-            ),
-            make_record(evidence, 11, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 11, measured)
     write_index(evidence, index)
 
     result, messages, _ = check(matrix, evidence, SHA)
@@ -979,17 +828,8 @@ def test_row_102_cannot_jointly_invent_row_33_state(tmp_path: Path) -> None:
 
 def test_owner_can_declare_a_budget_for_an_unlisted_row(tmp_path: Path) -> None:
     matrix, evidence, index = write_case(tmp_path, [(7, "Owner timing")])
-    index["rows"]["7"].update(
-        {"timing_budgets_ms": [25], "timing_machine": "reference"}
-    )
-    index["evidence"].extend(
-        [
-            make_record(
-                evidence, 7, "timing", name="25", measured_ms=25, machine="reference"
-            ),
-            make_record(evidence, 7, "reference"),
-        ]
-    )
+    add_reference_timing(evidence, index, 7, 25, 25)
+    index["rows"]["7"]["timing_machine"] = "reference"
     write_index(evidence, index)
 
     complete, messages, _ = check(matrix, evidence, SHA)
@@ -1017,6 +857,31 @@ def test_retention_state_cannot_disable_picture_evidence(tmp_path: Path) -> None
     assert "row 47: release state must be pictured" in messages
 
 
+def add_retention_evidence(
+    directory: Path,
+    index: dict[str, Any],
+    *,
+    warm: int = 16,
+    cold: int = 50,
+    warm_machine: str | None = None,
+    dropped: str | None = None,
+) -> None:
+    replace_states(directory, index, 47, "w4_settings_sessions")
+    checks = [name for name in ROW_47_TEST_CHECKS if name != dropped]
+    binding = index["rows"]["47"]
+    binding["checks"].extend(checks)
+    binding["required_checks"].extend(checks)
+    binding["timing_budgets_ms"] = [16, 50]
+    records = index["evidence"]
+    records.extend(make_record(directory, 47, "check", name=name) for name in checks)
+    machine = {} if warm_machine is None else {"machine": warm_machine}
+    records.append(
+        make_record(directory, 47, "timing", name="16", measured_ms=warm, **machine)
+    )
+    records.append(make_record(directory, 47, "timing", name="50", measured_ms=cold))
+    records.append(make_record(directory, 47, "reference"))
+
+
 @pytest.mark.parametrize(
     ("warm", "cold", "reason"),
     [(17, 50, "16 ms measurement"), (16, 51, "50 ms measurement")],
@@ -1025,30 +890,7 @@ def test_retention_measurements_must_meet_budgets(
     tmp_path: Path, warm: int, cold: int, reason: str
 ) -> None:
     matrix, evidence, index = write_case(tmp_path, [(47, "Retention")])
-    binding = index["rows"]["47"]
-    binding.update(
-        {
-            "states": ["w4_settings_sessions"],
-            "required_states": ["w4_settings_sessions"],
-            "checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "required_checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "timing_budgets_ms": [16, 50],
-        }
-    )
-    records = [item for item in index["evidence"] if item.get("state") is None]
-    index["evidence"] = records
-    add_state_evidence(evidence, records, 47, 47, "w4_settings_sessions")
-    records.extend(
-        [
-            *(
-                make_record(evidence, 47, "check", name=name)
-                for name in ROW_47_TEST_CHECKS
-            ),
-            make_record(evidence, 47, "timing", name="16", measured_ms=warm),
-            make_record(evidence, 47, "timing", name="50", measured_ms=cold),
-            make_record(evidence, 47, "reference"),
-        ]
-    )
+    add_retention_evidence(evidence, index, warm=warm, cold=cold)
     write_index(evidence, index)
 
     assert any(reason in message for message in check(matrix, evidence, SHA)[1])
@@ -1056,37 +898,7 @@ def test_retention_measurements_must_meet_budgets(
 
 def test_retention_measurement_requires_gpubox_provenance(tmp_path: Path) -> None:
     matrix, evidence, index = write_case(tmp_path, [(47, "Retention")])
-    binding = index["rows"]["47"]
-    binding.update(
-        {
-            "states": ["w4_settings_sessions"],
-            "required_states": ["w4_settings_sessions"],
-            "checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "required_checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "timing_budgets_ms": [16, 50],
-        }
-    )
-    records = [item for item in index["evidence"] if item.get("state") is None]
-    index["evidence"] = records
-    add_state_evidence(evidence, records, 47, 47, "w4_settings_sessions")
-    records.extend(
-        [
-            *(
-                make_record(evidence, 47, "check", name=name)
-                for name in ROW_47_TEST_CHECKS
-            ),
-            make_record(
-                evidence,
-                47,
-                "timing",
-                name="16",
-                measured_ms=16,
-                machine="developer-laptop",
-            ),
-            make_record(evidence, 47, "timing", name="50", measured_ms=50),
-            make_record(evidence, 47, "reference"),
-        ]
-    )
+    add_retention_evidence(evidence, index, warm_machine="developer-laptop")
     write_index(evidence, index)
 
     assert any(
@@ -1101,25 +913,7 @@ def test_row_47_needs_one_ask_and_no_calls_line(
     # Crosswalk 1787 row 47: the Keep sessions row with exactly one 'Ask before
     # quitting', the Calls line dropped; 16/50 ms gpubox timing kept.
     matrix, evidence, index = write_case(tmp_path, [(47, "Keep sessions")])
-    checks = ["row_47_specific", *(c for c in ROW_47_TEST_CHECKS if c != dropped)]
-    index["rows"]["47"].update(
-        {
-            "states": ["w4_settings_sessions"],
-            "required_states": ["w4_settings_sessions"],
-            "checks": checks.copy(),
-            "required_checks": checks.copy(),
-            "timing_budgets_ms": [16, 50],
-        }
-    )
-    records = [item for item in index["evidence"] if item.get("state") is None]
-    index["evidence"] = records
-    add_state_evidence(evidence, records, 47, 47, "w4_settings_sessions")
-    records.extend(make_record(evidence, 47, "check", name=name) for name in checks[1:])
-    records.extend(
-        make_record(evidence, 47, "timing", name=str(budget), measured_ms=budget)
-        for budget in (16, 50)
-    )
-    records.append(make_record(evidence, 47, "reference"))
+    add_retention_evidence(evidence, index, dropped=dropped)
     write_index(evidence, index)
 
     complete, messages, _ = check(matrix, evidence, SHA)
@@ -1232,64 +1026,9 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
     )
     bindings = index["rows"]
     records: list[dict[str, object]] = index["evidence"]
-    bindings["4"].update(
-        {
-            "checks": ["row_4_specific", "second_press_removal", "undo_restoration"],
-            "required_checks": [
-                "row_4_specific",
-                "second_press_removal",
-                "undo_restoration",
-            ],
-            "timing_budgets_ms": [30],
-        }
-    )
-    records.extend(
-        [
-            make_record(evidence, 4, "check", name="second_press_removal"),
-            make_record(evidence, 4, "check", name="undo_restoration"),
-            make_record(
-                evidence, 4, "timing", name="30", measured_ms=30, machine="reference"
-            ),
-            make_record(evidence, 4, "reference"),
-        ]
-    )
-    bindings["6"].update(
-        {
-            "checks": ["row_6_specific", "zero_px_movement", "drawing_within_budget"],
-            "required_checks": [
-                "row_6_specific",
-                "zero_px_movement",
-                "drawing_within_budget",
-            ],
-            "timing_budgets_ms": [30],
-        }
-    )
-    records.extend(
-        [
-            make_record(evidence, 6, "check", name="zero_px_movement"),
-            make_record(evidence, 6, "check", name="drawing_within_budget"),
-            make_record(
-                evidence, 6, "timing", name="30", measured_ms=30, machine="reference"
-            ),
-            make_record(evidence, 6, "reference"),
-        ]
-    )
-    bindings["11"].update(
-        {
-            "checks": ["row_11_specific", "show_line"],
-            "required_checks": ["row_11_specific", "show_line"],
-            "timing_budgets_ms": [50],
-        }
-    )
-    records.extend(
-        [
-            make_record(evidence, 11, "check", name="show_line"),
-            make_record(
-                evidence, 11, "timing", name="50", measured_ms=50, machine="reference"
-            ),
-            make_record(evidence, 11, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 4, 30)
+    add_action_evidence(evidence, index, 6, 30)
+    add_action_evidence(evidence, index, 11, 50)
     for row, states in {
         50: ["w4_settings_sessions_delete", "w4_settings_sessions_deleted"],
         66: [
@@ -1302,16 +1041,7 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
             "w4_learning_pack_recorded",
         ],
     }.items():
-        old_state = f"state_{row}"
-        records[:] = [
-            item
-            for item in records
-            if not (item["row"] == row and item.get("state") == old_state)
-        ]
-        bindings[str(row)]["states"] = states
-        bindings[str(row)]["required_states"] = states
-        for state in states:
-            add_state_evidence(evidence, records, row, row, state)
+        replace_states(evidence, index, row, *states)
     for row in (52, 56, 59):
         bindings[str(row)].update(
             {
@@ -1322,67 +1052,10 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
         )
         records.append(make_record(evidence, row, "reference", name="844"))
 
-    bindings["42"].update(
-        {
-            "states": [ROW_42_TEST_STATE],
-            "required_states": [ROW_42_TEST_STATE],
-            "checks": ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)],
-            "required_checks": ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)],
-            "timing_budgets_ms": [37.5],
-        }
+    add_settings_evidence(
+        evidence, index, ROW_42_TEST_STATE, sorted(ROW_42_TEST_CHECKS)
     )
-    records[:] = [
-        item
-        for item in records
-        if not (item["row"] == 42 and item.get("state") == "state_42")
-    ]
-    add_state_evidence(evidence, records, 42, 42, ROW_42_TEST_STATE)
-    for name in sorted(ROW_42_TEST_CHECKS):
-        records.append(make_record(evidence, 42, "check", name=name))
-    records.extend(
-        [
-            make_record(
-                evidence,
-                42,
-                "timing",
-                name="37.5",
-                measured_ms=37.5,
-                machine="reference",
-            ),
-            make_record(evidence, 42, "reference"),
-        ]
-    )
-
-    bindings["24"].update(
-        {
-            "checks": [
-                "row_24_specific",
-                "marks_right_edge",
-                "bracket_stepping",
-            ],
-            "required_checks": [
-                "row_24_specific",
-                "marks_right_edge",
-                "bracket_stepping",
-            ],
-            "timing_budgets_ms": [16],
-        }
-    )
-    records.extend(
-        [
-            make_record(evidence, 24, "check", name="marks_right_edge"),
-            make_record(evidence, 24, "check", name="bracket_stepping"),
-            make_record(
-                evidence,
-                24,
-                "timing",
-                name="16",
-                measured_ms=16,
-                machine="reference",
-            ),
-            make_record(evidence, 24, "reference"),
-        ]
-    )
+    add_action_evidence(evidence, index, 24, 16)
 
     for row, source in {86: 12, 102: 33, 109: 107, 110: 108}.items():
         state = state_for(source)
@@ -1411,35 +1084,7 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
         )
         records.append(make_record(evidence, row, "check", name="no_special_dialog"))
 
-    bindings["47"].update(
-        {
-            "states": ["w4_settings_sessions"],
-            "required_states": ["w4_settings_sessions"],
-            "checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "required_checks": ["row_47_specific", *ROW_47_TEST_CHECKS],
-            "timing_budgets_ms": [16, 50],
-        }
-    )
-    records[:] = [
-        item
-        for item in records
-        if not (item["row"] == 47 and item.get("state") == "state_47")
-    ]
-    add_state_evidence(evidence, records, 47, 47, "w4_settings_sessions")
-    for name in ROW_47_TEST_CHECKS:
-        records.append(make_record(evidence, 47, "check", name=name))
-    for budget in (16, 50):
-        records.append(
-            make_record(
-                evidence,
-                47,
-                "timing",
-                name=str(budget),
-                measured_ms=budget,
-            )
-        )
-    records.append(make_record(evidence, 47, "reference"))
-
+    add_retention_evidence(evidence, index)
     bindings["106"].update(
         {
             "states": [],

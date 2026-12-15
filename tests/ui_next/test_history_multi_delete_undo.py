@@ -60,10 +60,8 @@ _DELETE_BODY = (
 _EXCLUDED_LIVE_NOTE = "Live sessions can't be deleted and were left out."
 
 
-def _archive(tmp_path: Path) -> SqliteHistory:
-    return SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+def _archive() -> SqliteHistory:
+    return SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
 
 
 def _add_session(
@@ -225,10 +223,10 @@ def _assert_confirm_dialog(
 
 
 def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Case 1: Ctrl-click, Shift-click and Ctrl+A select multiple rows; Delete acts on all."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "s4"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -293,11 +291,9 @@ def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
         archive.close()
 
 
-def test_cancel_and_escape_keep_all_three_sessions(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_cancel_and_escape_keep_all_three_sessions(qapp: QApplication) -> None:
     """Case 2: Cancel button and Esc key keep all 3 selected sessions untouched."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     for idx, sid in enumerate(("s1", "s2", "s3"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -331,10 +327,10 @@ def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Case 3: Checkbox unticked keeps saved sentences & audio; ticked removes them."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
     _add_session(archive, "s2", 4, "Session 2", line_text="dos")
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
@@ -399,10 +395,10 @@ def test_one_ctrl_z_restores_all_three_sessions_and_removed_saved_sentences(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Case 4: One Ctrl+Z restores all 3 sessions & saved sentences (History + SessionPage)."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "keep"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"line {idx}")
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
@@ -482,10 +478,10 @@ def test_one_ctrl_z_restores_all_three_sessions_and_removed_saved_sentences(
 
 
 def test_ctrl_z_in_text_field_edits_text_and_does_not_undo_delete(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Case 5: Ctrl+Z in History search or SessionPage find box edits text, not delete."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "s1", 2, "Session 1")
     _add_session(archive, "s2", 4, "Session 2")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -552,10 +548,10 @@ def test_ctrl_z_in_text_field_edits_text_and_does_not_undo_delete(
 
 
 def test_live_session_is_never_deleted_alone_or_in_multi_select(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Case 6: A live session is never deleted; mixed selection excludes it and tells user."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "live-1", 1, "Live call", live=True)
     _add_session(archive, "ended-1", 3, "Ended 1")
     _add_session(archive, "ended-2", 5, "Ended 2")
@@ -598,7 +594,7 @@ def test_failed_delete_still_blocks_audio_playback(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Case 7: A failed audio delete stays blocked across multi-delete, Ctrl+Z undo & failure."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     for idx, sid in enumerate(("s1", "s2", "s3"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
     clip_store = ClipStore(tmp_path / "clips.sqlite")
@@ -697,10 +693,10 @@ def test_undo_toast_and_learner_tools_restore_batch_and_new_delete_finalizes_cli
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """Production `learner=LearningTools(...)` path + Undo toast + supersede cleanup."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "s4"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"word {idx}")
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "en", lambda: NOW)
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
@@ -777,9 +773,9 @@ def test_history_delete_undo_window_uses_five_second_undo_toast(
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """3213/3196 F3: History delete Undo uses UNDO_TOAST_SEC (5.0 s) and does not finalize at 1.6 s."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
@@ -853,11 +849,11 @@ def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurr
     qapp: QApplication, tmp_path: Path
 ) -> None:
     """3213/3196 F2: KeepFor.NEVER -> Delete them closes pending Undo so Ctrl+Z cannot resurrect."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "s1", 2, "Unkept 1", keep=False, line_text="uno")
     _add_session(archive, "s2", 4, "Unkept 2", keep=False, line_text="dos")
     _add_session(archive, "kept", 6, "Kept", keep=True, line_text="tres")
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
@@ -949,10 +945,10 @@ def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurr
 
 
 def test_delete_filtered_out_session_from_session_page_falls_back_to_archive_and_protects_live(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """3213/3196 F4: Deleting a filtered-out session resolves via archive + overlaps and protects live."""
-    archive = _archive(tmp_path)
+    archive = _archive()
     _add_session(archive, "s1", 2, "Alpha visible", line_text="alpha")
     _add_session(archive, "s2", 4, "Beta hidden", line_text="beta")
     # Overlapping group (g1, g2) sharing the same [start, end) interval.

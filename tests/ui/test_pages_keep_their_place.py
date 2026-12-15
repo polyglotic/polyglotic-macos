@@ -343,7 +343,7 @@ def words(qapp: QApplication) -> Iterator[Built]:
     built.close()
 
 
-def test_a_category_renamed_leaves_the_page_and_the_keyboard_where_they_were(
+def test_editing_a_word_note_keeps_the_scroll_position_and_focus(
     qapp: QApplication, words: Built
 ) -> None:
     page = words.hub.words
@@ -382,7 +382,7 @@ def test_a_category_renamed_leaves_the_page_and_the_keyboard_where_they_were(
         )
 
     QTimer.singleShot(0, save_note)
-    page._word_acted(Column.EDIT, str(entry), cell)
+    page._edit_note(tools, entry, cell)
     settle(qapp)
     word = tools.vocabulary.saved_word(entry)
     assert word is not None and word.note == "Practice this"

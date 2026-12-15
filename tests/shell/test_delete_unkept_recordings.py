@@ -2,17 +2,17 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from tests.shell import recorder
+from tests.shell.deletion import history_settings, seed_audio, seed_sessions
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -25,10 +25,9 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
-from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ports.clips import ClipMode
 
 UNKEPT = "7e41c7c1-8d0f-45d2-8a74-5e49d7bb9f11"
 KEPT = "4d059086-9fb2-48fd-b73e-9a4e1320cf22"
@@ -49,44 +48,22 @@ def probe(
     def seed_profile(path: Path, *, settings=None, **kwargs) -> None:
         if reopening:
             return
-        seed(
+        seed(path, settings=history_settings(settings), **kwargs)
+        with closing(
+            SqliteHistory(path / "history.db", rules=Retention(), now=now)
+        ) as archive:
+            seed_sessions(archive, at, ORIGINAL, UNKEPT, KEPT, kept=KEPT)
+
+        seed_audio(
             path,
-            settings={
-                **(settings or {}),
-                "history_enabled": True,
-                "history_keep_for": KeepFor.FOREVER.value,
-                "kept_session_notice_shown": True,
-                "learning": "zh",
-            },
-            **kwargs,
+            PCM,
+            clips=(
+                ("unkept-legacy", UNKEPT, ClipMode.SESSION),
+                ("kept-legacy", KEPT, ClipMode.SESSION),
+                ("saved-copy", UNKEPT, ClipMode.SENTENCE),
+            ),
+            recordings=(UNKEPT, KEPT),
         )
-        archive = SqliteHistory(path / "history.db", rules=Retention(), now=now)
-        try:
-            for session_id, keep in ((UNKEPT, False), (KEPT, True)):
-                header = SessionHeader(
-                    session_id, at, at, "video", "test", "en", "", "", keep
-                )
-                archive.add_lines(
-                    header, [SessionLine(session_id, 1, at, ORIGINAL, ORIGINAL)]
-                )
-        finally:
-            archive.close()
-
-        clips = ClipStore(path / "audio-clips.sqlite")
-        for identifier, session_id, mode in (
-            ("unkept-legacy", UNKEPT, ClipMode.SESSION),
-            ("kept-legacy", KEPT, ClipMode.SESSION),
-            ("saved-copy", UNKEPT, ClipMode.SENTENCE),
-        ):
-            clips.append(
-                Recording(identifier, session_id, 0, mode, "test", 0), [(0, flac(PCM))]
-            )
-
-        audio = SessionAudio(path / "session-recordings")
-        for session_id in (UNKEPT, KEPT):
-            recording = audio.open(session_id, "fixture", "Fixture", 0)
-            recording.write(PCM.astype(np.float32) / 32768)
-            recording.close()
 
     def delete_recording(self: SessionAudio, session_id: str) -> None:
         if fail_audio and not reopening and session_id == UNKEPT:
@@ -196,21 +173,7 @@ def test_delete_them_removes_unkept_recordings_and_retries_after_restart(
 ) -> None:
     stages = ("first", "reopen") if fail_audio else ("first",)
     for stage in stages:
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_delete_unkept_recordings",
-                str(tmp_path),
-                str(int(fail_audio)),
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        result = run_probe(__file__, tmp_path, str(int(fail_audio)), stage)
         assert result.returncode == 0, result.stdout + result.stderr
 
 

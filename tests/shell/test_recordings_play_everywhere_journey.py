@@ -4,9 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-import os
 import sqlite3
-import subprocess
 import sys
 import time
 import traceback
@@ -20,6 +18,7 @@ import soundfile as sf
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
 
 from polyglotic_desktop.core.listening.clip_limits import MARGIN
@@ -131,12 +130,7 @@ def probe(work: Path) -> None:
 
                 speech = _public_speech()
                 start = capture.clock()
-                step = VAD_SAMPLE_RATE // 4
-                for idx in range(0, len(speech), step):
-                    capture.frame(
-                        SOURCE, start + idx / VAD_SAMPLE_RATE, speech[idx : idx + step]
-                    )
-                capture.drain()
+                _feed_frames(capture, start, speech)
 
                 # Simulate CaptionTiming's 0.5 s LEAD_IN starting slightly before
                 # capture opened (start - 0.25 < ring.first) to cover the ring bug.
@@ -187,20 +181,9 @@ def probe(work: Path) -> None:
                 assert ref is not None
                 session_id = ref.session_id
 
-                # Save one sentence from the live caption.
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == caption_id
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "caption did not reach caption window",
+                _save_visible_line(
+                    window, caption_id, "caption did not reach caption window"
                 )
-                live_line = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == caption_id
-                )
-                assert window.save_line(live_line.key)
                 capture.drain()
 
                 # (d) Live Transcript playback during capture.
@@ -291,19 +274,7 @@ def probe(work: Path) -> None:
 
 
 def test_recordings_play_everywhere_under_defaults(tmp_path: Path) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_recordings_play_everywhere_journey",
-            str(tmp_path),
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=90,
-        check=False,
-    )
+    result = run_probe(__file__, tmp_path, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
 
 
@@ -335,32 +306,67 @@ def _feed_frames(
     capture.drain()
 
 
-def _deliver_finished_caption(
-    server: recorder.FakeServer,
-    listening: object,
-    capture: clip_recorder.ClipRecorder,
-    caption_id: str,
-    text: str,
-    start: float,
-    end: float,
-    *,
-    mark_clip: bool = True,
-) -> None:
-    if mark_clip:
-        capture.mark(SOURCE, caption_id, start, end)
-    listening._remember_sent(caption_id, "finished", start, end, end, None)  # type: ignore[attr-defined]
-    server.send_to_all(
-        {
-            "type": "caption_update",
-            "caption_id": caption_id,
-            "source_id": SOURCE,
-            "kind": "finished",
-            "language": "en",
-            "languages_heard": ["en"],
-            "clauses": [{"original": text}],
-            "processing_ms": 5,
-        }
+def _wait_for_session(capture: clip_recorder.ClipRecorder) -> None:
+    _wait_for(
+        lambda: capture.mode(SOURCE) is ClipMode.SESSION,
+        "session recording did not start",
     )
+
+
+def _record_tones(
+    state,
+    capture: clip_recorder.ClipRecorder,
+    server: recorder.FakeServer,
+    history,
+    first: tuple[str, str],
+    second: tuple[str, str] | None = None,
+) -> tuple[np.ndarray, float]:
+    pcm = _synthetic_two_tone()
+    start = capture.clock()
+    _feed_frames(capture, start, pcm)
+    listening = state["connection"].listening
+    assert listening is not None
+
+    captions = [(*first, start + 0.5, start + 1.5)]
+    if second is not None:
+        captions.append((*second, start + 2.0, start + 3.0))
+    for caption_id, text, begin, end in captions:
+        capture.mark(SOURCE, caption_id, begin, end)
+        listening._remember_sent(caption_id, "finished", begin, end, end, None)
+        server.send_to_all(
+            {
+                "type": "caption_update",
+                "caption_id": caption_id,
+                "source_id": SOURCE,
+                "kind": "finished",
+                "language": "en",
+                "languages_heard": ["en"],
+                "clauses": [{"original": text}],
+                "processing_ms": 5,
+            }
+        )
+    _wait_for(
+        lambda: all(history.line_for(key) is not None for key, _, _, _ in captions),
+        "caption did not reach History"
+        if second is None
+        else "captions did not reach History",
+    )
+    return pcm, start
+
+
+def _save_visible_line(
+    window, caption_id: str, missing: str = "caption missing from window"
+) -> None:
+    def visible_line():
+        for line in window.canvas.lines_in_view():
+            if str(line.caption_id) == caption_id:
+                return line
+        return None
+
+    _wait_for(lambda: visible_line() is not None, missing)
+    line = visible_line()
+    assert line is not None
+    assert window.save_line(line.key)
 
 
 def _click_modal_button(
@@ -540,65 +546,25 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 history = interface.history
                 assert history is not None
                 window = interface.windows.windows[SOURCE]
-                _wait_for(
-                    lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                    "session recording did not start",
-                )
-                pcm = _synthetic_two_tone()
-                start = capture.clock()
-                _feed_frames(capture, start, pcm)
-
-                listening = state["connection"].listening
-                assert listening is not None
-                t1_start, t1_end = start + 0.5, start + 1.5
-                t2_start, t2_end = start + 2.0, start + 3.0
-                _deliver_finished_caption(
-                    server,
-                    listening,
+                _wait_for_session(capture)
+                pcm, start = _record_tones(
+                    state,
                     capture,
-                    "cap-live-1",
-                    "Live saved interval.",
-                    t1_start,
-                    t1_end,
-                )
-                _deliver_finished_caption(
                     server,
-                    listening,
-                    capture,
-                    "cap-post-2",
-                    "History saved interval.",
-                    t2_start,
-                    t2_end,
-                )
-                _wait_for(
-                    lambda: (
-                        history.line_for("cap-live-1") is not None
-                        and history.line_for("cap-post-2") is not None
-                    ),
-                    "captions did not reach History",
+                    history,
+                    ("cap-live-1", "Live saved interval."),
+                    ("cap-post-2", "History saved interval."),
                 )
                 ref1 = history.line_for("cap-live-1")
                 ref2 = history.line_for("cap-post-2")
                 assert ref1 is not None and ref2 is not None
                 session_id = ref1.session_id
 
-                # Save line 1 LIVE via visible CaptionWindow control.
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == "cap-live-1"
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "live line 1 did not appear",
-                )
-                live_line = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == "cap-live-1"
-                )
-                assert window.save_line(live_line.key)
+                _save_visible_line(window, "cap-live-1", "live line 1 did not appear")
                 capture.drain()
 
                 # Independent span oracle for live line 1 directly from synthetic PCM.
+                t1_start, t1_end = start + 0.5, start + 1.5
                 margin_frames = round(MARGIN.value * VAD_SAMPLE_RATE)
                 start_f = round(start * VAD_SAMPLE_RATE)
                 l1_a = max(
@@ -736,54 +702,17 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 history = interface.history
                 assert history is not None
                 window = interface.windows.windows[SOURCE]
-                _wait_for(
-                    lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                    "session recording did not start",
-                )
-                pcm = _synthetic_two_tone()
-                start = capture.clock()
-                _feed_frames(capture, start, pcm)
-                listening = state["connection"].listening
-                assert listening is not None
-                _deliver_finished_caption(
-                    server,
-                    listening,
+                _wait_for_session(capture)
+                _record_tones(
+                    state,
                     capture,
-                    "cap-del-1",
-                    "Delete before finalise A.",
-                    start + 0.5,
-                    start + 1.5,
-                )
-                _deliver_finished_caption(
                     server,
-                    listening,
-                    capture,
-                    "cap-del-2",
-                    "Delete before finalise B.",
-                    start + 2.0,
-                    start + 3.0,
-                )
-                _wait_for(
-                    lambda: (
-                        history.line_for("cap-del-1") is not None
-                        and history.line_for("cap-del-2") is not None
-                    ),
-                    "captions did not reach History",
+                    history,
+                    ("cap-del-1", "Delete before finalise A."),
+                    ("cap-del-2", "Delete before finalise B."),
                 )
                 # Save A via live clipping while capture is still open.
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == "cap-del-1"
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "cap-del-1 missing from window",
-                )
-                line1 = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == "cap-del-1"
-                )
-                assert window.save_line(line1.key)
+                _save_visible_line(window, "cap-del-1", "cap-del-1 missing from window")
                 capture.drain()
 
                 # Queue B as a pending live span while session writer is still open.
@@ -869,44 +798,18 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
             history = interface.history
             assert history is not None
             window = interface.windows.windows[SOURCE]
-            _wait_for(
-                lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                "session recording did not start",
-            )
-            pcm = _synthetic_two_tone()
-            start = capture.clock()
-            _feed_frames(capture, start, pcm)
-            listening = state["connection"].listening
-            assert listening is not None
-            _deliver_finished_caption(
-                server,
-                listening,
+            _wait_for_session(capture)
+            _record_tones(
+                state,
                 capture,
-                "cap-undo-1",
-                "Undo keeps owned clip.",
-                start + 0.5,
-                start + 1.5,
-            )
-            _wait_for(
-                lambda: history.line_for("cap-undo-1") is not None,
-                "caption did not reach History",
+                server,
+                history,
+                ("cap-undo-1", "Undo keeps owned clip."),
             )
             ref = history.line_for("cap-undo-1")
             assert ref is not None
             session_id = ref.session_id
-            _wait_for(
-                lambda: any(
-                    str(ln.caption_id) == "cap-undo-1"
-                    for ln in window.canvas.lines_in_view()
-                ),
-                "caption missing from window",
-            )
-            live_line = next(
-                ln
-                for ln in window.canvas.lines_in_view()
-                if str(ln.caption_id) == "cap-undo-1"
-            )
-            assert window.save_line(live_line.key)
+            _save_visible_line(window, "cap-undo-1")
             capture.end_session()
             capture.drain()
             history.finish_session().complete.result(timeout=5)
@@ -983,41 +886,15 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 assert history is not None
                 window = interface.windows.windows[SOURCE]
                 account = interface.hub.account
-                _wait_for(
-                    lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                    "session recording did not start",
-                )
-                pcm = _synthetic_two_tone()
-                start = capture.clock()
-                _feed_frames(capture, start, pcm)
-                listening = state["connection"].listening
-                assert listening is not None
-                _deliver_finished_caption(
-                    server,
-                    listening,
+                _wait_for_session(capture)
+                _record_tones(
+                    state,
                     capture,
-                    "cap-erase-1",
-                    "Erasure sentence.",
-                    start + 0.5,
-                    start + 1.5,
+                    server,
+                    history,
+                    ("cap-erase-1", "Erasure sentence."),
                 )
-                _wait_for(
-                    lambda: history.line_for("cap-erase-1") is not None,
-                    "caption did not reach History",
-                )
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == "cap-erase-1"
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "caption missing from window",
-                )
-                live_line = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == "cap-erase-1"
-                )
-                assert window.save_line(live_line.key)
+                _save_visible_line(window, "cap-erase-1")
                 capture.end_session()
                 capture.drain()
                 assert history.recorder.flush()
@@ -1089,41 +966,15 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 assert history is not None
                 window = interface.windows.windows[SOURCE]
                 account = interface.hub.account
-                _wait_for(
-                    lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                    "session recording did not start",
-                )
-                pcm = _synthetic_two_tone()
-                start = capture.clock()
-                _feed_frames(capture, start, pcm)
-                listening = state["connection"].listening
-                assert listening is not None
-                _deliver_finished_caption(
-                    server,
-                    listening,
+                _wait_for_session(capture)
+                _record_tones(
+                    state,
                     capture,
-                    "cap-signout-1",
-                    "Sign-out preserves clip.",
-                    start + 0.5,
-                    start + 1.5,
+                    server,
+                    history,
+                    ("cap-signout-1", "Sign-out preserves clip."),
                 )
-                _wait_for(
-                    lambda: history.line_for("cap-signout-1") is not None,
-                    "caption did not reach History",
-                )
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == "cap-signout-1"
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "caption missing from window",
-                )
-                live_line = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == "cap-signout-1"
-                )
-                assert window.save_line(live_line.key)
+                _save_visible_line(window, "cap-signout-1")
                 capture.end_session()
                 capture.drain()
                 assert history.recorder.flush()
@@ -1185,46 +1036,20 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 history = interface.history
                 assert history is not None
                 window = interface.windows.windows[SOURCE]
-                _wait_for(
-                    lambda: capture.mode(SOURCE) is ClipMode.SESSION,
-                    "session recording did not start",
-                )
+                _wait_for_session(capture)
                 assert not capture.clipping
-                pcm = _synthetic_two_tone()
-                start = capture.clock()
-                _feed_frames(capture, start, pcm)
-                listening = state["connection"].listening
-                assert listening is not None
-                _deliver_finished_caption(
-                    server,
-                    listening,
+                _record_tones(
+                    state,
                     capture,
-                    "cap-live-off",
-                    "Unflushed clipping-off sentence.",
-                    start + 0.5,
-                    start + 1.5,
-                )
-                _wait_for(
-                    lambda: history.line_for("cap-live-off") is not None,
-                    "caption did not reach History",
+                    server,
+                    history,
+                    ("cap-live-off", "Unflushed clipping-off sentence."),
                 )
                 ref = history.line_for("cap-live-off")
                 assert ref is not None
                 session_id = ref.session_id
-                _wait_for(
-                    lambda: any(
-                        str(ln.caption_id) == "cap-live-off"
-                        for ln in window.canvas.lines_in_view()
-                    ),
-                    "caption missing from window",
-                )
-                live_line = next(
-                    ln
-                    for ln in window.canvas.lines_in_view()
-                    if str(ln.caption_id) == "cap-live-off"
-                )
                 # Deliberately do NOT call history.recorder.flush() before saving (M2).
-                assert window.save_line(live_line.key)
+                _save_visible_line(window, "cap-live-off")
                 capture.drain()
 
                 # While still live (M1): Words must not claim has_clip=True with 0 clip bytes.
@@ -1296,20 +1121,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
 
 
 def _run_subprocess(work: Path, *extra: str) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_recordings_play_everywhere_journey",
-            str(work),
-            *extra,
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=90,
-        check=False,
-    )
+    result = run_probe(__file__, work, *extra, timeout=90)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

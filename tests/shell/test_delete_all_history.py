@@ -2,30 +2,30 @@
 
 from __future__ import annotations
 
-import os
 import sqlite3
-import subprocess
 import sys
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
-import numpy as np
 import pytest
-from PySide6.QtCore import QLocale, Qt, QTimer
+from PySide6.QtCore import QLocale, Qt
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QMessageBox
+from PySide6.QtWidgets import QApplication
 from tests.shell import recorder
+from tests.shell.deletion import history_settings, seed_audio, seed_sessions
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.ui_next.history_delete import delete_row
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
-from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
+from polyglotic_desktop.ports.clips import ClipMode
+from polyglotic_desktop.ports.history import SessionMark
 from polyglotic_desktop.ports.learning import (
     StoredSavedWord,
     StoredSentence,
@@ -54,41 +54,14 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
     def seed_profile(path, *, settings=None, **kwargs) -> None:
         if reopening:
             return
-        seed(
-            path,
-            settings={
-                **(settings or {}),
-                "history_enabled": True,
-                "history_keep_for": -1,
-                "kept_session_notice_shown": True,
-                "learning": "zh",
-            },
-            **kwargs,
-        )
+        seed(path, settings=history_settings(settings), **kwargs)
         file = path / "history.db"
-        archive = SqliteHistory(file, rules=Retention(), now=now)
-        try:
-            for session_id in (UNMARKED, KEPT, UNDO):
-                header = SessionHeader(
-                    session_id,
-                    at,
-                    at,
-                    "video",
-                    "test",
-                    "en",
-                    "",
-                    "",
-                    session_id == KEPT,
-                )
-                archive.add_lines(
-                    header, [SessionLine(session_id, 1, at, ORIGINAL, ORIGINAL)]
-                )
+        with closing(SqliteHistory(file, rules=Retention(), now=now)) as archive:
+            seed_sessions(archive, at, ORIGINAL, UNMARKED, KEPT, UNDO, kept=KEPT)
             archive.edit_line(KEPT, 1, EDITED, EDITED, at)
             archive.add_mark(SessionMark(KEPT, 1, "sentence", "saved", 0, 6))
             archive.mark_heard("saved-word", KEPT, 1, at)
             archive.index_search_chunk()
-        finally:
-            archive.close()
         with closing(sqlite3.connect(file)) as db:
             assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
         assert ORIGINAL.encode() in file.read_bytes()
@@ -116,20 +89,17 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
         finally:
             learning.close()
 
-        clips = ClipStore(path / "audio-clips.sqlite")
-        for identifier, session_id, mode in (
-            ("legacy-kept", KEPT, ClipMode.SESSION),
-            ("undo-audio", UNDO, ClipMode.SESSION),
-            ("saved", KEPT, ClipMode.SENTENCE),
-            ("unrelated-legacy", "ambiguous-legacy", ClipMode.SESSION),
-        ):
-            clips.append(
-                Recording(identifier, session_id, 0, mode, "test", 0), [(0, flac(PCM))]
-            )
-        audio = SessionAudio(path / "session-recordings")
-        recording = audio.open(UNMARKED, "fixture", "Fixture", 0)
-        recording.write(PCM.astype(np.float32) / 32768)
-        recording.close()
+        seed_audio(
+            path,
+            PCM,
+            clips=(
+                ("legacy-kept", KEPT, ClipMode.SESSION),
+                ("undo-audio", UNDO, ClipMode.SESSION),
+                ("saved", KEPT, ClipMode.SENTENCE),
+                ("unrelated-legacy", "ambiguous-legacy", ClipMode.SESSION),
+            ),
+            recordings=(UNMARKED,),
+        )
 
     def delete_recording(self: SessionAudio, session_id: str) -> None:
         if fail_audio and not reopening and session_id == UNMARKED:
@@ -154,32 +124,7 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
                 assert archive.session_count() == 3
                 interface.hub.show(picker=False)
                 interface.hub.window.go_to("history")
-                for index in range(history.list.count()):
-                    item = history.list.item(index)
-                    if item.data(Qt.ItemDataRole.UserRole) == UNDO:
-                        history.list.setCurrentRow(index)
-                        break
-                assert history.tile_actions.delete_button.isVisible()
-
-                def confirm_delete() -> None:
-                    dialog = QApplication.activeModalWidget()
-                    if isinstance(dialog, QMessageBox):
-                        delete = next(
-                            (
-                                btn
-                                for btn in dialog.buttons()
-                                if dialog.buttonRole(btn)
-                                == QMessageBox.ButtonRole.DestructiveRole
-                            ),
-                            None,
-                        )
-                        assert delete is not None
-                        delete.click()
-
-                QTimer.singleShot(0, confirm_delete)
-                QTest.mouseClick(
-                    history.tile_actions.delete_button, Qt.MouseButton.LeftButton
-                )
+                delete_row(history, UNDO)
                 QApplication.processEvents()
                 old_undo = current_toast()
                 assert old_undo is not None and old_undo.isVisible()
@@ -260,26 +205,13 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
     )
 
 
+@pytest.mark.row(50)
 @pytest.mark.parametrize("fail_audio", [False, True], ids=["success", "retry"])
 def test_delete_all_history_removes_archive_and_preserves_saved_data(
     tmp_path: Path, fail_audio: bool
 ) -> None:
     for stage in ("first", "reopen"):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_delete_all_history",
-                str(tmp_path),
-                str(int(fail_audio)),
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        result = run_probe(__file__, tmp_path, str(int(fail_audio)), stage)
         assert result.returncode == 0, result.stdout + result.stderr
 
 

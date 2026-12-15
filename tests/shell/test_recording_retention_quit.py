@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
 import time
 from datetime import UTC, datetime
@@ -16,6 +14,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -273,21 +272,7 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
 def test_real_quit_keeps_only_the_chosen_session_audio(
     tmp_path: Path, case: str, stop_first: bool
 ) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_recording_retention_quit",
-            str(tmp_path),
-            case,
-            "stop" if stop_first else "active",
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    result = run_probe(__file__, tmp_path, case, "stop" if stop_first else "active")
     assert result.returncode == 0, result.stdout + result.stderr
 
 

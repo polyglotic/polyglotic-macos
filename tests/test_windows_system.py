@@ -89,7 +89,6 @@ def test_on_windows_main_gets_the_windows_adapters() -> None:
     found = os_adapters("win32")
     assert found.app_list is apps.WindowsAppList
     assert found.app_capture_support is capture.app_capture_support
-    assert found.app_capture_trial is capture.Trial
     assert found.windows_build is system.windows_build
     assert found.app_capture is capture.AppCapture
     assert found.everything_else_capture is capture.EverythingElseCapture

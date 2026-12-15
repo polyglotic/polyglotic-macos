@@ -14,7 +14,9 @@ Made-up data only: these run on the fixtures, never on a learner's file.
 
 from __future__ import annotations
 
+import contextlib
 import sqlite3
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -48,11 +50,22 @@ def _rows(db: sqlite3.Connection, table: str, width: int) -> list[tuple[object, 
     return list(db.execute(f'SELECT * FROM "{table}" ORDER BY {order}'))
 
 
-def dump(path: Path) -> dict[str, Any]:
-    """The store at `path`: its version and, by table name, its schema,
-    columns and sorted rows."""
-    db = sqlite3.connect(path)
+@contextlib.contextmanager
+def _open_db(source: Path | sqlite3.Connection) -> Iterator[sqlite3.Connection]:
+    if isinstance(source, sqlite3.Connection):
+        yield source
+        return
+    db = sqlite3.connect(source)
     try:
+        yield db
+    finally:
+        db.close()
+
+
+def dump(source: Path | sqlite3.Connection) -> dict[str, Any]:
+    """The store at `source`: its version and, by table name, its schema,
+    columns and sorted rows."""
+    with _open_db(source) as db:
         (version,) = db.execute("PRAGMA user_version").fetchone()
         tables: dict[str, Any] = {}
         for name, sql in sorted(_tables(db)):
@@ -66,8 +79,6 @@ def dump(path: Path) -> dict[str, Any]:
                 ],
             }
         return {"user_version": int(version), "tables": tables}
-    finally:
-        db.close()
 
 
 def _literal(value: object) -> str:
@@ -88,11 +99,10 @@ def _literal(value: object) -> str:
     raise TypeError(f"not a SQLite value: {type(value).__name__}")
 
 
-def script(path: Path) -> str:
-    """The store at `path` as SQL: its version, its tables in the order they
+def script(source: Path | sqlite3.Connection) -> str:
+    """The store at `source` as SQL: its version, its tables in the order they
     were made, and each table's rows, sorted, with their columns named."""
-    db = sqlite3.connect(path)
-    try:
+    with _open_db(source) as db:
         (version,) = db.execute("PRAGMA user_version").fetchone()
         lines = [f"PRAGMA user_version = {int(version)};"]
         tables = _tables(db)
@@ -104,8 +114,17 @@ def script(path: Path) -> str:
                 values = ", ".join(_literal(value) for value in row)
                 lines.append(f'INSERT INTO "{name}" ({named}) VALUES ({values});')
         return "\n".join(lines) + "\n"
-    finally:
+
+
+def materialise_memory(sql: str) -> sqlite3.Connection:
+    """`script`'s SQL made into an in-memory store."""
+    db = sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        db.executescript(f"BEGIN;\n{sql}COMMIT;\n")
+    except BaseException:
         db.close()
+        raise
+    return db
 
 
 def materialise(sql: str, path: Path) -> Path:

@@ -117,7 +117,10 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 ## Checks
 
 Ready, non-stacked pull requests from this repository run Checks (Linux)
-for lint, format, types, the import rules and tests that can run on Linux.
+for lint, format, types, the import rules and functional tests. Keep behavioral
+assertions in the functional suite even when also measuring a budget. Linux
+timings run nightly when main changes, on release candidates and on demand
+(see `polyglotic-docs/engineering/ci.md`).
 Pull requests targeting `sandbox/**` and most prose edits skip these checks.
 Secrets also scans prose changes.
 The full Windows suite and UI lab run every three hours when main changes,
@@ -162,13 +165,14 @@ that ignores a waiting timing lane can repeatedly take its next slot.
 Prefer `/var/tmp` for Linux CI scratch and release it as each batch finishes.
 Shared runners can exhaust the RAM-backed `/tmp` before pytest writes JUnit.
 
-`tools/linux_ci.py` runs 24 deterministic file batches via `tools/ci_batches.py`
+`tools/linux_ci.py` runs 24 parallel file batches via `tools/ci_batches.py`
 (8× weight on `tests/shell/`) and passes filtered timing files via
 `POLYGLOTIC_TIMING_FILES` when all batches collect cleanly, falling back to
-full discovery on collection/teardown error or cancellation. Pass `--ci-batch`
-with `CODEX_CI` unset when comparing Linux selections locally
-(`tests/shell/conftest.py` moves the stalled-scan test to `timing` only on that
-path).
+full discovery on standalone runs and collection/teardown errors. Collect
+timing once. Only standalone measurements request an exclusive timing lock
+and must release the budget lock between polls so running jobs can drain.
+Keep the stalled-scan quit deadline in its own serial functional batch after the
+parallel work drains. It must run even when timing is skipped.
 
 ## Tests
 

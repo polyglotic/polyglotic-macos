@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import os
-import subprocess
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,6 +13,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -213,21 +213,7 @@ def test_history_rollout_follows_the_release_stamp_and_original_profile(
     for action in (
         ("first", "restart") if case in {"missing", "corrupt"} else ("first",)
     ):
-        completed = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_history_rollout_startup",
-                str(tmp_path),
-                case,
-                action,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        completed = run_probe(__file__, tmp_path, case, action)
         assert completed.returncode == 0, completed.stdout + completed.stderr
 
 

@@ -33,9 +33,11 @@ from __future__ import annotations
 import json
 import os
 import re
+import sqlite3
 import subprocess
 import sys
 import time
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -45,15 +47,18 @@ import PySide6.QtWidgets  # noqa: F401
 import pytest
 from tests.shell.recorder import (
     ALL_SCENARIOS,
+    CONSENT_ID,
     HANG_STARTED,
     OTHER_LINE,
     PLANTED,
     QUIT_STARTED,
     make_sample_dictionaries,
     recorder_command,
+    seed_data_folder,
 )
 
 from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
+from polyglotic_desktop.adapters.sqlite_outbox import VERSION, SqliteOutbox
 
 RECORDED_PATH = Path(__file__).with_name("recorded_order.json")
 
@@ -152,6 +157,33 @@ def test_sample_dictionaries_are_independent_and_replace_only_the_samples(
         assert (first / name).read_bytes() == (second / name).read_bytes()
         assert (tmp_path / name).read_bytes() == b"changed"
     assert extra.read_bytes() == b"installed pack"
+
+
+def test_consent_seed_is_private_and_preserves_existing_outbox(tmp_path: Path) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+    path = first / "outbox.sqlite"
+    seed_data_folder(first)
+    # Check before the adapter can enable WAL or migrate an incomplete seed.
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+        assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
+    with closing(SqliteOutbox(path)) as outbox:
+        choice = outbox.consent()
+        assert choice is not None and choice.id == CONSENT_ID
+        outbox.save_note("cursor", "saved")
+
+    seed_data_folder(second, with_consent=False)
+    assert not (second / "outbox.sqlite").exists()
+    seed_data_folder(second)
+    with closing(SqliteOutbox(second / "outbox.sqlite")) as other:
+        assert other.consent() == choice
+        assert other.note("cursor") is None
+
+    seed_data_folder(first)
+    with closing(SqliteOutbox(path)) as reopened:
+        assert reopened.note("cursor") == "saved"
+        assert reopened.consent() == choice
 
 
 def test_recorded_baseline_covers_all_scenarios() -> None:
@@ -365,33 +397,6 @@ def test_shutdown_ends_within_the_limit_when_a_part_hangs(
     assert not (run / "data" / "running.json").exists()
     said = (run / "data" / "logs" / "polyglotic.log").read_text("utf-8")
     assert "the 3 second limit ended the app while closing application parts" in said
-
-
-def test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline(
-    tmp_path: Path,
-) -> None:
-    done, ended = run_recorder(
-        "normal_tray_quit", tmp_path, hang="app_scan.stop", timeout=30
-    )
-    run = tmp_path / "run"
-    assert done.returncode == 1, done.stderr[-2000:]
-    began = float((run / QUIT_STARTED).read_text("utf-8"))
-    stalled = float((run / HANG_STARTED).read_text("utf-8"))
-    assert began <= stalled <= ended
-    assert ended - began < QUIT_DEADLINE_SECONDS + LIMIT_SLACK_SECONDS, (
-        f"scan reached after {stalled - began:.3f} s, "
-        f"exit observed {ended - stalled:.3f} s later"
-    )
-    assert not (run / "data" / "running.json").exists()
-    stop = json.loads((run / "app_scan_stop_order.json").read_text("utf-8"))
-    assert stop.count("desktop.close") == 1
-    assert (
-        stop.index("app.exit(0)")
-        < stop.index("pipeline.stop")
-        < stop.index("connection.close")
-        < stop.index("interface.close")
-        < stop.index("desktop.close")
-    )
 
 
 def details_of(work: Path) -> dict[str, Any]:

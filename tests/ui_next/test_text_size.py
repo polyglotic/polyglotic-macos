@@ -27,8 +27,8 @@ from polyglotic_desktop.ui_next.main_window import (
 )
 from polyglotic_desktop.ui_next.views.lookup import Card, Shows
 from polyglotic_desktop.ui_next.views.transcript import rail_inline
-from polyglotic_desktop.ui_next.views.words import WordRows
-from polyglotic_desktop.ui_next.word_table import ROW, Column, WordTable
+from polyglotic_desktop.ui_next.views.words import MultiWordRows
+from polyglotic_desktop.ui_next.word_table import ROW, WordTable
 
 
 @pytest.fixture
@@ -165,9 +165,7 @@ def test_the_lookup_card_grows_with_the_text(at_100: QApplication) -> None:
 
 @pytest.mark.row(39)
 def test_words_rows_grow_with_the_text_even_while_open(at_100: QApplication) -> None:
-    table = WordTable(
-        "words", [Column.WORD, Column.MEANING], WordRows(lambda _: None), True
-    )
+    table = WordTable(MultiWordRows({}))
     assert table.verticalHeader().defaultSectionSize() == ROW
     style.use_text_scale(1.5)
     table.setStyleSheet("QTableView { border: none; }")  # restyled, as by its window

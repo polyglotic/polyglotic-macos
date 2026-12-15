@@ -48,8 +48,13 @@ from polyglotic_desktop.ui_next.views.lookup import (
     Shows,
     copy_text,
 )
-from polyglotic_desktop.ui_next.views.words import WordRows, WordText, word_text
-from polyglotic_desktop.ui_next.word_table import Column, Item, WordTable, word_subline
+from polyglotic_desktop.ui_next.views.words import (
+    MultiWordRows,
+    WordRows,
+    WordText,
+    word_text,
+)
+from polyglotic_desktop.ui_next.word_table import Item, WordTable, word_subline
 from polyglotic_desktop.ui_next.words_page import write_csv, write_deck
 
 
@@ -372,22 +377,10 @@ def test_words_table_and_detail_show_gender_tag(
     )
     plain_id = EntryId("wiktde:Hund-plain")
     plain_rows = WordRows(lambda _eid: WordText("Hund", "", "/hʊnt/", "dog"))
-    table = WordTable(
-        "words.test",
-        (Column.WORD, Column.MEANING, Column.STATUS),
-        rows,
-        chinese=False,
-    )
-    plain_table = WordTable(
-        "words.plain",
-        (Column.WORD, Column.MEANING, Column.STATUS),
-        plain_rows,
-        chinese=False,
-    )
-    table.set_items([Item(hund_id, "Heard once", WordStatus.LEARNING, language="de")])
-    plain_table.set_items(
-        [Item(plain_id, "Heard once", WordStatus.LEARNING, language="de")]
-    )
+    table = WordTable(MultiWordRows({"de": rows}))
+    plain_table = WordTable(MultiWordRows({"de": plain_rows}))
+    table.set_items([Item(hund_id, "Heard once", language="de")])
+    plain_table.set_items([Item(plain_id, "Heard once", language="de")])
     try:
         table.resize(500, 120)
         plain_table.resize(500, 120)

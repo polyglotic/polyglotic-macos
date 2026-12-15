@@ -54,7 +54,8 @@ def test_linux_checks_real_links_and_readings_after_timing() -> None:
     (build,) = [s for s in steps if "tools.dictionaries.build" in s.get("run", "")]
     (check,) = [s for s in steps if "POLYGLOTIC_REAL_DICTIONARIES" in s.get("env", {})]
     assert steps.index(timing) < steps.index(build) < steps.index(check)
-    assert build["if"] == timing["if"]
+    functional = next(s for s in steps if s.get("name") == "Functional tests")
+    assert build["if"] == functional["if"]
     assert "--only cedict" in build["run"]
     folder = check["env"]["POLYGLOTIC_REAL_DICTIONARIES"]
     assert f"test -s {folder}/cedict.sqlite" in build["run"]

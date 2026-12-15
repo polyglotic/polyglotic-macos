@@ -2,16 +2,15 @@
 theme's marker for a moment, then let go (2890; PARITY row 64, the mock's
 `.srow.flash`), and Settings' search and a result opened in time."""
 
-from collections.abc import Iterator
 from functools import partial
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QAction, QColor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLineEdit, QWidget
 from tests.budget_judge import Sampled, sampled, within
+from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui_next import settings_page, style
@@ -27,30 +26,18 @@ RESULT_OPENED = Budget(
 )
 """Within search's 30 ms: Enter on a result opens its group, lands, lights."""
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
 
 def new_page() -> SettingsPage:
     page = SettingsPage([("de", "Deutsch")], look=LookView(CaptionLook()))
     page.resize(900, 700)
-    MADE.append(page)
+    kept_widgets.append(page)
     return page
 
 
 def in_window(qapp: QApplication, page: SettingsPage) -> SettingsPage:
     """`page` as `main` holds it, so the window's stylesheet dresses it."""
     window = MainWindow(QAction("Quit"))
-    MADE.append(window)
+    kept_widgets.append(window)
     window.add_page("home", "Home", QWidget())
     window.add_page("settings", "Settings", page, "foot")
     window.resize(1100, 740)

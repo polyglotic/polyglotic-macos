@@ -3,10 +3,7 @@ PARITY rows 44, 45 and 48): an ⓘ shows its words on hover or the keyboard,
 an open choice menu has the highlighted choice explained beside it, and no
 tooltip repeats words already on the screen."""
 
-from collections.abc import Iterator
-
 import pytest
-import shiboken6
 from PySide6.QtCore import QEvent, QPointF, QRect, Qt
 from PySide6.QtGui import QEnterEvent, QFocusEvent, QFontMetricsF
 from PySide6.QtTest import QTest
@@ -17,6 +14,7 @@ from PySide6.QtWidgets import (
     QToolButton,
     QWidget,
 )
+from tests.window_sweep import kept_widgets
 
 from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.ui_next import explain
@@ -34,23 +32,11 @@ from polyglotic_desktop.ui_next.settings_page import (
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
 
 def shown_page() -> SettingsPage:
     page = SettingsPage([("de", "Deutsch")], look=LookView(CaptionLook()))
     page.resize(900, 700)
-    MADE.append(page)
+    kept_widgets.append(page)
     page.show()
     QApplication.processEvents()
     return page
@@ -124,7 +110,7 @@ def test_the_box_goes_left_of_the_list_else_right_else_under(
     qapp: QApplication,
 ) -> None:
     combo = DescribedCombo()
-    MADE.append(combo)
+    kept_widgets.append(combo)
     combo.add_choice("One", 1, "What one does, in a sentence or so.")
     combo.note.say(combo.note_for(0), "One")
     room = (combo.screen() or QApplication.primaryScreen()).availableGeometry()
@@ -250,7 +236,7 @@ def test_a_group_s_summary_has_a_tooltip_only_when_cut_off(
     qapp: QApplication,
 ) -> None:
     button = SettingsGroupButton("app", "App", Glyph.CHEVRON_RIGHT)
-    MADE.append(button)
+    kept_widgets.append(button)
     button.resize(600, 40)
     button.show()
     button.set_summary("Short")

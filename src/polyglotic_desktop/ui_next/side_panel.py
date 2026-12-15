@@ -19,7 +19,6 @@ from PySide6.QtGui import (
 )
 from PySide6.QtWidgets import (
     QApplication,
-    QButtonGroup,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -60,7 +59,10 @@ from polyglotic_desktop.ui_next.panel_cards import SavedCard, SavedCardKeys
 from polyglotic_desktop.ui_next.panel_glass import (
     PanelResizeGrip,
     apply_player_surface,
+    build_tab_strip,
     glass_canvas_colors,
+    glass_widget_surface,
+    header_glyph_button,
     line_copy_text,
     merge_stream_coverage,
     paint_glass_surface,
@@ -174,42 +176,40 @@ class SidePanel(QWidget):
         line then (-1 none). The review ends when a later line arrives."""
 
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(6)
         header = QHBoxLayout()
-        header.setSpacing(6)
+        header.setSpacing(2)
         layout.addLayout(header)
-        tab_frame = QFrame()
-        tab_frame.setProperty("segmented", True)
-        tab_layout = QHBoxLayout(tab_frame)
-        tab_layout.setContentsMargins(2, 2, 2, 2)
-        tab_layout.setSpacing(2)
+        tab_frame, self.tabs = build_tab_strip(
+            self,
+            (
+                ("transcript", _tr("Transcript")),
+                ("words", _tr("Words")),
+                ("saved", _tr("Saved")),
+            ),
+            self._tab_clicked,
+        )
         header.addWidget(tab_frame)
-        tabs = QButtonGroup(self)
-        self.tabs: dict[str, QPushButton] = {}
-        for key, title in (
-            ("transcript", _tr("Transcript")),
-            ("words", _tr("Words")),
-            ("saved", _tr("Saved")),
-        ):
-            button = _button(title, self._tab_clicked)
-            button.setProperty("tabKey", key)
-            button.setCheckable(True)
-            tabs.addButton(button)
-            tab_layout.addWidget(button)
-            self.tabs[key] = button
         header.addStretch()
         self.links_button = word_links_button(self, "caption.side_panel.links")
         self.links_button.setChecked(self._links.is_on)
+        self.links_button.setFixedSize(GlyphButton.TARGET, GlyphButton.TARGET)
         self.links_button.clicked.connect(self._toggle_links)
-        self.popout_button = GlyphButton(Glyph.SHOW_IN_TRANSCRIPT, self)
-        self.popout_button.setObjectName("caption.side_panel.popout")
-        self.popout_button.setAccessibleName(_tr("Open in Polyglotic"))
-        self.popout_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.popout_button.clicked.connect(self.popout_requested.emit)
-        attach_icon_tooltip(self.popout_button)
-        self.close_button = _button("×", self.close_requested.emit)
-        self.close_button.setObjectName("caption.side_panel.close")
-        self.close_button.setAccessibleName(_tr("Close side panel"))
-        attach_icon_tooltip(self.close_button)
+        self.popout_button = header_glyph_button(
+            Glyph.SHOW_IN_TRANSCRIPT,
+            self,
+            "caption.side_panel.popout",
+            _tr("Open in Polyglotic"),
+            self.popout_requested.emit,
+        )
+        self.close_button = header_glyph_button(
+            Glyph.CLOSE,
+            self,
+            "caption.side_panel.close",
+            _tr("Close side panel"),
+            self.close_requested.emit,
+        )
         for btn in (self.links_button, self.popout_button, self.close_button):
             header.addWidget(btn)
 
@@ -301,8 +301,13 @@ class SidePanel(QWidget):
         self._stream_captions: RecordingCaptions | None = None
         self._audio_line: int | None = None
         self._follow_audio = True
-        self._player_slot = QVBoxLayout()
-        layout.addLayout(self._player_slot)
+        self._player_box = QFrame(self)
+        self._player_box.setObjectName("caption.side_panel.player_box")
+        self._player_box.setProperty("panelFooter", True)
+        self._player_slot = QVBoxLayout(self._player_box)
+        self._player_slot.setContentsMargins(0, 0, 0, 0)
+        self._player_box.hide()
+        layout.addWidget(self._player_box)
 
         footer = QHBoxLayout()
         footer.setSpacing(6)
@@ -400,11 +405,17 @@ class SidePanel(QWidget):
         glass_look, colors, opacity, ink = glass_canvas_colors(
             self._look, theme, docked=self.docked_glass
         )
+        tag_surface, reading_surface = glass_widget_surface(
+            self._look, docked=self.docked_glass
+        )
         self.canvas.set_glass_surface(glass_look, colors, opacity)
-        for btn in (self.links_button, self.popout_button):
+        for btn in (self.links_button, self.popout_button, self.close_button):
             btn.ink = ink
             btn.update()
-        self.saved_view.set_icon_ink(ink)
+        self.saved_view.set_surface(
+            icon_ink=ink, tag_surface=tag_surface, reading_surface=reading_surface
+        )
+        self.words.set_surface(icon_ink=ink, tag_surface=tag_surface)
         self._apply_player_surface()
         self._fit_live_pill()
         self.update()
@@ -529,6 +540,7 @@ class SidePanel(QWidget):
             player.playing_position.connect(self._playing_recording)
             player.caption_steps_changed.connect(self._sync_controls)
             self._player_slot.addWidget(player)
+            self._player_box.show()
             player.show()
             self._sync_controls()
         if self._player is not None:
@@ -610,6 +622,7 @@ class SidePanel(QWidget):
             self._player_slot.removeWidget(self._player)
             self._player.deleteLater()
             self._player = None
+        self._player_box.hide()
         self._captions = RecordingCaptions()
         self._coverage = {}
         self._stream_coverage = self._stream_captions = None
@@ -959,7 +972,7 @@ class SidePanel(QWidget):
         show_step = (transcript and player is None) or word
         self.previous.setVisible(show_step)
         self.next.setVisible(show_step)
-        for btn, name, lkey, fallback in (
+        for step_btn, name, lkey, fallback in (
             (
                 self.previous,
                 player.previous_caption.accessibleName()
@@ -981,8 +994,8 @@ class SidePanel(QWidget):
                 "]",
             ),
         ):
-            btn.setAccessibleName(name)
-            btn.setToolTip(
+            step_btn.setAccessibleName(name)
+            step_btn.setToolTip(
                 key_tooltip(name, self._local_keys.line_key_label(lkey) or fallback)
             )
         self.reveal_button.setToolTip(

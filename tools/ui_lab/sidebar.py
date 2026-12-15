@@ -66,7 +66,7 @@ def windows_200(lab: Lab) -> QWidget:
 def live_strip(lab: Lab) -> QWidget:
     """Sidebar with the live strip shown above Home while captioning (1017 §3)."""
     window = _sidebar(lab)
-    window.set_live_session("Evening stream", "Discord")
+    window.set_live_sessions((("Discord", "Evening stream", "Discord"),))
     lab.pump()
     return window
 

@@ -295,6 +295,7 @@ class QuietApps:
         return [PlayingApp(10, "Video Player", False, SourceCategory.VIDEO)]
 
 
+@pytest.mark.row(80)
 def test_home_offers_it_and_turns_it_on_and_off(qapp: QApplication) -> None:
     store = MemorySettingsStore({"learning": "zh", "whole_system": False})
     desktop = DesktopApp(store, None, QuietApps())
@@ -406,6 +407,7 @@ def test_once_it_has_ended_home_names_no_language_for_its_window(
     desktop.close()
 
 
+@pytest.mark.row(80)
 def test_first_caption_hands_primary_button_from_sample_to_caption_everything(
     qapp: QApplication,
 ) -> None:

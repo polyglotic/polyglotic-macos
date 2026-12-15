@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -19,6 +17,7 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -439,20 +438,7 @@ def test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap(
 ) -> None:
     neighbour = tmp_path / "data" / "session-recordings" / OTHER_SESSION
     for stage in ("record", "reopen"):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_record_pause_resume",
-                str(tmp_path),
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
-        )
+        result = run_probe(__file__, tmp_path, stage)
         assert result.returncode == 0, result.stdout + result.stderr
         if stage == "record":
             _add_other_sessions(tmp_path)

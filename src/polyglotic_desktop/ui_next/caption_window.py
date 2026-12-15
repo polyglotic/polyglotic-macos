@@ -292,6 +292,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     by_key,
     key_tooltip,
     listen_action,
+    save_hint,
 )
 from polyglotic_desktop.ui_next.line_karaoke import CanvasLineKaraoke
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
@@ -381,10 +382,7 @@ from polyglotic_desktop.ui_next.views.sentences import (
     saved_key,
 )
 from polyglotic_desktop.ui_next.views.tone import (
-    EDGE_PASSES,
-    OUTLINE_SOLID,
     caption_text_colour,
-    edge_colour,
     reading_weight,
     vibrant,
 )
@@ -838,10 +836,6 @@ def word_hint() -> str:
     return _tr("Click any word to look it up")
 
 
-def save_hint() -> str:
-    return _tr("Hover a caption and click the bookmark to save it")
-
-
 def panel_hint() -> str:
     return _tr("Saved. Open the side panel to see it.")
 
@@ -1239,37 +1233,6 @@ def fit_glyph(button: QToolButton, side: int) -> None:
     button.setMinimumWidth(0)
     margins = button.sizeHint().width() - side
     button.setMinimumWidth(margins + text_width(style.px(12)))
-
-
-"""The top bar's words and icons against the panel's colour at least: WCAG's
-4.5:1 for text, so its icons clear 1.4.11's 3:1 with room for the game
-showing through a panel that isn't quite solid (polyglotic-hq 272: white
-icons on Paper's cream were 1.05:1, "impossible to see")."""
-
-
-def _paint_glyph(
-    painter: QPainter,
-    glyph: Glyph,
-    box: QRectF,
-    colour: QColor,
-    edge: TextEdge,
-) -> None:
-    """Paint `glyph` inside `box` with the caption text's edge/halo."""
-    if edge is not TextEdge.NONE:
-        halo = QColor(edge_colour(colour.name()))
-        scale = max(1.0, box.height() / 21.0)
-        ink = colour.alphaF()
-        if edge is TextEdge.OUTLINE:
-            ink = min(1.0, ink / OUTLINE_SOLID)
-        device = painter.device()
-        dpr = device.devicePixelRatioF() if device is not None else 1.0
-        step = 1.0 / dpr if dpr > 0 else 1.0
-        for dx, dy, share in EDGE_PASSES[edge]:
-            ox = round(dx * scale * dpr) * step
-            oy = round(dy * scale * dpr) * step
-            halo.setAlphaF(share * ink)
-            paint(painter, glyph, box.translated(ox, oy), halo)
-    paint(painter, glyph, box, colour)
 
 
 class MicButton(QToolButton):

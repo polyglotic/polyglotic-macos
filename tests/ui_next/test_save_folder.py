@@ -278,7 +278,7 @@ def test_both_anki_exports_never_open_in_the_install_folder(
     tools: LearningTools,
 ) -> None:
     tools.deck_writer = GenankiDeckWriter()
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.select_tab(1)
     page.export_anki.click()
     csv_action = next(
@@ -312,7 +312,7 @@ def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
     window = TranscriptWindow(
         "Discord.exe", transcript(), DISCORD, TranscriptChoices(), save_folder=shared
     )
-    page = WordsPage(tools, None, shared)
+    page = WordsPage(tools, shared)
     page.select_tab(1)
     window.save_as()  # cancelled: nothing remembered
     dialog.answer = places["elsewhere"] / "evening.srt"
@@ -358,7 +358,7 @@ def test_an_export_that_cant_be_written_isnt_remembered(
     shared = folder_for(places, Store())
     gone = places["home"] / "gone" / "words.csv"
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", Dialog(gone))
-    page = WordsPage(tools, None, shared)
+    page = WordsPage(tools, shared)
     page.select_tab(1)
     page.export_anki.click()
     csv_action = next(

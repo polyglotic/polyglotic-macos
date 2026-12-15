@@ -75,7 +75,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.core.learning.exposures import ExposureCount
 from polyglotic_desktop.core.learning.languages import Tier, tier_of
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -92,7 +91,6 @@ from polyglotic_desktop.core.shared.papers import HELP_ANKI
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.anki_deck import DeckSentence
 from polyglotic_desktop.ports.history import SessionIndex
-from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import (
     Card,
@@ -106,7 +104,7 @@ from polyglotic_desktop.ui_next.heard_card import HeardCard
 from polyglotic_desktop.ui_next.heard_lines import WordDetailView
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.language_tags import spoken_tag_text
-from polyglotic_desktop.ui_next.languages import in_sentence, learned_name
+from polyglotic_desktop.ui_next.languages import learned_name
 from polyglotic_desktop.ui_next.line_actions import (
     LineSpeaker,
     LocalKeys,
@@ -118,7 +116,6 @@ from polyglotic_desktop.ui_next.list_keys import (
     remove_saved_words_with_undo,
     show_owner_tab,
 )
-from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.main_window import WORDS_COLUMN
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.saved_sentence_readings import ReadingAppearance
@@ -151,8 +148,6 @@ if TYPE_CHECKING:
     from polyglotic_desktop.app.session_recall import RecallQuestion
 
 log = logging.getLogger(__name__)
-Refresh = Callable[[], None]
-Button = QPushButton
 
 SAVE, KNOWN, NEW, IGNORE, REMOVE = (
     "save", "known", "new", "ignore", "remove"
@@ -372,40 +367,11 @@ LANGUAGE_NAMES = {
     "zh": QT_TRANSLATE_NOOP("Words", "Chinese"),
     "en": QT_TRANSLATE_NOOP("Words", "English"),
 }
-OPEN_KEY = "words_open"
-
-
-def language_of(learner: WordsLearner) -> str:
-    return learner.language
 
 
 def language_said(language: str) -> str:
     name = LANGUAGE_NAMES.get(language)
     return _tr(str(name)) if name else learned_name(language)
-
-
-def heading(language: str, met: int | None) -> str:
-    said = language_said(language)
-    if met is None:
-        return said
-    return in_sentence(_trn("{language} · %Ln word(s) met", met), language=said)
-
-
-class OpenLanguages:
-    """Retained for settings compatibility; the unified list uses a language filter."""
-
-    def __init__(self, store: SettingsStore | None = None) -> None:
-        self._settings = SettingsSection(store)
-        found = self._settings.values.get(OPEN_KEY)
-        self.opened: dict[str, bool] = (
-            {k: v for k, v in found.items() if isinstance(v, bool)}
-            if isinstance(found, dict)
-            else {}
-        )
-
-    def set(self, language: str, open_: bool) -> None:
-        self.opened[language] = open_
-        self._settings.save(lambda: {OPEN_KEY: dict(self.opened)})
 
 
 class ProgressSection(QWidget):
@@ -416,7 +382,7 @@ class ProgressSection(QWidget):
     def __init__(self, learner: WordsLearner) -> None:
         super().__init__()
         self.learner = learner
-        self.language = language_of(learner)
+        self.language = learner.language
         self._detail_pending = True
 
         column = QVBoxLayout(self)
@@ -512,9 +478,7 @@ class WordsPage(Page):
     def __init__(
         self,
         learners: WordsLearner | Sequence[WordsLearner],
-        card: LookupCard | None,
         save_folder: SaveFolder | None = None,
-        opened: OpenLanguages | None = None,
         speech: WordSpeech | None = None,
         *,
         local_keys: LocalKeys | None = None,
@@ -525,10 +489,7 @@ class WordsPage(Page):
         self.in_use.hide()
         self.content.addWidget(self.in_use)
 
-        each = list(learners) if isinstance(learners, Sequence) else [learners]
-        self.learners: list[WordsLearner] = list(each)
-        self.opened = opened or OpenLanguages()
-        self._card = card
+        self.learners = list(learners) if isinstance(learners, Sequence) else [learners]
         self._folder = save_folder or SaveFolder()
         self._speech = speech
         self._local_keys = local_keys or LocalKeys()
@@ -566,7 +527,7 @@ class WordsPage(Page):
 
         self._rows_by_language: dict[str, WordRows] = {}
         for learner in self.learners:
-            self._rows_by_language[language_of(learner)] = self._make_rows(learner)
+            self._rows_by_language[learner.language] = self._make_rows(learner)
         self.rows = MultiWordRows(self._rows_by_language)
 
         # Header controls: tabs + language filter (2+ languages) + quiet Export to Anki…
@@ -656,7 +617,7 @@ class WordsPage(Page):
         )
 
     def _learner_for(self, language: str) -> WordsLearner | None:
-        return next((l for l in self.learners if language_of(l) == language), None)
+        return next((l for l in self.learners if l.language == language), None)
 
     def _selected_language(self) -> str | None:
         if len(self.learners) < 2:
@@ -668,7 +629,7 @@ class WordsPage(Page):
         chosen = self._selected_language()
         if chosen is None:
             return list(self.learners)
-        return [l for l in self.learners if language_of(l) == chosen]
+        return [l for l in self.learners if l.language == chosen]
 
     def _rebuild_language_filter(self) -> None:
         chosen = self.language_filter.currentData()
@@ -676,7 +637,7 @@ class WordsPage(Page):
         self.language_filter.clear()
         self.language_filter.addItem(_tr("All languages"), None)
         for learner in self.learners:
-            code = language_of(learner)
+            code = learner.language
             self.language_filter.addItem(language_said(code), code)
         at = self.language_filter.findData(chosen) if chosen is not None else 0
         self.language_filter.setCurrentIndex(max(0, at))
@@ -735,11 +696,11 @@ class WordsPage(Page):
         self.sentences = SavedSentences(
             lambda: self.learners[0].vocabulary,
             self._speech,
-            language_of(first),
+            first.language,
             undo=self.undo_stack,
             learner=learner,  # type: ignore[arg-type]
             vocabularies=lambda: [
-                (language_of(l), l.vocabulary) for l in self._active_learners()
+                (l.language, l.vocabulary) for l in self._active_learners()
             ],
             local_keys=self._local_keys,
         )
@@ -810,7 +771,7 @@ class WordsPage(Page):
                     if filter_language_code(s.spoken_language) == spoken_filter
                 ]
             headwords = [w.headword for w in learner.vocabulary.saved_words]
-            groups.append((language_of(learner), items, headwords))
+            groups.append((learner.language, items, headwords))
         questions, sources = saved_sentences_recall(
             groups, allow_source=self._transcript_opener is not None
         )
@@ -886,30 +847,22 @@ class WordsPage(Page):
         self.words_bar.add(REMOVE, _tr("Remove"), "quiet")
         card.add(self.words_bar)
 
-        self.words = WordTable(
-            "words.list",
-            (
-                Column.WORD,
-                Column.MEANING,
-                Column.SAVE,
-                Column.KNOWN,
-                Column.MORE,
-            ),
-            self.rows,
-            any(l.is_chinese for l in self.learners),
-            local_keys=self._local_keys,
-        )
+        self.words = WordTable(self.rows, local_keys=self._local_keys)
         self.words.setAccessibleName(_tr("Words"))
-        self.words.removable = True
         self.words.remove_wanted.connect(self._remove_picked_saved)
         self.words.acted.connect(self._word_acted)
         self.words.picked_changed.connect(self.words_bar.show_count)
         self.words_bar.chosen.connect(self._for_picked)
         card.add(self.words)
 
-        self.words_all = self._all_control(
-            card, "words.all", self.words, self._refresh_words
-        )
+        self.words_all = _button("", "words.all")
+        self.words_all.setCheckable(True)
+        self.words_all.setProperty("kind", "ghost")
+        self.words_all.clicked.connect(self._toggle_all)
+        line = QHBoxLayout()
+        line.addWidget(self.words_all)
+        line.addStretch(1)
+        card.add(line)
         self.words_note = label("", "Dim", wrap=True)
         self.words_note.setObjectName("words.empty")
         card.add(self.words_note)
@@ -937,43 +890,21 @@ class WordsPage(Page):
 
     def _add_progress_section(self, learner: WordsLearner) -> None:
         section = ProgressSection(learner)
-        code = language_of(learner)
+        code = learner.language
         section.change_level_wanted.connect(
             lambda c=code: self.change_level_wanted.emit(c)
         )
         self._progress_sections.append(section)
         self._progress_layout.addWidget(section)
 
-    def _all_control(
-        self, card: Card, name: str, table: WordTable, load: Refresh
-    ) -> Button:
-        button = _button("", name)
-        button.setCheckable(True)
-        button.setProperty("kind", "ghost")
-        button.clicked.connect(lambda: self._toggle_all(table, button, load))
-        line = QHBoxLayout()
-        line.addWidget(button)
-        line.addStretch(1)
-        card.add(line)
-        return button
-
-    def _list_limit(self, count: int, first: int, button: QPushButton) -> int:
-        button.setText(
-            _tr("Show fewer")
-            if button.isChecked()
-            else _tr("Show all ({count})").format(count=count)
-        )
-        button.setVisible(count > first)
-        return MAX_ROWS if button.isChecked() else first
-
-    def _toggle_all(self, table: WordTable, button: QPushButton, load: Refresh) -> None:
-        scroll, before, inner_h = self._anchor.capture(self, button)
-        tall = table.height()
-        load()
-        if not button.isChecked() and scroll > 0:
+    def _toggle_all(self) -> None:
+        scroll, before, inner_h = self._anchor.capture(self, self.words_all)
+        tall = self.words.height()
+        self._refresh_words()
+        if not self.words_all.isChecked() and scroll > 0:
             bar = self.verticalScrollBar()
-            bar.setValue(bar.value() - (tall - table.height()))
-            self._anchor.arm(button, before, inner_h)
+            bar.setValue(bar.value() - (tall - self.words.height()))
+            self._anchor.arm(self.words_all, before, inner_h)
             QTimer.singleShot(0, self, self._settle_anchors)
 
     # -- tab switching & refreshing ----------------------------------------------------
@@ -1140,9 +1071,14 @@ class WordsPage(Page):
         multi = len(self.learners) >= 2 and chosen_lang is None
         self.words_count_label.setText(words_count(total))
         self.words_count_label.setVisible(bool(total))
-        listed = self._list_limit(total, SAVED_WORDS_ROWS, self.words_all)
+        self.words_all.setText(
+            _tr("Show fewer")
+            if self.words_all.isChecked()
+            else _tr("Show all ({count})").format(count=total)
+        )
+        self.words_all.setVisible(total > SAVED_WORDS_ROWS)
         items: list[Item] = []
-        for entry in shown[:listed]:
+        for entry in shown:
             learner = self._learner_for(entry.language)
             if learner is None:
                 continue
@@ -1156,9 +1092,6 @@ class WordsPage(Page):
                 Item(
                     entry.entry_id,
                     heard_line(row.exposures),
-                    status=row.status.status,
-                    own=row.status.is_learners_own,
-                    sentence=row.saved.source_sentence if row.saved else "",
                     note=row.saved.note if row.saved else "",
                     saved=row.saved is not None,
                     known=row.status.status is WordStatus.KNOWN,
@@ -1167,7 +1100,7 @@ class WordsPage(Page):
                 )
             )
         self.words.set_items(items)
-        if total > listed > SAVED_WORDS_ROWS:
+        if total > limit > SAVED_WORDS_ROWS:
             note = _tr("{count} more. Filter or search to find them.").format(
                 count=total - MAX_ROWS
             )
@@ -1189,7 +1122,7 @@ class WordsPage(Page):
     def _refresh_progress(self) -> None:
         if not self.tab_built(TAB_PROGRESS):
             return
-        active = {language_of(l) for l in self._active_learners()}
+        active = {l.language for l in self._active_learners()}
         show_heading = len(active) >= 2
         for section in self._progress_sections:
             visible = section.language in active
@@ -1199,15 +1132,10 @@ class WordsPage(Page):
 
     # -- word row actions & opened word detail -----------------------------------------
 
-    def _item_for_entry(self, entry_id: EntryId) -> Item | None:
-        if not self.tab_built(TAB_WORDS):
-            return None
-        return next((i for i in self.words.words.items if i.entry_id == entry_id), None)
-
     def _word_acted(self, column: str, entry: str, cell: QRect) -> None:
         entry_id = EntryId(entry)
-        item = self._item_for_entry(entry_id)
-        lang = item.language if item is not None else language_of(self.learners[0])
+        item = self.words.item(entry_id)
+        lang = item.language if item is not None else self.learners[0].language
         learner = self._learner_for(lang)
         if learner is None:
             return
@@ -1225,13 +1153,11 @@ class WordsPage(Page):
                 entry_id,
                 WordStatus.NEW if current is WordStatus.KNOWN else WordStatus.KNOWN,
             )
-        elif column == Column.EDIT:
-            self._edit_note(learner, entry_id, cell)
         elif column == Column.MORE:
             self._open_word_menu(learner, entry_id, cell)
 
     def _save_entry(self, learner: WordsLearner, entry_id: EntryId) -> None:
-        text = self.rows.text_for(language_of(learner), entry_id)
+        text = self.rows.text_for(learner.language, entry_id)
         learner.vocabulary.save(
             entry_id,
             text.headword if text else "",
@@ -1247,7 +1173,7 @@ class WordsPage(Page):
         vocab = learner.vocabulary
         saved = vocab.saved_word(entry_id) is not None
         status = vocab.status_of_entry(entry_id).status
-        text = self.rows.text_for(language_of(learner), entry_id)
+        text = self.rows.text_for(learner.language, entry_id)
         menu = QMenu(self)
         menu.setObjectName("words.word_actions")
         if saved:
@@ -1258,7 +1184,7 @@ class WordsPage(Page):
         if self._speech is not None and text is not None:
             menu.addAction(
                 QApplication.translate("LineActions", "Listen"),
-                lambda: self._speak_word(text.headword, language_of(learner)),
+                lambda: self._speak_word(text.headword, learner.language),
             )
         find_action = menu.addAction(
             _tr("Find in History"),
@@ -1300,12 +1226,12 @@ class WordsPage(Page):
         """Open a word in its dedicated detail view under Words (2909)."""
         lang = language or next(
             (
-                language_of(l)
+                l.language
                 for l in self.learners
                 if l.vocabulary.saved_word(entry_id) is not None
                 or l.describe(entry_id) is not None
             ),
-            language_of(self.learners[0]),
+            self.learners[0].language,
         )
         if self._outer.currentIndex() == 0:
             self._detail_return_tab = self.tabs.currentIndex()
@@ -1546,7 +1472,7 @@ class WordsPage(Page):
 
     def _learner_export_scope(self, learner: WordsLearner) -> str:
         return export_scope_text(
-            language_said(language_of(learner)),
+            language_said(learner.language),
             _export_counts(learner, self._only_new, AnkiFormat.DECK),
             _export_counts(learner, self._only_new, AnkiFormat.CSV),
         )
@@ -1613,7 +1539,7 @@ class WordsPage(Page):
                 )
             )
             for learner in active:
-                code = language_of(learner)
+                code = learner.language
                 sub = menu.addMenu(language_said(code))
                 sub.setObjectName(f"words.export_menu.{code}")
                 sub_scope = self._add_export_actions(sub, learner, suffix=f".{code}")
@@ -1653,7 +1579,7 @@ class WordsPage(Page):
     ) -> None:
         target = learner or self._export_learner()
         stem = (
-            f"polyglotic-words-{language_of(target)}"
+            f"polyglotic-words-{target.language}"
             if len(self.learners) >= 2
             else "polyglotic-words"
         )
@@ -1893,8 +1819,8 @@ class WordsPage(Page):
             self._speech.stop()
 
     def add_learner(self, learner: WordsLearner) -> None:
-        code = language_of(learner)
-        if any(language_of(l) == code for l in self.learners):
+        code = learner.language
+        if any(l.language == code for l in self.learners):
             return
         self.learners.append(learner)
         self._rows_by_language[code] = self._make_rows(learner)

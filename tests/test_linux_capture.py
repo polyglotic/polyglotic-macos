@@ -23,6 +23,7 @@ import pytest
 from polyglotic_desktop.platform.linux import apps, capture, devices, pulse
 from polyglotic_desktop.platform.linux.capture import MicCapture, SystemCapture
 from polyglotic_desktop.ports.capture import (
+    APP_CLOSED,
     AppCaptureSupport,
     CaptureIssue,
     PlayingApp,
@@ -189,7 +190,7 @@ def test_no_output_at_all_says_so() -> None:
     server.outputs, server.default_output = [], None
     system, _ = started(SystemCapture, server)
     try:
-        wait_for(lambda: system.error == capture.NO_OUTPUT)
+        wait_for(lambda: system.error == CaptureIssue.OUTPUT)
         assert not server.recordings and system.capturing is None
     finally:
         system.stop()
@@ -226,7 +227,7 @@ def test_a_default_input_that_is_an_outputs_monitor_is_no_microphone() -> None:
     for chosen in (None, SPEAKERS_MONITOR.name):
         mic, _ = started(MicCapture, server, chosen)
         try:
-            wait_for(lambda m=mic: m.error == capture.NO_MIC)  # type: ignore[misc]
+            wait_for(lambda m=mic: m.error == CaptureIssue.MIC)  # type: ignore[misc]
             assert not server.recordings and mic.capturing is None
         finally:
             mic.stop()
@@ -296,7 +297,7 @@ def test_a_device_that_wont_record_is_said_and_tried_again() -> None:
     server.refuse.add("alsa_output.speakers.monitor")
     system, _ = started(SystemCapture, server)
     try:
-        wait_for(lambda: system.error == capture.CaptureIssue.OPEN)
+        wait_for(lambda: system.error == CaptureIssue.OPEN)
         server.refuse.clear()
         server.change()
         wait_for(lambda: server.recordings, 4.0)
@@ -640,7 +641,7 @@ def test_the_app_closing_ends_the_capture() -> None:
         server.recordings[0].pieces.append((time.perf_counter(), floats(*[0.1] * 320)))
         wait_for(lambda: heard)
         server.change(playing=[])
-        wait_for(lambda: made.error == capture.APP_CLOSED)
+        wait_for(lambda: made.error == APP_CLOSED)
         assert made.capturing is None
         assert len(heard[-1][1]) == 16_000 * 4  # a second of silence: speech ends
     finally:
@@ -918,9 +919,9 @@ def test_one_apps_capture_ends_when_the_app_closes() -> None:
             native.kill()
             native.wait(5)
             end = time.monotonic() + 5
-            while one.error != capture.APP_CLOSED and time.monotonic() < end:
+            while one.error != APP_CLOSED and time.monotonic() < end:
                 time.sleep(0.05)
-            assert one.error == capture.APP_CLOSED, (
+            assert one.error == APP_CLOSED, (
                 one.error,
                 one.capturing,
                 apps.alive(app.process_id),

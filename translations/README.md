@@ -79,6 +79,9 @@ character drawn as a box, in every language CI runs (project 176).
   can't draft stays empty: the app shows its English - and the tests fail
   for an offered language until it's drafted.
 
+In the generated XML, `<location/>` reuses the previous source filename.
+Each context spells out its first filename so it can be read on its own.
+
 When merging a branch that rewrites existing English, preserve its translations
 before refreshing the catalogs:
 

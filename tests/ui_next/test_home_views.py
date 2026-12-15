@@ -10,6 +10,7 @@ import pytest
 from polyglotic_desktop.core.listening.hidden import Sight
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.core.releases.updates import UpdateNow
+from polyglotic_desktop.core.shared import tunables
 from polyglotic_desktop.core.shared.tunables import declarations
 from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY
@@ -31,7 +32,6 @@ from polyglotic_desktop.ui_next.views.home import (
     Title,
     Tone,
     addable,
-    last_session_row,
     live_strip_state,
     recent_session_rows,
     retry_in,
@@ -253,42 +253,31 @@ def test_live_strip_state_is_active_only_while_captioning() -> None:
     renamed = AppRow("Discord", "Evening stream", "#4dd0e1", AppStatus.PLAYING)
     quiet = AppRow("Player", "Player", "#a5d66f", AppStatus.QUIET)
 
-    assert not live_strip_state(
-        HomeState(ListeningState.NOT_CONNECTED), (discord,)
-    ).active
-    assert not live_strip_state(
-        HomeState(ListeningState.LISTENING, paused=True), (discord,)
-    ).active
-    assert not live_strip_state(
-        HomeState(ListeningState.LISTENING, windows_paused_after=15), (discord,)
-    ).active
-    assert not live_strip_state(HomeState(ListeningState.LISTENING), ()).active
+    for state, rows in (
+        (HomeState(ListeningState.NOT_CONNECTED), (discord,)),
+        (HomeState(ListeningState.LISTENING, paused=True), (discord,)),
+        (HomeState(ListeningState.LISTENING, windows_paused_after=15), (discord,)),
+        (HomeState(ListeningState.LISTENING), ()),
+    ):
+        idle = live_strip_state(state, rows)
+        assert idle.key is None and not idle.sources
 
     default = live_strip_state(HomeState(ListeningState.LISTENING), (quiet, discord))
-    assert (default.active, default.key, default.name, default.app) == (
-        True,
-        "Discord",
-        "",
-        "Discord",
-    )
+    assert default.key == "Discord"
+    assert default.sources[1].name == ""
+    assert default.sources[1].app == "Discord"
 
-    custom = live_strip_state(HomeState(ListeningState.LISTENING), (renamed,))
-    assert (custom.active, custom.key, custom.name, custom.app) == (
-        True,
+    waiting = live_strip_state(HomeState(ListeningState.LISTENING), (quiet,))
+    assert waiting.key == "Player"
+
+    custom = live_strip_state(
+        HomeState(ListeningState.LISTENING), (renamed,), joined=True
+    )
+    assert not custom.joined
+    (source,) = custom.sources
+    assert (source.key, source.name, source.app) == (
         "Discord",
         "Evening stream",
-        "Discord",
-    )
-
-    titled = live_strip_state(
-        HomeState(ListeningState.LISTENING),
-        (discord,),
-        session_titles={"Discord": "Morning news"},
-    )
-    assert (titled.active, titled.key, titled.name, titled.app) == (
-        True,
-        "Discord",
-        "Morning news",
         "Discord",
     )
 
@@ -303,7 +292,6 @@ def test_row79_live_strip_state_carries_all_active_sources_and_joined_flag() -> 
         (browser, discord),
         joined=False,
     )
-    assert separate.active is True
     assert separate.joined is False
     assert separate.key == "Discord"
     assert [(s.key, s.name, s.app) for s in separate.sources] == [
@@ -316,13 +304,12 @@ def test_row79_live_strip_state_carries_all_active_sources_and_joined_flag() -> 
         (browser, discord),
         joined=True,
     )
-    assert joined.active is True
     assert joined.joined is True
     assert [s.key for s in joined.sources] == ["Browser", "Discord"]
 
 
-def test_last_session_row_projects_session_header_without_new_fields() -> None:
-    assert last_session_row(None) is None
+def test_recent_session_rows_project_the_title_app_and_counts() -> None:
+    assert recent_session_rows(()) == ()
     header = SessionHeader(
         id="s-1",
         started_at="2026-11-29T19:15:00+00:00",
@@ -337,8 +324,7 @@ def test_last_session_row_projects_session_header_without_new_fields() -> None:
         new_word_count=9,
         duration_minutes=27,
     )
-    row = last_session_row(header)
-    assert row is not None
+    (row,) = recent_session_rows((header,))
     assert (
         row.session_id,
         row.title,
@@ -392,7 +378,9 @@ def test_live_session_tracker_starts_ticks_and_drops_stopped_sources() -> None:
     assert tracker.active_keys() == ()
 
 
-def test_recent_session_rows_caps_at_limit_and_computes_duration_fallback() -> None:
+def test_recent_session_rows_caps_at_limit_and_computes_duration_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     headers = tuple(
         SessionHeader(
             id=f"s-{idx}",
@@ -414,8 +402,9 @@ def test_recent_session_rows_caps_at_limit_and_computes_duration_fallback() -> N
     assert [row.session_id for row in rows] == ["s-0", "s-1", "s-2"]
     assert session_duration_minutes(rows[0]) == 15
     assert session_duration_minutes(rows[1]) == 10
-    assert len(recent_session_rows(headers, limit=2)) == 2
-    assert recent_session_rows(headers, limit=0) == ()
+    smaller = tunables.resolve([("learner", {RECENT_SESSIONS_LIMIT.name: 2})], [])
+    monkeypatch.setattr(tunables, "_active", smaller)
+    assert [row.session_id for row in recent_session_rows(headers)] == ["s-0", "s-1"]
 
 
 def test_home_2888_tunables_are_declared() -> None:

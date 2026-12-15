@@ -63,7 +63,9 @@ change is being confirmed.
 
 ### Fixed
 
+- The tip in Saved sentences now explains how to bookmark a caption.
 - Whole system on Mac now listens to one output, as described.
+- History keeps saving captions if loading recent sessions on Home is interrupted.
 
 ## 0.1.17 - 2026-12-05
 

@@ -156,6 +156,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     LineSpeaker,
     LocalKeys,
     SavedOccurrences,
+    save_hint,
 )
 from polyglotic_desktop.ui_next.lookup_card import Action, LookupCard
 from polyglotic_desktop.ui_next.reading_lines import language_of
@@ -377,7 +378,6 @@ class CaptionWindows(QObject):
         self.mic = mic
         self.windows: dict[str, CaptionWindow] = {}
         self.say_it: SelectionReading | None = None
-        """Reads a selection aloud from its card (polyglotic-hq 495)."""
         self._reporting = False  # "Report a problem" on the strips (275)
         self._usage: UsageMeter | None = None  # a capped plan's ring (684)
         self.joined_window: JoinedWindow | None = None
@@ -572,8 +572,6 @@ class CaptionWindows(QObject):
         self._say_sights()
 
     def use_say_it(self, reading: SelectionReading) -> None:
-        """Say it on each window's selection card reads through `reading`
-        (`main`'s: the PC's voices, polyglotic-hq 495)."""
         self.say_it = reading
         for window in self.windows.values():
             window.use_say_it(reading)
@@ -896,6 +894,7 @@ class CaptionWindows(QObject):
         window.choices = replace(window.choices, opacity=chosen)
         window.set_look(replace(self.look, opacity=chosen))
         self._changed(window)
+        self.look_changed.emit()
 
     def _set_joined_opacity(self, opacity: float) -> None:
         """A joined shell represents all of its columns, so its slider sets each."""
@@ -1318,11 +1317,7 @@ class CaptionWindows(QObject):
         owner.set_hint(text, key)
 
     def _next_hint(self, *, can_lookup: bool = True) -> tuple[str | None, str]:
-        from polyglotic_desktop.ui_next.caption_window import (
-            panel_hint,
-            save_hint,
-            word_hint,
-        )
+        from polyglotic_desktop.ui_next.caption_window import panel_hint, word_hint
 
         if can_lookup and not self.stored.looked_up:
             return word_hint(), ""

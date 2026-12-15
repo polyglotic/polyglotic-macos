@@ -111,7 +111,7 @@ def test_row30_oldest_first_is_chosen_from_the_visible_box_by_keyboard(
     settle()
     assert box.currentText() == "Oldest first"
     assert originals(page) == ["第一句", "第二句", "第三句"]
-    reopened = WordsPage(tools, None)
+    reopened = WordsPage(tools)
     reopened.resize(900, 700)
     reopened.show()
     settle()

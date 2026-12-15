@@ -63,6 +63,8 @@ def run(
 ) -> dict[str, object]:
     return {
         "headSha": head,
+        "headBranch": "main",
+        "event": "workflow_dispatch",
         "status": status,
         "conclusion": conclusion,
         "databaseId": 7,
@@ -133,6 +135,25 @@ def test_main_isnt_green(
     item = main_is_green(SHA, git, fake_runs(ci, package))
     assert not item.passed
     assert says in " ".join(item.evidence)
+
+
+def test_only_a_full_dispatch_on_the_exact_main_commit_qualifies() -> None:
+    partial = [
+        dict(run(SHA), event="schedule"),
+        dict(run(SHA), event="push"),
+        dict(run(SHA), event="pull_request"),
+        dict(run(SHA), headBranch="feature"),
+        run(OLDER),
+        run(SHA, "cancelled"),
+    ]
+    git = fake_git(PACKAGE_FILES)
+    missing = main_is_green(SHA, git, fake_runs(partial, [run(SHA)]))
+    assert not missing.passed and "Dispatch ci.yml" in missing.evidence[0]
+    failed = [*partial, run(SHA, "failure"), run(SHA)]
+    assert not main_is_green(SHA, git, fake_runs(failed, [run(SHA)])).passed
+    assert main_is_green(SHA, git, fake_runs([*partial, run(SHA)], [run(SHA)])).passed
+    later_failure = [dict(run(SHA, "failure"), event="push"), run(SHA)]
+    assert not main_is_green(SHA, git, fake_runs(later_failure, [run(SHA)])).passed
 
 
 def test_the_notes_at_the_commit() -> None:

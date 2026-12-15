@@ -26,9 +26,9 @@ import time
 import urllib.error
 import urllib.request
 from collections.abc import Callable, Mapping, Sequence
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import Any, Self
 
 import pytest
@@ -41,12 +41,11 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon
 from tests.fake_server import FakeServer
-from tests.test_sqlite_dictionary import write_sample
+from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
 from polyglotic_desktop import main as real_main
 from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
-from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
 from polyglotic_desktop.adapters.windows_session import (
     WM_ENDSESSION,
@@ -61,11 +60,9 @@ from polyglotic_desktop.ports.capture import (
     AudioCallback,
     PlayingApp,
     SoundDevices,
-    TrialOutcome,
 )
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.credentials import DeviceCredentials
-from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.ui import one_copy
 
@@ -84,6 +81,7 @@ TIMER_NAMES: dict[int, str] = {
     600_000: "resending",
 }
 
+CONSENT_TEMPLATE_ENV = "POLYGLOTIC_SHELL_CONSENT_TEMPLATE"
 CONSENT_ID = "00000000-0000-4000-8000-000000000001"
 INSTALL_ID = "00000000-0000-4000-8000-000000000002"
 FAKE_TOKEN = "pgd_" + "a" * 43
@@ -161,26 +159,9 @@ def load_main_module(fault: str | None, work_dir: Path) -> Any:
     return module
 
 
-@functools.cache
-def _sample_dictionaries() -> tuple[tuple[str, bytes], ...]:
-    """Share the SQLite build cost without retaining any caller's writable files."""
-    with TemporaryDirectory() as directory:
-        cedict = Path(directory) / "cedict.sqlite"
-        ecdict = Path(directory) / "ecdict.sqlite"
-        write_sample(cedict)
-        run = EntryRecord("ecdict:run", "run", "", "rʌn", ("v. 跑",), 202)
-        write_dictionary(
-            ecdict,
-            {"dictionary": "ecdict"},
-            [run],
-            {"run": ["ecdict:run"]},
-        )
-        return tuple((path.name, path.read_bytes()) for path in (cedict, ecdict))
-
-
 def make_sample_dictionaries(folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    for name, contents in _sample_dictionaries():
+    for name, contents in sample_dictionary_bytes():
         path = folder / name
         # Match write_dictionary's replacement semantics even for linked files.
         path.unlink(missing_ok=True)
@@ -200,21 +181,30 @@ def seed_data_folder(
             json.dumps(dict(settings)), encoding="utf-8"
         )
     if with_consent:
-        outbox = SqliteOutbox(data / "outbox.sqlite")
-        try:
-            now = datetime(2026, 11, 28, 0, 0, tzinfo=UTC)
-            outbox.save_consent(
-                ConsentChoice(
-                    id=CONSENT_ID,
-                    at=now,
-                    usage=False,
-                    crashes=False,
-                    exposures=False,
-                    agreement=Agreement(TESTER_AGREEMENT_VERSION, now),
-                )
+        path = data / "outbox.sqlite"
+        template = os.environ.get(CONSENT_TEMPLATE_ENV)
+        if template and not path.exists():
+            # A private copy lets the real app write and checkpoint independently.
+            with path.open("xb") as target:
+                target.write(Path(template).read_bytes())
+        else:
+            # Standalone recorder runs and restarts use the existing store in place.
+            save_seed_consent(path)
+
+
+def save_seed_consent(path: Path) -> None:
+    with closing(SqliteOutbox(path)) as outbox:
+        now = datetime(2026, 11, 28, 0, 0, tzinfo=UTC)
+        outbox.save_consent(
+            ConsentChoice(
+                id=CONSENT_ID,
+                at=now,
+                usage=False,
+                crashes=False,
+                exposures=False,
+                agreement=Agreement(TESTER_AGREEMENT_VERSION, now),
             )
-        finally:
-            outbox.close()
+        )
 
 
 class EventLog:
@@ -302,13 +292,6 @@ class _FakeCopyLock:
 class _FakeAppList:
     def playing_apps(self) -> list[PlayingApp]:
         return []
-
-
-class _FakeTrial:
-    outcome: TrialOutcome | None = None
-
-    def tell(self, outcome: TrialOutcome) -> None:
-        self.outcome = outcome
 
 
 class _FakeCapture:
@@ -499,10 +482,8 @@ def _make_os_adapters(
     return main_mod.OsAdapters(
         app_list=_FakeAppList,
         app_capture_support=lambda: AppCaptureSupport.YES,
-        app_capture_trial=_FakeTrial,
         app_capture=lambda _pid, _name, _trial: _FakeCapture(log, "app"),
         everything_else_capture=lambda _left, _trial: _FakeCapture(log, "other"),
-        windows_build=lambda: "",
         system_capture=lambda _dev: _FakeCapture(log, "system"),
         speaker_capture=lambda _dev: _FakeCapture(log, "speaker"),
         mic_capture=lambda _dev: _FakeCapture(log, "mic"),
@@ -519,21 +500,17 @@ def _make_os_adapters(
         foreground_watch=lambda _cb: _FakeForegroundWatch(log),
         light_taskbar=lambda: False,
         taskbar_identity=taskbar_id,
-        store_package=lambda: None,
         os_name=lambda: os_name,
         os_version=lambda: "1.0",
         data_folder=lambda: data,
         settings_folder=lambda: data,
         show_error=lambda title, _text: log.record(f"show_error({title})"),
         seconds_since_launch=lambda: 0.1,
-        read_fonts=lambda: False,
-        make_native_window=lambda _addr: False,
         hold_key=lambda _k, _d, _u, _o: _FakeHoldKey(),
         type_text=lambda _text: False,
         keyboard_window=lambda: 0,
         type_text_for=lambda _text, _win: False,
         sound_devices=SoundDevices,
-        metered=lambda: False,
         translocation=(
             (lambda: _FakeTranslocation(log, data / "Applications" / "Polyglotic.app"))
             if with_translocation

@@ -116,7 +116,7 @@ def test_export_menu_shows_language_scope_and_exact_item_counts_before_writing(
     _save_word(tools, "足球")
     _save_linked_sentence(tools, "我们买苹果。", "We buy apples.", ("苹果",))
 
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.resize(900, 700)
     page.show()
     settle()
@@ -205,7 +205,7 @@ def test_export_menu_shows_scope_and_counts_per_language_in_multi_language_mode(
         en, "They walk home fast.", "Ils rentrent vite.", (), spoken_language="en"
     )
 
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     page.resize(900, 700)
     page.show()
     settle()
@@ -365,7 +365,7 @@ def test_practise_saved_lines_respects_language_scope_and_handles_sparse_sentenc
         spoken_language="en",
     )
 
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     zh.changed.connect(page.learning_changed)
     en.changed.connect(page.learning_changed)
     page.resize(900, 700)

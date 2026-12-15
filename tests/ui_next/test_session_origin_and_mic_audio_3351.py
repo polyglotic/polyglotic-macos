@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import threading
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -20,6 +21,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import (
+    CaptionArchiveSubscription,
     begin_history_listening,
     caption_archive,
 )
@@ -43,6 +45,7 @@ from polyglotic_desktop.core.listening.sources import (
 from polyglotic_desktop.core.listening.summary import SessionSummary
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.main import (
+    Interface,
     new_interface,
     open_session_after_close,
     show_history_session_end,
@@ -161,6 +164,76 @@ class _CollectingSpeaker:
         pass
 
 
+class _Recording:
+    def __init__(
+        self,
+        tmp_path: Path,
+        clock: Callable[[], float],
+        now: Callable[[], datetime] = lambda: NOW,
+    ) -> None:
+        self.history_path = tmp_path / "history.db"
+        self.clock = clock
+        self.now = now
+        self.audio = SessionAudio(tmp_path / "session-recordings")
+        self.clips = ClipRecorder(
+            ClipStore(tmp_path / "clips.db"), session_audio=self.audio, clock=clock
+        )
+
+    def archive(self) -> SqliteHistory:
+        return SqliteHistory(self.history_path, rules=Retention(), now=self.now())
+
+    def subscribe(self) -> CaptionArchiveSubscription:
+        history = caption_archive(
+            self.archive,
+            rules=Retention(),
+            now=self.now,
+            enabled=True,
+            perf_clock=self.clock,
+            recording=self.clips,
+        )
+        assert history is not None
+        return history
+
+    def interface(
+        self, *, open_transcript_on_close: bool | None = None
+    ) -> tuple[DesktopApp, Interface, CaptionArchiveSubscription]:
+        store = MemorySettingsStore(
+            {
+                "whole_system": True,
+                "history_enabled": True,
+                "history_keep_for": KeepFor.FOREVER.value,
+                "kept_session_notice_shown": True,
+                "learning": "zh",
+            }
+        )
+        if open_transcript_on_close is not None:
+            store.values["open_transcript_on_close"] = open_transcript_on_close
+        tools = chinese_tools()
+        desktop = DesktopApp(store, tools, FakeAppList())
+        built = new_interface(
+            desktop,
+            store,
+            tools,
+            per_app=True,
+            archive_path=self.history_path,
+            history_start=KeepFor.FOREVER,
+        )
+        history = self.subscribe()
+        built.history = history
+        bind_history_sources(history, _FakeHistorySources(), built.windows)
+        assert built.history_page is not None
+        built.history_page._is_live = history.has_open_session
+        wire_caption_windows(built.windows, desktop, lambda: None)
+        wire_transcripts(built.transcripts, desktop)
+        return desktop, built, history
+
+
+def _caption_windows() -> CaptionWindows:
+    return CaptionWindows(
+        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
+    )
+
+
 def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
     tmp_path: Path,
 ) -> None:
@@ -168,22 +241,9 @@ def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
     must start the new session at 0:00 (not 75:00+ stale clock_origin)."""
     now_mono = 10.0
     now_wall = NOW
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=now_wall),
-        rules=Retention(),
-        now=lambda: now_wall,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
+    recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
     try:
         # Idle 75 minutes after app startup without prior begin_listening().
         now_mono += 4_500.0
@@ -238,7 +298,7 @@ def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
         rec2 = audio.recorded_session(sid2)
         assert rec2 is not None and rec2.duration_ms < 2_000
 
-        reopened = SqliteHistory(history_path, rules=Retention(), now=now_wall)
+        reopened = recording.archive()
         try:
             lines1 = reopened.lines_after(sid1, None, limit=10)
             lines2 = reopened.lines_after(sid2, None, limit=10)
@@ -259,25 +319,10 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
     reopened window a fresh session_id at 0:00, and resets SidePanel state."""
     now_mono = 100.0
     now_wall = NOW
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=now_wall),
-        rules=Retention(),
-        now=lambda: now_wall,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    windows = CaptionWindows(
-        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
-    )
+    recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
+    windows = _caption_windows()
     record_signals: list[tuple[object, bool]] = []
     closed_windows: list[object] = []
     windows.record_wanted.connect(
@@ -286,7 +331,7 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
     windows.window_closed.connect(closed_windows.append)
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=chinese_tools())
     speaker = _CollectingSpeaker()
-    archive = SqliteHistory(history_path, rules=Retention(), now=now_wall)
+    archive = recording.archive()
     try:
         windows.set_labels(
             {
@@ -444,28 +489,13 @@ def test_mixed_system_and_mic_recording_sync_wait_closed_and_session_page_playba
     from dropping MIC, TranscriptPlayer mixes {440, 740}, and SessionPage plays
     both full-session mixed audio and isolated You line audio."""
     now_mono = 50.0
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=NOW),
-        rules=Retention(),
-        now=lambda: NOW,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    windows = CaptionWindows(
-        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
-    )
+    recording = _Recording(tmp_path, lambda: now_mono)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
+    windows = _caption_windows()
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=chinese_tools())
     speaker = _CollectingSpeaker()
-    archive = SqliteHistory(history_path, rules=Retention(), now=NOW)
+    archive = recording.archive()
     page: SessionPage | None = None
     try:
         windows.set_labels(
@@ -737,48 +767,9 @@ def test_close_caption_window_with_show_mic_on_runs_closed_session_end_and_reope
 
     now_mono = 100.0
     now_wall = NOW
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    store = MemorySettingsStore(
-        {
-            "whole_system": True,
-            "history_enabled": True,
-            "history_keep_for": KeepFor.FOREVER.value,
-            "kept_session_notice_shown": True,
-            "open_transcript_on_close": True,
-            "learning": "zh",
-        }
-    )
-    tools = chinese_tools()
-    desktop = DesktopApp(store, tools, FakeAppList())
-    built = new_interface(
-        desktop,
-        store,
-        tools,
-        per_app=True,
-        archive_path=history_path,
-        history_start=KeepFor.FOREVER,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=now_wall),
-        rules=Retention(),
-        now=lambda: now_wall,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    built.history = history
-    bind_history_sources(history, _FakeHistorySources(), built.windows)
-    assert built.history_page is not None
-    built.history_page._is_live = history.has_open_session
-    wire_caption_windows(built.windows, desktop, lambda: None)
-    wire_transcripts(built.transcripts, desktop)
+    recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
+    audio, clips = recording.audio, recording.clips
+    desktop, built, history = recording.interface(open_transcript_on_close=True)
 
     speaker = _CollectingSpeaker()
     listener = _FakeListeningSignals()
@@ -787,7 +778,7 @@ def test_close_caption_window_with_show_mic_on_runs_closed_session_end_and_reope
     dictating_on = [False]
     closed_ends: list[tuple[str, int, int]] = []
     refresh_calls: list[int] = []
-    archive = SqliteHistory(history_path, rules=Retention(), now=now_wall)
+    archive = recording.archive()
     assert built.history_page is not None
 
     sync_mic = mic_recording_sync(built, desktop, clips, audio, "You")
@@ -800,7 +791,7 @@ def test_close_caption_window_with_show_mic_on_runs_closed_session_end_and_reope
         sync_mic=sync_mic,
         is_capturing=lambda _src: active_listening[0],
         history_page=built.history_page,
-        refresh_last_session=lambda: refresh_calls.append(1),
+        refresh_recent_sessions=lambda: refresh_calls.append(1),
         on_show_history_session_end=lambda: show_history_session_end(
             history=built.history,
             windows=built.windows,
@@ -979,29 +970,14 @@ def test_toggle_record_off_mid_session_keeps_you_audio_in_side_panel_and_stop_cl
     from polyglotic_desktop.main.session_recording import SessionRecordingCoordinator
 
     now_mono = 50.0
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=NOW),
-        rules=Retention(),
-        now=lambda: NOW,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    windows = CaptionWindows(
-        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
-    )
+    recording = _Recording(tmp_path, lambda: now_mono)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
+    windows = _caption_windows()
     bind_history_sources(history, _FakeHistorySources(), windows)
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=chinese_tools())
     speaker = _CollectingSpeaker()
-    archive = SqliteHistory(history_path, rules=Retention(), now=NOW)
+    archive = recording.archive()
     coordinator = SessionRecordingCoordinator(
         windows=windows,
         transcripts=transcripts,
@@ -1125,25 +1101,10 @@ def test_queued_late_listening_ended_after_new_session_starts_is_ignored(
     from polyglotic_desktop.main.session_recording import SessionRecordingCoordinator
 
     now_mono = 200.0
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=NOW),
-        rules=Retention(),
-        now=lambda: NOW,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    windows = CaptionWindows(
-        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
-    )
+    recording = _Recording(tmp_path, lambda: now_mono)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
+    windows = _caption_windows()
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=chinese_tools())
     listener = _FakeListeningSignals()
     active_listening = [False]
@@ -1223,14 +1184,9 @@ def test_sentence_playback_empty_source_id_on_active_session_includes_open_stret
     """3357 L1: Legacy/recovered lines with empty source_id on an active session
     must resolve open stretches via include_open=True in wire_sentence_playback."""
     now_mono = 50.0
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    archive = SqliteHistory(history_path, rules=Retention(), now=NOW)
+    recording = _Recording(tmp_path, lambda: now_mono)
+    audio, clips = recording.audio, recording.clips
+    archive = recording.archive()
     speaker = _CollectingSpeaker()
     try:
         sid = "legacy-live-session"
@@ -1325,47 +1281,10 @@ def test_rapid_cross_source_close_reopen_while_draining_starts_at_zero_and_marks
 
     now_mono = 100.0
     now_wall = NOW
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    store = MemorySettingsStore(
-        {
-            "whole_system": True,
-            "history_enabled": True,
-            "history_keep_for": KeepFor.FOREVER.value,
-            "kept_session_notice_shown": True,
-            "learning": "zh",
-        }
-    )
-    tools = chinese_tools()
-    desktop = DesktopApp(store, tools, FakeAppList())
-    built = new_interface(
-        desktop,
-        store,
-        tools,
-        per_app=True,
-        archive_path=history_path,
-        history_start=KeepFor.FOREVER,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=now_wall),
-        rules=Retention(),
-        now=lambda: now_wall,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    built.history = history
-    bind_history_sources(history, _FakeHistorySources(), built.windows)
+    recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
+    audio, clips = recording.audio, recording.clips
+    desktop, built, history = recording.interface()
     assert built.history_page is not None
-    built.history_page._is_live = history.has_open_session
-    wire_caption_windows(built.windows, desktop, lambda: None)
-    wire_transcripts(built.transcripts, desktop)
 
     running_sources: set[SourceId] = {WHOLE_SYSTEM}
     open_listening = [True]
@@ -1540,25 +1459,10 @@ def test_open_window_restart_shows_end_card_without_blocking_pending_undo_and_pa
     # Part B: Open-window restart with an in-flight Undo future must not block
     # and must still present EndSessionCard after Session 2 sets session_origin.
     now_mono = 300.0
-    history_path = tmp_path / "history.db"
-    audio = SessionAudio(tmp_path / "session-recordings")
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips.db"),
-        session_audio=audio,
-        clock=lambda: now_mono,
-    )
-    history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=NOW),
-        rules=Retention(),
-        now=lambda: NOW,
-        enabled=True,
-        perf_clock=lambda: now_mono,
-        recording=clips,
-    )
-    assert history is not None
-    windows = CaptionWindows(
-        MemorySettingsStore(), areas=lambda: [AREA], mic=MIC, learner=chinese_tools()
-    )
+    recording = _Recording(tmp_path, lambda: now_mono)
+    audio, clips = recording.audio, recording.clips
+    history = recording.subscribe()
+    windows = _caption_windows()
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=chinese_tools())
     coordinator = SessionRecordingCoordinator(
         windows=windows,

@@ -1,7 +1,4 @@
-"""Words by language (polyglotic-hq 250, the user's F23): a section per
-language learned. With one, simply open - the page as it was; with several,
-each opens and closes under a heading with its count, and stays as the
-learner left it, between runs. Made-up learning, kept in memory; offscreen."""
+"""Words uses one list, with a language filter shared across tabs."""
 
 from collections.abc import Iterator
 
@@ -9,20 +6,14 @@ import pytest
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample, english_sample
-from tests.ui.fakes import MemorySettingsStore, tools_for
+from tests.ui.fakes import Built, MemorySettingsStore, tools_for
 from tests.ui_next.test_words import open_tab
 
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.views.words import LanguageGroup, language_groups
-from polyglotic_desktop.ui_next.words_page import (
-    OPEN_KEY,
-    OpenLanguages,
-    WordsPage,
-    heading,
-)
+from polyglotic_desktop.ui_next.words_page import WordsPage
 
 
 @pytest.fixture(autouse=True)
@@ -40,30 +31,6 @@ def settle() -> None:
     QApplication.processEvents()
 
 
-# -- the sections, as plain Python ------------------------------------------------------
-
-
-def test_one_language_is_simply_open() -> None:
-    assert language_groups(["zh"], {"zh": False}) == [LanguageGroup("zh", True, False)]
-
-
-def test_several_open_and_close_the_first_open_to_start_with() -> None:
-    assert language_groups(["zh", "en"], {}) == [
-        LanguageGroup("zh", True, True),
-        LanguageGroup("en", False, True),
-    ]
-
-
-def test_several_stay_as_the_learner_left_them() -> None:
-    assert language_groups(["zh", "en"], {"zh": False, "en": True}) == [
-        LanguageGroup("zh", False, True),
-        LanguageGroup("en", True, True),
-    ]
-
-
-# -- the page --------------------------------------------------------------------------
-
-
 def chinese() -> LearningTools:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     tools.vocabulary.caption_finished("c1", tools.words_in("我的电脑"), False)
@@ -76,8 +43,8 @@ def english() -> LearningTools:
     return tools
 
 
-def shown(learners: list[LearningTools], opened: OpenLanguages) -> WordsPage:
-    page = WordsPage(learners, None, opened=opened)
+def shown(learners: list[LearningTools]) -> WordsPage:
+    page = WordsPage(learners)
     page.resize(900, 700)
     page.show()
     settle()
@@ -89,7 +56,7 @@ def shown(learners: list[LearningTools], opened: OpenLanguages) -> WordsPage:
 def test_with_one_language_the_page_has_no_heading_and_is_open(
     qapp: QApplication,
 ) -> None:
-    page = shown([chinese()], OpenLanguages())
+    page = shown([chinese()])
     open_tab(page, 1)
     page.show_filter.buttons[3].click()  # All met words
     settle()
@@ -97,18 +64,16 @@ def test_with_one_language_the_page_has_no_heading_and_is_open(
     assert page.words.isVisible()
 
 
-def test_each_language_has_a_heading_with_its_count_and_opens_and_closes(
+def test_language_filter_limits_the_unified_list(
     qapp: QApplication,
 ) -> None:
     """2909: one unified list across languages with a language filter when 2+."""
     zh, en = chinese(), english()
-    page = shown([zh, en], OpenLanguages())
+    page = shown([zh, en])
     assert page.language_filter.isVisible()
     assert [
         page.language_filter.itemText(i) for i in range(page.language_filter.count())
     ] == ["All languages", "Chinese", "English"]
-    assert heading("zh", 1) == "Chinese · 1 word met"
-    assert heading("en", 2) == "English · 2 words met"
     open_tab(page, 1)
     page.show_filter.buttons[3].click()  # All words
     settle()
@@ -129,7 +94,7 @@ def test_two_languages_contribute_to_each_tab_and_to_the_counts(
     qapp: QApplication,
 ) -> None:
     zh, en = chinese(), english()
-    page = shown([zh, en], OpenLanguages())
+    page = shown([zh, en])
     settle()
     expected = (
         sum(len(learner.vocabulary.sentences) for learner in (zh, en)),
@@ -147,7 +112,7 @@ def test_two_languages_contribute_to_each_tab_and_to_the_counts(
 @pytest.mark.row(39)
 def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
-    page = shown([tools], OpenLanguages())
+    page = shown([tools])
     assert [page.tabs.tabText(i) for i in range(page.tabs.count())] == [
         "Sentences (0)",
         "Words (0)",
@@ -159,7 +124,7 @@ def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
 def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> None:
     """1271: a learner without dictionary read-ahead still gets counts."""
     learner = chinese()
-    page = WordsPage(learner, None)
+    page = WordsPage(learner)
     assert page.tabs.tabText(0) == "Sentences"
 
     page.resize(900, 700)
@@ -187,7 +152,7 @@ def test_start_waits_for_read_ahead_before_counting_vocabulary(
 
     monkeypatch.setattr(WordsPage, "_refresh_tabs", refresh)
     learner = chinese()
-    page = WordsPage(learner, None)
+    page = WordsPage(learner)
     during_construction = refreshes
 
     qapp.processEvents()  # main's window-to-first-paint event turn
@@ -212,21 +177,31 @@ def test_start_waits_for_read_ahead_before_counting_vocabulary(
     assert page.tabs.tabText(1).startswith("Words (")
 
 
-def test_the_open_state_is_kept_for_next_time(qapp: QApplication) -> None:
-    store = MemorySettingsStore({"learning": "zh"})
-    opened = OpenLanguages(store)
-    opened.set("zh", False)
-    opened.set("en", True)
-    assert store.values[OPEN_KEY] == {"zh": False, "en": True}
-    assert store.values["learning"] == "zh"  # the other settings kept
-    again = OpenLanguages(store)
-    assert again.opened == {"zh": False, "en": True}
+def test_old_fold_state_is_ignored_but_preserved_for_rollback(
+    qapp: QApplication,
+) -> None:
+    store = MemorySettingsStore(
+        {"learning": "zh", "words_open": {"zh": False, "en": True}}
+    )
+    built = Built(store, tools=True)
+    try:
+        page = built.hub.words
+        assert page is not None
+        page.add_learner(english())
+        assert page.language_filter.currentData() is None
+        page.language_filter.setCurrentIndex(page.language_filter.findData("en"))
+        assert page.language_filter.currentData() == "en"
+        built.desktop.settings.update(window_theme="dark")
+    finally:
+        built.close()
+    assert store.values["words_open"] == {"zh": False, "en": True}
+    assert store.values["learning"] == "zh"
 
 
-def test_a_closed_language_refreshes_when_opened(qapp: QApplication) -> None:
+def test_a_filtered_language_refreshes_when_shown_again(qapp: QApplication) -> None:
     """2909: words heard in a filtered-out language appear when selected again."""
     zh, en = chinese(), english()
-    page = shown([zh, en], OpenLanguages())
+    page = shown([zh, en])
     en.changed.connect(page.learning_changed)
     open_tab(page, 2)
     for sec in page._progress_sections:
@@ -249,7 +224,7 @@ def test_a_word_in_the_english_section_is_looked_up_in_english(
     """306 / 2909: with both open, opening an English word opens its English detail."""
     zh, en = chinese(), english()
     zh.learn_beside(en)
-    page = WordsPage(list(zh.every), None)
+    page = WordsPage(list(zh.every))
     page.resize(900, 700)
     page.show()
     run = en.lookup("run")[0].entry_id
@@ -267,7 +242,7 @@ def test_the_in_use_line_shows_only_for_a_main_language_not_open(
     """Both open: nothing to say. English made main this run before it
     opened: the page says these are the Chinese words until the next
     start (299's line)."""
-    page = shown([chinese()], OpenLanguages())
+    page = shown([chinese()])
     page.show_in_use(("zh", "en"), "zh")
     assert page.in_use.isHidden()
     page.show_in_use(("zh", "en"), "en")
@@ -277,11 +252,11 @@ def test_the_in_use_line_shows_only_for_a_main_language_not_open(
     assert page.in_use.text().startswith("These are your Chinese words.")
 
 
-def test_a_closed_section_says_how_many_words_it_holds(qapp: QApplication) -> None:
+def test_progress_shows_the_word_count_for_each_language(qapp: QApplication) -> None:
     """2909: Progress waits for read-ahead, then shows both languages' counts."""
     zh, en = chinese(), english()
     en.reading_ahead = True
-    page = shown([zh, en], OpenLanguages())
+    page = shown([zh, en])
     open_tab(page, 2)
     english_sec = next(s for s in page._progress_sections if s.language == "en")
     assert english_sec.reading.isVisible()
@@ -297,7 +272,7 @@ def test_a_closed_section_says_how_many_words_it_holds(qapp: QApplication) -> No
     page.learning_changed("statuses")
     settle()
     assert english_sec.heard.words_met == len(en.vocabulary.met_words())
-    assert heading("en", None) == "English"
+    assert english_sec.lang_heading.text() == "English"
 
 
 def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:
@@ -316,7 +291,7 @@ def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:
 
     zh.vocabulary.met_words = counted(0)  # type: ignore[method-assign]
     en.vocabulary.met_words = counted(1)  # type: ignore[method-assign]
-    page = shown([zh, en], OpenLanguages())
+    page = shown([zh, en])
     assert reads == [0, 0]
     assert page.tabs.tabText(0) == "Sentences"
 

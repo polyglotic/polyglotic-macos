@@ -252,7 +252,7 @@ def test_repeated_badge_count_is_exact_past_300(qapp: QApplication) -> None:
     assert vocab.keep_hearing_count == 305
 
     tools = LearningTools(vocab, ChineseDictionary(chinese_sample()))
-    words_page = WordsPage(tools, None)
+    words_page = WordsPage(tools)
     words_page.resize(900, 700)
     words_page.show()
     words_page.select_tab(1)

@@ -19,7 +19,6 @@ picked are shaded, and with two or more the page shows a `SelectionBar`
 with what can be done to them all.
 """
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -63,11 +62,10 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.core.shared import EntryId, WordStatus
+from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next import fonts, list_keys, style
-from polyglotic_desktop.ui_next.controls import wrapped
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
 from polyglotic_desktop.ui_next.language_tags import (
@@ -81,7 +79,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     more_actions_text,
 )
 from polyglotic_desktop.ui_next.views.tone import SAVED_WORD_INK
-from polyglotic_desktop.ui_next.views.words import WordRows, WordText
+from polyglotic_desktop.ui_next.views.words import MultiWordRows, WordText
 
 ROW = 46
 """A word's row: the headword over its reading. This and the widths below
@@ -89,14 +87,11 @@ are at 100 % text size: each grows with the text (`style.px`)."""
 WORD_WIDTH = 150
 NARROW_WORD_WIDTH = 116
 WIDE_TABLE = 600
-"""A table narrower than this has the narrower word column."""
 LEAST_MEANING = 56
 LEAST_WORD = 72
-"""Where a table is too narrow for its columns - a large text size at the
-main window's narrowest - the word column narrows (its words elided), then Add to Anki's and Known's to their
-longest word (the button's words on two lines), so the meaning keeps at
-least LEAST_MEANING and nothing goes past the table's edge (polyglotic-hq
-354)."""
+ACTION_WIDTH = 48
+"""The icon columns stay fixed. At narrow widths the headword yields
+space to the meaning until it reaches LEAST_WORD (354)."""
 ACTION_GLYPH_PX = tunable(
     "saved_word_action_icon_px",
     16,
@@ -112,10 +107,6 @@ CJK_FAMILIES = [
     *style.UI_FAMILIES,
 ]
 PAD = 10
-BUTTON_PAD = 24
-"""An action's button: its words and the padding either side."""
-ARROW = "▾"
-"""A menu's mark, at a status's right."""
 
 
 def _tr(text: str) -> str:
@@ -139,35 +130,14 @@ class Column(StrEnum):
     WORD = "word"  # the headword over its reading
     MEANING = "meaning"  # the short meaning over the row's details
     SAVE = "save"  # Save / Unsave bookmark toggle
-    ADD = "add"  # retired alias kept only for legacy callers
     KNOWN = "known"  # Known toggle tick
-    STATUS = "status"  # the word's status: a menu of the others
-    EDIT = "edit"  # edit a saved word's note
-    PLAY = "play"  # say a saved word aloud
     MORE = "more"  # more word actions
 
 
 ROOT = QModelIndex()
 """A table's rows have no parent: the model's root."""
 
-ACTIONS = (
-    Column.SAVE,
-    Column.ADD,
-    Column.KNOWN,
-    Column.STATUS,
-    Column.EDIT,
-    Column.PLAY,
-    Column.MORE,
-)
-
-
-def status_name(status: WordStatus) -> str:
-    return {
-        WordStatus.NEW: _tr("Unknown"),
-        WordStatus.LEARNING: _tr("Unknown"),
-        WordStatus.KNOWN: _tr("Known"),
-        WordStatus.IGNORED: _tr("Ignored"),
-    }[status]
+ACTIONS = (Column.SAVE, Column.KNOWN, Column.MORE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -176,28 +146,11 @@ class Item:
 
     entry_id: EntryId
     details: str
-    status: WordStatus | None = None
-    own: bool = True
-    sentence: str = ""
+    language: str
     note: str = ""
     saved: bool = False
     known: bool = False
-    language: str = ""
     language_tag: str = ""
-    invite_note: bool = False
-
-
-@dataclass(frozen=True, slots=True)
-class CellLine:
-    """One line of a meaning cell: its text, whether it is drawn faint,
-    and a mark drawn faint after it."""
-
-    text: str
-    faint: bool = False
-    mark: str = ""
-
-    def said(self) -> str:
-        return f"{self.text} {self.mark}" if self.mark else self.text
 
 
 def note_mark() -> str:
@@ -206,26 +159,16 @@ def note_mark() -> str:
     return _tr("note")
 
 
-def meaning_lines(item: Item, meaning: str) -> tuple[CellLine, ...]:
-    """What a closed meaning cell's primary lines say: the unchanged dictionary
-    meaning (a learner's note is marked by the closed-row `"note"` pill on the
-    details line and shown in full above the meaning when the word is opened),
-    or a faint invitation only when explicitly requested."""
-    if item.saved and item.invite_note and not item.note:
-        return (CellLine(_tr("Add your note"), faint=True), CellLine(meaning))
-    return (CellLine(meaning),)
-
-
 class WordModel(QAbstractTableModel):
     """A word table's rows. The text of each is the dictionary's, looked up
     when the row is first painted (`WordRows`)."""
 
-    def __init__(self, columns: Sequence[Column], rows: WordRows) -> None:
+    columns = tuple(Column)
+
+    def __init__(self, rows: MultiWordRows) -> None:
         super().__init__()
-        self.columns = tuple(columns)
         self.words = rows
         self.items: list[Item] = []
-        self.playing: EntryId | None = None
 
     def set_items(self, items: list[Item]) -> None:
         self.beginResetModel()
@@ -252,10 +195,7 @@ class WordModel(QAbstractTableModel):
 
     def text(self, index: QModelIndex | QPersistentModelIndex) -> WordText | None:
         item = self.items[index.row()]
-        text_for = getattr(self.words, "text_for", None)
-        if item.language and callable(text_for):
-            return text_for(item.language, item.entry_id)
-        return self.words.text(item.entry_id)
+        return self.words.text_for(item.language, item.entry_id)
 
     def data(self, index: QModelIndex | QPersistentModelIndex, role: int = 0) -> object:
         if not index.isValid():
@@ -266,50 +206,25 @@ class WordModel(QAbstractTableModel):
         ):
             return self.shown(index)
         if role == Qt.ItemDataRole.ToolTipRole:
-            return self.tip(index)
+            return self.shown(index) if self.column(index) in ACTIONS else ""
         return None
 
     def shown(self, index: QModelIndex | QPersistentModelIndex) -> str:
         """What a cell says: its words, or its action's."""
         item = self.items[index.row()]
         column = self.column(index)
-        text = self.text(index)
         if column is Column.WORD:
+            text = self.text(index)
             return text.headword if text else ""
         if column is Column.MEANING:
+            text = self.text(index)
             meaning = text.meaning if text else ""
-            lines = [line.said() for line in meaning_lines(item, meaning)]
-            if item.note:
-                lines.append(note_mark())
-            return "\n".join(lines)
+            return f"{meaning}\n{note_mark()}" if item.note else meaning
         if column is Column.SAVE:
             return _tr("Remove") if item.saved else _tr("Save")
-        if column is Column.ADD:
-            return _tr("Save")
         if column is Column.KNOWN:
             return _tr("Mark unknown") if item.known else _known_button()
-        if column is Column.STATUS and item.status is not None:
-            return status_name(item.status)
-        if column is Column.PLAY:
-            return _tr("Stop") if item.entry_id == self.playing else _tr("Play")
-        if column is Column.EDIT:
-            return _tr("Edit note")
-        if column is Column.MORE:
-            return more_actions_text()
-        return ""
-
-    def tip(self, index: QModelIndex | QPersistentModelIndex) -> str:
-        """Icon-only actions carry their name and key (1013); labelled cells
-        get no tooltip unless elided (`WordDelegate.helpEvent`)."""
-        if self.column(index) in (
-            Column.SAVE,
-            Column.KNOWN,
-            Column.EDIT,
-            Column.PLAY,
-            Column.MORE,
-        ):
-            return self.shown(index)
-        return ""
+        return more_actions_text()
 
 
 def _font(base: QFont, px: int, families: list[str] | None = None) -> QFont:
@@ -390,17 +305,13 @@ class WordDelegate(QStyledItemDelegate):
             shade.setAlphaF(0.18)
             painter.fillRect(rect, shade)
         if column in ACTIONS:
-            self._button(
-                painter, rect, model.shown(index), column, hovered, focused, item
-            )
+            self._button(painter, rect, column, hovered, focused, item)
         elif column is Column.WORD:
             self._word(painter, rect, model.text(index), item, base, hovered, focused)
         else:
             text = model.text(index)
             meaning = text.meaning if text else ""
-            self._lines(
-                painter, rect, meaning_lines(item, meaning), item, base, focused
-            )
+            self._meaning(painter, rect, meaning, item, base, focused)
         painter.restore()
 
     def _word(
@@ -423,8 +334,7 @@ class WordDelegate(QStyledItemDelegate):
         left = inner.left() + 6
         if text is None:
             return
-        use_cjk = item.language == "zh" if item.language else self.table.chinese
-        families = CJK_FAMILIES if use_cjk else None
+        families = CJK_FAMILIES if item.language == "zh" else None
         headword = _font(base, HEADWORD_PX, families)
         width = inner.right() - left - 4
         painter.setFont(headword)
@@ -448,18 +358,15 @@ class WordDelegate(QStyledItemDelegate):
             small.elidedText(subline, Qt.TextElideMode.ElideRight, width),
         )
 
-    def _lines(
+    def _meaning(
         self,
         painter: QPainter,
         rect: QRect,
-        texts: Sequence[CellLine],
+        meaning: str,
         item: Item,
         base: QFont,
-        focused: bool = False,
+        focused: bool,
     ) -> None:
-        """A meaning cell's lines (`meaning_lines`), then faint row details and
-        an optional non-elided language tag pill. A line before the last (a
-        note, or the invitation to one) is in the smaller type."""
         theme = style.current()
         if focused:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -467,11 +374,9 @@ class WordDelegate(QStyledItemDelegate):
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.drawRoundedRect(rect.adjusted(2, 3, -2, -3), 6, 6)
         inner = rect.adjusted(PAD, 4, -PAD, -4)
-        width = inner.width()
-        last = len(texts) - 1
-        lines = [
-            (line, _font(base, 13 if i == last else 12)) for i, line in enumerate(texts)
-        ]
+        font = _font(base, 13)
+        metrics = QFontMetrics(font)
+        width = max(0, inner.width())
         details_font = _font(base, 12)
         note_pill = note_mark() if item.note else ""
         tag_font = pill_font(base) if (item.language_tag or note_pill) else details_font
@@ -482,26 +387,16 @@ class WordDelegate(QStyledItemDelegate):
             tag_font,
             note_pill=note_pill,
         )
-        height = sum(QFontMetrics(f).height() for _, f in lines) + details_h
+        height = metrics.height() + details_h
         y = inner.top() + max(0, (inner.height() - height) // 2)
-        flags = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
-        for line, font in lines:
-            metrics = QFontMetrics(font)
-            painter.setFont(font)
-            mark = metrics.horizontalAdvance(f"  {line.mark}") if line.mark else 0
-            room = max(0, width - mark)
-            text = metrics.elidedText(line.text, Qt.TextElideMode.ElideRight, room)
-            painter.setPen(QColor(theme["TEXT_FAINT" if line.faint else "TEXT"]))
-            painter.drawText(
-                QRect(inner.left(), y, room, metrics.height()), flags, text
-            )
-            if line.mark:
-                after = inner.left() + metrics.horizontalAdvance(text)
-                painter.setPen(QColor(theme["TEXT_FAINT"]))
-                painter.drawText(
-                    QRect(after, y, mark, metrics.height()), flags, f"  {line.mark}"
-                )
-            y += metrics.height()
+        painter.setFont(font)
+        painter.setPen(QColor(theme["TEXT"]))
+        painter.drawText(
+            QRect(inner.left(), y, width, metrics.height()),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            metrics.elidedText(meaning, Qt.TextElideMode.ElideRight, width),
+        )
+        y += metrics.height()
         if details_h:
             paint_details_with_tag(
                 painter,
@@ -515,18 +410,31 @@ class WordDelegate(QStyledItemDelegate):
                 note_pill=note_pill,
             )
 
-    def _glyph_action(
+    def _button(
         self,
         painter: QPainter,
         rect: QRect,
-        glyph: Glyph,
+        column: Column,
         hovered: bool,
         focused: bool,
-        *,
-        ink: str | None = None,
-        active: bool = False,
+        item: Item,
     ) -> None:
         theme = style.current()
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        active = False
+        ink = theme["TEXT_DIM"]
+        if column is Column.SAVE:
+            active = item.saved
+            glyph = Glyph.SAVE_FILLED if active else Glyph.SAVE
+            if active:
+                ink = SAVED_WORD_INK
+        elif column is Column.KNOWN:
+            active = item.known
+            glyph = Glyph.CHECK
+            if active:
+                ink = theme["ACCENT"]
+        else:
+            glyph = Glyph.MORE
         surface = rect.adjusted(3, 5, -3, -5)
         surface.setHeight(min(surface.height(), style.px(28)))
         surface.moveCenter(rect.center())
@@ -537,115 +445,7 @@ class WordDelegate(QStyledItemDelegate):
         size = style.px(ACTION_GLYPH_PX.value)
         box = QRectF(0, 0, size, size)
         box.moveCenter(QRectF(rect).center())
-        paint_glyph(painter, glyph, box, QColor(ink or theme["TEXT_DIM"]))
-
-    def _button(
-        self,
-        painter: QPainter,
-        rect: QRect,
-        text: str,
-        column: Column,
-        hovered: bool,
-        focused: bool,
-        item: Item | None = None,
-    ) -> None:
-        if not text:
-            return
-        theme = style.current()
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        font = _font(self.table.font(), 13)
-        metrics = QFontMetrics(font)
-        if column in (Column.SAVE, Column.KNOWN):
-            active = bool(
-                item and (item.saved if column is Column.SAVE else item.known)
-            )
-            glyph = (
-                (Glyph.SAVE_FILLED if active else Glyph.SAVE)
-                if column is Column.SAVE
-                else Glyph.CHECK
-            )
-            ink = (
-                (SAVED_WORD_INK if column is Column.SAVE else theme["ACCENT"])
-                if active
-                else None
-            )
-            self._glyph_action(
-                painter, rect, glyph, hovered, focused, ink=ink, active=active
-            )
-            return
-        if column in (Column.EDIT, Column.PLAY, Column.MORE):
-            glyph = {
-                Column.EDIT: Glyph.EDIT,
-                Column.PLAY: Glyph.STOP if text == _tr("Stop") else Glyph.PLAY,
-                Column.MORE: Glyph.MORE,
-            }[column]
-            self._glyph_action(painter, rect, glyph, hovered, focused)
-            return
-        menu = column is Column.STATUS
-        shown = text
-        if menu:  # as wide as its column, so the menus line up
-            width = rect.width() - 8
-        else:
-            width = min(rect.width() - 8, metrics.horizontalAdvance(shown) + BUTTON_PAD)
-        high = style.px(28)
-        two = not menu and metrics.horizontalAdvance(shown) > width - BUTTON_PAD
-        if two:  # a narrow column (`fitted`): its words on two lines, not cut
-            shown = wrapped(shown, font, width - BUTTON_PAD)
-            lines = shown.count("\n") + 1
-            high = min(rect.height() - 2, max(high, lines * metrics.height() + 8))
-        button = QRect(
-            rect.right() - width - 4, rect.center().y() - high // 2, width, high
-        )
-        painter.setPen(QColor(theme["FOCUS"]) if focused else Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(theme["SURFACE_3" if hovered else "SURFACE_2"]))
-        painter.drawRoundedRect(button, 7, 7)
-        painter.setFont(font)
-        painter.setPen(QColor(theme["TEXT"]))
-        inside = button.adjusted(BUTTON_PAD // 2, 0, -(BUTTON_PAD // 2), 0)
-        if menu:
-            arrow = metrics.horizontalAdvance(ARROW)
-            painter.drawText(
-                inside,
-                Qt.AlignmentFlag.AlignVCenter | Qt.AlignmentFlag.AlignRight,
-                ARROW,
-            )
-            inside.setRight(inside.right() - arrow - 6)
-        painter.drawText(
-            inside,
-            Qt.AlignmentFlag.AlignVCenter
-            | (Qt.AlignmentFlag.AlignLeft if menu else Qt.AlignmentFlag.AlignHCenter),
-            shown
-            if two
-            else metrics.elidedText(shown, Qt.TextElideMode.ElideRight, inside.width()),
-        )
-
-
-def _action_width(texts: Sequence[str], font: QFont, more: str = "") -> int:
-    """An action column: its widest words, the button's padding, a gap."""
-    metrics = QFontMetrics(_font(font, 13))
-    return max(metrics.horizontalAdvance(t + more) for t in texts) + BUTTON_PAD + 12
-
-
-TWO_LINES = {Column.ADD: lambda: _tr("Save")}
-"""The actions whose button's words go onto two lines in a narrow column."""
-
-
-def fitted(
-    widths: dict[Column, int], least: dict[Column, int], room: int
-) -> dict[Column, int]:
-    """`widths` (every column but the meaning's) narrowed to leave the
-    meaning at least LEAST_MEANING of `room`: the word column first, then
-    the two-line actions, each down to its `least`.
-    Where there's room, as given."""
-    fitted = dict(widths)
-    over = sum(fitted.values()) + style.px(LEAST_MEANING) - room
-    for column in (Column.WORD, *TWO_LINES):
-        if over <= 0 or column not in fitted:
-            continue
-        cut = min(over, max(0, fitted[column] - least.get(column, fitted[column])))
-        fitted[column] -= cut
-        over -= cut
-    return fitted
+        paint_glyph(painter, glyph, box, QColor(ink))
 
 
 class WordTable(QTableView):
@@ -663,21 +463,16 @@ class WordTable(QTableView):
 
     def __init__(
         self,
-        name: str,
-        columns: Sequence[Column],
-        rows: WordRows,
-        chinese: bool,
+        rows: MultiWordRows,
         *,
         local_keys: LocalKeys | None = None,
     ) -> None:
         super().__init__()
-        self.setObjectName(name)
+        self.setObjectName("words.list")
         self._local_keys = local_keys or LocalKeys()
-        self.chinese = chinese
         self.show_single_selection = False
-        self.removable = False
         self._jump_anchor: int | None = None
-        self.words = WordModel(columns, rows)
+        self.words = WordModel(rows)
         self.setModel(self.words)
         self.setItemDelegate(WordDelegate(self))
         self.horizontalHeader().hide()
@@ -717,36 +512,20 @@ class WordTable(QTableView):
         self.selectionModel().selectionChanged.connect(self._picking)
         self.fit()
 
-    def set_playing(self, entry_id: EntryId | None) -> None:
-        """Update the saved-word action whose accessible state changed."""
-        if self.words.playing == entry_id:
-            return
-        self.words.playing = entry_id
-        if Column.PLAY not in self.words.columns or not self.words.items:
-            return
-        column = self.words.columns.index(Column.PLAY)
-        self.words.dataChanged.emit(
-            self.words.index(0, column),
-            self.words.index(len(self.words.items) - 1, column),
-            [Qt.ItemDataRole.DisplayRole, Qt.ItemDataRole.AccessibleTextRole],
-        )
-
     def _size_columns(self) -> None:
-        """Each action column as wide as its words in the font the window's
-        stylesheet gives the table (known once it's polished) - the word
-        column narrower where the table has no room for
-        them all (`fitted`)."""
         header = self.horizontalHeader()
-        widths: dict[Column, int] = {
-            column: self._width(column)
-            for column in self.words.columns
-            if column is not Column.MEANING
-        }
-        if Column.MEANING in self.words.columns:
-            widths = fitted(widths, self._least(), self.width())
+        wide = self.width() >= style.px(WIDE_TABLE)
+        preferred = style.px(WORD_WIDTH if wide else NARROW_WORD_WIDTH)
+        room = self.width() - self._reserved_width()
+        word_width = max(style.px(LEAST_WORD), min(preferred, room))
         for i, column in enumerate(self.words.columns):
-            if column in widths:
-                header.resizeSection(i, widths[column])
+            if column is Column.WORD:
+                header.resizeSection(i, word_width)
+            elif column in ACTIONS:
+                header.resizeSection(i, style.px(ACTION_WIDTH))
+
+    def _reserved_width(self) -> int:
+        return len(ACTIONS) * style.px(ACTION_WIDTH) + style.px(LEAST_MEANING)
 
     def changeEvent(self, event: QEvent) -> None:
         super().changeEvent(event)
@@ -764,18 +543,6 @@ class WordTable(QTableView):
         if event.size().width() != event.oldSize().width():
             self._size_columns()  # the word column's width follows the table's
         super().resizeEvent(event)
-
-    def _width(self, column: Column) -> int:
-        font = self.font()
-        if column is Column.WORD:  # narrower at the window's minimum
-            wide = self.width() >= style.px(WIDE_TABLE)
-            return style.px(WORD_WIDTH if wide else NARROW_WORD_WIDTH)
-        if column is Column.ADD:
-            return _action_width([_tr("Save")], font)
-        if column is Column.STATUS:
-            statuses = (WordStatus.NEW, WordStatus.KNOWN, WordStatus.IGNORED)
-            return _action_width([status_name(s) for s in statuses], font, "  ▾ ")
-        return style.px(48)  # Icon actions (SAVE, KNOWN, EDIT, PLAY, MORE)
 
     def set_items(self, items: list[Item]) -> None:
         """The rows. Words picked stay picked where they're still listed:
@@ -806,23 +573,8 @@ class WordTable(QTableView):
     def sizeHint(self) -> QSize:
         return QSize(style.px(320), self.height())
 
-    def _least(self) -> dict[Column, int]:
-        """Each column but the meaning's at its narrowest (`fitted`)."""
-        least: dict[Column, int] = {}
-        for column in self.words.columns:
-            width = self._width(column)
-            if column is Column.WORD:
-                width = min(width, style.px(LEAST_WORD))
-            elif column in TWO_LINES:
-                words = TWO_LINES[column]().split()
-                width = min(width, _action_width(words, self.font()))
-            if column is not Column.MEANING:
-                least[column] = width
-        return least
-
     def minimumSizeHint(self) -> QSize:
-        """Its columns at their narrowest (`fitted`), and never under 240."""
-        width = sum(self._least().values()) + style.px(LEAST_MEANING)
+        width = style.px(LEAST_WORD) + self._reserved_width()
         return QSize(max(style.px(240), width), self.height())
 
     def _clicked(self, index: QModelIndex) -> None:
@@ -844,12 +596,6 @@ class WordTable(QTableView):
         super().mouseDoubleClickEvent(event)
 
     # -- rows picked together (342) ---------------------------------------------------
-
-    def picked(self, row: int) -> bool:
-        """Whether row `row` is one of two or more picked: one alone is
-        only the row last clicked, and isn't shaded."""
-        model = self.selectionModel()
-        return model.isRowSelected(row) and len(model.selectedRows()) > 1
 
     def row_shaded(self, row: int) -> bool:
         """Whether `row` is painted with the theme's selection tint."""
@@ -885,9 +631,7 @@ class WordTable(QTableView):
         if not index.isValid():
             return
         column = self.words.column(index)
-        if column in (Column.MEANING, Column.EDIT):
-            # Keep the meaning action distinct: saved words edit their note,
-            # while WordsPage still opens the lookup for every other table.
+        if column is Column.MEANING:
             index = index.siblingAtColumn(self.words.columns.index(Column.WORD))
         cell = self.visualRect(index)
         on_screen = QRect(self.viewport().mapToGlobal(cell.topLeft()), cell.size())
@@ -900,7 +644,7 @@ class WordTable(QTableView):
 
     def _emit_edit(self) -> None:
         cur = self.currentIndex()
-        if cur.isValid() and Column.MEANING in self.words.columns:
+        if cur.isValid():
             self.act(cur.siblingAtColumn(self.words.columns.index(Column.MEANING)))
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -908,7 +652,7 @@ class WordTable(QTableView):
             self,
             event,
             self._jump_anchor,
-            removable=self.removable,
+            removable=True,
             on_copy=self.copy_selected,
             on_remove=self._emit_remove,
             on_edit=self._emit_edit if self.show_single_selection else None,

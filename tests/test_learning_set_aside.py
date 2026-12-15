@@ -3,12 +3,15 @@ written over, and a new one started (adapters.sqlite_learning's
 `open_learning_store`, polyglotic-hq 206); a newer app's file is still
 refused, left as it is."""
 
+import functools
 import logging
 import shutil
 import sqlite3
 from collections.abc import Callable
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from tests.learning.fakes import Clock, words_of
@@ -42,18 +45,32 @@ AT = datetime(2026, 11, 8, 6, 30, tzinfo=UTC)
 SENTENCE = "我的电脑又卡了"
 
 
+@functools.cache
+def _filled_bytes() -> bytes:
+    store = SqliteLearningStore(":memory:")
+    try:
+        store.save_word(
+            StoredSavedWord(
+                "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
+            )
+        )  # fmt: skip
+        for n in range(400):
+            store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
+        with TemporaryDirectory() as scratch:
+            target = Path(scratch) / "learning.sqlite"
+            with closing(sqlite3.connect(target)) as destination:
+                store._db.backup(destination)
+                destination.execute("PRAGMA journal_mode = WAL")
+            return target.read_bytes()
+    finally:
+        store.close()
+
+
 def filled(path: Path) -> None:
     """A learning store with a saved word, its sentence, and enough
     statuses to fill several pages."""
-    store = SqliteLearningStore(path)
-    store.save_word(
-        StoredSavedWord(
-            "cedict:a", "电脑", "電腦", "diàn nǎo", "computer", SENTENCE, "My computer froze again", AT,
-        )
-    )  # fmt: skip
-    for n in range(400):
-        store.save_status(StoredStatus(f"cedict:{n:06d}", "known", "learner", AT))
-    store.close()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_filled_bytes())
 
 
 def a_folder(path: Path) -> None:

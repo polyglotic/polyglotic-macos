@@ -597,7 +597,7 @@ class HistoryPage(QWidget):
     BATCH_SIZE = 1000
     session_wanted = Signal(str)
     links_wanted = Signal(bool)
-    latest_session_changed = Signal(object)
+    recent_sessions_changed = Signal()
     _keep_finished = Signal(object)
     _delete_finished = Signal(object)
     _shared_display_cache: ClassVar[
@@ -2150,9 +2150,7 @@ class HistoryPage(QWidget):
         self.search_match.setVisible(bool(match_words))
         self._rebuild_rows()
         if not query:
-            self.latest_session_changed.emit(
-                self._loaded_headers[0] if self._loaded_headers else None
-            )
+            self.recent_sessions_changed.emit()
 
     def _matches_header(self, header: SessionHeader, needle: str) -> bool:
         fields = (header.title, header.notes, header.key_words, header.source_id)

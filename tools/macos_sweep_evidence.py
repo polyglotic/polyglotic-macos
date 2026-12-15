@@ -27,6 +27,14 @@ def cocoa_env(base: Mapping[str, str] | None = None) -> dict[str, str]:
     return env
 
 
+def diagnostic_reports_dir(env: Mapping[str, str] | None = None) -> Path:
+    """Real macOS DiagnosticReports directory, even when pytest rewrites HOME."""
+    source = os.environ if env is None else env
+    real_home = (source.get("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME") or "").strip()
+    home = Path(real_home) if real_home else Path.home()
+    return home / "Library/Logs/DiagnosticReports"
+
+
 def report_pid(report: Path) -> int | None:
     """Read the crashed process ID from a modern or legacy macOS report."""
     try:
@@ -84,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         ]
         if args.limit is not None:
             command.extend(["--limit", str(args.limit)])
-        reports = Path.home() / "Library/Logs/DiagnosticReports"
+        reports = diagnostic_reports_dir()
         before = set(reports.iterdir()) if reports.is_dir() else set()
         with subprocess.Popen(command, env=cocoa_env()) as sweep:
             code = sweep.wait()

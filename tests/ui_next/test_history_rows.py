@@ -1,7 +1,7 @@
 """History's list rows (0.2.0 crosswalk rows 16, 19-22), driven through the page.
 
-Every test builds the real ``HistoryPage`` over a real ``SqliteHistory`` in
-``tmp_path``, presses the visible controls and keys, and reads the result back
+Every test builds the real ``HistoryPage`` over a real ``SqliteHistory``,
+presses the visible controls and keys, and reads the result back
 from the widgets or a freshly opened store.  All sessions are invented, with a
 neutral source.
 """
@@ -24,7 +24,6 @@ from PySide6.QtCore import (
     QLocale,
     Qt,
     QTime,
-    QTimer,
     QTimeZone,
 )
 from PySide6.QtTest import QSignalSpy, QTest
@@ -35,11 +34,11 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
 )
 from tests.budget_judge import sampled, within
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import english_sample
+from tests.ui_next.history_delete import confirm_delete
 from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -63,25 +62,12 @@ NOW = datetime(2026, 11, 29, 18, tzinfo=UTC)
 UTC_ZONE = QTimeZone(b"UTC")
 
 
-def _confirm_delete() -> None:
-    def accept() -> None:
-        dialog = QApplication.activeModalWidget()
-        if isinstance(dialog, QMessageBox):
-            delete = next(
-                (
-                    btn
-                    for btn in dialog.buttons()
-                    if dialog.buttonRole(btn) == QMessageBox.ButtonRole.DestructiveRole
-                ),
-                None,
-            )
-            assert delete is not None
-            delete.click()
-
-    QTimer.singleShot(0, accept)
+def _click_delete(page: HistoryPage) -> None:
+    confirm_delete()
+    QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
 
 
-def _store(path: Path) -> SqliteHistory:
+def _store(path: Path = Path(":memory:")) -> SqliteHistory:
     return SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
 
 
@@ -187,9 +173,9 @@ def _short_time(hour: int, minute: int) -> str:
 
 @pytest.mark.row(16)
 def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_choice(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     # Added out of order, on two days.
     _session(archive, "a", datetime(2026, 11, 28, 9, tzinfo=UTC), "Lesson one")
     _session(archive, "c", datetime(2026, 11, 29, 15, tzinfo=UTC), "Lesson three")
@@ -273,9 +259,9 @@ def test_row16_newest_first_with_every_detail_and_the_header_follows_the_keep_ch
 
 @pytest.mark.row(16)
 def test_row16_has_saved_chip_filters_to_sessions_with_saved_items_and_preserves_empty_state(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _session(archive, "plain", datetime(2026, 11, 29, 15, tzinfo=UTC), "Plain")
     _session(archive, "with_line", datetime(2026, 11, 29, 12, tzinfo=UTC), "Saved line")
     _session(archive, "with_word", datetime(2026, 11, 28, 9, tzinfo=UTC), "Saved word")
@@ -306,7 +292,7 @@ def test_row16_has_saved_chip_filters_to_sessions_with_saved_items_and_preserves
         page.close()
         archive.close()
 
-    unsaved_only = _store(tmp_path / "unsaved.db")
+    unsaved_only = _store()
     _session(unsaved_only, "plain", datetime(2026, 11, 29, 15, tzinfo=UTC), "Plain")
     filtered_page = _page(unsaved_only)
     try:
@@ -412,8 +398,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
     try:
         _click_row(page, "b")
         assert page.tile_actions.delete_button.isVisible()
-        _confirm_delete()
-        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
+        _click_delete(page)
         assert "b" not in [
             page.list.item(i).data(Qt.ItemDataRole.UserRole)
             for i in range(page.list.count())
@@ -430,8 +415,7 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
         _row(page, "b")
 
         _click_row(page, "b")
-        _confirm_delete()
-        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
+        _click_delete(page)
         toast = current_toast()
         assert toast is not None
         toast.dismiss()
@@ -467,10 +451,10 @@ def test_row20_delete_button_and_toast_undo_and_keep_only_with_a_keep_time(
 
 @pytest.mark.row(21)
 def test_row21_empty_history_is_one_line_and_starts_captioning(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     started: list[None] = []
-    empty_store = _store(tmp_path / "empty.db")
+    empty_store = _store()
     page = _page(empty_store, start_captioning=lambda: started.append(None))
     try:
         assert page.empty.isVisible()
@@ -486,14 +470,13 @@ def test_row21_empty_history_is_one_line_and_starts_captioning(
         page.close()
         empty_store.close()
 
-    archive = _store(tmp_path / "one.db")
+    archive = _store()
     _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Lesson two")
     page = _page(archive, start_captioning=lambda: started.append(None))
     try:
         assert page.list.isVisible() and not page.empty.isVisible()
         _click_row(page, "b")
-        _confirm_delete()
-        QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
+        _click_delete(page)
         assert page.empty.isVisible() and not page.list.isVisible()
         toast = current_toast()
         assert toast is not None
@@ -556,10 +539,8 @@ def _activate(page: HistoryPage) -> None:
     assert QTest.qWaitForWindowActive(window)
 
 
-def test_rename_editor_fits_styled_history_row(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    archive = _store(tmp_path / "history.db")
+def test_rename_editor_fits_styled_history_row(qapp: QApplication) -> None:
+    archive = _store()
     _session(archive, "b", NOW, "Spanish language practice")
     page = _page(archive)
     try:
@@ -602,9 +583,9 @@ def _lines(
 
 @pytest.mark.row(23)
 def test_row23_margin_minutes_and_the_panel_lists_the_sessions_saved_lines(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     other = _session(archive, "a", datetime(2026, 11, 29, 9, tzinfo=UTC), "Lesson one")
     _lines(
         archive,
@@ -689,9 +670,9 @@ def test_row26_note_typed_in_place_and_key_word_kept_with_one_press(
 
 @pytest.mark.row(27)
 def test_row27_ctrl_f_shows_the_count_and_enter_steps_and_wraps(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     header = _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Market")
     words = ["la casa", "un perro", "otra casa", "el gato", "casa grande"]
     _lines(
@@ -759,9 +740,9 @@ ROW24_SAVED = (2, 4, 6)
 
 @pytest.mark.row(24)
 def test_row24_marks_on_the_right_edge_and_brackets_step_both_ways(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     header = _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Market")
     _numbered(archive, header, 7)
     for number in ROW24_SAVED:
@@ -821,9 +802,9 @@ def _many(archive: SqliteHistory) -> None:
 
 
 def test_row25_opened_at_a_line_is_tinted_and_alt_left_returns(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _many(archive)
     page = _page(archive)
     if page.list.verticalScrollBar().maximum() == 0:
@@ -876,13 +857,11 @@ def test_row25_opened_at_a_line_is_tinted_and_alt_left_returns(
 
 
 @pytest.mark.row(25)
-def test_row25_alt_left_returns_to_the_same_row_and_scroll(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_row25_alt_left_returns_to_the_same_row_and_scroll(qapp: QApplication) -> None:
     """Back from a session the learner opened by double-click (Alt+Left)
     shows the index again with the same row selected and the list at the
     same scroll."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _many(archive)
     page = _page(archive)
     try:
@@ -921,16 +900,31 @@ ROW25_FROM_DISK = Budget(
     150.0,
     "a kept 4,000-line session opened at one line from a fresh store, tinted",
 )
-TIMED_LINES = 4_000
+LONG_LINES = 4_000
+
+
+@pytest.fixture(scope="module")
+def long_session_seed() -> Iterator[SqliteHistory]:
+    with closing(_store()) as seed:
+        header = _session(seed, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Long")
+        _numbered(seed, header, LONG_LINES)
+        yield seed
+
+
+@pytest.fixture
+def long_session_path(tmp_path: Path, long_session_seed: SqliteHistory) -> Path:
+    path = tmp_path / "history.db"
+    save_history(long_session_seed, path)
+    return path
 
 
 @pytest.mark.row(24)
 @pytest.mark.timing
-def test_row24_a_step_is_within_16_ms(qapp: QApplication, tmp_path: Path) -> None:
-    archive = _store(tmp_path / "history.db")
+def test_row24_a_step_is_within_16_ms(qapp: QApplication) -> None:
+    archive = _store()
     header = _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Long")
-    _numbered(archive, header, TIMED_LINES)
-    for number in (1, 1_000, 2_000, 3_000, TIMED_LINES):
+    _numbered(archive, header, LONG_LINES)
+    for number in (1, 1_000, 2_000, 3_000, LONG_LINES):
         archive.add_mark(SessionMark("b", number, "sentence", f"saved-{number}", 0, 4))
     page = _page(archive)
     try:
@@ -951,7 +945,7 @@ def test_row24_a_step_is_within_16_ms(qapp: QApplication, tmp_path: Path) -> Non
                 + [lambda: step(Qt.Key.Key_BracketLeft)] * 4,
             ),
         )
-        assert _number(session) in (1, 1_000, 2_000, 3_000, TIMED_LINES)
+        assert _number(session) in (1, 1_000, 2_000, 3_000, LONG_LINES)
     finally:
         page.close()
         archive.close()
@@ -959,17 +953,12 @@ def test_row24_a_step_is_within_16_ms(qapp: QApplication, tmp_path: Path) -> Non
 
 @pytest.mark.timing
 def test_row25_open_at_a_line_from_disk_is_within_150_ms(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, long_session_path: Path
 ) -> None:
-    path = tmp_path / "history.db"
-    archive = _store(path)
-    header = _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Long")
-    _numbered(archive, header, TIMED_LINES)
-    archive.close()
     # Each try opens the store afresh, so nothing of the session is in memory.
-    stores = [_store(path) for _ in range(5)]
+    stores = [_store(long_session_path) for _ in range(5)]
     pages = [_page(store) for store in stores]
-    at = TIMED_LINES - 500
+    at = LONG_LINES - 500
 
     def open_at(page: HistoryPage) -> None:
         page.open_session("b", at)
@@ -995,29 +984,21 @@ def test_row25_open_at_a_line_from_disk_is_within_150_ms(
             store.close()
 
 
-ROW28_LINES = 4_000
-
-
 @pytest.mark.row(28)
 def test_row28_every_one_of_4000_lines_is_there_after_first_paint(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, long_session_path: Path
 ) -> None:
     """The deterministic twin of `test_history_edits_timing.py`'s first paint."""
-    path = tmp_path / "history.db"
-    archive = _store(path)
-    header = _session(archive, "b", datetime(2026, 11, 29, 12, tzinfo=UTC), "Long")
-    _numbered(archive, header, ROW28_LINES)
-    archive.close()
-    fresh = _store(path)
+    fresh = _store(long_session_path)
     page = _page(fresh)
     try:
         session = _open(page, "b")
         view = session.transcript
         view.viewport().repaint()
-        assert view.count() == ROW28_LINES
+        assert view.count() == LONG_LINES
         assert [
             view.item(i).data(Qt.ItemDataRole.UserRole) for i in range(view.count())
-        ] == list(range(1, ROW28_LINES + 1))
+        ] == list(range(1, LONG_LINES + 1))
         assert all(
             f"línea {i + 1}\n" in view.item(i).text() for i in range(view.count())
         )
@@ -1025,9 +1006,9 @@ def test_row28_every_one_of_4000_lines_is_there_after_first_paint(
         QApplication.processEvents()
         view.viewport().repaint()
         last = view.currentItem()
-        assert last is not None and last.data(Qt.ItemDataRole.UserRole) == ROW28_LINES
+        assert last is not None and last.data(Qt.ItemDataRole.UserRole) == LONG_LINES
         assert view.viewport().rect().intersects(view.visualItemRect(last))
-        assert last.text().endswith(f"línea {ROW28_LINES}\n        line {ROW28_LINES}")
+        assert last.text().endswith(f"línea {LONG_LINES}\n        line {LONG_LINES}")
     finally:
         page.close()
         fresh.close()
@@ -1039,7 +1020,7 @@ def test_row22_1000_sessions_build_once_and_scrolling_reads_nothing(
 ) -> None:
     path = tmp_path / "history-1000.db"
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
-    with closing(_store(Path(":memory:"))) as seed:
+    with closing(_store()) as seed:
         for number in range(1000):
             _session(
                 seed,
@@ -1092,13 +1073,11 @@ def _type_search(page: HistoryPage, text: str) -> None:
 
 
 @pytest.mark.row(17)
-def test_row17_typed_search_finds_a_name_a_note_and_a_line(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_row17_typed_search_finds_a_name_a_note_and_a_line(qapp: QApplication) -> None:
     """Row 17: what the learner types into History's search finds a session
     by its name, by its note and by one of its lines - each query lists
     exactly its session."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     _session(archive, "named", start, "Cooking show")
     _session(archive, "noted", start - timedelta(hours=1), "Lesson two")
@@ -1131,12 +1110,10 @@ def test_row17_typed_search_finds_a_name_a_note_and_a_line(
 
 
 @pytest.mark.row(17)
-def test_row17_each_keystroke_runs_one_line_search(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_row17_each_keystroke_runs_one_line_search(qapp: QApplication) -> None:
     """Row 17's deterministic twin of the 30 ms budget: each keystroke in
     History's search filters once - one line search per character typed."""
-    archive = _CountingHistory(tmp_path / "history.db")
+    archive = _CountingHistory(Path(":memory:"))
     _session(
         archive, "a", datetime(2026, 11, 29, 12, tzinfo=UTC), "Lesson", line="hola"
     )
@@ -1169,12 +1146,12 @@ def _fixed_session(archive: SqliteHistory) -> SessionHeader:
 
 @pytest.mark.row(101)
 def test_row101_history_search_finds_the_misheard_and_the_fixed_word_and_says_which(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Row 101 in History: typing the misheard word finds the session and
     says "In the line as heard"; typing the fixed word finds it too, "In the
     fix"."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _fixed_session(archive)
     _session(archive, "other", datetime(2026, 11, 29, 10, tzinfo=UTC), "Other")
     page = _page(archive)
@@ -1195,10 +1172,10 @@ def test_row101_history_search_finds_the_misheard_and_the_fixed_word_and_says_wh
 
 @pytest.mark.row(101)
 def test_row101_history_search_classifies_legacy_and_overlapping_fixes_per_line(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Legacy fixes remain fixes, while an as-heard hit wins only on its row."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     header = _session(archive, "f", start, "Market")
     archive.add_lines(
@@ -1236,11 +1213,11 @@ def test_row101_history_search_classifies_legacy_and_overlapping_fixes_per_line(
 
 @pytest.mark.row(101)
 def test_row101_session_find_finds_both_words_and_says_in_the_line_as_heard(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Row 101 in a session: Ctrl+F, then the misheard word finds the fixed
     line and says "in the line as heard"; the fixed word finds it too."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _fixed_session(archive)
     page = _page(archive)
     try:
@@ -1318,8 +1295,17 @@ def _type_fix(session: SessionPage, text: str) -> None:
 
 
 @pytest.fixture
-def edit_learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+def edit_learner(qapp: QApplication) -> Iterator[LearningTools]:
+    yield from _edit_learner(":memory:")
+
+
+@pytest.fixture
+def persisted_learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+    yield from _edit_learner(tmp_path / "learning.sqlite")
+
+
+def _edit_learner(path: Path | str) -> Iterator[LearningTools]:
+    store = SqliteLearningStore(path)
     learner = LearningTools(
         Vocabulary(store, lambda *_: None, "unknown", Clock()),
         EnglishDictionary(english_sample()),
@@ -1333,12 +1319,12 @@ def edit_learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
 
 @pytest.mark.row(97)
 def test_row97_e_saves_the_line_and_opens_the_editor_ticked_with_as_heard_beneath(
-    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
+    qapp: QApplication, edit_learner: LearningTools
 ) -> None:
     """Row 97: E on a selected line saves it as a sentence once and opens the
     editor, "Also fix it in the transcript" ticked, "As heard: ..." beneath
     the text being fixed."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _heard_session(archive)
     vocabulary = edit_learner.vocabulary
     partial = vocabulary.save_sentence(
@@ -1504,7 +1490,7 @@ def test_row99_show_as_heard_and_show_the_fix_toggle_and_lines_stay_byte_for_byt
 
 @pytest.mark.row(100)
 def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
-    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
+    qapp: QApplication, tmp_path: Path, persisted_learner: LearningTools
 ) -> None:
     """Row 100: with "Also fix it in the transcript" unticked, a saved edit
     leaves the line as heard with its bookmark and a small "edited copy"
@@ -1516,7 +1502,7 @@ def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
         header, [SessionLine("f", 2, header.started_at, "otra línea", "another line")]
     )
     stored = _raw_lines(path)
-    vocabulary = edit_learner.vocabulary
+    vocabulary = persisted_learner.vocabulary
     whole = vocabulary.save_sentence(
         (SentencePart("la casa roja", "the red house"),),
         "la casa roja",
@@ -1526,7 +1512,9 @@ def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
         1,
     )
     page = _page(
-        archive, learner=edit_learner, saved_sentences=vocabulary.sentences_saved_in
+        archive,
+        learner=persisted_learner,
+        saved_sentences=vocabulary.sentences_saved_in,
     )
     try:
         session = _open(page, "f")
@@ -1580,14 +1568,12 @@ def test_row100_unticked_edit_keeps_the_line_as_heard_and_lights_the_saved_card(
 
 
 def test_day_headers_use_locale_date_and_midnight_session_groups_on_start_day(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Day headers format dates with Qt's locale (Today/Yesterday + date,
     then date alone) and a midnight-crossing session belongs to its start day."""
     now = datetime(2026, 12, 10, 18, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
     rows = (
         (
             "today",
@@ -1666,15 +1652,13 @@ def test_day_headers_use_locale_date_and_midnight_session_groups_on_start_day(
 
 
 def test_row_shows_time_range_length_live_now_note_key_words_and_searches_app(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Each row shows time range, title, length or Live now, app, languages,
     and stored note/key words; search matches app alongside title, note,
     key words and transcript lines."""
     now = datetime(2026, 12, 10, 21, 30, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
     archive.add_session(
         SessionHeader(
             "live",
@@ -1853,7 +1837,7 @@ def test_row97_session_e_guarded_in_text_inputs_and_editor_cancel_esc_ctrl_enter
 
 @pytest.mark.row(100)
 def test_row100_session_clicking_edited_copy_reveals_and_lights_saved_card(
-    qapp: QApplication, tmp_path: Path, edit_learner: LearningTools
+    qapp: QApplication, edit_learner: LearningTools
 ) -> None:
     """Row 100 polish: clicking 'edited copy' in SessionPage's heading opens the
     Saved rail and selects and lights the corresponding saved card."""
@@ -1863,7 +1847,7 @@ def test_row100_session_clicking_edited_copy_reveals_and_lights_saved_card(
 
     from polyglotic_desktop.ui_next.transcript_window import PAD
 
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     _heard_session(archive, saved=True)
     vocabulary = edit_learner.vocabulary
     vocabulary.save_sentence(
@@ -1907,11 +1891,11 @@ def test_row100_session_clicking_edited_copy_reveals_and_lights_saved_card(
 
 @pytest.mark.row(101)
 def test_row101_session_find_checks_translation_plurals_and_avoids_false_as_heard(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Row 101 polish: singular/plural line counts, translation-only as-heard hits,
     no false as-heard on unchanged shared words, and per-row qualifier on Enter."""
-    archive = _store(tmp_path / "history.db")
+    archive = _store()
     header = _fixed_session(archive)
     archive.add_lines(
         header,

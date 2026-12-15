@@ -30,7 +30,7 @@ import threading
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 
-from polyglotic_desktop.adapters.meanings_file import _newest_beside
+from polyglotic_desktop.adapters.meanings_file import _in_memory_sqlite, _newest_beside
 
 FORMAT = "1"
 KIND = "audio"
@@ -113,28 +113,17 @@ def write_audio(
     start, and each word's own part, in word order so a build is the same
     byte for byte."""
     kept = sorted(clips)
-    path.unlink(missing_ok=True)
-    db = sqlite3.connect(path)
-    try:
+    with _in_memory_sqlite(path) as db:
         # A clip is ~2.6 kB: on SQLite's default 4 kB pages each one fills a
         # page of its own, and 10,000 words took 40 MB for 26 MB of sound
         # (polyglotic-hq 405). On 64 kB pages the file is the sound and ~5 %.
         db.execute(f"PRAGMA page_size = {PAGE_SIZE}")
         db.executescript(SCHEMA)
-        facts = {
-            **info,
-            "kind": KIND,
-            "format": FORMAT,
-            "codec": CODEC,
-            "words": str(len(kept)),
-        }
+        facts = {**info, "kind": KIND, "format": FORMAT}
+        facts.update(codec=CODEC, words=str(len(kept)))
         db.executemany("INSERT INTO info VALUES (?, ?)", sorted(facts.items()))
         db.execute("INSERT INTO head VALUES (?)", (head,))
         db.executemany("INSERT INTO clips VALUES (?, ?)", kept)
-        db.commit()
-        db.execute("VACUUM")
-    finally:
-        db.close()
 
 
 def audio_beside(folders: Sequence[Path], dictionary: str) -> SqliteAudio | None:

@@ -76,7 +76,7 @@ def _update(
 
 
 def test_urgent_ops_never_overtake_pending_finished_captions(tmp_path: Path) -> None:
-    """2966: edit_line, pin, queue_mark, recent_sessions, latest_session, end,
+    """2966: edit_line, pin, queue_mark, recent_sessions, end,
     delete, and mid-session language-header updates must never overtake or lose
     pending batched _Finished captions."""
     archive_path = tmp_path / "history.db"
@@ -109,14 +109,11 @@ def test_urgent_ops_never_overtake_pending_finished_captions(tmp_path: Path) -> 
                 SessionMark(session_id, ref2.line_number, "sentence", "s-1", 0, 6)
             )
         )
-        latest = subscription.recorder.latest_session()
         recent = subscription.recorder.recent_sessions(limit=5)
 
         assert pinned.result(timeout=5) is True
-        latest_header = latest.result(timeout=5)
         recent_headers = recent.result(timeout=5)
-        assert latest_header is not None and latest_header.id == session_id
-        assert [h.id for h in recent_headers] == [session_id]
+        assert [(h.id, h.keep) for h in recent_headers] == [(session_id, True)]
 
         # Queue another session and delete it immediately after a finished caption.
         ref_del = subscription(_update("c-del", "Temporary", source="other-app"))

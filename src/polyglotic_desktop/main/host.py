@@ -93,12 +93,8 @@ class OsAdapters:
     app_capture_support: Callable[[], AppCaptureSupport]
     """Whether this Windows captures one app alone: yes, try, or no
     (decision 0076)."""
-    app_capture_trial: Callable[[], AppCaptureTrial]
     app_capture: Callable[[int, str, AppCaptureTrial | None], AudioCapture]
     everything_else_capture: Callable[[int, AppCaptureTrial | None], AudioCapture]
-    windows_build: Callable[[], str]
-    """Windows' build and update (`19045.5131`), for the log's line on
-    capturing apps one by one (decision 0076)."""
     system_capture: Callable[[str | None], AudioCapture]
     speaker_capture: Callable[[str | None], AudioCapture]
     mic_capture: Callable[[str | None], AudioCapture]
@@ -131,22 +127,12 @@ class OsAdapters:
     light_taskbar: LightTaskbar
     taskbar_identity: TaskbarIdentity
     """The app's ID on the taskbar (decision 0051)."""
-    store_package: StorePackage
-    """The Microsoft Store's package this copy runs from, if it does
-    (decision 0056)."""
     os_name: Callable[[], Os]
     os_version: OsVersion
     data_folder: DataFolder
     settings_folder: DataFolder
     show_error: ErrorBox
     seconds_since_launch: LaunchClock
-    read_fonts: Callable[[], bool]
-    """Has Qt read the OS's fonts now, on the calling thread, without
-    holding Python's interpreter (`ui_next.fonts_ahead`, decision 0112)."""
-    make_native_window: Callable[[int], bool]
-    """Gives the QWidget at an address its window of the OS's, on the
-    calling thread, without holding the interpreter
-    (`ui_next.first_window`, decision 0113)."""
     hold_key: Callable[
         [str, Callable[[], None], Callable[[], None], Callable[[], None]], HoldKey
     ]
@@ -155,6 +141,19 @@ class OsAdapters:
     type_text: TypeText
     keyboard_window: KeyboardWindow
     type_text_for: Callable[[str, int], bool]
+    windows_build: Callable[[], str] = lambda: ""
+    """Windows' build and update (`19045.5131`), for the log's line on
+    capturing apps one by one (decision 0076)."""
+    store_package: StorePackage = lambda: None
+    """The Microsoft Store's package this copy runs from, if it does
+    (decision 0056)."""
+    read_fonts: Callable[[], bool] = lambda: False
+    """Has Qt read the OS's fonts now, on the calling thread, without
+    holding Python's interpreter (`ui_next.fonts_ahead`, decision 0112)."""
+    make_native_window: Callable[[int], bool] = lambda _widget: False
+    """Gives the QWidget at an address its window of the OS's, on the
+    calling thread, without holding the interpreter
+    (`ui_next.first_window`, decision 0113)."""
     activate_from_tray: Callable[[], None] | None = None
     window_is_ours: Callable[[int], bool] = lambda _window: False
     clipboard_typing: bool = False
@@ -345,7 +344,6 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
     return OsAdapters(
         app_list=apps.WindowsAppList,
         app_capture_support=capture.app_capture_support,
-        app_capture_trial=capture.Trial,
         app_capture=capture.AppCapture,
         everything_else_capture=capture.EverythingElseCapture,
         windows_build=windows.windows_build,
@@ -443,10 +441,8 @@ def macos_adapters() -> OsAdapters:
     return OsAdapters(
         app_list=apps.MacAppList,
         app_capture_support=capture.app_capture_support,
-        app_capture_trial=capture.Trial,
         app_capture=capture.AppCapture,
         everything_else_capture=capture.EverythingElseCapture,
-        windows_build=capture.no_windows_build,
         system_capture=capture.SystemCapture,
         speaker_capture=capture.SpeakerCapture,
         mic_capture=capture.MicCapture,
@@ -464,15 +460,12 @@ def macos_adapters() -> OsAdapters:
         light_taskbar=mac.light_menu_bar,
         activate_from_tray=on_top.activate_from_status_item,
         taskbar_identity=not_yet.same_name,
-        store_package=not_yet.none_found,
         os_name=mac.os_name,
         os_version=mac.os_version,
         data_folder=mac.data_folder,
         settings_folder=mac.data_folder,
         show_error=mac.show_error,
         seconds_since_launch=mac.seconds_since_launch,
-        read_fonts=not_yet.not_done,
-        make_native_window=not_yet.not_made,
         hold_key=dictation_key,
         type_text=text_input.type_text,
         keyboard_window=text_input.keyboard_window,
@@ -480,7 +473,6 @@ def macos_adapters() -> OsAdapters:
         window_is_ours=text_input.window_is_ours,
         typing_permission=text_input.Permission(),
         mic_permission=mic_permission.Permission(),
-        metered=not_yet.not_metered,
         common_apps=categories.COMMON_APPS,
         app_name=categories.shown_name,
         app_category=categories.category_of,
@@ -581,10 +573,8 @@ def linux_adapters() -> OsAdapters:
     return OsAdapters(
         app_list=apps.LinuxAppList,
         app_capture_support=capture.app_capture_support,
-        app_capture_trial=capture.Trial,
         app_capture=capture.AppCapture,
         everything_else_capture=capture.EverythingElseCapture,
-        windows_build=capture.no_windows_build,
         system_capture=capture.SystemCapture,
         speaker_capture=partial(capture.SystemCapture, strict_device=True),
         mic_capture=capture.MicCapture,
@@ -604,7 +594,6 @@ def linux_adapters() -> OsAdapters:
         taskbar_identity=partial(
             menu_entry.taskbar_identity, icon=icons.ICONS / "polyglotic.svg"
         ),
-        store_package=not_yet.none_found,
         platform_kind=linux.platform_kind(),
         os_name=linux.os_name,
         os_version=linux.os_version,
@@ -612,8 +601,6 @@ def linux_adapters() -> OsAdapters:
         settings_folder=linux.data_folder,
         show_error=linux.show_error,
         seconds_since_launch=linux.seconds_since_launch,
-        read_fonts=not_yet.not_done,
-        make_native_window=not_yet.not_made,
         hold_key=hold,
         dictation=False,
         list_voices_at_start=False,  # 646: start speech-dispatcher on demand

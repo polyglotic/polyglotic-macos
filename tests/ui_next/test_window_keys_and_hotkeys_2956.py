@@ -517,7 +517,7 @@ def test_row54_words_page_table_and_detail_follow_find_back_and_rename(
     )
 
     keys = LocalKeys()
-    page = WordsPage(tools, None, local_keys=keys)
+    page = WordsPage(tools, local_keys=keys)
     MADE.append(page)
     page.resize(960, 680)
     page.show()
@@ -703,7 +703,7 @@ def test_duplicate_window_keys_resolve_by_order_without_shortcut_ambiguity(
             spoken_language="zh",
         )
         w_keys = LocalKeys()
-        w_page = WordsPage(tools, None, local_keys=w_keys)
+        w_page = WordsPage(tools, local_keys=w_keys)
         MADE.append(w_page)
         w_page.resize(960, 680)
         w_page.show()
@@ -1374,7 +1374,7 @@ def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfa
             "computer",
             LookupContext(sentence="我的电脑"),
         )
-        words_page = WordsPage(tools, None, local_keys=keys)
+        words_page = WordsPage(tools, local_keys=keys)
         MADE.append(words_page)
         words_page.resize(960, 680)
         words_page.show()

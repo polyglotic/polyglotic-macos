@@ -2450,7 +2450,7 @@ def linked_with(line: Line, marked: Marked) -> list[tuple[Marked, int]]:
 
 
 BAR_CONTRAST = 4.5
-
+"""Use text contrast for the bar so icons stay legible over translucent panels (272)."""
 
 LIGHT_DANGER = "#b42318"
 """High-contrast crimson for Stop on light panels (MARGIN.light.DANGER)."""

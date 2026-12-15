@@ -398,3 +398,18 @@ def test_caption_faces_and_ecdicts_meanings_go_on_one_list(
     assert read_fonts(data) == read_fonts(before) and read_fonts(data)
     (entry,) = read_built_in(data)
     assert [r.file for r in entry.riders] == [f"ecdict-es-{VERSION}.meanings"]
+
+
+def test_write_meanings_is_byte_repeatable_and_preserves_existing_on_error(
+    tmp_path: Path,
+) -> None:
+    first = tmp_path / "nested" / "a.meanings"
+    second = tmp_path / "nested" / "b.meanings"
+    rows = [("ecdict:b", ("uno",), False), ("ecdict:a", ("dos",), True)]
+    write_meanings(first, {"dictionary": "ecdict"}, rows)
+    write_meanings(second, {"dictionary": "ecdict"}, reversed(rows))
+    assert first.read_bytes() == second.read_bytes()
+    before = first.read_bytes()
+    with pytest.raises(ValueError, match="line break"):
+        write_meanings(first, {}, [("ecdict:a", ("a\nb",), False)])
+    assert first.read_bytes() == before

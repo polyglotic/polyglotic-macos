@@ -151,6 +151,7 @@ class ReadingSentenceLabel(QLabel):
         self._link_px = link_px
         self._underline_gap = underline_gap
         self._text_role = text_role
+        self._surface_colors: tuple[str, str, str, str, bool] | None = None
         self._spoken_spans: tuple[tuple[int, int], ...] = ()
         self._last_colours: tuple[QColor | None, ...] = ()
         self._ruby_key: tuple[str, float, bool, int] | None = None
@@ -492,11 +493,27 @@ class ReadingSentenceLabel(QLabel):
         )
         return [picked] * len(placed)
 
+    def set_surface_colors(
+        self, colors: tuple[str, str, str, str, bool] | None
+    ) -> None:
+        """Override app theme colours (`(surface, text, dim, accent, dark)`) on glass."""
+        if self._surface_colors != colors:
+            self._surface_colors = colors
+            self.update()
+
     def paintEvent(self, event: QPaintEvent) -> None:
         if not self._use_custom_paint():
             super().paintEvent(event)
             return
         theme = style.current()
+        if self._surface_colors is not None:
+            surface_bg, text_ink, dim_ink, accent_ink, is_dark = self._surface_colors
+        else:
+            surface_bg = theme["SURFACE"]
+            text_ink = theme[self._text_role]
+            dim_ink = theme["TEXT_DIM"]
+            accent_ink = theme["ACCENT"]
+            is_dark = theme.dark
         layout, ruby, above, below, _, _ = self._layout_for(self.width())
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -506,10 +523,10 @@ class ReadingSentenceLabel(QLabel):
             text_len = len(self.text())
             r, g, b, a = karaoke_fill(
                 self._speaker_colour,
-                theme["SURFACE"],
-                theme["TEXT"],
-                theme["ACCENT"],
-                dark=theme.dark,
+                surface_bg,
+                text_ink,
+                accent_ink,
+                dark=is_dark,
             )
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(r, g, b, a))
@@ -521,7 +538,7 @@ class ReadingSentenceLabel(QLabel):
                 if end > start:
                     for rect in span_rects(layout, start, end):
                         painter.drawRoundedRect(rect.adjusted(-2, 0, 2, 0), 6, 6)
-        painter.setPen(QColor(theme[self._text_role]))
+        painter.setPen(QColor(text_ink))
         selections: list[QTextLayout.FormatRange] = []
         if self._links and self._colour_words:
             for start, end, color in self._links:
@@ -560,7 +577,7 @@ class ReadingSentenceLabel(QLabel):
                     bar = QRectF(x1, y, x2 - x1, thick)
                     painter.drawRoundedRect(bar, thick / 2, thick / 2)
         if ruby is not None:
-            base = QColor(theme["TEXT_DIM"])
+            base = QColor(dim_ink)
             if above:
                 colours = self._colours_for(above, base, theme)
                 self._last_colours = tuple(colours)

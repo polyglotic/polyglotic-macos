@@ -179,7 +179,6 @@ class Transcripts(QObject):
         """Back to live's hotkey as the OS writes it ("" none: 567)."""
         self.say_it: SelectionReading | None = None
         self.line_speaker: LineSpeaker | None = None
-        """Reads a selection aloud from its menu (polyglotic-hq 495)."""
         self.open_recorded_line: Callable[[LineRef, TranscriptWindow], bool] | None = (
             None
         )
@@ -379,8 +378,10 @@ class Transcripts(QObject):
         look = self.windows.look
         for shown in self.shown.values():
             shown.follow_look(look)
-        for panel in self.side_panels.shown.values():
-            panel.follow_look(look)
+        for host, panel in self.side_panels.shown.items():
+            host_look = self.side_panels.host_look(host)
+            if host_look != panel._look:
+                panel.follow_look(host_look)
 
     def _links_wanted(self, on: bool) -> None:
         self.links_wanted.emit(bool(on))
@@ -930,8 +931,6 @@ class Transcripts(QObject):
         return super().eventFilter(watched, event)
 
     def use_say_it(self, reading: SelectionReading) -> None:
-        """Each transcript's selection menu says it aloud through `reading`
-        (`main`'s: the PC's voices, polyglotic-hq 495)."""
         self.say_it = reading
         for shown in self.shown.values():
             shown.list.use_say_it(reading)

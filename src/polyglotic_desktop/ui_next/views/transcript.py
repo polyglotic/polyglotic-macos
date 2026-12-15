@@ -59,7 +59,7 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.placement import Rect, Size
 from polyglotic_desktop.ui_next.views.scroll import Scroll
-from polyglotic_desktop.ui_next.views.sentences import Piece, SavedKey, saved_key
+from polyglotic_desktop.ui_next.views.sentences import SavedKey, saved_key
 
 STORED_KEY = "transcripts"
 """The setting the transcripts' own choices are stored under, by app."""
@@ -295,19 +295,7 @@ def selected_text(lines: Sequence[Line], one: Spot, other: Spot) -> str:
     listed: a search's matches while searching), as they show: what was
     said and its translation, each row on a line of its own, in order.
     Lines scrolled out of view count too."""
-    return "\n".join(
-        row.text[start:end] for _, row, start, end in _pieces(lines, one, other)
-    )
-
-
-def selected_pieces(lines: Sequence[Line], one: Spot, other: Spot) -> list[Piece]:
-    """What's selected between `one` and `other`, as rows with their
-    selected characters, in reading order: what `views.sentences` saves
-    (polyglotic-hq 459)."""
-    return list(_pieces(lines, one, other))
-
-
-def _pieces(lines: Sequence[Line], one: Spot, other: Spot) -> Iterator[Piece]:
+    selected = []
     start, end = sorted((one, other))
     first = bisect.bisect_left(lines, start[0], key=lambda ln: ln.key)
     for index in range(first, len(lines)):
@@ -315,7 +303,8 @@ def _pieces(lines: Sequence[Line], one: Spot, other: Spot) -> Iterator[Piece]:
         if line.key > end[0]:
             break
         for row, begin, stop in _spans(line, start, end):
-            yield line, line.rows[row], begin, stop
+            selected.append(line.rows[row].text[begin:stop])
+    return "\n".join(selected)
 
 
 @dataclass(frozen=True, slots=True)

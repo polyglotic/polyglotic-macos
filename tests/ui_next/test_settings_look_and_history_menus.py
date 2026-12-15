@@ -4,16 +4,13 @@ History's DescribedCombo menus."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 
 import numpy as np
 import pytest
-import shiboken6
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
@@ -23,7 +20,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from tests.budget_judge import Sampled, sampled, within
-from tests.ui.fakes import MemorySettingsStore
+from tests.ui.fakes import FakeSoundCommands, MemorySettingsStore
+from tests.ui_next.settings_window import show_settings
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -65,35 +64,6 @@ SEARCH_KEYSTROKE = Budget(
 )
 """PARITY row 60: a keystroke to results within 30 ms."""
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
-
-class _FakeSoundCommands:
-    def set_speaker_device(self, device: str | None) -> None:
-        return None
-
-    def set_mic_device(self, device: str | None) -> None:
-        return None
-
-    def set_my_speech(self, on: bool) -> None:
-        return None
-
-    def look_for_devices(self, found: object) -> None:
-        return None
-
-    def mic_peak(self) -> float | None:
-        return None
-
 
 def _home_with_sound() -> tuple[Page, SoundCard]:
     home = Page("Home")
@@ -101,7 +71,7 @@ def _home_with_sound() -> tuple[Page, SoundCard]:
     filler = QWidget()
     filler.setMinimumHeight(900)
     home.content.addWidget(filler)
-    sound = SoundCard(SoundView(Sound(), _FakeSoundCommands()))
+    sound = SoundCard(SoundView(Sound(), FakeSoundCommands()))
     home.content.addWidget(sound)
     return home, sound
 
@@ -118,15 +88,7 @@ def _window(
         look=look or LookView(CaptionLook()),
         session_languages=session_languages or LanguagesView(SessionLanguages()),
     )
-    window = MainWindow(QAction("Quit"))
-    MADE.append(window)
-    window.add_page("home", "Home", home)
-    window.add_page("learning", "Languages", QWidget())
-    window.add_page("settings", "Settings", page, "foot")
-    window.resize(1100, 740)
-    window.show()
-    window.go_to("settings")
-    qapp.processEvents()
+    window = show_settings(qapp, page, home)
     return window, page, sound
 
 
@@ -375,7 +337,7 @@ def test_history_keep_for_menu_explains_each_choice_beside_the_open_list(
         )
     )
     page = HistoryPage(archive, retention=Retention(KeepFor.FOREVER), now=now)
-    MADE.append(page)
+    kept_widgets.append(page)
     page.resize(900, 700)
     page.show()
     qapp.processEvents()
@@ -438,7 +400,7 @@ def test_session_playback_speed_menu_explains_each_choice_beside_the_open_list(
             return None
 
     playback = SessionPlayback(audio, _Speaker(), lambda *_: None)
-    MADE.append(playback)
+    kept_widgets.append(playback)
     playback.resize(700, 120)
     playback.show()
     qapp.processEvents()

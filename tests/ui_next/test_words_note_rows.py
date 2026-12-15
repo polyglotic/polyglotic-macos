@@ -1,7 +1,5 @@
-"""A saved word's note on its row in Words (1903; crosswalk rows 103-105):
-the meaning cell invites a note or shows it with the Edited mark above the
-dictionary's meaning, and the note is written at the row, Ctrl+Enter
-saving and Esc cancelling. Made-up notes only."""
+"""Closed rows mark notes with a pill. The detail view shows the whole
+note and the row's More menu opens the note editor (rows 103–105)."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -41,7 +39,7 @@ class Words:
     entry_id: EntryId
     path: Path
 
-    def table(self, tab: int = SAVED_TAB) -> WordTable:
+    def table(self) -> WordTable:
         open_tab(self.page, SAVED_TAB)
         self.page.select_tab(SAVED_TAB)
         return self.page.words
@@ -97,7 +95,7 @@ def words_with_a_saved_word(tmp_path: Path, note: str = "") -> Iterator[Words]:
     )
     if note:
         vocabulary.edit_saved_word_note(word.entry_id, note)
-    page = WordsPage(learner, None)
+    page = WordsPage(learner)
     learner.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -119,7 +117,9 @@ def edit_at_the_row(
     """Open the note editor at the saved word's row and drive the modal
     editor once it shows: (the cell on screen, the editor's frame)."""
     table = words.table()
-    index = words.meaning_cell(table)
+    index = words.meaning_cell(table).siblingAtColumn(
+        table.words.columns.index(Column.MORE)
+    )
     cell = table.visualRect(index)
     on_screen = QRect(table.viewport().mapToGlobal(cell.topLeft()), cell.size())
     errors: list[BaseException] = []
@@ -146,8 +146,13 @@ def edit_at_the_row(
                 errors.append(AssertionError("the note editor stayed open"))
                 dialog.reject()
 
+    table.act(index)
+    menu = words.page.menu
+    assert menu is not None and menu.isVisible()
+    edit = next(action for action in menu.actions() if action.text() == "Edit note")
+    menu.close()
     QTimer.singleShot(0, when_shown)
-    words.page._word_acted(Column.EDIT, str(words.entry_id), on_screen)
+    edit.trigger()
     settle()
     if errors:
         raise errors[0]
@@ -178,7 +183,6 @@ def test_row105_a_saved_note_shows_edited_above_the_unchanged_meaning(
     from polyglotic_desktop.ui_next.word_table import (
         ROW,
         _font,
-        meaning_lines,
         note_mark,
     )
 
@@ -194,7 +198,6 @@ def test_row105_a_saved_note_shows_edited_above_the_unchanged_meaning(
         assert said == [words.meaning(), note_mark()]
         assert words.meaning() != multiline_note
         item = table.words.items[0]
-        assert len(meaning_lines(item, words.meaning())) == 1
         base = table.font()
         meaning_h = QFontMetrics(_font(base, 13)).height()
         details_h = details_row_height(
@@ -254,7 +257,7 @@ def test_row105_closed_row_note_pill_reserves_width_with_language_tag(
     for i in range(6):
         zh.vocabulary.caption_finished(f"c{i}", zh.words_in("电脑"), False)
 
-    page = WordsPage([zh, en], None)
+    page = WordsPage([zh, en])
     page.resize(820, 640)
     page.show()
     try:
@@ -361,7 +364,9 @@ def test_row104_the_note_editor_opens_at_the_row_and_ctrl_enter_saves(
 
     with words_with_a_saved_word(tmp_path) as words:
         cell, frame = edit_at_the_row(words, write_and_save)
-        assert cell.adjusted(-8, -8, 8, 8).contains(frame.topLeft()), (cell, frame)
+        # The editor opens to the right of More or moves left to fit the screen.
+        assert abs(cell.top() - frame.top()) <= 8, (cell, frame)
+        assert frame.left() <= cell.right() + 8 and frame.right() >= cell.left() - 8
         assert words.kept_note() == NOTE
 
 

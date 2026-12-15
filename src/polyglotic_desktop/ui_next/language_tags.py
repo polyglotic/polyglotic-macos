@@ -117,15 +117,22 @@ def spoken_tag_text(code: str) -> str:
     return f"{name} · {variety}" if variety else name
 
 
-def tag_colours(code: str, theme: style.Theme, surface_bg: str) -> tuple[str, str]:
-    """Return `(pill_bg, pill_fg)` matching History's tinted pill palette."""
-    palette = TAG_DARK if theme.dark else TAG_LIGHT
+def tag_colours_for(
+    code: str, *, dark: bool, surface_bg: str, fallback_dim: str
+) -> tuple[str, str]:
+    """Return `(pill_bg, pill_fg)` for an explicit dark/light surface."""
+    palette = TAG_DARK if dark else TAG_LIGHT
     norm = code.strip().lower().replace("_", "-")
-    base = (
-        palette.get(norm) or palette.get(base_language_code(norm)) or theme["TEXT_DIM"]
-    )
+    base = palette.get(norm) or palette.get(base_language_code(norm)) or fallback_dim
     pill_bg = blend_hex(base, surface_bg, TAG_ALPHA.value)
     return pill_bg, readable_on(base, pill_bg)
+
+
+def tag_colours(code: str, theme: style.Theme, surface_bg: str) -> tuple[str, str]:
+    """Return `(pill_bg, pill_fg)` matching History's tinted pill palette."""
+    return tag_colours_for(
+        code, dark=theme.dark, surface_bg=surface_bg, fallback_dim=theme["TEXT_DIM"]
+    )
 
 
 class LanguageTag(QLabel):
@@ -141,19 +148,37 @@ class LanguageTag(QLabel):
         self.code = code.strip()
         self.pill_bg = ""
         self.pill_fg = ""
+        self._surface: tuple[bool, str, str] | None = None
         self._styling = False
         self.setTextFormat(Qt.TextFormat.PlainText)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         self._apply_style()
 
+    def set_surface(self, surface: tuple[bool, str, str] | None) -> None:
+        """Override theme detection for docked glass (`(dark, surface_bg, dim)`)."""
+        if self._surface != surface:
+            self._surface = surface
+            self._apply_style()
+
     def _apply_style(self) -> None:
         if self._styling:
             return
         self._styling = True
         try:
-            theme = style.current()
-            self.pill_bg, self.pill_fg = tag_colours(self.code, theme, theme["SURFACE"])
+            if self._surface is not None:
+                dark, surface_bg, fallback_dim = self._surface
+                self.pill_bg, self.pill_fg = tag_colours_for(
+                    self.code,
+                    dark=dark,
+                    surface_bg=surface_bg,
+                    fallback_dim=fallback_dim,
+                )
+            else:
+                theme = style.current()
+                self.pill_bg, self.pill_fg = tag_colours(
+                    self.code, theme, theme["SURFACE"]
+                )
             px = style.px(12)
             radius = max(8, (px + 6) // 2)
             sheet = (
@@ -234,36 +259,6 @@ def details_with_pills_layout(
         placed.append((x, pill_w))
         x += pill_w + gap
     return elided, details_room, tuple(placed)
-
-
-def details_with_tag_layout(
-    details: str,
-    tag: str,
-    width: int,
-    details_metrics: QFontMetrics,
-    tag_metrics: QFontMetrics,
-    *,
-    pad_x: int,
-    gap: int,
-) -> tuple[str, int, int, int]:
-    """Reserve the language pill's full width before eliding `details`.
-
-    Returns `(elided_details, details_room, pill_x_offset, pill_width)`.
-    The tag text itself is never elided.
-    """
-    elided, details_room, placed = details_with_pills_layout(
-        details,
-        (tag,) if tag else (),
-        width,
-        details_metrics,
-        tag_metrics,
-        pad_x=pad_x,
-        gap=gap,
-    )
-    if not placed:
-        return elided, details_room, 0, 0
-    pill_x, pill_w = placed[0]
-    return elided, details_room, pill_x, pill_w
 
 
 def details_row_height(

@@ -1,0 +1,101 @@
+# Run manually on a PR branch for a performance comparison without full CI.
+name: Timing
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Timing gate
+    runs-on: [sola-linux-lg]
+    permissions:
+      actions: read
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.decide.outputs.run }}
+    steps:
+      - name: Check the latest timing result for this commit
+        id: decide
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        shell: python3 {0}
+        run: |
+          import json
+          import os
+          from urllib.request import Request, urlopen
+
+          env = os.environ
+          run = True
+          if env['GITHUB_EVENT_NAME'] == 'schedule' and env['GITHUB_RUN_ATTEMPT'] == '1':
+              # Successful skipped nights trace back to a measurement of this SHA.
+              request = Request(
+                  f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/actions/workflows/timing.yml/runs"
+                  f"?branch=main&head_sha={env['GITHUB_SHA']}&status=completed&per_page=1",
+                  headers={'Authorization': f"Bearer {env['GITHUB_TOKEN']}"},
+              )
+              with urlopen(request, timeout=15) as response:
+                  runs = json.load(response)['workflow_runs']
+              run = not runs or runs[0]['conclusion'] != 'success'
+          with open(env['GITHUB_OUTPUT'], 'a') as output:
+              print('run=' + str(run).lower(), file=output)
+
+  timing:
+    name: Timing (Linux)
+    needs: gate
+    if: ${{ needs.gate.outputs.run == 'true' }}
+    runs-on: [sola-linux-lg]
+    timeout-minutes: 30
+    env:
+      UV_CONCURRENT_INSTALLS: 2
+      UV_CONCURRENT_DOWNLOADS: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          enable-cache: false
+
+      - name: Qt's system libraries
+        timeout-minutes: 8
+        env:
+          POLYGLOTIC_APT_MIRROR: ${{ vars.APT_MIRROR }}
+        run: bash tools/linux_qt_libs.sh "$RUNNER_TEMP/qt-libs" >> "$GITHUB_ENV"
+
+      - name: Install
+        run: uv sync --locked --python 3.12
+
+      - name: Verify offscreen Qt and font fallback
+        run: uv run --no-sync python -m tools.linux_qt_smoke
+
+      - name: The interface's translations (.qm)
+        run: uv run --no-sync python -m tools.i18n build
+
+      - name: Timing tests
+        id: measure
+        env:
+          CI_TIMING_REPORTS: &reports ${{ runner.temp }}/timing-${{ github.run_id }}-${{ github.run_attempt }}
+        run: |
+          mkdir -p "$CI_TIMING_REPORTS"
+          export CI_METRICS_PATH="$CI_TIMING_REPORTS/metrics.jsonl"
+          uv run --no-sync python -m tools.linux_ci timing --quiet
+
+      - name: Save measurements even on a budget failure
+        if: ${{ !cancelled() && steps.measure.outcome != 'skipped' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: timing-${{ github.run_id }}-${{ github.run_attempt }}
+          path: *reports
+          retention-days: 7

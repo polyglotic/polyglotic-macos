@@ -177,12 +177,12 @@ def test_live_strip_returns_to_main_session(qapp: QApplication, tmp_path: Path) 
         assert study.isAncestorOf(caption) and not caption.isWindow()
         assert _visible_top_level_windows() == [window]
         assert window.live_bar.isVisible()
-        assert window.live_strip.isVisible()
-        assert "Return to" in window.live_strip.toolTip()
+        assert window.live_strips[0].isVisible()
+        assert "Return to" in window.live_strips[0].toolTip()
         assert "Return to" in window.live_bar.toolTip()
 
         # 3. Click sidebar live strip -> returns to active session in original main window.
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert window.current == "study"
         assert study.isAncestorOf(caption) and not caption.isWindow()
@@ -231,7 +231,7 @@ def test_words_round_trip_keeps_live_captions(
         window = built.hub.window
         caption = built.windows.windows["system"]
 
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert window.current == "study"
         study = window.pages["study"]
@@ -259,7 +259,7 @@ def test_words_round_trip_keeps_live_captions(
         assert _visible_top_level_windows() == [window]
 
         # Return via live strip: new line is present in the same live session.
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert window.current == "study"
         assert study.isAncestorOf(caption) and not caption.isWindow()
@@ -279,7 +279,7 @@ def test_caption_close_marks_main_session_ended(
     marks it Ended, retains the last line, and hides the live strip and live bar."""
     with _live_app(tmp_path) as (built, _listener):
         window = built.hub.window
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert window.current == "study"
         study = window.pages["study"]
@@ -297,7 +297,7 @@ def test_caption_close_marks_main_session_ended(
         assert study.isVisible()
         assert study.live_badge.text() == "Ended"
         assert not study.live_dot.isVisible()
-        assert not window.live_strip.isVisible()
+        assert not window.live_strips[0].isVisible()
         assert not window.live_bar.isVisible()
         panel = study.findChild(SidePanel)
         assert panel is not None and panel.isVisible()
@@ -737,7 +737,7 @@ def test_open_transcript_on_close_matrix_and_settings_toggle(
         assert window.current == "home"
 
         # 4. Does NOT open a second view when Study is already open.
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert window.current == "study"
         assert not open_session_after_close(
@@ -1073,7 +1073,7 @@ def test_m2_study_live_badge_repolishes_on_ended_and_remount(
     and back to live green when mounted again."""
     with _live_app(tmp_path) as (built, _listener):
         window = built.hub.window
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         study = window.pages["study"]
         assert isinstance(study, StudyPage)
@@ -1106,7 +1106,7 @@ def test_m2_study_live_badge_repolishes_on_ended_and_remount(
         built.windows.set_captioned([("system", WHOLE_SYSTEM)])
         built.hub.desktop.set_connection(ConnectionState.LISTENING)
         built.hub.follow()
-        window.live_strip.click()
+        window.live_strips[0].click()
         qapp.processEvents()
         assert study.live_badge.text() == "Live"
         assert study.live_badge.property("ended") is False
@@ -1400,6 +1400,15 @@ def test_l3_live_session_bar_menu_deletes_children_after_use(
         qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         qapp.processEvents()
         assert window.live_bar.findChildren(QMenu) == []
+
+        # A reused strip must follow the current source after a reorder.
+        first, second = window.live_strips
+        window.set_live_sessions(
+            (("Discord", "Discord", ""), ("system", "PC audio", ""))
+        )
+        first.click()
+        second.click()
+        assert chosen == ["Discord", "Discord", "system"]
     finally:
         window.close()
         window.deleteLater()

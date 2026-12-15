@@ -3,29 +3,12 @@ section 6 and Q7 A; the user's F11 and F16; 261), kept as cases for the
 contrast rules since the Look editors went (decision 0306): every
 palette's text readable on its own panel, Classic the app's look."""
 
-from collections.abc import Iterator
-
 import pytest
-import shiboken6
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication
 from tests.ui_next.colour_palettes import PRESETS
 
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, contrast
-
-MADE: list[QWidget] = []
-"""Panels a test made, deleted at its end (`deleted`)."""
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each panel deleted when its test ends, not at the interpreter's exit,
-    where a panel still bound to its view can crash the run (261)."""
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            shiboken6.delete(made)
 
 
 def test_ten_presets_in_248s_order_classic_first_and_the_default() -> None:

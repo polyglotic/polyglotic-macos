@@ -30,10 +30,35 @@ from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next import languages
 
-# One record per system: Qt builds a different tree on each (Linux has no
-# minimise button and its own event dispatcher, Settings shows another help
-# topic), so each system is held to its own.
-GOLDEN = Path(__file__).resolve().parents[1] / "facades" / f"wiring-{sys.platform}.json"
+GOLDEN = Path(__file__).resolve().parents[1] / "facades" / "wiring.json"
+type Snapshot = dict[str, dict[str, object]]
+
+
+def read_records(path: Path) -> dict[str, Snapshot]:
+    if not path.exists():
+        return {}
+    records: dict[str, Snapshot] = json.loads(path.read_bytes())
+    shared = records.pop("shared")
+    return {system: shared | rows for system, rows in records.items()}
+
+
+def update_record(path: Path, system: str, snapshot: Snapshot) -> None:
+    """Accept changes on this system alone, even to previously shared rows."""
+    records = read_records(path)
+    records[system] = snapshot
+    shared = {
+        key: row
+        for key, row in snapshot.items()
+        if all(record.get(key) == row for record in records.values())
+    }
+    specific = {
+        name: {key: row for key, row in record.items() if key not in shared}
+        for name, record in records.items()
+    }
+    # One-space indentation keeps the combined record under the 500 KiB file limit.
+    data = json.dumps({"shared": shared, **specific}, sort_keys=True, indent=1)
+    path.parent.mkdir(exist_ok=True)
+    path.write_bytes((data + "\n").encode())
 
 
 def track_filters(patch: pytest.MonkeyPatch) -> dict[QObject, list[QObject]]:
@@ -114,7 +139,7 @@ the app's Quit action: a doubled and a dropped `.connect`, and a new one
 on `toggled`, which has no receivers in the record (1995)."""
 
 
-def capture(plant: str | None = None) -> dict:
+def capture(plant: str | None = None) -> Snapshot:
     os.environ["QT_QPA_PLATFORM"] = "offscreen"
     app = QApplication(["wiring"])
     app.setStyle("Fusion")
@@ -183,10 +208,10 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path)
     parser.add_argument("--plant", choices=PLANTS)
     args = parser.parse_args()
-    data = (json.dumps(capture(args.plant), sort_keys=True, indent=2) + "\n").encode()
+    snapshot = capture(args.plant)
+    data = (json.dumps(snapshot, sort_keys=True, indent=2) + "\n").encode()
     print(hashlib.sha256(data).hexdigest(), len(data))
     if args.update:
-        GOLDEN.parent.mkdir(exist_ok=True)
-        GOLDEN.write_bytes(data)
+        update_record(GOLDEN, sys.platform, snapshot)
     elif args.out:
         args.out.write_bytes(data)

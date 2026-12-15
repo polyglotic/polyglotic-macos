@@ -23,12 +23,14 @@ All the data is made up: common words and invented lines (RULES #26, #30).
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 from polyglotic_desktop.adapters import sqlite_learning
 from polyglotic_desktop.adapters.sqlite_learning import (
@@ -37,7 +39,11 @@ from polyglotic_desktop.adapters.sqlite_learning import (
     level_file,
 )
 from tools.rebuild_fixtures.plain import plain as _plain
-from tools.rebuild_fixtures.store_dump import dump, materialise, script
+from tools.rebuild_fixtures.store_dump import (
+    dump,
+    materialise_memory,
+    script,
+)
 
 FORGOTTEN = "fixture:zh:ni"
 """The entry in every table that has entries, for `forget_entry`'s test."""
@@ -453,29 +459,33 @@ def tables_of(version: int) -> list[str]:
     ]
 
 
+def _populate(version: int, db: sqlite3.Connection) -> None:
+    with db:
+        for migration in sqlite_learning._MIGRATIONS[:version]:
+            for statement in migration:
+                db.execute(statement)
+        db.execute(f"PRAGMA user_version = {version}")
+        for table in tables_of(version):
+            columns = [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
+            rows = SEEDS.get(table, ()) + UNREADABLE.get(table, ())
+            if not rows:
+                raise ValueError(f"no seed for {table}")
+            for row in rows:
+                names = [c for c in columns if c in row]
+                db.execute(
+                    f"INSERT INTO {table} ({', '.join(names)})"
+                    f" VALUES ({', '.join('?' for _ in names)})",
+                    [row[c] for c in names],
+                )
+
+
 def build(version: int, path: Path) -> Path:
     """A store of `version` at `path`: the app's first `version` migrations
     on an empty file, then every table seeded with the columns it has then,
     the rows the app can't read among them."""
     db = sqlite3.connect(path)
     try:
-        with db:
-            for migration in sqlite_learning._MIGRATIONS[:version]:
-                for statement in migration:
-                    db.execute(statement)
-            db.execute(f"PRAGMA user_version = {version}")
-            for table in tables_of(version):
-                columns = [row[1] for row in db.execute(f"PRAGMA table_info({table})")]
-                rows = SEEDS.get(table, ()) + UNREADABLE.get(table, ())
-                if not rows:
-                    raise ValueError(f"no seed for {table}")
-                for row in rows:
-                    names = [c for c in columns if c in row]
-                    db.execute(
-                        f"INSERT INTO {table} ({', '.join(names)})"
-                        f" VALUES ({', '.join('?' for _ in names)})",
-                        [row[c] for c in names],
-                    )
+        _populate(version, db)
     finally:
         db.close()
     return path
@@ -483,8 +493,9 @@ def build(version: int, path: Path) -> Path:
 
 def rung(version: int) -> str:
     """Rung `version` as SQL (`store_dump.script`)."""
-    with tempfile.TemporaryDirectory() as folder:
-        return script(build(version, Path(folder) / "learning.sqlite"))
+    with contextlib.closing(sqlite3.connect(":memory:")) as db:
+        _populate(version, db)
+        return script(db)
 
 
 def reads(store: SqliteLearningStore) -> dict[str, Any]:
@@ -508,33 +519,60 @@ def _level_copy(path: Path) -> Any:
     return json.loads(copy.read_text(encoding="utf-8")) if copy.exists() else None
 
 
+def _open_memory_store(
+    path: Path, db: sqlite3.Connection | None = None
+) -> SqliteLearningStore:
+    """Open `SqliteLearningStore` against an in-memory SQLite connection.
+
+    Keeping `path` as a `Path` preserves `level_file(path)` sidecar behavior
+    without writing `.sqlite`, `-wal`, or `-shm` files to disk.
+    """
+    conn = db if db is not None else sqlite3.connect(":memory:", isolation_level=None)
+    try:
+        with patch.object(sqlite_learning.sqlite3, "connect", return_value=conn):
+            return SqliteLearningStore(path)
+    except BaseException:
+        conn.close()
+        raise
+
+
+def _snapshot(store: SqliteLearningStore, path: Path) -> dict[str, Any]:
+    try:
+        found = reads(store)
+        file_dump = dump(store._db)
+    finally:
+        store.close()
+    return {"reads": found, "file": file_dump, "level_copy": _level_copy(path)}
+
+
 def opened(path: Path) -> dict[str, Any]:
     """The store at `path` opened by today's app - migrated, if it's older -
     and closed: what it read, what the file then holds and the level's copy."""
-    store = SqliteLearningStore(path)
-    try:
-        found = reads(store)
-    finally:
-        store.close()
-    return {"reads": found, "file": dump(path), "level_copy": _level_copy(path)}
+    return _snapshot(SqliteLearningStore(path), path)
 
 
 def upgraded(sql: str, folder: Path) -> dict[str, Any]:
-    """A rung's SQL made into a store in `folder` and opened by today's app."""
-    path = materialise(sql, folder / "learning.sqlite")
-    db = sqlite3.connect(path)
-    (version,) = db.execute("PRAGMA user_version").fetchone()
-    db.close()
-    return {"from_version": version, "to_version": VERSION, **opened(path)}
+    """A rung's SQL made into an in-memory store and opened by today's app."""
+    db = materialise_memory(sql)
+    try:
+        (version,) = db.execute("PRAGMA user_version").fetchone()
+    except BaseException:
+        db.close()
+        raise
+    path = folder / "learning.sqlite"
+    return {
+        "from_version": version,
+        "to_version": VERSION,
+        **_snapshot(_open_memory_store(path, db), path),
+    }
 
 
 def started_again(sql: str, folder: Path) -> dict[str, Any]:
     """The newest rung opened once - so its level's copy is written beside it
-    - then gone (set aside, say), and a store started again at its place."""
-    path = materialise(sql, folder / "learning.sqlite")
-    SqliteLearningStore(path).close()
-    path.rename(path.with_name("learning.sqlite.set-aside"))
-    return opened(path)
+    - then gone, and a new in-memory store started again at its place."""
+    path = folder / "learning.sqlite"
+    _open_memory_store(path, materialise_memory(sql)).close()
+    return _snapshot(_open_memory_store(path), path)
 
 
 def _text(value: Any) -> str:

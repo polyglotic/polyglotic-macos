@@ -15,15 +15,24 @@ from types import SimpleNamespace
 from typing import Any, Self
 
 import pytest
-from PySide6.QtCore import QEvent, QRect
+from PySide6.QtCore import QEvent, QObject, QPoint, QRect, Qt
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QPushButton,
+    QStyle,
+    QStyleOptionButton,
+    QWidget,
+)
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
 from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
-from polyglotic_desktop.ui_next.settings_page import SettingsPage
+from polyglotic_desktop.ui_next.controls import SwitchButton, WrapCheckBox
+from polyglotic_desktop.ui_next.settings_page import GROUPS, SettingsPage
 from tools import app_tour as kit
 from tools import macos_settings_sweep as sweep
 from tools import macos_sweep_evidence as evidence
@@ -541,6 +550,97 @@ def test_sweep_evidence_forces_cocoa_env_over_offscreen(
     }
 
 
+def test_diagnostic_reports_dir_prefers_keychain_home_over_synthetic_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    synthetic_home = tmp_path / "synthetic-home"
+    real_home = tmp_path / "real-home"
+    monkeypatch.setenv("HOME", str(synthetic_home))
+    monkeypatch.setenv("USERPROFILE", str(synthetic_home))
+    monkeypatch.setenv("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME", str(real_home))
+
+    expected = real_home / "Library/Logs/DiagnosticReports"
+    assert evidence.diagnostic_reports_dir() == expected
+    assert (
+        evidence.diagnostic_reports_dir(
+            {
+                "HOME": str(synthetic_home),
+                "POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME": str(real_home),
+            }
+        )
+        == expected
+    )
+
+
+@pytest.mark.parametrize("keychain_home", [None, "", "   "])
+def test_diagnostic_reports_dir_falls_back_to_path_home_when_unset_or_blank(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    keychain_home: str | None,
+) -> None:
+    synthetic_home = tmp_path / "synthetic-home"
+    monkeypatch.setenv("HOME", str(synthetic_home))
+    monkeypatch.setenv("USERPROFILE", str(synthetic_home))
+    if keychain_home is None:
+        monkeypatch.delenv("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME", raising=False)
+        explicit_env: dict[str, str] = {"HOME": str(synthetic_home)}
+    else:
+        monkeypatch.setenv("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME", keychain_home)
+        explicit_env = {
+            "HOME": str(synthetic_home),
+            "POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME": keychain_home,
+        }
+
+    expected = Path.home() / "Library/Logs/DiagnosticReports"
+    assert expected == synthetic_home / "Library/Logs/DiagnosticReports"
+    assert evidence.diagnostic_reports_dir() == expected
+    assert evidence.diagnostic_reports_dir(explicit_env) == expected
+
+
+def test_sweep_evidence_main_collects_crash_report_from_keychain_home(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    synthetic_home = tmp_path / "synthetic-home"
+    real_home = tmp_path / "real-home"
+    real_reports = real_home / "Library/Logs/DiagnosticReports"
+    real_reports.mkdir(parents=True)
+    (synthetic_home / "Library/Logs/DiagnosticReports").mkdir(parents=True)
+
+    monkeypatch.setenv("HOME", str(synthetic_home))
+    monkeypatch.setenv("USERPROFILE", str(synthetic_home))
+    monkeypatch.setenv("POLYGLOTIC_MACOS_TEST_KEYCHAIN_HOME", str(real_home))
+    monkeypatch.setattr(evidence, "hosted_mac", lambda: True)
+    monkeypatch.setattr(evidence, "REPORT_WAIT_SECONDS", 0)
+
+    crash_body = json.dumps({"bug_type": "309"}) + "\n" + json.dumps({"pid": 4242})
+
+    class _CrashingPopen:
+        def __init__(self, _command: list[str], **_kwargs: Any) -> None:
+            self.pid = 4242
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def wait(self) -> int:
+            (real_reports / "Python-2026-12-16-4242.ips").write_text(
+                crash_body, encoding="utf-8"
+            )
+            return -11
+
+    monkeypatch.setattr(evidence.subprocess, "Popen", _CrashingPopen)
+    out = tmp_path / "out"
+    dictionaries = tmp_path / "dictionaries"
+    dictionaries.mkdir()
+
+    code = evidence.main([str(out), "--dictionaries", str(dictionaries)])
+
+    assert code == 139
+    assert (out / "native-crash.ips").read_text(encoding="utf-8") == crash_body
+
+
 def test_darwin_offscreen_skips_native_cocoa_adapters_and_cocoa_keeps_them(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -669,3 +769,187 @@ def test_activate_skips_objc_offscreen_and_calls_nsapplication_on_cocoa(
         ("send", 101, "sharedApplication"),
         ("send", 202, "activateIgnoringOtherApps:", True),
     ]
+
+
+class _CocoaNoSpaceFilter(QObject):
+    """Consume Space key events (mirroring Cocoa without Full Keyboard Access)
+    while recording local mouse-press coordinates delivered to the widget."""
+
+    def __init__(self, parent: QObject | None = None) -> None:
+        super().__init__(parent)
+        self.mouse_presses: list[QPoint] = []
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
+            assert isinstance(event, QKeyEvent)
+            if event.key() == Qt.Key.Key_Space:
+                return True
+        elif event.type() == QEvent.Type.MouseButtonPress:
+            assert isinstance(event, QMouseEvent)
+            self.mouse_presses.append(event.position().toPoint())
+        return super().eventFilter(watched, event)
+
+
+def test_moves_toggles_wide_checkbox_and_switch_via_mouse_click_without_space_key(
+    qapp: QApplication,
+) -> None:
+    host = QWidget()
+    host.resize(600, 140)
+    checkbox = WrapCheckBox("Hi", host)
+    checkbox.setGeometry(10, 10, 540, 32)
+    checkbox.setChecked(False)
+    checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    checkbox_filter = _CocoaNoSpaceFilter(checkbox)
+    checkbox.installEventFilter(checkbox_filter)
+
+    switch = SwitchButton(host)
+    switch.setText("Line keys")
+    switch.setGeometry(10, 60, 540, 36)
+    switch.setChecked(True)
+    switch.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+    switch_filter = _CocoaNoSpaceFilter(switch)
+    switch.installEventFilter(switch_filter)
+
+    try:
+        host.show()
+        qapp.processEvents()
+
+        option = QStyleOptionButton()
+        checkbox.initStyleOption(option)
+        click_rect = checkbox.style().subElementRect(
+            QStyle.SubElement.SE_CheckBoxClickRect, option, checkbox
+        )
+        assert not click_rect.isEmpty()
+        assert not click_rect.contains(checkbox.rect().center())
+
+        checkbox_moves = list(sweep._moves(checkbox))
+        assert len(checkbox_moves) == 1
+        go_box, undo_box = checkbox_moves[0]
+        go_box()
+        qapp.processEvents()
+        assert checkbox.isChecked() is True
+        undo_box()
+        qapp.processEvents()
+        assert checkbox.isChecked() is False
+
+        assert len(checkbox_filter.mouse_presses) == 2
+        box_visible = checkbox.visibleRegion().boundingRect()
+        for pos in checkbox_filter.mouse_presses:
+            assert click_rect.contains(pos)
+            assert box_visible.contains(pos)
+
+        switch_moves = list(sweep._moves(switch))
+        assert len(switch_moves) == 1
+        go_switch, undo_switch = switch_moves[0]
+        go_switch()
+        qapp.processEvents()
+        assert switch.isChecked() is False
+        undo_switch()
+        qapp.processEvents()
+        assert switch.isChecked() is True
+
+        assert len(switch_filter.mouse_presses) == 2
+        switch_visible = switch.visibleRegion().boundingRect()
+        for pos in switch_filter.mouse_presses:
+            assert switch.rect().contains(pos)
+            assert switch_visible.contains(pos)
+    finally:
+        host.close()
+        host.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
+def test_settings_control_toggles_and_restores_checkable_buttons_without_space_key(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
+    data = tmp_path / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    settings_file = data / "settings.json"
+    store = _SyncJsonSettingsStore(
+        settings_file,
+        AppSettings(learning="zh", history_enabled=False).to_stored(),
+    )
+    desktop = DesktopApp(store, None, FakeAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        window = built.hub.window
+        page = built.hub.settings
+        window.resize(1100, 740)
+        window.show()
+        qapp.processEvents()
+
+        checkbox = page.word_links.colour_original
+        assert isinstance(checkbox, WrapCheckBox)
+        switch = page.rows["keyboard_shortcuts"].findChild(
+            QAbstractButton, "hotkeys.line_keys"
+        )
+        assert isinstance(switch, SwitchButton)
+
+        checkbox.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        switch.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        checkbox_filter = _CocoaNoSpaceFilter(checkbox)
+        switch_filter = _CocoaNoSpaceFilter(switch)
+        checkbox.installEventFilter(checkbox_filter)
+        switch.installEventFilter(switch_filter)
+
+        captions = _StubCaptionWindow()
+        monkeypatch.setattr(kit, "OUT", tmp_path)
+        monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
+        monkeypatch.setattr(kit, "STATE", {"interface": built, "desktop": desktop})
+        monkeypatch.setattr(kit, "caption_window", lambda: captions)
+        monkeypatch.setattr(
+            sweep,
+            "SWEEP",
+            {"changes": [], "notes": [], "settings": {group: [] for group in GROUPS}},
+        )
+        monkeypatch.setattr(sweep, "shot", lambda *_a, **_k: None)
+
+        initial_checkbox = checkbox.isChecked()
+        initial_switch = switch.isChecked()
+        initial_stored = sweep.stored()
+
+        for group, field, control in (
+            ("words", "colour_original_links", checkbox),
+            ("keys", "line_keys_on", switch),
+        ):
+            sweep._press(window.nav_buttons["settings"])
+            qapp.processEvents()
+            group_button = page.findChild(QPushButton, f"settings.group.{group}")
+            assert group_button is not None
+            page.ensureWidgetVisible(group_button)
+            sweep._press(group_button)
+            qapp.processEvents()
+            _drive_steps(qapp, sweep._settings_control(page, group, field, control))
+
+        assert checkbox.isChecked() is initial_checkbox
+        assert switch.isChecked() is initial_switch
+        assert (
+            sweep.stored()["colour_original_links"]
+            == initial_stored["colour_original_links"]
+        )
+        assert sweep.stored()["line_keys_on"] == initial_stored["line_keys_on"]
+        assert len(sweep.SWEEP["settings"]["words"]) == 1
+        assert len(sweep.SWEEP["settings"]["keys"]) == 1
+        assert all(c["ok"] for c in kit.RESULTS["checks"])
+
+        option = QStyleOptionButton()
+        checkbox.initStyleOption(option)
+        click_rect = checkbox.style().subElementRect(
+            QStyle.SubElement.SE_CheckBoxClickRect, option, checkbox
+        )
+        assert len(checkbox_filter.mouse_presses) == 2
+        assert all(click_rect.contains(pos) for pos in checkbox_filter.mouse_presses)
+        assert len(switch_filter.mouse_presses) == 2
+    finally:
+        desktop.close()
+        built.close()
+        for widget in qapp.topLevelWidgets():
+            if id(widget) not in before_windows:
+                widget.close()
+                widget.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()

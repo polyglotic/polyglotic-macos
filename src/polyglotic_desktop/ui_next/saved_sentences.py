@@ -64,6 +64,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     LocalKeys,
     bind_window_keys,
     listen_action,
+    save_hint,
 )
 from polyglotic_desktop.ui_next.line_karaoke import sentence_playback_target
 from polyglotic_desktop.ui_next.list_keys import (
@@ -848,10 +849,7 @@ class SavedSentences(Card):
             else:
                 empty = total == 0
                 self.empty.setText(_tr("Save a caption to keep it here"))
-                tip = _tr(
-                    "No saved sentences yet. Select several words in the caption "
-                    "window, then choose Save sentence."
-                )
+                tip = save_hint()
             self.empty.setToolTip(tip)
             self.empty.setAccessibleDescription(tip)
             self.empty.setVisible(empty and not has_undo)

@@ -24,7 +24,7 @@ remember an answer, so the denied one comes last):
 - mic: `MicCapture(<BlackHole's UID>)` hears the clip played into
   BlackHole: PortAudio, and the microphone permission (8).
 - drift: a global tap for `--drift-minutes`: how often the stamps start
-  again (`capture.Stamper`), and how far the audio's end drifts from the
+  again (`timeline.Stamper`), and how far the audio's end drifts from the
   app's clock, in ms a minute (9).
 - packed: with `--app`, the packed app's `--check-capture` while the clip
   plays: catap's and PortAudio's libraries load inside the bundle.
@@ -61,6 +61,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
+from unittest.mock import patch
 
 import numpy as np
 
@@ -84,7 +85,7 @@ NOT_ALLOWED_BY = 12.0
 WAIT_NOT_ALLOWED = 16.0
 RESTARTS_A_MINUTE = 2.0
 """More stamp restarts a minute than this is a fail: each can move the
-audio up to 0.2 s (`capture.RESYNC_SEC`)."""
+audio up to 0.2 s (`timeline.RESYNC_SEC`)."""
 BLACKHOLE = "BlackHole"
 SETTLE_SEC = 5.0
 """The drift's slope leaves out the tap's first seconds."""
@@ -616,31 +617,28 @@ class Run:
 
     def drift(self) -> None:
         from polyglotic_desktop.platform.macos import capture
+        from polyglotic_desktop.platform.timeline import Stamper
 
-        restarts = [0]
-        plain = capture.Stamper
+        restarts = 0
 
-        class Counted(capture.Stamper):
+        class Counted(Stamper):
             """Counts each time the stamps start again from an arrival."""
 
             def __call__(self, arrival: float, seconds: float) -> float:
+                nonlocal restarts
                 before = self._next
                 start = super().__call__(arrival, seconds)
                 if before is not None and start != before:
-                    restarts[0] += 1
+                    restarts += 1
                 return start
 
-        # the capture makes its Stamper by this name: counted for this tap only
-        capture.Stamper = Counted  # type: ignore[misc]
-        try:
+        with patch.object(capture, "Stamper", Counted):
             got = listen(capture.SystemCapture(None), self.drift_minutes * 60)
-        finally:
-            capture.Stamper = plain  # type: ignore[misc]
         slope = drift_ms_a_minute(got.lags)
         self.add(
             "drift",
-            drift_verdict(got.peak > 0, restarts[0], self.drift_minutes),
-            restarts=restarts[0],
+            drift_verdict(got.peak > 0, restarts, self.drift_minutes),
+            restarts=restarts,
             drift_ms_a_minute=slope,
             **got.facts(),
         )

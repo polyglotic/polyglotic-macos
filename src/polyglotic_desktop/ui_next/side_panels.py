@@ -27,6 +27,7 @@ if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.side_panel import SidePanel
     from polyglotic_desktop.ui_next.study_page import StudyPage
     from polyglotic_desktop.ui_next.transcripts import Transcripts
+    from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
     from polyglotic_desktop.ui_next.views.side_panel import PanelSources
 
 
@@ -329,6 +330,10 @@ class SidePanels(QObject):
         else:
             self._show(host, use_default=True)
 
+    def host_look(self, host: CaptionTopLevel) -> CaptionLook:
+        columns = self._columns().get(host)
+        return columns[0].look if columns else self.windows.look
+
     def _panel(self, host: CaptionTopLevel) -> SidePanel:
         panel = self.shown.get(host)
         if panel is None:
@@ -336,7 +341,7 @@ class SidePanels(QObject):
 
             panel = self.shown[host] = SidePanel(
                 host,
-                self.windows.look,
+                self.host_look(host),
                 self.manager.learner,
                 self.manager._you(),
                 self.windows.saved_occurrences,

@@ -657,6 +657,8 @@ def test_clipping_keeps_a_saved_sentence_with_or_without_record(
     try:
         recorder.frame("app", 0, samples)
         recorder.mark("app", "c", 1, 2)
+        recorder.drain()
+        assert store.recordings() == []  # Clipping stays in memory until Save.
         recorder.save_sentence("alone", [("app", "c")])
         recorder.drain()
         assert recorder.mode("app") is None  # Clipping is not Record

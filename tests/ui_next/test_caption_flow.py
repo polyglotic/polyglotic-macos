@@ -5,14 +5,12 @@ new caption stay in today's budgets. Captions running on into each other
 and their parts lined up went with the Lab in 0.2.0 (2405). Offscreen,
 made-up captions."""
 
-from collections.abc import Iterator
 from dataclasses import replace
 from functools import partial
 from itertools import cycle
 from typing import Any
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QImage, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
@@ -20,6 +18,7 @@ from tests.budget_judge import sampled, within
 from tests.ui_next.hand_clock import wheel
 from tests.ui_next.made_up import EN, finished_updates, live_update
 from tests.ui_next.test_caption_window import window_of
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import (
     APP,
     BOUGHT,
@@ -64,19 +63,6 @@ ROWS = FlowOptions()
 PAIRED = FlowOptions(share=True, split=True)
 EVERY = (ROWS, PAIRED)
 
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    """Each window deleted when its test ends (261)."""
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
-
 
 def lines_of(*updates: object, links: WordLinks = WordLinks.COLOURS) -> CaptionLines:
     view = CaptionLines((APP,), EN, keep=20, options=DisplayOptions(word_links=links))
@@ -115,7 +101,7 @@ def test_link_fade_uses_both_visible_words_and_clock(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, style: WordLinks
 ) -> None:
     window = window_of(qapp, captions=1)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(replace(window.look, word_links=style))
     now = [10.0]
     window.clock = lambda: now[0]
@@ -242,7 +228,7 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     window = window_of(qapp, captions=1)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(replace(window.look, word_links=WordLinks.COLOURS))
     now = [30.0]
     window.clock = lambda: now[0]
@@ -284,7 +270,7 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
 
 def test_link_fade_repaint_and_scroll_do_not_restart(qapp: QApplication) -> None:
     window = window_of(qapp, captions=8)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(replace(window.look, word_links=WordLinks.ARROWS))
     now = [20.0]
     window.clock = lambda: now[0]
@@ -325,7 +311,7 @@ def test_link_fade_is_instant_for_zero_or_reduced_motion(
     else:
         monkeypatch.setattr(caption_window_module, "reduced_motion", lambda: True)
     window = window_of(qapp, captions=1)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.set_look(replace(window.look, word_links=WordLinks.COLOURS))
     window._link_fades.clear()
     window._link_fades_pending.clear()
@@ -541,7 +527,7 @@ def flow_window(qapp: QApplication, captions: int = 30) -> CaptionWindow:
     """An Everyday window with coloured word links and reduced motion."""
     look = CaptionLook(arrival=Arrival.STEP, word_links=WordLinks.COLOURS)
     window = window_of(qapp, captions=captions, look=look)
-    MADE.append(window)
+    kept_widgets.append(window)
     window.canvas.repaint()
     return window
 
@@ -613,7 +599,7 @@ def test_a_caption_cut_off_at_the_top_shows_from_a_whole_line(
     a_chinese_face()
     look = CaptionLook(arrival=Arrival.STEP, word_links=links)
     window = window_of(qapp, captions=20, look=look)
-    MADE.append(window)
+    kept_widgets.append(window)
     canvas = window.canvas
     cut = 0
     for height in range(150, 330, 7):
@@ -640,7 +626,7 @@ def test_scroll_keeps_visible_rows_of_a_partly_clipped_older_caption(
 ) -> None:
     """A short real scroll does not discard the rest of a clipped caption."""
     window = window_of(qapp, captions=20, look=CaptionLook())
-    MADE.append(window)
+    kept_widgets.append(window)
     window.resize(520, 260)
     window.show()
     window.canvas.grab()

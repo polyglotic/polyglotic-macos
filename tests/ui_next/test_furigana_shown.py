@@ -12,14 +12,15 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-import shiboken6
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QFont, QGlyphRun
-from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from PySide6.QtWidgets import QApplication, QLabel
 from tests.ui.fakes import MemorySettingsStore, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui_next.made_up import EN, at_one_moment
+from tests.ui_next.reading_window import readings, window
 from tests.ui_next.test_caption_window import areas
+from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
@@ -33,7 +34,6 @@ from polyglotic_desktop.core.listening.display import (
     RowKind,
     WordLinks,
 )
-from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import Panels, caption_look, look_settings
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings, Settings
@@ -42,7 +42,7 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow, reading_hin
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.controls import SwitchRow
 from polyglotic_desktop.ui_next.panels import ReadingLinesPanel
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
     JapaneseReadings,
     JapaneseReadingsView,
@@ -52,17 +52,6 @@ from polyglotic_desktop.ui_next.views.panels import (
 JA = Language("ja")
 FURIGANA = CaptionLook(reading_lines=("ja",))
 SAID = "友達と東京で飲みました"
-MADE: list[QWidget] = []
-
-
-@pytest.fixture(autouse=True)
-def deleted() -> Iterator[None]:
-    yield
-    while MADE:
-        made = MADE.pop()
-        if shiboken6.isValid(made):
-            made.close()
-            shiboken6.delete(made)
 
 
 def tools_with(
@@ -95,42 +84,6 @@ def looker(
 ) -> Iterator[LearningTools]:
     """Japanese's pack here, but only Chinese learned."""
     yield from tools_with(tmp_path, ("zh",), japanese_reading_pack)
-
-
-def window(tools: LearningTools, look: CaptionLook, **choices: object) -> CaptionWindow:
-    shown = CaptionWindow(
-        "Discord.exe", APP, replace(WindowChoices(), **choices),  # type: ignore[arg-type]
-        SourceLabel("Discord", "#4dd0e1"), mic=MIC, areas=areas, learner=tools,
-    )  # fmt: skip
-    MADE.append(shown)
-    shown.set_look(look)
-    shown.show()
-    shown.resize(900, 460)
-    return shown
-
-
-def readings(shown: CaptionWindow, kind: RowKind) -> list[str]:
-    QApplication.processEvents()
-    shown.canvas.repaint()
-    return [
-        placed.text
-        for _, laid, _ in shown.canvas.placed
-        for row in laid.rows
-        if row.row.kind is kind
-        for placed in row.above
-    ]
-
-
-def readings_below(shown: CaptionWindow, kind: RowKind) -> list[str]:
-    QApplication.processEvents()
-    shown.canvas.repaint()
-    return [
-        placed.text
-        for _, laid, _ in shown.canvas.placed
-        for row in laid.rows
-        if row.row.kind is kind
-        for placed in row.below
-    ]
 
 
 def said_in_japanese(shown: CaptionWindow) -> None:
@@ -190,7 +143,7 @@ def test_furigana_has_its_own_switch(qapp: QApplication) -> None:
     0306); its own switch stays."""
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
-    MADE.append(panel)
+    kept_widgets.append(panel)
     panel.japanese.changed.emit(JapaneseReading.ROMAJI.value)
     assert view.value.reading_lines == ()  # the retired flag is not rewritten
     assert view.value.japanese_reading is JapaneseReading.ROMAJI
@@ -213,7 +166,7 @@ def test_migrated_japanese_line_is_read_as_kana_and_not_rewritten(
         lambda look: settings.change(main.settings_after_look(settings.value, look)),
     )
     panel = ReadingLinesPanel(view, notes=True)
-    MADE.append(panel)
+    kept_widgets.append(panel)
     assert view.value.reading_lines == ("ja",)
     assert panel.japanese.value() is JapaneseReading.KANA
     panel.japanese.choose(JapaneseReading.OFF)
@@ -221,6 +174,7 @@ def test_migrated_japanese_line_is_read_as_kana_and_not_rewritten(
     assert settings.value.japanese_reading == JapaneseReading.OFF.value
 
 
+@pytest.mark.row(56)
 @pytest.mark.parametrize(
     ("status", "present", "absent"),
     [
@@ -249,7 +203,7 @@ def test_japanese_row_explains_its_actual_readiness(
             )
         ),
     )
-    MADE.append(panel)
+    kept_widgets.append(panel)
     notes = next(
         label.text()
         for label in panel.findChildren(QLabel)
@@ -277,7 +231,7 @@ def test_readings_keeps_the_inset_chinese_note_to_the_readable_measure(
         notes=True,
         japanese_readings=JapaneseReadingsView(japanese_readings),
     )
-    MADE.append(panel)
+    kept_widgets.append(panel)
     chinese_row = panel.chinese.parentWidget()
     assert isinstance(chinese_row, SwitchRow)
     assert chinese_row.detail.text().startswith(
@@ -288,6 +242,7 @@ def test_readings_keeps_the_inset_chinese_note_to_the_readable_measure(
     )
 
 
+@pytest.mark.row(56)
 @pytest.mark.parametrize(
     ("state", "words"),
     [
@@ -313,11 +268,12 @@ def test_furigana_switch_explains_when_readings_are_unavailable(
         notes=True,
         japanese_readings=JapaneseReadingsView(state),
     )
-    MADE.append(panel)
+    kept_widgets.append(panel)
     assert panel.japanese.value() is JapaneseReading.BOTH
     assert panel.japanese_note.text() == words
 
 
+@pytest.mark.row(56)
 def test_furigana_switch_is_quiet_when_the_dictionary_is_here(
     qapp: QApplication,
 ) -> None:
@@ -326,7 +282,7 @@ def test_furigana_switch_is_quiet_when_the_dictionary_is_here(
         notes=True,
         japanese_readings=JapaneseReadingsView(JapaneseReadings(dictionary_here=True)),
     )
-    MADE.append(panel)
+    kept_widgets.append(panel)
     assert panel.japanese_note.text() == ""
 
 
@@ -413,7 +369,7 @@ def test_a_real_japanese_choice_click_puts_the_saved_default_back(
         lambda look: settings.change(main.settings_after_look(settings.value, look)),
     )
     panel = ReadingLinesPanel(view, notes=True)
-    MADE.append(panel)
+    kept_widgets.append(panel)
 
     assert panel.japanese.value() is JapaneseReading.BOTH
     panel.japanese.choose(JapaneseReading.OFF)
@@ -436,7 +392,7 @@ def test_a_real_nondefault_choice_click_survives_reopen_and_restore(
         lambda look: settings.change(main.settings_after_look(settings.value, look)),
     )
     panel = ReadingLinesPanel(view, notes=True)
-    MADE.append(panel)
+    kept_widgets.append(panel)
     panel.japanese.choose(JapaneseReading.KANA)
     chosen = settings.value.to_stored()
     assert chosen["japanese_reading"] == "kana"
@@ -559,7 +515,12 @@ def test_each_japanese_choice_reads_particles_in_a_caption(
     shown.apply_changed(new_caption=True)
     assert readings(shown, RowKind.ORIGINAL)[: len(expected)] == expected
     if choice is JapaneseReading.BOTH:
-        assert readings_below(shown, RowKind.ORIGINAL)[:4] == ["haha", "wa", "o", "o"]
+        assert readings(shown, RowKind.ORIGINAL, below=True)[:4] == [
+            "haha",
+            "wa",
+            "o",
+            "o",
+        ]
 
 
 @pytest.mark.parametrize("size", [1.0, 0.6], ids=["default", "small"])

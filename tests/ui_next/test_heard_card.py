@@ -93,7 +93,7 @@ def tools() -> LearningTools:
 def test_words_shows_the_last_7_days_coverage_as_captions_finish(
     qapp: QApplication, tools: LearningTools
 ) -> None:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -147,7 +147,7 @@ def test_listening_in_hours_and_minutes() -> None:
 def test_words_shows_listening_as_captions_come(
     qapp: QApplication, tools: LearningTools
 ) -> None:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.show()
     settle()
     vocabulary = tools.vocabulary
@@ -328,7 +328,7 @@ def test_progress_shows_each_measure_once(
 def test_words_shows_the_summary_line_and_words_met(
     qapp: QApplication, tools: LearningTools
 ) -> None:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.show()
     settle()

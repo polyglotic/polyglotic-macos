@@ -35,7 +35,7 @@ from polyglotic_desktop.core.shared import EntryId, Level, WordStatus
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style, words_page
-from polyglotic_desktop.ui_next.lookup_card import LookupCard, heard_in, more_readings
+from polyglotic_desktop.ui_next.lookup_card import heard_in, more_readings
 from polyglotic_desktop.ui_next.views.words import (
     MAX_ROWS,
     SAVED_WORDS_ROWS,
@@ -396,7 +396,7 @@ def tools() -> LearningTools:
 
 @pytest.fixture
 def page(qapp: QApplication, tools: LearningTools) -> WordsPage:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -501,7 +501,7 @@ def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     from tools.ui_lab.pages import full_tools
 
     tools = full_tools()
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -524,7 +524,7 @@ def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     page.close()
 
 
-def test_a_status_is_corrected_from_its_menu(
+def test_known_toggle_and_bulk_mark_unknown(
     page: WordsPage, tools: LearningTools
 ) -> None:
     """2909: Known toggle and bulk Mark unknown work without In deck / LEARNING."""
@@ -532,7 +532,8 @@ def test_a_status_is_corrected_from_its_menu(
     act(page, "words", Column.KNOWN, computer)
     assert tools.vocabulary.status_of_entry(computer).status is WordStatus.KNOWN
     item = page.words.item(computer)
-    assert item is not None and item.status is WordStatus.KNOWN and item.own
+    assert item is not None and item.known
+    assert tools.vocabulary.status_of_entry(computer).is_learners_own
     game = entry(tools, "游戏")
     tools.vocabulary.caption_finished("bulk-extra", tools.words_in("游戏"), False)
     tools.vocabulary.set_status(game, WordStatus.KNOWN)
@@ -591,7 +592,7 @@ def test_your_words_lists_a_few_then_show_all_then_show_fewer(
     from tools.ui_lab.pages import full_tools
 
     tools = full_tools()  # 360 words met
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.show()
     settle()
     open_tab(page, 1)
@@ -623,7 +624,7 @@ def test_show_fewer_from_far_down_keeps_the_button_where_it_was(
     """Show fewer at the end of 300 rows keeps the button where it was on screen."""
     from tools.ui_lab.pages import full_tools
 
-    page = WordsPage(full_tools(), None)
+    page = WordsPage(full_tools())
     page.resize(900, 480)
     page.show()
     settle()
@@ -658,7 +659,7 @@ def test_deleting_words_page_while_anchor_restore_is_queued_is_safe(
     monkeypatch.setattr(
         sys, "excepthook", lambda _kind, value, _tb: errors.append(value)
     )
-    page = WordsPage(full_tools(), None)
+    page = WordsPage(full_tools())
     page.resize(900, 480)
     page.show()
     settle()
@@ -702,7 +703,7 @@ def test_a_search_lists_its_first_few_and_says_how_many_it_found(
 ) -> None:
     from tools.ui_lab.pages import full_tools
 
-    page = WordsPage(full_tools(), None)
+    page = WordsPage(full_tools())
     page.show()
     settle()
     open_tab(page, 1)
@@ -724,7 +725,7 @@ def test_a_search_lists_its_first_few_and_says_how_many_it_found(
     page.close()
 
 
-def test_saved_words_move_between_categories_and_are_removed(
+def test_remove_a_saved_word_from_its_more_menu(
     page: WordsPage, tools: LearningTools
 ) -> None:
     open_tab(page, 1)
@@ -736,7 +737,9 @@ def test_saved_words_move_between_categories_and_are_removed(
     )  # fmt: skip
     settle()
     item = page.words.item(computer.entry_id)
-    assert item is not None and item.sentence == "我的电脑"
+    assert item is not None and item.saved
+    saved = vocabulary.saved_word(computer.entry_id)
+    assert saved is not None and saved.source_sentence == "我的电脑"
     act(page, "saved", Column.MORE, computer.entry_id)
     menu = page.menu
     assert menu is not None and menu.isVisible()
@@ -755,7 +758,7 @@ def test_saved_words_lists_a_few_then_show_all_then_show_fewer(
     """Every saved word: SAVED_WORDS_ROWS, then Show all (how many), then Show fewer."""
     from tools.ui_lab.pages import full_tools
 
-    page = WordsPage(full_tools(), None)
+    page = WordsPage(full_tools())
     page.show()
     settle()
     open_tab(page, 1)
@@ -942,7 +945,7 @@ def test_linux_packed_tour_can_find_the_anki_export_button_and_dialog(
 
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", cancel_save)
     tools.deck_writer = GenankiDeckWriter()
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     page.export_anki.click()
     action = next(
         a for a in page.export_menu.actions() if a.objectName() == "words.export_deck"
@@ -1231,18 +1234,16 @@ def test_what_an_export_says(qapp: QApplication) -> None:
     assert export_said(0, "w.apkg", True, 1) == "1 saved sentence written to w.apkg."
 
 
-def test_a_word_pins_the_caption_windows_lookup(
+def test_the_meaning_opens_the_word_detail(
     qapp: QApplication, tools: LearningTools
 ) -> None:
     """2909: clicking a word's meaning opens its detail view in Words."""
-    card = LookupCard(tools)
-    page = WordsPage(tools, card)
+    page = WordsPage(tools)
     page.show()
     settle()
     computer = entry(tools, "电脑")
     act(page, "words", Column.MEANING, computer)
     assert page.word_detail.isVisible() and page.word_detail.headword.text() == "电脑"
-    card.close()
     page.close()
 
 
@@ -1271,7 +1272,7 @@ def test_no_part_of_the_page_shows_as_a_window_of_its_own(
     watching = WindowsShown()
     qapp.installEventFilter(watching)
     try:
-        page = WordsPage(tools, None)
+        page = WordsPage(tools)
         page.show()
         settle()
         computer = tools.lookup("电脑")[0]
@@ -1324,7 +1325,7 @@ def test_warm_words_show_skips_redundant_tab_counts_and_restyles_only_active_tab
     """Warm visits skip recounting when clean, and use_sheet styles active tab only."""
     from polyglotic_desktop.ui_next import style
 
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     try:
         page.select_tab(2)
         sheet = style.stylesheet(style.current())
@@ -1376,7 +1377,7 @@ def test_words_scroll_position_is_deterministic_across_switches_and_toggles(
 
     from polyglotic_desktop.ui_next.main_window import MainWindow
 
-    page = WordsPage(full_tools(), None)
+    page = WordsPage(full_tools())
     quit_action = QAction("Quit")
     window = MainWindow(quit_action)
     window.add_page("home", "Home", QWidget())

@@ -123,7 +123,7 @@ def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
     vocabulary.save_sentence(
         (SentencePart(*HEARD, (), "Video"),), *HEARD, "saved", SESSION, LINE
     )
-    page = WordsPage(learner, None)
+    page = WordsPage(learner)
     learner.changed.connect(page.learning_changed)
     page.resize(900, 700)
     page.show()
@@ -333,7 +333,7 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
     drive_editor(by_text[HEARD[0]], box_shown("kept line"))
     drive_editor(by_text["我们去吃饭吧"], box_shown("no line"))
     drive_editor(by_text["电脑游戏很好玩"], box_shown("swept line"))
-    without_history = WordsPage(kept.learner, None)  # History off: `main` gives none
+    without_history = WordsPage(kept.learner)  # History off: `main` gives none
     without_history.resize(900, 700)
     without_history.show()
     settle()

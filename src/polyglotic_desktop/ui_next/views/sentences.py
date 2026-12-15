@@ -1,29 +1,8 @@
-"""A selection in a caption window or a transcript, as a sentence to save
-(polyglotic-hq 459; the user, 2026-11-14: "a sentence could span across
-multiple lines ... it should carry the original translation"). Plain
-Python, no Qt.
+"""Prepare a caption or transcript line for Saved sentences.
 
-`selected_sentence` takes what is selected - each row's selected
-characters, in reading order - and makes the parts `Vocabulary.save_sentence`
-keeps, one a clause:
-- **the side dragged across** keeps what was selected of it; **the other
-  side** of each clause it touches is kept whole (a translation can't be
-  cut where the original was); both sides held: each as selected;
-- **its word links**, those whose words are inside both, renumbered to
-  where the kept text starts - the caption's own, every one (`caption_of`),
-  not only those the window shows;
-- **the speaker** each caption showed under ("You", the app's name), so a
-  selection across two speakers keeps each line's;
-- **each side joined** as the transcript joins clauses (decision 0126);
-- **its language:** the first line's spoken language - which learning
-  file it goes in (`Learner.of`) - and its translation's.
-
-`worth_saving`: whether a selection is more than a word - a sentence
-offered to save - or a word, which its lookup already saves.
-
-`sides_aloud`: the same selection's sides to read aloud ("Say it",
-polyglotic-hq 495), each with where its text is shown, so the word being
-said lights there.
+Save each clause with its speaker and word links, even when the window
+hides the original or the links. Trimming whitespace and a live trail
+changes the offsets of the links that fit inside the saved text.
 
 `SavedLines`: which of a surface's lines are in Saved sentences - a line
 heard, not its words (polyglotic-hq 1010) - and `forget_unsaved`, which
@@ -32,7 +11,6 @@ keeps that up to date from the vocabulary's change events.
 Holds caption text: never log it.
 """
 
-import unicodedata
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -45,7 +23,7 @@ from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, CaptionRow, RowKind
-from polyglotic_desktop.core.listening.history import Caption, is_cjk, join_text
+from polyglotic_desktop.core.listening.history import Caption, join_text
 from polyglotic_desktop.core.listening.read_aloud import Origin, Stretch
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
@@ -68,7 +46,6 @@ class Selected:
     translation: str
     language: str | None
     translation_language: str
-    captions: tuple[tuple[str, str], ...] = ()
 
 
 SentenceVocabulary = Callable[[str | None, Callable[[Vocabulary | None], None]], None]
@@ -194,9 +171,6 @@ def selected_sentence(
         join_text(p.translation for p in parts),
         language,
         translation_language,
-        tuple(
-            dict.fromkeys((held.line.source, held.line.caption_id) for held in clauses)
-        ),
     )
 
 
@@ -312,68 +286,6 @@ class SideAloud:
                 Words(where.side, where.clause, where.start + start, where.start + end)
             )
         return found
-
-
-def sides_aloud(pieces: Sequence[Piece]) -> tuple[SideAloud, ...]:
-    """The sides of a selection that can be read aloud, one a language, in
-    the order each first appears (what was said first in a clause): each
-    clause gives a side the row that is in its language - what was said,
-    or the translation - so a selection across both directions (Chinese
-    said and translated into English, English said and translated into
-    Chinese) reads all its Chinese in Chinese and all its English in
-    English, not a mixture (the user, 2026-11-18). As `selected_sentence`
-    keeps them: the side dragged across as selected, the other side of each
-    clause it touches whole. A row with no text, or whose language isn't
-    known, is left out; a clause gives a language once (what was said
-    first)."""
-    order: list[str] = []
-    kinds: dict[str, RowKind] = {}
-    stretches: dict[str, list[Stretch]] = {}
-    shown: dict[str, list[tuple[int, Words]]] = {}
-    for held in _clauses(pieces):
-        given: set[str] = set()
-        for kind in (RowKind.ORIGINAL, RowKind.TRANSLATION):
-            row = held.rows.get(kind)
-            if row is None or not held.texts[kind] or not row.language:
-                continue
-            language = str(row.language)
-            if language in given:
-                continue
-            given.add(language)
-            if language not in kinds:
-                order.append(language)
-                kinds[language] = kind
-                stretches[language], shown[language] = [], []
-            start, end = held.clips[kind]
-            stretches[language].append(Stretch(held.texts[kind], held.line.key))
-            shown[language].append(
-                (held.line.key, Words(kind, held.clause, start, end))
-            )
-    return tuple(
-        SideAloud(
-            kinds[language],
-            language,
-            tuple(stretches[language]),
-            tuple(shown[language]),
-        )
-        for language in order
-    )
-
-
-def worth_saving(selected: Selected | None) -> bool:
-    """More than a word: two clauses or more, or text with a space between
-    words - or, where words aren't spaced (Chinese, Japanese, Thai), four
-    letters or more. A word's own lookup saves a word."""
-    if selected is None:
-        return False
-    if len(selected.parts) > 1:
-        return True
-    text = selected.original or selected.translation
-    letters = [c for c in text if unicodedata.category(c)[0] in "LMN"]
-    if " " in text.strip() and len(letters) > 1:
-        return True
-    unspaced = [c for c in letters if is_cjk(c) or 0x0E00 <= ord(c) <= 0x0EFF]
-    return len(unspaced) >= 4
 
 
 SavedKey = tuple[SourceId, CaptionId | int]

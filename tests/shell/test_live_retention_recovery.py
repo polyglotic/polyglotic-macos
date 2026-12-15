@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import shutil
-import subprocess
 import sys
 import time
 import traceback
@@ -28,8 +27,10 @@ from PySide6.QtWidgets import (
     QToolButton,
 )
 from tests.shell import recorder
+from tests.shell.probe import run_probe
 from tests.shell.test_live_retention import OTHER, PLAYER, choose
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.ui_next.history_delete import confirm_delete
 
 import polyglotic_desktop.main.session_retention as live_retention
 from polyglotic_desktop.adapters.run_health import CleanShutdown
@@ -484,22 +485,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 )
                 page.list.setCurrentItem(old_row)
 
-                def confirm_delete() -> None:
-                    dialog = QApplication.activeModalWidget()
-                    if isinstance(dialog, QMessageBox):
-                        delete = next(
-                            (
-                                btn
-                                for btn in dialog.buttons()
-                                if dialog.buttonRole(btn)
-                                == QMessageBox.ButtonRole.DestructiveRole
-                            ),
-                            None,
-                        )
-                        assert delete is not None
-                        delete.click()
-
-                QTimer.singleShot(0, confirm_delete)
+                confirm_delete()
                 page.tile_actions.delete_button.click()
                 _wait_for(
                     lambda: archive.get_session(ids["a"]) is None,
@@ -1494,21 +1480,7 @@ def _run_case(
 
 
 def _run_child(tmp_path: Path, case: str, stage: str, *, abrupt: bool = False) -> None:
-    child = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_live_retention_recovery",
-            str(tmp_path),
-            case,
-            stage,
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
+    child = run_probe(__file__, tmp_path, case, stage)
     expected_code = ABRUPT_EXIT if abrupt else 0
     assert child.returncode == expected_code, (
         f"Child {case!r} ({stage}) exited {child.returncode} "
@@ -1526,6 +1498,7 @@ def test_undo_holds_session_audio(tmp_path: Path, case: str) -> None:
     _run_case(tmp_path, case)
 
 
+@pytest.mark.row(76)
 def test_retry_failed_home_keep(tmp_path: Path) -> None:
     _run_case(tmp_path, "keep-failure", reopen=True)
 
@@ -1534,6 +1507,7 @@ def test_quit_immediately_after_undo(tmp_path: Path) -> None:
     _run_case(tmp_path, "undo-quit", reopen=True)
 
 
+@pytest.mark.row(77)
 def test_stop_after_excluding_one_of_two_apps(tmp_path: Path) -> None:
     _run_case(tmp_path, "mixed", reopen=True)
 
@@ -1552,6 +1526,7 @@ def excluded_home(tmp_path: Path, _excluded_profile: Path) -> Path:
     return tmp_path
 
 
+@pytest.mark.row(49, 77)
 def test_home_and_settings_share_exclusions_across_restarts(
     excluded_home: Path,
 ) -> None:
@@ -1619,6 +1594,7 @@ def test_end_card_after_sqlite_undo_retry(tmp_path: Path) -> None:
     _run_case(tmp_path, "sqlite-undo-retry", reopen=True)
 
 
+@pytest.mark.row(76)
 @pytest.mark.parametrize(
     "case",
     ["non-app-whole-system", "non-app-everything-else", "non-app-stored-keys"],

@@ -154,7 +154,7 @@ def run(out: Path, im: str, app_env: bool) -> int:
     style.use_interface_language(interface_language.ENGLISH)
     lab = Lab(app, out)
     tools = made_up_tools(40)
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     window = window_with(lab, "words", page)
     window.go_to("words")

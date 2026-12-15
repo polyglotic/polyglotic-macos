@@ -58,7 +58,7 @@ def tools() -> LearningTools:
 
 @pytest.fixture
 def words(qapp: QApplication, tools: LearningTools) -> WordsPage:
-    page = WordsPage(tools, None)
+    page = WordsPage(tools)
     tools.changed.connect(page.learning_changed)
     page.resize(900, 900)
     page.show()
@@ -102,7 +102,7 @@ def test_shift_click_picks_the_rows_between_without_doing_their_action(
     assert words.words_bar.count.text() == "4 words selected"
     click(table, 2, Qt.KeyboardModifier.ControlModifier)  # Ctrl takes one away
     assert table.picked_entries() == [shown(table)[i] for i in (1, 3, 4)]
-    assert table.picked(1) and not table.picked(2)
+    assert table.row_shaded(1) and not table.row_shaded(2)
 
 
 def test_i_know_these_marks_every_word_picked_known(
@@ -164,7 +164,7 @@ def test_keyboard_lookup_shows_and_reads_the_sense_classes(qapp: QApplication) -
             f"c{n}", tools.words_in("。".join(WORDS)), False
         )
     card = LookupCard(tools)
-    page = WordsPage(tools, card)
+    page = WordsPage(tools)
     page.resize(900, 900)
     page.show()
     settle()
@@ -294,7 +294,7 @@ def test_one_row_clicked_is_not_shaded(words: WordsPage) -> None:
     table = words.words
     click(table, 0, Qt.KeyboardModifier.NoModifier)
     words.close_word()
-    assert not table.picked(0)
+    assert not table.row_shaded(0)
 
 
 def test_words_picked_stay_picked_as_the_list_is_shown_again(
