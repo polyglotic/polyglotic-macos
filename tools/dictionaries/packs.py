@@ -51,7 +51,7 @@ from polyglotic_desktop.adapters.traditional_table import read_table
 from polyglotic_desktop.core.lexicon import arabic, english, japanese_grammar
 from polyglotic_desktop.core.lexicon.traditional import TraditionalChinese
 from polyglotic_desktop.core.lexicon.vietnamese import key as word_key
-from polyglotic_desktop.ports.dictionary import EntryRecord
+from polyglotic_desktop.ports.dictionary import EntryRecord, Gender
 from polyglotic_desktop.ports.word_classes import SenseClasses
 from tools.dictionaries import (
     cantonese,
@@ -154,6 +154,7 @@ class DraftEntry:
     sense_classes: tuple[SenseClasses, ...] = ()
     zh_classes: tuple[SenseClasses, ...] = ()
     sense_dialects: tuple[str, ...] = ()
+    genders: tuple[Gender, ...] = ()
 
 
 @dataclass
@@ -277,7 +278,12 @@ def chinese_classes(
 
 def read_spanish(paths: Mapping[str, Path]) -> Draft:
     uses = treebanks.uses_for("es", paths)
-    words = kaikki.read_language(kaikki.lines(paths["kaikki-es"], "es"), uses=uses)
+    words = kaikki.read_language(
+        kaikki.lines(paths["kaikki-es"], "es"),
+        uses=uses,
+        noun_genders=ROMANCE_GENDERS,
+        keep_plural_gender=True,
+    )
     # pronominal verbs: levantarse, and the forms with te/se/nos it gets
     found = spanish.pronominal(words)
     words.entries += found.entries
@@ -346,6 +352,7 @@ def draft_of(
                 )
                 if zh_by_word
                 else (),
+                genders=e.genders,
             )
         )
         forms[e.word].append(e.key)
@@ -402,6 +409,10 @@ class Spelling:
     )
     """The extract's objects as the language's rules read them (Korean's
     `korean.prepared`)."""
+    noun_genders: frozenset[Gender] = frozenset()
+    """Grammatical genders extracted for noun headword entries."""
+    keep_plural_gender: bool = False
+    """Preserve singular gender tags alongside `PLURAL_ONLY` (e.g., Romance `f pl`)."""
 
 
 AS_WRITTEN = Spelling()
@@ -436,12 +447,33 @@ HINDI = Spelling(
     reading=kaikki.romanization,
     also=hindi_spellings,
     phrase_heads=frozenset({"के", "की"}),
+    noun_genders=frozenset({Gender.MASCULINE, Gender.FEMININE, Gender.PLURAL_ONLY}),
+    keep_plural_gender=True,
 )
 """Hindi: read by romanization; its tables' य forms written with vowels too
 (`hindi_spellings`); के लिए's and के साथ's second word a word of its own
 (`phrase_words`)."""
-GERMAN = Spelling(nouns_capitalised=True)
-"""German: its nouns' capitals are spelling (Mensch, Abend)."""
+GERMAN_GENDERS = frozenset(
+    {Gender.MASCULINE, Gender.FEMININE, Gender.NEUTER, Gender.PLURAL_ONLY}
+)
+GERMAN = Spelling(nouns_capitalised=True, noun_genders=GERMAN_GENDERS)
+"""German: its nouns' capitals are spelling (Mensch, Abend), with noun genders."""
+ROMANCE_GENDERS = frozenset({Gender.MASCULINE, Gender.FEMININE, Gender.PLURAL_ONLY})
+ROMANCE = Spelling(noun_genders=ROMANCE_GENDERS, keep_plural_gender=True)
+"""Romance languages (`es`, `fr`, `pt`, `it`): masculine/feminine and plural-only."""
+COMMON_NEUTER_GENDERS = frozenset(
+    {
+        Gender.MASCULINE,
+        Gender.FEMININE,
+        Gender.NEUTER,
+        Gender.COMMON,
+        Gender.PLURAL_ONLY,
+    }
+)
+COMMON_NEUTER = Spelling(noun_genders=COMMON_NEUTER_GENDERS)
+"""Languages using `de`/`het` or `en`/`ett` articles (`nl`, `sv`)."""
+THREE_GENDER_PLURAL = Spelling(noun_genders=GERMAN_GENDERS, keep_plural_gender=True)
+"""Three-gender languages preserving M/F/N on plural-only nouns (`pl`, `cs`, `el`)."""
 
 
 def arabic_spellings(word: str) -> set[str]:
@@ -482,6 +514,8 @@ ARABIC = Spelling(
     reading=kaikki.romanization,
     also=arabic_spellings,
     display_form=_canonical_arabic,
+    noun_genders=ROMANCE_GENDERS,
+    keep_plural_gender=True,
 )
 """Arabic: forms without their vowel marks, as captions write them
 (`core.lexicon.arabic`); read by romanization ("kitāb")."""
@@ -751,7 +785,12 @@ is a word of its own (araştırmak, to research; araştırma, research), not
 a form of the verb it is made from (araşmak, to call each other)."""
 
 
-STRESSED = Spelling(written=russian.unstressed, reading=russian.stressed)
+STRESSED = Spelling(
+    written=russian.unstressed,
+    reading=russian.stressed,
+    noun_genders=GERMAN_GENDERS,
+    keep_plural_gender=True,
+)
 """Ukrainian: its inflection tables mark the stress ("яки́й"), captions
 don't - without it, 54.8 % of the probe's words were found in the
 installed app (polyglotic-hq 387); read by the headword with its stress
@@ -809,7 +848,9 @@ ROMANIAN = Spelling(
         "într": "în",
         "dintr": "din",
         "printr": "prin",
-    }
+    },
+    noun_genders=GERMAN_GENDERS,
+    keep_plural_gender=True,
 )
 """Romanian: its clitics written short onto a verb with a hyphen (i-am
 spus: îi am; ți-am, l-am, m-am, s-a, v-am, n-am; într-o). wordfreq cuts
@@ -853,6 +894,8 @@ def read_wiktionary(
         uses=uses,
         derived=spelling.derived,
         chain=True,
+        noun_genders=spelling.noun_genders,
+        keep_plural_gender=spelling.keep_plural_gender,
     )
     if spelling.written:
         words = rewritten(words, spelling.written)
@@ -1341,7 +1384,13 @@ def read_russian(paths: Mapping[str, Path]) -> Draft:
             yield obj
 
     uses = treebanks.uses_for("ru", paths)
-    words = kaikki.read_language(objects(), reading=russian.stressed, uses=uses)
+    words = kaikki.read_language(
+        objects(),
+        reading=russian.stressed,
+        uses=uses,
+        noun_genders=GERMAN_GENDERS,
+        keep_plural_gender=True,
+    )
     # a participle's declined forms count for its verb, unless the
     # participle is an adjective of its own (следующий: next) or the form
     # is already another word's
@@ -1384,6 +1433,7 @@ def read_russian(paths: Mapping[str, Path]) -> Draft:
                 zh_meanings=chinese_for(
                     e.word, e.pos, not forms[e.word], zh_by_word.get(e.word, {})
                 ),
+                genders=e.genders,
             )
         )
         forms[e.word].append(e.key)
@@ -1919,11 +1969,11 @@ PACKS = {
             "from wordfreq"
         ),
     ),
-    "fr": wiktionary_pack("fr", "French", KAIKKI_FR),
+    "fr": wiktionary_pack("fr", "French", KAIKKI_FR, ROMANCE),
     # the first batch paired with English, by popularity (DECISIONS #175)
     "de": wiktionary_pack("de", "German", KAIKKI_DE, GERMAN),
-    "pt": wiktionary_pack("pt", "Portuguese", KAIKKI_PT),
-    "it": wiktionary_pack("it", "Italian", KAIKKI_IT),
+    "pt": wiktionary_pack("pt", "Portuguese", KAIKKI_PT, ROMANCE),
+    "it": wiktionary_pack("it", "Italian", KAIKKI_IT, ROMANCE),
     "id": wiktionary_pack("id", "Indonesian", KAIKKI_ID),
     "ar": Pack(
         language="ar",
@@ -1947,7 +1997,7 @@ PACKS = {
         meanings=("en",),
     ),
     "hi": wiktionary_pack("hi", "Hindi", KAIKKI_HI, HINDI),
-    "pl": wiktionary_pack("pl", "Polish", KAIKKI_PL),
+    "pl": wiktionary_pack("pl", "Polish", KAIKKI_PL, THREE_GENDER_PLURAL),
     "tr": wiktionary_pack("tr", "Turkish", KAIKKI_TR, TURKISH),
     "ms": Pack(
         language="ms",
@@ -1966,15 +2016,15 @@ PACKS = {
         meanings=("en",),
     ),
     # the second batch (polyglotic-hq 387)
-    "nl": wiktionary_pack("nl", "Dutch", KAIKKI_NL),
+    "nl": wiktionary_pack("nl", "Dutch", KAIKKI_NL, COMMON_NEUTER),
     "uk": wiktionary_pack("uk", "Ukrainian", KAIKKI_UK, STRESSED),
     "fa": wiktionary_pack(
         "fa", "Persian", KAIKKI_FA, PERSIAN, sentences=COMMONVOICE_FA
     ),
-    "sv": wiktionary_pack("sv", "Swedish", KAIKKI_SV),
-    "cs": wiktionary_pack("cs", "Czech", KAIKKI_CS),
+    "sv": wiktionary_pack("sv", "Swedish", KAIKKI_SV, COMMON_NEUTER),
+    "cs": wiktionary_pack("cs", "Czech", KAIKKI_CS, THREE_GENDER_PLURAL),
     "ro": wiktionary_pack("ro", "Romanian", KAIKKI_RO, ROMANIAN),
-    "el": wiktionary_pack("el", "Greek", KAIKKI_EL),
+    "el": wiktionary_pack("el", "Greek", KAIKKI_EL, THREE_GENDER_PLURAL),
     "tl": wiktionary_pack("tl", "Filipino", KAIKKI_TL, FILIPINO),
     "mk": wiktionary_pack("mk", "Macedonian", KAIKKI_MK, MACEDONIAN),
     # wave 0's last (polyglotic-hq 448, 510)
@@ -2920,6 +2970,7 @@ def entry_record(entry: DraftEntry, entry_id: str, rank: int | None) -> EntryRec
         sense_classes=entry.sense_classes or classes,
         sense_prefixes=prefixes,
         sense_dialects=entry.sense_dialects,
+        genders=entry.genders,
     )
 
 
@@ -3009,6 +3060,8 @@ def assemble(
         "inflected forms": len(lemmas),
         "forms with their own reading": len(form_readings),
     }
+    if gendered := sum(1 for r in records if r.genders):
+        stats["entries with gender"] = gendered
     if "zh" in pack.meanings:
         share = 100 * with_zh / max(1, len(records))
         stats["with Chinese meanings"] = f"{with_zh} ({share:.1f} %)"

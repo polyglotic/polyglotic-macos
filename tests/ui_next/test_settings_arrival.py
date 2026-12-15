@@ -80,6 +80,7 @@ def background(row: QWidget) -> QColor:
     return picture.pixelColor(round(point.x() * scale), round(point.y() * scale))
 
 
+@pytest.mark.row(64)
 def test_a_search_result_lights_the_row_it_lands_on_then_lets_it_go(
     qapp: QApplication,
 ) -> None:
@@ -107,6 +108,7 @@ def test_a_search_result_lights_the_row_it_lands_on_then_lets_it_go(
         assert channel(flashed) == pytest.approx(expected, abs=1)
 
 
+@pytest.mark.row(64)
 def test_a_change_route_lights_its_row_and_unlights_the_last(
     qapp: QApplication,
 ) -> None:
@@ -124,6 +126,7 @@ def test_a_change_route_lights_its_row_and_unlights_the_last(
     assert details is not None and lit(details)
 
 
+@pytest.mark.row(64)
 def test_a_landing_while_hidden_lights_when_shown(qapp: QApplication) -> None:
     page = new_page()
     page.show_section("keep_sessions")
@@ -133,6 +136,7 @@ def test_a_landing_while_hidden_lights_when_shown(qapp: QApplication) -> None:
     assert lit(page.rows["keep_sessions"])
 
 
+@pytest.mark.row(60)
 @pytest.mark.timing
 def test_first_search_within_30_ms(qapp: QApplication) -> None:
     def take() -> Sampled:
@@ -149,6 +153,7 @@ def test_first_search_within_30_ms(qapp: QApplication) -> None:
     within(SEARCH, take)
 
 
+@pytest.mark.row(64)
 @pytest.mark.timing
 def test_a_result_opened_within_30_ms(qapp: QApplication) -> None:
     def take() -> Sampled:

@@ -37,6 +37,7 @@ import dataclasses
 import itertools
 import json
 import logging
+import os
 import sys
 import time
 import traceback
@@ -654,7 +655,7 @@ def sweep() -> kit.Step:
     yield kit.wait(lambda: len(kit.finished_lines()) >= 1, 90, "a finished caption")
     captions = kit.caption_window()
     captions.setGeometry(START)
-    if sys.platform == "darwin":
+    if sys.platform == "darwin" and not _is_offscreen():
         activate()
     yield kit.pause(1.0)
     SWEEP["first_stored"] = raw()
@@ -891,8 +892,19 @@ START = QRect(360, 300, 640, 220)
 """Where the caption window is put before the sweep."""
 
 
+def _is_offscreen() -> bool:
+    """True when Qt is configured for or running on the offscreen platform."""
+    if (os.environ.get("QT_QPA_PLATFORM") or "").strip().lower() == "offscreen":
+        return True
+    if QApplication.instance() is not None:
+        return QApplication.platformName().strip().lower() == "offscreen"
+    return False
+
+
 def activate() -> None:
     """The app in front, as a learner clicking it would bring it."""
+    if _is_offscreen():
+        return
     import ctypes
 
     from polyglotic_desktop.platform.macos import objc
@@ -957,6 +969,46 @@ def run(argv: list[str] | None = None) -> int:
     return 1 if any(c["outcome"] == FAIL for c in checks) else 0
 
 
+def _build_os_adapters(
+    real: Callable[[str], Any],
+    swapped: Callable[[str], Any],
+    audio: Any,
+    *,
+    native_keys: bool = False,
+    native_system_audio: bool = False,
+    replay_mic_permission: bool = False,
+) -> Callable[..., Any]:
+    def os_adapters(system: str | None = None) -> Any:
+        target = sys.platform if system is None else system
+        found = swapped(target)
+        if replay_mic_permission:
+            found = dataclasses.replace(found, mic_permission=None)
+        if target != "darwin" or _is_offscreen():
+            return found
+        own = real(target)
+        if native_system_audio:
+            found = dataclasses.replace(found, system_capture=own.system_capture)
+        if native_keys:
+            from polyglotic_desktop.platform.replay import ReplayCapture
+
+            found = dataclasses.replace(
+                found,
+                hold_key=own.hold_key,
+                hotkeys=own.hotkeys,
+                mic_capture=lambda _device: ReplayCapture(audio),
+                speaker_capture=lambda _device: ReplayCapture(audio),
+            )
+        return dataclasses.replace(
+            found,
+            on_top=own.on_top,
+            foreground_watch=own.foreground_watch,
+            keys=own.keys,
+            speaker=own.speaker,  # the Mac's voices, and its player
+        )
+
+    return os_adapters
+
+
 def run_app(
     out: Path,
     dictionaries: str,
@@ -975,7 +1027,7 @@ def run_app(
     from tests import fake_server
 
     from polyglotic_desktop import main as app
-    from polyglotic_desktop.platform.replay import ReplayCapture, join, read_clip
+    from polyglotic_desktop.platform.replay import join, read_clip
     from polyglotic_desktop.platform.sample import sample_file
 
     sample = sample_file("zh")
@@ -991,31 +1043,14 @@ def run_app(
 
     real = app.os_adapters
     swapped = kit.adapters(real, audio)
-
-    def os_adapters(system: str = sys.platform) -> Any:
-        found = swapped(system)
-        if replay_mic_permission:
-            found = dataclasses.replace(found, mic_permission=None)
-        if system != "darwin":
-            return found
-        own = real(system)
-        if native_system_audio:
-            found = dataclasses.replace(found, system_capture=own.system_capture)
-        if native_keys:
-            found = dataclasses.replace(
-                found,
-                hold_key=own.hold_key,
-                hotkeys=own.hotkeys,
-                mic_capture=lambda _device: ReplayCapture(audio),
-                speaker_capture=lambda _device: ReplayCapture(audio),
-            )
-        return dataclasses.replace(
-            found,
-            on_top=own.on_top,
-            foreground_watch=own.foreground_watch,
-            keys=own.keys,
-            speaker=own.speaker,  # the Mac's voices, and its player
-        )
+    os_adapters = _build_os_adapters(
+        real,
+        swapped,
+        audio,
+        native_keys=native_keys,
+        native_system_audio=native_system_audio,
+        replay_mic_permission=replay_mic_permission,
+    )
 
     real_interface = app.new_interface
 
@@ -1064,8 +1099,6 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
-    import os
-
     code = main()
     sys.stdout.flush()
     os._exit(code)

@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: 3041: extract SidebarLiveStrip and LiveSessionBar into ui_next/live_strip.py
+# Reason: Add pure gender article formatting helper (3296)
 PySide6
 __feature__
 polyglotic_desktop
@@ -120,6 +120,7 @@ polyglotic_desktop.core.releases.notes
 polyglotic_desktop.core.releases.updates
 polyglotic_desktop.core.shared
 polyglotic_desktop.core.shared.client
+polyglotic_desktop.core.shared.genders
 polyglotic_desktop.core.shared.language_rules
 polyglotic_desktop.core.shared.open_beta
 polyglotic_desktop.core.shared.papers

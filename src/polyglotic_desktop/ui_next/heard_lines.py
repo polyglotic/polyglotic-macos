@@ -31,6 +31,7 @@ from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId, WordStatus
+from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.ports.dictionary import Example
 from polyglotic_desktop.ports.history import HeardLine, SessionIndex, SessionLine
 from polyglotic_desktop.ui_next import style
@@ -732,8 +733,10 @@ class WordDetailView(QWidget):
         self._has_history_finder = has_history_finder
         self._ignored = status is WordStatus.IGNORED
         self.headword.setText(text.headword if text else str(entry_id))
-        self.reading.setText(text.reading if text else "")
-        self.reading.setVisible(bool(text and text.reading))
+        gender = gender_tag(language, text.genders) if text and text.genders else ""
+        reading = " · ".join(p for p in (gender, text.reading if text else "") if p)
+        self.reading.setText(reading)
+        self.reading.setVisible(bool(reading))
         self.meaning.setText(text.meaning if text else "")
         self.meaning.setVisible(bool(text and text.meaning))
         self.heard_badge.setText(heard_text)

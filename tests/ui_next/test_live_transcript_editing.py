@@ -1,5 +1,6 @@
 """Rows 97–102 through the live line menu, saved copy, and reopened History."""
 
+import sys
 from collections.abc import Iterator
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -20,7 +21,8 @@ from PySide6.QtWidgets import (
     QPushButton,
     QWidget,
 )
-from tests.budget_judge import sampled, within
+from tests import budget_judge
+from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import chinese_tools
 from tests.ui_next.made_up import EN, finished_updates
 from tests.ui_next.test_attached_transcript_rows import Attached
@@ -32,9 +34,11 @@ from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import Clause
 from polyglotic_desktop.perf import budgets
+from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui_next.transcript_window import PAD, TranscriptWindow
 from polyglotic_desktop.ui_next.views.captions import Line
+from tools import busy_pc
 
 HEARD = "我喝茶。"
 FIXED = "我喝咖啡。"
@@ -45,6 +49,16 @@ NOW = datetime(2026, 12, 5, tzinfo=UTC)
 RETENTION = Retention(KeepFor.FOREVER)
 OPEN_MS = 50
 PAINT_MS = 16
+OPEN_BUDGET = Budget(
+    "live_editor_open",
+    float(OPEN_MS),
+    "opening the inline live transcript editor",
+)
+PAINT_BUDGET = Budget(
+    "live_editor_paint_correction",
+    float(PAINT_MS),
+    "saving a live transcript correction and repainting the row",
+)
 
 
 @pytest.fixture
@@ -147,20 +161,103 @@ def test_open_live_editor_and_paint_correction_within_budget(
 ) -> None:
     shown, *_ = live
     raw = shown.transcript.all_lines[-1]
-    # Keep the same pre-action paints as the screenshot journey below.
-    shown.grab()
-    started = perf_counter()
-    editor = edit(shown, raw)
-    opened_ms = (perf_counter() - started) * 1000
-    editor.grab()
-    started = perf_counter()
-    save(editor, FIXED, checked=True)
-    shown.list.repaint()
-    paint_ms = (perf_counter() - started) * 1000
-    print(f"live editor open {opened_ms:.2f} ms, corrected row paint {paint_ms:.2f} ms")
-    assert opened_ms < OPEN_MS
-    assert paint_ms < PAINT_MS
+    opened_ms = 0.0
+    paint_ms = 0.0
+    editor: QWidget | None = None
+
+    def take_open() -> Sampled:
+        nonlocal editor, opened_ms
+        if editor is not None:
+            cancel = editor.findChild(QPushButton, "transcript_window.editor.cancel")
+            assert cancel is not None
+            QTest.mouseClick(cancel, Qt.MouseButton.LeftButton)
+            QApplication.processEvents()
+        # Keep the same pre-action paints as the screenshot journey below.
+        shown.grab()
+        started = perf_counter()
+        editor = edit(shown, raw)
+        opened_ms = (perf_counter() - started) * 1000
+        return Sampled((opened_ms,))
+
+    def take_paint() -> Sampled:
+        nonlocal editor, paint_ms
+        if editor is None:
+            reopened = edit(shown, raw)
+            restore = reopened.findChild(
+                QPushButton, "transcript_window.editor.restore"
+            )
+            assert restore is not None
+            QTest.mouseClick(restore, Qt.MouseButton.LeftButton)
+            QApplication.processEvents()
+            editor = edit(shown, raw)
+        editor.grab()
+        started = perf_counter()
+        save(editor, FIXED, checked=True)
+        shown.list.repaint()
+        paint_ms = (perf_counter() - started) * 1000
+        editor = None
+        return Sampled((paint_ms,))
+
+    try:
+        within(OPEN_BUDGET, take_open)
+        within(PAINT_BUDGET, take_paint)
+    finally:
+        print(
+            f"live editor open {opened_ms:.2f} ms, corrected row paint {paint_ms:.2f} ms"
+        )
     assert shown.transcript.lines[-1].rows[0].text == FIXED
+
+
+@pytest.mark.parametrize(
+    ("platform", "runner", "paint_ms", "error"),
+    [
+        ("win32", None, 18.82, "live_editor_paint_correction over its 16 ms"),
+        ("darwin", "github-hosted", 18.82, None),
+        (
+            "darwin",
+            "github-hosted",
+            35.0,
+            "live_editor_paint_correction over its 32 ms",
+        ),
+    ],
+)
+def test_live_editor_budget_scales_via_budget_judge(
+    live: tuple[TranscriptWindow, CaptionArchiveSubscription, LineRef, LineRef],
+    monkeypatch: pytest.MonkeyPatch,
+    platform: str,
+    runner: str | None,
+    paint_ms: float,
+    error: str | None,
+) -> None:
+    monkeypatch.delenv("POLYGLOTIC_BUDGETS_NOT_JUDGED", raising=False)
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
+    monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
+    monkeypatch.setattr(budget_judge, "JUDGED", [])
+    monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: 0.1)
+    monkeypatch.setattr(budget_judge.sys, "platform", platform)
+    if runner is None:
+        monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
+    else:
+        monkeypatch.setenv("RUNNER_ENVIRONMENT", runner)
+
+    calls = 0
+
+    def fake_clock() -> float:
+        nonlocal calls
+        pair, odd = divmod(calls, 2)
+        calls += 1
+        ms = 18.17 if pair == 0 else paint_ms
+        return ms / 1000.0 if odd else 0.0
+
+    monkeypatch.setattr(sys.modules[__name__], "perf_counter", fake_clock)
+    if error is None:
+        assert budget_judge.median_allowed(PAINT_BUDGET) == pytest.approx(32.0)
+        assert budget_judge.longest_allowed(PAINT_BUDGET) == pytest.approx(50.0)
+        test_open_live_editor_and_paint_correction_within_budget(live)
+        assert [j.budget for j in budget_judge.JUDGED] == [OPEN_BUDGET, PAINT_BUDGET]
+    else:
+        with pytest.raises(AssertionError, match=error):
+            test_open_live_editor_and_paint_correction_within_budget(live)
 
 
 @pytest.mark.row(97, 98, 99, 100, 102)

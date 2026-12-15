@@ -1964,7 +1964,7 @@ def write_csv(
     words: AnkiWords, learner: WordsLearner, path: Path
 ) -> tuple[EntryId, ...]:
     """Writes `words` to `path` as a CSV for Anki, as UTF-8."""
-    export = words.export(learner.describe)
+    export = words.export(learner.describe, language=learner.language)
     path.write_text(export.text, encoding="utf-8", newline="")
     return export.entry_ids
 

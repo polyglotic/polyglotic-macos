@@ -1,16 +1,17 @@
-"""A History tile's own actions - open, rename, keep and delete - as icon
-buttons on the hovered or focused session tile (polyglotic-hq 2882, 1017's
-mock: a pencil, a pin and a bin at the tile's right, shown on hover and
-focus). Their faces come from the window's stylesheet (`GlyphButton`)."""
+"""A History tile's own actions - inline title rename plus trailing open, keep
+and delete icon buttons on the hovered or focused session tile (polyglotic-hq
+2882, DECISIONS #386). The inline rename pencil sits directly beside the title
+text on the tile's viewport; open, keep and delete sit in the trailing cluster."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QKeyEvent, QKeySequence
+from PySide6.QtCore import QRectF, Qt, Signal
+from PySide6.QtGui import QColor, QKeyEvent, QKeySequence, QPainter, QPaintEvent
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QWidget
 
+from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.glyphs import Glyph
@@ -30,14 +31,45 @@ class _TileActionButton(GlyphButton):
     step_pressed = Signal(int)
 
     def __init__(
-        self, glyph: Glyph, name: str, parent: QWidget, *, key: str = ""
+        self,
+        glyph: Glyph,
+        name: str,
+        parent: QWidget,
+        *,
+        key: str = "",
+        inline_edit: bool = False,
     ) -> None:
         super().__init__(glyph, parent)
+        self._inline_edit = inline_edit
+        if inline_edit:
+            self.setProperty("inlineEdit", True)
         self.setToolTip(key_tooltip(name, key))
         self.setAccessibleName(name)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         attach_icon_tooltip(self)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        if not self._inline_edit:
+            super().paintEvent(event)
+            return
+        super(GlyphButton, self).paintEvent(event)
+        theme = style.current()
+        active = self.underMouse() or self.hasFocus() or self.isDown()
+        if not self.isEnabled():
+            color = QColor(theme["TEXT_FAINT"])
+            color.setAlphaF(0.45)
+        elif active:
+            color = QColor(theme["TEXT"])
+        else:
+            color = QColor(theme["TEXT_DIM"])
+            color.setAlphaF(0.78)
+        side = style.px(self.GLYPH)
+        box = QRectF(0, 0, side, side)
+        box.moveCenter(QRectF(self.rect()).center())
+        painter = QPainter(self)
+        glyphs.paint(painter, self.glyph, box, color)
+        painter.end()
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
@@ -57,7 +89,7 @@ class _TileActionButton(GlyphButton):
 
 
 class HistoryTileActions(QWidget):
-    """One row of icon buttons, moved onto the hovered or focused tile."""
+    """Trailing action strip (open, keep, delete) plus inline title rename pencil."""
 
     escape_pressed = Signal()
 
@@ -83,17 +115,24 @@ class HistoryTileActions(QWidget):
         delete_key = QKeySequence(Qt.Key.Key_Delete).toString(
             QKeySequence.SequenceFormat.NativeText
         )
+        # Placed directly beside the rendered title text on the viewport (not detached
+        # in the trailing cluster) so inline rename sits right next to the title.
+        self.rename_button = _TileActionButton(
+            Glyph.EDIT,
+            _tr("Rename"),
+            parent,
+            key=key_words("f2"),
+            inline_edit=True,
+        )
+        self.rename_button.setObjectName("history.tile.rename")
+        self.rename_button.clicked.connect(lambda: self._invoke(on_rename))
+        self.rename_button.hide()
+
         self.open_button = _TileActionButton(
             Glyph.SHOW_IN_TRANSCRIPT, _tr("Open"), self, key=key_words("enter")
         )
         self.open_button.setObjectName("history.tile.open")
         self.open_button.clicked.connect(lambda: self._invoke(on_open))
-
-        self.rename_button = _TileActionButton(
-            Glyph.EDIT, _tr("Rename"), self, key=key_words("f2")
-        )
-        self.rename_button.setObjectName("history.tile.rename")
-        self.rename_button.clicked.connect(lambda: self._invoke(on_rename))
 
         self.keep_button = _TileActionButton(Glyph.PIN, _tr("Keep"), self)
         self.keep_button.setObjectName("history.tile.keep")
@@ -106,15 +145,19 @@ class HistoryTileActions(QWidget):
         self.delete_button.setObjectName("history.tile.delete")
         self.delete_button.clicked.connect(lambda: self._invoke(on_delete))
 
-        self.buttons: tuple[_TileActionButton, ...] = (
+        self.trailing_buttons: tuple[_TileActionButton, ...] = (
             self.open_button,
-            self.rename_button,
             self.keep_button,
             self.delete_button,
+        )
+        self.buttons: tuple[_TileActionButton, ...] = (
+            self.rename_button,
+            *self.trailing_buttons,
         )
         for button in self.buttons:
             button.escape_pressed.connect(self.escape_pressed.emit)
             button.step_pressed.connect(self._step_focus)
+        for button in self.trailing_buttons:
             row.addWidget(button)
         for first, second in zip(self.buttons, self.buttons[1:], strict=False):
             QWidget.setTabOrder(first, second)
@@ -151,6 +194,7 @@ class HistoryTileActions(QWidget):
         self.setStyleSheet(
             f"QWidget#history\\.tile_actions {{ background: {tile_bg}; }}"
         )
+        self.rename_button.adjustSize()
         self.adjustSize()
 
     def set_rename_key(self, key: str) -> None:
@@ -166,4 +210,5 @@ class HistoryTileActions(QWidget):
         else:
             self.keep_button.setToolTip(_tr("Keep"))
             self.keep_button.setAccessibleName(_tr("Keep"))
+        self.rename_button.adjustSize()
         self.adjustSize()

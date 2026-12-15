@@ -25,10 +25,11 @@ import gzip
 import json
 import re
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from polyglotic_desktop.ports.dictionary import Gender
 from tools.dictionaries.russian import is_letter
 from tools.dictionaries.treebanks import IN_NAME, POSSESSIVE
 
@@ -250,6 +251,8 @@ class WiktEntry:
     """Where it goes among its word's entries, before parts of speech are
     weighed (`in_order`): 0 a word, 1 only rare senses (`RARE`), 2 a name
     (in a script with capitals: `cased`), 3 no word (a letter, an affix: `NO_WORD_POS`)."""
+    genders: tuple[Gender, ...] = ()
+    """Grammatical gender(s) on noun headword entries, or empty."""
 
 
 @dataclass
@@ -479,6 +482,100 @@ def romanization(obj: Mapping[str, object]) -> str:
     )
 
 
+_HEAD_GENDERS = {
+    "m": Gender.MASCULINE,
+    "f": Gender.FEMININE,
+    "n": Gender.NEUTER,
+    "c": Gender.COMMON,
+}
+_SENSE_GENDERS = {
+    "masculine": Gender.MASCULINE,
+    "feminine": Gender.FEMININE,
+    "neuter": Gender.NEUTER,
+    "common": Gender.COMMON,
+}
+
+
+def _strip_parens(text: str) -> str:
+    """Remove parenthesized inflection/regional notes while preserving nesting."""
+    out: list[str] = []
+    depth = 0
+    for ch in text:
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            if depth > 0:
+                depth -= 1
+            out.append(" ")
+        elif depth == 0:
+            out.append(ch)
+    return "".join(out)
+
+
+def extract_noun_genders(
+    obj: Mapping[str, object],
+    own_senses: Sequence[Mapping[str, object]],
+    allowed: Collection[Gender],
+    *,
+    keep_plural_gender: bool = False,
+) -> tuple[Gender, ...]:
+    """Deterministic grammatical gender(s) for a noun headword entry.
+
+    Only considers `pos == "noun"` objects that have own (non-form-of) senses.
+    Prefers headword template expansions outside inflection parentheticals,
+    falling back to sense tags when head templates carry no gender markers.
+    When `keep_plural_gender` is False (German), plural-only markers suppress
+    singular genders; when True (Romance), plural-only preserves M/F markers.
+    """
+    if not allowed or obj.get("pos") != "noun" or not own_senses:
+        return ()
+    word = str(obj.get("word") or "")
+    found: set[Gender] = set()
+    for ht in _dicts(obj.get("head_templates")):
+        exp = ht.get("expansion")
+        if not isinstance(exp, str):
+            continue
+        clean = _strip_parens(exp)
+        if (
+            word
+            and clean.startswith(word)
+            and (
+                len(clean) == len(word)
+                or clean[len(word)].isspace()
+                or clean[len(word)] in ",;"
+            )
+        ):
+            rest = clean[len(word) :]
+        elif word and (
+            match := re.search(rf"(?:^|\s){re.escape(word)}(?=$|\s|[,;])", clean)
+        ):
+            rest = clean[match.end() :]
+        else:
+            rest = clean
+        tokens = [tok.strip(",;") for tok in rest.split()]
+        is_plural = "pl" in tokens or bool(
+            re.search(r"\(plural only\)\s*$", exp.lower())
+        )
+        if is_plural:
+            found.add(Gender.PLURAL_ONLY)
+        if not is_plural or keep_plural_gender:
+            for tok in tokens:
+                if gender := _HEAD_GENDERS.get(tok):
+                    found.add(gender)
+    if not found:
+        sense_tags = [set(_strs(sense.get("tags"))) for sense in own_senses]
+        is_plural_sense = all("plural-only" in tags for tags in sense_tags)
+        if is_plural_sense:
+            found.add(Gender.PLURAL_ONLY)
+        if not is_plural_sense or keep_plural_gender:
+            for tags in sense_tags:
+                for tag, gender in _SENSE_GENDERS.items():
+                    if tag in tags:
+                        found.add(gender)
+    found &= set(allowed)
+    return tuple(gender for gender in Gender if gender in found)
+
+
 def read_language(
     objects: Iterable[dict[str, object]],
     reading: Callable[[Mapping[str, object]], str] = first_ipa,
@@ -489,6 +586,8 @@ def read_language(
     derived: frozenset[str] = frozenset(),
     short_forms: bool = False,
     chain: bool = False,
+    noun_genders: Collection[Gender] = (),
+    keep_plural_gender: bool = False,
 ) -> Language:
     """Entries and form relations from one language's objects (`lines`),
     each entry's reading by `reading` (its first IPA unless said). A
@@ -545,6 +644,7 @@ def read_language(
         pages.add(word)
         pos = str(obj.get("pos") or "")
         own: list[str] = []
+        own_senses: list[dict[str, object]] = []
         reflexive: list[str] = []
         rare: set[str] = set()  # glosses only ever given rare senses' tags
         common: set[str] = set()
@@ -644,6 +744,7 @@ def read_language(
             if glosses:
                 gloss = " ".join(glosses[-1].split())
                 if gloss:
+                    own_senses.append(sense)
                     (rare if tags & RARE else common).add(gloss)
                     no_word = no_word and bool(
                         {"letter", "morpheme"} & tags or _LETTER.search(gloss)
@@ -710,6 +811,12 @@ def read_language(
                     else 1
                     if all(g in rare for g in own)
                     else 0
+                ),
+                genders=extract_noun_genders(
+                    obj,
+                    own_senses,
+                    noun_genders,
+                    keep_plural_gender=keep_plural_gender,
                 ),
             )
         )

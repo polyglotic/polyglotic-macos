@@ -49,6 +49,15 @@ class DictionaryProblem(StrEnum):
     """The PC wouldn't open it: no permission, a disk error."""
 
 
+class Gender(StrEnum):
+    # Definition order is the bit order in the format-1 pack extension.
+    MASCULINE = "masculine"
+    FEMININE = "feminine"
+    NEUTER = "neuter"
+    COMMON = "common"
+    PLURAL_ONLY = "plural_only"
+
+
 @dataclass(frozen=True)
 class EntryRecord:
     """One dictionary entry as stored.
@@ -72,6 +81,8 @@ class EntryRecord:
     """Lengths of legacy class labels identified by the builder, by ordinal."""
     sense_dialects: tuple[str, ...] = ()
     """One dialect code per meaning ("" for standard/untagged), or empty."""
+    genders: tuple[Gender, ...] = ()
+    """Grammatical gender(s) for nouns where the language has it, or empty."""
 
 
 class DictionaryFile(Protocol):

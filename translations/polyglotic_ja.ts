@@ -2893,13 +2893,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Open</source>
-        <translation type="unfinished">開く</translation>
+        <source>Rename</source>
+        <translation type="unfinished">名前を変更</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">名前を変更</translation>
+        <source>Open</source>
+        <translation type="unfinished">開く</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
@@ -5665,6 +5665,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Return to captions</source>
+        <translation type="unfinished">字幕に戻る</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
         <source>Return to {name}</source>
         <translation type="unfinished">{name} に戻る</translation>
     </message>
@@ -6882,6 +6887,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">名前を変更</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>All</source>
         <translation type="unfinished">すべて</translation>
     </message>
@@ -6927,13 +6937,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show as heard</source>
-        <translation type="unfinished">聞こえたとおりに表示</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Edit</source>
-        <translation type="unfinished">編集</translation>
+        <source>View original</source>
+        <translation type="unfinished">元の文を表示</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
@@ -6967,8 +6972,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show the fix</source>
-        <translation type="unfinished">修正を表示</translation>
+        <source>Show edited</source>
+        <translation type="unfinished">編集済みを表示</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>

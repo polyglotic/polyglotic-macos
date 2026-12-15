@@ -1314,7 +1314,7 @@ def session_state(lab: Lab, state: str) -> QWidget:
         page.show_as_heard.click()
     elif edited_copy:
         page.transcript.setCurrentRow(0)
-        page.edit_line.click()
+        page._open_editor()
         edited = "Fixed invented transcript line"
         page.editor_original.setText(edited)
         assert page.fix_transcript.isEnabled()

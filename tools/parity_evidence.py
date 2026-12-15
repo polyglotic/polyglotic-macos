@@ -90,9 +90,11 @@ RETIRED_ROWS = {
     " PresetLine and PresetsPanel; a choice saves when made",
     46: "retired by crosswalk 1787 (2026-12-04): Settings uses seven groups and"
     " search; there is no separate More list",
-    58: "retired from Settings by crosswalk 1787 (2026-12-04): presets go to the"
-    " preset menu, timing is frozen or on the cog, Listening goes to Home's"
-    " Sound card, Dictation goes to Keyboard shortcuts",
+    58: "retired from Settings by crosswalk 1787 (2026-12-04) and DECISIONS #325"
+    " (2026-12-05): presets and non-Instant timing modes were removed (caption"
+    " window controls live in each caption window's settings popover and the"
+    " Caption contrast row), Listening goes to Home's Sound card, Dictation"
+    " goes to Keyboard shortcuts",
 }
 RELEASE_CHECKS = {
     47: ["retention_controls", "one_ask_before_quitting", "no_calls_line"],

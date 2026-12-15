@@ -82,7 +82,9 @@ from datetime import datetime
 
 from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.learning.sentences import SavedSentence
+from polyglotic_desktop.core.shared.genders import gender_tag, language_from_entry_id
 from polyglotic_desktop.ports.anki_deck import DeckNote, DeckSentence
+from polyglotic_desktop.ports.dictionary import Gender
 
 HEADERS = (
     "#separator:Comma",
@@ -126,6 +128,7 @@ class AnkiNote:
     added: datetime
     changed: datetime
     note: str = ""
+    genders: tuple[Gender, ...] = ()
 
 
 def guid(entry_id: str) -> str:
@@ -188,21 +191,37 @@ def language(note: AnkiNote) -> str:
     return "zh" if _has_han(note.headword) else "en"
 
 
-def deck_note(note: AnkiNote, pack_language: str | None = None) -> DeckNote:
+def deck_note(
+    note: AnkiNote,
+    pack_language: str | None = None,
+    display_language: str | None = None,
+) -> DeckNote:
     """The word as a note for the deck file: the same escaped text and the
     same GUID and tags as the CSV. `pack_language`: the language the word
     is learned in, for a pack language's learning data (`ru`; decision
     0175) - a Japanese word has Han characters and isn't Chinese; None:
     Chinese's or English's, told by the word (`language`)."""
     escape = html.escape
+    note_language = pack_language or language(note)
+    reading = note.reading
+    if note.genders:
+        tag = gender_tag(
+            display_language
+            or pack_language
+            or language_from_entry_id(note.entry_id)
+            or note_language,
+            note.genders,
+        )
+        if tag:
+            reading = f"{tag} · {reading}" if reading else tag
     return DeckNote(
         guid(note.entry_id),
-        pack_language or language(note),
+        note_language,
         escape(note.headword, quote=False),
         escape(note.traditional, quote=False)
         if note.traditional != note.headword
         else "",
-        escape(note.reading, quote=False),
+        escape(reading, quote=False),
         _meaning(note),
         marked_sentence(note),
         escape(note.translation, quote=False),
@@ -213,12 +232,14 @@ def deck_note(note: AnkiNote, pack_language: str | None = None) -> DeckNote:
 
 
 def deck_notes(
-    notes: Iterable[AnkiNote], pack_language: str | None = None
+    notes: Iterable[AnkiNote],
+    pack_language: str | None = None,
+    display_language: str | None = None,
 ) -> tuple[DeckNote, ...]:
     """The words as deck notes, oldest first - the CSV's order; each in
     `pack_language` if one is given (`deck_note`)."""
     return tuple(
-        deck_note(n, pack_language)
+        deck_note(n, pack_language, display_language)
         for n in sorted(notes, key=lambda n: (n.added, n.entry_id))
     )
 
@@ -248,14 +269,16 @@ def _cell(text: str) -> str:
 
 
 def anki_csv(
-    notes: Iterable[AnkiNote], sentences: Iterable["SentenceNote"] = ()
+    notes: Iterable[AnkiNote],
+    sentences: Iterable["SentenceNote"] = (),
+    display_language: str | None = None,
 ) -> str:
     """The words as the text of a CSV file for Anki, oldest first, then the
     saved sentences (`sentence_csv_rows`). Write it as UTF-8."""
     out = io.StringIO()
     out.write("\n".join(HEADERS) + "\n")
     writer = csv.writer(out, lineterminator="\n")
-    for note in deck_notes(notes):
+    for note in deck_notes(notes, display_language=display_language):
         display_word = note.word
         if note.traditional:
             display_word += f" ({note.traditional})"

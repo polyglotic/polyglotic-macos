@@ -2912,13 +2912,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Open</source>
-        <translation type="unfinished">Abrir</translation>
+        <source>Rename</source>
+        <translation type="unfinished">Renombrar</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Renombrar</translation>
+        <source>Open</source>
+        <translation type="unfinished">Abrir</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
@@ -5696,6 +5696,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Return to captions</source>
+        <translation type="unfinished">Volver a los subtítulos</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
         <source>Return to {name}</source>
         <translation type="unfinished">Volver a {name}</translation>
     </message>
@@ -6922,6 +6927,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">Renombrar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>All</source>
         <translation type="unfinished">Todas</translation>
     </message>
@@ -6967,13 +6977,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show as heard</source>
-        <translation type="unfinished">Mostrar tal como se oyó</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Edit</source>
-        <translation type="unfinished">Editar</translation>
+        <source>View original</source>
+        <translation type="unfinished">Ver original</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
@@ -7007,8 +7012,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show the fix</source>
-        <translation type="unfinished">Mostrar la corrección</translation>
+        <source>Show edited</source>
+        <translation type="unfinished">Mostrar editado</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>

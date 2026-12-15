@@ -14821,7 +14821,7 @@
     }
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip": {
-    "children": 0,
+    "children": 1,
     "class": "SidebarLiveStrip",
     "filters": [
       "EnterClicks"
@@ -14834,8 +14834,29 @@
       "destroyed(QObject*)": 2
     }
   },
-  "/main_window/QWidget[0]/main_window.live_bar": {
+  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip/_LiveDotPulse[0]": {
+    "children": 1,
+    "class": "_LiveDotPulse",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip/_LiveDotPulse[0]/QTimer[0]": {
     "children": 0,
+    "class": "QTimer",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "timeout()": 1
+    },
+    "timer": {
+      "active": false,
+      "interval_ms": 60,
+      "singleShot": false
+    }
+  },
+  "/main_window/QWidget[0]/main_window.live_bar": {
+    "children": 1,
     "class": "LiveSessionBar",
     "filters": [
       "EnterClicks"
@@ -14847,6 +14868,27 @@
       "destroyed()": 1,
       "destroyed(QObject*)": 1,
       "source_chosen(QString)": 1
+    }
+  },
+  "/main_window/QWidget[0]/main_window.live_bar/_LiveDotPulse[0]": {
+    "children": 1,
+    "class": "_LiveDotPulse",
+    "filters": [],
+    "name": "",
+    "receivers": {}
+  },
+  "/main_window/QWidget[0]/main_window.live_bar/_LiveDotPulse[0]/QTimer[0]": {
+    "children": 0,
+    "class": "QTimer",
+    "filters": [],
+    "name": "",
+    "receivers": {
+      "timeout()": 1
+    },
+    "timer": {
+      "active": false,
+      "interval_ms": 60,
+      "singleShot": false
     }
   },
   "/main_window/_layout": {

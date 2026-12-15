@@ -1026,7 +1026,7 @@ def test_reopened_session_plays_and_seeks_across_a_gap(
             player.play.click()
             assert not last.data(playing_role)
             session.transcript.setCurrentItem(last)
-            session.edit_line.click()
+            QTest.keyClick(session.transcript, Qt.Key.Key_E)
             session.editor_original.setText("hasta luego")
             session.save_edit.click()
             player.timeline.setValue(2000)
@@ -1171,7 +1171,7 @@ def test_save_as_exports_the_whole_kept_transcript_with_edits(
         assert "adiós" not in exported
 
         session.transcript.setCurrentRow(0)
-        session.edit_line.click()
+        QTest.keyClick(session.transcript, Qt.Key.Key_E)
         assert session.editor_original.text() == "hola"
         assert session.editor_translation.text() == "hello"
         session.editor_translation.clear()
@@ -1184,7 +1184,7 @@ def test_save_as_exports_the_whole_kept_transcript_with_edits(
         reopened = page.session
         assert reopened is not None
         reopened.transcript.setCurrentRow(0)
-        reopened.edit_line.click()
+        QTest.keyClick(reopened.transcript, Qt.Key.Key_E)
         assert reopened.editor_original.text() == "hola"
         assert reopened.editor_translation.text() == ""
         reopened.show_as_heard.click()
@@ -1872,7 +1872,7 @@ def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(qapp, tmp_p
 
     page = SessionPage(archive, header)
     page.transcript.setCurrentRow(0)
-    page.edit_line.click()
+    QTest.keyClick(page.transcript, Qt.Key.Key_E)
     page.editor_original.setText("first fix")
     page.save_edit.click()
     archive.restore_line("one", 1)
@@ -1880,7 +1880,7 @@ def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(qapp, tmp_p
 
     restored = SessionPage(archive, header)
     restored.transcript.setCurrentRow(0)
-    restored.edit_line.click()
+    QTest.keyClick(restored.transcript, Qt.Key.Key_E)
     restored.editor_original.setText("edited saved copy")
     restored.fix_transcript.setChecked(False)
     restored.save_edit.click()

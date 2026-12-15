@@ -285,6 +285,7 @@ class SessionPage(TranscriptShell):
         self.save_button = header_bar.save_button
         self.more_button = header_bar.more_button
         self.title = header_bar.title
+        self.edit_title_button = header_bar.edit_title_button
         self.status = header_bar.status
 
         # --- 2. Pinned player slot (hidden when there is no recording) -------
@@ -389,6 +390,7 @@ class SessionPage(TranscriptShell):
         self.transcript.line_for = lambda key: self._ref_for_number(int(str(key)))
         self.transcript.line_marker = self._line_marker
         self.transcript.marker_action = self._marker_action
+        self.transcript.line_editor = self._edit_line_by_number
         self.transcript.setAccessibleName(_tr("Transcript"))
         transcript_layout.addWidget(self.transcript, 1)
 
@@ -429,19 +431,20 @@ class SessionPage(TranscriptShell):
             target.installEventFilter(self)
         transcript_layout.addWidget(self.editor)
 
-        line_actions = QHBoxLayout()
+        self._line_actions_bar = QWidget(self._transcript_pane)
+        self._line_actions_bar.setObjectName("session_page.line_actions_bar")
+        line_actions = QHBoxLayout(self._line_actions_bar)
         line_actions.setContentsMargins(16, 8, 16, 8)
         line_actions.setSpacing(8)
-        self.show_as_heard = QPushButton(_tr("Show as heard"), self._transcript_pane)
+        self.show_as_heard = QPushButton(_tr("View original"), self._line_actions_bar)
+        self.show_as_heard.setObjectName("session_page.view_original")
         self.show_as_heard.setProperty("kind", "quiet")
+        self.show_as_heard.setCursor(Qt.CursorShape.PointingHandCursor)
         self.show_as_heard.setEnabled(False)
-        self.edit_line = QPushButton(_tr("Edit"), self._transcript_pane)
-        self.edit_line.setProperty("kind", "quiet")
-        self.edit_line.setEnabled(False)
         line_actions.addWidget(self.show_as_heard)
-        line_actions.addWidget(self.edit_line)
         line_actions.addStretch(1)
-        transcript_layout.addLayout(line_actions)
+        self._line_actions_bar.hide()
+        transcript_layout.addWidget(self._line_actions_bar)
 
         self.transcript.selection.currentChanged.connect(
             lambda index: self._selected(index.row())
@@ -449,7 +452,6 @@ class SessionPage(TranscriptShell):
         self.transcript.edge_reached.connect(self._load_adjacent_at_edge)
         self.transcript.installEventFilter(self)
         self.show_as_heard.clicked.connect(self._toggle_heard)
-        self.edit_line.clicked.connect(self._open_editor)
 
         # --- 4. Responsive Review drawer / right-hand column -----------------
         self._saved_rail = SessionReviewPanel(
@@ -612,6 +614,16 @@ class SessionPage(TranscriptShell):
     def _sync_window_tooltips(self) -> None:
         key = self._local_keys.window_key_label(WindowAction.BACK)
         self.back.setToolTip(key_tooltip(self.back.text(), key))
+        self._header_bar.set_rename_key(
+            self._local_keys.window_key_label(WindowAction.RENAME)
+        )
+
+    def set_theme(self, theme: style.Theme) -> None:
+        """Apply a Light or Dark window theme to the session header, chrome, and canvas."""
+        self.apply_theme(theme)
+        self.transcript.colors = TranscriptColors.of(theme)
+        self._header_bar.refresh_theme()
+        self.transcript.update()
 
     def _focus_title(self) -> None:
         self.title.setFocus(Qt.FocusReason.ShortcutFocusReason)
@@ -1065,28 +1077,30 @@ class SessionPage(TranscriptShell):
                     event.accept()
                     return True
             return super().eventFilter(watched, event)
-        if watched in (self.saved, self.new_words):
+        if watched is self.saved or watched is self.new_words:
             if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+                focused = QApplication.focusWidget()
                 if (
-                    watched is self.saved
-                    and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                    event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
                     and (event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier)
                     == Qt.KeyboardModifier.NoModifier
-                    and (item := self.saved.currentItem()) is not None
+                    and not (
+                        isinstance(focused, (TYPING, QAbstractButton))
+                        and watched.isAncestorOf(focused)
+                    )
+                    and (item := watched.currentItem()) is not None
                     and bool(item.flags() & Qt.ItemFlag.ItemIsEnabled)
                 ):
                     # Cocoa uses Return to edit a list item rather than
                     # activating it; emit itemActivated once on every OS.
-                    self.saved.itemActivated.emit(item)
+                    watched.itemActivated.emit(item)
                     event.accept()
                     return True
                 if (
                     event.key() == Qt.Key.Key_Space
                     and event.modifiers() == Qt.KeyboardModifier.NoModifier
                     and not event.isAutoRepeat()
-                    and not isinstance(
-                        QApplication.focusWidget(), (TYPING, QAbstractButton)
-                    )
+                    and not isinstance(focused, (TYPING, QAbstractButton))
                     and self.toggle_playback()
                 ):
                     event.accept()
@@ -1599,16 +1613,26 @@ class SessionPage(TranscriptShell):
     def _selected(self, index: int) -> None:
         if index < 0 or self.transcript.item(index) is None:
             self.show_as_heard.setEnabled(False)
-            self.edit_line.setEnabled(False)
+            self._line_actions_bar.hide()
             return
         row = self._lines[index]
-        self.show_as_heard.setEnabled(row.has_edit)
-        self.show_as_heard.setText(
-            _tr("Show the fix")
-            if row.number in self._showing_heard
-            else _tr("Show as heard")
-        )
-        self.edit_line.setEnabled(True)
+        if row.has_edit:
+            self.show_as_heard.setText(
+                _tr("Show edited")
+                if row.number in self._showing_heard
+                else _tr("View original")
+            )
+            self.show_as_heard.setEnabled(True)
+            self._line_actions_bar.show()
+        else:
+            self.show_as_heard.setEnabled(False)
+            self._line_actions_bar.hide()
+
+    def _edit_line_by_number(self, number: int) -> None:
+        row_idx = self._indexes_by_number.get(number)
+        if row_idx is not None:
+            self.transcript.setCurrentRow(row_idx)
+        self._open_editor()
 
     def _toggle_heard(self) -> None:
         item = self.transcript.currentItem()
@@ -1719,6 +1743,7 @@ class SessionPage(TranscriptShell):
         if (item := self.transcript.item(index)) is not None:
             self._paint_line(item, number)
         self.refresh_saved_marks()
+        self._selected(self.transcript.currentRow())
         return True
 
     def _restore_edit(self) -> None:

@@ -23,12 +23,16 @@ from PySide6.QtWidgets import (
     QListWidgetItem,
     QWidget,
 )
+from tests.lexicon.sample import chinese_sample
+from tests.ui.fakes import tools_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.main_window import MainWindow
+from polyglotic_desktop.ui_next.session_words import SessionWord, SessionWordRow
 
 
 class _WindowShows(QObject):
@@ -349,15 +353,176 @@ def test_session_saved_return_and_keypad_enter_activate_once_without_native_acti
         assert activated.count() == 3
         assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 1
 
-        # SessionPage.eventFilter must not steal Return from session.new_words.
+        # SessionPage.eventFilter also activates session.new_words on Return.
         word_item = QListWidgetItem("hola", session.new_words)
         session.new_words.setCurrentItem(word_item)
         new_words_guard = _install_cocoa_return_guard(session.new_words, session)
         new_words_activated = QSignalSpy(session.new_words.itemActivated)
+        session.new_words.setFocus()
         QTest.keyClick(session.new_words, Qt.Key.Key_Return)
         qapp.processEvents()
-        assert new_words_guard.swallowed == 1
-        assert new_words_activated.count() == 0
+        assert new_words_guard.swallowed == 0
+        assert new_words_activated.count() == 1
     finally:
         window.close()
         history.archive.close()
+
+
+def test_session_new_words_return_and_keypad_enter_activate_once_and_respect_row_buttons(
+    qapp, tmp_path
+):
+    """3258: SessionPage.new_words jumps to the word's transcript line on
+    unmodified Return/Keypad Enter without native QListWidget activation
+    (Cocoa), avoids double-activation on Windows/Linux, and never steals
+    Return from focused child buttons inside SessionWordRow."""
+    archive = SqliteHistory(
+        tmp_path / "history.db",
+        rules=Retention(KeepFor.FOREVER),
+        now=datetime(2026, 11, 29, tzinfo=UTC),
+    )
+    start = datetime(2026, 11, 29, 12, tzinfo=UTC)
+    header = SessionHeader(
+        "one",
+        start.isoformat(),
+        (start + timedelta(minutes=4)).isoformat(),
+        "video",
+        "player",
+        "zh",
+        "Lesson",
+        "",
+        True,
+        "",
+    )
+    archive.add_session(header)
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                "one", 0, header.started_at, "电脑", "computer", spoken_language="zh"
+            ),
+            SessionLine(
+                "one", 1, header.started_at, "足球", "soccer ball", spoken_language="zh"
+            ),
+        ],
+    )
+    learner = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+    history = HistoryPage(archive, learner=learner)
+    window = MainWindow(QAction("Quit"))
+    window.add_page("home", "Home", QWidget())
+    window.add_history_page(history, history_kept=True)
+    window.go_to("history")
+    window.resize(1120, 740)
+    window.show()
+    window.activateWindow()
+    qapp.processEvents()
+    try:
+        assert history.open_session("one", 0, open_saved=True)
+        qapp.processEvents()
+        session = history.session
+        assert session is not None
+        if not session._split_review():
+            QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
+            qapp.processEvents()
+
+        words = session.new_words
+        assert words.count() >= 2
+        item0 = next(
+            words.item(i)
+            for i in range(words.count())
+            if isinstance(
+                w := words.item(i).data(Qt.ItemDataRole.UserRole), SessionWord
+            )
+            and w.line_number == 0
+        )
+        item1 = next(
+            words.item(i)
+            for i in range(words.count())
+            if isinstance(
+                w := words.item(i).data(Qt.ItemDataRole.UserRole), SessionWord
+            )
+            and w.line_number == 1
+        )
+        row1 = words.itemWidget(item1)
+        assert isinstance(row1, SessionWordRow)
+
+        guard = _install_cocoa_return_guard(words, session)
+        activated = QSignalSpy(words.itemActivated)
+
+        # Ctrl+Return does not activate.
+        words.setFocus()
+        words.setCurrentItem(item1)
+        QTest.keyClick(words, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        # Disabled item does not activate.
+        disabled = QListWidgetItem("heading", words)
+        disabled.setFlags(Qt.ItemFlag.NoItemFlags)
+        words.setCurrentItem(disabled)
+        QTest.keyClick(words, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0
+
+        # Focused child buttons inside SessionWordRow never have Return stolen
+        # by SessionPage.eventFilter, and Space still toggles them.
+        words.setCurrentItem(item1)
+        guard.swallowed = 0
+        row1.save_button.setFocus()
+        qapp.processEvents()
+        assert QApplication.focusWidget() is row1.save_button
+        QTest.keyClick(row1.save_button, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert guard.swallowed == 1
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        row1.known_button.setFocus()
+        qapp.processEvents()
+        assert QApplication.focusWidget() is row1.known_button
+        QTest.keyClick(row1.known_button, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert guard.swallowed == 2
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        assert not row1.save_button.isChecked()
+        row1.save_button.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(row1.save_button, Qt.Key.Key_Space)
+        qapp.processEvents()
+        assert row1.save_button.isChecked()
+        assert activated.count() == 0
+
+        # Bare Return on session.new_words jumps to line 1 once via eventFilter.
+        guard.swallowed = 0
+        words.setFocus()
+        words.setCurrentItem(item1)
+        QTest.keyClick(words, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 1
+        assert guard.swallowed == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 1
+
+        # Keypad Enter jumps back to line 0 once.
+        words.setFocus()
+        words.setCurrentItem(item0)
+        QTest.keyClick(words, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
+        qapp.processEvents()
+        assert activated.count() == 2
+        assert guard.swallowed == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        # Without the suppressor, native QListWidget must not double-activate.
+        words.removeEventFilter(guard)
+        words.setFocus()
+        words.setCurrentItem(item1)
+        QTest.keyClick(words, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 3
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 1
+    finally:
+        window.close()
+        window.deleteLater()
+        archive.close()
+        qapp.processEvents()

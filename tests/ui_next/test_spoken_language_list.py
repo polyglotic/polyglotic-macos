@@ -7,7 +7,10 @@ the languages named last remembered."""
 from collections.abc import Iterator
 
 import pytest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QKeyEvent
+from PySide6.QtTest import QSignalSpy, QTest
+from PySide6.QtWidgets import QApplication, QListWidgetItem, QWidget
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.dictation import DICTATION_LANGUAGES
@@ -28,7 +31,11 @@ from polyglotic_desktop.ui_next.languages import (
     spoken_order,
 )
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
-from polyglotic_desktop.ui_next.spoken_list import SpokenLanguageList, chip_text
+from polyglotic_desktop.ui_next.spoken_list import (
+    HEADING,
+    SpokenLanguageList,
+    chip_text,
+)
 from polyglotic_desktop.ui_next.views.caption_window import (
     StoredWindows,
     WindowChoices,
@@ -214,8 +221,6 @@ def test_stored_recent_languages_read_back_and_odd_ones_left_out() -> None:
 def test_a_standalone_list_has_detect_first_and_every_language(
     qapp: QApplication,
 ) -> None:
-    from PySide6.QtWidgets import QWidget
-
     holder = QWidget()
     found = SpokenLanguageList(holder, searchable=False, own=["en"])
     found.open("ru")
@@ -225,3 +230,151 @@ def test_a_standalone_list_has_detect_first_and_every_language(
     current = found.items.currentItem()
     assert current is not None and current.text() == "Russian · Русский"
     holder.deleteLater()
+
+
+class _SuppressNativeReturn(QObject):
+    """Simulate Cocoa QListWidget not activating items on Return/Enter."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.swallowed = 0
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+            and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        ):
+            self.swallowed += 1
+            event.accept()
+            return True
+        return False
+
+
+def test_spoken_picker_return_and_keypad_enter_activate_once_without_native_activation(
+    qapp: QApplication, window: CaptionWindow
+) -> None:
+    """3258: Searchable SpokenLanguageList (SpokenPicker / Settings) activates
+    once on unmodified Return and Keypad Enter even when native QListWidget
+    activation is absent (Cocoa), skips headings/modified Return, and avoids
+    double-activating on Windows/Linux or inside SettingsPopover."""
+    view = LanguagesView(SessionLanguages(recent_spoken=("ja",)))
+    panel = LanguagesPanel(view, speech=True)
+    panel.resize(520, 420)
+    panel.show()
+    qapp.processEvents()
+    try:
+        picker = panel.spoken
+        picker.toggle()
+        qapp.processEvents()
+        spoken_list = picker.list
+        items = spoken_list.items
+        assert items is not None
+
+        def item_for(code: str) -> QListWidgetItem:
+            return next(
+                items.item(i)
+                for i in range(items.count())
+                if items.item(i).data(Qt.ItemDataRole.UserRole + 1) != HEADING
+                and items.item(i).data(Qt.ItemDataRole.UserRole) == code
+            )
+
+        heading = next(
+            items.item(i)
+            for i in range(items.count())
+            if items.item(i).data(Qt.ItemDataRole.UserRole + 1) == HEADING
+        )
+
+        # Place suppressor beneath spoken_list's eventFilter (Qt LIFO order).
+        guard = _SuppressNativeReturn()
+        items.removeEventFilter(spoken_list)
+        items.installEventFilter(guard)
+        items.installEventFilter(spoken_list)
+        activated = QSignalSpy(items.itemActivated)
+        changed = QSignalSpy(picker.changed)
+
+        # Heading item never activates on Return.
+        items.setFocus()
+        items.setCurrentItem(heading)
+        QTest.keyClick(items, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert changed.count() == 0
+        assert not spoken_list.isHidden()
+
+        # Modified Return (Ctrl+Return) is ignored on a language row.
+        items.setCurrentItem(item_for("ru"))
+        QTest.keyClick(items, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert changed.count() == 0
+        assert not spoken_list.isHidden()
+
+        # Bare Return activates once via SpokenLanguageList.eventFilter on Cocoa.
+        guard.swallowed = 0
+        items.setFocus()
+        items.setCurrentItem(item_for("ru"))
+        QTest.keyClick(items, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 1
+        assert changed.count() == 1
+        assert guard.swallowed == 0
+        assert view.value.spoken == "ru" and picker.value() == "ru"
+        assert spoken_list.isHidden()
+
+        # Keypad Enter activates once too.
+        picker.toggle()
+        qapp.processEvents()
+        items.setFocus()
+        items.setCurrentItem(item_for("ja"))
+        QTest.keyClick(items, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
+        qapp.processEvents()
+        assert activated.count() == 2
+        assert changed.count() == 2
+        assert guard.swallowed == 0
+        assert view.value.spoken == "ja" and picker.value() == "ja"
+        assert spoken_list.isHidden()
+
+        # Without the suppressor, native QListWidget must not double-activate.
+        items.removeEventFilter(guard)
+        picker.toggle()
+        qapp.processEvents()
+        items.setFocus()
+        items.setCurrentItem(item_for("de"))
+        QTest.keyClick(items, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 3
+        assert changed.count() == 3
+        assert view.value.spoken == "de" and picker.value() == "de"
+        assert spoken_list.isHidden()
+
+        # Inside SettingsPopover (searchable=False, keyboard=True), Return
+        # activates once via SettingsPopover.eventFilter without double-firing.
+        window.hovered = True
+        window._show_band(True)
+        window.toggle_languages(keyboard=True)
+        qapp.processEvents()
+        popover = window.languages
+        assert popover is not None
+        popover.spoken.click()
+        qapp.processEvents()
+        pop_items = popover.spoken_choices.items
+        assert pop_items is not None
+        assert not popover.spoken_choices.searchable
+        pop_activated = QSignalSpy(pop_items.itemActivated)
+        pop_ru = next(
+            pop_items.item(i)
+            for i in range(pop_items.count())
+            if pop_items.item(i).data(Qt.ItemDataRole.UserRole + 1) != HEADING
+            and pop_items.item(i).data(Qt.ItemDataRole.UserRole) == "ru"
+        )
+        pop_items.setFocus()
+        pop_items.setCurrentItem(pop_ru)
+        QTest.keyClick(pop_items, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert pop_activated.count() == 1
+        assert window.choices.spoken_language == "ru"
+    finally:
+        panel.close()
+        panel.deleteLater()
+        qapp.processEvents()

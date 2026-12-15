@@ -2893,13 +2893,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Open</source>
-        <translation type="unfinished">Aç</translation>
+        <source>Rename</source>
+        <translation type="unfinished">Yeniden adlandır</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
-        <source>Rename</source>
-        <translation type="unfinished">Yeniden adlandır</translation>
+        <source>Open</source>
+        <translation type="unfinished">Aç</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/history_tile_actions.py"/>
@@ -5665,6 +5665,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Return to captions</source>
+        <translation type="unfinished">Altyazılara dön</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
         <source>Return to {name}</source>
         <translation type="unfinished">{name} oturumuna dön</translation>
     </message>
@@ -6882,6 +6887,11 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
+        <source>Rename</source>
+        <translation type="unfinished">Yeniden adlandır</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_chrome.py"/>
         <source>All</source>
         <translation type="unfinished">Tümü</translation>
     </message>
@@ -6927,13 +6937,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show as heard</source>
-        <translation type="unfinished">Duyulduğu gibi göster</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Edit</source>
-        <translation type="unfinished">Düzenle</translation>
+        <source>View original</source>
+        <translation type="unfinished">Orijinali görüntüle</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
@@ -6967,8 +6972,8 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>
-        <source>Show the fix</source>
-        <translation type="unfinished">Düzeltmeyi göster</translation>
+        <source>Show edited</source>
+        <translation type="unfinished">Düzenleneni göster</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/session_page.py"/>

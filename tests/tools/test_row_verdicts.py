@@ -668,6 +668,7 @@ def test_rows_60_to_63_are_active_and_pass_when_marked_tests_pass(
     for row in (60, 61, 62, 63):
         assert row not in parity_evidence.RETIRED_ROWS
     assert "nine rows are the page" not in parity_evidence.RETIRED_ROWS[46]
+    assert "preset menu" not in parity_evidence.RETIRED_ROWS[58]
 
     tests = write_tests(
         tmp_path,

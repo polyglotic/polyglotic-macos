@@ -64,6 +64,7 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId, WordStatus
+from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next import fonts, list_keys, style
 from polyglotic_desktop.ui_next.controls import wrapped
@@ -319,6 +320,14 @@ def _font(base: QFont, px: int, families: list[str] | None = None) -> QFont:
     return font
 
 
+def word_subline(language: str, text: WordText) -> str:
+    """The dim secondary line under a word's headword in WordTable."""
+    if not text.genders:
+        return text.reading
+    tag = gender_tag(language, text.genders)
+    return f"{tag} · {text.reading}" if tag and text.reading else tag or text.reading
+
+
 class WordDelegate(QStyledItemDelegate):
     """Paints a word table's cells in the window's theme, at paint time:
     text elided to its cell, an action as a quiet button."""
@@ -430,12 +439,13 @@ class WordDelegate(QStyledItemDelegate):
         reading = _font(base, 12)
         painter.setFont(reading)
         painter.setPen(QColor(theme["TEXT_DIM"]))
+        subline = word_subline(item.language, text)
         small = QFontMetrics(reading)
         below = QRect(left, top.bottom() + 1, width, small.height())
         painter.drawText(
             below,
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            small.elidedText(text.reading, Qt.TextElideMode.ElideRight, width),
+            small.elidedText(subline, Qt.TextElideMode.ElideRight, width),
         )
 
     def _lines(

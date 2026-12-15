@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from polyglotic_desktop.ports.dictionary import EntryRecord
+from polyglotic_desktop.ports.dictionary import EntryRecord, Gender
 from polyglotic_desktop.ports.word_classes import SenseClasses, WordClass
 
 CLASS_BITS = {cls: 1 << index for index, cls in enumerate(WordClass)}
@@ -17,6 +17,12 @@ ALL_CLASSES = sum(CLASS_BITS.values())
 _MASK_CLASSES: tuple[tuple[WordClass, ...], ...] = tuple(
     tuple(cls for cls, bit in CLASS_BITS.items() if mask & bit)
     for mask in range(ALL_CLASSES + 1)
+)
+GENDER_BITS = {gender: 1 << index for index, gender in enumerate(Gender)}
+ALL_GENDERS = sum(GENDER_BITS.values())
+_MASK_GENDERS: tuple[tuple[Gender, ...], ...] = tuple(
+    tuple(gender for gender, bit in GENDER_BITS.items() if mask & bit)
+    for mask in range(ALL_GENDERS + 1)
 )
 _DIALECT_FIELD_SEP = "\x1f"
 _DIALECT_ROW_SEP = "\x1e"
@@ -44,6 +50,7 @@ def build_entry_queries(
     sense_classes: bool,
     sense_prefixes: bool,
     sense_dialects: bool,
+    entry_genders: bool = False,
 ) -> EntryQueries:
     """Build single-query entry lookup SQL matching a pack's present tables."""
     meanings_col = (
@@ -77,8 +84,9 @@ def build_entry_queries(
         )
     else:
         dialects_expr = "NULL"
-    if sense_classes or sense_dialects:
-        entry_select = f"{select_cols}, {classes_expr}, {dialects_expr}"
+    if sense_classes or sense_dialects or entry_genders:
+        genders_expr = "eg.genders" if entry_genders else "NULL"
+        entry_select = f"{select_cols}, {classes_expr}, {dialects_expr}, {genders_expr}"
     else:
         entry_select = select_cols
     tm_join = (
@@ -86,13 +94,14 @@ def build_entry_queries(
         if traditional_glosses
         else ""
     )
-    entry_from = f"entries e{tm_join}"
+    eg_join = " LEFT JOIN entry_genders eg ON eg.n = e.n" if entry_genders else ""
+    entry_from = f"entries e{tm_join}{eg_join}"
     return EntryQueries(
         select=entry_select,
         from_clause=entry_from,
         by_form=(
             f"SELECT {entry_select} FROM forms f "
-            f"JOIN entries e ON e.n = f.n{tm_join} "
+            f"JOIN entries e ON e.n = f.n{tm_join}{eg_join} "
             "WHERE f.form = ? ORDER BY f.position"
         ),
         by_id=f"SELECT {entry_select} FROM {entry_from} WHERE e.id = ?",
@@ -155,6 +164,7 @@ def entry_record(
     levels: str,
     raw_classes: str | None = None,
     raw_dialects: str | None = None,
+    raw_genders: int | None = None,
 ) -> EntryRecord:
     if levels:
         pairs = []
@@ -172,6 +182,11 @@ def entry_record(
     sense_dialects = (
         _parse_sense_dialects(raw_dialects, len(meanings)) if raw_dialects else ()
     )
+    genders = (
+        _MASK_GENDERS[raw_genders]
+        if type(raw_genders) is int and 0 <= raw_genders <= ALL_GENDERS
+        else ()
+    )
     return EntryRecord(
         entry_id=entry_id,
         headword=headword,
@@ -183,4 +198,5 @@ def entry_record(
         sense_classes=sense_classes,
         sense_prefixes=sense_prefixes,
         sense_dialects=sense_dialects,
+        genders=genders,
     )

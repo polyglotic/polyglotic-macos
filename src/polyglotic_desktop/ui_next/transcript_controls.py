@@ -33,7 +33,7 @@ class TranscriptLineActions(QWidget):
         row.setContentsMargins(2, 2, 2, 2)
         row.setSpacing(2)
         self.buttons: dict[LineActionKey, GlyphButton] = {}
-        self._state: tuple[bool, bool, bool, bool, bool, str] | None = None
+        self._state: tuple[bool, bool, bool, bool, bool, str, str] | None = None
         keys = {LineActionKey.SAVE, LineActionKey.LISTEN, LineActionKey.COPY}
         if edit:
             keys.add(LineActionKey.EDIT)
@@ -77,8 +77,17 @@ QToolButton:focus {{ border-color: {text}; }}
         playing: bool,
         has_recording: bool = False,
         listen_key: str = "",
+        edit_key: str = "",
     ) -> None:
-        state = (saved, can_save, can_listen, playing, has_recording, listen_key)
+        state = (
+            saved,
+            can_save,
+            can_listen,
+            playing,
+            has_recording,
+            listen_key,
+            edit_key,
+        )
         if state == self._state:
             return
         self._state = state
@@ -95,6 +104,8 @@ QToolButton:focus {{ border-color: {text}; }}
             tip = (
                 action.tooltip_for(listen_key)
                 if key is LineActionKey.LISTEN and listen_key
+                else action.tooltip_for(edit_key)
+                if key is LineActionKey.EDIT and edit_key
                 else action.tooltip
             )
             button.setToolTip(tip)

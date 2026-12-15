@@ -3,6 +3,7 @@
     "entry": {
       "entry_id": "fixture:ja:konnichiwa",
       "frequency_rank": 1,
+      "genders": [],
       "headword": "こんにちは",
       "levels": [
         [
@@ -40,6 +41,7 @@
     "entry": {
       "entry_id": "fixture:ja:cha",
       "frequency_rank": 2,
+      "genders": [],
       "headword": "茶",
       "levels": [
         [

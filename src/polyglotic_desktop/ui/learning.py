@@ -712,7 +712,11 @@ def describe_entry(
     if entry is None:
         return None
     return EntryText(
-        entry.headword, entry.traditional, entry.reading, short_meaning([entry])
+        entry.headword,
+        entry.traditional,
+        entry.reading,
+        short_meaning([entry]),
+        entry.genders,
     )
 
 

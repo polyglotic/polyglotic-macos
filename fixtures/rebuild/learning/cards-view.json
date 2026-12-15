@@ -45,6 +45,7 @@
                 "gloss": "a greeting"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "/hə-LOH/"
           }
@@ -104,6 +105,7 @@
                 "gloss": "a drink"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "/tee/"
           }
@@ -165,6 +167,7 @@
                 "gloss": "hello"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "konnichiwa"
           }
@@ -224,6 +227,7 @@
                 "gloss": "tea"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "cha"
           }
@@ -285,6 +289,7 @@
                 "gloss": "hello"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "sin chow"
           }
@@ -344,6 +349,7 @@
                 "gloss": "tea"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "cha"
           }
@@ -405,6 +411,7 @@
                 "gloss": "you"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "nǐ"
           }
@@ -464,6 +471,7 @@
                 "gloss": "tea"
               }
             ],
+            "genders": [],
             "measure_words": [],
             "reading": "chá"
           }

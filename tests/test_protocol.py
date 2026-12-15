@@ -17,9 +17,10 @@ import re
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import pytest
+from pydantic import ValidationError
 
 from polyglotic_desktop.connection import learning, listening, protocol
 from polyglotic_desktop.core.listening.captions import CaptionKind, Language, WordClass
@@ -547,6 +548,58 @@ def test_old_learning_events_still_need_a_batch() -> None:
     )
     with pytest.raises(ValueError, match="batch"):
         protocol.Learning(events=(event,))
+
+
+def test_lookup_empty_learning_frame_must_be_standalone_and_batchless() -> None:
+    gap = protocol.LearningEvent(kind="lookup_empty", language="en", word="example")
+    saved = protocol.LearningEvent(
+        id="00000000-0000-4000-8000-000000000001",
+        kind="saved",
+        entry_id="ecdict:x",
+        at="2026-11-28T10:40:00.000Z",
+    )
+    batch = "5d7e9f1a-3b4c-4d6e-8f0a-1b2c3d4e5f60"
+    cases: tuple[tuple[str | None, tuple[protocol.LearningEvent, ...]], ...] = (
+        (batch, (gap,)),
+        (None, (gap, gap)),
+        (batch, (gap, gap)),
+        (None, (saved, gap)),
+        (batch, (saved, gap)),
+        (batch, (gap, saved)),
+    )
+    for batch_id, events in cases:
+        with pytest.raises(ValidationError, match="lookup_empty"):
+            protocol.Learning(batch=batch_id, events=events)
+    with pytest.raises(ValidationError, match="batch"):
+        protocol.Learning(events=())
+
+
+def test_learning_entry_events_forbid_lookup_gap_and_mismatched_status() -> None:
+    event_id = "00000000-0000-4000-8000-000000000001"
+    entry_id = "ecdict:x"
+    at = "2026-11-28T10:40:00.000Z"
+    with pytest.raises(ValidationError, match="language or word"):
+        protocol.LearningEvent(
+            id=event_id, kind="saved", entry_id=entry_id, at=at, language="en"
+        )
+    with pytest.raises(ValidationError, match="language or word"):
+        protocol.LearningEvent(
+            id=event_id, kind="saved", entry_id=entry_id, at=at, word="example"
+        )
+    kinds: tuple[Literal["looked_up", "saved", "unsaved"], ...] = (
+        "looked_up",
+        "saved",
+        "unsaved",
+    )
+    for kind in kinds:
+        with pytest.raises(ValidationError, match="status"):
+            protocol.LearningEvent(
+                id=event_id, kind=kind, entry_id=entry_id, at=at, status="known"
+            )
+    valid = protocol.LearningEvent(
+        id=event_id, kind="status", entry_id=entry_id, at=at, status="learning"
+    )
+    assert valid.status == "learning"
 
 
 def test_usage() -> None:

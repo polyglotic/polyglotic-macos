@@ -23,6 +23,8 @@ from datetime import datetime
 from enum import StrEnum
 from typing import NewType
 
+from polyglotic_desktop.ports.dictionary import Gender
+
 EntryId = NewType("EntryId", str)
 """A dictionary entry's identity, shared by Lexicon, Learning and the server:
 the dictionary's name and ten characters, `cedict:y7p98nwvxq` (decision
@@ -81,6 +83,7 @@ class EntryFacts:
     is_filler: bool = False
     spells_a_number: bool = False
     names_capitalised: bool = False
+    genders: tuple[Gender, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)

@@ -3,6 +3,7 @@
     "entry": {
       "entry_id": "fixture:en:hello",
       "frequency_rank": 1,
+      "genders": [],
       "headword": "hello",
       "levels": [
         [
@@ -40,6 +41,7 @@
     "entry": {
       "entry_id": "fixture:en:tea",
       "frequency_rank": 2,
+      "genders": [],
       "headword": "tea",
       "levels": [
         [

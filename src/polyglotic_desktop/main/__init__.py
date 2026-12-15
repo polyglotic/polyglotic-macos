@@ -5408,7 +5408,9 @@ def entry_text(tools: LearningTools, entry_id: EntryId) -> EntryText | None:
     if entry is None:
         return None
     meaning = short_meaning([entry])
-    return EntryText(entry.headword, entry.traditional, entry.reading, meaning)
+    return EntryText(
+        entry.headword, entry.traditional, entry.reading, meaning, entry.genders
+    )
 
 
 type OpenedLearner = tuple[LearningTools, BackgroundLearningStore]

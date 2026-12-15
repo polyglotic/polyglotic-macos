@@ -29,6 +29,8 @@ Tables:
   for display alongside the optional typed classes.
 - `sense_dialects`: optional dialect codes by entry number and gloss ordinal
   (e.g. Arabic dialects "arz", "ajp"). Older apps ignore it.
+- `entry_genders`: optional grammatical gender bitmask by entry number.
+  Omitted for ungendered packs; older packs lack it and older apps ignore it.
 - `examples`: optional Tatoeba sentences, indexed by entry ID. Older packs
   have none and older apps ignore the additive table.
 """
@@ -48,7 +50,13 @@ from polyglotic_desktop.adapters.sqlite_dictionary_queries import (
     ALL_CLASSES as _ALL_CLASSES,
 )
 from polyglotic_desktop.adapters.sqlite_dictionary_queries import (
+    ALL_GENDERS as _ALL_GENDERS,
+)
+from polyglotic_desktop.adapters.sqlite_dictionary_queries import (
     CLASS_BITS as _CLASS_BITS,
+)
+from polyglotic_desktop.adapters.sqlite_dictionary_queries import (
+    GENDER_BITS as _GENDER_BITS,
 )
 from polyglotic_desktop.adapters.sqlite_dictionary_queries import (
     READ_MMAP_BYTES,
@@ -119,6 +127,12 @@ CREATE TABLE sense_dialects (
     ordinal INTEGER NOT NULL CHECK (ordinal >= 0),
     dialect TEXT NOT NULL CHECK (dialect <> ''),
     PRIMARY KEY (n, ordinal)
+) WITHOUT ROWID
+"""
+_ENTRY_GENDERS_SCHEMA = f"""
+CREATE TABLE entry_genders (
+    n INTEGER PRIMARY KEY REFERENCES entries(n),
+    genders INTEGER NOT NULL CHECK (genders BETWEEN 1 AND {_ALL_GENDERS})
 ) WITHOUT ROWID
 """
 _QUERY_CHUNK = 500  # parameters per query, within SQLite's variable limit
@@ -219,6 +233,16 @@ class SqliteDictionary:
                 pass
             else:
                 self._sense_dialects = found_dialect is not None
+        self._entry_genders = False
+        if "entry_genders" in tables:
+            try:
+                found_gender = self._db.execute(
+                    "SELECT n, genders FROM entry_genders LIMIT 1"
+                ).fetchone()
+            except sqlite3.DatabaseError:
+                pass
+            else:
+                self._entry_genders = found_gender is not None
         self._examples = "examples" in tables and {
             "entry_id",
             "position",
@@ -259,6 +283,7 @@ class SqliteDictionary:
             sense_classes=self._sense_classes,
             sense_prefixes=self._sense_prefixes,
             sense_dialects=self._sense_dialects,
+            entry_genders=self._entry_genders,
         )
 
     @property
@@ -546,8 +571,8 @@ class GuardedDictionary:
 def _validate_dictionary(
     records: Sequence[EntryRecord],
     traditional_glosses: Mapping[str, Sequence[str]] | None,
-) -> tuple[bool, bool, bool]:
-    with_sense_classes = with_prefixes = with_dialects = False
+) -> tuple[bool, bool, bool, bool]:
+    with_sense_classes = with_prefixes = with_dialects = with_genders = False
     for record in records:
         if any("\n" in meaning for meaning in record.meanings):
             raise ValueError(f"{record.entry_id}: a meaning with a line break")
@@ -585,6 +610,10 @@ def _validate_dictionary(
                     f"{record.entry_id}: dialects must follow the stored glosses"
                 )
             with_dialects |= any(record.sense_dialects)
+        if record.genders:
+            if any(gender not in _GENDER_BITS for gender in record.genders):
+                raise ValueError(f"{record.entry_id}: invalid gender")
+            with_genders = True
     if traditional_glosses:
         base = {record.entry_id: record.meanings for record in records}
         for entry_id, glosses in traditional_glosses.items():
@@ -595,7 +624,7 @@ def _validate_dictionary(
                 or any("\n" in gloss for gloss in glosses)
             ):
                 raise ValueError(f"{entry_id}: invalid Traditional glosses")
-    return with_sense_classes, with_prefixes, with_dialects
+    return with_sense_classes, with_prefixes, with_dialects, with_genders
 
 
 def _write_extensions(
@@ -640,7 +669,8 @@ def write_dictionary(
     to current ones; `form_readings` maps written forms to how each is
     said."""
     detected = _validate_dictionary(records, traditional_glosses)
-    extensions = (with_sense_classes or detected[0], *detected[1:])
+    extensions = (with_sense_classes or detected[0], detected[1], detected[2])
+    with_genders = detected[3]
     path.unlink(missing_ok=True)
     db = sqlite3.connect(path)
     try:
@@ -660,6 +690,8 @@ def write_dictionary(
         for enabled, schema in zip(extensions, schemas, strict=True):
             if enabled:
                 db.execute(schema)
+        if with_genders:
+            db.execute(_ENTRY_GENDERS_SCHEMA)
         db.executemany("INSERT INTO info VALUES (?, ?)", sorted(info.items()))
         number = {r.entry_id: n for n, r in enumerate(records, start=1)}
         db.executemany(
@@ -687,6 +719,15 @@ def write_dictionary(
             ),
         )
         _write_extensions(db, records, number, extensions)
+        if with_genders:
+            db.executemany(
+                "INSERT INTO entry_genders VALUES (?, ?)",
+                (
+                    (number[r.entry_id], sum(_GENDER_BITS[g] for g in set(r.genders)))
+                    for r in records
+                    if r.genders
+                ),
+            )
         if traditional_glosses:
             db.execute(
                 "CREATE TABLE traditional_meanings ("

@@ -23,7 +23,7 @@ from polyglotic_desktop.core.learning.words_index import SEARCH_LINES, search_li
 from polyglotic_desktop.core.lexicon.entries import SCHEMES
 from polyglotic_desktop.core.shared import EntryId, WordStatus
 from polyglotic_desktop.ports.anki_deck import AnkiDeckWriter
-from polyglotic_desktop.ports.dictionary import Example
+from polyglotic_desktop.ports.dictionary import Example, Gender
 
 MAX_ROWS = 300
 """Words listed at once (today's): filter or search for the rest."""
@@ -94,6 +94,7 @@ class WordText:
     other: str
     reading: str
     meaning: str
+    genders: tuple[Gender, ...] = ()
 
     def matches(self, query: str) -> bool:
         """`query` (lower case, trimmed) is in the word, its other form, the
@@ -117,7 +118,9 @@ def word_text(text: EntryText | None, saved: SavedWord | None) -> WordText | Non
     was kept when it was saved (the dictionary may have dropped it); None if
     neither has it."""
     if text is not None:
-        return WordText(text.headword, text.traditional, text.reading, text.meaning)
+        return WordText(
+            text.headword, text.traditional, text.reading, text.meaning, text.genders
+        )
     if saved is not None and saved.headword:
         return WordText(saved.headword, saved.traditional, saved.reading, saved.meaning)
     return None

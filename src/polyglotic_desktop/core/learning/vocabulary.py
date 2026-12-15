@@ -117,6 +117,7 @@ from polyglotic_desktop.core.shared import (
 )
 from polyglotic_desktop.ports.anki_deck import DeckNote, DeckSentence
 from polyglotic_desktop.ports.clips import CaptionRefs, SentenceClips
+from polyglotic_desktop.ports.dictionary import Gender
 from polyglotic_desktop.ports.history import SessionMark, SessionMarks
 from polyglotic_desktop.ports.learning import (
     LearningStore,
@@ -173,6 +174,7 @@ class EntryText:
     traditional: str
     reading: str
     meaning: str
+    genders: tuple[Gender, ...] = ()
 
 
 PlacedWords = Callable[[int, int, str], Sequence[tuple[int, EntryFacts]]]
@@ -335,13 +337,21 @@ class AnkiWords:
                 changes.append(saved.saved_at)
             else:
                 sentence = translation = ""
+            described = describe(entry_id) if describe else None
             text = (
                 (saved if saved is not None and saved.headword else None)
                 or (deck if deck is not None and deck.headword else None)
-                or (describe(entry_id) if describe else None)
+                or described
             )
             if text is None or not text.headword:
                 continue
+            genders = (
+                described.genders
+                if described is not None and described.genders
+                else text.genders
+                if isinstance(text, EntryText)
+                else ()
+            )
             changes.append(
                 saved.saved_at if saved else deck.learned_at if deck else status_at
             )
@@ -363,15 +373,17 @@ class AnkiWords:
                     added or status_at,
                     max(changes),
                     note,
+                    genders=genders,
                 )
             )
         saved_words = list(self.saved.values())
         sentences = [
             sentence_note(s, saved_words_in(s, saved_words)) for s in self.sentences
         ]
+        export_language = language or pack_language
         return AnkiExport(
-            anki_csv(notes, sentences),
-            deck_notes(notes, pack_language),
+            anki_csv(notes, sentences, export_language),
+            deck_notes(notes, pack_language, export_language),
             (
                 *(EntryId(n.entry_id) for n in notes),
                 *(sentence_key(s.sentence_id) for s in sentences),

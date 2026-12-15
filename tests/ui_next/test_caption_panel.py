@@ -14,7 +14,7 @@ import pytest
 from PySide6.QtCore import QEvent, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtWidgets import QApplication, QSlider, QWidget
 from tests.ui.fakes import FakeAppList, chinese_tools
 from tests.ui.test_caption_marks import colours, saved_in
 from tests.ui.test_everything_else import APP, APP_1, FakeSources
@@ -176,6 +176,10 @@ def test_panel_rows_and_joined_windows(qapp: QApplication, tmp_path: Path) -> No
         assert pop is not None
         rows = list(pop.rows)
         assert rows[rows.index("opacity") - 1] == "panel"
+        assert (
+            pop.findChild(QSlider, "settings_popover.opacity_slider")
+            is pop.opacity_slider
+        )
         pop.opacity_slider.setValue(67)
         pop.panel.buttons[1].click()
         row = app.hub.settings.caption_panel

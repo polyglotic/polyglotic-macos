@@ -3,6 +3,7 @@
     "entry": {
       "entry_id": "fixture:vi:xinchao",
       "frequency_rank": 1,
+      "genders": [],
       "headword": "xin chào",
       "levels": [
         [
@@ -40,6 +41,7 @@
     "entry": {
       "entry_id": "fixture:vi:tra",
       "frequency_rank": 2,
+      "genders": [],
       "headword": "trà",
       "levels": [
         [

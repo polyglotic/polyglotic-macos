@@ -574,7 +574,7 @@ def stylesheet(t: Theme) -> str:
         fill=rgba(t["SUCCESS"], SIDEBAR_LIVE_FILL_ALPHA),
         hover=rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA),
         pressed=SURFACE_3,
-        edge=BORDER,
+        edge=rgba(t["SUCCESS"], 0.42),
         focus=FOCUS,
     )
     section_pills = "\n".join(
@@ -658,6 +658,12 @@ QToolButton[kind="icon"] {{ padding: 2px 5px; }}
 QToolButton[kind="icon"]:checked {{ background: {SURFACE_3}; }}
 QToolButton[kind="icon"]:checked:hover:enabled {{ background: {BORDER}; }}
 QToolButton[kind="icon"]:checked:pressed:enabled {{ background: {SURFACE_2}; }}
+QToolButton[inlineEdit="true"] {{
+    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px;
+}}
+QToolButton[inlineEdit="true"]:hover:enabled {{ background: {SURFACE_3}; }}
+QToolButton[inlineEdit="true"]:pressed:enabled {{ background: {BORDER}; }}
+QToolButton[inlineEdit="true"]:focus {{ border-color: {FOCUS}; }}
 QToolButton[kind="primary"]:checked {{ color: {ACCENT_TEXT}; }}
 QPushButton[kind="quiet"], QToolButton[kind="quiet"] {{ color: {TEXT_DIM}; padding: 4px 8px; }}
 QPushButton[kind="quiet"]:hover:enabled, QToolButton[kind="quiet"]:hover:enabled {{ color: {TEXT}; }}
@@ -739,6 +745,9 @@ QCheckBox {{ spacing: 8px; }}
     padding: 7px {px(24)}px 7px {px(26)}px; margin-bottom: 8px;
     color: {TEXT}; font-size: {px(12)}px; font-weight: 600;
 }}
+QPushButton[liveStrip="true"]:hover:enabled {{
+    border-color: {t["SUCCESS"]};
+}}
 QPushButton[liveStrip="true"]:checked {{
     background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)};
     border-color: {t["SUCCESS"]};
@@ -748,13 +757,17 @@ QPushButton[liveStrip="true"]:focus {{
 }}
 QPushButton[liveBar="true"] {{
     background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_FILL_ALPHA)};
-    border: none; border-bottom: 1px solid {BORDER};
+    border: none; border-bottom: 1px solid {rgba(t["SUCCESS"], 0.42)};
     border-radius: 0; text-align: left;
     padding: 8px {px(30)}px 8px {px(30)}px;
     color: {TEXT}; font-size: {px(13)}px; font-weight: 600;
 }}
 QPushButton[liveBar="true"]:hover {{
     background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)};
+    border-bottom-color: {t["SUCCESS"]};
+}}
+QPushButton[liveBar="true"]:pressed {{
+    background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA + 0.08)};
 }}
 QPushButton[liveBar="true"]:focus {{
     border: 1px solid {FOCUS};

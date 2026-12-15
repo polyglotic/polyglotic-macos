@@ -88,8 +88,9 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.shared import EntryFacts, WordInLine, WordStatus
+from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
-from polyglotic_desktop.ports.dictionary import DictionaryProblem
+from polyglotic_desktop.ports.dictionary import DictionaryProblem, Gender
 from polyglotic_desktop.ui_next.display_language_data import CHINESE_FOR_ROWS
 from polyglotic_desktop.ui_next.views.placement import Rect, Size, fit_card_side
 
@@ -298,6 +299,7 @@ class Reading:
     reading: str
     definitions: tuple[DictionarySense, ...]
     measure_words: tuple[str, ...] = ()
+    genders: tuple[Gender, ...] = ()
 
     @property
     def senses(self) -> tuple[str, ...]:
@@ -410,7 +412,9 @@ def copy_text(card: Card) -> str:
     anywhere, without the card's own words. Holds a word: never log it."""
     lines = [f"{card.word} {card.other}" if card.other else card.word]
     for reading in card.readings:
-        line = ": ".join(p for p in (reading.reading, "; ".join(reading.senses)) if p)
+        tag = gender_tag(card.language, reading.genders) if reading.genders else ""
+        meta = " · ".join(p for p in (tag, reading.reading) if p)
+        line = ": ".join(p for p in (meta, "; ".join(reading.senses)) if p)
         if line:
             lines.append(line)
     return "\n".join(lines)
@@ -747,7 +751,9 @@ class Lookup:
             if isinstance(dictionary, ChineseDictionary)
             else short_meaning(self._entries(word))
         )
-        return EntryText(entry.headword, entry.traditional, entry.reading, meaning)
+        return EntryText(
+            entry.headword, entry.traditional, entry.reading, meaning, entry.genders
+        )
 
     # -- what it shows -------------------------------------------------------------------
 
@@ -921,6 +927,7 @@ class Lookup:
             reading,
             tuple(senses[: SENSES if self.pinned else 1]),
             tuple(measure_words) if self.pinned and not pack else (),
+            entry.genders,
         )
 
     def _basic_not_found(self, word: str, back_to: str, language: str | None) -> Card:

@@ -9,14 +9,25 @@ from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
     QDateTime,
+    QEvent,
     QIODevice,
     QLocale,
+    QRectF,
     QSaveFile,
+    QSize,
     Qt,
     QTime,
     QTimeZone,
 )
-from PySide6.QtGui import QAction, QColor, QIcon, QPainter, QPixmap
+from PySide6.QtGui import (
+    QAction,
+    QColor,
+    QFocusEvent,
+    QIcon,
+    QPainter,
+    QPaintEvent,
+    QPixmap,
+)
 from PySide6.QtWidgets import (
     QApplication,
     QButtonGroup,
@@ -28,6 +39,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QMessageBox,
     QPushButton,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -38,8 +50,9 @@ from polyglotic_desktop.ui_next.archive_presentation import (
     display_source_name,
 )
 from polyglotic_desktop.ui_next.controls import Flow, GlyphButton
+from polyglotic_desktop.ui_next.dictation_key import key_words
 from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
+from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip, key_tooltip
 
 if TYPE_CHECKING:
     from polyglotic_desktop.core.learning.saved_words import SavedWord
@@ -297,6 +310,15 @@ class SessionMetaChips(QWidget):
             self._state = state
             self._rebuild()
 
+    def refresh_theme(self) -> None:
+        """Re-ink chip icons when the active Light/Dark theme changes."""
+        self._rebuild()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+            self._rebuild()
+
     def _add_chip(
         self, glyph: Glyph | None, label_text: str, name: str, *, badge: str = ""
     ) -> QLabel:
@@ -347,8 +369,72 @@ class SessionMetaChips(QWidget):
         self.updateGeometry()
 
 
+class _InlineTitleEdit(QLineEdit):
+    """Editable page title that hugs its text so an inline pencil sits right beside it."""
+
+    _MIN_WIDTH_PX = 80
+    """Logical pixels (range 60-140) floor so empty/short titles stay easy to click."""
+    _TEXT_PAD_PX = 16
+    """Pixels (range 12-24) room for 6 px left/right QSS padding, 1 px borders, and caret."""
+    _EDIT_HEADROOM_PX = 48
+    """Logical pixels (range 24-96) extra typing width while focused for inline edits."""
+
+    def __init__(self, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(text, parent)
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
+        self.textChanged.connect(lambda _text: self.updateGeometry())
+
+    def minimumSizeHint(self) -> QSize:
+        hint = super().minimumSizeHint()
+        return QSize(min(hint.width(), style.px(self._MIN_WIDTH_PX)), hint.height())
+
+    def sizeHint(self) -> QSize:
+        base = super().sizeHint()
+        shown = self.text() or self.placeholderText()
+        width = self.fontMetrics().horizontalAdvance(shown) + self._TEXT_PAD_PX
+        if self.hasFocus():
+            width += style.px(self._EDIT_HEADROOM_PX)
+        return QSize(max(style.px(self._MIN_WIDTH_PX), width), base.height())
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self.updateGeometry()
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        super().focusOutEvent(event)
+        self.updateGeometry()
+
+
+class _InlineEditPencil(GlyphButton):
+    """Subtle inline edit pencil next to a title: quiet at rest, clear on hover/focus."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(Glyph.EDIT, parent)
+        self.setProperty("inlineEdit", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super(GlyphButton, self).paintEvent(event)
+        theme = style.current()
+        active = self.underMouse() or self.hasFocus() or self.isDown()
+        if not self.isEnabled():
+            color = QColor(theme["TEXT_FAINT"])
+            color.setAlphaF(0.45)
+        elif active:
+            color = QColor(theme["TEXT"])
+        else:
+            color = QColor(theme["TEXT_DIM"])
+            color.setAlphaF(0.72)
+        side = style.px(self.GLYPH)
+        box = QRectF(0, 0, side, side)
+        box.moveCenter(QRectF(self.rect()).center())
+        painter = QPainter(self)
+        glyphs.paint(painter, self.glyph, box, color)
+        painter.end()
+
+
 class SessionHeaderBar(QWidget):
-    """Top header: Back, Pop out, Export + More menu, editable title, and icon meta chips."""
+    """Top header: Back, Pop out, Export + More menu, editable title + inline pencil, and icon meta chips."""
 
     def __init__(
         self,
@@ -390,10 +476,6 @@ class SessionHeaderBar(QWidget):
         self.pop_out_button.setToolTip(_tr("Open this session in its own window"))
         self.pop_out_button.setProperty("kind", "quiet")
         self.pop_out_button.setCursor(Qt.CursorShape.PointingHandCursor)
-        side = style.px(13)
-        self.pop_out_button.setIcon(
-            glyphs.icon(Glyph.SHOW_IN_TRANSCRIPT, style.current()["TEXT_DIM"], side)
-        )
         if on_pop_out is not None:
             self.pop_out_button.clicked.connect(on_pop_out)
         else:
@@ -423,19 +505,73 @@ class SessionHeaderBar(QWidget):
         self.navigation.addWidget(self.more_button)
         layout.addLayout(self.navigation)
 
-        self.title = QLineEdit(title_text, self)
+        self.title_row = QHBoxLayout()
+        self.title_row.setContentsMargins(0, 0, 0, 0)
+        self.title_row.setSpacing(4)
+        self.title = _InlineTitleEdit(title_text, self)
         self.title.setObjectName("PageTitle")
         self.title.setTextMargins(0, 0, 0, 0)
         self.title.setAccessibleName(_tr("Session name"))
         self.title.setPlaceholderText(_tr("Untitled"))
         self.title.editingFinished.connect(lambda: on_rename(self.title.text()))
-        layout.addWidget(self.title)
+        self.title_row.addWidget(self.title, 0)
+
+        self.edit_title_button = _InlineEditPencil(self)
+        self.edit_title_button.setObjectName("session_page.edit_title")
+        rename_label = _tr("Rename")
+        self.edit_title_button.setAccessibleName(rename_label)
+        self.edit_title_button.setToolTip(key_tooltip(rename_label, key_words("f2")))
+        self.edit_title_button.setMinimumSize(26, 26)
+        self.edit_title_button.clicked.connect(self.focus_title)
+        attach_icon_tooltip(self.edit_title_button)
+        self.title_row.addWidget(
+            self.edit_title_button, 0, Qt.AlignmentFlag.AlignVCenter
+        )
+        self.title_row.addStretch(1)
+        layout.addLayout(self.title_row)
 
         self.status = SessionMetaChips(self)
         self.status.set_details(
             chips, status_text, audio_kept=audio_kept, state=session_state
         )
         layout.addWidget(self.status)
+        self._sync_icons()
+
+    def focus_title(self) -> None:
+        """Focus and select the inline session title for immediate renaming."""
+        self.title.setFocus(Qt.FocusReason.MouseFocusReason)
+        self.title.selectAll()
+
+    def set_rename_key(self, key: str) -> None:
+        self.edit_title_button.setToolTip(key_tooltip(_tr("Rename"), key))
+
+    def _sync_icons(self) -> None:
+        theme = style.current()
+        ink = theme["TEXT_DIM"]
+        disabled = theme["TEXT_FAINT"]
+        side = style.px(13)
+        icon_size = QSize(side, side)
+        for button, glyph in (
+            (self.back, Glyph.BACK),
+            (self.pop_out_button, Glyph.SHOW_IN_TRANSCRIPT),
+            (self.save_button, Glyph.EXPORT),
+        ):
+            button.setIcon(glyphs.icon(glyph, ink, side, disabled=disabled))
+            button.setIconSize(icon_size)
+
+    def refresh_theme(self) -> None:
+        """Refresh icons and meta chips after a Light/Dark theme or scale change."""
+        self._sync_icons()
+        self.status.refresh_theme()
+        self.edit_title_button.update()
+        self.title.updateGeometry()
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
+            self._sync_icons()
+            self.edit_title_button.update()
+            self.title.updateGeometry()
 
 
 class SessionToolbar(QWidget):

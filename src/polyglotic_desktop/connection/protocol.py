@@ -203,13 +203,14 @@ class LearningEvent(Message):
         if self.kind == "lookup_empty":
             if self.language is None or self.word is None:
                 raise ValueError("lookup_empty needs language and word")
-            if any(
-                value is not None
-                for value in (self.id, self.entry_id, self.at, self.status)
-            ):
+            if {self.id, self.entry_id, self.at, self.status} != {None}:
                 raise ValueError("lookup_empty carries only language and word")
         elif self.id is None or self.entry_id is None or self.at is None:
             raise ValueError("learning entry events need id, entry_id and at")
+        elif self.language is not None or self.word is not None:
+            raise ValueError("learning entry events carry no language or word")
+        elif self.kind != "status" and self.status is not None:
+            raise ValueError("status goes only with kind status")
         return self
 
 
@@ -220,7 +221,10 @@ class Learning(Message):
 
     @model_validator(mode="after")
     def old_events_need_batch(self) -> "Learning":
-        if self.batch is None and any(e.kind != "lookup_empty" for e in self.events):
+        if any(e.kind == "lookup_empty" for e in self.events):
+            if self.batch is not None or len(self.events) != 1:
+                raise ValueError("lookup_empty must be sent alone without a batch")
+        elif self.batch is None:
             raise ValueError("learning entry events need a batch")
         return self
 
@@ -468,11 +472,8 @@ class AllowanceUpdate(Message):
     def left(self) -> int:
         """The percentage left: `percent_left` (the open beta's round 2),
         or the older `allowance_percent` from a server before it."""
-        return (
-            self.percent_left
-            if self.percent_left is not None
-            else self.allowance_percent
-        )
+        left = self.percent_left
+        return self.allowance_percent if left is None else left
 
 
 class AllowanceExhausted(Message):
@@ -699,7 +700,6 @@ class Error(Message):
     fatal: bool = False
     caption_id: str | None = None
     kind: str | None = None
-
     batch: str | None = None
     retry_after: int | None = None
 

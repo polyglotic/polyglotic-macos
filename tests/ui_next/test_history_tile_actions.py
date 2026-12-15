@@ -281,8 +281,8 @@ def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
         chain = tab_order(page)
         list_at = chain.index(page.list)
         assert chain[list_at + 1 : list_at + 5] == [
-            page.tile_actions.open_button,
             page.tile_actions.rename_button,
+            page.tile_actions.open_button,
             page.tile_actions.keep_button,
             page.tile_actions.delete_button,
         ]
@@ -305,8 +305,10 @@ def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
         _flush()
 
         # Left/Right step across buttons and Escape returns focus to the list.
-        page.tile_actions.open_button.setFocus()
-        QTest.keyClick(page.tile_actions.open_button, Qt.Key.Key_Right)
+        page.tile_actions.rename_button.setFocus()
+        QTest.keyClick(page.tile_actions.rename_button, Qt.Key.Key_Right)
+        assert page.tile_actions.open_button.hasFocus()
+        QTest.keyClick(page.tile_actions.open_button, Qt.Key.Key_Left)
         assert page.tile_actions.rename_button.hasFocus()
         QTest.keyClick(page.tile_actions.rename_button, Qt.Key.Key_Escape)
         assert page.list.hasFocus()
@@ -647,7 +649,7 @@ def test_tile_action_tooltips_show_with_keys_on_keyboard_focus(
         tip_rect = tip.frameGeometry()
         assert tip_rect.left() > btn_rect.right() or tip_rect.right() < btn_rect.left()
 
-        QTest.keyClick(actions.open_button, Qt.Key.Key_Right)
+        QTest.keyClick(actions.open_button, Qt.Key.Key_Left)
         QApplication.processEvents()
         assert actions.rename_button.hasFocus()
         assert QToolTip.isVisible()

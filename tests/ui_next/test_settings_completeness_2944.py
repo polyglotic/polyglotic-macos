@@ -117,6 +117,7 @@ def _group_summary(page: SettingsPage, group: str) -> str:
     return summary.text()
 
 
+@pytest.mark.row(42)
 def test_row_42_everyday_landing_has_contrast_info_and_defaults(
     qapp: QApplication,
 ) -> None:
@@ -139,6 +140,7 @@ def test_row_42_everyday_landing_has_contrast_info_and_defaults(
     assert defaults.second_language_of("en") is None
 
 
+@pytest.mark.row(44)
 def test_row_44_everyday_app_language_menu_uses_described_combo(
     qapp: QApplication,
 ) -> None:
@@ -208,6 +210,7 @@ def test_row_46_more_list_reconciles_groups_and_live_summaries(
     assert _group_summary(page, "words") == "Word links · Off"
 
 
+@pytest.mark.row(47)
 def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call_copy(
     qapp: QApplication,
 ) -> None:
@@ -275,6 +278,7 @@ def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call
     assert sound.my_speech.switch.hasFocus()
 
 
+@pytest.mark.row(55)
 def test_row_55_words_groups_link_limits_readings_and_new_words_together(
     qapp: QApplication,
 ) -> None:
@@ -343,6 +347,7 @@ class _PaceAndNewWordsTranslator(QTranslator):
         return source
 
 
+@pytest.mark.row(61)
 def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_synonyms(
     qapp: QApplication,
 ) -> None:
@@ -383,6 +388,7 @@ def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_sy
     assert window.current == "home" and not field.text()
 
 
+@pytest.mark.row(63)
 def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     qapp: QApplication,
 ) -> None:
@@ -411,6 +417,7 @@ def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     assert sessions_group is not None and sessions_group.isVisible()
 
 
+@pytest.mark.row(64)
 def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes(
     qapp: QApplication,
 ) -> None:
@@ -452,6 +459,7 @@ def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes
         assert bool(target.property("lit")), key
 
 
+@pytest.mark.row(64)
 @pytest.mark.timing
 def test_row_64_warm_result_opened_within_30_ms(qapp: QApplication) -> None:
     """Row 64 warm arrival budget: opening a result after warm-up stays <= 30 ms."""

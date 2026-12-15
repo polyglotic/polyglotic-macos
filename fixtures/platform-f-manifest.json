@@ -75,8 +75,8 @@
     {
       "path": "fixtures/rebuild/learning/cards-view.json",
       "kind": "learning_rebuild",
-      "sha256": "3c081519d7a293ca057af0e150d41dad2a1f998ad1ce216f7f8a4705520a2fc3",
-      "commit": "743ae8aeacd7413876b30da0d3aeb6fefba440f2",
+      "sha256": "072764c64706155ec20905db1152a3c82561dc4018120c4bf5b57ffe48cb3557",
+      "commit": "84f8c0464af299002a3b762f5e9059ce711209e8",
       "held_out": false
     },
     {
@@ -131,7 +131,7 @@
     {
       "path": "fixtures/rebuild/learning/knowledge-200.json",
       "kind": "learning_rebuild",
-      "sha256": "ff2d32b8256be37846f817f1104d35631cdacfa7e0d64c4e7d0711f093b168b6",
+      "sha256": "a70a9ae9fff79d938db33212b8120d74ce984bf9fc112e26a629d35e7fc3efe7",
       "commit": "79c138c1c3e21d2b5410282f439b736206e9af08",
       "held_out": false
     },
@@ -390,29 +390,29 @@
     {
       "path": "fixtures/rebuild/learning/words-view-en.json",
       "kind": "learning_rebuild",
-      "sha256": "de2caea734c221bd4ed8565cd7ddab43118b6e2cc82ba1c0b5c78b696ecd37a9",
-      "commit": "51395b3c893d1af923e7a7607652fad2ce6b2df5",
+      "sha256": "ba1fdf4fc283868d650360f53510345852299560fffcac29cb9d327ba84693a7",
+      "commit": "551db40278258554551416d02ae3232f0d3aa260",
       "held_out": true
     },
     {
       "path": "fixtures/rebuild/learning/words-view-ja.json",
       "kind": "learning_rebuild",
-      "sha256": "a94c6a6ea430a276fa9118599118e9d3e927d83c17a79766edf6ca3fdf6bec99",
-      "commit": "51395b3c893d1af923e7a7607652fad2ce6b2df5",
+      "sha256": "121b7808fbc16d1f3b69e8500e6a8f217e4ebd3884a692f28299f6f565d3b057",
+      "commit": "551db40278258554551416d02ae3232f0d3aa260",
       "held_out": false
     },
     {
       "path": "fixtures/rebuild/learning/words-view-vi.json",
       "kind": "learning_rebuild",
-      "sha256": "3dba9da2e4ffd58b877e5fbeb8863b12e11396efdefe7321effb0ae0e7332562",
-      "commit": "51395b3c893d1af923e7a7607652fad2ce6b2df5",
+      "sha256": "ebd28e8ad51fc1b8c03b30ef2828777c8e65eae11537081d1369dabef0765892",
+      "commit": "551db40278258554551416d02ae3232f0d3aa260",
       "held_out": true
     },
     {
       "path": "fixtures/rebuild/learning/words-view-zh.json",
       "kind": "learning_rebuild",
-      "sha256": "2d3da643822922f26899fa6365e457a4b3679e9c5e3682bc91b544df6bbbd9c8",
-      "commit": "51395b3c893d1af923e7a7607652fad2ce6b2df5",
+      "sha256": "bb6825269d2573c26508893dd39deaca6032c853b61a860492d0a70eb0513284",
+      "commit": "551db40278258554551416d02ae3232f0d3aa260",
       "held_out": true
     },
     {

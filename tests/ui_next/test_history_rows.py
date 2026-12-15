@@ -1370,7 +1370,7 @@ def test_row97_e_saves_the_line_and_opens_the_editor_ticked_with_as_heard_beneat
         assert session.as_heard.geometry().top() > (
             session.editor_original.geometry().bottom()
         )
-        session.edit_line.click()
+        _press_e(page, session)
         assert {s.id for s in vocabulary.sentences_saved_in("f")} == {
             whole.id,
             partial.id,
@@ -1482,19 +1482,19 @@ def test_row99_show_as_heard_and_show_the_fix_toggle_and_lines_stay_byte_for_byt
         )
         assert session.show_as_heard.isVisible()
         assert session.show_as_heard.isEnabled()
-        assert session.show_as_heard.text() == "Show as heard"
+        assert session.show_as_heard.text() == "View original"
         assert _first_line(session).split("\n")[0].endswith("la cosa roja · Edited")
         QTest.mouseClick(session.show_as_heard, Qt.MouseButton.LeftButton)
         _flush()
         assert _first_line(session).split("\n")[0].endswith("la casa roja · Edited")
         assert _first_line(session).endswith("the red house")
-        assert session.show_as_heard.text() == "Show the fix"
+        assert session.show_as_heard.text() == "Show edited"
         assert _raw_lines(path) == stored
         QTest.mouseClick(session.show_as_heard, Qt.MouseButton.LeftButton)
         _flush()
         assert _first_line(session).split("\n")[0].endswith("la cosa roja · Edited")
         assert _first_line(session).endswith("the red thing")
-        assert session.show_as_heard.text() == "Show as heard"
+        assert session.show_as_heard.text() == "View original"
         assert _raw_lines(path) == stored
     finally:
         page.close()

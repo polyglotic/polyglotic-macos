@@ -111,6 +111,7 @@ from polyglotic_desktop.core.learning.languages import Tier, learned_code, tier_
 from polyglotic_desktop.core.lexicon.chinese import has_han
 from polyglotic_desktop.core.lexicon.entries import DictionaryEntry, DictionarySense
 from polyglotic_desktop.core.shared import WordStatus
+from polyglotic_desktop.core.shared.genders import gender_tag
 from polyglotic_desktop.core.shared.language_rules import Han, rules
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
@@ -1321,6 +1322,15 @@ class LookupCard(QWidget):
             pieces.append(_Piece(card.other, _font(15, families), FAINT))
         if card.base:
             pieces.append(_Piece(f"→ {card.base}", _font(14, _families(card)), FAINT))
+        tags = tuple(
+            dict.fromkeys(
+                tag
+                for r in card.readings
+                if r.genders and (tag := gender_tag(card.language, r.genders))
+            )
+        )
+        if tags:
+            pieces.append(self._chip(" / ".join(tags), ACCENT))
         if not card.pinned and card.status is not None:
             pieces.append(
                 self._chip(_status_name(card.status), STATUS_COLORS[card.status])
@@ -1393,6 +1403,10 @@ class LookupCard(QWidget):
 
     def _readings(self, painted: _Painted, card: Card) -> None:
         meanings = _font(13, _meanings(card))
+        split_genders = (
+            any(r.genders for r in card.readings)
+            and len({r.genders for r in card.readings}) > 1
+        )
         for index, reading in enumerate(card.readings):
             painted.space(3)
             if not card.pinned:
@@ -1400,8 +1414,17 @@ class LookupCard(QWidget):
                 continue
             # a reading of its own (a phonetic, a second pinyin): nothing if
             # there's none - not a lone blue "-" (polyglotic-hq 192, 198)
-            if (index or not self.model.is_chinese) and reading.reading:
-                painted.text(reading.reading, _font(14, _families(card)), ACCENT)
+            tag = (
+                gender_tag(card.language, reading.genders)
+                if split_genders and reading.genders
+                else ""
+            )
+            shown_reading = (
+                reading.reading if (index or not self.model.is_chinese) else ""
+            )
+            line = " · ".join(p for p in (tag, shown_reading) if p)
+            if line:
+                painted.text(line, _font(14, _families(card)), ACCENT)
             self._definitions(painted, reading.definitions, meanings, True)
             if reading.measure_words:
                 painted.text(

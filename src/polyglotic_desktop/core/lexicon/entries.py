@@ -14,7 +14,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, Level
-from polyglotic_desktop.ports.dictionary import EntryRecord, MeaningsFile
+from polyglotic_desktop.ports.dictionary import EntryRecord, Gender, MeaningsFile
 from polyglotic_desktop.ports.word_classes import SenseClasses
 
 MACHINE_MARKER = "\x1emachine-made\x1f"
@@ -120,6 +120,7 @@ class DictionaryEntry:
     sense_classes: tuple[SenseClasses, ...] = ()
     sense_prefixes: tuple[int, ...] = ()
     sense_dialects: tuple[str, ...] = ()
+    genders: tuple[Gender, ...] = ()
 
     @classmethod
     def from_record(
@@ -149,6 +150,7 @@ class DictionaryEntry:
             sense_classes=record.sense_classes,
             sense_prefixes=record.sense_prefixes,
             sense_dialects=record.sense_dialects,
+            genders=record.genders,
         )
 
     @property
@@ -204,6 +206,7 @@ class DictionaryEntry:
             self.is_filler,
             self.spells_a_number,
             self.names_capitalised,
+            self.genders,
         )
 
 
@@ -256,6 +259,7 @@ def entry_facts(
     is_filler: bool = False,
     spells_a_number: bool = False,
     names_capitalised: bool = False,
+    genders: tuple[Gender, ...] = (),
 ) -> EntryFacts:
     """`DictionaryEntry.facts` from the parts it needs - for a dictionary
     that reads them without making the whole entry (its reading marked):
@@ -272,6 +276,7 @@ def entry_facts(
         is_filler=is_filler,
         spells_a_number=spells_a_number,
         names_capitalised=names_capitalised,
+        genders=genders,
         # a syllabus's levels only: a frequency band's words are its rank's
         level_words=scheme.sizes[level - 1]
         if scheme and level and len(scheme.sizes) >= level

@@ -7,6 +7,7 @@ corresponding fix.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -70,6 +71,15 @@ def cleanup_widgets() -> Iterator[None]:
         if shiboken6.isValid(widget):
             widget.close()
             shiboken6.delete(widget)
+
+
+def _default_back_key() -> tuple[Qt.Key, Qt.KeyboardModifier]:
+    """Platform's default WindowAction.BACK chord (⌃[ on Darwin, Alt+Left elsewhere)."""
+    return (
+        (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+        if sys.platform == "darwin"
+        else (Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    )
 
 
 def _press_key_box(
@@ -292,11 +302,12 @@ def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_bo
     QTest.keyClick(page.language_picker, Qt.Key.Key_F3)
     assert field.hasFocus()
 
-    # Inside a group, old Alt+Left does nothing; F4 returns to overview.
+    # Inside a group, old default Back does nothing; F4 returns to overview.
     page.show_section("keys")
     qapp.processEvents()
     assert page.back_to_rows.isVisible()
-    QTest.keyClick(page, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = _default_back_key()
+    QTest.keyClick(page, back_key, back_mods)
     assert page.back_to_rows.isVisible()
     QTest.keyClick(page, Qt.Key.Key_F4)
     assert not page.back_to_rows.isVisible()
@@ -389,10 +400,11 @@ def test_row54_history_and_session_page_follow_rebound_find_back_and_rename(
     QTest.keyClick(session.transcript, Qt.Key.Key_R)
     assert session.title.hasFocus()
 
-    # Old Alt+Left does not go back; F4 emits back_wanted.
+    # Old default Back does not go back; F4 emits back_wanted.
     back_spy = QSignalSpy(session.back_wanted)
     session.transcript.setFocus()
-    QTest.keyClick(session.transcript, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = _default_back_key()
+    QTest.keyClick(session.transcript, back_key, back_mods)
     assert back_spy.count() == 0
     QTest.keyClick(session.transcript, Qt.Key.Key_F4)
     assert back_spy.count() == 1
@@ -434,11 +446,12 @@ def test_row54_side_panel_respects_rebound_and_cleared_find_and_back(
     assert panel._tab == "transcript"
     assert panel.search.hasFocus()
 
-    # Old Alt+Left must NOT trigger Back when rebound to F4.
+    # Old default Back must NOT trigger Back when rebound to F4.
     panel._return_to = ("saved", None, -1)
     panel._sync_controls()
     panel.canvas.setFocus()
-    QTest.keyClick(panel.canvas, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = _default_back_key()
+    QTest.keyClick(panel.canvas, back_key, back_mods)
     assert panel._tab == "transcript"
     QTest.keyClick(panel.canvas, Qt.Key.Key_F4)
     assert panel._tab == "saved"
@@ -474,7 +487,8 @@ def test_row54_transcript_window_follows_rebound_find_and_back(
     assert window.line_navigation.isVisible()
     back_spy = QSignalSpy(window.back_wanted)
     window.list.setFocus()
-    QTest.keyClick(window.list, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = _default_back_key()
+    QTest.keyClick(window.list, back_key, back_mods)
     assert back_spy.count() == 0
     QTest.keyClick(window.list, Qt.Key.Key_F4)
     assert back_spy.count() == 1
@@ -539,11 +553,12 @@ def test_row54_words_page_table_and_detail_follow_find_back_and_rename(
     QTest.keyClick(page.words, Qt.Key.Key_F5)
     assert len(acted) == 1 and acted[0][0] == "meaning"
 
-    # WordDetailView: Alt+Left ignored, F4 returns to list.
+    # WordDetailView: old default Back ignored, F4 returns to list.
     page.open_word(entry_id)
     qapp.processEvents()
     assert page.word_detail.isVisible()
-    QTest.keyClick(page.word_detail, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = _default_back_key()
+    QTest.keyClick(page.word_detail, back_key, back_mods)
     assert page.word_detail.isVisible()
     QTest.keyClick(page.word_detail, Qt.Key.Key_F4)
     qapp.processEvents()
@@ -1228,5 +1243,154 @@ def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
         )
         qapp.processEvents()
         assert back_spy.count() == 1
+    finally:
+        archive.close()
+
+
+@pytest.mark.row(54)
+def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfaces(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """3258: Under simulated macOS (`os_words.on_a_mac -> True`), rebinding Back
+    to F4 unbinds the Mac default ⌃[ (`MetaModifier + Key_BracketLeft`) across
+    Settings, SessionPage, SidePanel, TranscriptWindow, and WordsPage."""
+    monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
+    mac_back = (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+
+    # 1. SettingsPage
+    keys = LocalKeys()
+    assert keys.window_key_label(WindowAction.BACK) == "⌃["
+    settings_win, settings = _settings_in_window(qapp, local_keys=keys)
+    settings_win.activateWindow()
+    qapp.processEvents()
+    keys.follow({"back": "f4"}, {}, True)
+    qapp.processEvents()
+    settings.show_section("keys")
+    qapp.processEvents()
+    assert settings.back_to_rows.isVisible()
+    QTest.keyClick(settings, *mac_back)
+    qapp.processEvents()
+    assert settings.back_to_rows.isVisible()
+    QTest.keyClick(settings, Qt.Key.Key_F4)
+    qapp.processEvents()
+    assert not settings.back_to_rows.isVisible()
+    settings_win.close()
+
+    # 2. SessionPage
+    archive, session_id = _make_archive(tmp_path)
+    try:
+        keys = LocalKeys()
+        history = HistoryPage(archive, local_keys=keys)
+        MADE.append(history)
+        history.resize(900, 620)
+        history.show()
+        history.activateWindow()
+        qapp.processEvents()
+        assert history.open_session(session_id)
+        session = history.session
+        assert session is not None
+        qapp.processEvents()
+        keys.follow({"back": "f4"}, {}, True)
+        qapp.processEvents()
+        back_spy = QSignalSpy(session.back_wanted)
+        session.transcript.setFocus()
+        QTest.keyClick(session.transcript, *mac_back)
+        qapp.processEvents()
+        assert back_spy.count() == 0
+        QTest.keyClick(session.transcript, Qt.Key.Key_F4)
+        qapp.processEvents()
+        assert back_spy.count() == 1
+        history.close()
+
+        # 3. SidePanel
+        keys = LocalKeys()
+        host = window_of(qapp)
+        MADE.append(host)
+        panel = SidePanel(
+            host,
+            CaptionLook(),
+            None,
+            SourceLabel("You", "#4dd0e1"),
+            SavedOccurrences(),
+            local_keys=keys,
+        )
+        MADE.append(panel)
+        panel.resize(360, 480)
+        panel.show()
+        panel.activateWindow()
+        qapp.processEvents()
+        keys.follow({"back": "f4"}, {}, True)
+        qapp.processEvents()
+        panel.select_tab("transcript")
+        panel._return_to = ("saved", None, -1)
+        panel._sync_controls()
+        panel.canvas.setFocus()
+        QTest.keyClick(panel.canvas, *mac_back)
+        qapp.processEvents()
+        assert panel._tab == "transcript"
+        QTest.keyClick(panel.canvas, Qt.Key.Key_F4)
+        qapp.processEvents()
+        assert panel._tab == "saved"
+        panel.close()
+        host.close()
+
+        # 4. TranscriptWindow
+        keys = LocalKeys()
+        transcript_window = TranscriptWindow(
+            "Discord.exe",
+            made_up(),
+            DISCORD,
+            TranscriptChoices(),
+            local_keys=keys,
+        )
+        MADE.append(transcript_window)
+        transcript_window.show()
+        transcript_window.activateWindow()
+        qapp.processEvents()
+        keys.follow({"back": "f4"}, {}, True)
+        qapp.processEvents()
+        key = transcript_window.transcript.lines[0].key
+        assert transcript_window.show_saved_line(key, [key], row_id="words", offset=0)
+        qapp.processEvents()
+        tw_back = QSignalSpy(transcript_window.back_wanted)
+        transcript_window.list.setFocus()
+        QTest.keyClick(transcript_window.list, *mac_back)
+        qapp.processEvents()
+        assert tw_back.count() == 0
+        QTest.keyClick(transcript_window.list, Qt.Key.Key_F4)
+        qapp.processEvents()
+        assert tw_back.count() == 1
+        transcript_window.close()
+
+        # 5. WordsPage WordDetailView
+        keys = LocalKeys()
+        tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+        entry_id = EntryId(tools.dictionary.lookup("电脑")[0].entry_id)
+        tools.vocabulary.save(
+            entry_id,
+            "电脑",
+            "電腦",
+            "diàn nǎo",
+            "computer",
+            LookupContext(sentence="我的电脑"),
+        )
+        words_page = WordsPage(tools, None, local_keys=keys)
+        MADE.append(words_page)
+        words_page.resize(960, 680)
+        words_page.show()
+        words_page.activateWindow()
+        qapp.processEvents()
+        keys.follow({"back": "f4"}, {}, True)
+        qapp.processEvents()
+        words_page.open_word(entry_id)
+        qapp.processEvents()
+        assert words_page.word_detail.isVisible()
+        QTest.keyClick(words_page.word_detail, *mac_back)
+        qapp.processEvents()
+        assert words_page.word_detail.isVisible()
+        QTest.keyClick(words_page.word_detail, Qt.Key.Key_F4)
+        qapp.processEvents()
+        assert not words_page.word_detail.isVisible()
+        words_page.close()
     finally:
         archive.close()

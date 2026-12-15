@@ -75,9 +75,11 @@ from polyglotic_desktop.ports.history import (
     SessionHeader,
     SessionIndex,
 )
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.archive_presentation import display_source_name
+from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.explain import DescribedCombo
+from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.heard_card import duration as format_duration
 from polyglotic_desktop.ui_next.history_groups import (
     GroupTranscript,
@@ -126,6 +128,10 @@ if TYPE_CHECKING:
 
 _AUDIO_ROLE = Qt.ItemDataRole.UserRole + 1
 _AudioRead = Future[tuple[set[str], set[str]]]
+_TITLE_PENCIL_GAP_PX = 4
+"""Logical pixels (range 2-10) between a History row's title text and inline edit pencil."""
+_TITLE_PENCIL_REST_ALPHA = 0.45
+"""Opacity (0-1, range 0.25-0.70) for the inline edit pencil on resting History rows."""
 
 
 def _tr(text: str) -> str:
@@ -232,6 +238,47 @@ class _HistoryItemDelegate(QStyledItemDelegate):
 
     def title_height(self, base: QFont) -> int:
         return self._metrics(base).title_h
+
+    def title_pencil_layout(
+        self,
+        row_rect: QRect,
+        row: int,
+        base: QFont,
+        *,
+        actions_width: int,
+        pencil_size: QSize,
+    ) -> tuple[str, QRect, QRect] | None:
+        """Compute elided title text, title rect, and inline pencil rect for ``row``."""
+        if not (0 <= row < len(self._rows)):
+            return None
+        data = self._rows[row]
+        if not isinstance(data, _SessionRow):
+            return None
+        m = self._metrics(base)
+        gap_y = TILE_GAP_Y_PX.value
+        pad_x = TILE_PAD_X_PX.value
+        pad_y = TILE_PAD_Y_PX.value
+        card = row_rect.adjusted(0, gap_y, 0, -gap_y)
+        body_x = card.left() + pad_x + m.time_w + 12
+        body_right = card.right() - pad_x
+        title_right = (
+            max(body_x, body_right - actions_width) if actions_width > 0 else body_right
+        )
+        pencil_slot = pencil_size.width() + _TITLE_PENCIL_GAP_PX
+        max_title_w = max(0, title_right - body_x - pencil_slot)
+        metrics = QFontMetrics(m.title_font)
+        title_text = metrics.elidedText(
+            data.title, Qt.TextElideMode.ElideRight, max_title_w
+        )
+        rendered_w = min(max_title_w, metrics.horizontalAdvance(title_text))
+        y = card.top() + pad_y
+        title_rect = QRect(body_x, y, max(0, rendered_w + 2), m.title_h)
+        pencil_x = body_x + rendered_w + _TITLE_PENCIL_GAP_PX
+        pencil_y = y + (m.title_h - pencil_size.height()) // 2
+        pencil_rect = QRect(
+            pencil_x, pencil_y, pencil_size.width(), pencil_size.height()
+        )
+        return title_text, title_rect, pencil_rect
 
     def row_height(self, row: int) -> int:
         if 0 <= row < len(self._row_sizes):
@@ -404,15 +451,29 @@ class _HistoryItemDelegate(QStyledItemDelegate):
         if not editing_here:
             painter.setFont(m.title_font)
             painter.setPen(text_colour)
-            title_w = max(0, title_right - body_x)
-            title_text = QFontMetrics(m.title_font).elidedText(
-                data.title, Qt.TextElideMode.ElideRight, title_w
+            pencil_w = max(GlyphButton.TARGET, style.px(14) + 10)
+            pencil_h = max(GlyphButton.TARGET, m.title_h)
+            laid = self.title_pencil_layout(
+                option.rect,
+                index.row(),
+                option.font,
+                actions_width=self.actions_width if has_actions else 0,
+                pencil_size=QSize(pencil_w, pencil_h),
             )
-            painter.drawText(
-                QRect(body_x, y, title_w, m.title_h),
-                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-                title_text,
-            )
+            if laid is not None:
+                title_text, title_rect, pencil_rect = laid
+                painter.drawText(
+                    title_rect,
+                    Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                    title_text,
+                )
+                if not has_actions and pencil_rect.right() <= title_right:
+                    side = style.px(13)
+                    box = QRectF(0, 0, side, side)
+                    box.moveCenter(QRectF(pencil_rect).center())
+                    rest_ink = QColor(readable_on(theme["TEXT_DIM"], row_bg))
+                    rest_ink.setAlphaF(_TITLE_PENCIL_REST_ALPHA)
+                    glyphs.paint(painter, Glyph.EDIT, box, rest_ink)
         y += title_h + 4
         meta_right = (
             max(body_x, body_right - self.actions_width)
@@ -804,7 +865,7 @@ class HistoryPage(QWidget):
         QWidget.setTabOrder(self.change, self.search)
         QWidget.setTabOrder(self.search, self.has_saved)
         QWidget.setTabOrder(self.has_saved, self.list)
-        QWidget.setTabOrder(self.list, self.tile_actions.open_button)
+        QWidget.setTabOrder(self.list, self.tile_actions.rename_button)
         self.no_matches = QLabel(_tr("No matching sessions."))
         self.no_matches.setObjectName("history.no_matches")
         self.no_matches.setProperty("role", "Dim")
@@ -893,12 +954,18 @@ class HistoryPage(QWidget):
             self.tile_actions.session_id = None
         if not self.tile_actions.isHidden():
             self.tile_actions.hide()
+        if not self.tile_actions.rename_button.isHidden():
+            self.tile_actions.rename_button.hide()
         self._repaint_row(previous)
 
     def _sync_tile_actions(self) -> None:
         row = self._active_action_row()
         if row is None:
-            if self._action_row is not None or not self.tile_actions.isHidden():
+            if (
+                self._action_row is not None
+                or not self.tile_actions.isHidden()
+                or not self.tile_actions.rename_button.isHidden()
+            ):
                 self._clear_tile_actions()
             return
         session_id = self._session_id_at(row)
@@ -917,6 +984,7 @@ class HistoryPage(QWidget):
         item = self.list.item(row)
         rect = self.list.visualItemRect(item)
         viewport_rect = self.list.viewport().rect()
+        rename_btn = self.tile_actions.rename_button
         if self.list.isVisible():
             if rect.isEmpty() or not rect.intersects(viewport_rect):
                 self._clear_tile_actions()
@@ -932,9 +1000,20 @@ class HistoryPage(QWidget):
             centred = TILE_PAD_Y_PX.value + (title_h - self.tile_actions.height()) // 2
             y = card.top() + max(gap_y, centred)
             self.tile_actions.move(x, y)
+            actions_width = self.tile_actions.width() + inset + 8
             self._delegate.actions_row = row
-            self._delegate.actions_width = self.tile_actions.width() + inset + 8
+            self._delegate.actions_width = actions_width
             self._delegate.actions_bottom = y + self.tile_actions.height()
+            laid = self._delegate.title_pencil_layout(
+                rect,
+                row,
+                self.list.font(),
+                actions_width=actions_width,
+                pencil_size=rename_btn.sizeHint(),
+            )
+            if laid is not None:
+                _, _, pencil_rect = laid
+                rename_btn.setGeometry(pencil_rect)
         else:
             self._delegate.actions_row = row
             self._delegate.actions_width = self.tile_actions.width() + 16
@@ -942,6 +1021,9 @@ class HistoryPage(QWidget):
         if self.tile_actions.isHidden():
             self.tile_actions.show()
         self.tile_actions.raise_()
+        if rename_btn.isHidden():
+            rename_btn.show()
+        rename_btn.raise_()
         if previous != row:
             self._repaint_row(previous)
         self._repaint_row(row)
@@ -1041,6 +1123,20 @@ class HistoryPage(QWidget):
         if self._action_row is not None or self._selected_id() in self._rows_by_id:
             self._sync_tile_actions()
 
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if (
+            event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange)
+            and self.session is not None
+        ):
+            self.session.set_theme(style.current())
+
+    def _pointer_over_tile_controls(self) -> bool:
+        return (self.tile_actions.isVisible() and self.tile_actions.underMouse()) or (
+            self.tile_actions.rename_button.isVisible()
+            and self.tile_actions.rename_button.underMouse()
+        )
+
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         kind = event.type()
         if watched is self.list.viewport():
@@ -1060,9 +1156,7 @@ class HistoryPage(QWidget):
                     self._repaint_row(row)
                     self._sync_tile_actions()
             elif kind == QEvent.Type.Leave:
-                if not (
-                    self.tile_actions.isVisible() and self.tile_actions.underMouse()
-                ):
+                if not self._pointer_over_tile_controls():
                     old = self._hovered_row
                     self._hovered_row = None
                     self._delegate.hovered_row = None
@@ -1072,8 +1166,14 @@ class HistoryPage(QWidget):
                 self.refresh_audio()
                 if self._action_row is not None:
                     self._sync_tile_actions()
-        elif watched is self.tile_actions and kind == QEvent.Type.Leave:
-            if not self.list.viewport().underMouse():
+        elif (
+            watched in (self.tile_actions, self.tile_actions.rename_button)
+            and kind == QEvent.Type.Leave
+        ):
+            if (
+                not self.list.viewport().underMouse()
+                and not self._pointer_over_tile_controls()
+            ):
                 old = self._hovered_row
                 self._hovered_row = None
                 self._delegate.hovered_row = None

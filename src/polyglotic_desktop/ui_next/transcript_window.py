@@ -442,7 +442,13 @@ QLineEdit#transcript_window\\.search {{ placeholder-text-color: {c.dim}; }}
 QWidget#SessionHeading {{ border-bottom: 1px solid {c.border}; }}
 QWidget#SessionHeading QLineEdit#PageTitle {{
   background: transparent; border: 1px solid transparent; padding: 1px 6px; }}
+QWidget#SessionHeading QLineEdit#PageTitle:hover {{ background: {c.surface}; }}
 QWidget#SessionHeading QLineEdit#PageTitle:focus {{ border-color: {c.focus}; }}
+QToolButton[inlineEdit="true"] {{
+  background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px; }}
+QToolButton[inlineEdit="true"]:hover:enabled {{ background: {c.surface_2}; }}
+QToolButton[inlineEdit="true"]:pressed:enabled {{ background: {c.surface_3}; }}
+QToolButton[inlineEdit="true"]:focus {{ border-color: {c.focus}; }}
 QWidget#SessionPlayback {{ background: {c.surface}; border-bottom: 1px solid {c.border}; }}
 QPushButton#SessionPlay {{ background: {c.accent}; color: {c.accent_text};
   border-radius: 12px; min-width: {style.px(40)}px; padding: 4px 12px; }}
@@ -621,6 +627,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         """The caption block under the mouse (for Ctrl+C with no selection)."""
         self._pill: TranscriptLineActions | None = None
         self.editing: TranscriptEditing | None = None
+        self.line_editor: Callable[[int], None] | None = None
         self.marker_action: (
             Callable[[Line], tuple[str, Callable[[], None]] | None] | None
         ) = None
@@ -1389,9 +1396,15 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             if self._pill is not None:
                 self._pill.hide()
             return
-        if self._pill is None:
+        can_edit = self.editing is not None or self.line_editor is not None
+        if self._pill is None or (
+            can_edit and LineActionKey.EDIT not in self._pill.buttons
+        ):
+            if self._pill is not None:
+                self._pill.hide()
+                self._pill.deleteLater()
             self._pill = TranscriptLineActions(
-                self, self._invoke_line_action, edit=self.editing is not None
+                self, self._invoke_line_action, edit=can_edit
             )
         pill = self._pill
         line, rect = hovered
@@ -1407,6 +1420,11 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             has_recording=has_recording,
             listen_key=(
                 self._local_keys.line_key_label(LineKey.LISTEN)
+                if self._local_keys is not None
+                else ""
+            ),
+            edit_key=(
+                self._local_keys.line_key_label(LineKey.EDIT)
                 if self._local_keys is not None
                 else ""
             ),
@@ -1444,8 +1462,11 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             self._place_line_actions()
         elif key is LineActionKey.COPY:
             self.copy_wanted.emit(line.key, "both")
-        elif key is LineActionKey.EDIT and self.editing is not None:
-            self.editing.begin(line)
+        elif key is LineActionKey.EDIT:
+            if self.editing is not None:
+                self.editing.begin(line)
+            elif self.line_editor is not None:
+                self.line_editor(line.key)
 
     def _heading_marker_action(
         self, line: Line, pos: QPointF
@@ -1852,8 +1873,15 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             )
             if action := editing.action(line):
                 menu.addAction(*action)
-        elif self.marker_action is not None and (action := self.marker_action(line)):
-            menu.addAction(*action)
+        else:
+            if (line_editor := self.line_editor) is not None:
+                add_to_menu(
+                    menu,
+                    by_key(declared, LineActionKey.EDIT),
+                    lambda: line_editor(line.key),
+                )
+            if self.marker_action is not None and (action := self.marker_action(line)):
+                menu.addAction(*action)
         return menu
 
     def _has_recording(self, line: Line) -> bool:
@@ -2103,6 +2131,11 @@ class TranscriptShell(QWidget):
         # and first-frame delay when the learner opens the window.
         self.setStyleSheet(stylesheet(self.theme))
         self.setWindowTitle(title)
+
+    def apply_theme(self, theme: style.Theme) -> None:
+        """Apply a Light or Dark window theme stylesheet to this transcript shell."""
+        self.theme = theme
+        self.setStyleSheet(stylesheet(theme))
 
     def _transcript_tabs(
         self, show: Callable[[bool], None]

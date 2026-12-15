@@ -421,7 +421,7 @@ def test_settings_search_links_to_speakers_on_home(qapp: QApplication) -> None:
     panel_solid = page.findChild(QLabel, "settings.result.panel_solid")
     assert panel_solid is not None and panel_solid.isVisible()
     assert "On each caption window's settings menu" in panel_solid.text()
-    assert page.findChild(QWidget, "settings.panel_solid") is None
+    assert page.findChild(QWidget, "settings_popover.opacity_slider") is None
 
     field.clear()
     QTest.keyClicks(field, "speakers")

@@ -26,8 +26,8 @@ has its own chip (`settings_popover`), in its row's style.
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
+from PySide6.QtGui import QColor, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
     QHBoxLayout,
@@ -132,7 +132,9 @@ class SpokenLanguageList(QWidget):
         self.items.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.items.itemClicked.connect(self._clicked)
         self.items.itemActivated.connect(self._clicked)  # Enter, in Settings
-        if not self.searchable:  # a caption window's: never the keyboard
+        if self.searchable:
+            self.items.installEventFilter(self)
+        else:  # a caption window's: never the keyboard
             self.items.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         column.addWidget(self.items)
         self.nothing = QLabel(none_found(), self)
@@ -232,6 +234,27 @@ class SpokenLanguageList(QWidget):
             return
         code = str(item.data(Qt.ItemDataRole.UserRole))
         self.chosen.emit(code or None)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            self.searchable
+            and self.items is not None
+            and watched is self.items
+            and isinstance(event, QKeyEvent)
+            and event.type() == QEvent.Type.KeyPress
+            and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+            and (event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier)
+            == Qt.KeyboardModifier.NoModifier
+            and (item := self.items.currentItem()) is not None
+            and bool(item.flags() & Qt.ItemFlag.ItemIsEnabled)
+            and item.data(Qt.ItemDataRole.UserRole + 1) != HEADING
+        ):
+            # Cocoa uses Return to edit a list item rather than
+            # activating it; emit itemActivated once on every OS.
+            self.items.itemActivated.emit(item)
+            event.accept()
+            return True
+        return super().eventFilter(watched, event)
 
 
 class SpokenPicker(QWidget):

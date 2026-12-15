@@ -106,6 +106,7 @@ SHOWN_WHEN = {"delete_history", "recording_mode", "start_at_sign_in", "notices"}
 the notices): not on a bare page."""
 
 
+@pytest.mark.row(61)
 def test_every_setting_s_other_words_find_it(qapp: QApplication) -> None:
     """Each line of the table finds its setting by its last word."""
     _window, page = window_with(qapp)
@@ -120,6 +121,7 @@ def test_every_setting_s_other_words_find_it(qapp: QApplication) -> None:
     assert not missed
 
 
+@pytest.mark.row(61)
 def test_the_other_words_are_the_app_language_s(qapp: QApplication) -> None:
     """Row 61: a language's own word for readings finds them - the words go
     through the translation, as every string does."""
@@ -135,6 +137,7 @@ def test_the_other_words_are_the_app_language_s(qapp: QApplication) -> None:
     assert result(page, "readings").isVisible()
 
 
+@pytest.mark.row(62)
 @pytest.mark.parametrize(
     ("typed", "key", "where"),
     [
@@ -162,6 +165,7 @@ def test_a_setting_kept_elsewhere_says_where(
     assert where in text
 
 
+@pytest.mark.row(62)
 def test_your_level_opens_languages(qapp: QApplication) -> None:
     window, page = window_with(qapp)
     search(page, "dictionary")
@@ -177,6 +181,7 @@ def _in_view(control: QWidget) -> bool:
     )
 
 
+@pytest.mark.row(61, 64)
 def test_old_new_words_queries_open_word_links(qapp: QApplication) -> None:
     previous = QLocale()
     translators = interface_language.install(qapp, "de")
@@ -315,6 +320,7 @@ def _run_shell(work: Path) -> None:
     assert completed and receipt["exit_code"] == 0
 
 
+@pytest.mark.row(61)
 def test_pace_search_lands_on_session_summary(tmp_path: Path) -> None:
     run = subprocess.run(
         [sys.executable, "-m", __name__, str(tmp_path)],

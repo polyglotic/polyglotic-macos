@@ -1,6 +1,7 @@
 """Every setting changed and put back (polyglotic-hq 523, from 515's sweep):
 the verdict on made-up sweeps and the real learner journey on GitHub's Mac."""
 
+import dataclasses
 import faulthandler
 import json
 import logging
@@ -11,7 +12,7 @@ from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from textwrap import dedent
 from types import SimpleNamespace
-from typing import Any
+from typing import Any, Self
 
 import pytest
 from PySide6.QtCore import QEvent, QRect
@@ -274,6 +275,7 @@ def test_incomplete_settings_phase_blocks_sweep(tmp_path: Path) -> None:
     result = subprocess.run(
         [sys.executable, "-c", program, str(out), "--dictionaries", str(dictionaries)],
         check=False,
+        env=evidence.cocoa_env(),
     )
     report = json.loads((out / "sweep.json").read_text(encoding="utf-8"))
     verdict = json.loads((out / "sweep-checks.json").read_text(encoding="utf-8"))
@@ -476,3 +478,194 @@ def test_settings_groups_blocks_missing_group_offscreen(
     assert report["settings"]["keys"] == []
     assert _settings_actions(report).keys() == PREFERENCES.keys() - {"keys"}
     assert outcomes["no_error"] == outcomes["put_back"] == "pass"
+
+
+@dataclasses.dataclass(frozen=True)
+class _FakeAdapters:
+    on_top: str
+    foreground_watch: str
+    keys: str
+    speaker: str
+    hold_key: str = "safe_hold_key"
+    hotkeys: str = "safe_hotkeys"
+    mic_capture: str = "safe_mic"
+    speaker_capture: str = "safe_speaker_capture"
+    system_capture: str = "safe_system"
+    mic_permission: str | None = "safe_mic_permission"
+
+
+def test_sweep_evidence_forces_cocoa_env_over_offscreen(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setenv("POLYGLOTIC_SWEEP_SENTINEL", "keep")
+    monkeypatch.setattr(evidence, "hosted_mac", lambda: True)
+
+    captured: dict[str, Any] = {}
+
+    class _FakePopen:
+        def __init__(self, command: list[str], **kwargs: Any) -> None:
+            captured["command"] = command
+            captured["env"] = kwargs.get("env")
+            self.pid = 4242
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            return None
+
+        def wait(self) -> int:
+            return 0
+
+    monkeypatch.setattr(evidence.subprocess, "Popen", _FakePopen)
+    out = tmp_path / "out"
+    dictionaries = tmp_path / "dictionaries"
+    dictionaries.mkdir()
+
+    code = evidence.main([str(out), "--dictionaries", str(dictionaries)])
+
+    assert code == 0
+    assert captured["command"][:3] == [
+        sys.executable,
+        "-m",
+        "tools.macos_settings_sweep",
+    ]
+    assert captured["env"] is not None
+    assert captured["env"]["QT_QPA_PLATFORM"] == "cocoa"
+    assert captured["env"]["POLYGLOTIC_SWEEP_SENTINEL"] == "keep"
+    assert evidence.cocoa_env()["QT_QPA_PLATFORM"] == "cocoa"
+    assert evidence.cocoa_env({"QT_QPA_PLATFORM": "offscreen", "X": "1"}) == {
+        "QT_QPA_PLATFORM": "cocoa",
+        "X": "1",
+    }
+
+
+def test_darwin_offscreen_skips_native_cocoa_adapters_and_cocoa_keeps_them(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _ = qapp
+    safe = _FakeAdapters(
+        on_top="safe_on_top",
+        foreground_watch="safe_foreground_watch",
+        keys="safe_keys",
+        speaker="safe_speaker",
+    )
+    native = _FakeAdapters(
+        on_top="cocoa_on_top",
+        foreground_watch="cocoa_foreground_watch",
+        keys="cocoa_keys",
+        speaker="cocoa_speaker",
+    )
+    real_calls: list[str] = []
+
+    def fake_real(system: str) -> _FakeAdapters:
+        real_calls.append(system)
+        return native
+
+    def fake_swapped(_system: str) -> _FakeAdapters:
+        return safe
+
+    monkeypatch.setattr(sweep.sys, "platform", "darwin")
+    resolver = sweep._build_os_adapters(fake_real, fake_swapped, audio=None)
+
+    # 1. Explicit QT_QPA_PLATFORM=offscreen skips all native macOS adapters.
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setattr(sweep.QApplication, "platformName", lambda: "offscreen")
+    offscreen_env = resolver()
+    assert real_calls == []
+    assert offscreen_env == safe
+
+    # 2. Even without the env var, an active offscreen QApplication skips them.
+    monkeypatch.delenv("QT_QPA_PLATFORM", raising=False)
+    monkeypatch.setattr(sweep.QApplication, "platformName", lambda: "offscreen")
+    offscreen_qapp = resolver("darwin")
+    assert real_calls == []
+    assert offscreen_qapp == safe
+
+    # 3. Under Cocoa on Darwin, native macOS adapters are installed.
+    monkeypatch.setenv("QT_QPA_PLATFORM", "cocoa")
+    monkeypatch.setattr(sweep.QApplication, "platformName", lambda: "cocoa")
+    cocoa = resolver()
+    assert real_calls == ["darwin"]
+    assert cocoa.on_top == "cocoa_on_top"
+    assert cocoa.foreground_watch == "cocoa_foreground_watch"
+    assert cocoa.keys == "cocoa_keys"
+    assert cocoa.speaker == "cocoa_speaker"
+
+
+def test_darwin_offscreen_skips_activate_in_sweep_and_cocoa_invokes_it(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(sweep.sys, "platform", "darwin")
+
+    def _run_sweep_for_platform(platform: str) -> int:
+        monkeypatch.setenv("QT_QPA_PLATFORM", platform)
+        monkeypatch.setattr(sweep.QApplication, "platformName", lambda: platform)
+        out = tmp_path / platform
+        out.mkdir(parents=True, exist_ok=True)
+        captions = _StubCaptionWindow()
+        fake_window = SimpleNamespace(
+            go_to=lambda _page: None,
+            findChild=lambda *_args: None,
+        )
+        activate_calls: list[str] = []
+        monkeypatch.setattr(kit, "OUT", out)
+        monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
+        monkeypatch.setattr(kit, "STATE", {})
+        monkeypatch.setattr(kit, "hub", lambda: SimpleNamespace(window=fake_window))
+        monkeypatch.setattr(kit, "caption_window", lambda: captions)
+        monkeypatch.setattr(kit, "finished_lines", lambda: [object()])
+        monkeypatch.setattr(sweep, "SWEEP", {"changes": [], "notes": []})
+        monkeypatch.setattr(sweep, "first_run", _empty_step)
+        monkeypatch.setattr(sweep, "shot", lambda *_a, **_k: None)
+        monkeypatch.setattr(sweep, "activate", lambda: activate_calls.append(platform))
+        monkeypatch.setattr(sweep, "_caption_popover", _empty_step)
+        monkeypatch.setattr(sweep, "_language_popover", _empty_step)
+        monkeypatch.setattr(sweep, "settings_groups", _empty_step)
+        monkeypatch.setattr(sweep, "menu_bar", _empty_step)
+        monkeypatch.setattr(sweep, "lookup_and_say", _empty_step)
+        monkeypatch.setattr(sweep, "words_and_transcript", _empty_step)
+        try:
+            _drive_steps(qapp, sweep.sweep())
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+            logging.getLogger().removeHandler(sweep.HEARD)
+        return len(activate_calls)
+
+    assert _run_sweep_for_platform("offscreen") == 0
+    assert _run_sweep_for_platform("cocoa") == 1
+
+
+def test_activate_skips_objc_offscreen_and_calls_nsapplication_on_cocoa(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from polyglotic_desktop.platform.macos import objc
+
+    _ = qapp
+    objc_calls: list[tuple[Any, ...]] = []
+
+    def fake_cls(name: str) -> int:
+        objc_calls.append(("cls", name))
+        return 101
+
+    def fake_send(target: Any, selector: str, *args: Any, **_kwargs: Any) -> int:
+        objc_calls.append(("send", target, selector, *args))
+        return 202
+
+    monkeypatch.setattr(objc, "cls", fake_cls)
+    monkeypatch.setattr(objc, "send", fake_send)
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "offscreen")
+    monkeypatch.setattr(sweep.QApplication, "platformName", lambda: "offscreen")
+    sweep.activate()
+    assert objc_calls == []
+
+    monkeypatch.setenv("QT_QPA_PLATFORM", "cocoa")
+    monkeypatch.setattr(sweep.QApplication, "platformName", lambda: "cocoa")
+    sweep.activate()
+    assert objc_calls == [
+        ("cls", "NSApplication"),
+        ("send", 101, "sharedApplication"),
+        ("send", 202, "activateIgnoringOtherApps:", True),
+    ]

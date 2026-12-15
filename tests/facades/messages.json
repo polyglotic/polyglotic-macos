@@ -6577,6 +6577,12 @@
   ],
   [
     "MainWindow",
+    "Return to captions",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
     "Return to {name}",
     "",
     false
@@ -7933,12 +7939,6 @@
   ],
   [
     "SessionPage",
-    "Edit",
-    "",
-    false
-  ],
-  [
-    "SessionPage",
     "Ended",
     "",
     false
@@ -8059,6 +8059,12 @@
   ],
   [
     "SessionPage",
+    "Rename",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
     "Review",
     "",
     false
@@ -8113,19 +8119,13 @@
   ],
   [
     "SessionPage",
-    "Show as heard",
+    "Show edited",
     "",
     false
   ],
   [
     "SessionPage",
     "Show edited copy",
-    "",
-    false
-  ],
-  [
-    "SessionPage",
-    "Show the fix",
     "",
     false
   ],
@@ -8156,6 +8156,12 @@
   [
     "SessionPage",
     "Untitled",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "View original",
     "",
     false
   ],

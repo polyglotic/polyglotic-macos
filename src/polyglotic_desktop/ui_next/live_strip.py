@@ -2,20 +2,70 @@
 
 from __future__ import annotations
 
+import math
+import time
 from collections.abc import Sequence
 from functools import partial
 
-from PySide6.QtCore import QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QPainter, QPaintEvent
-from PySide6.QtWidgets import QApplication, QMenu, QPushButton, QWidget
+from PySide6.QtCore import QObject, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import (
+    QCloseEvent,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QGuiApplication,
+    QHideEvent,
+    QPainter,
+    QPaintEvent,
+    QPen,
+    QShowEvent,
+)
+from PySide6.QtWidgets import (
+    QApplication,
+    QMenu,
+    QPushButton,
+    QStyle,
+    QStyleOptionButton,
+    QStylePainter,
+    QWidget,
+)
 
+from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import WrapButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.views.contrast import readable_on
 
 SIDEBAR_LIVE_DOT_PX = 7
 """Logical pixels (range 5–10) for the live indicator dot on the sidebar strip."""
+
+LIVE_DOT_PULSE_MS = tunable(
+    "live_strip.pulse_interval_ms",
+    60,
+    "ms",
+    (33, 120),
+    source="DECISIONS #386: smooth low-CPU repaint cadence for the live indicator pulse",
+)
+LIVE_DOT_PULSE_SEC = tunable(
+    "live_strip.pulse_period_sec",
+    2.0,
+    "seconds",
+    (1.0, 4.0),
+    source="DECISIONS #386: calm breathing period for the live indicator glow",
+)
+LIVE_DOT_HALO_SCALE = tunable(
+    "live_strip.halo_scale",
+    2.3,
+    "ratio",
+    (1.4, 3.0),
+    source="DECISIONS #386: outer glow diameter relative to the live dot diameter",
+)
+
+
+def live_pulse_phase(seconds: float) -> float:
+    """Smooth breathing phase in [0.0, 1.0] for the live dot glow."""
+    return 0.5 - 0.5 * math.cos(2.0 * math.pi * seconds / LIVE_DOT_PULSE_SEC.value)
 
 
 def _tr(text: str) -> str:
@@ -26,6 +76,98 @@ def _trn(text: str, n: int) -> str:
     return QApplication.translate("MainWindow", text, None, n)
 
 
+def _os_reduced_motion() -> bool:
+    """Whether the OS reduced-motion accessibility preference is active."""
+    hints = QGuiApplication.styleHints()
+    if hints is None or not hasattr(hints, "accessibility"):
+        return False
+    acc = hints.accessibility()
+    return (
+        acc is not None and acc.motionPreference() == Qt.MotionPreference.ReducedMotion
+    )
+
+
+class _LiveDotPulse(QObject):
+    """Lifecycle-safe pulse timer for live indicators (never ticks while hidden)."""
+
+    def __init__(self, target: QWidget) -> None:
+        super().__init__(target)
+        self._target = target
+        self._timer = QTimer(self)
+        self._timer.setInterval(LIVE_DOT_PULSE_MS.value)
+        self._timer.timeout.connect(self._tick)
+        self._started = 0.0
+        self.phase = 0.5
+        self.reduced_motion = False
+
+    @property
+    def active(self) -> bool:
+        return self._timer.isActive()
+
+    def _reduced_motion_active(self) -> bool:
+        return bool(self.reduced_motion or _os_reduced_motion())
+
+    def set_reduced_motion(self, on: bool) -> None:
+        self.reduced_motion = on
+        self.sync(self._target.isVisible())
+
+    def sync(self, visible: bool) -> None:
+        should_run = visible and not self._reduced_motion_active()
+        if should_run:
+            if not self._timer.isActive():
+                self._started = time.monotonic()
+                self._timer.start()
+        else:
+            if self._timer.isActive():
+                self._timer.stop()
+            self.phase = 0.5
+
+    def stop(self) -> None:
+        if self._timer.isActive():
+            self._timer.stop()
+        self.phase = 0.5
+
+    def _tick(self) -> None:
+        if not self._target.isVisible():
+            self.stop()
+            return
+        if self._reduced_motion_active():
+            self.stop()
+            self._target.update()
+            return
+        self.phase = live_pulse_phase(time.monotonic() - self._started)
+        self._target.update()
+
+
+def _paint_live_dot(
+    painter: QPainter,
+    cx: float,
+    cy: float,
+    dot: float,
+    theme: style.Theme,
+    pulse: float,
+) -> None:
+    """Draw a glowing green live dot with a subtle breathing halo."""
+    base_hex = theme["SUCCESS"]
+    halo_diameter = dot * (1.25 + (LIVE_DOT_HALO_SCALE.value - 1.25) * pulse)
+    halo_color = QColor(base_hex)
+    halo_color.setAlphaF(0.14 + 0.30 * pulse)
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(halo_color)
+    painter.drawEllipse(
+        QRectF(
+            cx - halo_diameter / 2.0,
+            cy - halo_diameter / 2.0,
+            halo_diameter,
+            halo_diameter,
+        )
+    )
+    core_color = QColor(base_hex)
+    core_color.setAlphaF(0.86 + 0.14 * pulse)
+    painter.setBrush(core_color)
+    painter.drawEllipse(QRectF(cx - dot / 2.0, cy - dot / 2.0, dot, dot))
+
+
 def _paint_live_chrome(
     widget: QWidget,
     *,
@@ -33,22 +175,30 @@ def _paint_live_chrome(
     chev_size: int,
     chev_right: int,
     bottom_margin: int = 0,
+    pulse: float = 0.5,
+    hovered: bool = False,
 ) -> None:
     theme = style.current()
     dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
     body_h = widget.height() - bottom_margin
     painter = QPainter(widget)
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(QColor(theme["SUCCESS"]))
-    painter.drawEllipse(QRectF(dot_x, (body_h - dot) / 2, dot, dot))
+    _paint_live_dot(
+        painter,
+        dot_x + dot / 2.0,
+        body_h / 2.0,
+        float(dot),
+        theme,
+        pulse,
+    )
+    chev_ink = QColor(theme["TEXT"] if hovered else theme["TEXT_DIM"])
     paint_glyph(
         painter,
         Glyph.CHEVRON_RIGHT,
         QRectF(
             widget.width() - chev_right, (body_h - chev_size) / 2, chev_size, chev_size
         ),
-        QColor(theme["TEXT_DIM"]),
+        chev_ink,
     )
     painter.end()
 
@@ -63,7 +213,32 @@ class SidebarLiveStrip(WrapButton):
         self.setProperty("liveStrip", True)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self._pulse = _LiveDotPulse(self)
         self.hide()
+
+    @property
+    def pulsing(self) -> bool:
+        return self._pulse.active
+
+    @property
+    def pulse_phase(self) -> float:
+        return self._pulse.phase
+
+    def set_reduced_motion(self, on: bool) -> None:
+        self._pulse.set_reduced_motion(on)
+        self.update()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._pulse.sync(True)
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._pulse.stop()
+        super().hideEvent(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._pulse.stop()
+        super().closeEvent(event)
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
@@ -73,11 +248,13 @@ class SidebarLiveStrip(WrapButton):
             chev_size=style.px(12),
             chev_right=style.px(18),
             bottom_margin=8,
+            pulse=self._pulse.phase,
+            hovered=self.underMouse() or self.isChecked(),
         )
 
 
 class LiveSessionBar(QPushButton):
-    """Top live bar shown on non-session pages while a session runs (3041)."""
+    """Top live bar shown on non-session pages while a session runs (3041, DECISIONS #386)."""
 
     source_chosen = Signal(str)
 
@@ -88,12 +265,30 @@ class LiveSessionBar(QPushButton):
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._entries: tuple[tuple[str, str], ...] = ()
+        self._pulse = _LiveDotPulse(self)
         self.clicked.connect(self._activated)
         self.hide()
+
+    @property
+    def pulsing(self) -> bool:
+        return self._pulse.active
+
+    @property
+    def pulse_phase(self) -> float:
+        return self._pulse.phase
+
+    @property
+    def return_cue_text(self) -> str:
+        return _tr("Return to captions")
+
+    def set_reduced_motion(self, on: bool) -> None:
+        self._pulse.set_reduced_motion(on)
+        self.update()
 
     def set_entries(self, entries: Sequence[tuple[str, str]]) -> None:
         self._entries = tuple(entries)
         if not self._entries:
+            self._pulse.stop()
             self.setText("")
             self.setAccessibleName("")
             self.setToolTip("")
@@ -101,14 +296,32 @@ class LiveSessionBar(QPushButton):
         if len(self._entries) == 1:
             _, text = self._entries[0]
             self.setText(style.button_text(text))
-            self.setAccessibleName(text)
+            self.setAccessibleName(f"{text} — {self.return_cue_text}")
             self.setToolTip(_tr("Return to {name}").format(name=text))
         else:
             count = len(self._entries)
             label_text = _trn("%n live session(s)", count)
             self.setText(style.button_text(label_text))
-            self.setAccessibleName(label_text)
+            self.setAccessibleName(f"{label_text} — {self.return_cue_text}")
             self.setToolTip(_tr("Choose a live session to return to"))
+        self.updateGeometry()
+        self.update()
+
+    def sizeHint(self) -> QSize:
+        base = super().sizeHint()
+        return QSize(base.width(), max(base.height(), style.px(38)))
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        self._pulse.sync(bool(self._entries))
+
+    def hideEvent(self, event: QHideEvent) -> None:
+        self._pulse.stop()
+        super().hideEvent(event)
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._pulse.stop()
+        super().closeEvent(event)
 
     def _activated(self) -> None:
         if not self._entries:
@@ -128,10 +341,106 @@ class LiveSessionBar(QPushButton):
             menu.deleteLater()
 
     def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
-        _paint_live_chrome(
-            self,
-            dot_x=style.px(14),
-            chev_size=style.px(13),
-            chev_right=style.px(22),
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""
+        bevel = QStylePainter(self)
+        bevel.drawControl(QStyle.ControlElement.CE_PushButtonBevel, option)
+        bevel.end()
+
+        theme = style.current()
+        hovered = self.underMouse() or self.isDown()
+        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
+        body_h = self.height()
+        dot_x = style.px(16)
+        chev_size = style.px(12)
+        right_margin = style.px(14)
+
+        cue_font = QFont(self.font())
+        cue_font.setPixelSize(style.px(12))
+        cue_font.setWeight(QFont.Weight.DemiBold)
+        cue_metrics = QFontMetrics(cue_font)
+        cue = self.return_cue_text
+        pill_pad_x = style.px(10)
+        pill_gap = style.px(5)
+        pill_w = (
+            pill_pad_x * 2 + cue_metrics.horizontalAdvance(cue) + pill_gap + chev_size
         )
+        pill_h = min(body_h - 8, max(style.px(24), cue_metrics.height() + 8))
+        pill_x = max(dot_x + dot + style.px(12), self.width() - right_margin - pill_w)
+        pill_y = (body_h - pill_h) / 2.0
+        pill_rect = QRectF(pill_x, pill_y, pill_w, pill_h)
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+
+        # 1. Glowing green live dot on the left.
+        _paint_live_dot(
+            painter,
+            dot_x + dot / 2.0,
+            body_h / 2.0,
+            float(dot),
+            theme,
+            self._pulse.phase,
+        )
+
+        # 2. Session title text, elided cleanly before the return pill.
+        label_text = self.text().replace("&&", "&")
+        text_left = dot_x + dot + style.px(12)
+        text_avail = max(0, int(pill_rect.left()) - style.px(12) - text_left)
+        if label_text and text_avail > 0:
+            label_font = QFont(self.font())
+            label_font.setPixelSize(style.px(13))
+            label_font.setWeight(QFont.Weight.DemiBold)
+            label_metrics = QFontMetrics(label_font)
+            elided = label_metrics.elidedText(
+                label_text, Qt.TextElideMode.ElideRight, text_avail
+            )
+            bar_surface = theme["SURFACE"] if theme.dark else theme["BG"]
+            painter.setFont(label_font)
+            painter.setPen(QColor(readable_on(theme["TEXT"], bar_surface)))
+            painter.drawText(
+                QRectF(text_left, 0, text_avail, body_h),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                elided,
+            )
+
+        # 3. Unmistakable right-aligned clickable pill: "Return to captions" + chevron.
+        if pill_rect.right() <= self.width() - 4:
+            pill_fill = QColor(theme["SUCCESS"])
+            pill_fill.setAlphaF(0.30 if hovered else 0.18)
+            pill_border = QColor(theme["SUCCESS"])
+            pill_border.setAlphaF(0.80 if hovered else 0.48)
+            painter.setBrush(pill_fill)
+            painter.setPen(QPen(pill_border, 1.0))
+            painter.drawRoundedRect(pill_rect, pill_h / 2.0, pill_h / 2.0)
+
+            pill_ink_bg = theme["SURFACE_2"] if theme.dark else theme["SURFACE"]
+            cue_color = QColor(readable_on(theme["TEXT"], pill_ink_bg))
+            painter.setFont(cue_font)
+            painter.setPen(cue_color)
+            text_rect = QRectF(
+                pill_rect.left() + pill_pad_x,
+                pill_rect.top(),
+                cue_metrics.horizontalAdvance(cue) + 2,
+                pill_rect.height(),
+            )
+            painter.drawText(
+                text_rect,
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                cue,
+            )
+            chev_x = pill_rect.right() - pill_pad_x - chev_size
+            paint_glyph(
+                painter,
+                Glyph.CHEVRON_RIGHT,
+                QRectF(
+                    chev_x,
+                    pill_rect.top() + (pill_rect.height() - chev_size) / 2.0,
+                    chev_size,
+                    chev_size,
+                ),
+                cue_color,
+            )
+        painter.end()

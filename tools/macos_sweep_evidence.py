@@ -1,19 +1,30 @@
 """Run the settings sweep and collect its evidence on the hosted Mac."""
 
+from __future__ import annotations
+
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Mapping
 from pathlib import Path
 
 from tools.macos_ui_lab import hosted_mac
 
 REPORT_WAIT_SECONDS = 30
 """Maximum wait after a fatal signal. macOS writes the report asynchronously."""
+
+
+def cocoa_env(base: Mapping[str, str] | None = None) -> dict[str, str]:
+    """Subprocess environment forcing Qt's native Cocoa platform on macOS."""
+    env = dict(os.environ if base is None else base)
+    env["QT_QPA_PLATFORM"] = "cocoa"
+    return env
 
 
 def report_pid(report: Path) -> int | None:
@@ -75,7 +86,7 @@ def main(argv: list[str] | None = None) -> int:
             command.extend(["--limit", str(args.limit)])
         reports = Path.home() / "Library/Logs/DiagnosticReports"
         before = set(reports.iterdir()) if reports.is_dir() else set()
-        with subprocess.Popen(command) as sweep:
+        with subprocess.Popen(command, env=cocoa_env()) as sweep:
             code = sweep.wait()
         for name in ("*.png", "sweep-checks.json", "checks.json", "sweep.json"):
             for file in folder.glob(name):

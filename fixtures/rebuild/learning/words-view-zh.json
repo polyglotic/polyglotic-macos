@@ -3,6 +3,7 @@
     "entry": {
       "entry_id": "fixture:zh:ni",
       "frequency_rank": 1,
+      "genders": [],
       "headword": "你",
       "levels": [
         [
@@ -40,6 +41,7 @@
     "entry": {
       "entry_id": "fixture:zh:cha",
       "frequency_rank": 2,
+      "genders": [],
       "headword": "茶",
       "levels": [
         [

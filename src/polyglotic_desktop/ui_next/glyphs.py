@@ -61,6 +61,10 @@ class Glyph(StrEnum):
     HELP = "help"
     """The main window's Help: a question mark in a circle."""
     SEARCH = "search"
+    BACK = "back"
+    """Return / Back navigation arrow (DECISIONS #386): a left-pointing arrow."""
+    EXPORT = "export"
+    """Export / save transcript (DECISIONS #386): an arrow up out of a tray."""
     CHEVRON_RIGHT = "chevron_right"
     LOCK = "lock"
     SETTINGS = "settings"
@@ -234,6 +238,22 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.addEllipse(QPointF(6.75, 6.75), 4.5, 4.5)
         lines.moveTo(10, 10)
         lines.lineTo(14, 14)
+    elif glyph is Glyph.BACK:  # left-pointing return arrow (DECISIONS #386)
+        lines.moveTo(13.25, 8.0)
+        lines.lineTo(3.0, 8.0)
+        lines.moveTo(7.5, 3.5)
+        lines.lineTo(3.0, 8.0)
+        lines.lineTo(7.5, 12.5)
+    elif glyph is Glyph.EXPORT:  # arrow up out of a tray (DECISIONS #386)
+        lines.moveTo(8.0, 10.25)
+        lines.lineTo(8.0, 2.0)
+        lines.moveTo(4.75, 5.25)
+        lines.lineTo(8.0, 2.0)
+        lines.lineTo(11.25, 5.25)
+        lines.moveTo(2.25, 10.75)
+        lines.lineTo(2.25, 14.0)
+        lines.lineTo(13.75, 14.0)
+        lines.lineTo(13.75, 10.75)
     elif glyph is Glyph.CHEVRON_RIGHT:
         lines.moveTo(6, 3.5)
         lines.lineTo(10.5, 8)
