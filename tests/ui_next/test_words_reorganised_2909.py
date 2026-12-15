@@ -25,7 +25,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.lexicon.sample import chinese_sample, english_sample
 from tests.ui.fakes import MemorySettingsStore, tools_for
-from tests.ui_next.test_words import open_tab, settle
+from tests.ui_next.test_words import open_tab, settle, wait_until
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -144,6 +144,7 @@ def test_b1_three_tabs_show_filters_sort_and_progress_numbers_only(
         assert progress_pane is not None
         assert not progress_pane.findChildren(type(page.words))
         assert page.first_progress.level_card.isVisible()
+        assert wait_until(page.first_progress.heard.isVisible, timeout_ms=1000)
         assert page.first_progress.heard.isVisible()
     finally:
         page.close()

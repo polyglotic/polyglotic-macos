@@ -1051,13 +1051,15 @@ def accept(found: Iterable[tuple[str, Finding]], path: Path | None = None) -> in
     return len(keys)
 
 
-def markdown(found: list[tuple[str, Finding]], accepted: frozenset[str]) -> str:
+def markdown(found: list[tuple[str, Finding]], accepted: frozenset[str] | None) -> str:
     """The detector's findings by rule, for the judge: new ones marked."""
     lines = [
         "# Design findings",
         "",
-        "Impeccable's rules, translated for Qt (tools/ui_lab/design.py). **new**:",
-        " not in the baseline - the gate fails on these.",
+        "Impeccable's rules, translated for Qt (tools/ui_lab/design.py).",
+        "No baseline comparison for this run."
+        if accepted is None
+        else "**new** marks findings absent from this machine's baseline.",
         "",
     ]
     by_rule: dict[str, list[tuple[str, Finding]]] = defaultdict(list)
@@ -1069,7 +1071,11 @@ def markdown(found: list[tuple[str, Finding]], accepted: frozenset[str]) -> str:
             continue
         lines += [f"## {rule} ({len(by_rule[rule])})", ""]
         for state, finding in by_rule[rule]:
-            mark = "" if key(state, finding, classes) in accepted else " **new**"
+            mark = (
+                " **new**"
+                if accepted is not None and key(state, finding, classes) not in accepted
+                else ""
+            )
             lines.append(f"- {state} · {finding.where} · {finding.detail}{mark}")
         lines.append("")
     return "\n".join(lines) if by_rule else "# Design findings\n\nNone.\n"

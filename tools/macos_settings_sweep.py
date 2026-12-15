@@ -3,8 +3,8 @@ r"""Every setting changed and put back, as a learner would, on GitHub's Mac
 The app from source as `tools.app_tour` runs it, with the Mac's own staying
 on top, keys and voices, signed in to the stand-in server and captioning
 the app's FLEURS sample; then each row of a caption window's settings
-popover and of its language chip's, and each control of every Settings
-section: changed, what changed in the settings file and the caption window
+popover and of its language chip's, and reversible controls in each Settings
+group: changed, what changed in the settings file and the caption window
 looked at (each window's own `grab()`), changed back; the menu bar's
 menu; Words, the transcript, a lookup and the card's Say it. Each change
 notes the log's warnings and errors and any error box.
@@ -14,7 +14,8 @@ notes the log's warnings and errors and any error box.
 OUT gets `sweep.json` (every change), `checks.json` (the run's own checks)
 and `sweep-checks.json` (the verdict, in the parts' shape: each check's
 outcome and what it said). The job fails on a fail:
-- `every_part_ran`: each part of the sweep ran to its end without an error;
+- `every_part_ran`: each part ran without an error and every Settings
+  group changed a preference and put it back;
 - `enough_changed`: at least `ENOUGH` changes were made (515's sweep made
   254): fewer means the sweep lost its way, not that all was well;
 - `no_error`: no error box and nothing logged at ERROR during a change;
@@ -39,6 +40,8 @@ import logging
 import sys
 import time
 import traceback
+from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -54,17 +57,11 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.dialog_widgets import Segmented
+from polyglotic_desktop.ui_next.settings_page import GROUPS, SettingsPage
 from tools import app_tour as kit
 
 SWEEP: dict[str, Any] = {"changes": [], "notes": []}
-NATIVE_WORDS = ("pick a colour",)
-"""Buttons that open macOS's own panel (the colour panel), whose modal loop
-nothing here can close: said, not pressed (run 3 waited on it for ever)."""
-SKIP_WORDS = (
-    "sign out", "delete", "quit", "reset", "remove", "export", "send",
-    "report", "feedback", "uninstall", "stop captioning", "log out",
-)  # fmt: skip
-"""Buttons the generic sweep doesn't press (said, not pressed)."""
 
 
 class Heard(logging.Handler):
@@ -371,143 +368,194 @@ def popover_actions(captions: Any, popover: Any) -> kit.Step:
 
 # -- Settings -------------------------------------------------------------------------
 
+SAVE_TIMEOUT_SECONDS = 2.0
+"""Wait up to two seconds for a preference, including the look's 300 ms debounce."""
 
-def settings_sections(captions: Any) -> kit.Step:
+
+def _settings_controls(
+    page: SettingsPage, group: str
+) -> Iterator[tuple[str, QWidget | None]]:
+    """Only reversible preferences. Never discover actions by their translated text."""
+    if group == "app":
+        yield "interface_language", page.language_picker
+        yield "window_theme", page.window_theme
+        yield "interface_text_size", page.text_size
+    elif group == "look":
+        yield "caption_contrast", page.caption_contrast
+        yield "language_label", page.language_label
+    elif group == "words":
+        links = page.word_links
+        yield "word_link_coverage", links.coverage
+        yield "word_links", links.word_links
+        yield "colour_original_links", links.colour_original
+        yield "colour_translation_links", links.colour_translation
+        yield "colour_reading_links", links.colour_readings
+        for code, combo in links.link_limit_combos.items():
+            yield f"language_choices.{code}.links_from", combo
+    elif group == "listening":
+        yield "mandarin_script", page.listening_card.mandarin_script
+    elif group == "keys":
+        row = page.rows["keyboard_shortcuts"]
+        yield "line_keys_on", row.findChild(QAbstractButton, "hotkeys.line_keys")
+    elif group == "sessions":
+        yield "side_panel_tab", page.sessions_extras.side_panel_tab
+    elif group == "readings" and page.reading is not None:
+        yield "reading_system", page.reading.reading_system
+        yield "japanese_reading", page.reading.japanese
+        for code in ("zh", "yue", "ru", "ko", "hi", "en"):
+            yield "reading_lines", page.reading.control_for(code)
+
+
+def _shown(control: QWidget) -> bool:
+    return (
+        control.isVisible()
+        and control.isEnabled()
+        and not control.visibleRegion().isEmpty()
+    )
+
+
+def _pick(combo: QComboBox, index: int) -> None:
+    combo.showPopup()
+    view = combo.view()
+    if not view.isVisible():
+        combo.hidePopup()
+        raise RuntimeError(f"{combo.objectName()}: list did not open")
+    QTest.keyClick(view, Qt.Key.Key_Home)
+    for _ in range(index):
+        QTest.keyClick(view, Qt.Key.Key_Down)
+    item = view.currentIndex()
+    if item.row() != index or not item.flags() & Qt.ItemFlag.ItemIsEnabled:
+        combo.hidePopup()
+        raise RuntimeError(f"{combo.objectName()}: choice {index} unavailable")
+    QTest.keyClick(view, Qt.Key.Key_Return)
+
+
+def _press(button: QAbstractButton) -> None:
+    if not _shown(button):
+        raise RuntimeError(f"{name_of(button)} unavailable")
+    QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+
+
+def _moves(control: QWidget) -> Iterator[tuple[Callable[[], None], Callable[[], None]]]:
+    """One trip from the starting choice to each alternative and back."""
+    if isinstance(control, QComboBox):
+        first = control.currentIndex()
+        for index in range(control.count()):
+            if index != first:
+                yield partial(_pick, control, index), partial(_pick, control, first)
+    elif isinstance(control, Segmented):
+        selected = next(b for b in control.buttons if b.isChecked())
+        for button in control.buttons:
+            if button is not selected and _shown(button):
+                yield partial(_press, button), partial(_press, selected)
+    elif isinstance(control, QSlider):
+        up = partial(QTest.keyClick, control, Qt.Key.Key_PageUp)
+        down = partial(QTest.keyClick, control, Qt.Key.Key_PageDown)
+        if control.value() + control.pageStep() <= control.maximum():
+            yield up, down
+        else:
+            yield down, up
+    elif isinstance(control, QAbstractButton) and control.isCheckable():
+        toggle = partial(QTest.keyClick, control, Qt.Key.Key_Space)
+        yield toggle, toggle
+
+
+def _value(control: QWidget) -> object:
+    if isinstance(control, QComboBox):
+        return control.currentData()
+    if isinstance(control, QAbstractButton):
+        return control.isChecked()
+    assert isinstance(control, (QSlider, Segmented))
+    return control.value()
+
+
+def _saved(change: Change, field: str) -> kit.Step:
+    yield kit.wait(
+        lambda: stored().get(field) != change.before.get(field),
+        SAVE_TIMEOUT_SECONDS,
+        f"{change.where} / {change.what} to save {field}",
+    )
+
+
+def _settings_control(
+    page: SettingsPage, group: str, field: str, control: QWidget
+) -> kit.Step:
+    where = f"Settings > {group}"
+    name = control.objectName()
+    page.ensureWidgetVisible(control)
+    yield kit.pause(0)
+    for index, (go, undo) in enumerate(_moves(control)):
+        if not _shown(control):
+            SWEEP["notes"].append(f"{where}: {name} out of view")
+            break
+        first = _value(control)
+        change = Change(where, name)
+        go()
+        yield from _saved(change, field)
+        chosen = _value(control)
+        if chosen == first:
+            kit.check(f"{where} / {name} changed", False)
+            break
+        choice = control.currentText() if isinstance(control, QComboBox) else chosen
+        change.what = f"{name} to {choice}"
+        forward = change.done(
+            {
+                "control": name,
+                "before": first,
+                "after": chosen,
+                "window": window_state(),
+            },
+            shot(kit.caption_window(), f"settings-{group}-{name}-{index}"),
+        )
+        back = Change(where, change.what + ": back")
+        page.ensureWidgetVisible(control)
+        if not _shown(control):
+            raise RuntimeError(f"{name} unavailable for restoration")
+        undo()
+        yield from _saved(back, field)
+        restored = _value(control)
+        reverse = back.done({"control": name, "before": chosen, "after": restored})
+        if restored != first:
+            kit.check(f"{where} / {name} restored", False)
+            break
+        # Only a saved round trip counts towards the group. As in put_back,
+        # a first write can make an implicit default explicit.
+        if field in forward["stored"] and field in reverse["stored"]:
+            was, now = forward["stored"][field]
+            left, returned = reverse["stored"][field]
+            if left == now and (was is None or returned == was):
+                SWEEP["settings"][group].append(change.what)
+
+
+def _settings_group(page: SettingsPage, group: str) -> kit.Step:
     window = kit.hub().window
-    settings = window.pages.get("settings")
-    sections = next((w for w in [settings, *(settings.findChildren(QWidget) if settings else [])]
-                     if hasattr(w, "show_section")), None)  # fmt: skip
-    if sections is None:
-        SWEEP["notes"].append("no Settings sections found")
+    _press(window.nav_buttons["settings"])
+    yield kit.pause(0)
+    button = page.findChild(QPushButton, f"settings.group.{group}")
+    if button is None:
         return
-    window.show()
-    window.go_to("settings")
-    for key in (
-        "look",
-        "links",
-        "readings",
-        "timing",
-        "speech",
-        "dictation",
-        "app",
-    ):
-        try:
-            sections.show_section(key)
-        except Exception as error:  # noqa: BLE001
-            SWEEP["notes"].append(f"{key}: {error}")
+    page.ensureWidgetVisible(button)
+    _press(button)
+    yield kit.pause(1.0)
+    if button.isVisible():
+        return
+    shot(window, f"settings-{group}")
+    for field, control in _settings_controls(page, group):
+        if control is None or not control.isVisible() or not control.isEnabled():
+            SWEEP["notes"].append(f"Settings > {group}: {field} unavailable")
             continue
-        yield kit.pause(1.0)
-        shot(window, f"settings-{key}")
-        box = sections.section.get(key) if hasattr(sections, "section") else None
-        if box is None:
-            continue
-        controls = [
-            w for w in box.findChildren(QWidget) if w.isVisible() and w.isEnabled()
-        ]
-        for n, control in enumerate(controls):
-            label = name_of(control)
-            if isinstance(control, QComboBox):
-                if control.count() < 2:
-                    continue
-                first = control.currentIndex()
-                other = (first + 1) % control.count()
-                change = Change(
-                    f"Settings > {key}", f"combo {label}: {control.itemText(other)}"
-                )
-                control.setCurrentIndex(other)
-                control.activated.emit(other)
-                yield kit.pause(0.6)
-                change.done({"window": window_state(captions)},
-                            shot(kit.caption_window(), f"settings-{key}-{n}"))  # fmt: skip
-                back = Change(f"Settings > {key}", f"combo {label}: back")
-                control.setCurrentIndex(first)
-                control.activated.emit(first)
-                yield kit.pause(0.4)
-                back.done()
-            elif isinstance(control, QSlider):
-                first = control.value()
-                change = Change(f"Settings > {key}", f"slider {label}")
-                control.setValue(min(control.maximum(), first + control.pageStep()))
-                yield kit.pause(0.6)
-                change.done(
-                    {"value": control.value()},
-                    shot(kit.caption_window(), f"settings-{key}-{n}"),
-                )
-                back = Change(f"Settings > {key}", f"slider {label}: back")
-                control.setValue(first)
-                yield kit.pause(0.3)
-                back.done()
-            elif isinstance(control, QAbstractButton):
-                lowered = label.lower()
-                if not control.isCheckable():
-                    if sys.platform == "darwin" and any(
-                        word in lowered for word in NATIVE_WORDS
-                    ):
-                        SWEEP["notes"].append(
-                            f"{key}: macOS's own panel, not pressed: {label}"
-                        )
-                        continue
-                    if any(word in lowered for word in SKIP_WORDS):
-                        SWEEP["notes"].append(f"{key}: not pressed: {label}")
-                        continue
-                    if type(control).__name__ in ("QToolButton",) and not label:
-                        continue
-                    # a plain button: pressed once, what opened looked at and closed
-                    change = Change(f"Settings > {key}", f"button {label}")
-                    try:
-                        click(control)
-                    except RuntimeError:
-                        continue
-                    yield kit.pause(1.0)
-                    modal = QApplication.activeModalWidget()
-                    popup = QApplication.activePopupWidget()
-                    opened = modal or popup
-                    effect = {"opened": type(opened).__name__ if opened else None,
-                              "closed_by_the_sweep": OPENED[-2:],
-                              "links": list(kit.STATE.get("links_opened", []))[-2:]}  # fmt: skip
-                    change.done(
-                        effect, shot(opened or window, f"settings-{key}-{n}-button")
-                    )
-                    if popup is not None:
-                        popup.close()
-                    if modal is not None:
-                        modal.close()
-                    yield kit.pause(0.4)
-                    continue
-                if control.isChecked() and control.autoExclusive():
-                    continue  # the choice made: its siblings are tried
-                parent = control.parentWidget()
-                siblings = parent.findChildren(QAbstractButton) if parent else []
-                group = [b for b in siblings
-                         if b.isCheckable() and b.isChecked() and b is not control]  # fmt: skip
-                change = Change(f"Settings > {key}", f"toggle {label}")
-                try:
-                    click(control)
-                except RuntimeError:
-                    continue
-                yield kit.pause(0.6)
-                change.done({"checked": control.isChecked(), "window": window_state(captions)},
-                            shot(kit.caption_window(), f"settings-{key}-{n}"))  # fmt: skip
-                back = Change(f"Settings > {key}", f"toggle {label}: back")
-                # back, by what the press did (523): when it unticked a sibling
-                # that was chosen - a segmented row, a radio group - that one
-                # is pressed again; otherwise - a switch, a checkbox among
-                # others - this one is. (515's sweep pressed a ticked sibling
-                # whenever there was just one, and left the readings' boxes
-                # all ticked.)
-                unticked = [b for b in group if alive(b) and not b.isChecked()]
-                try:
-                    click(unticked[0] if unticked else control)
-                except RuntimeError:
-                    continue
-                yield kit.pause(0.4)
-                back.done({"checked": control.isChecked()})
-                modal = QApplication.activeModalWidget()
-                if modal is not None:
-                    SWEEP["notes"].append(
-                        f"{key}: {label} left {type(modal).__name__} open"
-                    )
-                    modal.close()
+        yield from _settings_control(page, group, field, control)
+
+
+def settings_groups() -> kit.Step:
+    hub = kit.hub()
+    page = hub.window.pages["settings"]
+    if page is not hub.settings:
+        raise RuntimeError("Settings page is not registered")
+    hub.window.show()
+    yield kit.pause(0)
+    for group in GROUPS:
+        yield from guarded(f"Settings > {group}", _settings_group(page, group))
 
 
 # -- the rest --------------------------------------------------------------------------
@@ -610,6 +658,7 @@ def sweep() -> kit.Step:
         activate()
     yield kit.pause(1.0)
     SWEEP["first_stored"] = raw()
+    SWEEP["settings"] = {group: [] for group in GROUPS}
     shot(kit.caption_window(), "caption-window-before")
 
     def reopen() -> None:
@@ -620,7 +669,7 @@ def sweep() -> kit.Step:
     for part, steps in (
         ("caption popover", lambda: _caption_popover(captions, reopen)),
         ("language popover", lambda: _language_popover(captions)),
-        ("settings", lambda: settings_sections(captions)),
+        ("settings", settings_groups),
         ("menu bar", menu_bar),
         ("lookup", lambda: lookup_and_say(captions)),
         ("pages", lambda: words_and_transcript(captions)),
@@ -628,7 +677,12 @@ def sweep() -> kit.Step:
         began = time.monotonic()
         yield from guarded(part, steps())
         SWEEP.setdefault("seconds", {})[part] = round(time.monotonic() - began, 1)
-        kit.check(f"sweep: {part} ran", True)
+        if part == "settings":
+            missing = [group for group in GROUPS if not SWEEP["settings"][group]]
+            detail = "missing Settings groups: " + ", ".join(missing) if missing else ""
+            kit.check("sweep: settings ran", not missing, detail)
+        else:
+            kit.check(f"sweep: {part} ran", True)
     shot(kit.caption_window(), "caption-window-after")
     SWEEP["final_stored"] = raw()
     write()

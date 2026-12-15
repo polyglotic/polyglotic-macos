@@ -1,13 +1,17 @@
-"""Allow marker-filtered empty batches and record the timing lane's files."""
+"""Handle empty selections, timing discovery and Linux batch diagnostics."""
 
 from __future__ import annotations
 
 import json
+import sys
+from collections import Counter
+from collections.abc import Generator
 from pathlib import Path
 
 import pytest
 
 _TIMING = pytest.StashKey[set[str]]()
+_PARTIAL = pytest.StashKey[bool]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -21,6 +25,48 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+if sys.platform == "linux":
+    import resource
+
+    def _output_blocks() -> int:
+        return (
+            resource.getrusage(resource.RUSAGE_SELF).ru_oublock
+            + resource.getrusage(resource.RUSAGE_CHILDREN).ru_oublock
+        )
+
+    def pytest_configure(config: pytest.Config) -> None:
+        if config.getoption("ci_batch"):
+            config.pluginmanager.register(_BatchWriters())
+
+    class _BatchWriters:
+        def __init__(self) -> None:
+            self.blocks: Counter[str] = Counter()
+
+        @pytest.hookimpl(wrapper=True)
+        def pytest_runtest_protocol(
+            self, item: pytest.Item
+        ) -> Generator[None, object, object]:
+            # Wrap the whole protocol so fixture setup and teardown count too.
+            before = _output_blocks()
+            result = yield
+            delta = _output_blocks() - before
+            if delta > 0:
+                self.blocks[item.nodeid] += delta
+            return result
+
+        def pytest_terminal_summary(
+            self, terminalreporter: pytest.TerminalReporter
+        ) -> None:
+            if self.blocks:
+                terminalreporter.section("top filesystem writers in this batch")
+                terminalreporter.write_line(
+                    "Estimated output in 512-byte blocks, including waited children. "
+                    "Shared fixtures count where they run."
+                )
+                for nodeid, blocks in self.blocks.most_common(5):
+                    terminalreporter.write_line(f"  {blocks} blocks  {nodeid}")
+
+
 def pytest_deselected(items: list[pytest.Item]) -> None:
     # A single parametrized test can have both timing and functional cases.
     # Let pytest evaluate the marks again, including parameter marks, in its file.
@@ -28,13 +74,22 @@ def pytest_deselected(items: list[pytest.Item]) -> None:
         if item.get_closest_marker("timing"):
             files = item.config.stash.setdefault(_TIMING, set())
             files.add(item.nodeid.split("::", 1)[0])
+        else:
+            item.config.stash[_PARTIAL] = True
 
 
-def pytest_collection_finish(session: pytest.Session) -> None:
-    batch = session.config.getoption("ci_batch")
-    if batch:
-        files = session.config.stash.get(_TIMING, set[str]())
+@pytest.hookimpl(wrapper=True)
+def pytest_runtestloop(session: pytest.Session) -> Generator[None, object, object]:
+    # Collection-finish also fires on collection errors. Wait until the normal
+    # loop returns so interrupted and fail-fast runs cannot publish a selection.
+    config = session.config
+    complete = not session.testsfailed and not config.stash.get(_PARTIAL, False)
+    result = yield
+    batch = config.getoption("ci_batch")
+    if batch and complete and not config.option.collectonly:
+        files = config.stash.get(_TIMING, set[str]())
         (batch / "timing.json").write_text(json.dumps(sorted(files)), encoding="utf-8")
+    return result
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

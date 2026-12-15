@@ -1,17 +1,9 @@
-"""Which category a Mac app is - browser, video, call, game, music or other
-- and, for well-known apps, the public name people know it by: Windows'
-known-apps list (`platform/windows/categories.py`) by bundle ID instead of
-executable name (polyglotic-hq 411).
+"""Mac app categories and local display names (polyglotic-hq 411).
 
-An app is known by its **bundle ID** (`com.hnc.Discord`), the one name of
-it macOS keeps the same in every language - an app's own name is localised.
-The public name is what the app picker shows and the only name of an app
-that may leave the Mac, only in usage statistics the user agreed to share
-(polyglotic-hq DECISIONS.md #30) - so every public name here is one Windows'
-list already has, and polyglotic-server's tracking plan lists. Mac-only
-apps (Safari, QuickTime Player, FaceTime, IINA, TV) have a category and a
-name for the learner's eyes, but no public name until the tracking plan
-names them; they leave the Mac only as their category.
+Bundle IDs such as `com.hnc.Discord` stay stable across languages. The
+picker can use a shared label such as Discord or a Mac-specific one such
+as Safari. All labels stay on the device, including when usage statistics
+are enabled (#304).
 
 Bundle IDs are from knowledge, not checked on a Mac (no Mac on 2026-11-16):
 a wrong one is never matched, so the app is "other" with its own name. Add
@@ -21,7 +13,7 @@ installed (Steam's and the launchers' folders).
 
 from polyglotic_desktop.ports.capture import CommonApp, SourceCategory
 
-# bundle ID -> (category, the name shown, public: may leave the Mac)
+# bundle ID -> (category, local label, also on the Windows list)
 _KNOWN_APPS: dict[str, tuple[SourceCategory, str, bool]] = {
     # browsers
     "com.google.chrome": (SourceCategory.BROWSER, "Google Chrome", True),
@@ -123,19 +115,12 @@ def category_of(bundle_id: str | None, path: str | None = None) -> SourceCategor
 
 
 def known_name(bundle_id: str | None) -> str | None:
-    """The public name of the app with `bundle_id`, if it's on the
-    known-apps list and may leave the Mac; None for any other app."""
+    """The shared label for apps also on the Windows list, otherwise None."""
     known = _KNOWN_APPS.get(_key(bundle_id))
     return known[1] if known is not None and known[2] else None
 
 
 def shown_name(bundle_id: str | None) -> str | None:
-    """The name the list gives the app with `bundle_id` for the learner's
-    eyes (Safari's, though not a public one), or None if it isn't listed."""
+    """The local label, including platform-specific names such as Safari."""
     known = _KNOWN_APPS.get(_key(bundle_id))
     return known[1] if known is not None else None
-
-
-def known_names() -> frozenset[str]:
-    """Every public name on the Mac's known-apps list."""
-    return frozenset(name for _, name, public in _KNOWN_APPS.values() if public)

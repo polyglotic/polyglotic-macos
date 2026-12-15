@@ -104,7 +104,6 @@ DOCK_GAP_PX = GAP
 
 Twelve keeps the windows visually distinct without wasting scarce screen room.
 """
-"""A transcript's choices are saved this long after the last change."""
 
 
 class SessionPanels(Protocol):
@@ -132,6 +131,7 @@ class Transcripts(QObject):
     session's usage statistics count it; polyglotic-hq project 134)."""
     links_wanted = Signal(bool)
     """Word links toggled in a transcript window or side panel."""
+    line_edited = Signal(object)
 
     def __init__(
         self,
@@ -308,6 +308,10 @@ class Transcripts(QObject):
     def _persist_edit(self, ref: LineRef, values: tuple[str, str] | None) -> None:
         if self._persist_line_edit is not None:
             self._persist_line_edit(ref, values)
+        self.line_edited.emit(ref)
+
+    def apply_archive_edit(self, ref: LineRef, values: tuple[str, str] | None) -> None:
+        self.side_panels.apply_archive_edit(ref, values)
 
     def _line_edit_changed(self) -> None:
         for transcript in self.transcripts.values():
@@ -675,7 +679,7 @@ class Transcripts(QObject):
         return player.covers(lines[0].start_ms, lines[0].end_ms)
 
     def _recorded_listen(self, shown: TranscriptWindow, line: Line) -> bool:
-        if line.source != shown.transcript.source:
+        if line.live or line.source != shown.transcript.source:
             return False
         reference = self.windows.line_for(line.caption_id)
         if reference is None:
@@ -702,12 +706,17 @@ class Transcripts(QObject):
     ) -> None:
         self._recordings, self._read_recording = archive, read
         self._recording_speaker, self._recording_sounding = speaker, sounding
+        self.side_panels.sync_recordings()
 
-    def recording_started(self, source: SourceId, session: str) -> None:
-        self._recording_sessions[source] = session
+    def recording_started(self, source: SourceId, session: str | None) -> None:
+        if session is None:
+            self._recording_sessions.pop(source, None)
+        else:
+            self._recording_sessions[source] = session
         for shown in self.shown.values():
             if shown.transcript.source == source:
                 shown.poll_recording()
+        self.side_panels.poll_recordings()
 
     def _recording_session(self, shown: TranscriptWindow) -> str | None:
         return self._recording_sessions.get(shown.transcript.source)

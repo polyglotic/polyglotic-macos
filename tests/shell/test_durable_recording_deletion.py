@@ -191,8 +191,8 @@ archive.add_lines(header, [SessionLine("legacy", 1, at, sys.argv[2], "")])
 archive.close()
 """
     result = subprocess.run(
-        [sys.executable, "-c", setup, str(database), original],
-        env=dict(os.environ, PYTHONPATH=str(source)),
+        [sys.executable, "-B", "-c", setup, str(database), original],
+        env=dict(os.environ, PYTHONPATH=str(source), PYTHONDONTWRITEBYTECODE="1"),
         cwd=tmp_path,
         capture_output=True,
         text=True,

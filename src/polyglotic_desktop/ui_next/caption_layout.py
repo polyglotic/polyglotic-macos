@@ -99,6 +99,7 @@ from polyglotic_desktop.ui_next.views.contrast import (
     AA_TEXT,
     contrast_alpha,
     minimum_panel_opacity,
+    readable_on,
     readable_through,
 )
 from polyglotic_desktop.ui_next.views.flow import (
@@ -209,18 +210,6 @@ overlay had 18 and 28 in all, before 151 retired Arrows; polyglotic-hq
 249 brought them back, F7)."""
 ARROW_PX = 1.7
 """A curve's width at 21 px text."""
-QUIET_SCALE = 1.1
-"""The quiet view's text, a size step (`TEXT_STEP`, 10 % of 100 %) bigger
-than the same window's without it (polyglotic-hq 477; the user, 2026-11-18:
-"the quick preview font should be longer giving the opportunity to look at
-the printography")."""
-QUIET_TRANSLATION = 1.1
-"""And its translation a step bigger again than what was said, the larger
-of the two, as in the user's picture of the look (477)."""
-QUIET_ALPHA = 0.6
-"""The quiet view's grey and gold: every line drawn as Quick preview's dim
-line is (`Ink.provisional_alpha`'s default) - what was said grey, its
-translation a warm gold (477)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -260,18 +249,12 @@ class CaptionStyle:
     italic_live: bool = False
     """Text still being spoken in italic: a provisional line (today's), a
     live caption (the Lab's Text still being spoken, 284)."""
-    italic_all: bool = False
-    """Every line in italic, finished or not: the quiet view's (477)."""
     translation_size: float | None = None
     """A translation row's independent text size (`CAPTION_TEXT_SIZES`: 60 to
     400 %; polyglotic-hq 655). None: follow the caption's `text_size` (a
     transcript, or callers without separate sizes)."""
     language_sizes: tuple[tuple[Language, float], ...] | None = None
     """Each language's shared original and translation scale in caption windows."""
-    translation_factor: float = 1.0
-    """Multiplier applied on top of the translation's size by modes that
-    emphasize the translation (Quiet view's `QUIET_TRANSLATION`, Follow
-    path's `FOLLOW_TRANSLATION_SCALE`)."""
     own_right: bool = False
     own_bar: bool = False
     """The user's own speech (a line `by_you`) can sit on the right in a
@@ -1150,9 +1133,7 @@ class CaptionLayout:
             y = _rest(layout, y, tops.setdefault(n, y), width, right, ruby)
             layout.endLayout()
             full = fonts_[n]
-            if row.kind is RowKind.TRANSLATION and (
-                style.translation_size is not None or style.translation_factor != 1.0
-            ):
+            if row.kind is RowKind.TRANSLATION and style.translation_size is not None:
                 full = self._font(row, text_size, italic, own_size=False, fit=fit)
             marks = tuple(trails.get(n, ()))
             rows.append(
@@ -1210,8 +1191,8 @@ class CaptionLayout:
         fit: float = 1.0,
     ) -> QFont:
         """`row`'s font at `text_size` - a translation's at its own independent
-        `style.translation_size` when set (`own_size`), scaled by
-        `style.translation_factor` and `fit`, kept within CAPTION_TEXT_SIZES -
+        `style.translation_size` when set (`own_size`), scaled by `fit` and
+        kept within CAPTION_TEXT_SIZES -
         in its language's faces (`fonts.caption_families`; 482), at its
         script's measured visual-height scale (`fonts.size`), and upright
         whatever is asked if its script or face is never slanted."""
@@ -1220,19 +1201,13 @@ class CaptionLayout:
             code = row.language or language
             saved = language_text_size(self._language_sizes, code) if code else 1.0
             sized = saved * fit
-        elif own_size and row.kind is RowKind.TRANSLATION:
-            base = (
-                self.style.translation_size
-                if self.style.translation_size is not None
-                else text_size
-            )
-            sized = base * self.style.translation_factor * fit
-            if (
-                self.style.translation_size is not None
-                or self.style.translation_factor != 1.0
-            ):
-                low, high = CAPTION_TEXT_SIZES
-                sized = min(high, max(low, sized))
+        elif (
+            own_size
+            and row.kind is RowKind.TRANSLATION
+            and self.style.translation_size is not None
+        ):
+            low, high = CAPTION_TEXT_SIZES
+            sized = min(high, max(low, self.style.translation_size * fit))
         else:
             sized = text_size * fit
         families = self._families(language)
@@ -1418,7 +1393,7 @@ half a glide's linked words, 44 % of the canvas's paint time on a 5600X
 def _shade(colour: str, panel: str, opacity: float, alpha: float, ratio_: float) -> str:
     """`readable_through` at `alpha` rounded down to a `SHADE_ALPHA_STEP`,
     kept (`_shade_kept`): each linked word of each row is drawn in one at
-    every paint - and the quiet view's grey and gold (`drawn_ink`)."""
+    every paint."""
     steps = math.floor(alpha / SHADE_ALPHA_STEP + 1e-6)
     return _shade_kept(
         colour, panel, opacity, round(steps * SHADE_ALPHA_STEP, 4), ratio_
@@ -1567,7 +1542,10 @@ def _label_colour(line: Line, ink: Ink) -> QColor:
     vibrance chosen (481), or the ink's."""
     if not line.label_color:
         return QColor(ink.label)
-    return QColor(vibrant(line.label_color, ink.vibrance))
+    colour = vibrant(line.label_color, ink.vibrance)
+    if ink.panel is not None:
+        colour = readable_on(colour, ink.panel, 5.6)
+    return QColor(colour)
 
 
 def _coloured_words(
@@ -2536,10 +2514,6 @@ def _is_kana(c: str) -> bool:
 
 
 def _italic(line: Line, style: CaptionStyle) -> bool:
-    """Whether `line`'s text is drawn italic: still being spoken, and the
-    style says so for it - or every line (the quiet view's)."""
-    if style.italic_all:
-        return True
     return (style.italic_provisional if line.provisional else style.italic_live) and (
         line.provisional or line.live
     )

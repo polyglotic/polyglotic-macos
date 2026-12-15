@@ -171,7 +171,7 @@ def test_the_mic_button_says_whether_own_speech_is_on_or_off(
     rest(window)
     assert labels_shown() == ["Show my speech here: on"]
     leave(mic)
-    enter(window.tag, x=20)
+    enter(window.tag, x=window.tag.width() - 1)
     rest(window)
     assert labels_shown() == ["Discord"]
     leave(window.tag)

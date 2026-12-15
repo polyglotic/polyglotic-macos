@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import bisect
 from collections.abc import Callable, Collection
-from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSignalBlocker, Qt, QTimer, Signal
@@ -13,7 +12,7 @@ from PySide6.QtGui import (
     QGuiApplication,
     QHideEvent,
     QKeyEvent,
-    QMouseEvent,
+    QPaintEvent,
     QResizeEvent,
     QShowEvent,
     QWheelEvent,
@@ -27,15 +26,12 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QStackedWidget,
-    QStyle,
     QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.learning.vocabulary import Changed
-from polyglotic_desktop.core.listening.display import RowKind
-from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
@@ -60,9 +56,14 @@ from polyglotic_desktop.ui_next.line_karaoke import (
     SavedCardsKaraoke,
     karaoke_words_for_line,
 )
-from polyglotic_desktop.ui_next.panel_cards import (
-    SavedCard,
-    SavedCardKeys,
+from polyglotic_desktop.ui_next.panel_cards import SavedCard, SavedCardKeys
+from polyglotic_desktop.ui_next.panel_glass import (
+    PanelResizeGrip,
+    apply_player_surface,
+    glass_canvas_colors,
+    line_copy_text,
+    merge_stream_coverage,
+    paint_glass_surface,
     panel_stylesheet,
 )
 from polyglotic_desktop.ui_next.panel_saved import (
@@ -70,12 +71,12 @@ from polyglotic_desktop.ui_next.panel_saved import (
     PanelWordsList,
     SourceChipBar,
 )
-from polyglotic_desktop.ui_next.panel_words import PanelWords, WordOccurrences
 from polyglotic_desktop.ui_next.session_playback import (
     LIVE_RECORDING_POLL_MS,
     SessionPlayback,
     _RecordingRead,
 )
+from polyglotic_desktop.ui_next.session_words import PanelWords, WordOccurrences
 from polyglotic_desktop.ui_next.transcript_editing import (
     TranscriptEditing,
     match_label,
@@ -83,6 +84,7 @@ from polyglotic_desktop.ui_next.transcript_editing import (
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.panel_placement import docked_panel_opacity
 from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.side_panel import (
     Coverage,
@@ -114,55 +116,11 @@ def _button(text: str, action: Callable[[], None]) -> QPushButton:
 
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
-    from polyglotic_desktop.ports.history import SessionIndex
+    from polyglotic_desktop.ports.history import SessionIndex, SessionLine
     from polyglotic_desktop.ui_next.selection_reading import SelectionReading
 
     type _Tracks = dict[SourceId, RecordedSession]
     type _Snapshot = tuple[tuple[RecordedSession, Coverage] | None, _Tracks]
-
-
-class PanelResizeGrip(QWidget):
-    resized = Signal(int)
-
-    def __init__(self, panel: QWidget, host: CaptionTopLevel) -> None:
-        super().__init__(panel)
-        self.panel = panel
-        self.host = host
-        self.setCursor(Qt.CursorShape.SizeHorCursor)
-        self._drag: tuple[int, int, int] | None = None
-        self._moved = False
-
-    def place(self) -> None:
-        side = self.style().pixelMetric(QStyle.PixelMetric.PM_SplitterWidth)
-        x = 0 if self._left() else self.panel.width() - side
-        self.setGeometry(x, 0, side, self.panel.height())
-        self.raise_()
-
-    def _left(self) -> bool:
-        return self.panel.geometry().right() < self.host.caption_rect().left()
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton:
-            self._drag = (
-                event.globalPosition().toPoint().x(),
-                self.panel.width(),
-                -1 if self._left() else 1,
-            )
-            self._moved = False
-
-    def mouseMoveEvent(self, event: QMouseEvent) -> None:
-        if self._drag is not None:
-            x, width, direction = self._drag
-            self.host.set_panel_width(
-                width + direction * (event.globalPosition().toPoint().x() - x)
-            )
-            self._moved = True
-
-    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
-        if self._drag is not None and self._moved:
-            self.resized.emit(self.panel.width())
-        self._drag = None
-        self._moved = False
 
 
 class SidePanel(QWidget):
@@ -171,6 +129,7 @@ class SidePanel(QWidget):
     width_changed = Signal(int)
     saved_word_count_changed = Signal(int)
     links_wanted = Signal(bool)
+    tab_changed = Signal(str)
 
     def __init__(
         self,
@@ -184,6 +143,9 @@ class SidePanel(QWidget):
         looked_up: Collection[EntryId] | None = None,
     ) -> None:
         super().__init__(host)
+        self._host = host
+        self._look = look
+        self._in_study = False
         self._local_keys = local_keys or LocalKeys()
         self._learner = learner
         self._you = you
@@ -224,9 +186,9 @@ class SidePanel(QWidget):
         tabs = QButtonGroup(self)
         self.tabs: dict[str, QPushButton] = {}
         for key, title in (
-            ("saved", _tr("Saved")),
-            ("words", _tr("Words")),
             ("transcript", _tr("Transcript")),
+            ("words", _tr("Words")),
+            ("saved", _tr("Saved")),
         ):
             button = _button(title, self._tab_clicked)
             button.setProperty("tabKey", key)
@@ -238,41 +200,39 @@ class SidePanel(QWidget):
         self.links_button = word_links_button(self, "caption.side_panel.links")
         self.links_button.setChecked(self._links.is_on)
         self.links_button.clicked.connect(self._toggle_links)
-        header.addWidget(self.links_button)
         self.popout_button = GlyphButton(Glyph.SHOW_IN_TRANSCRIPT, self)
         self.popout_button.setObjectName("caption.side_panel.popout")
         self.popout_button.setAccessibleName(_tr("Open in Polyglotic"))
         self.popout_button.setCursor(Qt.CursorShape.PointingHandCursor)
         self.popout_button.clicked.connect(self.popout_requested.emit)
         attach_icon_tooltip(self.popout_button)
-        header.addWidget(self.popout_button)
-
         self.close_button = _button("×", self.close_requested.emit)
         self.close_button.setObjectName("caption.side_panel.close")
         self.close_button.setAccessibleName(_tr("Close side panel"))
         attach_icon_tooltip(self.close_button)
-        header.addWidget(self.close_button)
+        for btn in (self.links_button, self.popout_button, self.close_button):
+            header.addWidget(btn)
 
         self.source_bar = SourceChipBar(self)
         self.source_bar.source_chosen.connect(self.select_source)
-        layout.addWidget(self.source_bar)
-
         self.search = QLineEdit()
         self.search.setPlaceholderText(_tr("Find in transcript"))
         self.search.setAccessibleName(self.search.placeholderText())
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._search)
-        layout.addWidget(self.search)
-
         self.search_status = QLabel(self)
         self.search_status.setObjectName("caption.side_panel.search_status")
         self.search_status.setProperty("role", "Faint")
         self.search_status.setWordWrap(True)
         self.search_status.hide()
-        layout.addWidget(self.search_status)
-
         self.body = QStackedWidget()
-        layout.addWidget(self.body, 1)
+        for w, stretch in (
+            (self.source_bar, 0),
+            (self.search, 0),
+            (self.search_status, 0),
+            (self.body, 1),
+        ):
+            layout.addWidget(w, stretch)
 
         self.saved_view = PanelSavedView(self)
         self.saved_view.card_selected.connect(self._saved_card_selected)
@@ -282,8 +242,6 @@ class SidePanel(QWidget):
         self.saved_view.unsave_wanted.connect(self._unsave_line)
         self.saved_view.edit_committed.connect(self._edit_saved_line)
         self.saved_view.edit_restored.connect(self._restore_saved_line)
-        self.body.addWidget(self.saved_view)
-
         self.canvas = CaptionLineCanvas(
             self.model, learner, you, self, look, saved, local_keys=self._local_keys
         )
@@ -294,7 +252,9 @@ class SidePanel(QWidget):
         self.canvas.copy_wanted.connect(self._copy_line)
         self.canvas.saved_changed.connect(self.refresh)
         self.canvas.scrolled.connect(self._on_canvas_scrolled)
-        self.body.addWidget(self.canvas)
+        self.canvas.recorded_listen = self._recorded_listen
+        self.canvas.has_recorded_line = self._has_recorded_line
+        self.canvas.is_recorded_playing = self._is_recorded_playing
         self._saved_karaoke = SavedCardsKaraoke(
             self,
             cards=lambda: self.saved_cards,
@@ -302,24 +262,21 @@ class SidePanel(QWidget):
             line_for=lambda: self.canvas.line_for,
             apply_span=self.saved_view.set_karaoke_span,
         )
-
         self._editor_slot = QVBoxLayout()
         self._editor_slot.setContentsMargins(0, 0, 0, 0)
         self._editor_slot.setSpacing(0)
         layout.addLayout(self._editor_slot)
-
         self.words = PanelWordsList(self)
         self.words.currentRowChanged.connect(self._sync_controls)
         self.words.save_changed.connect(self._word_save_changed)
         self.words.reveal_wanted.connect(self._reveal_word_row)
         self.words.expanded_changed.connect(self._sync_controls)
-        self.body.addWidget(self.words)
-
         self.empty_words = QLabel(_tr("No new words this session yet"))
         self.empty_words.setProperty("role", "Dim")
         self.empty_words.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_words.setWordWrap(True)
-        self.body.addWidget(self.empty_words)
+        for page in (self.saved_view, self.canvas, self.words, self.empty_words):
+            self.body.addWidget(page)
 
         self.recordings: SessionIndex | None = None
         self.recording_sessions: dict[SourceId, str] = {}
@@ -364,11 +321,14 @@ class SidePanel(QWidget):
         self.live.setObjectName("side_panel.back_to_live")
         self.live.setText(self._live_text, self._live_short)
         self.live.clicked.connect(self.go_live)
-        footer.addWidget(self.previous)
-        footer.addWidget(self.next)
-        footer.addWidget(self.step_count)
-        footer.addWidget(self.reveal_button)
-        footer.addWidget(self.back)
+        for ctl in (
+            self.previous,
+            self.next,
+            self.step_count,
+            self.reveal_button,
+            self.back,
+        ):
+            footer.addWidget(ctl)
         footer.addStretch()
         footer.addWidget(self.live)
 
@@ -376,8 +336,7 @@ class SidePanel(QWidget):
         """An ended session's own actions (its Anki export), shown only while
         the panel is that session's review."""
         self.review_box.setObjectName("caption.side_panel.review")
-        review_layout = QVBoxLayout(self.review_box)
-        review_layout.setContentsMargins(0, 0, 0, 0)
+        QVBoxLayout(self.review_box).setContentsMargins(0, 0, 0, 0)
         self.review_box.hide()
         layout.addWidget(self.review_box)
 
@@ -386,6 +345,7 @@ class SidePanel(QWidget):
         self.resize_grip = PanelResizeGrip(self, host)
         self.resize_grip.resized.connect(self.width_changed.emit)
         self.select_tab("saved")
+        self._apply_surface()
         self._local_keys.watch(self, self._sync_controls)
         bind_window_keys(
             self,
@@ -415,10 +375,73 @@ class SidePanel(QWidget):
         self.saved_view.reveal_card(line.key)
         self._sync_controls()
 
+    @property
+    def docked_glass(self) -> bool:
+        return not self._in_study
+
+    @property
+    def glass_opacity(self) -> float:
+        return docked_panel_opacity(self._look)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        if self.docked_glass:
+            paint_glass_surface(self, self._host, self._look)
+        else:
+            super().paintEvent(event)
+
+    def _apply_player_surface(self) -> None:
+        apply_player_surface(self._player, self._look, docked=self.docked_glass)
+
+    def _apply_surface(self) -> None:
+        theme = self._theme or style.current()
+        self.setStyleSheet(
+            panel_stylesheet(theme, look=self._look, docked=self.docked_glass)
+        )
+        glass_look, colors, opacity, ink = glass_canvas_colors(
+            self._look, theme, docked=self.docked_glass
+        )
+        self.canvas.set_glass_surface(glass_look, colors, opacity)
+        for btn in (self.links_button, self.popout_button):
+            btn.ink = ink
+            btn.update()
+        self.saved_view.set_icon_ink(ink)
+        self._apply_player_surface()
+        self._fit_live_pill()
+        self.update()
+
+    def view_state(self) -> dict[str, object]:
+        return {
+            "tab": self._tab,
+            "anchor": self.model.scroll.anchor,
+            "saved_scroll": self.saved_view.scroll_area.verticalScrollBar().value(),
+            "words_scroll": self.words.verticalScrollBar().value(),
+            "words_row": self.words.currentRow(),
+        }
+
+    def restore_view_state(self, state: dict[str, object]) -> None:
+        if (
+            isinstance(tab := state.get("tab"), str)
+            and tab in self.tabs
+            and tab != self._tab
+        ):
+            self.select_tab(tab)
+        if (anchor := state.get("anchor")) is not None:
+            self.model.scroll.anchor = anchor  # type: ignore[assignment]
+        if isinstance(v := state.get("saved_scroll"), int):
+            self.saved_view.scroll_area.verticalScrollBar().setValue(v)
+        if isinstance(r := state.get("words_row"), int) and 0 <= r < self.words.count():
+            self.words.setCurrentRow(r)
+        if isinstance(v := state.get("words_scroll"), int):
+            self.words.verticalScrollBar().setValue(v)
+        self.canvas.update()
+        self._sync_controls()
+
     def set_in_study(self, shown: bool) -> None:
+        self._in_study = shown
         self.close_button.setVisible(not shown)
         self.popout_button.setVisible(not shown)
         self.resize_grip.setVisible(not shown)
+        self._apply_surface()
 
     def wheelEvent(self, event: QWheelEvent) -> None:
         # Lists get first use. Keep any wheel or momentum they ignore at
@@ -488,32 +511,17 @@ class SidePanel(QWidget):
         audio, coverage = result[0]
         self._coverage = coverage
         if self._player is not None:
-            stream = self._stream_coverage
             continuation: RecordedSession | None = audio
-            if stream and stream != coverage:
-                # Only append beyond the captured end. A speaker filling an
-                # earlier gap joins the mix on the next seek, never mid-block.
-                end = max(spans[-1][1] for spans in stream.values() if spans)
-                if coverage.keys() - stream.keys():
-                    kept = result[1]
-                    paired = tuple(
-                        s for src in stream if src in kept for s in kept[src].stretches
-                    )
-                    continuation = replace(audio, stretches=paired) if paired else None
-                self._stream_coverage = {
-                    src: spans
-                    + tuple(
-                        (max(start, end), stop)
-                        for start, stop in coverage.get(src, ())
-                        if stop > end
-                    )
-                    for src, spans in stream.items()
-                }
+            if self._stream_coverage and self._stream_coverage != coverage:
+                continuation, self._stream_coverage = merge_stream_coverage(
+                    self._stream_coverage, coverage, audio, result[1]
+                )
             self._player.update_audio(audio, continuation)
         else:
             player, _ = self.make_playback(audio)
             self._player = player
             player.use_panel_transport()
+            self._apply_player_surface()
             player.stream_started.connect(self._pair_stream)
             player.seeking.connect(self._seek_recording)
             player.playing_position.connect(self._playing_recording)
@@ -544,6 +552,53 @@ class SidePanel(QWidget):
     def _pair_stream(self) -> None:
         self._stream_coverage = self._coverage
         self._stream_captions = None
+        self._follow_audio = True
+
+    def _recorded_row(self, line: Line) -> SessionLine | None:
+        if (
+            self._tab != "transcript"
+            or line.live
+            or self._player is None
+            or self.recordings is None
+        ):
+            return None
+        ref = self.canvas.line_for(line.caption_id)
+        if ref is None or self.recording_sessions.get(line.source) != ref.session_id:
+            return None
+        if (cached := self._captions._rows.get(ref)) is not None:
+            return cached
+        rows = self.recordings.open_at(ref.session_id, ref.line_number, limit=1)
+        return rows[0] if rows and rows[0].number == ref.line_number else None
+
+    def _has_recorded_line(self, line: Line) -> bool:
+        row = self._recorded_row(line)
+        return (
+            row is not None
+            and self._player is not None
+            and self._player.covers(row.start_ms, row.end_ms)
+        )
+
+    def _is_recorded_playing(self, line: Line) -> bool:
+        return (
+            self._tab == "transcript"
+            and self._player is not None
+            and self._player._stop is not None
+            and self._audio_line == line.key
+        )
+
+    def _recorded_listen(self, line: Line) -> bool:
+        row = self._recorded_row(line)
+        if (
+            row is None
+            or self._player is None
+            or not self._player.covers(row.start_ms, row.end_ms)
+        ):
+            return False
+        if self._is_recorded_playing(line):
+            self._player.stop()
+            return True
+        self._follow_audio = True
+        return self._player.play_sentence(row, self.canvas.line_speaker)
 
     def _clear_recording(self) -> None:
         if self._player is not None:
@@ -582,12 +637,15 @@ class SidePanel(QWidget):
             self._audio_line = None
             return
         line, span = match
+        previous_focus = self.canvas.focused_line
         if self._follow_audio and self._audio_line != line.key:
             self._scroll_to_audio(line)
         self.canvas.focused_line = line.key
         self.canvas._set_karaoke_words(
             karaoke_words_for_line(line, span, links_active=self._links.active)
         )
+        if previous_focus != line.key:
+            self.canvas.update()
 
     def follow(self, sources: PanelSources) -> None:
         old_sources = list(self.model.sources)
@@ -636,9 +694,11 @@ class SidePanel(QWidget):
         self.refresh()
 
     def follow_look(self, look: CaptionLook) -> None:
+        self._look = look
         self._links.sync(look)
         with QSignalBlocker(self.links_button):
             self.links_button.setChecked(self._links.is_on)
+        self._apply_surface()
         self.canvas.set_look(look)
         self.refresh()
 
@@ -652,8 +712,7 @@ class SidePanel(QWidget):
         if theme == self._theme:
             return
         self._theme = theme
-        self.setStyleSheet(panel_stylesheet(theme))
-        self._fit_live_pill()
+        self._apply_surface()
 
     def dictionary_ready(self) -> None:
         self.canvas.dictionary_ready()
@@ -748,6 +807,7 @@ class SidePanel(QWidget):
         self._return_to = None
         self._word_walk = None
         self._display_tab(tab)
+        self.tab_changed.emit(tab)
 
     def _display_tab(self, tab: str) -> None:
         self._tab = tab
@@ -882,23 +942,19 @@ class SidePanel(QWidget):
         transcript = self._tab == "transcript"
         word = self._tab == "words" or self._word_walk is not None
         player = self._player if transcript and not word else None
-        self.close_button.setToolTip(
-            key_tooltip(
-                self.close_button.accessibleName(),
-                self._local_keys.window_key_label(WindowAction.SIDE_PANEL),
+        for btn, act in (
+            (self.close_button, WindowAction.SIDE_PANEL),
+            (self.popout_button, WindowAction.OPEN),
+        ):
+            btn.setToolTip(
+                key_tooltip(
+                    btn.accessibleName(), self._local_keys.window_key_label(act)
+                )
             )
-        )
-        self.popout_button.setToolTip(
-            key_tooltip(
-                self.popout_button.accessibleName(),
-                self._local_keys.window_key_label(WindowAction.OPEN),
-            )
-        )
-        self.previous.setVisible(transcript or word)
-        self.next.setVisible(transcript or word)
-        prev_key = self._local_keys.line_key_label(LineKey.PREVIOUS_SAVED) or "["
-        next_key = self._local_keys.line_key_label(LineKey.NEXT_SAVED) or "]"
-        for button, name, key in (
+        show_step = (transcript and player is None) or word
+        self.previous.setVisible(show_step)
+        self.next.setVisible(show_step)
+        for btn, name, lkey, fallback in (
             (
                 self.previous,
                 player.previous_caption.accessibleName()
@@ -906,7 +962,8 @@ class SidePanel(QWidget):
                 else _tr("Previous occurrence")
                 if word
                 else _tr("Previous saved line"),
-                prev_key,
+                LineKey.PREVIOUS_SAVED,
+                "[",
             ),
             (
                 self.next,
@@ -915,15 +972,25 @@ class SidePanel(QWidget):
                 else _tr("Next occurrence")
                 if word
                 else _tr("Next saved line"),
-                next_key,
+                LineKey.NEXT_SAVED,
+                "]",
             ),
         ):
-            button.setAccessibleName(name)
-            button.setToolTip(key_tooltip(name, key))
-        show_key = self._local_keys.line_key_label(LineKey.SHOW_IN_TRANSCRIPT)
-        self.reveal_button.setToolTip(key_tooltip(_tr("Show in transcript"), show_key))
-        back_key = self._local_keys.window_key_label(WindowAction.BACK)
-        self.back.setToolTip(key_tooltip(_tr("Back"), back_key))
+            btn.setAccessibleName(name)
+            btn.setToolTip(
+                key_tooltip(name, self._local_keys.line_key_label(lkey) or fallback)
+            )
+        self.reveal_button.setToolTip(
+            key_tooltip(
+                _tr("Show in transcript"),
+                self._local_keys.line_key_label(LineKey.SHOW_IN_TRANSCRIPT),
+            )
+        )
+        self.back.setToolTip(
+            key_tooltip(
+                _tr("Back"), self._local_keys.window_key_label(WindowAction.BACK)
+            )
+        )
         can_step = (
             self.words.currentRow() >= 0
             if word
@@ -946,8 +1013,7 @@ class SidePanel(QWidget):
         self.links_button.setVisible(self._tab != "words")
         searching = transcript and self.model.search_pattern is not None
         if searching:
-            count = len(self.model.lines)
-            label = _trn("%Ln match(es)", count)
+            label = _trn("%Ln match(es)", len(self.model.lines))
             if qualifier := match_label(
                 heard=self.model.heard_match, edited=self.model.edited_match
             ):
@@ -969,25 +1035,19 @@ class SidePanel(QWidget):
 
     def _saved_selection(self) -> Line | None:
         if self._selected_word_entry is not None:
-            match = next(
-                (
-                    line
-                    for word, line in self._saved_word_items
-                    if word.entry_id == self._selected_word_entry
-                ),
-                None,
-            )
-            if match is not None:
-                return match
+            for word, line in self._saved_word_items:
+                if word.entry_id == self._selected_word_entry:
+                    return line
         lines = self._saved_lines()
-        selected = next((line for line in lines if line.key == self._selected), None)
-        if selected is not None:
+        if (
+            selected := next((ln for ln in lines if ln.key == self._selected), None)
+        ) is not None:
             return selected
-        if lines:
-            return lines[-1]
-        if self._saved_word_items:
-            return self._saved_word_items[0][1]
-        return None
+        return (
+            lines[-1]
+            if lines
+            else (self._saved_word_items[0][1] if self._saved_word_items else None)
+        )
 
     def _step(self, step: int) -> None:
         if self._tab == "words" or self._word_walk is not None:
@@ -1098,72 +1158,44 @@ class SidePanel(QWidget):
         return True
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
-        window_action = self._local_keys.window_action(self, event)
-        if window_action is WindowAction.FIND:
+        win = self._local_keys.window_action(self, event)
+        if win is WindowAction.FIND:
             self._focus_search()
-            event.accept()
-            return
-        if window_action is WindowAction.BACK and self._back_by_key():
-            event.accept()
-            return
-        line_action = self._local_keys.line_action(self, event)
-        if line_action is LineKey.EDIT:
+            return event.accept()
+        if win is WindowAction.BACK and self._back_by_key():
+            return event.accept()
+        act = self._local_keys.line_action(self, event)
+        if act is LineKey.EDIT:
             if self._tab == "transcript" and self.canvas.editing is not None:
                 self.canvas.editing.edit_focused()
-                event.accept()
-                return
-            if (
-                self._tab == "saved"
-                and (selected := self._saved_selection()) is not None
-            ):
+                return event.accept()
+            if self._tab == "saved" and (sel := self._saved_selection()) is not None:
                 for card in self.saved_cards:
-                    if card.saved_word is None and card.line.key == selected.key:
+                    if card.saved_word is None and card.line.key == sel.key:
                         card.open_editor()
-                        event.accept()
-                        return
-        if line_action is LineKey.LISTEN and self._listen_by_key():
-            event.accept()
-            return
-        if line_action is LineKey.SHOW_IN_TRANSCRIPT and self._tab in (
-            "saved",
-            "words",
-        ):
+                        return event.accept()
+        if act is LineKey.LISTEN and self._listen_by_key():
+            return event.accept()
+        if act is LineKey.SHOW_IN_TRANSCRIPT and self._tab in ("saved", "words"):
             self._reveal_selection()
-            event.accept()
-            return
+            return event.accept()
         if self._tab in ("transcript", "words"):
-            if line_action is LineKey.PREVIOUS_SAVED or (
-                not event.modifiers() and event.key() == Qt.Key.Key_BracketLeft
+            plain = not event.modifiers()
+            if act is LineKey.PREVIOUS_SAVED or (
+                plain and event.key() == Qt.Key.Key_BracketLeft
             ):
                 self._step(-1)
-                event.accept()
-                return
-            if line_action is LineKey.NEXT_SAVED or (
-                not event.modifiers() and event.key() == Qt.Key.Key_BracketRight
+                return event.accept()
+            if act is LineKey.NEXT_SAVED or (
+                plain and event.key() == Qt.Key.Key_BracketRight
             ):
                 self._step(1)
-                event.accept()
-                return
+                return event.accept()
         super().keyPressEvent(event)
 
     def _copy_line(self, key: int, part: str) -> None:
-        line = next((line for line in self.model.all_lines if line.key == key), None)
-        if line is None:
-            return
-        rows = []
-        if part != "translation":
-            original = join_text(
-                [r.text for r in line.rows if r.kind is RowKind.ORIGINAL]
-            )
-            if not original and (caption := self.model.caption(key)) is not None:
-                original = caption.original
-            rows.append(original)
-        if part != "said":
-            rows.append(
-                join_text([r.text for r in line.rows if r.kind is RowKind.TRANSLATION])
-            )
-        text = "\n".join(filter(None, rows))
-        if text:
+        line = next((ln for ln in self.model.all_lines if ln.key == key), None)
+        if line is not None and (text := line_copy_text(self.model, line, part)):
             QGuiApplication.clipboard().setText(text)
             say_copied(QCursor.pos(), self)
 

@@ -992,3 +992,241 @@ def test_row51_mac_shortcut_modifier_aliases_match_in_settings_search(
 
     card.local["window.rename"].box.setText("Japanese → English")
     assert "settings.result.hotkey.window.rename" not in visible_results("right")
+
+
+@pytest.mark.row(54)
+def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
+    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """3250 (3064): On macOS, WindowAction.BACK is ⌃[ (MetaModifier + [),
+    Option+Left (Alt+Left) never triggers Back or hijacks editing, and
+    SessionPage's Ctrl+[ (⌘[ on Mac) Previous caption shortcut stays intact."""
+    import numpy as np
+
+    from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
+    from polyglotic_desktop.ports.history import SessionMark
+    from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
+    from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+
+    class _SilentSpeaker:
+        def voices(self) -> tuple[Voice, ...]:
+            return (Voice("v1", "English", "en"),)
+
+        def say(
+            self,
+            text: str,
+            voice: Voice,
+            rate: float,
+            sounding: Sounding,
+            ended: Ended,
+        ) -> None:
+            ended(True)
+
+        def play_clip(
+            self,
+            load: LocalPlayback,
+            sounding: Sounding,
+            ended: Ended,
+            fallback: tuple[str, Voice] | None = None,
+        ) -> None:
+            pass
+
+        def stop(self) -> None:
+            pass
+
+    monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
+    keys = LocalKeys()
+    assert keys.window_key_label(WindowAction.BACK) == "⌃["
+
+    started = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
+    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=started)
+    session_id = "session-mac-back"
+    at = started.isoformat()
+    header = SessionHeader(
+        id=session_id,
+        started_at=at,
+        ended_at=at,
+        app_category="browser",
+        source_id="Browser",
+        languages="zh",
+        title="Morning news",
+        notes="",
+        keep=True,
+    )
+    archive.add_lines(
+        header,
+        [
+            SessionLine(
+                session_id=session_id,
+                number=1,
+                at=at,
+                original="第一句",
+                translation="First line",
+                start_ms=1_000,
+                end_ms=3_000,
+            ),
+            SessionLine(
+                session_id=session_id,
+                number=2,
+                at=at,
+                original="第二句",
+                translation="Second line",
+                start_ms=15_000,
+                end_ms=18_000,
+            ),
+        ],
+    )
+    archive.add_mark(SessionMark(session_id, 1, "sentence", "saved-1", 0, 3))
+
+    rate = 8_000
+    pcm = np.zeros(30 * rate, dtype=np.float32)
+    stretch = Stretch(
+        "Browser", 0.0, rate, len(pcm), lambda off, cnt: pcm[off : off + cnt]
+    )
+    audio = RecordedSession((stretch,), rate, has_history_timing=True)
+
+    history = HistoryPage(archive, local_keys=keys)
+    history.playback_for = lambda _sid: SessionPlayback(
+        audio, _SilentSpeaker(), lambda *_: None
+    )
+    main = MainWindow(QAction("Quit"))
+    MADE.append(main)
+    main.add_page("home", "Home", QWidget())
+    main.add_history_page(history, history_kept=True)
+    main.go_to("history")
+    main.resize(1120, 740)
+    main.show()
+    main.activateWindow()
+    qapp.processEvents()
+
+    try:
+        # 1. SessionPage: Option+Left does not trigger Back; Ctrl+[ keeps Previous
+        # caption working; ⌃[ triggers Back and restores focus to history.list.
+        assert history.open_session(session_id, open_saved=True)
+        qapp.processEvents()
+        session = history.session
+        assert session is not None and session.playback is not None
+        assert "⌃[" in session.back.toolTip()
+
+        QTest.mouseClick(session.playback.next_caption, Qt.MouseButton.LeftButton)
+        QTest.mouseClick(session.playback.next_caption, Qt.MouseButton.LeftButton)
+        assert session.playback.timeline.value() == 15_000
+
+        session.transcript.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(
+            session.transcript, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier
+        )
+        qapp.processEvents()
+        assert history.session is session
+
+        # Ctrl+[ (⌘[ on macOS) jumps to the previous caption without closing SessionPage.
+        QTest.keyClick(
+            session.transcript,
+            Qt.Key.Key_BracketLeft,
+            Qt.KeyboardModifier.ControlModifier,
+        )
+        qapp.processEvents()
+        assert history.session is session
+        assert session.playback.timeline.value() == 1_000
+
+        # Option+Left while editing inside find_box stays an editing chord, not Back.
+        session.find_box.setFocus()
+        session.find_box.setText("hello world")
+        session.find_box.setCursorPosition(len("hello world"))
+        QTest.keyClick(
+            session.find_box, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier
+        )
+        qapp.processEvents()
+        assert history.session is session
+
+        # ⌃[ (MetaModifier + [) triggers Back and restores focus to history.list.
+        session.transcript.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(
+            session.transcript,
+            Qt.Key.Key_BracketLeft,
+            Qt.KeyboardModifier.MetaModifier,
+        )
+        qapp.processEvents()
+        assert history.session is None and history.list.isVisible()
+        assert QApplication.activeWindow() is main
+        assert main.focusWidget() is history.list
+
+        # ⌃[ also triggers Back when focus is on session.saved.
+        assert history.open_session(session_id, open_saved=True)
+        qapp.processEvents()
+        session = history.session
+        assert session is not None
+        session.saved.setFocus()
+        qapp.processEvents()
+        QTest.keyClick(
+            session.saved,
+            Qt.Key.Key_BracketLeft,
+            Qt.KeyboardModifier.MetaModifier,
+        )
+        qapp.processEvents()
+        assert history.session is None and history.list.isVisible()
+        assert main.focusWidget() is history.list
+
+        # 2. SidePanel: Alt+Left does not trigger Back; ⌃[ returns to Saved tab.
+        host = window_of(qapp)
+        MADE.append(host)
+        panel = SidePanel(
+            host,
+            CaptionLook(),
+            None,
+            SourceLabel("You", "#4dd0e1"),
+            SavedOccurrences(),
+            local_keys=keys,
+        )
+        MADE.append(panel)
+        panel.resize(360, 480)
+        panel.show()
+        panel.activateWindow()
+        qapp.processEvents()
+        assert "⌃[" in panel.back.toolTip()
+        panel.select_tab("transcript")
+        panel._return_to = ("saved", None, -1)
+        panel._sync_controls()
+        panel.canvas.setFocus()
+        QTest.keyClick(panel.canvas, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        qapp.processEvents()
+        assert panel._tab == "transcript"
+        QTest.keyClick(
+            panel.canvas, Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier
+        )
+        qapp.processEvents()
+        assert panel._tab == "saved"
+
+        # 3. TranscriptWindow: Alt+Left does not trigger Back; ⌃[ emits back_wanted.
+        transcript_window = TranscriptWindow(
+            "Discord.exe",
+            made_up(),
+            DISCORD,
+            TranscriptChoices(),
+            local_keys=keys,
+        )
+        MADE.append(transcript_window)
+        transcript_window.show()
+        transcript_window.activateWindow()
+        qapp.processEvents()
+        key = transcript_window.transcript.lines[0].key
+        assert transcript_window.show_saved_line(key, [key], row_id="words", offset=0)
+        qapp.processEvents()
+        back_spy = QSignalSpy(transcript_window.back_wanted)
+        transcript_window.list.setFocus()
+        QTest.keyClick(
+            transcript_window.list, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier
+        )
+        qapp.processEvents()
+        assert back_spy.count() == 0
+        QTest.keyClick(
+            transcript_window.list,
+            Qt.Key.Key_BracketLeft,
+            Qt.KeyboardModifier.MetaModifier,
+        )
+        qapp.processEvents()
+        assert back_spy.count() == 1
+    finally:
+        archive.close()

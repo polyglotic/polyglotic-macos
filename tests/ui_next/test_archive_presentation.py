@@ -534,9 +534,9 @@ archive.add_lines(header, [SessionLine("older", 7, stamp, "旧课", "Older lesso
 archive.close()
 """
     result = subprocess.run(
-        [sys.executable, "-c", script, str(local_data)],
+        [sys.executable, "-B", "-c", script, str(local_data)],
         cwd=tmp_path,
-        env=dict(os.environ, PYTHONPATH=str(writer)),
+        env=dict(os.environ, PYTHONPATH=str(writer), PYTHONDONTWRITEBYTECODE="1"),
         capture_output=True,
         text=True,
         timeout=45,

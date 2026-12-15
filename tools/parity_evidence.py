@@ -80,25 +80,19 @@ RELEASE_STATES = {
     108: ["w1_end_not_kept"],
 }
 SHARED_STATE_ROWS = {86: 12, 102: 33, 109: 107, 110: 108}
-# Keep the retained Settings crosswalk bindings. Row 42 follows the
-# founder's December 7 approval of collapsible rows and global Word links.
+# Keep the retained Settings crosswalk bindings. Row 42 follows the seven
+# Settings groups, working search, and global Word links (#2088, DECISIONS #353).
 # The other revised rows carry their own requirements below or in the owner policy.
 # Retired rows do not map to an active requirement.
 AS_TODAY_ROWS = {52, 56, 59}
 RETIRED_ROWS = {
     43: "retired by crosswalk 1787 (2026-12-04): 1680 deletes settings_marks.py,"
     " PresetLine and PresetsPanel; a choice saves when made",
-    46: "retired by crosswalk 1787 (2026-12-04): there is no More list; the nine"
-    " rows are the page",
+    46: "retired by crosswalk 1787 (2026-12-04): Settings uses seven groups and"
+    " search; there is no separate More list",
     58: "retired from Settings by crosswalk 1787 (2026-12-04): presets go to the"
     " preset menu, timing is frozen or on the cog, Listening goes to Home's"
     " Sound card, Dictation goes to Keyboard shortcuts",
-    **dict.fromkeys(
-        (60, 61, 62, 63),
-        "retired from 0.2.0 by crosswalk 1787 (2026-12-04): nine rows need no"
-        " search, and no runtime search exists (1663: settings_map.py is"
-        " test-only)",
-    ),
 }
 RELEASE_CHECKS = {
     47: ["retention_controls", "one_ask_before_quitting", "no_calls_line"],
@@ -109,8 +103,8 @@ RELEASE_CHECKS = {
 RETENTION_STATE = "w4_settings_sessions"
 ROW_42_STATE = "w4_settings"
 ROW_42_CHECKS = {
-    "eight_collapsible_rows_in_order",
-    "no_search_field",
+    "seven_groups_in_order",
+    "working_search_field",
     "no_preset_band",
     "no_more_list",
 }

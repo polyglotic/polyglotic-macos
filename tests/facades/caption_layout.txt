@@ -13,7 +13,6 @@ LaidRow	polyglotic_desktop.ui_next.caption_layout	LaidRow
 Mark	polyglotic_desktop.ui_next.caption_layout	Mark
 Marks	polyglotic_desktop.ui_next.caption_layout	Marks
 OWN_BAR_GAP_PX	polyglotic_desktop.ui_next.caption_layout	OWN_BAR_GAP_PX
-QUIET_ALPHA	polyglotic_desktop.ui_next.caption_layout	QUIET_ALPHA
 SAVED_MARK	polyglotic_desktop.ui_next.caption_layout	SAVED_MARK
 _FlowFont	polyglotic_desktop.ui_next.caption_layout	_FlowFont
 _arrow_curves	polyglotic_desktop.ui_next.caption_layout	_arrow_curves

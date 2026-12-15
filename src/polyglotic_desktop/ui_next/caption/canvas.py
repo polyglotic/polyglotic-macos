@@ -159,7 +159,7 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-GLYPH_PX, MIC_PX = 12, 11
+GLYPH_PX = 12
 LINE_ACTION_BORDER, LINE_ACTION_MARGIN = 1, 2
 
 MARK_RADIUS = 6
@@ -782,9 +782,7 @@ class Canvas(QWidget):
                 available = min(room, max(0.0, self._view_height() - laid.height))
                 slot.spaces.clear()
                 size = self.view.text_size
-                scale = (
-                    (style.translation_size or size) * style.translation_factor / size
-                )
+                scale = (style.translation_size or size) / size
                 ratio = TRANSLATION_WIDTH_RATIO.value * scale
                 if shared_rows:
                     rows = self._unfilled_translation_rows(laid, missing, ratio)

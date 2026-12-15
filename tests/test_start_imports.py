@@ -37,7 +37,7 @@ DEFERRED_UI_AND_DIALOGS = (
     "polyglotic_desktop.ui_next.history_groups",
     # Side panel widgets (2930): imported when a side panel is first built.
     "polyglotic_desktop.ui_next.side_panel",
-    "polyglotic_desktop.ui_next.panel_words",
+    "polyglotic_desktop.ui_next.panel_glass",
     "polyglotic_desktop.ui_next.views.side_panel",
     # Transcript window widgets (2930): imported when a transcript opens.
     "polyglotic_desktop.ui_next.transcript_window",

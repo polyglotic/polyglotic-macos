@@ -85,8 +85,8 @@ def test_labels_shorten_at_measured_widths_and_keep_all_icons_at_the_minimum(
 
 
 def whole_name(window: CaptionWindow) -> int:
-    """The room the source's dot, mic mark and whole name take."""
-    return window.tag.icon_width() + window.tag.name_width
+    """The room the source's dot and whole name take."""
+    return window.tag.dot_width + window.tag.name_width
 
 
 def test_the_source_s_whole_name_shows_at_the_default_width(

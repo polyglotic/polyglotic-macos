@@ -32,7 +32,7 @@ from pathlib import Path
 from PySide6.QtCore import QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter, QPen
 
-from tools.ui_lab import design, goldens, lab, machines
+from tools.ui_lab import design, lab, machines
 from tools.ui_lab.checks import Finding
 from tools.ui_lab.lab import Result, State
 
@@ -164,9 +164,8 @@ def run(
     machine: machines.Machine | None = None,
 ) -> list[Result]:
     """Every state run into `out`, then the judge's files beside them."""
-    store = goldens.GOLDENS if golden_store is None else golden_store
-    results = lab.run(states, out, store, machine=machine)
-    write(results, out, golden_store=store, machine=machine)
+    results = lab.run(states, out, golden_store, machine=machine)
+    write(results, out, golden_store=golden_store, machine=machine)
     return results
 
 
@@ -208,13 +207,14 @@ def write(
         or "No goldens compared.\n",
         encoding="utf-8",
     )
-    (out / "judge.md").write_text(index(groups), encoding="utf-8")
+    (out / "judge.md").write_text(index(groups, machine), encoding="utf-8")
 
 
 def design_markdown(results: list[Result], baseline_path: Path | None = None) -> str:
     """The design detector's findings on the gated states, new ones marked."""
     found = [(r.state, f) for r in results if r.gated for f in r.design]
-    return design.markdown(found, design.baseline(baseline_path))
+    accepted = design.baseline(baseline_path) if baseline_path is not None else None
+    return design.markdown(found, accepted)
 
 
 # -- a state's picture with its findings drawn on it ----------------------------------
@@ -402,14 +402,14 @@ def _commit() -> str:
     return done.stdout.strip()
 
 
-def index(groups: dict[str, list[Result]]) -> str:
+def index(groups: dict[str, list[Result]], machine: machines.Machine | None) -> str:
     """judge.md: where to start."""
     when = datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
-    machine = goldens.machine_note() or "the machine that made the goldens"
+    host = machine.id if machine is not None else "an unknown machine"
     lines = [
         "# The judge's run",
         "",
-        f"{when}, commit {_commit()}, on {machine}. How to use this: `tools/ui_lab/JUDGE.md`.",
+        f"{when}, commit {_commit()}, on {host}. How to use this: `tools/ui_lab/JUDGE.md`.",
         "",
         "| Surface | States | Not ok | Sheet |",
         "|---|---|---|---|",

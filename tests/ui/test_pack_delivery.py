@@ -45,10 +45,9 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
 ) -> None:
     """The real reader opens both delivered pieces and an inflected caption word."""
-    import sudachidict_small
+    from tests.sudachi import SYSTEM_DIC
 
-    system_dic = Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
-    dictionary = system_dic.read_bytes()
+    dictionary = SYSTEM_DIC.read_bytes()
     # The fastest level: the same download, check and unpack, without the
     # default level's 6 s of building it (1785).
     compressed = gzip.compress(dictionary, compresslevel=1, mtime=0)
@@ -67,9 +66,6 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
     from polyglotic_desktop.core.lexicon.packs import Rider
 
     object_name = "packs/v1/test-japanese.system.dic.gz"
-    target = bucket / object_name
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(compressed)
     rider = Rider(
         kind="japanese-dictionary",
         format="test",
@@ -85,6 +81,7 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
     monkeypatch.setattr(main, "JAPANESE_DICTIONARY", rider.file)
 
     with StandIn(bucket) as storage:
+        storage.faults.swap[object_name] = compressed
         basic: dict[str, BasicDictionary] = {}
         packs = delivery(storage, tmp_path / "packs", basic)
         packs.asked("ja", "download")

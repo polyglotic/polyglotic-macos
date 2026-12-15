@@ -428,7 +428,7 @@ def pytest_configure(config: pytest.Config) -> None:
     """Each `.qm` from its `.ts`, before a test's application installs it."""
     from tools.i18n import __main__ as i18n
 
-    i18n.build()
+    i18n.ensure_built()
 
 
 def pytest_collection_modifyitems(

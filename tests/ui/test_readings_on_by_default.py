@@ -89,7 +89,7 @@ def test_a_retired_quiet_view_setting_leaves_the_readings_default_alone() -> Non
 
 
 @pytest.mark.parametrize("chosen_readings", [False, True])
-def test_quiet_view_puts_following_the_default_back(chosen_readings: bool) -> None:
+def test_retired_quiet_view_preserves_the_reading_choice(chosen_readings: bool) -> None:
     """A 0.1.x quiet view file keeps its actual reading choice on Instant."""
     changed = ["quiet_view"]
     if chosen_readings:

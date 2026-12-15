@@ -8,25 +8,30 @@ Python 3.12, PySide6 (Qt); PyInstaller and Velopack for installing and
 updating.
 
 This file is the short version of the standards, enough to work here on
-its own. The full versions are in polyglotic-hq: `../../polyglotic-hq/ENGINEERING.md`
-(v2: architecture, change discipline, review, performance budgets, checks,
-releases, flags), `../../polyglotic-hq/RULES.md` (operating rules) and
-`../../polyglotic-hq/DOMAIN.md` (bounded contexts, glossary, data and
-privacy). If this file and those disagree, they win - say so.
+its own. The full shared handbook lives in `polyglotic-docs`:
+`engineering/standards.md` (architecture, change discipline, review),
+`engineering/working-with-agents.md` (agent safety baseline, review and
+acceptance), `engineering/ci.md` (checks and CI gates), `glossary.md`
+(shared terms) and `privacy.md` (data and privacy principles). Older
+work-item IDs referenced in code and decisions originate in the private
+historical archive `polyglotic-hq`. If this file and the shared
+handbook disagree, the shared handbook wins - say so.
 
 ## Before you change anything
 
-- **Start from a written intent:** a brief, an issue, or a line in
-  polyglotic-hq's MVP.md. Fix small things in the files you touch and note
-  bigger ones in the pull request.
+- **Start from a written intent:** a brief, an issue, or
+  `polyglotic-docs/product/mvp.md`. Fix small things in the files you
+  touch and note bigger ones in the pull request.
 - **One outcome per change**, on its own branch, as a pull request. Never
-  commit or push to `main`. Claude merges once the checks pass and Claude
-  has reviewed: usually on a train, a branch of ready pull requests merged
-  together whose Windows checks run once (decision 0167; polyglotic-hq's
-  merge-stack skill).
-- **When requirements change, the domain changes first:** the glossary and
-  domain model in DOMAIN.md, a decision record here if it's structural,
-  then the code.
+  commit or push to `main`. Role-based independent review and maintainer
+  acceptance gate every merge once CI passes on the exact head commit
+  (`polyglotic-docs/engineering/working-with-agents.md`): usually on a
+  train, a branch of ready pull requests merged together whose Windows
+  checks run once (decision 0167).
+- **When requirements change, the domain changes first:** the glossary
+  and domain rules (`polyglotic-docs/glossary.md`,
+  `polyglotic-docs/architecture/desktop.md`), a decision record here if
+  it's structural, then the code.
 - **Delete as well as add:** dead code, superseded paths, flags that have
   reached everyone.
 - The proof of concept (`../../vc-translator`) is a reference, not the
@@ -51,8 +56,9 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 - One package per bounded context in `core` (history, listening, learning,
   lexicon, releases). Contexts meet through `core.shared` (published
   events and IDs) and never import each other.
-- Use the glossary's words (DOMAIN.md) in names, docs and the UI - for
-  example "finished caption", not "final"; "word split", not "segment".
+- Use the glossary's words (`polyglotic-docs/glossary.md`) in names, docs
+  and the UI - for example "finished caption", not "final"; "word split",
+  not "segment".
 - **Interface text is translated** (decision 0034): every string a learner
   sees goes through the module's `_tr("...")` - names in `{braces}`, never
   an f-string - and a count through `_trn("%n word(s)", n)`, never "(s)"
@@ -63,6 +69,11 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 - import-linter checks the import rules. **Loosen a contract only with a
   decision record** in `docs/decisions/` saying why. A changed decision
   gets a new record that replaces the old one.
+- **Facade compatibility snapshots:** split modules track their public import
+  surface in `tests/facades/<module>.txt`, enforced by
+  `tests/test_facades.py`. Import directly from the owning submodule (including
+  for monkeypatches), run `tests/test_facades.py` after import edits, and run
+  `python -m tools.facades --update` only for intentional facade changes.
 
 ## The protocol
 
@@ -71,9 +82,20 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
   both sides test against. Don't change the protocol from this repo -
   change it there first.
 - Refresh protocol examples and the tracking plan from the same Server
-  main commit with `--ref`. After committing example changes, run
-  `python -m tools.proof fixtures update` because the proof manifest
-  records the Desktop commit that changed each example.
+  main commit with `--ref` using
+  `uv run python -m tools.protocol_examples check|copy ../polyglotic-server` and
+  `uv run python -m tools.tracking_plan check|copy ../polyglotic-server`. Both
+  read Server through Git, accept `--remote <name>` (e.g. `agent-https`), and
+  compare bytes; `tests/test_usage_events_fit_the_plan.py` enforces matching
+  `MANIFEST.txt` commits.
+- **Proof manifest merge-commit rule:** after committing example changes, run
+  `python -m tools.proof fixtures update` because the proof manifest records
+  the exact Desktop commit SHA that modified each example. Preserve that commit
+  via a merge commit; do not squash-merge or rebase after updating without
+  regenerating the manifest.
+- Keep `connection/listening.py`'s timeline fallback on `live` (never
+  `instant`), and remove expired tracking-plan exceptions in
+  `tests/test_usage_events_fit_the_plan.py` when Server adopts them.
 - The server is deployed before the app; an old app must keep working
   until the server raises `min_app_version`.
 
@@ -82,12 +104,10 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 - Audio and caption text are processed to serve the user: never logged,
   put in crash reports or error messages, or sent anywhere except the
   server, for captioning. Test data must not come from real calls.
-- The captioned app leaves the PC only as a category (browser, video,
-  call, game, other), never its name or window title - except a
-  well-known app's public name (the known-apps list: Discord, Zoom,
-  Chrome...) in the usage statistics the user agreed to share
-  (polyglotic-hq DECISIONS.md #30, the user, 2026-11-05). Never in
-  `source.id`, never an app not on the list.
+- Keep app names, source labels and window titles on the device, even
+  with usage consent. Use a session-local source ID and report only the
+  app category, mapping call apps to `other` ([tracking plan](tests/tracking_plan/tracking-plan.yaml),
+  decisions #304 and #279).
 - Usage events: only those in polyglotic-server's `docs/tracking-plan.yaml`,
   only with the user's consent; per-caption detail stays in the app and is
   summarised once per listening session.
@@ -109,12 +129,14 @@ Run the Windows-only tests you touch and the UI lab for interface changes
 before opening the pull request. With [uv](https://docs.astral.sh/uv/) installed:
 
 ```
-uv sync                     # dev environment in .venv, from uv.lock
-uv run pre-commit install   # once per clone: ruff, gitleaks and file checks on commit
+uv sync                                 # dev environment in .venv, from uv.lock
+uv run pre-commit install               # once per clone: ruff, gitleaks and file checks on commit
+uv run python -m tools.i18n build       # compile .qm translation catalogs for checks and tests
 uv run ruff check --fix
 uv run ruff format
-uv run mypy                 # strict for core
-uv run lint-imports         # the import rules
+uv run mypy                             # strict for core
+uv run python -m tools.mypy_platforms   # macOS and Linux type-checks
+uv run lint-imports                     # the import rules
 uv run pytest
 ```
 
@@ -129,12 +151,24 @@ In functional UI lab tests, use `timed=False` when only the rendered state
 matters, or supply a fixed CPU load when testing the gate. Waiting for an
 idle machine can stall every parallel worker for a minute per state.
 
+Use the detected machine's baselines throughout UI lab reports. An unknown
+machine has no reference images or design baseline, so comparing it with
+the CI machine creates false differences.
+
 Keep Linux slot locks, timing priority and memory accounting compatible
-across Desktop and Server. All four runners share one account, so a job
+across Desktop, Server, and Site. All four runners share one account, so a job
 that ignores a waiting timing lane can repeatedly take its next slot.
 
 Prefer `/var/tmp` for Linux CI scratch and release it as each batch finishes.
 Shared runners can exhaust the RAM-backed `/tmp` before pytest writes JUnit.
+
+`tools/linux_ci.py` runs 24 deterministic file batches via `tools/ci_batches.py`
+(8× weight on `tests/shell/`) and passes filtered timing files via
+`POLYGLOTIC_TIMING_FILES` when all batches collect cleanly, falling back to
+full discovery on collection/teardown error or cancellation. Pass `--ci-batch`
+with `CODEX_CI` unset when comparing Linux selections locally
+(`tests/shell/conftest.py` moves the stalled-scan test to `timing` only on that
+path).
 
 ## Tests
 
@@ -144,17 +178,52 @@ filters for pull requests and pushes. Most prose edits skip CI.
 - Domain logic is tested at the domain level - the timing state machine
   and caption display state above all.
 - Every bug fix comes with a test that fails without the fix.
+- Share large immutable test inputs, but give each case its own readers
+  and writable stores. Keep real storage operations in the paths under test.
 - No coverage target. Each pull request says what was tested and what
   wasn't.
 
 Mark tests that enforce real response times or measured ratios with
 `@pytest.mark.timing`, including checks through helpers. Keep fixed samples,
-judge policy and correctness timeouts functional so they run on shared hosts.
+judge policy, correctness timeouts, and memory and database-size limits
+functional so they run on shared hosts; both lanes strictly enforce pytest's
+exit status without downgrading budget failures to warnings, and
+`budgets_not_judged()` (`-p tools.pytest_budgets_not_judged` /
+`POLYGLOTIC_BUDGETS_NOT_JUDGED=1`) applies consistently to both the judge and
+manual latency, CPU, or measured ratio checks.
+
+### Test-authoring invariants
+
+- **Proxy isolation:** override or unset both lowercase and uppercase proxy
+  environment variables (`http_proxy`, `https_proxy`, and `no_proxy` take
+  precedence in Python).
+- **Low-write fixtures:** prepare templates in the parent process for
+  subprocess-spawning tests; build large synthetic History DBs in memory and
+  materialize via SQLite `.backup()` to per-test files; verify source and output
+  hashes before reusing compiled `.qm` catalogs.
+- **Controlled playback & Qt timers:**
+  - Controlled-clock playback tests MUST pause mid-block and advance the clock
+    while paused.
+  - When driving Qt retry callbacks directly, assert the timer's interval and
+    recurring mode before stopping it.
+  - Clean up top-level Qt windows per test (not module teardown), and capture
+    shared immutable UI replays lazily so per-test cursor and scale resets still
+    run.
+- **Shell crash sentinel:** synchronize shell crash/deletion-boundary tests with
+  an explicit child exit sentinel (exit `86` at boundary, `0` on recovery) rather
+  than fixed timeouts.
+- **Timing AST audit & unjudged mode:** `tests/test_timing_marks.py` inspects
+  clock-subtraction variables via AST; new timing tests MUST pass both with
+  budgets judged and with `-p tools.pytest_budgets_not_judged`
+  (`POLYGLOTIC_BUDGETS_NOT_JUDGED=1`), with `CODEX_CI` unset.
 
 ## Pull requests
 
 No review checklist is pasted into pull requests: automatic checks run on
-their own and Claude reviews against polyglotic-hq's `ENGINEERING.md` (v2)
-and `RULES.md` before merging. Say what the change's one outcome is, what
-was and wasn't tested, and any performance budgets touched. Write in plain
-language with absolute dates (2026-11-04, not "today").
+their own (`polyglotic-docs/engineering/ci.md`) and role-based
+independent review plus maintainer acceptance check the change against
+`polyglotic-docs/engineering/standards.md` and
+`polyglotic-docs/engineering/working-with-agents.md` before merging. Say
+what the change's one outcome is, what was and wasn't tested, and any
+performance budgets touched. Write in plain language with absolute dates
+(2026-11-04, not "today").

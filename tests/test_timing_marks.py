@@ -92,8 +92,23 @@ def _elapsed(node: ast.AST, imports: dict[str, str]) -> bool:
     )
 
 
+def _durations(body: ast.AST, imports: dict[str, str]) -> set[str]:
+    """Track named stopwatch readings even when scaled to milliseconds."""
+    names: set[str] = set()
+    for node in ast.walk(body):
+        if not isinstance(node, ast.Assign | ast.AnnAssign) or node.value is None:
+            continue
+        if any(_elapsed(part, imports) for part in ast.walk(node.value)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            names.update(t.id for t in targets if isinstance(t, ast.Name))
+    return names
+
+
 def _ceiling(
-    check: ast.Compare, helpers: dict[str, ast.FunctionDef], imports: dict[str, str]
+    check: ast.Compare,
+    helpers: dict[str, ast.FunctionDef],
+    imports: dict[str, str],
+    durations: set[str],
 ) -> bool:
     """Common manual budgets, excluding polling deadlines and two-sided pacing checks."""
     if len(check.ops) != 1 or not isinstance(check.ops[0], ast.Lt | ast.LtE | ast.Gt):
@@ -104,7 +119,9 @@ def _ceiling(
     if any(_elapsed(node, imports) for node in ast.walk(left)):
         return True
     if isinstance(left, ast.Name):
-        return left.id.startswith(("elapsed", "took", "overhead", "write_overhead"))
+        return left.id in durations or left.id.startswith(
+            ("elapsed", "took", "overhead", "write_overhead")
+        )
     if isinstance(left, ast.Call):
         return ast.unparse(left.func) in {
             *helpers,
@@ -130,6 +147,7 @@ def _budget(
         if body in seen:
             continue
         seen.add(body)
+        durations = _durations(body, imports)
         for node in ast.walk(body):
             if isinstance(node, ast.Call):
                 name = _name(node, imports)
@@ -153,7 +171,7 @@ def _budget(
                         fixed |= all(isinstance(n, ast.Constant) for n in runs.elts)
             elapsed |= _elapsed(node, imports)
             if isinstance(node, ast.Assert) and isinstance(node.test, ast.Compare):
-                ceiling |= _ceiling(node.test, helpers, imports)
+                ceiling |= _ceiling(node.test, helpers, imports, durations)
     if elapsed and ceiling:
         return True
     return not (fixed or fake_clock) if judged else None
@@ -312,6 +330,18 @@ def test_alias():
     work()
     assert (clock() - started) * 1000 <= 10
 
+def test_stored_duration():
+    started = clock()
+    work()
+    paint_ms = (clock() - started) * 1000
+    assert paint_ms < 16
+
+def test_annotated_duration():
+    started = perf_counter()
+    work()
+    opened: float = perf_counter() - started
+    assert opened <= 0.05
+
 def test_configured_timeout():
     deadline = clock() + timeout
     stop()
@@ -340,6 +370,8 @@ def test_real():
         "tests/test_checks.py::test_stopwatch",
         "tests/test_checks.py::test_direct_monotonic",
         "tests/test_checks.py::test_alias",
+        "tests/test_checks.py::test_stored_duration",
+        "tests/test_checks.py::test_annotated_duration",
         "tests/test_checks.py::test_misplaced_policy",
         "tests/test_checks.py::test_real",
     ]

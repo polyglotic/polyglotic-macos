@@ -1,8 +1,10 @@
 # Architecture
 
 This map shows how the desktop packages work together and where their
-boundaries are checked. The engineering standards and domain glossary
-live in `polyglotic-hq` (`ENGINEERING.md` and `DOMAIN.md`). Desktop records
+boundaries are checked. The shared engineering standards and domain
+glossary live in `polyglotic-docs` (`engineering/standards.md` and
+`glossary.md`; older work-item IDs referenced below originate in the
+private historical archive `polyglotic-hq`). Desktop records
 [structural decisions](docs/decisions/) here. The server owns the wire
 protocol in `polyglotic-server/docs/protocol.md`.
 
@@ -85,7 +87,7 @@ records timings and counts without recording speech or caption content.
 |---|---|---|
 | `core` | The domain rules of each context the app runs, in the glossary's words | I/O; Qt; imports of `ui`, `platform`, `connection`, `adapters`, `main` or infrastructure libraries |
 | `core.shared` | Events contexts publish ("caption finished", "word looked up") and shared IDs (caption id, entry ID). Small immutable types - including what Lexicon tells Learning about the words in a line (`WordInLine`, `EntryFacts`). | Logic; imports of any context |
-| `core.<context>` | That context's model and rules (DOMAIN.md's table) | Imports of another context; it reacts to others' events instead |
+| `core.<context>` | That context's model and rules (`polyglotic-docs/architecture/desktop.md`) | Imports of another context; it reacts to others' events instead |
 | `app` | Application services for sessions, History, learning and settings | Qt, direct SQLite access or imports of `adapters` |
 | `platform` | Turning one app's audio, the whole system's or the mic into speech segments | Caption rules; imports of `ui` or `connection` |
 | `connection` | The WebSocket per listening session, the handshake, protocol messages <-> core, reconnecting, the offline event buffer; usage events only with consent; the server's address checked (TLS to anything but this PC, `addresses.py`) | Caption rules; imports of `ui` or `platform` |
@@ -123,7 +125,7 @@ into startup and the developer CLI. See [decision 0289](docs/decisions/0289-tuna
 | The current shared cases reproduce Desktop’s rules and the historical snapshot stays intact | `tests/test_rule_cases.py` and `tools/rule_cases.py` (decision 0022) |
 | Usage events only from the server's tracking plan, only with consent | `connection.exchange` keeps usage events and exposure counts only with their consent (`tests/test_exchange.py`); every property and value the app can send, from its own enums and builders, against a copy of the plan kept by `tools/tracking_plan.py` (`tests/test_usage_events_fit_the_plan.py`, decision 0271) |
 | Feature flags have an owner and expiry in `core.releases.flags` | `tests/releases/test_flags.py` (decision 0263) |
-| Audio and caption text never logged; app names leave the PC only as categories - a known app's public name only in consented usage statistics (DECISIONS.md #30) | Review (checklist item 9); `tests/test_session_summary.py` and `tests/test_windows_capture.py` (only listed names, never with speech) |
+| Never log audio or captions. App names and window titles stay on the device. Even with usage consent, only the app category is reported, with call apps sent as `other` (decisions #304 and #279). | Review (checklist item 9), [speech and summaries](tests/test_session_summary.py), [usage events](tests/test_usage_events_fit_the_plan.py) and [problem reports](tests/test_report_facts_any_os.py) |
 
 Loosen a contract only with a decision record saying why.
 

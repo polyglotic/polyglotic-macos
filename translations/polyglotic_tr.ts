@@ -374,11 +374,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view: captions in grey and gold, only your chosen words in blue, no underlines. Point at a word to see the word it&apos;s linked to</source>
-        <translation>Sakin görünümde altyazılar gri ve altın renginde, yalnızca seçtiğin kelimeler mavi görünür. Alt çizgi yoktur. Bir kelimenin karşılığını görmek için üzerine gel</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Japoncanın üstünde furigana: Ayarlar içinde Okunuşlar bölümünden açın</translation>
     </message>
@@ -655,11 +650,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Your speech is shown here: your mic is sent for your captions only while this is on</source>
-        <translation>Konuşman burada görünür. Mikrofon sesi altyazı için yalnızca bu seçenek açıkken gönderilir</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>{app} altyazıları</translation>
     </message>
@@ -828,6 +818,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Caption actions</source>
         <translation>Altyazı işlemleri</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Yan paneli gizle</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -4600,11 +4595,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>Romanian</source>
         <translation>Rumence</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>This sounds like {language}. Always hear it as {language}?</source>
-        <translation>Bu {language} gibi duyuluyor. Her zaman {language} olarak duyulsun mu?</translation>
     </message>
 </context>
 <context>
@@ -8572,26 +8562,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Dökümde de düzelt</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Save edit</source>
-        <translation type="unfinished">Düzenlemeyi kaydet</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Cancel</source>
-        <translation type="unfinished">İptal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Duyulduğu gibi geri yükle</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
         <source>Looked up</source>
         <translation type="unfinished">Bakıldı</translation>
     </message>
@@ -8627,13 +8597,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Words</source>
-        <translation type="unfinished">Kelimeler</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Döküm</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Döküm</translation>
+        <source>Words</source>
+        <translation type="unfinished">Kelimeler</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
@@ -9547,8 +9517,38 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Renews at {price} on {date}, then {full_price} from {full_date}. Cancel any time.</source>
+        <translation type="unfinished">{date} tarihinde {price} karşılığında yenilenir, ardından {full_date} tarihinden itibaren {full_price} olur. İstediğiniz zaman iptal edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>Renews at {price} on {date}. Cancel any time.</source>
         <translation>{date} tarihinde {price} karşılığında yenilenir. İstediğiniz zaman iptal edin.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes tax</source>
+        <translation type="unfinished">Vergiler dahil</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes GST</source>
+        <translation type="unfinished">GST dahil</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes VAT</source>
+        <translation type="unfinished">KDV dahil</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Tax added at checkout</source>
+        <translation type="unfinished">Vergiler ödeme sırasında eklenir</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Any tax is shown at checkout</source>
+        <translation type="unfinished">Varsa vergiler ödeme sırasında gösterilir</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>

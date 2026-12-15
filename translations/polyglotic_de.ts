@@ -375,11 +375,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view: captions in grey and gold, only your chosen words in blue, no underlines. Point at a word to see the word it&apos;s linked to</source>
-        <translation>Dezente Ansicht: Untertitel in Grau und Gold, nur deine ausgewählten Wörter in Blau, ohne Unterstreichungen. Zeige auf ein Wort, um das verknüpfte Wort zu sehen.</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Furigana über Japanisch: in den Einstellungen unter Lesehilfen einschalten</translation>
     </message>
@@ -656,11 +651,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Your speech is shown here: your mic is sent for your captions only while this is on</source>
-        <translation>Was du sagst, erscheint hier. Dein Mikrofonton wird nur für deine Untertitel und nur bei aktiver Option übertragen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Untertitel von {app}</translation>
     </message>
@@ -829,6 +819,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Caption actions</source>
         <translation>Untertitelaktionen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Seitenleiste ausblenden</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -4626,11 +4621,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>Romanian</source>
         <translation>Rumänisch</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>This sounds like {language}. Always hear it as {language}?</source>
-        <translation>Das klingt nach {language}. Immer als {language} hören?</translation>
     </message>
 </context>
 <context>
@@ -8618,26 +8608,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Auch im Transkript korrigieren</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Save edit</source>
-        <translation type="unfinished">Änderung speichern</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Cancel</source>
-        <translation type="unfinished">Abbrechen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Wie gehört wiederherstellen</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
         <source>Looked up</source>
         <translation type="unfinished">Nachgeschlagen</translation>
     </message>
@@ -8673,13 +8643,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Words</source>
-        <translation type="unfinished">Wörter</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkript</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transkript</translation>
+        <source>Words</source>
+        <translation type="unfinished">Wörter</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
@@ -9598,8 +9568,38 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Renews at {price} on {date}, then {full_price} from {full_date}. Cancel any time.</source>
+        <translation type="unfinished">Verlängerung am {date} für {price}, dann ab {full_date} für {full_price}. Jederzeit kündbar.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>Renews at {price} on {date}. Cancel any time.</source>
         <translation>Verlängerung am {date} für {price}. Jederzeit kündbar.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes tax</source>
+        <translation type="unfinished">Steuern inbegriffen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes GST</source>
+        <translation type="unfinished">GST inbegriffen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes VAT</source>
+        <translation type="unfinished">MwSt. inbegriffen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Tax added at checkout</source>
+        <translation type="unfinished">Steuern werden bei der Zahlung hinzugefügt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Any tax is shown at checkout</source>
+        <translation type="unfinished">Eventuelle Steuern werden bei der Zahlung angezeigt</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>

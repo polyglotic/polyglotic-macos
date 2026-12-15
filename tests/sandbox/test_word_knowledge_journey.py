@@ -219,7 +219,7 @@ def test_a_word_marked_known_from_a_caption_reads_the_same_everywhere(
         assert vocab.needs_no_link(facts)
 
         # another setting saved: a save of the whole file
-        desktop.settings.update(interface_text_size=120)
+        desktop.settings.update(interface_text_size="larger")
         store.flush()
     finally:
         built.close()
@@ -228,7 +228,7 @@ def test_a_word_marked_known_from_a_caption_reads_the_same_everywhere(
         learning.close()
 
     saved = json.loads((profile / "settings.json").read_text(encoding="utf-8"))
-    assert saved["interface_text_size"] == 120  # the file was written
+    assert saved["interface_text_size"] == "larger"  # the file was written
     for key, value in retired.items():
         assert json.dumps(saved[key], sort_keys=True) == json.dumps(
             value, sort_keys=True

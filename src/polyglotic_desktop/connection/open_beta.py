@@ -13,17 +13,23 @@ import urllib.error
 import urllib.request
 import uuid
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 from http import HTTPStatus
 from http.client import HTTPException
-from typing import Annotated
+from typing import Annotated, Literal, Self, get_args
 from urllib.parse import unquote, urlsplit
 
-from pydantic import Field, StrictBool, StringConstraints
+from pydantic import (
+    Field,
+    StrictBool,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 from polyglotic_desktop.connection import protocol, tls
-from polyglotic_desktop.connection.addresses import server_address
+from polyglotic_desktop.connection.addresses import is_this_pc, server_address
 from polyglotic_desktop.connection.sign_in import TIMEOUT_SEC, narrow_code
 from polyglotic_desktop.core.shared.client import USER_AGENT
 from polyglotic_desktop.core.shared.open_beta import (
@@ -51,6 +57,18 @@ Nonempty = Annotated[str, StringConstraints(min_length=1)]
 Amount = Annotated[str, StringConstraints(pattern=r"^[0-9]{1,12}(\.[0-9]{1,4})?$")]
 """A decimal string in major currency units (the contract's wire format)."""
 Currency = Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+TaxNote = Literal[
+    "Includes tax",
+    "Includes GST",
+    "Includes VAT",
+    "Tax added at checkout",
+    "Any tax is shown at checkout",
+]
+LIST_TAX_NOTES = (
+    *get_args(TaxNote),
+    "Includes GST.",
+    "Taxes may be added at checkout.",
+)
 PercentOff = Annotated[int, Field(strict=True, ge=1, le=100)]
 # Wire format at /v1/codes/check and /v1/checkout (server accounts/offers.py).
 OFFER_CODE = re.compile(r"[a-zA-Z0-9_-]{6,80}")
@@ -148,6 +166,15 @@ def _money(amount: str, currency: str) -> Money:
     return Money(Decimal(amount), currency)
 
 
+def _valid_date(value: object, *, calendar_ok: bool, utc_only: bool = False) -> bool:
+    if not isinstance(value, str) or not value:
+        return False
+    moment = datetime.fromisoformat(value)
+    if calendar_ok and len(value) == 10:
+        return True
+    return moment.tzinfo is not None and (not utc_only or moment.tzinfo == UTC)
+
+
 class _Price(protocol.Message):
     plan: Nonempty
     period: Nonempty
@@ -157,6 +184,81 @@ class _Price(protocol.Message):
     renewal_at: datetime | None = None
     pass_ends_at: datetime | None = None
     mode: str | None = None
+    quote: Nonempty | None = Field(default=None, repr=False)
+    founding: StrictBool | None = None
+    expires_at: datetime | None = None
+    tax_note: TaxNote | None = None
+    tax_amount: Amount | None = None
+    full_price_renewal_amount: Amount | None = None
+    full_price_renewal_at: datetime | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def complete_terms(cls, row: object) -> object:
+        fields = {"quote", "founding", "expires_at"}
+        if not isinstance(row, dict):
+            return row
+        full_amt = row.get("full_price_renewal_amount")
+        full_at = row.get("full_price_renewal_at")
+        if (full_amt is None) != (full_at is None):
+            raise ValueError("incomplete later renewal terms")
+        if full_amt is not None and (
+            not isinstance(full_amt, str)
+            or not re.search("[1-9]", full_amt)
+            or not _valid_date(full_at, calendar_ok=True)
+        ):
+            raise ValueError("invalid later renewal terms")
+        if fields.isdisjoint(row):
+            return row  # legacy price
+        quote = row.get("quote")
+        plan = row.get("plan")
+        period = row.get("period")
+        if (
+            row.get("mode") is not None
+            or row.get("founding") is None
+            or not isinstance(quote, str)
+            or not re.fullmatch(r"[!-~]+", quote)
+            or not _valid_date(row.get("expires_at"), calendar_ok=False, utc_only=True)
+        ):
+            raise ValueError("invalid checkout terms")
+        amount = row.get("amount")
+        if not isinstance(amount, str) or not re.search("[1-9]", amount):
+            raise ValueError("missing or zero checkout amount")
+        if plan in ("plus", "lite"):
+            renewal = row.get("renewal_amount")
+            if (
+                period not in ("month", "quarter", "half", "year")
+                or row.get("pass_ends_at") is not None
+                or not isinstance(renewal, str)
+                or not re.search("[1-9]", renewal)
+                or not _valid_date(row.get("renewal_at"), calendar_ok=True)
+            ):
+                raise ValueError("invalid subscription checkout terms")
+        elif plan in ("standard", "premium"):
+            if (
+                period not in ("pass_3", "pass_6", "pass_12")
+                or row.get("renewal_amount") is not None
+                or row.get("renewal_at") is not None
+                or full_amt is not None
+                or not _valid_date(row.get("pass_ends_at"), calendar_ok=False)
+            ):
+                raise ValueError("invalid pass checkout terms")
+        else:
+            raise ValueError("unsupported checkout plan")
+        return row
+
+    @model_validator(mode="after")
+    def signed_tax(self) -> Self:
+        if self.quote is None:
+            if not self.model_fields_set.isdisjoint({"tax_note", "tax_amount"}):
+                raise ValueError("invalid signed tax terms")
+            return self  # Older prices carry only a list disclosure.
+        if self.tax_note is None or (
+            self.tax_amount is not None
+            and Decimal(self.tax_amount) > Decimal(self.amount)
+        ):
+            raise ValueError("invalid signed tax terms")
+        return self
 
     def offer(self) -> Offer:
         return Offer(
@@ -169,6 +271,19 @@ class _Price(protocol.Message):
             self.renewal_at,
             self.pass_ends_at,
             self.mode,
+            self.quote,
+            self.founding,
+            self.expires_at,
+            tax_note=self.tax_note,
+            tax_amount=_money(self.tax_amount, self.currency)
+            if self.tax_amount is not None
+            else None,
+            full_price_renewal_amount=_money(
+                self.full_price_renewal_amount, self.currency
+            )
+            if self.full_price_renewal_amount is not None
+            else None,
+            full_price_renewal_at=self.full_price_renewal_at,
         )
 
 
@@ -182,13 +297,28 @@ class _Prices(protocol.Message):
     offer: _CodeOffer | None = None
     tax_note: Nonempty | None = None
 
+    @field_validator("prices", mode="before")
+    @classmethod
+    def isolate_rows(cls, value: object) -> object:
+        if not isinstance(value, list):
+            return value
+        parsed: list[_Price] = []
+        for row in value:
+            try:
+                parsed.append(protocol.validate(_Price, row))
+            except ValueError:
+                continue
+        if value and not parsed:
+            raise ValueError("no valid prices")
+        return parsed
+
     def price_list(self) -> PriceList:
         return PriceList(
             tuple(price.offer() for price in self.prices),
             CodeOffer(self.offer.kind, self.offer.percent_off)
             if self.offer is not None
             else None,
-            self.tax_note,
+            self.tax_note if self.tax_note in LIST_TAX_NOTES else None,
         )
 
 
@@ -231,14 +361,27 @@ class _Checkout(protocol.Message):
     checkout_url: Nonempty
 
 
+class QuoteChanged(AccountError):
+    """An unconfirmed replacement, never a successful checkout."""
+
+    def __init__(self, replacement: Offer) -> None:
+        super().__init__("quote_changed", status=HTTPStatus.CONFLICT)
+        self.replacement = replacement
+
+
 class _Portal(protocol.Message):
     manage_url: Nonempty
 
 
 class Accounts:
+    sandbox_quotes = False  # Only synthetic clients opt in (3129).
+
     def __init__(self, server: str, store: CredentialStore) -> None:
         self._server = server
         self._store = store
+
+    def _sandbox_quotes(self) -> bool:
+        return self.sandbox_quotes and is_this_pc(urlsplit(self._server).hostname or "")
 
     def region(self) -> Region:
         region = self._request("GET", "/v1/accounts/marketing-default", _Region)
@@ -353,14 +496,24 @@ class Accounts:
         }
         if code is not None:
             body["code"] = _offer_code(code)
+        if offer.quote is not None:
+            if not self._sandbox_quotes():
+                raise AccountError("checkout_unavailable")
+            body["quote"] = offer.quote
         try:
             answer = self._request("POST", "/v1/checkout", _Checkout, device, body)
+        except QuoteChanged as change:
+            if offer.tax_note is not None and change.replacement.tax_note is None:
+                raise AccountError("unavailable", status=change.status) from None
+            raise
         except AccountError as error:
             if code is None and error.code == "offer_not_available":
                 raise AccountError(
                     "plan_offer_not_available", status=error.status
                 ) from None
             raise
+        if offer.quote and offer.quote in unquote(answer.checkout_url):
+            raise AccountError("checkout_unavailable")
         return self._checkout_url(answer.checkout_url, device)
 
     def preview_change(
@@ -479,7 +632,24 @@ class Accounts:
         except urllib.error.HTTPError as error:
             with error:
                 try:
-                    failed = protocol.validate(protocol.HttpError, json.load(error))
+                    payload = json.load(error)
+                    failed = protocol.validate(protocol.HttpError, payload)
+                    if (
+                        model is _Checkout
+                        and error.code == HTTPStatus.CONFLICT
+                        and failed.error == "quote_changed"
+                        and self._sandbox_quotes()
+                        and body is not None
+                        and "checkout_url" not in payload
+                    ):
+                        fresh = protocol.validate(_Price, payload.get("price"))
+                        if (
+                            fresh.quote is not None
+                            and fresh.quote != body.get("quote")
+                            and fresh.plan == body["plan"]
+                            and fresh.period == body["period"]
+                        ):
+                            raise QuoteChanged(fresh.offer()) from None
                 except ValueError:
                     raise AccountError("unavailable", status=error.code) from None
             retry_after = failed.retry_after

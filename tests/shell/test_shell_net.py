@@ -169,6 +169,7 @@ def test_normal_run_is_identical_across_three_runs(tmp_path: Path) -> None:
     ]
     assert runs[0] == runs[1] == runs[2]
     assert_matches_net(runs[0], expected)
+    _assert_quit(tmp_path / "run-0", runs[0])
 
     stop = runs[0]["stop"]
     assert stop.index("second_starts.close") < stop.index("timer.resending.stop")
@@ -314,20 +315,35 @@ def run_recorder(
     return done, time.time()
 
 
-@pytest.mark.parametrize("source", QUIT_SOURCES)
+def _assert_quit(work: Path, recorded: dict[str, Any]) -> None:
+    assert (work / "run" / QUIT_STARTED).exists()
+    stop = recorded["stop"]
+    places = [stop.index(part) for part in ONE_PATH]
+    assert places == sorted(places), stop
+    assert stop.count("running_note.finish") == 1
+    assert recorded["exit_code"] == 0
+    assert not recorded["running_note_left"]
+
+
+# The repeatability test already checks this path for tray Quit.
+@pytest.mark.parametrize(
+    "source", [name for name in QUIT_SOURCES if name != "tray Quit"]
+)
 def test_each_quit_source_takes_the_one_path_and_removes_the_note(
     source: str, tmp_path: Path
 ) -> None:
     scenario = QUIT_SOURCES[source]
     recorded = record_in_subprocess(scenario, tmp_path)
-    assert_matches_net(recorded, load_recorded()[scenario])  # the order, pinned
-    assert (tmp_path / "run" / QUIT_STARTED).exists()
-    stop = recorded["stop"]
-    places = [stop.index(part) for part in ONE_PATH]
-    assert places == sorted(places), f"{source}: {stop}"
-    assert stop.count("running_note.finish") == 1
-    assert recorded["exit_code"] == 0
-    assert not recorded["running_note_left"]
+    assert_matches_net(recorded, load_recorded()[scenario])
+    _assert_quit(tmp_path, recorded)
+    if scenario == "quit_windows_session_end":
+        # Another app can cancel a shutdown after the query. Close only
+        # when Windows says the session ends.
+        notes = recorded["notes"]
+        assert notes["after_query"] == {"stop": [], "note": True}
+        assert notes["after_cancelled_end"] == {"stop": [], "note": True}
+        assert notes["note_after_end"] is False
+        assert notes["commitDataRequest_receivers"] == 0  # Qt answers yes
 
 
 @pytest.mark.parametrize("source", ["tray Quit", "Windows session end"])
@@ -378,33 +394,13 @@ def test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline(
     )
 
 
-def test_session_end_quits_on_the_end_not_the_query(tmp_path: Path) -> None:
-    """Another app can cancel a shutdown after the query: nothing closes
-    until Windows says the session ends, and then all of it, at once."""
-    notes = record_in_subprocess("quit_windows_session_end", tmp_path)["notes"]
-    assert notes["after_query"] == {"stop": [], "note": True}
-    assert notes["after_cancelled_end"] == {"stop": [], "note": True}
-    assert notes["note_after_end"] is False
-    assert notes["commitDataRequest_receivers"] == 0  # Qt answers the query yes
-
-
-def test_a_frozen_interface_leaves_its_trace_through_mains_wiring(
-    tmp_path: Path,
-) -> None:
-    """The heartbeat and watch as `main` installs them (times shortened):
-    the blocked interface thread's frames land in this run's crash.log,
-    and a clean quit after it leaves no running note."""
-    recorded = record_in_subprocess("freeze_traced", tmp_path)
-    assert recorded["notes"]["trace_has_blocker"]
-    assert recorded["notes"]["trace_names_its_run"]
-    assert not recorded["running_note_left"]
-
-
 def details_of(work: Path) -> dict[str, Any]:
     """A run that freezes and quits cleanly (A), then one that crashes (B),
     then the start after (C) that sends B's details: C's notes."""
     a = record_in_subprocess("freeze_traced", work)
-    assert a["notes"]["trace_has_blocker"] and not a["running_note_left"]
+    assert a["notes"]["trace_has_blocker"]
+    assert a["notes"]["trace_names_its_run"]
+    assert not a["running_note_left"]
     done, _ = run_recorder("crash_fatal", work)
     assert done.returncode != 0, "the fault ended the run"
     assert (work / "run" / "data" / "running.json").exists()

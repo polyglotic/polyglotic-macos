@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 from tests.lexicon.sample import english_sample
 
+from polyglotic_desktop import os_words
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -52,6 +53,11 @@ from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 NOW = datetime(2026, 12, 15, 18, tzinfo=UTC)
 UTC_ZONE = QTimeZone(b"UTC")
 PCM = np.zeros(VAD_SAMPLE_RATE // 10, dtype=np.int16)
+_DELETE_BODY = (
+    "Their transcripts and recordings will be deleted. "
+    "Saved sentences and their audio stay."
+)
+_EXCLUDED_LIVE_NOTE = "Live sessions can't be deleted and were left out."
 
 
 def _archive(tmp_path: Path) -> SqliteHistory:
@@ -202,6 +208,22 @@ def _handle_confirm_dialog(
     QTimer.singleShot(0, respond)
 
 
+def _assert_confirm_dialog(
+    captured: list[dict[str, object]],
+    expected_title: str,
+    *,
+    excluded_live: bool = False,
+) -> None:
+    assert len(captured) == 1
+    assert captured[0]["text"] == expected_title
+    expected_informative = (
+        f"{_DELETE_BODY}\n\n{_EXCLUDED_LIVE_NOTE}" if excluded_live else _DELETE_BODY
+    )
+    assert captured[0]["informative"] == expected_informative
+    if not os_words.on_a_mac():
+        assert captured[0]["title"] == expected_title
+
+
 def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
     qapp: QApplication, tmp_path: Path
 ) -> None:
@@ -227,12 +249,7 @@ def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
         QTest.keyClick(page.list, Qt.Key.Key_Delete)
         _flush()
 
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete 3 sessions?"
-        assert captured[0]["text"] == (
-            "Their transcripts and recordings will be deleted. "
-            "Saved sentences and their audio stay."
-        )
+        _assert_confirm_dialog(captured, "Delete 3 sessions?")
         assert captured[0]["checkbox_text"] == (
             "Also delete saved sentences from these sessions, with their audio"
         )
@@ -268,8 +285,7 @@ def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
         _handle_confirm_dialog(confirm=True, captured=captured)
         QTest.mouseClick(page.tile_actions.delete_button, Qt.MouseButton.LeftButton)
         _flush()
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete 3 sessions?"
+        _assert_confirm_dialog(captured, "Delete 3 sessions?")
         assert archive.list_sessions() == []
     finally:
         hide_toast()
@@ -343,8 +359,7 @@ def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
         page.list.setFocus()
         QTest.keyClick(page.list, Qt.Key.Key_Delete)
         _flush()
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete this session?"
+        _assert_confirm_dialog(captured, "Delete this session?")
         assert captured[0]["checkbox_checked"] is False
         assert archive.get_session("s1") is None
         assert vocab.sentence(s1_saved.id) is not None
@@ -571,9 +586,7 @@ def test_live_session_is_never_deleted_alone_or_in_multi_select(
         QTest.keyClick(page.list, Qt.Key.Key_Delete)
         _flush()
 
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete 2 sessions?"
-        assert "live" in str(captured[0]["informative"]).lower()
+        _assert_confirm_dialog(captured, "Delete 2 sessions?", excluded_live=True)
         assert {h.id for h in archive.list_sessions()} == {"live-1"}
     finally:
         hide_toast()
@@ -972,8 +985,7 @@ def test_delete_filtered_out_session_from_session_page_falls_back_to_archive_and
         delete_action.trigger()
         _flush()
 
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete this session?"
+        _assert_confirm_dialog(captured, "Delete this session?")
         assert archive.get_session("s2") is None
         assert page.session is None
         assert current_toast() is not None
@@ -989,8 +1001,7 @@ def test_delete_filtered_out_session_from_session_page_falls_back_to_archive_and
         _handle_confirm_dialog(confirm=True, captured=captured)
         page.delete_sessions(("g1",))
         _flush()
-        assert len(captured) == 1
-        assert captured[0]["title"] == "Delete 2 sessions?"
+        _assert_confirm_dialog(captured, "Delete 2 sessions?")
         assert archive.get_session("g1") is None
         assert archive.get_session("g2") is None
         hide_toast()

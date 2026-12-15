@@ -40,8 +40,7 @@ def learner(chosen: frozenset[ChosenWords] = EDGE) -> LearningTools:
 
 
 def shown(text: str, meant: str, pairs: tuple[Pair, ...] = ()) -> Line:
-    """The line as a window with its links kept shows it: the quiet view
-    keeps them for the hover (`shown_links`)."""
+    """Keep links for name detection even while no link is highlighted."""
     view = CaptionLines(
         (APP,), EN, keep=10, options=DisplayOptions(word_links=WordLinks.HOVER)
     )

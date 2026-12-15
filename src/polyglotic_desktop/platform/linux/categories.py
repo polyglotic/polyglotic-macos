@@ -1,18 +1,9 @@
-"""Which category a Linux app is - browser, video, call, game, music or other
-- and, for well-known apps, the public name people know it by: Windows'
-known-apps list (`platform/windows/categories.py`) by the executable's name
-on Linux instead (polyglotic-hq 546, 561).
+"""Linux app categories and local display names (polyglotic-hq 546, 561).
 
-An app is known by its **executable's name** as the sound server reports it
-(`application.process.binary`, `PlayingApp.name`): `firefox`, `chrome`,
-`Discord`, the same in every language. The public name is what the app
-picker shows and the only name of an app that may leave the PC, only in
-usage statistics the user agreed to share (polyglotic-hq DECISIONS.md #30) -
-so every public name here is one Windows' list already has, which
-polyglotic-server's tracking plan lists. Linux-only apps (GNOME's Videos,
-Celluloid, Rhythmbox) have a category and a name for the learner's eyes,
-but no public name until the tracking plan names them; they leave the PC
-only as their category.
+The sound server's executable name (`application.process.binary`) is
+stable across languages. The picker can use a shared label such as
+Discord or a Linux-specific one such as Videos for `totem`. All labels
+stay on the device, including when usage statistics are enabled (#304).
 
 The executables' names are from knowledge, not each checked on a desktop
 (2026-11-20): a wrong one is never matched, so the app is "other" with its
@@ -23,7 +14,7 @@ folders), from the process's own executable.
 
 from polyglotic_desktop.ports.capture import CommonApp, SourceCategory
 
-# executable (lower case) -> (category, the name shown, public: may leave the PC)
+# executable (lower case) -> (category, local label, also on the Windows list)
 _KNOWN_APPS: dict[str, tuple[SourceCategory, str, bool]] = {
     # browsers
     "firefox": (SourceCategory.BROWSER, "Firefox", True),
@@ -126,19 +117,12 @@ def category_of(executable: str | None, path: str | None = None) -> SourceCatego
 
 
 def known_name(executable: str | None) -> str | None:
-    """The public name of the app whose executable is `executable`, if it's
-    on the known-apps list and may leave the PC; None for any other app."""
+    """The shared label for apps also on the Windows list, otherwise None."""
     known = _KNOWN_APPS.get(_key(executable))
     return known[1] if known is not None and known[2] else None
 
 
 def shown_name(executable: str | None) -> str | None:
-    """The name the list gives the app for the learner's eyes (GNOME's
-    Videos, though not a public one), or None if it isn't listed."""
+    """The local label, including platform-specific names such as Videos."""
     known = _KNOWN_APPS.get(_key(executable))
     return known[1] if known is not None else None
-
-
-def known_names() -> frozenset[str]:
-    """Every public name on Linux's known-apps list."""
-    return frozenset(name for _, name, public in _KNOWN_APPS.values() if public)

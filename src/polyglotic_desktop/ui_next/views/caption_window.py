@@ -38,11 +38,10 @@ values, today's Captions page). `Notices` picks the one line a window
 shows over its top band.
 """
 
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass, field, replace
 from enum import StrEnum
 
-from polyglotic_desktop.core.learning.curriculum import DEFAULT_SIZE as CURRICULUM_SIZE
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import (
@@ -638,36 +637,6 @@ class TextEdge(StrEnum):
     """An outline all round: the most readable over a busy, bright video."""
 
 
-class MarksIn(StrEnum):
-    """Which line of a clause the learner's words are marked in - word
-    introductions, saved words, the quiet view's chosen words (polyglotic-hq
-    526; the user, 2026-11-19: words were highlighted in the translation)."""
-
-    LEARNED = "learned"
-    """The line in the language being learned: what was said when its
-    language is learned, else its translation when that is. The default."""
-    BOTH = "both"
-    """Every line in a language the learner learns (as before 526)."""
-    SAID = "said"
-    """What was said only."""
-
-
-def rows_marked(
-    rows: Sequence[tuple[int, bool, bool]], marks_in: MarksIn
-) -> frozenset[int]:
-    """Which of a caption's rows get the learner's marks. `rows`: each
-    row's clause, whether it is what was said, and whether its language is
-    one the learner learns."""
-    learned = {n for n, (_, _, learns) in enumerate(rows) if learns}
-    if marks_in is MarksIn.BOTH:
-        return frozenset(learned)
-    said = {n for n in learned if rows[n][1]}
-    if marks_in is MarksIn.SAID:
-        return frozenset(said)
-    covered = {rows[n][0] for n in said}  # clauses whose own words are learned
-    return frozenset(said | {n for n in learned if rows[n][0] not in covered})
-
-
 LIGHT_PANEL = "#eceef2"
 LIGHT_TEXT = "#15171c"
 LIGHT_TRANSLATION = "#614500"
@@ -750,10 +719,6 @@ class CaptionLook:
     said_in_link_colours: bool = True
     """Linked words in what was said take their link's colour, as their
     underline has (395)."""
-    marks_in: MarksIn = MarksIn.LEARNED
-    """Which line of a clause the learner's words are marked in."""
-    curriculum_size: int = CURRICULUM_SIZE
-    """How many words our curriculum's active set holds (473: 50)."""
     translation_in_link_colours: bool = True
     """Linked words in the translation take their link's colour - each on
     its own (431: the user, 2026-11-17, "toggleable separately"). With

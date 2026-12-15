@@ -223,8 +223,7 @@ def test_arabic_is_never_slanted_and_latin_may_be() -> None:
 
 
 def test_chinese_japanese_and_korean_are_never_slanted() -> None:
-    """526 (DECISIONS #230 item 3): the quiet view is italic throughout,
-    but a computer's slant of Chinese is harder to read."""
+    """A synthetic slant makes Chinese harder to read (DECISIONS #230)."""
     for language in ("zh", "zh-hant", "yue", "ja", "ko"):
         assert fonts.upright(language)
     assert not fonts.upright("vi") and not fonts.upright("ru")
@@ -338,17 +337,21 @@ def test_a_reading_is_in_a_real_semibold_or_its_texts_weight() -> None:
     """479: with Medium alone, a reading asked for at DemiBold got a bold
     Qt made up, some letters lighter than others."""
     engine = CaptionLayout()
-    chinese = engine._font(row("我们", "zh"), 1.0, False)
-    reading = reading_lines.reading_font(chinese)
-    assert reading.families()[0] == fonts.default_family("zh")
-    # The plain system face (952) can have just one weight, e.g. Micro Hei.
-    family = QFontInfo(chinese).family()
-    assert QFontInfo(reading).family() == family
-    semibold = QFont.Weight.DemiBold
-    available = [QFontDatabase.weight(family, s) for s in QFontDatabase.styles(family)]
-    assert reading.weight() == (
-        semibold if any(w >= semibold for w in available) else chinese.weight()
-    )
+    # Micro Hei can have a single weight. The bundled Thai face has just
+    # Medium, but a system installation can add real heavier weights.
+    for text, language in (("我们", "zh"), ("สวัสดี", "th")):
+        font = engine._font(row(text, language), 1.0, False)
+        reading = reading_lines.reading_font(font)
+        assert reading.families()[0] == fonts.default_family(language)
+        family = QFontInfo(font).family()
+        assert QFontInfo(reading).family() == family
+        semibold = QFont.Weight.DemiBold
+        available = [
+            QFontDatabase.weight(family, s) for s in QFontDatabase.styles(family)
+        ]
+        assert reading.weight() == (
+            semibold if any(w >= semibold for w in available) else font.weight()
+        )
     # over Ma Shan Zheng, in Noto Sans SC's real SemiBold (532)
     brushed = CaptionLayout(
         replace(CaptionStyle(), faces=(("zh", "Ma Shan Zheng Captions"),))
@@ -356,8 +359,6 @@ def test_a_reading_is_in_a_real_semibold_or_its_texts_weight() -> None:
     brushed_reading = reading_lines.reading_font(brushed)
     assert brushed_reading.weight() == QFont.Weight.DemiBold
     assert brushed_reading.families()[0] == "Noto Sans SC Captions"
-    thai = engine._font(row("สวัสดี", "th"), 1.0, False)
-    assert reading_lines.reading_font(thai).weight() == QFont.Weight.Medium
 
 
 @pytest.mark.usefixtures("faces")

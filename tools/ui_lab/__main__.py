@@ -11,10 +11,9 @@ python -m tools.ui_lab design [--accept]     # the design detector's findings (d
 python -m tools.ui_lab seen                  # the strings shown most: build/ui-lab/seen.tsv
 python -m tools.ui_lab languages [--jobs 4]  # every other language, its checks gated
 
-Approving never removes a golden; `prune` is the only step that does
-(polyglotic-hq 258). It needs a reason - the intended change, its commit -
-written with what it changed to the approval log (`goldens/APPROVALS.md`,
-polyglotic-hq 999). On the user's PC, off CI, the command waits for the
+Approval records the intended change and its commit in the machine's
+`goldens/<machine>/APPROVALS.md` (polyglotic-hq 999). Only `prune` removes
+goldens (polyglotic-hq 258). On the user's PC, off CI, the command waits for the
 shared Qt lock and 3.0 GB free, and holds the lock while it runs
 (`tools/qt_lock.py`, polyglotic-hq 563).
 """
@@ -208,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 1
         return prune(resolved_goldens)
-    i18n.build()  # the .qm files the states' text comes from (not committed: 0034)
+    i18n.ensure_built()  # the .qm files the states' text comes from (not committed: 0034)
     # the learner's own languages as the interface language's, never this
     # PC's: the pictures are the same on any machine and say nothing of
     # whose it is (polyglotic-hq 293)
@@ -348,7 +347,9 @@ def main(argv: list[str] | None = None) -> int:
     for line in new_design:
         print(f"design - {line}", file=sys.stderr)
     (out / "design.md").write_text(
-        judge.design_markdown(results, baseline_path=resolved_design),
+        judge.design_markdown(
+            results, baseline_path=resolved_design if golden_store is not None else None
+        ),
         encoding="utf-8",
     )
     if differ:
@@ -451,11 +452,13 @@ def design_run(
         judge.design_markdown(results, baseline_path=baseline_path), encoding="utf-8"
     )
     found = [(r.state, f) for r in results if r.gated for f in r.design]
-    target = baseline_path or design.BASELINE
+    if baseline_path is None:
+        print(f"{len(found)} design finding(s), no baseline: {out / 'design.md'}")
+        return 0
     if accept:
-        target.parent.mkdir(parents=True, exist_ok=True)
-        print(f"{design.accept(found, target)} finding(s) in {target}")
-    new = design.new(found, design.baseline(target))
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        print(f"{design.accept(found, baseline_path)} finding(s) in {baseline_path}")
+    new = design.new(found, design.baseline(baseline_path))
     print(f"{len(found)} design finding(s), {len(new)} new: {out / 'design.md'}")
     return 0
 

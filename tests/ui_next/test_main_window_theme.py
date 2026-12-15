@@ -334,10 +334,8 @@ def _with_settings(theme: style.Theme, *, expand: str = "") -> MainWindow:
 def test_a_theme_change_on_settings_looks_as_built_in_the_theme(
     qapp: QApplication,
 ) -> None:
-    """Settings' eight rows are one short page now (decision 0306), styled
-    as any page: a theme change on it restyles it, and it looks as in a
-    window built in the theme - the rows and a caption window's readings
-    and links alike."""
+    """Changing the theme should match a fresh window in that theme on
+    both the Settings overview and the caption details page."""
     window = _with_settings(LIGHT)
     built_dark = _with_settings(DARK)
     try:

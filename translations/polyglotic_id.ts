@@ -374,11 +374,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Quiet view: captions in grey and gold, only your chosen words in blue, no underlines. Point at a word to see the word it&apos;s linked to</source>
-        <translation>Tampilan tenang: subtitle abu-abu dan emas, hanya kata pilihanmu yang berwarna biru, tanpa garis bawah. Arahkan penunjuk ke kata untuk melihat padanannya</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Furigana above Japanese: turn it on in Settings, under Readings</source>
         <translation>Furigana di atas bahasa Jepang: aktifkan di Pengaturan, bagian Bacaan</translation>
     </message>
@@ -655,11 +650,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Your speech is shown here: your mic is sent for your captions only while this is on</source>
-        <translation>Ucapanmu tampil di sini. Audio mikrofon dikirim untuk membuat subtitle ucapanmu hanya saat opsi ini aktif</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Subtitle {app}</translation>
     </message>
@@ -828,6 +818,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>Caption actions</source>
         <translation>Tindakan untuk subtitle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <source>Hide side panel</source>
+        <translation type="unfinished">Sembunyikan panel samping</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
@@ -4600,11 +4595,6 @@
         <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
         <source>Romanian</source>
         <translation>Rumania</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/languages.py"/>
-        <source>This sounds like {language}. Always hear it as {language}?</source>
-        <translation>Ini terdengar seperti {language}. Selalu dengar sebagai {language}?</translation>
     </message>
 </context>
 <context>
@@ -8572,26 +8562,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Also fix it in the transcript</source>
-        <translation type="unfinished">Perbaiki juga di transkrip</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Save edit</source>
-        <translation type="unfinished">Simpan suntingan</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Cancel</source>
-        <translation type="unfinished">Batal</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
-        <source>Back to as heard</source>
-        <translation type="unfinished">Pulihkan seperti terdengar</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/panel_cards.py"/>
         <source>Looked up</source>
         <translation type="unfinished">Dicari</translation>
     </message>
@@ -8627,13 +8597,13 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Words</source>
-        <translation type="unfinished">Kata</translation>
+        <source>Transcript</source>
+        <translation type="unfinished">Transkrip</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
-        <source>Transcript</source>
-        <translation type="unfinished">Transkrip</translation>
+        <source>Words</source>
+        <translation type="unfinished">Kata</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/side_panel.py"/>
@@ -9547,8 +9517,38 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Renews at {price} on {date}, then {full_price} from {full_date}. Cancel any time.</source>
+        <translation type="unfinished">Diperpanjang seharga {price} pada {date}, lalu {full_price} mulai {full_date}. Batalkan kapan saja.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
         <source>Renews at {price} on {date}. Cancel any time.</source>
         <translation>Diperpanjang seharga {price} pada {date}. Batalkan kapan saja.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes tax</source>
+        <translation type="unfinished">Termasuk pajak</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes GST</source>
+        <translation type="unfinished">Termasuk GST</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Includes VAT</source>
+        <translation type="unfinished">Termasuk PPN</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Tax added at checkout</source>
+        <translation type="unfinished">Pajak ditambahkan saat pembayaran</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>
+        <source>Any tax is shown at checkout</source>
+        <translation type="unfinished">Pajak (jika ada) ditampilkan saat pembayaran</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/upgrade.py"/>

@@ -670,7 +670,7 @@ def test_scroll_keeps_visible_rows_of_a_partly_clipped_older_caption(
     assert found
 
 
-def test_a_translation_never_shows_without_the_line_it_translates(
+def test_a_translation_stays_visible_after_its_original_scrolls_out(
     qapp: QApplication,
 ) -> None:
     """DECISIONS #379 (supersedes 2464 at-rest whole-pair snapping): when an

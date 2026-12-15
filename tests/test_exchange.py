@@ -167,6 +167,109 @@ def test_empty_lookup_waiting_is_dropped_when_a_deletion_is_applied() -> None:
     assert all(item.kind != "learning" for item in rig.outbox.waiting())
 
 
+def test_empty_lookup_is_sent_standalone_without_batch_matching_protocol_example() -> (
+    None
+):
+    rig = Rig()
+    rig.exchange.choose_consent(False, False, False, word_gaps=True)
+    rig.answer(rig.open())
+    rig.exchange.heard(protocol.LearningState(cursor="1"))
+    rig.exchange.closed()
+
+    assert rig.exchange.lookup_empty("example", "en")
+    assert rig.exchange.lookup_empty("other", "en")
+
+    sent = rig.open()
+    learning_messages = [m for m in sent if m["type"] == "learning"]
+    assert len(learning_messages) == 2
+    assert learning_messages[0] == example("learning.lookup_empty")
+    assert "batch" not in learning_messages[0]
+    assert learning_messages[1] == {
+        "type": "learning",
+        "events": [{"kind": "lookup_empty", "language": "en", "word": "other"}],
+    }
+    assert "batch" not in learning_messages[1]
+    assert not rig.exchange.has_waiting()
+    rig.exchange.heard(protocol.LearningState(cursor="2"))
+    assert rig.exchange.settled()
+
+    rig.exchange.closed()
+    assert rig.open() == [{"type": "learning_sync", "since": "2"}]
+
+
+def test_empty_lookup_is_never_mixed_with_normal_learning_events() -> None:
+    rig = Rig()
+    rig.exchange.choose_consent(False, False, False, word_gaps=True)
+    rig.answer(rig.open())
+    rig.exchange.closed()
+
+    rig.exchange.learning(WordLookedUp(WORD, AT))
+    rig.exchange.learning(WordSaved(WORD, AT))
+    assert rig.exchange.lookup_empty("example", "en")
+    rig.exchange.learning(WordStatusChanged(WORD, WordStatus.KNOWN, AT))
+    assert rig.exchange.lookup_empty("other", "en")
+
+    learning_messages = [m for m in rig.open() if m["type"] == "learning"]
+    assert len(learning_messages) == 4
+    assert isinstance(learning_messages[0].get("batch"), str)
+    assert [e["kind"] for e in learning_messages[0]["events"]] == ["looked_up", "saved"]
+    assert "batch" not in learning_messages[1]
+    assert learning_messages[1]["events"] == [
+        {"kind": "lookup_empty", "language": "en", "word": "example"}
+    ]
+    assert isinstance(learning_messages[2].get("batch"), str)
+    assert [e["kind"] for e in learning_messages[2]["events"]] == ["status"]
+    assert "batch" not in learning_messages[3]
+    assert learning_messages[3]["events"] == [
+        {"kind": "lookup_empty", "language": "en", "word": "other"}
+    ]
+
+    rig.answer(learning_messages)
+    assert rig.exchange.lookup_empty("front", "en")
+    rig.exchange.learning(WordLookedUp(WORD, AT))
+    more_learning = [m for m in rig.more() if m["type"] == "learning"]
+    assert len(more_learning) == 2
+    assert "batch" not in more_learning[0]
+    assert more_learning[0]["events"] == [
+        {"kind": "lookup_empty", "language": "en", "word": "front"}
+    ]
+    assert isinstance(more_learning[1].get("batch"), str)
+    assert [e["kind"] for e in more_learning[1]["events"]] == ["looked_up"]
+
+
+def test_empty_lookup_does_not_poison_learning_batches_across_reconnects() -> None:
+    rig = Rig()
+    rig.exchange.choose_consent(False, False, False, word_gaps=True)
+    rig.answer(rig.open())
+    rig.exchange.heard(protocol.LearningState(cursor="1"))
+    rig.exchange.closed()
+
+    rig.exchange.learning(WordLookedUp(WORD, AT))
+    assert rig.exchange.lookup_empty("example", "en")
+    rig.exchange.learning(WordSaved(WORD, AT))
+
+    first = [m for m in rig.open() if m["type"] == "learning"]
+    assert len(first) == 3
+    assert "batch" not in first[1]
+
+    rig.exchange.closed()  # dropped before any `received`
+    again = [m for m in rig.open() if m["type"] == "learning"]
+    assert len(again) == 1
+    assert isinstance(again[0].get("batch"), str)
+    assert [e["kind"] for e in again[0]["events"]] == ["looked_up", "saved"]
+
+    rig.answer(again)
+    assert not rig.exchange.has_waiting()
+    rig.exchange.heard(protocol.LearningState(cursor="2"))
+    assert rig.exchange.settled()
+
+    rig.exchange.learning(WordStatusChanged(WORD, WordStatus.LEARNING, AT))
+    follow_up = [m for m in rig.more() if m["type"] == "learning"]
+    assert len(follow_up) == 1
+    assert isinstance(follow_up[0].get("batch"), str)
+    assert [e["kind"] for e in follow_up[0]["events"]] == ["status"]
+
+
 def test_the_agreement_accepted_goes_with_every_consent_after_it() -> None:
     """polyglotic-hq 185: the tester agreement accepted at start goes with
     the consent, as the server's example has it - and with every later

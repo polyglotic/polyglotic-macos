@@ -447,19 +447,3 @@ def own_targets(windows_languages: Iterable[str]) -> list[str]:
     (in the user's order) that captions are translated into, each once."""
     found = (caption_language_of(tag) for tag in windows_languages)
     return list(dict.fromkeys(code for code in found if code))
-
-
-def named_question(code: str) -> str:
-    """A caption window's question once Detect has heard one language
-    steadily: "This sounds like Russian. Always hear it as Russian?"."""
-    #: Asked on a caption window after several captions in a row in one
-    #: language; Yes names it, so every caption is heard as {language}
-    return in_sentence(
-        _tr(
-            QT_TRANSLATE_NOOP(
-                "Languages",
-                "This sounds like {language}. Always hear it as {language}?",
-            )
-        ),
-        language=spoken_name(code),
-    )

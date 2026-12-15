@@ -1,21 +1,37 @@
 # Run the desktop QA on GitHub's Macs
 
-From a desktop worktree, use the HQ remote test launcher. It scans and filters the snapshot before dispatching the existing workflow on the public spike. The macOS job uses an Apple silicon macOS 15 GUI session. Each interactive job gets one machine and one process. The commands below use PowerShell and assume the HQ scripts directory is in `$HqScripts`.
+In Actions, open [Mac desktop QA](../.github/workflows/macos-deep-qa.yml)
+and select **Run workflow** on the branch under review. Choose
+`macos-15` or `macos-26` (default) and one scenario. Each run gets its
+own GitHub-hosted Apple silicon desktop.
 
-```powershell
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --with pyobjc-framework-Quartz==13.0 python -m tools.macos_window_qa out/{}' --items windows
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --no-sync python -m tools.macos_sweep_evidence out/{}' --items settings
-python -I "$HqScripts/remote_test.py" . --os macos --shards 2 --processes 1 --each 'uv run --no-sync python -m tools.macos_ui_lab {}' --items en,zh_CN
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --no-sync python -m tools.macos_full_screen_checks out/{}.json' --items full-screen
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --no-sync python -m tools.macos_audio_qa out/{}' --items audio
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --with pyobjc-framework-Quartz==13.0 python -m tools.macos_audio_permission_qa out/{}' --items permission
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'uv run --no-sync python -m tools.capture_choice_qa out/{}' --items capture-choice
-python -I "$HqScripts/remote_test.py" . --os windows --shards 1 --processes 1 --each 'uv run --no-sync python -m tools.capture_choice_qa out/{}' --items capture-choice
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'bash tools/package/macos_qa.sh {}' --items bundle
-python -I "$HqScripts/remote_test.py" . --os macos --shards 1 --processes 1 --each 'bash tools/package/macos_preview_qa.sh {}' --items preview
+| Scenario | Evidence under `out/` |
+|---|---|
+| `windows` | `windows/` |
+| `audio-permission` | `permission/` |
+| `capture-choice` | `capture-choice/` |
+| `settings` | `settings/` |
+| `bundle` | `bundle/` |
+| `ui-lab-en`, `ui-lab-zh` | `ui-lab/en/`, `ui-lab/zh_CN/` |
+
+Download `desktop-<runner>-<scenario>-<run ID>` from the run summary
+within one day. The workflow uploads the contents of `out/` even after
+a scenario fails unless the job was cancelled. Keep the evidence with
+the review and check the individual measurements.
+
+The broader [macOS workflow](../.github/workflows/macos.yml) includes
+full-screen checks under `parity` and BlackHole checks under `capture`.
+For focused runs in a disposable hosted job, after installing dependencies
+and building translations, these probes also have direct entry points.
+
+```sh
+uv run --no-sync python -m tools.macos_full_screen_checks out/full-screen.json
+uv run --no-sync python -m tools.macos_audio_qa out/audio
+bash tools/package/macos_preview_qa.sh preview
 ```
 
-The launcher prints the Actions link and downloads each artifact to `build/remote-test/<run-id>/junit-<shard>/` before removing the temporary branch and hosted artifacts. Keep the downloaded evidence with the review. The pytest summary counts scenarios. Read the per-step results to see what each scenario established.
+The capture-choice probe also runs in a disposable hosted Windows job
+with `uv run --no-sync python -m tools.capture_choice_qa out/capture-choice`.
 
 ## Window checks
 
@@ -25,9 +41,9 @@ Open `windows/steps.json`. Each row names the app's widget grab and a JPEG of th
 
 For a shorter window run, pass `geometry`, `status`, or `anki` after the output directory. The cursor check samples the WindowServer cursor image while the app is active and checks a visible directional handle while Finder owns the pointer. The audio-permission scenario plays a generated clip, leaves the native recording permission denied, opens the recovery pane and saves content-free tap counters. The capture-choice scenario measures applied source plans and listening sessions during app enumeration and deliberate source changes.
 
-The manual `Mac desktop QA` workflow offers `macos-15` and `macos-26` on GitHub-hosted Apple silicon. Choose a runner and one scenario. A current TCC grant is required to establish positive system capture. Record the OS version, the denial or grant, and the actual measurements with the result.
+A current TCC grant is required to establish positive system capture. Record the OS version, the denial or grant, and the actual measurements with the result.
 
-The UI lab runs each state in a fresh Cocoa process. A state that throws, times out, or fails its visual checks is recorded in `ui-lab/<language>/states.json`. Each completed state has its own PNG and detailed JSON. On Cocoa the sign-out question uses a native alert. The runner photographs that alert, checks both localized AppKit buttons, activates Cancel and verifies the result. The two slide-animation states explicitly use the motion-enabled preference because the hosted Mac enables Reduce Motion. Compare an English picture with the corresponding Windows picture in `tools/ui_lab/goldens/`. Timing budgets and pixel differences across operating systems are separate from missing controls or illegible text.
+The UI lab runs each state in a fresh Cocoa process. A state that throws, times out, or fails its visual checks is recorded in `ui-lab/<language>/states.json`. Each completed state has its own PNG and detailed JSON. On Cocoa the sign-out question uses a native alert. The runner photographs that alert, checks both localized AppKit buttons, activates Cancel and verifies the result. The two slide-animation states explicitly use the motion-enabled preference because the hosted Mac enables Reduce Motion. Compare an English picture with the corresponding Windows picture in [the Windows CI set](../tools/ui_lab/goldens/gpubox/). Timing budgets and pixel differences across operating systems are separate from missing controls or illegible text.
 
 The bundle job uses the packaging build and a local two-version update feed on the disposable runner. It downloads the dictionaries from their pinned sources, signs the build ad hoc, runs the install and login-item checks, and rehearses an update. The evidence contains reports. The separate preview command returns an ad-hoc signed `Polyglotic Preview.app` in a zip, its SHA-256, the preview bundle identity and window measurements from launching the extracted copy. Its Keychain service, data, cache and instance lock are separate. Application updates are disabled for the preview. The package script runs only in a disposable hosted checkout.
 

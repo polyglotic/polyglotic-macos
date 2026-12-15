@@ -4,7 +4,7 @@ on GitHub's Windows machine).
 
 Slow, so it runs only with PROOF_E2E=1. Run it directly
 (`python tests/tools/proof/test_self_diff_end_to_end.py`), which sets that
-and runs this file through pytest, or through `scripts/remote_test.py --each`.
+and runs this file through pytest.
 """
 
 from __future__ import annotations

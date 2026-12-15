@@ -3,13 +3,13 @@
 import sqlite3
 import subprocess
 import sys
-import tarfile
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from tools.settings_corpus.reopen import ReleaseSourceUnavailable, extract_release_src
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
 from polyglotic_desktop.ports.learning import (
@@ -71,19 +71,11 @@ def _write_ten_edits(path: Path) -> None:
 def test_last_release_refuses_new_file_and_its_ten_edits_migrate(
     tmp_path: Path,
 ) -> None:
-    release = tmp_path / "release-0.1.13"
     commit = "29173f36f"
-    available = subprocess.run(
-        ["git", "cat-file", "-e", f"{commit}^{{commit}}"], check=False
-    )
-    if available.returncode:
+    try:
+        release_src = extract_release_src(commit, tmp_path / "release-0.1.13")
+    except ReleaseSourceUnavailable:
         pytest.skip(f"0.1.13 git history is unavailable ({commit})")
-    archive = tmp_path / "release-0.1.13.tar"
-    subprocess.run(
-        ["git", "archive", "--format=tar", "-o", archive, commit, "src"], check=True
-    )
-    with tarfile.open(archive) as files:
-        files.extractall(release, filter="data")
 
     new_file = tmp_path / "new.sqlite"
     _write_ten_edits(new_file)
@@ -133,9 +125,10 @@ store.close()
         [
             sys.executable,
             "-I",
+            "-B",
             "-c",
             script,
-            str(release / "src"),
+            str(release_src),
             str(Path(__file__).resolve().parents[1]),
             str(new_file),
             str(old_file),

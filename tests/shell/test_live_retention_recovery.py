@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -30,6 +31,7 @@ from tests.shell import recorder
 from tests.shell.test_live_retention import OTHER, PLAYER, choose
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
+import polyglotic_desktop.main.session_retention as live_retention
 from polyglotic_desktop.adapters.run_health import CleanShutdown
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.connection.reconnect import LISTENING_MOVED
@@ -45,6 +47,7 @@ from polyglotic_desktop.ports.history import HistoryDeleteError
 from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
 from polyglotic_desktop.ui_next.toast import current_toast
+from polyglotic_desktop.ui_next.views.caption_window import END_CARD_SEC
 
 BURST = np.tile(PCM.astype(np.float32) / 32768, 12)
 ABRUPT_EXIT = 73
@@ -65,6 +68,19 @@ def _press_record(window) -> None:
     if not window.record_button.isChecked():
         QTest.mouseClick(window.record_button, Qt.MouseButton.LeftButton)
     assert window.record_button.isChecked()
+
+
+def _expire_cards(*windows) -> None:
+    # Advance the actual single-shot timers after the click. Both cards
+    # must finish so a stray deletion of the neighbour is observable.
+    for window in windows:
+        card = window.findChild(EndSessionCard)
+        assert card is not None and card._timer.isActive()
+        card._timer.setInterval(0)
+    _wait_for(
+        lambda: all(window.findChild(EndSessionCard) is None for window in windows),
+        "Session cards did not close",
+    )
 
 
 def _recording_bytes(data: Path, session: str) -> dict[str, bytes]:
@@ -138,7 +154,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
     everything_else = case == "non-app-everything-else"
     replay_entered, release_replay = Event(), Event()
     crash_armed = Event()
-    left, observed_absence, observed_arrival = Event(), Event(), Event()
+    left = Event()
     if case in {
         "never-before-play-set",
         "absent-excluded-record",
@@ -185,9 +201,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
 
     def playing_apps(_self) -> list[PlayingApp]:
         if left.is_set():
-            observed_absence.set()
             return [PlayingApp(102, OTHER, True, SourceCategory.MUSIC)]
-        observed_arrival.set()
         known = (
             PLAYER_KNOWN
             if case in {"known-name-stops-record", "excluded-sqlite-crash"}
@@ -280,6 +294,16 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         discard_clip(self, session)
 
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
+        # Exercise the production scan and queued delivery. The poll interval
+        # is unrelated to whether a changed app list enforces the exclusion.
+        if case in {
+            "absent-excluded-record",
+            "known-name-stops-record",
+            "excluded-sqlite-crash",
+            "desk-away",
+        }:
+            patch.setattr(main_mod, "APP_CHECK_MS", 150)
+
         def answer_quit() -> None:
             modal = QApplication.activeModalWidget()
             if not isinstance(modal, QMessageBox):
@@ -675,6 +699,19 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             pill = row.findChild(QToolButton, "picker.keep_session")
             return pill if pill is not None and pill.isVisible() else None
 
+        def set_playing(playing: bool) -> None:
+            if playing:
+                left.clear()
+            else:
+                left.set()
+            expected = {PLAYER, OTHER} if playing else {OTHER}
+            # The worker can answer before Qt applies its result. Check the
+            # list consumed by the UI, including the positive control app.
+            _wait_for(
+                lambda: {app.name for app in desktop.apps.playing_apps()} == expected,
+                f"Capture did not report the changed app list {expected}",
+            )
+
         if case == "absent-excluded-record":
             assert desktop.settings.value.history_never_keep_from == (PLAYER,)
             _wait_for(
@@ -696,12 +733,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 "Record was enabled for an excluded app absent at launch"
             )
             assert first.record_button.toolTip() == EndSessionCard.never_keep_reason()
-            left.clear()
-            observed_arrival.clear()
-            QTest.qWait(6500)
-            assert observed_arrival.is_set(), (
-                "Capture did not poll after excluded app started playing"
-            )
+            set_playing(True)
             clips.frame(first.source, clips.clock(), BURST)
             clips.drain()
             assert clips.mode(first.source) is None
@@ -728,12 +760,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             assert desktop.settings.value.history_never_keep_from == (PLAYER_KNOWN,)
             _press_record(first)
             assert clips.mode(first.source) == ClipMode.SESSION
-            left.clear()
-            observed_arrival.clear()
-            QTest.qWait(6500)
-            assert observed_arrival.is_set(), (
-                "Capture did not poll after known-name excluded app started playing"
-            )
+            set_playing(True)
             QApplication.processEvents()
             clips.frame(first.source, clips.clock(), BURST)
             clips.drain()
@@ -788,12 +815,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             )
             assert any(name.endswith(".opus") for name in before_files)
             assert any(name.endswith(".json") for name in before_files)
-            left.clear()
-            observed_arrival.clear()
-            QTest.qWait(6500)
-            assert observed_arrival.is_set(), (
-                "Capture did not poll after known-name excluded app started playing"
-            )
+            set_playing(True)
             QApplication.processEvents()
             assert history.recorder.flush()
             clips.drain()
@@ -857,11 +879,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             QTest.mouseClick(second.record_button, Qt.MouseButton.LeftButton)
             clips.drain()
             _play_session(clips, b.session_id)
-            left.set()
-            QTest.qWait(6500)
-            assert observed_absence.is_set(), (
-                "Capture did not poll the changed app list"
-            )
+            set_playing(False)
             ref = publish(first, "late-excluded", "Late excluded caption")
             point = QPointF(first.width() // 2, 25)
             QApplication.sendEvent(
@@ -873,8 +891,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 QTest.mouseClick(first.record_button, Qt.MouseButton.LeftButton)
             recording = first.record_button.isChecked()
             session = ref.session_id if ref else history.session_id_for(first.source)
-            left.clear()
-            QTest.qWait(6500)
+            set_playing(True)
             returned = publish(first, "returned-excluded", "Excluded after returning")
             assert returned is None or returned.session_id == session
             clips.frame(first.source, clips.clock(), BURST)
@@ -1050,7 +1067,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             discard = second.findChild(QPushButton, "caption.end_session.dont_keep")
             assert discard is not None and discard.isVisible() and discard.isEnabled()
             QTest.mouseClick(discard, Qt.MouseButton.LeftButton)
-            QTest.qWait(12500)
+            _expire_cards(second)
             _wait_for(
                 lambda: archive.get_session(ids["b"]) is None,
                 "B's end card did not discard B",
@@ -1064,7 +1081,10 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 _wait_for(
                     lambda: chip.text() == "Not kept · Undo", "Undo was not offered"
                 )
-                QTest.qWait(5500)
+                _wait_for(
+                    lambda: archive.get_session(session) is None,
+                    "Live discard did not expire",
+                )
                 assert history.recorder.flush()
                 assert archive.get_session(session) is None
             server.close_all(LISTENING_MOVED)
@@ -1093,7 +1113,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 button = first.findChild(QPushButton, "caption.end_session.dont_keep")
                 if button is not None and button.isVisible() and button.isEnabled():
                     QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-                    QTest.qWait(13500)
+                    _expire_cards(first, second)
                 assert history.recorder.flush()
                 assert archive.get_session(ids["b"]) is not None, (
                     "Discard on A's end card erased retained B"
@@ -1103,7 +1123,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 button = first.findChild(QPushButton, "caption.end_session.dont_keep")
                 assert button is not None and button.isVisible()
                 QTest.mouseClick(button, Qt.MouseButton.LeftButton)
-                QTest.qWait(12500)
+                _expire_cards(first, second)
                 assert history.recorder.flush()
                 assert archive.get_session(session) is None, (
                     "A's end card did not discard A"
@@ -1197,10 +1217,11 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             discard = first.findChild(QPushButton, "caption.end_session.dont_keep")
             assert discard is not None and discard.isVisible() and discard.isEnabled()
             QTest.mouseClick(discard, Qt.MouseButton.LeftButton)
-            QTest.qWait(12500)
+            # Keep one end-to-end discard at the real 12-second card lifetime.
             _wait_for(
                 lambda: archive.get_session(session) is None,
                 "End card Don't keep did not discard the retried session",
+                seconds=END_CARD_SEC.value + 3,
             )
             return
         if case == "desk-restart":
@@ -1353,6 +1374,10 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         patch.setattr(recorder._FakeAppList, "playing_apps", playing_apps)
         patch.setattr(ClipRecorder, "__init__", observe_clips)
         patch.setattr(CleanShutdown, "__init__", observe_shutdown)
+        if case in {"mixed-once", "mixed-cross-delete"}:
+            # These need an already expired discard, unlike the Undo race
+            # and crash probes which run with the full production interval.
+            patch.setattr(live_retention, "LIVE_DISCARD_UNDO_MS", 500)
         if not reopened and case == "desk-retry-seal":
             seal = SessionAudioWriter.seal
             failed_once = False
@@ -1513,9 +1538,25 @@ def test_stop_after_excluding_one_of_two_apps(tmp_path: Path) -> None:
     _run_case(tmp_path, "mixed", reopen=True)
 
 
-def test_home_and_settings_share_exclusions_across_restarts(tmp_path: Path) -> None:
-    for case, excluded in EXCLUSION_EDITS.items():
-        _run_child(tmp_path, case, "reopen" if excluded else "live")
+@pytest.fixture(scope="module")
+def _excluded_profile(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    # Copy only the closed profile. Each restart owns all writable files.
+    work = tmp_path_factory.mktemp("exclude-home")
+    _run_child(work, "exclude-home", "live")
+    return work / "data"
+
+
+@pytest.fixture
+def excluded_home(tmp_path: Path, _excluded_profile: Path) -> Path:
+    shutil.copytree(_excluded_profile, tmp_path / "data")
+    return tmp_path
+
+
+def test_home_and_settings_share_exclusions_across_restarts(
+    excluded_home: Path,
+) -> None:
+    for case in ("exclude-settings", "remove-exclusion", "check-exclusion"):
+        _run_child(excluded_home, case, "reopen")
 
 
 @pytest.mark.parametrize("case", ["quit-only", "quit-keep", "quit-discard"])
@@ -1539,12 +1580,11 @@ def test_desk_two_apps_and_undo_during_expiry(tmp_path):
     _run_case(tmp_path, "deadline-two-apps", reopen=True)
 
 
-def test_desk_record_after_persistent_exclusion(tmp_path):
-    _run_child(tmp_path, "exclude-home", "live")
+def test_desk_record_after_persistent_exclusion(excluded_home):
     try:
-        _run_child(tmp_path, "excluded-record", "reopen")
+        _run_child(excluded_home, "excluded-record", "reopen")
     finally:
-        receipt = tmp_path / "excluded-record-observed.json"
+        receipt = excluded_home / "excluded-record-observed.json"
         if receipt.exists():
             print("RECORD OBSERVATION", receipt.read_text(), flush=True)
 
@@ -1556,10 +1596,9 @@ def test_2903_storage_and_restart(tmp_path: Path, case: str) -> None:
     _run_case(tmp_path, case, reopen=True)
 
 
-def test_2903_excluded_app_stops_playing(tmp_path: Path) -> None:
-    _run_child(tmp_path, "exclude-home", "live")
-    _run_child(tmp_path, "desk-away", "reopen")
-    _run_child(tmp_path, "desk-away-check", "reopen")
+def test_2903_excluded_app_stops_playing(excluded_home: Path) -> None:
+    _run_child(excluded_home, "desk-away", "reopen")
+    _run_child(excluded_home, "desk-away-check", "reopen")
 
 
 def test_home_never_keep_before_app_plays(tmp_path: Path) -> None:

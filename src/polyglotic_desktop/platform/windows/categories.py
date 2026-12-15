@@ -1,16 +1,8 @@
-"""Which category a Windows app is - browser, video, call, game, music or
-other - and, for well-known apps, the public name people know it by.
+"""Windows app categories and local display names, keyed by executable.
 
-The known-apps list: common call, browser, video, music and game apps, by
-their executable's name, each with its category and its public name
-(`Discord` for Discord.exe). The public name is what the app picker and a
-source's label show; it is also the only name of an app that may leave the
-PC, and only in usage statistics the user agreed to share (polyglotic-hq
-DECISIONS.md #30, the user, 2026-11-05). An app not on the list leaves the
-PC only as its category. Games not on the list are told by where they're
-installed (store and launcher folders), since there are too many to list.
-A guess, kept small: add apps as testers use them - only apps used widely
-enough that their name says nothing private.
+The picker and caption labels show the familiar name (Discord for
+Discord.exe). For games outside the list, the install path can still
+identify a store or launcher. No app name enters usage statistics (#304).
 """
 
 from pathlib import PureWindowsPath
@@ -163,13 +155,6 @@ def category_of(executable: str, path: str | None = None) -> SourceCategory:
 
 
 def known_name(executable: str) -> str | None:
-    """The public name of the app run from `executable`, if it's on the
-    known-apps list; None for any other app, whose name never leaves the
-    PC."""
+    """The local label for a listed executable, otherwise None."""
     known = _KNOWN.get(_key(executable))
     return known[1] if known is not None else None
-
-
-def known_names() -> frozenset[str]:
-    """Every public name on the known-apps list."""
-    return frozenset(name for _, name in _KNOWN.values())

@@ -7,6 +7,7 @@ the sample dictionary, made-up sentences."""
 import gc
 import os
 import sys
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,7 +15,7 @@ from time import perf_counter, thread_time
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import Qt, QTranslator
+from PySide6.QtCore import QDeadlineTimer, Qt, QTranslator
 from PySide6.QtGui import QAccessible, QColor, QFont, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -62,6 +63,17 @@ from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 __all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
+
+
+def _wait_until(
+    condition: Callable[[], bool], *, timeout_ms: int = 1000, step_ms: int = 10
+) -> bool:
+    from PySide6.QtTest import QTest
+
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition() and not deadline.hasExpired():
+        QTest.qWait(step_ms)
+    return condition()
 
 
 def save(
@@ -344,7 +356,6 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
 
     from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
     from polyglotic_desktop.main import wire_caption_windows
-    from polyglotic_desktop.ui_next.saved_sentences import SEARCH_AFTER_MS
 
     cue = "Save a caption to keep it here"
     help_text = (
@@ -425,13 +436,15 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
 
         QTest.mouseClick(card.search, left)
         QTest.keyClicks(card.search, "missing")
-        QTest.qWait(SEARCH_AFTER_MS + 100)
+        assert _wait_until(lambda: not card._searching.isActive())
+        settle()
         assert card.search.text() == "missing" and not rows(page)
         assert card.said.isVisible() and card.said.text() == "0 of 1 saved sentence"
         assert not cues() and not empty.isVisible()
         QTest.keyClick(card.search, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
         QTest.keyClick(card.search, Qt.Key.Key_Backspace)
-        QTest.qWait(SEARCH_AFTER_MS + 100)
+        assert _wait_until(lambda: not card._searching.isActive())
+        settle()
         QTest.mouseClick(rows(page)[0].remove, left)
         settle()
         (tile,) = card.undo_tiles
@@ -1485,8 +1498,6 @@ def test_undo_tile_times_out_and_clears_when_leaving_page(
     or when the learner leaves the page."""
     from unittest.mock import Mock
 
-    from PySide6.QtTest import QTest
-
     from polyglotic_desktop.ui_next.saved_sentences import UNDO_TILE_SEC
 
     clips = Mock()
@@ -1505,7 +1516,7 @@ def test_undo_tile_times_out_and_clears_when_leaving_page(
     pending = page.sentences._undo_entries[-1]
     assert pending.timer.interval() == round(UNDO_TILE_SEC.value * 1000)
     pending.timer.start(40)
-    QTest.qWait(120)
+    _wait_until(lambda: not page.sentences.undo_tiles)
     settle()
     assert not page.sentences.undo_tiles
     clips.delete_sentence.assert_called_once_with(second_id)

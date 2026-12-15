@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE, PUBLIC, tiny_pack
+from tests.packs_storage import PRIVATE, PUBLIC, Bucket, tiny_pack, tree_hash
 from tools.package import publish_packs
 
 from polyglotic_desktop.adapters.audio_file import audio_beside, write_audio
@@ -82,24 +82,26 @@ def published(
     )
 
 
-@pytest.fixture
-def bucket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    out = tmp_path / "bucket"
-    built = built_with_audio(tmp_path / "built")
-    no_list = tmp_path / "no-list.signed"
+@pytest.fixture(scope="module")
+def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
+    root = tmp_path_factory.mktemp("bucket")
+    out = root / "bucket"
+    built = built_with_audio(root / "built")
+    no_list = root / "no-list.signed"
     no_list.write_bytes(
         publish_packs.sign_list(
             publish_packs.list_bytes([], 1), publish_packs.private_key_from(PRIVATE)
         )
     )
     extra = ("--packs", str(built), "--audio", str(built), "--version", VERSION)
-    assert published(monkeypatch, out, *extra, previous=no_list) == 0
-    return out
+    with pytest.MonkeyPatch.context() as patch:
+        assert published(patch, out, *extra, previous=no_list) == 0
+    return Bucket(out, tree_hash(out))
 
 
 @pytest.fixture
-def server(bucket: Path) -> Iterator[StandIn]:
-    with StandIn(bucket) as stand_in:
+def server(bucket: Bucket) -> Iterator[StandIn]:
+    with StandIn(bucket.unchanged()) as stand_in:
         yield stand_in
 
 
@@ -161,9 +163,10 @@ def names(folder: Path) -> list[str]:
 
 
 def test_publishing_names_the_recordings_in_each_of_the_packs_entries(
-    bucket: Path,
+    bucket: Bucket,
 ) -> None:
-    offers = offers_in(bucket)
+    folder = bucket.unchanged()
+    offers = offers_in(folder)
     assert sorted(o.meanings for o in offers) == ["en", "zh"]
     for offer in offers:  # the same file, whichever meanings a learner has
         assert [(r.kind, r.min_app, r.file) for r in offer.riders] == [
@@ -171,13 +174,13 @@ def test_publishing_names_the_recordings_in_each_of_the_packs_entries(
         ]
         assert offer.min_app == publish_packs.MIN_APP  # the pack's own stays
         assert not offer.riders[0].generated  # this fixture is a human recording
-    (rider,) = listed(bucket).riders
-    packed = bucket / "packs" / "files" / rider.download
+    (rider,) = listed(folder).riders
+    packed = folder / "packs" / "files" / rider.download
     assert packed.stat().st_size == rider.gz_size and rider.format == "1"
 
 
 def test_recordings_go_up_beside_a_pack_already_published(
-    bucket: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """2026-11-16's packs are out (min app 0.1.7): their recordings are
     added later, the packs as they are - nothing an app reads changes but
@@ -194,7 +197,10 @@ def test_recordings_go_up_beside_a_pack_already_published(
         "--min-app",
         "0.1.7",
     )
-    assert published(monkeypatch, before, *packs_only, previous=bucket / LIST) == 0
+    assert (
+        published(monkeypatch, before, *packs_only, previous=bucket.unchanged() / LIST)
+        == 0
+    )
     out_before = offers_in(before)
     assert not [o for o in out_before if o.version == "2026.11.16" and o.riders]
 
@@ -221,9 +227,9 @@ def test_recordings_go_up_beside_a_pack_already_published(
 
 
 def test_riders_only_needs_the_pack_published_and_its_own_audio(
-    bucket: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    out, listed_now = tmp_path / "out", bucket / LIST
+    out, listed_now = tmp_path / "out", bucket.unchanged() / LIST
     audio = recorded(tmp_path / "audio")
     not_out = ("--audio", str(audio), "--riders-only", "--version", "2026.12.1")
     assert published(monkeypatch, out, *not_out, previous=listed_now) == 1
@@ -241,9 +247,9 @@ def test_riders_only_needs_the_pack_published_and_its_own_audio(
 
 
 def test_a_rider_the_list_gets_wrong_is_left_out_and_the_pack_stays(
-    bucket: Path,
+    bucket: Bucket,
 ) -> None:
-    _, data = split_signed_list((bucket / LIST).read_bytes())
+    _, data = split_signed_list((bucket.unchanged() / LIST).read_bytes())
     whole = json.loads(data)
     good = whole["packs"][0]["riders"][0]
     whole["packs"][0]["riders"] = [
@@ -265,9 +271,9 @@ def test_a_rider_the_list_gets_wrong_is_left_out_and_the_pack_stays(
 
 
 def test_legacy_audio_riders_are_generated_unless_explicitly_human(
-    bucket: Path,
+    bucket: Bucket,
 ) -> None:
-    _, data = split_signed_list((bucket / LIST).read_bytes())
+    _, data = split_signed_list((bucket.unchanged() / LIST).read_bytes())
     whole = json.loads(data)
     rider = whole["packs"][0]["riders"][0]
     rider.pop("generated")
@@ -281,8 +287,8 @@ def test_legacy_audio_riders_are_generated_unless_explicitly_human(
     assert offers[0].riders == ()
 
 
-def test_only_an_app_that_plays_them_takes_the_recordings(bucket: Path) -> None:
-    offer = listed(bucket)
+def test_only_an_app_that_plays_them_takes_the_recordings(bucket: Bucket) -> None:
+    offer = listed(bucket.unchanged())
 
     def kinds(reader: Reader) -> list[str]:
         return [r.kind for r in riders_wanted(offer, reader)]
@@ -443,19 +449,20 @@ def published_built_in(
     )
 
 
-@pytest.fixture
-def built_in_bucket(
-    bucket: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> Path:
+@pytest.fixture(scope="module")
+def built_in_bucket(bucket: Bucket, tmp_path_factory: pytest.TempPathFactory) -> Bucket:
     """The packs published, then CC-CEDICT's recordings beside them."""
-    out = tmp_path / "bucket-cedict"
-    audio = recorded_chinese(tmp_path / "zh-audio")
+    root = tmp_path_factory.mktemp("built-in")
+    out = root / "bucket-cedict"
+    audio = recorded_chinese(root / "zh-audio")
     extra = ("--version", CEDICT_VERSION)
-    assert published_built_in(monkeypatch, out, audio, bucket / LIST, *extra) == 0
+    folder = bucket.unchanged()
+    with pytest.MonkeyPatch.context() as patch:
+        assert published_built_in(patch, out, audio, folder / LIST, *extra) == 0
     shutil.copytree(
-        bucket / "packs" / "files", out / "packs" / "files", dirs_exist_ok=True
+        folder / "packs" / "files", out / "packs" / "files", dirs_exist_ok=True
     )
-    return out
+    return Bucket(out, tree_hash(out))
 
 
 def built_in_of(bucket: Path) -> tuple[BuiltIn, ...]:
@@ -464,12 +471,14 @@ def built_in_of(bucket: Path) -> tuple[BuiltIn, ...]:
 
 
 def test_a_built_in_dictionarys_recordings_have_an_entry_of_their_own(
-    bucket: Path, built_in_bucket: Path
+    bucket: Bucket, built_in_bucket: Bucket
 ) -> None:
     """CC-CEDICT has no pack to ride on: its recordings get a `built_in`
     entry, and every pack's entry is as it was - an app from before reads
     the same list it did (decision 0197)."""
-    (entry,) = built_in_of(built_in_bucket)
+    base = bucket.unchanged()
+    built_in = built_in_bucket.unchanged()
+    (entry,) = built_in_of(built_in)
     assert (entry.dictionary, entry.language) == ("cedict", "zh")
     (rider,) = entry.riders
     assert (rider.kind, rider.file, rider.min_app) == (
@@ -477,21 +486,22 @@ def test_a_built_in_dictionarys_recordings_have_an_entry_of_their_own(
         f"cedict-{CEDICT_VERSION}.audio",
         publish_packs.RIDER_MIN_APP,
     )
-    packed = built_in_bucket / "packs" / "files" / rider.download
+    packed = built_in / "packs" / "files" / rider.download
     assert packed.stat().st_size == rider.gz_size
-    _, data = split_signed_list((built_in_bucket / LIST).read_bytes())
-    assert read_pack_list(data) == (offers_in(bucket), 0)
-    assert built_in_of(bucket) == ()
+    _, data = split_signed_list((built_in / LIST).read_bytes())
+    assert read_pack_list(data) == (offers_in(base), 0)
+    assert built_in_of(base) == ()
 
 
 def test_a_later_publish_keeps_the_built_in_entry_and_a_new_one_replaces_it(
-    built_in_bucket: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    built_in_bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    built_in = built_in_bucket.unchanged()
     built = built_with_audio(tmp_path / "built-again")
     again = tmp_path / "bucket-again"
     extra = ("--packs", str(built), "--version", "2026.12.1")
-    assert published(monkeypatch, again, *extra, previous=built_in_bucket / LIST) == 0
-    assert built_in_of(again) == built_in_of(built_in_bucket)  # kept
+    assert published(monkeypatch, again, *extra, previous=built_in / LIST) == 0
+    assert built_in_of(again) == built_in_of(built_in)  # kept
     newer = tmp_path / "bucket-newer"
     audio = recorded_chinese(tmp_path / "zh-audio-newer")
     later = ("--version", "2026.12.2")
@@ -545,9 +555,9 @@ def test_a_built_in_entry_the_list_gets_wrong_is_left_out() -> None:
 
 
 def test_a_built_in_dictionarys_recordings_come_quietly_to_an_app_that_plays_them(
-    built_in_bucket: Path, tmp_path: Path
+    built_in_bucket: Bucket, tmp_path: Path
 ) -> None:
-    with StandIn(built_in_bucket) as server:
+    with StandIn(built_in_bucket.unchanged()) as server:
         seen = Seen()
         got = deliveries(server, tmp_path, seen)
         got.want("zh", "", built_in="cedict")
@@ -571,9 +581,9 @@ def test_a_built_in_dictionarys_recordings_come_quietly_to_an_app_that_plays_the
 
 
 def test_on_a_metered_connection_a_built_in_dictionarys_recordings_wait(
-    built_in_bucket: Path, tmp_path: Path
+    built_in_bucket: Bucket, tmp_path: Path
 ) -> None:
-    with StandIn(built_in_bucket) as server:
+    with StandIn(built_in_bucket.unchanged()) as server:
         seen = Seen()
         got = PackDeliveries(
             PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),

@@ -1,12 +1,13 @@
 """2981 sentence playback regressions. Synthetic tone, fake output, real recorder, DB and widgets."""
 
 import json
+from collections.abc import Callable
 from datetime import UTC, datetime
 from threading import Event
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QDeadlineTimer, Qt
 from PySide6.QtTest import QTest
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
 from tests.ui_next.test_recording_playback_everywhere_2967 import (
@@ -176,13 +177,22 @@ def test_card_span(scene):
     assert round(sum(len(pcm) * 500 / rate for pcm, rate in blocks)) == 1200
 
 
+def _wait_until(
+    condition: Callable[[], bool], *, timeout_ms: int = 1000, step_ms: int = 10
+) -> bool:
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition() and not deadline.hasExpired():
+        QTest.qWait(step_ms)
+    return bool(condition())
+
+
 def test_gap_resumes(scene):
     card = card_for(scene)
     card.play_button.click()
     scene.qapp.processEvents()
     for at, expected in [(10.31, (0, 5)), (10.55, None), (10.85, (6, 11))]:
         scene.speaker.clock.now = at
-        QTest.qWait(65)
+        _wait_until(lambda expected=expected: card.spoken_span == expected)
         assert card.spoken_span == expected, (at, card.spoken_span, expected)
 
 
@@ -225,11 +235,12 @@ def test_stop_before_signal_delivery(scene, next_play):
     if next_play != "idle":
         assert len(pending) == 1
         pending[0]()
-        QTest.qWait(65)
         if next_play == "different":
+            QTest.qWait(65)
             assert card.spoken_span is None
             assert scene.shown.line_listen_button.accessibleName() == "Stop"
         else:
+            _wait_until(lambda: card.spoken_span == (6, 11))
             assert card.spoken_span == (6, 11)
     else:
         assert card.play_button.accessibleName() == "Play the recording"
@@ -570,7 +581,12 @@ def test_caption_gap(scene, surface):
     assert scene.speaker.clips and not scene.speaker.said
     for at, expected in [(10.31, [(0, 5)]), (10.55, []), (10.85, [(6, 11)])]:
         scene.speaker.clock.now = at
-        QTest.qWait(65)
+        _wait_until(
+            lambda expected=expected: (
+                [(word.start, word.end) for word in canvas.said_now.get(line.key, [])]
+                == expected
+            )
+        )
         assert [
             (word.start, word.end) for word in canvas.said_now.get(line.key, [])
         ] == expected, at

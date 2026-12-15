@@ -10,16 +10,23 @@ Each test builds the page through the app's route: a shown main window with
 History in it, and ``HistoryPage.open_session``.
 """
 
+import sys
 from datetime import UTC, datetime, timedelta
 
-from PySide6.QtCore import QEvent, QObject
-from PySide6.QtGui import QAction, QKeySequence
-from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication, QWidget
+from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtGui import QAction, QKeyEvent
+from PySide6.QtTest import QSignalSpy, QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
+    QWidget,
+)
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.main_window import MainWindow
 
@@ -107,14 +114,22 @@ def test_back_works_by_key_right_after_opening_a_session(qapp, tmp_path):
     session = history.session
     assert session is not None and session.isVisible()
 
-    # The platform's Back shortcut goes to the active Transcript window.
-    back = QKeySequence.keyBindings(QKeySequence.StandardKey.Back)[0][0]
+    # Dispatch Polyglotic's documented WindowAction.BACK key (⌃[ /
+    # MetaModifier + Key_BracketLeft on macOS; Alt+Left elsewhere) rather than
+    # QKeySequence.StandardKey.Back, which on macOS resolves to ⌘[ / ⌘← and
+    # collides with SessionPage's Previous caption (Ctrl+[) and editing chords.
+    back_key, back_mods = (
+        (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+        if sys.platform == "darwin"
+        else (Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    )
     target = QApplication.focusWidget() or session
-    QTest.keyClick(target, back.key(), back.keyboardModifiers())
+    QTest.keyClick(target, back_key, back_mods)
     qapp.processEvents()
 
     assert history.session is None and history.list.isVisible()
     assert QApplication.activeWindow() is window
+    assert window.focusWidget() is history.list
 
 
 def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_path):
@@ -142,3 +157,207 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     assert without.key_words.words() == ()
     assert not without.key_words.add_button.isEnabled()
     assert without.key_words.add_button.window() is window_no
+
+
+class _SuppressNativeReturn(QObject):
+    """Simulate Cocoa QListWidget not activating items on Return/Enter."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.swallowed = 0
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if (
+            event.type() == QEvent.Type.KeyPress
+            and isinstance(event, QKeyEvent)
+            and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+        ):
+            self.swallowed += 1
+            event.accept()
+            return True
+        return False
+
+
+def _install_cocoa_return_guard(
+    listing: QListWidget, owner: QObject
+) -> _SuppressNativeReturn:
+    """Place a Return/Enter suppressor beneath `owner`'s real eventFilter.
+
+    Qt invokes object event filters in LIFO order, so `owner.eventFilter` runs
+    first; only Return/Enter presses it fails to handle reach the suppressor,
+    mirroring Cocoa's QListWidget which never emits itemActivated on Return.
+    """
+    guard = _SuppressNativeReturn()
+    listing.removeEventFilter(owner)
+    listing.installEventFilter(guard)
+    listing.installEventFilter(owner)
+    return guard
+
+
+def test_history_list_return_and_keypad_enter_activate_once_without_native_activation(
+    qapp, tmp_path
+):
+    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+    listing = history.list
+    guard = _install_cocoa_return_guard(listing, history)
+    try:
+
+        def session_row() -> QListWidgetItem:
+            return next(
+                listing.item(i)
+                for i in range(listing.count())
+                if listing.item(i).data(Qt.ItemDataRole.UserRole) == "one"
+            )
+
+        heading = listing.item(0)
+        assert heading is not None and heading.flags() == Qt.ItemFlag.NoItemFlags
+        activated = QSignalSpy(listing.itemActivated)
+
+        # Disabled section heading never activates on Return.
+        listing.setFocus()
+        listing.setCurrentItem(heading)
+        QTest.keyClick(listing, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0 and history.session is None
+
+        # Modified Return (Ctrl+Return) is ignored on a session row.
+        listing.setCurrentItem(session_row())
+        QTest.keyClick(listing, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        qapp.processEvents()
+        assert activated.count() == 0 and history.session is None
+
+        # Inline rename (`self._editing`) keeps Return for committing the title.
+        history.rename_session("one")
+        qapp.processEvents()
+        assert history._editing
+        editor = listing.findChild(QLineEdit)
+        assert editor is not None
+        editor.setText("Renamed")
+        QTest.keyClick(editor, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert not history._editing
+        assert history.session is None
+        assert activated.count() == 0
+        updated = history.archive.get_session("one")
+        assert updated is not None and updated.title == "Renamed"
+
+        # Bare Return activates once through HistoryPage.eventFilter, never reaching
+        # the suppressed native QListWidget path.
+        guard.swallowed = 0
+        listing.setFocus()
+        listing.setCurrentItem(session_row())
+        QTest.keyClick(listing, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 1
+        assert guard.swallowed == 0
+        assert history.session is not None and history.session.header.id == "one"
+        history.session.back.click()
+        qapp.processEvents()
+        assert history.session is None
+
+        # Keypad Enter activates once too.
+        listing.setFocus()
+        listing.setCurrentItem(session_row())
+        QTest.keyClick(listing, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
+        qapp.processEvents()
+        assert activated.count() == 2
+        assert guard.swallowed == 0
+        assert history.session is not None and history.session.header.id == "one"
+        history.session.back.click()
+        qapp.processEvents()
+
+        # Without the suppressor, native QListWidget must not double-activate.
+        listing.removeEventFilter(guard)
+        listing.setFocus()
+        listing.setCurrentItem(session_row())
+        QTest.keyClick(listing, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 3
+        assert history.session is not None and history.session.header.id == "one"
+    finally:
+        window.close()
+        history.archive.close()
+
+
+def test_session_saved_return_and_keypad_enter_activate_once_without_native_activation(
+    qapp, tmp_path
+):
+    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+    history.archive.add_mark(SessionMark("one", 0, "sentence", "saved-0", 0, 4))
+    history.archive.add_mark(SessionMark("one", 1, "sentence", "saved-1", 0, 4))
+    try:
+        assert history.open_session("one", 0, open_saved=True)
+        qapp.processEvents()
+        session = history.session
+        assert session is not None
+        if not session._split_review():
+            QTest.mouseClick(session.narrow_review_tab, Qt.MouseButton.LeftButton)
+            qapp.processEvents()
+
+        saved = session.saved
+        assert saved.count() == 2
+        guard = _install_cocoa_return_guard(saved, session)
+        activated = QSignalSpy(saved.itemActivated)
+        item0 = next(
+            saved.item(i)
+            for i in range(saved.count())
+            if saved.item(i).data(Qt.ItemDataRole.UserRole) == 0
+        )
+        item1 = next(
+            saved.item(i)
+            for i in range(saved.count())
+            if saved.item(i).data(Qt.ItemDataRole.UserRole) == 1
+        )
+
+        # Ctrl+Return does not activate.
+        saved.setCurrentItem(item1)
+        QTest.keyClick(saved, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
+        qapp.processEvents()
+        assert activated.count() == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        # Disabled item does not activate.
+        disabled = QListWidgetItem("heading", saved)
+        disabled.setFlags(Qt.ItemFlag.NoItemFlags)
+        saved.setCurrentItem(disabled)
+        QTest.keyClick(saved, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 0
+
+        # Bare Return jumps to line 1 once via SessionPage.eventFilter.
+        guard.swallowed = 0
+        saved.setCurrentItem(item1)
+        QTest.keyClick(saved, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 1
+        assert guard.swallowed == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 1
+
+        # Keypad Enter jumps back to line 0 once.
+        saved.setCurrentItem(item0)
+        QTest.keyClick(saved, Qt.Key.Key_Enter, Qt.KeyboardModifier.KeypadModifier)
+        qapp.processEvents()
+        assert activated.count() == 2
+        assert guard.swallowed == 0
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 0
+
+        # Without the suppressor, native QListWidget must not double-activate.
+        saved.removeEventFilter(guard)
+        saved.setCurrentItem(item1)
+        QTest.keyClick(saved, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert activated.count() == 3
+        assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 1
+
+        # SessionPage.eventFilter must not steal Return from session.new_words.
+        word_item = QListWidgetItem("hola", session.new_words)
+        session.new_words.setCurrentItem(word_item)
+        new_words_guard = _install_cocoa_return_guard(session.new_words, session)
+        new_words_activated = QSignalSpy(session.new_words.itemActivated)
+        QTest.keyClick(session.new_words, Qt.Key.Key_Return)
+        qapp.processEvents()
+        assert new_words_guard.swallowed == 1
+        assert new_words_activated.count() == 0
+    finally:
+        window.close()
+        history.archive.close()

@@ -7,6 +7,7 @@ each sentence it was heard in, each with Listen and Show in transcript
 the path runs through `main`. Made-up sentences and sessions; offscreen."""
 
 import sqlite3
+import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -25,6 +26,7 @@ from tests.ui_next.test_words import (
     page,
     settle,
     tools,
+    wait_until,
     windows_deleted,
 )
 from tests.ui_next.test_words_sentences import _speech, originals, rows
@@ -51,7 +53,7 @@ from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.language_tags import LanguageTag, tag_colours
 from polyglotic_desktop.ui_next.line_actions import LineActionKey, actions, by_key
 from polyglotic_desktop.ui_next.saved_sentence_readings import ReadingAppearance
-from polyglotic_desktop.ui_next.saved_sentences import SEARCH_AFTER_MS, SentenceRow
+from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
 from polyglotic_desktop.ui_next.toast import toast_text
 from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
@@ -221,10 +223,16 @@ def test_row31_show_in_transcript_opens_the_kept_session_at_the_line_and_back_re
 
     window.activateWindow()
     assert QTest.qWaitForWindowActive(window)
-    QTest.keyClick(session, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    back_key, back_mods = (
+        (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+        if sys.platform == "darwin"
+        else (Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    )
+    QTest.keyClick(session, back_key, back_mods)
     settle()
     assert window.current == "words"
     assert history.session is None
+    assert QApplication.activeWindow() is window
     assert bar.value() == where
     assert row.more.isVisible()
 
@@ -614,8 +622,12 @@ def test_row35_clicking_a_saved_word_lists_its_sentences_each_with_listen_and_sh
     save_from(tools, "我们去吃饭吧", SESSION, 1)
     settle()
     card = page.sentences
+    card.search.setFocus()
     QTest.keyClicks(card.search, "a previous search")
-    QTest.qWait(SEARCH_AFTER_MS + 30)
+    assert wait_until(
+        lambda: not card._searching.isActive() and originals(page) == [],
+        timeout_ms=2000,
+    )
     assert originals(page) == []
     open_tab(page, 1)
     table = page.words

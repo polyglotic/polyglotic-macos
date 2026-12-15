@@ -8,7 +8,6 @@ gets none. The windows' look is the one a learner who hasn't chosen gets
 Offscreen, made-up captions and made-up packs (Japanese's word split is
 the real one, Sudachi small)."""
 
-import shutil
 from collections.abc import Iterator
 from dataclasses import replace
 from pathlib import Path
@@ -22,7 +21,6 @@ from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
 from tests.ui_next.test_caption_window import areas
-from tests.ui_next.test_furigana_shown import JAPANESE
 from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
@@ -52,15 +50,13 @@ def deleted() -> Iterator[None]:
 
 
 @pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def learner(
+    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+) -> Iterator[LearningTools]:
     """English main, Chinese learned too; the Cantonese and Japanese packs
     here, neither language learned - the tester's case."""
-    import sudachidict_small
-
     folder = dictionaries(tmp_path / "dictionaries")
-    sudachi = Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
-    shutil.copyfile(sudachi, folder / main.JAPANESE_DICTIONARY)
-    ja, ja_file = main.open_pack(pack(folder, "jmdict-en", "ja", JAPANESE), "ja")
+    ja, ja_file = main.open_pack(japanese_reading_pack, "ja")
     yue, yue_file = main.open_pack(pack(folder, "canto-en", "yue", CANTONESE), "yue")
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ja": ja, "yue": yue})

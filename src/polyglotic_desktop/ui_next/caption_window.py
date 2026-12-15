@@ -9,25 +9,18 @@ hotkeys work. Its parts:
   mark; the empty text;
 - **the hover strip**: 28 px over the top of the canvas, shown 80 ms after
   the mouse comes over an unlocked window and gone 300 ms after it leaves.
-  It is drawn over the captions - nothing moves (108's bug 4) - and covers
-  whole rows: a label or row it would cut isn't drawn (113). It holds
-  the source's name, dot and mic mark, the language, preset and timing
-  chips, re-speak when offered, a capped plan's usage ring beside the mic
-  (`usage`, polyglotic-hq 684: it stays at every step), and the lock,
-  report, settings and close icons. As space runs out the name elides and the chips shorten, then
-  the name becomes a dot and the chips become icons (polyglotic-hq 635).
-  The gear opens the same dropdowns for chips that have overflowed.
+  It overlays the captions, clipping the rows underneath. As space runs
+  out, the language chip shortens to a code, then the source name elides.
+  At the narrowest widths only the source dot and language icon remain
+  beside the controls. If the icon cannot fit, the gear menu offers the
+  same language choices. The mic switch has its own level meter.
 - **the first window's set-up** (`caption_set_up`, 465): the first
   caption window on a PC asks its three language choices in it, once,
   never blocking - its first caption closes it; as a joined window's
   column too, and joining or separating doesn't end it (554);
 - **the settings popover** (`settings_popover`) beside the settings
-  button: Translate into (or Original only), Show my speech here, the
-  timing, Text size (A- / A+), All caption settings...,
-  Copy all captions, Open transcript, Join
-  windows, Stop captioning - no Position: it's moved by hand (the user's
-  rehearsal feedback F8, 249). Every control is one named action (`controls`) the
-  strip or the popover draws;
+  button: the app, text sizes, panel opacity and actions for the window
+  (`settings_popover.ROWS` or `COLUMN_ROWS` for a joined window);
 - **copying** (polyglotic-hq 333): the settings' Copy all captions (its
   Copy the newest caption went in polyglotic-hq 339), and a right-click on a caption copies that one - finished captions, as the
   transcript's Copy writes them (time, "You" on the learner's own, what
@@ -104,6 +97,7 @@ from PySide6.QtCore import (
     QPointF,
     QRect,
     QRectF,
+    QSignalBlocker,
     QSize,
     Qt,
     QTimer,
@@ -211,7 +205,6 @@ MARK_LIT_ALPHA = _caption_canvas.MARK_LIT_ALPHA
 MARK_RADIUS = _caption_canvas.MARK_RADIUS
 MARK_THICK = _caption_canvas.MARK_THICK
 MARK_TRACK_ALPHA = _caption_canvas.MARK_TRACK_ALPHA
-MIC_PX = _caption_canvas.MIC_PX
 MIN_PANEL = _caption_canvas.MIN_PANEL
 SELECTED = _caption_canvas.SELECTED
 TEXT = _caption_canvas.TEXT
@@ -435,7 +428,6 @@ STRIP = ("links", "lock", "report", "settings") + (
     ("minimise", "stop") if CAPTION_TASKBAR else ("stop",)
 )
 """The hover strip's buttons at its right.
-Word links opens its class legend on hover (polyglotic-hq 731).
 Report a problem is shown for alpha testers (275)."""
 DESTINATIONS = ("transcript", "saved_sentences")
 """The strip's single way out, after Word links: never folded
@@ -474,8 +466,6 @@ corner says the hotkey, faintly (F10, 249)."""
 offers Unlock (`UnlockSpot`, polyglotic-hq 398)."""
 FEW_ROWS = 3
 """At this many text rows or fewer, A+ says how to get more."""
-"""The band's icons' and the label's mic's sizes at 100 % text size
-(`glyphs`: drawn, the sizes Windows' icon font had there)."""
 ACCENT_TEXT = "#0d1220"
 CORRECTION = "#f0a070"
 """A quiet correction's words (polyglotic-hq 494, decision 0228): warm, as
@@ -492,10 +482,6 @@ one (Paper's) the same in black (`shade`): white there was invisible."""
 px. The buttons' corners are the pill's (`MARK_RADIUS`) less both, so the
 curves run together: 3 px, on the interface's scale. They were 4, off it
 (the UI lab's design check, polyglotic-hq 999)."""
-QUIET_HOVERED = 14
-"""The quiet view's word under the mouse and its partner (477): under a
-third of `HOVERED`'s tint - lit quietly, and a blue word still reads on it
-(at 24, 4.2:1 in the UI lab)."""
 """Behind a phrase being dragged across."""
 """Under an unlocked window's panel, to its square corners: Windows passes
 the mouse through a translucent window's pixels that have no alpha at all,
@@ -671,14 +657,6 @@ def mic_button_tip(on: bool) -> str:
     return _tr("Show my speech here: on") if on else _tr("Show my speech here: off")
 
 
-def quiet_tip() -> str:
-    """The quiet view's button's words on hover (477)."""
-    return _tr(
-        "Quiet view: captions in grey and gold, only your chosen words in blue, no "
-        "underlines. Point at a word to see the word it's linked to"
-    )
-
-
 """Seconds for the listening mark's dots to light up in turn once (284)."""
 """A dot's radius at 100 % text size."""
 
@@ -792,8 +770,8 @@ def look_ink(ink: Ink, look: CaptionLook) -> Ink:
 
 def toned(ink: Ink, look: CaptionLook) -> Ink:
     """`ink` at the look's contrast and vibrance (`views.tone`; 481): its
-    colours - what was said, the translation (the quiet view's gold), a
-    reading's picked colour, text still being spoken's - at the vibrance;
+    colours - what was said, the translation, a reading's picked colour,
+    text still being spoken's - at the vibrance;
     the contrast for the layout to draw every line's ink at
     (`caption_layout.drawn_ink`). Word links' colours keep theirs: no
     vibrance keeps every two told apart (`caption_marks.LINK_COLORS`)."""
@@ -1140,13 +1118,8 @@ class _CaptionAction(QAction):
 
 
 class SourceTag(QWidget):
-    """The source's dot and name, quiet-view theme and mic mark.
+    """The source's dot and name. Only the dot remains at icon widths."""
 
-    The name shortens first, then only the dot and mic mark fit.
-    """
-
-    NOTE_MIN = 40
-    """The label is shortened to no less than this before the note goes."""
     DOT_WIDTH = 14
     """Pixels for the 8 px dot and its inset, at least 10 px so it fits."""
     END_PAD = 4
@@ -1155,28 +1128,24 @@ class SourceTag(QWidget):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self.label = SourceLabel("", ACCENT)
-        self.mic = False
-        self.note = ""
         self.dot_only = False
         self.ink = bar_ink(CaptionLook().background)
         """Its words' colours, on its window's panel."""
         self._font = style.ui_font()
         self._font.setWeight(QFont.Weight.DemiBold)
-        self._note_font = style.ui_font()
         self.restyle()
 
     def restyle(self) -> None:
-        """Its fonts at the text size now."""
+        """Its font at the text size now."""
         self._font.setPixelSize(style.px(12))
-        self._note_font.setPixelSize(style.px(12))  # never under 12 px (the UI lab)
         self.updateGeometry()
         self.update()
 
-    def show_label(self, label: SourceLabel, mic: bool, note: str = "") -> None:
-        if (label, mic, note) == (self.label, self.mic, self.note):
+    def show_label(self, label: SourceLabel) -> None:
+        if label == self.label:
             return
-        self.label, self.mic, self.note = label, mic, note
-        self.setToolTip(f"{label.name} - {note}" if note else label.name)
+        self.label = label
+        self.setToolTip(label.name)
         self.setAccessibleName(label.name)
         self.updateGeometry()
         self.update()
@@ -1195,40 +1164,14 @@ class SourceTag(QWidget):
     def name_width(self) -> int:
         return QFontMetrics(self._font).horizontalAdvance(self.label.name)
 
-    @property
-    def mic_width(self) -> int:
-        return style.px(18) if self.mic else 0
-
     def short_width(self) -> int:
-        return self.icon_width() + min(self.name_width, style.px(SHORT_SOURCE_PX))
+        return self.dot_width + min(self.name_width, style.px(SHORT_SOURCE_PX))
 
     def whole_width(self) -> int:
-        """Room for its dot, mic mark and whole name; its note, the first
-        to go, left out."""
-        return self.icon_width() + self.name_width
-
-    def icon_width(self) -> int:
-        return self.dot_width + self.mic_width
-
-    def tip_at(self, at: QPoint) -> str:
-        """What its hover label says at `at`: on the mic mark, that my speech
-        is shown here (polyglotic-hq 395); elsewhere the source's label."""
-        if self.mic and at.x() >= self.width() - self.mic_width:
-            return _tr(
-                "Your speech is shown here: your mic is sent for your captions "
-                "only while this is on"
-            )
-        return self.toolTip()
-
-    def _note_width(self) -> int:
-        if not self.note:
-            return 0
-        return 10 + QFontMetrics(self._note_font).horizontalAdvance(self.note)
+        return self.dot_width + self.name_width
 
     def sizeHint(self) -> QSize:
-        width = self.icon_width()
-        if not self.dot_only:
-            width += self.name_width + self._note_width()
+        width = self.dot_width if self.dot_only else self.whole_width()
         return QSize(width, style.px(22))
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -1237,48 +1180,18 @@ class SourceTag(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(self.label.color))
         painter.drawEllipse(QRectF(2, self.height() / 2 - 4, 8, 8))
-        if self.dot_only and not self.mic:
-            painter.end()
-            return
-        mic = self.mic_width
-        room = self.width() - self.dot_width - mic
-        note = 0 if self.dot_only else self._note_width()
-        metrics = QFontMetrics(self._font)
-        if note and room - note < min(
-            self.NOTE_MIN, metrics.horizontalAdvance(self.label.name)
-        ):
-            note = 0  # too narrow for both: the label alone
-        painter.setPen(QColor(self.ink.text))
-        painter.setFont(self._font)
-        name = metrics.elidedText(
-            "" if self.dot_only else self.label.name,
-            Qt.TextElideMode.ElideRight,
-            room - note,
-        )
-        painter.drawText(
-            QRectF(self.DOT_WIDTH, 0, room - note, self.height()),
-            Qt.AlignmentFlag.AlignVCenter,
-            name,
-        )
-        if note:
-            painter.setPen(QColor(self.ink.dim))
-            painter.setFont(self._note_font)
-            painter.drawText(
-                QRectF(
-                    self.DOT_WIDTH + metrics.horizontalAdvance(name) + 10,
-                    0,
-                    note,
-                    self.height(),
-                ),
-                Qt.AlignmentFlag.AlignVCenter,
-                self.note,
+        if not self.dot_only:
+            room = self.width() - self.dot_width
+            painter.setPen(QColor(self.ink.text))
+            painter.setFont(self._font)
+            name = QFontMetrics(self._font).elidedText(
+                self.label.name, Qt.TextElideMode.ElideRight, room
             )
-        if self.mic:
-            side = style.px(MIC_PX)
-            area = QRectF(self.width() - mic, 0, mic - 2, self.height())
-            box = QRectF(0, 0, side, side)
-            box.moveCenter(area.center())
-            paint(painter, Glyph.MIC, box, QColor(self.ink.accent))
+            painter.drawText(
+                QRectF(self.DOT_WIDTH, 0, room, self.height()),
+                Qt.AlignmentFlag.AlignVCenter,
+                name,
+            )
         painter.end()
 
 
@@ -3354,9 +3267,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
                 _tr("Side panel"),
                 self.local_keys.window_key_label(WindowAction.SIDE_PANEL),
             ),
-            self.transcript_wanted.emit,
+            checkable=True,
             glyph=Glyph.SIDE_PANEL,
-        )
+        ).triggered.connect(lambda _on=False: self._on_transcript_triggered())
         self._action(
             "saved_sentences",
             _tr("Open in Polyglotic"),
@@ -3428,7 +3341,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             row.addWidget(button)
         # the window is never active, so Qt never shows their tooltips (395)
         self.tips = StripTips(self)
-        self.tips.watch(self.tag, self.tag.tip_at)
+        self.tips.watch(self.tag)
         for _, button in self._strip_buttons():
             self.tips.watch(button)
         self.tips.watch(self.chip)
@@ -3608,14 +3521,33 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             labelled.append((button, action))
         return labelled
 
+    def _on_transcript_triggered(self) -> None:
+        self._sync_side_panel_button()
+        self.transcript_wanted.emit()
+
+    def set_side_panel_open(self, shown: bool) -> None:
+        super().set_side_panel_open(shown)
+        self._sync_side_panel_button()
+
+    def _sync_side_panel_button(self) -> None:
+        action = self.controls.get("transcript")
+        if action is None:
+            return
+        label = _tr("Hide side panel") if self._side_panel_open else _tr("Side panel")
+        with QSignalBlocker(action):
+            action.setChecked(self._side_panel_open)
+        tip = key_tooltip(
+            label, self.local_keys.window_key_label(WindowAction.SIDE_PANEL)
+        )
+        action.setToolTip(tip)
+        if action.button is not None:
+            action.button.setAccessibleName(label)
+            action.button.setToolTip(tip)
+            action.button.update()
+
     def sync_line_shortcuts(self) -> None:
         self._sync_line_action_labels()
-        self.controls["transcript"].setToolTip(
-            key_tooltip(
-                self.controls["transcript"].text(),
-                self.local_keys.window_key_label(WindowAction.SIDE_PANEL),
-            )
-        )
+        self._sync_side_panel_button()
         self.controls["saved_sentences"].setToolTip(
             key_tooltip(
                 self.controls["saved_sentences"].text(),
@@ -3699,6 +3631,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         # buttons, including the icons.
         for name, button in self._strip_buttons():
             button.setAccessibleName(self.controls[name].text())
+        self._sync_side_panel_button()
         self._fit_band()
         self._refresh_popovers()
 
@@ -3772,7 +3705,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         chip_width = self._chip_width(label)
         self.mic_button.setVisible(self.mic_offered())
         chip_room = width - self._strip_buttons_width()
-        self.tag.show_label(self.label, False, self.theme_words())
+        self.tag.show_label(self.label)
         tag_room = self.tag.short_width()
         tag_whole = self.tag.whole_width()
         self.strip_labels = StripLabels.FULL
@@ -3794,10 +3727,10 @@ QToolButton:focus {{ border-color: {ink.text}; }}
                 chip_width = self._icon_chip_width
         icons = self.strip_labels is StripLabels.ICONS
         self.tag.show_dot(icons)
-        self.tag.setMinimumWidth(self.tag.icon_width() if icons else tag_room)
+        self.tag.setMinimumWidth(self.tag.dot_width if icons else tag_room)
         chip = self.chip
         popover = self.languages
-        visible = not icons or chip_room - self.tag.icon_width() >= chip_width
+        visible = not icons or chip_room - self.tag.dot_width >= chip_width
         if chip.accessibleName() != name:
             chip.setAccessibleName(name)
             chip.setToolTip(name)
@@ -3918,10 +3851,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         if not self.hovered:
             self._band_out.start()
 
-    def theme_words(self) -> str:
-        """No theme words: the Quiet selection was retired."""
-        return ""
-
     def _on_label(self, event: QMouseEvent) -> bool:
         """A click on the strip's label (the app's name)."""
         if not self.band_shown:
@@ -3976,11 +3905,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
     def set_mic_level(self, level: float | None) -> None:
         """Live mic meter on the bar's own-speech switch while it is on."""
         self.mic_button.show_level(level if self.choices.show_mic else None)
-
-    def languages_text(self, open_: bool = False) -> str:
-        """Its languages on one line, as the bar's language chip says them -
-        "Detect → English ▾" - for the gear menu's row (593)."""
-        return chip_text(self.choices.spoken_language, self.choices.target, open_)
 
     def set_line_choices(self, choices: LineChoices) -> None:
         """Its long lines and Video's lines shown, as chosen (`main`'s, by
@@ -4183,7 +4107,7 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         """Room for the dot, all chip icons and fixed buttons, and the corners."""
         insets = self._panel_insets()
         return (
-            self.tag.icon_width()
+            self.tag.dot_width
             + self._strip_buttons_width()
             + self._icon_chip_width
             + 2 * placement.CORNER_ZONE

@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QDeadlineTimer, Qt
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -53,7 +53,7 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next.saved_sentences import SEARCH_AFTER_MS, SentenceRow
+from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 __all__ = ["windows_deleted"]  # the fixture, shared
@@ -132,6 +132,15 @@ def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
     yield Kept(page, learner, learning, history, archive, facts)
     archive.close()
     store.close()
+
+
+def _wait_until(
+    condition: Callable[[], bool], *, timeout_ms: int = 1000, step_ms: int = 10
+) -> bool:
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition() and not deadline.hasExpired():
+        QTest.qWait(step_ms)
+    return condition()
 
 
 def rows(page: WordsPage) -> list[SentenceRow]:
@@ -557,7 +566,7 @@ def test_editor_esc_closes_without_saving_and_search_filters_edits(
     card = kept.page.sentences
     card.search.setFocus()
     QTest.keyClicks(card.search, "broke")  # only the edit says it
-    QTest.qWait(SEARCH_AFTER_MS + 100)  # the search's own debounce
+    assert _wait_until(lambda: not card._searching.isActive())
     settle()
     assert [r.sentence.original for r in rows(kept.page)] == [EDITED[0]]
 

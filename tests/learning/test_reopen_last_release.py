@@ -58,7 +58,7 @@ _VERSION_PROBE = (
 def _release_version(source: Path) -> int:
     """The newest learning-data version the extracted release reads."""
     probe = subprocess.run(
-        [sys.executable, "-I", "-c", _VERSION_PROBE, str(source)],
+        [sys.executable, "-I", "-B", "-c", _VERSION_PROBE, str(source)],
         text=True,
         capture_output=True,
         check=True,
@@ -85,7 +85,7 @@ def _open_with_release(source: Path, path: Path) -> dict[str, object]:
     """Open `path` with the extracted release's own `SqliteLearningStore`, in a
     child process, and report the error it raised, if any."""
     opened = subprocess.run(
-        [sys.executable, "-I", "-c", _OPEN_SCRIPT, str(source), str(path)],
+        [sys.executable, "-I", "-B", "-c", _OPEN_SCRIPT, str(source), str(path)],
         text=True,
         capture_output=True,
         check=True,

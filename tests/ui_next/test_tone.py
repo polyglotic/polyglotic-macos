@@ -25,9 +25,8 @@ from polyglotic_desktop.ui_next.views.tone import (
 )
 
 ALPHAS = (1.0, 0.85, 0.82, 0.72, 0.6, 0.36)
-"""Today's inks: the newest caption, a live one, an older caption's
-translation and what was said, Quick preview's line (and the quiet view's),
-the quiet view's older ones."""
+"""Samples from full ink through live, older and provisional lines,
+including an already dimmed provisional line."""
 
 
 # -- contrast --------------------------------------------------------------------

@@ -2,13 +2,14 @@
 findings, timings and goldens, and judge.md with the checklist."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 from tools.ui_lab import __main__ as cli
-from tools.ui_lab import goldens, judge, lab, new_parts
+from tools.ui_lab import design, judge, lab, machines, new_parts
 from tools.ui_lab.checks import Finding
 
 
@@ -56,7 +57,12 @@ def test_the_judge_writes_its_kit(
     monkeypatch.setattr(new_parts, "STATES", states)
     # only these states, whatever the lab gains later (not each module's list)
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
-    monkeypatch.setattr(goldens, "GOLDENS", tmp_path / "goldens")
+    pc = replace(
+        machines.by_id("hughs-pc"),
+        goldens_path=tmp_path / "goldens",
+        design_baseline_path=tmp_path / "baseline.json",
+    )
+    monkeypatch.setattr(machines, "detect", lambda: pc)
     out = tmp_path / "judge"
     assert cli.main(["judge", "--out", str(out)]) == 0  # never gates
     sheet = QImage(str(out / "sheets" / "w1.png"))
@@ -68,6 +74,7 @@ def test_the_judge_writes_its_kit(
         "goldens.md",
     }
     written = (out / "judge.md").read_text(encoding="utf-8")
+    assert "hughs-pc" in written
     assert (
         "| W1, the caption window | 2 | 2 | [sheets/w1.png](sheets/w1.png) |" in written
     )
@@ -78,6 +85,30 @@ def test_the_judge_writes_its_kit(
     assert "accessible_name" in (out / "findings.md").read_text(encoding="utf-8")
     drawn = QImage(str(out / "annotated" / "ui_next.w1_one.png"))
     assert drawn.height() > 50  # the picture and its findings, listed under it
+
+
+@pytest.mark.usefixtures("lab_load")
+@pytest.mark.parametrize("command", ["judge", "design", "--checks-only"])
+def test_unknown_machine_reports_findings_without_ci_baselines(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    command: str,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(machines, "detect", lambda: None)
+    monkeypatch.setattr(cli, "new_states", lambda: [_label("Captions", "one")])
+    finding = Finding("cramped", "label", "too little room")
+    monkeypatch.setattr(design, "inspect", lambda *_: [finding])
+
+    assert cli.main([command, "--out", str(tmp_path)]) == 0
+    if command == "judge":
+        assert "unknown" in (tmp_path / "judge.md").read_text(encoding="utf-8")
+        report = (tmp_path / "goldens.md").read_text(encoding="utf-8")
+        assert report == "No goldens compared.\n"
+    if command == "design":
+        assert "1 design finding(s), no baseline" in capsys.readouterr().out
+    findings = (tmp_path / "design.md").read_text(encoding="utf-8")
+    assert "too little room" in findings and "**new**" not in findings
 
 
 def _marked(picture: QImage, x: int, y: int) -> bool:

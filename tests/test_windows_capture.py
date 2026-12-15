@@ -6,7 +6,6 @@ checked by hand on Windows 11 - project 016's report.)"""
 import ctypes
 import logging
 import os
-import re
 import sys
 import time
 from pathlib import Path
@@ -33,7 +32,7 @@ from polyglotic_desktop.platform.windows.capture import (
     _Capture,
     wanted_device,
 )
-from polyglotic_desktop.platform.windows.categories import category_of, known_name
+from polyglotic_desktop.platform.windows.categories import category_of
 from polyglotic_desktop.platform.windows.devices import AudioDevice, outputs_playing
 from polyglotic_desktop.ports.capture import (
     AppCaptureSupport,
@@ -151,29 +150,11 @@ def test_categories(exe: str, path: str | None, category: SourceCategory) -> Non
     assert category_of(exe, path) is category
 
 
-def test_known_apps_have_their_public_name_and_no_other_app_has_one() -> None:
-    """The known-apps list (polyglotic-hq DECISIONS.md #30): a listed app's
-    public name; any other app - a game found by its folder included -
-    has none, so its name can't leave the PC."""
-    assert known_name("Discord.exe") == "Discord"
-    assert known_name(r"C:\Program Files\Google\Chrome\chrome.exe") == "Google Chrome"
-    assert known_name("VALORANT-Win64-Shipping.exe") == "Valorant"
-    assert known_name("notepad.exe") is None
-    assert known_name("MyPrivateGame.exe") is None
-    assert (
-        category_of(
-            "MyPrivateGame.exe",
-            r"D:\SteamLibrary\steamapps\common\Mine\MyPrivateGame.exe",
-        )
-        is SourceCategory.GAME
-    )
-
-
 def test_an_unknown_app_shows_its_own_name_not_its_file_name(tmp_path: Path) -> None:
     """polyglotic-hq 133: an app not on the known-apps list showed as
     "mygame.exe" in the picker and on its window. It shows what its
     executable calls itself - its description, as Task Manager does - on
-    this PC only; a known app keeps its public name."""
+    this PC only; a known app keeps its local label."""
     notepad = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32/notepad.exe"
     assert own_name(str(notepad)) == "Notepad"
     no_resource = tmp_path / "mygame.exe"
@@ -286,29 +267,6 @@ def test_a_failing_audio_callback_ends_the_capture_and_says_so() -> None:
         assert "pipeline" not in capture.error  # the exception itself isn't quoted
     finally:
         capture.stop()
-
-
-# The known apps polyglotic-server's tracking plan lists for
-# `listening_session_ended.known_app` (docs/tracking-plan.yaml): exactly
-# these. An app goes there first - a server that doesn't list it drops the
-# whole summary - and the server is deployed before the app.
-TRACKING_PLAN_KNOWN_APPS = frozenset(
-    {
-        "aimp", "apex-legends", "apple-music", "arc", "brave", "chromium",
-        "counter-strike-2", "deezer", "discord", "dota-2", "elden-ring",
-        "final-fantasy-xiv", "firefox", "foobar2000", "fortnite", "genshin-impact",
-        "google-chrome", "grand-theft-auto-v", "honkai-star-rail",
-        "internet-explorer", "itunes", "kakaotalk", "kodi", "kugou",
-        "league-of-legends", "librewolf", "line", "media-player", "microsoft-edge",
-        "microsoft-teams", "minecraft", "movies-tv", "mpc-be", "mpc-hc", "mpv",
-        "mumble", "musicbee", "netease-cloud-music", "opera", "overwatch-2", "plex",
-        "potplayer", "pubg-battlegrounds", "qq", "qq-music", "roblox",
-        "rocket-league", "signal", "skype", "slack", "spotify", "steam", "teamspeak",
-        "teamspeak-3", "telegram", "tidal", "valorant", "viber", "vivaldi", "vlc",
-        "waterfox", "webex", "wechat", "whatsapp", "windows-media-player",
-        "world-of-warcraft", "zen-browser", "zoom",
-    }
-)  # fmt: skip
 
 
 def test_everything_else_asks_windows_to_leave_the_apps_tree_out() -> None:
@@ -818,18 +776,3 @@ def test_windows_build_and_update() -> None:
     build, _, update = found.partition(".")
     assert int(build) == sys.getwindowsversion().build
     assert update == "" or update.isdigit()
-
-
-def _plan_id(public_name: str) -> str:
-    """A public name as the tracking plan's known-apps list spells it
-    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
-    one (polyglotic-hq DECISIONS.md #304)."""
-    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
-
-
-def test_every_known_name_is_one_the_tracking_plan_lists() -> None:
-    from polyglotic_desktop.platform.windows.categories import known_names
-
-    assert {_plan_id(n) for n in known_names()} == TRACKING_PLAN_KNOWN_APPS
-    assert len(known_names()) == len(TRACKING_PLAN_KNOWN_APPS)  # no two alike
-    assert _plan_id("Honkai: Star Rail") == "honkai-star-rail"

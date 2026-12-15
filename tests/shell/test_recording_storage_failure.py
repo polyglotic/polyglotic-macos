@@ -7,6 +7,7 @@ import os
 import subprocess
 import sys
 import time
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -56,6 +57,10 @@ ROW_CASES = {
     "row-delete-prior",
     *END_CARD_UNDO_CASES,
 }
+# These faults leave no startup work. Check what actually survived Quit in
+# fresh readers. Keep real restarts for pending deletions, the partial write,
+# Record retry, settings, quit prompts, and a representative row Undo.
+CHECK_AFTER_QUIT = {"floor", "disk-query", "open", "discard-undo", *END_CARD_UNDO_CASES}
 SIGNAL = PCM.astype(np.float32) / 32768
 
 
@@ -63,6 +68,32 @@ LOW_SPACE_NOTICE = (
     "Recording stopped. Free up disk space, then press Record again. "
     "Any saved audio is still there."
 )
+
+
+def _check_history(archive: SqliteHistory, work: Path, case: str) -> None:
+    assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
+    if case == "joined-notice":
+        return
+    if case in ROW_CASES or case in {"discard", *RETRY_CASES}:
+        identity = (work / "confirmed-discard-id").read_text(encoding="utf-8")
+        recorded = case in RETAINED_CASES or case in {
+            "row-delete-undo",
+            *END_CARD_UNDO_CASES,
+        }
+        # A deletion requested before this row was removed survives Undo.
+        retained = recorded or case == "row-delete-prior"
+        assert (archive.get_session(identity) is not None) == retained
+        assert (work / "data" / "session-recordings" / identity).exists() == recorded
+        assert not archive.pending_audio_deletions()
+        return
+    headers = archive.search_sessions(CONTINUED)
+    assert len(headers) == 1
+    assert archive.open_at(headers[0].id, 1)[0].original == CONTINUED
+
+
+def _check_saved_clip(data: Path) -> None:
+    store = ClipStore(data / "audio-clips.sqlite")
+    assert list(store.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
 
 
 def probe(work: Path, case: str, *, reopening: bool) -> None:
@@ -272,38 +303,12 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 interface = state["interface"]
                 archive = interface.history_archive
                 assert archive is not None
-                assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                 if reopening:
+                    _check_history(archive, work, case)
                     if case == "joined-notice":
                         assert state["desktop"].settings.value.audio_clip_notice_seen
-                        return
-                    if case in ROW_CASES:
-                        identity = target_session.read_text(encoding="utf-8")
-                        retained = case in {
-                            "row-delete-undo",
-                            "row-delete-prior",
-                            *END_CARD_UNDO_CASES,
-                        }
-                        assert (archive.get_session(identity) is not None) == retained
-                        assert (data / "session-recordings" / identity).exists() == (
-                            case in {"row-delete-undo", *END_CARD_UNDO_CASES}
-                        )
-                        assert not archive.pending_audio_deletions()
-                        return
-                    if case in {"discard", *RETRY_CASES}:
-                        identity = target_session.read_text(encoding="utf-8")
-                        assert archive.pending_audio_deletions() == ()
-                        assert (archive.get_session(identity) is not None) == (
-                            case in RETAINED_CASES
-                        )
-                        assert (data / "session-recordings" / identity).exists() == (
-                            case in RETAINED_CASES
-                        )
-                        return
-                    headers = archive.search_sessions(CONTINUED)
-                    assert len(headers) == 1
-                    assert archive.open_at(headers[0].id, 1)[0].original == CONTINUED
                     return
+                assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                 history = interface.history
                 assert history is not None
                 (server,) = servers
@@ -837,8 +842,26 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         assert quit_choices == (
             ["cancel", "anyway"] if case == "discard-quit-anyway" else ["cancel"]
         )
-    store = ClipStore(data / "audio-clips.sqlite")
-    assert list(store.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
+    _check_saved_clip(data)
+
+
+def _run_child(work: Path, case: str, stage: str) -> None:
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "tests.shell.test_recording_storage_failure",
+            str(work),
+            case,
+            stage,
+        ],
+        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        capture_output=True,
+        text=True,
+        timeout=70,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.mark.parametrize(
@@ -858,44 +881,25 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 def test_caption_record_failure_keeps_listening_and_preserves_saved_history(
     tmp_path: Path, case: str
 ) -> None:
-    for stage in ("first", "reopen"):
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "tests.shell.test_recording_storage_failure",
-                str(tmp_path),
-                case,
-                stage,
-            ],
-            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-            capture_output=True,
-            text=True,
-            timeout=70,
-            check=False,
+    _run_child(tmp_path, case, "first")
+    if case not in CHECK_AFTER_QUIT:
+        _run_child(tmp_path, case, "reopen")
+        return
+
+    data = tmp_path / "data"
+    with closing(
+        SqliteHistory(
+            data / "history.db", rules=Retention(), now=datetime.now(UTC), existing=True
         )
-        assert result.returncode == 0, result.stdout + result.stderr
+    ) as archive:
+        _check_history(archive, tmp_path, case)
+    _check_saved_clip(data)
 
 
 def test_write_failure_notice_survives_listening_auto_record_race(
     tmp_path: Path,
 ) -> None:
-    result = subprocess.run(
-        [
-            sys.executable,
-            "-m",
-            "tests.shell.test_recording_storage_failure",
-            str(tmp_path),
-            "write-race",
-            "first",
-        ],
-        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
-        capture_output=True,
-        text=True,
-        timeout=70,
-        check=False,
-    )
-    assert result.returncode == 0, result.stdout + result.stderr
+    _run_child(tmp_path, "write-race", "first")
 
 
 if __name__ == "__main__":

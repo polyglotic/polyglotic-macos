@@ -73,10 +73,7 @@ permissions:
 jobs:
   tag:
     name: The tag, its notes and what this run does
-    # Reading the tag and planning the build fits the desktop's light runner
-    # (polyglotic-hq 963a, 981): the Linux runner is off. Never for outside
-    # contributors.
-    runs-on: [light]
+    runs-on: [sola-linux-lg]
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.plan.outputs.tag }}

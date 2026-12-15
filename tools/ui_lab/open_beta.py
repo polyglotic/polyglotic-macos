@@ -331,7 +331,7 @@ def ring_overflow(lab: Lab) -> QWidget:
     """Narrower still, a chip gone into the gear's menu: the ring stays, 5 %."""
     shown = _ring(lab, UsageMeter("beta_free", 5, MIDNIGHT))
     width = (
-        shown.tag.icon_width()
+        shown.tag.dot_width
         + shown._strip_buttons_width()
         + shown.chip.iconSize().width()
         + 2 * placement.CORNER_ZONE

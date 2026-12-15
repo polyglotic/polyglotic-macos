@@ -6,6 +6,7 @@ from concurrent.futures import Future
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
@@ -27,10 +28,11 @@ from PySide6.QtWidgets import (
 )
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import MemorySettingsStore, make_app
+from tests.ui_next.history_seed import history_archive, save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.learning.sentences import SavedSentence
@@ -473,18 +475,26 @@ def test_history_rename_survives_close(tmp_path):
 
 
 @contextmanager
-def _live_history(tmp_path):
+def _live_history(tmp_path, *, two_apps=False):
     from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
     from tests.ui.test_sample import sources_with_sample
 
     from polyglotic_desktop.main import wire_history
+    from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
     from polyglotic_desktop.ui.app import DesktopApp
     from polyglotic_desktop.ui.settings import AppSettings
 
     store = MemorySettingsStore(
         {"history_enabled": True, "kept_session_notice_shown": True}
     )
-    apps = ChangingAppList()
+    apps = (
+        ChangingAppList(
+            PlayingApp(40, "player.exe", True, SourceCategory.VIDEO),
+            PlayingApp(41, "Discord.exe", True, SourceCategory.CALL, "Discord"),
+        )
+        if two_apps
+        else ChangingAppList()
+    )
     with (
         closing(DesktopApp(store, None, apps)) as desktop,
         closing(
@@ -494,11 +504,17 @@ def _live_history(tmp_path):
         ) as built,
     ):
         sources = sources_with_sample(FakePipeline(), apps)
-        sources.follow(AppSettings(whole_system=True, caption_mic=True))
+        if two_apps:
+            sources.follow(
+                AppSettings(whole_system=False, apps=("player.exe", "Discord.exe"))
+            )
+        else:
+            sources.follow(AppSettings(whole_system=True, caption_mic=True))
+        assert built.history is not None and built.history_archive is not None
         wire_history(built.history, sources, desktop)
         built.hub.window.go_to("history")
         built.hub.show(picker=False)
-        yield built
+        yield (built, sources) if two_apps else built
 
 
 @contextmanager
@@ -506,12 +522,15 @@ def _numbered_history(tmp_path):
     from tests.shell.test_recording_retention_quit import _wait_for
     from tests.ui_next.test_history_live_and_recovery import _finished, _session_rows
 
-    with _live_history(tmp_path) as built:
+    with _live_history(tmp_path, two_apps=True) as (built, sources):
         page = built.history_page
         archive = built.history_archive
+        primary = sources.app_id("player.exe")
+        secondary = sources.app_id("Discord.exe")
 
         def listen(key, *inputs, wait_live=False):
-            for source in inputs:
+            mapped = [primary if s == WHOLE_SYSTEM else secondary for s in inputs]
+            for source in mapped:
                 built.transcripts.apply(
                     _finished(source, key + str(source), "hola", "es")
                 )
@@ -520,14 +539,14 @@ def _numbered_history(tmp_path):
                     lambda: any("Live now" in row for _, row in _session_rows(page)),
                     "live save missing while reading an older session",
                 )
-            if len(inputs) > 1:
+            if len(mapped) > 1:
                 # Let both sources overlap in real time before closing the group.
                 _wait_for(
                     lambda: any(
-                        "Live now" in row and "You" in row
+                        "Live now" in row and "Discord" in row
                         for _, row in _session_rows(page)
                     ),
-                    "live microphone missing from History",
+                    "live second source missing from History",
                 )
             ended = built.history.finish_session()
             ended.complete.result(timeout=5)
@@ -573,10 +592,12 @@ def test_history_group_end_after_first_commit(qapp, tmp_path, committed):
         end(store, session_id, ended_at)
         commits.append(session_id)
 
-    with _live_history(tmp_path) as built:
+    with _live_history(tmp_path, two_apps=True) as (built, sources):
         settle()
         history = built.history
-        for source, word in ((WHOLE_SYSTEM, "primero"), (MIC, "segundo")):
+        first_src = sources.app_id("player.exe")
+        second_src = sources.app_id("Discord.exe")
+        for source, word in ((first_src, "primero"), (second_src, "segundo")):
             built.transcripts.apply(_finished(source, word, word, "es"))
             assert history.recorder.flush()
             # Give even a coarse wall clock distinct, overlapping intervals
@@ -625,12 +646,13 @@ def _back_after_save(tmp_path, size, target, *, wait_live):
     from tests.ui_next.test_words import settle
 
     start = datetime(2026, 11, 20, tzinfo=UTC)
-    with closing(_archive(tmp_path)) as archive:
+    with closing(history_archive(Path(":memory:"))) as archive:
         for i in range(size):
             at = (start + timedelta(minutes=i)).isoformat()
             sid = f"row-{i}"
             header = replace(_header(), id=sid, title=sid, started_at=at, ended_at=at)
             archive.add_lines(header, [SessionLine(sid, 1, at, f"lesson {i}", "")])
+        save_history(archive, tmp_path / "history.db")
     sid = f"row-{target}"
     with _numbered_history(tmp_path) as (page, archive, listen):
         settle()
@@ -694,7 +716,7 @@ def _confirm_delete_dialog(prompts: list[str] | None = None) -> None:
         dialog = QApplication.activeModalWidget()
         if isinstance(dialog, QMessageBox):
             if prompts is not None:
-                prompts.append(dialog.windowTitle())
+                prompts.append(dialog.text())
             delete = next(
                 (
                     btn
@@ -743,9 +765,9 @@ def test_history_source_number_after_delete(qapp, tmp_path):
         (other,) = listen("other", MIC)
         (highest,) = listen("last", WHOLE_SYSTEM)
         assert [first.title, other.title, highest.title] == [
-            f"{_SYSTEM} 1",
-            "You 1",
-            f"{_SYSTEM} 2",
+            "player 1",
+            "Discord 1",
+            "player 2",
         ]
         _delete_history_row(page, highest)
         _rename_history_row(page, first, "Practice")
@@ -755,49 +777,49 @@ def test_history_source_number_after_delete(qapp, tmp_path):
     with _numbered_history(tmp_path) as (_, archive, listen):
         assert archive.get_session(first.id).title == "Practice"
         group = listen("both", WHOLE_SYSTEM, MIC)
-        assert [h.title for h in group] == [f"{_SYSTEM} 2", f"{_SYSTEM} 2"]
-        (next_mic,) = listen("mic", MIC)
-        assert next_mic.title == "You 2"
+        assert [h.title for h in group] == ["player 2", "player 2"]
+        (next_other,) = listen("mic", MIC)
+        assert next_other.title == "Discord 2"
 
 
 def test_history_surviving_numbers(qapp, tmp_path):
     with _numbered_history(tmp_path) as (page, _, listen):
-        (mic,) = listen("other", MIC)
+        (other,) = listen("other", MIC)
         (first,) = listen("first", WHOLE_SYSTEM)
         (second,) = listen("second", WHOLE_SYSTEM)
         (third,) = listen("third", WHOLE_SYSTEM)
         assert [first.title, second.title, third.title] == [
-            f"{_SYSTEM} 1",
-            f"{_SYSTEM} 2",
-            f"{_SYSTEM} 3",
+            "player 1",
+            "player 2",
+            "player 3",
         ]
         _delete_history_row(page, second)
 
     with _numbered_history(tmp_path) as (page, _, listen):
         (fourth,) = listen("fourth", WHOLE_SYSTEM)
-        assert fourth.title == f"{_SYSTEM} 4"
+        assert fourth.title == "player 4"
         _delete_history_row(page, first)
         _delete_history_row(page, third)
         _delete_history_row(page, fourth, expire=True)
 
     with closing(sqlite3.connect(tmp_path / "history.db")) as db:
-        assert db.execute("SELECT id FROM sessions").fetchall() == [(mic.id,)]
+        assert db.execute("SELECT id FROM sessions").fetchall() == [(other.id,)]
         assert db.execute("SELECT * FROM session_title_numbers").fetchall() == [
-            (mic.id, 1)
+            (other.id, 1)
         ]
 
     with _numbered_history(tmp_path) as (_, _, listen):
         (reset,) = listen("reset", WHOLE_SYSTEM)
-        (other,) = listen("mic", MIC)
-        assert [reset.title, other.title] == [f"{_SYSTEM} 1", "You 2"]
+        (next_other,) = listen("mic", MIC)
+        assert [reset.title, next_other.title] == ["player 1", "Discord 2"]
 
 
 def test_history_renamed_highest_group_survives_undo(qapp, tmp_path):
     with _numbered_history(tmp_path) as (page, _, listen):
         (first,) = listen("one", WHOLE_SYSTEM)
-        assert first.title == f"{_SYSTEM} 1"
+        assert first.title == "player 1"
         group = listen("both", WHOLE_SYSTEM, MIC)
-        assert [h.title for h in group] == [f"{_SYSTEM} 2", f"{_SYSTEM} 2"]
+        assert [h.title for h in group] == ["player 2", "player 2"]
         _rename_history_row(page, group[0], "Lesson 94")
         assert all(page.archive.get_session(h.id).title == "Lesson 94" for h in group)
         _delete_history_row(page, *group, undo=True)
@@ -808,16 +830,12 @@ def test_history_renamed_highest_group_survives_undo(qapp, tmp_path):
             "Lesson 94",
         ]
         (third,) = listen("third", WHOLE_SYSTEM)
-        (mic,) = listen("mic", MIC)
-        assert [third.title, mic.title] == [f"{_SYSTEM} 3", "You 1"]
+        (other,) = listen("mic", MIC)
+        assert [third.title, other.title] == ["player 3", "Discord 1"]
 
 
 def _archive(tmp_path):
-    return SqliteHistory(
-        tmp_path / "history.db",
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 29, tzinfo=UTC),
-    )
+    return history_archive(tmp_path / "history.db")
 
 
 def _header(*, keep=True):
@@ -1274,23 +1292,23 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
 def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
     qapp, tmp_path
 ):
-    archive = _archive(tmp_path)
     header = _header()
-    archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                "one",
-                number,
-                header.started_at,
-                f"original {number}",
-                f"meaning {number}",
-            )
-            for number in range(1, 100_002)
-        ],
-    )
-    archive.close()
+    with closing(history_archive(Path(":memory:"))) as seed:
+        seed.add_session(header)
+        seed.add_lines(
+            header,
+            [
+                SessionLine(
+                    "one",
+                    number,
+                    header.started_at,
+                    f"original {number}",
+                    f"meaning {number}",
+                )
+                for number in range(1, 100_002)
+            ],
+        )
+        save_history(seed, tmp_path / "history.db")
 
     archive = _archive(tmp_path)
     page = HistoryPage(archive)
@@ -1439,7 +1457,6 @@ def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, tmp_p
 
 
 def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, tmp_path):
-    archive = _archive(tmp_path)
     ordinary = _header(keep=False)
     marked = SessionHeader(
         "marked",
@@ -1452,10 +1469,13 @@ def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, tm
         "",
         True,
     )
-    archive.add_session(ordinary)
-    for number in range(1_001):
-        archive.add_session(replace(ordinary, id=f"ordinary-{number}"))
-    archive.add_session(marked)
+    with closing(history_archive(Path(":memory:"))) as seed:
+        seed.add_session(ordinary)
+        for number in range(1_001):
+            seed.add_session(replace(ordinary, id=f"ordinary-{number}"))
+        seed.add_session(marked)
+        save_history(seed, tmp_path / "history.db")
+    archive = _archive(tmp_path)
     page = HistoryPage(archive)
 
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
@@ -1657,26 +1677,29 @@ def test_saved_marks_refresh_from_learning_lines_after_save_and_unsave(qapp, tmp
 
 
 def test_archived_transcript_reaches_past_old_cap_with_a_bounded_window(qapp, tmp_path):
-    archive = _archive(tmp_path)
     header = _header()
-    archive.add_session(header)
-    archive._db.execute(
-        "WITH RECURSIVE numbers(n) AS (VALUES(0) UNION ALL SELECT n+1 FROM numbers"
-        " WHERE n<100002) INSERT INTO lines(session_id, number, at, original,"
-        " translation, edited) SELECT 'one', n, ?, CASE WHEN n=1 THEN 'École'"
-        " WHEN n=2 THEN 'Straße' WHEN n<=1002 THEN 'repeated hit ' || n"
-        " WHEN n=100002 THEN 'repeated hit distinct last marker'"
-        " ELSE 'ordinary line ' || n END, 'meaning', NULL FROM numbers"
-        " WHERE n NOT IN (49999, 50000)",
-        (header.started_at,),
-    )
-    archive._db.commit()
-    # Re-presenting the first durable row makes the adapter verify and seal the
-    # synthetic prewritten archive exactly as a reopened production archive.
-    archive.add_lines(
-        header,
-        [SessionLine("one", 0, header.started_at, "ordinary line 0", "meaning")],
-    )
+    with closing(history_archive(Path(":memory:"))) as seed:
+        seed.add_session(header)
+        seed._db.execute(
+            "WITH RECURSIVE numbers(n) AS (VALUES(0) UNION ALL SELECT n+1 FROM numbers"
+            " WHERE n<100002) INSERT INTO lines(session_id, number, at, original,"
+            " translation, edited) SELECT 'one', n, ?, CASE WHEN n=1 THEN 'École'"
+            " WHEN n=2 THEN 'Straße' WHEN n<=1002 THEN 'repeated hit ' || n"
+            " WHEN n=100002 THEN 'repeated hit distinct last marker'"
+            " ELSE 'ordinary line ' || n END, 'meaning', NULL FROM numbers"
+            " WHERE n NOT IN (49999, 50000)",
+            (header.started_at,),
+        )
+        seed._db.commit()
+        # Re-presenting the first durable row makes the adapter verify and seal the
+        # synthetic prewritten archive exactly as a reopened production archive.
+        seed.add_lines(
+            header,
+            [SessionLine("one", 0, header.started_at, "ordinary line 0", "meaning")],
+        )
+        save_history(seed, tmp_path / "history.db")
+
+    archive = _archive(tmp_path)
 
     page = HistoryPage(archive)
     materialized: list[int] = []
@@ -2219,7 +2242,7 @@ def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, tmp
     rows = [history.list.item(i).text() for i in range(history.list.count())]
     assert len(rows) == 2
     assert (
-        "Discord · You · PC audio" in rows[1] or "Discord · You · Mac audio" in rows[1]
+        "Discord · PC audio · You" in rows[1] or "Discord · Mac audio · You" in rows[1]
     )
     assert "system" not in rows[1].lower()
     QTest.keyClick(history.search, Qt.Key.Key_D)
@@ -2647,3 +2670,154 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
         assert (toast := current_toast()) is None or not toast.isVisible()
     finally:
         hide_toast()
+
+
+def test_no_you_title_when_system_and_you_share_session(qapp, tmp_path) -> None:
+    """DECISIONS #380 Case A: system + You must never title as 'You N'."""
+    from collections import Counter
+
+    from tests.ui_next.test_archive_presentation import _open_history_row
+    from tests.ui_next.test_history_live_and_recovery import _finished, _session_rows
+
+    from polyglotic_desktop.ui_next.history_groups import overlapping_ids, summarize
+
+    # 1. Legacy/recovered grouped sessions: mic started later (sorted first by reversed group)
+    #    must never hijack the primary header or title ('You 5').
+    t0 = datetime(2026, 12, 15, 10, 0, tzinfo=UTC)
+    sys_h = SessionHeader(
+        "sys-1",
+        t0.isoformat(),
+        (t0 + timedelta(minutes=5)).isoformat(),
+        "system",
+        "system",
+        "en",
+        "PC audio 5",
+        "",
+        True,
+    )
+    mic_h = SessionHeader(
+        "mic-1",
+        (t0 + timedelta(seconds=10)).isoformat(),
+        (t0 + timedelta(minutes=4)).isoformat(),
+        "microphone",
+        "mic",
+        "en",
+        "You 5",
+        "",
+        True,
+    )
+    grouped_ids = overlapping_ids(
+        [
+            (sys_h.id, sys_h.started_at, sys_h.ended_at),
+            (mic_h.id, mic_h.started_at, mic_h.ended_at),
+        ]
+    )[sys_h.id]
+    by_id = {sys_h.id: sys_h, mic_h.id: mic_h}
+    members = tuple(by_id[sid] for sid in grouped_ids)
+    summary = summarize(
+        members,
+        {sys_h.id: "PC audio", mic_h.id: "You"},
+        {sys_h.id: Counter({"en": 2}), mic_h.id: Counter({"en": 1})},
+    )
+    assert summary.title == "PC audio 5"
+    assert summary.app_category == "system"
+    assert summary.source_id.startswith("PC audio")
+
+    # 2. Live session: PC audio + You produce one unified session titled from PC audio.
+    with _live_history(tmp_path) as built:
+        page = built.history_page
+        archive = built.history_archive
+        built.transcripts.apply(_finished(WHOLE_SYSTEM, "pc-1", "hello from pc", "en"))
+        built.transcripts.apply(_finished(MIC, "mic-1", "hello from me", "en"))
+        assert built.history.recorder.flush()
+        ended = built.history.finish_session()
+        ended.complete.result(timeout=5)
+        sessions = archive.list_sessions()
+        assert len(sessions) == 1
+        assert sessions[0].title == f"{_SYSTEM} 1"
+        assert not sessions[0].title.startswith("You ")
+        page.refresh()
+        ((sid, row_text),) = _session_rows(page)
+        assert f"{_SYSTEM} 1" in row_text and "You 1" not in row_text
+        session_page, _, _ = _open_history_row(page, sid)
+        assert session_page.header.title == f"{_SYSTEM} 1"
+        lines = archive.open_at(sessions[0].id, 0)
+        assert [(ln.source_id, ln.by_you) for ln in lines] == [
+            (str(WHOLE_SYSTEM), False),
+            (str(MIC), True),
+        ]
+        QTest.mouseClick(session_page.back, Qt.MouseButton.LeftButton)
+
+
+def test_no_you_title_when_you_speaks_first(qapp, tmp_path) -> None:
+    """DECISIONS #380 Case B: You speaking first while captioning PC/app attaches cleanly."""
+    from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
+    from tests.ui.test_sample import sources_with_sample
+    from tests.ui_next.test_archive_presentation import _open_history_row
+    from tests.ui_next.test_history_live_and_recovery import _finished, _session_rows
+
+    from polyglotic_desktop.main import wire_history
+    from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
+    from polyglotic_desktop.ui.app import DesktopApp
+    from polyglotic_desktop.ui.settings import AppSettings
+
+    # Case B1: You speaks FIRST before any PC audio caption lands, then PC speaks.
+    with _live_history(tmp_path / "case_b1") as built:
+        page = built.history_page
+        archive = built.history_archive
+        assert built.history.session_id_for(MIC) == built.history.session_id_for(
+            WHOLE_SYSTEM
+        )
+        built.transcripts.apply(_finished(MIC, "you-first", "I spoke first", "en"))
+        built.transcripts.apply(
+            _finished(WHOLE_SYSTEM, "pc-second", "PC spoke later", "en")
+        )
+        assert built.history.recorder.flush()
+        ended = built.history.finish_session()
+        ended.complete.result(timeout=5)
+        sessions = archive.list_sessions()
+        assert len(sessions) == 1
+        assert sessions[0].title == f"{_SYSTEM} 1"
+        assert not sessions[0].title.startswith("You ")
+        page.refresh()
+        ((sid, row_text),) = _session_rows(page)
+        assert f"{_SYSTEM} 1" in row_text and "You 1" not in row_text
+        session_page, _, _ = _open_history_row(page, sid)
+        assert session_page.header.title == f"{_SYSTEM} 1"
+        QTest.mouseClick(session_page.back, Qt.MouseButton.LeftButton)
+
+    # Case B2: You speaks ALONE while captioning a specific app (no app captions ever land).
+    store = MemorySettingsStore(
+        {"history_enabled": True, "kept_session_notice_shown": True}
+    )
+    apps = ChangingAppList(PlayingApp(40, "player.exe", True, SourceCategory.VIDEO))
+    with (
+        closing(DesktopApp(store, None, apps)) as desktop,
+        closing(
+            new_interface(
+                desktop,
+                store,
+                None,
+                per_app=True,
+                archive_path=tmp_path / "case_b2.db",
+            )
+        ) as built,
+    ):
+        sources = sources_with_sample(FakePipeline(), apps)
+        sources.follow(
+            AppSettings(whole_system=False, apps=("player.exe",), caption_mic=True)
+        )
+        app_source = sources.app_id("player.exe")
+        assert built.history is not None and built.history_archive is not None
+        wire_history(built.history, sources, desktop)
+        assert built.history.session_id_for(MIC) == built.history.session_id_for(
+            app_source
+        )
+        built.transcripts.apply(_finished(MIC, "you-only", "Only my speech", "en"))
+        assert built.history.recorder.flush()
+        ended = built.history.finish_session()
+        ended.complete.result(timeout=5)
+        sessions = built.history_archive.list_sessions()
+        assert len(sessions) == 1
+        assert not sessions[0].title.startswith("You ")
+        assert sessions[0].source_id == "player.exe"

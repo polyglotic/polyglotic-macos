@@ -150,7 +150,7 @@ def test_the_link_choice_is_still_read_and_saved_beside_the_old_window(
         assert tools is not None
         assert tools.choices.links is LinkChoice.OFF  # read from the file
         settings = built.desktop.settings
-        settings.update(interface_text_size=110)
+        settings.update(interface_text_size="larger")
         stored = built.desktop.settings.value.language_choices
         assert stored["zh"] == {"links": "off", "window": 2000}
         settings.update(
@@ -224,14 +224,14 @@ def test_old_file_with_every_learning_key_loads_and_keeps_them(
             qapp.processEvents()
             assert window.current == page
             assert window.stack.currentWidget() is window.pages[page]
-        desktop.settings.update(interface_text_size=120)
+        desktop.settings.update(interface_text_size="largest")
         store.flush()
     finally:
         built.close()
         desktop.close()
         store.close()
     saved = json.loads(path.read_text(encoding="utf-8"))
-    assert saved["interface_text_size"] == 120  # the file was written
+    assert saved["interface_text_size"] == "largest"  # the file was written
     for key, value in RETIRED_KEYS.items():
         assert json.dumps(saved[key], sort_keys=True) == json.dumps(
             value, sort_keys=True

@@ -771,17 +771,17 @@ def goldens_markdown(
     if differ:
         lines += [
             "",
-            "| State | Picture | |",
-            "|---|---|---|",
+            "| State | Picture |",
+            "|---|---|",
             *[
-                f"| {r.state} | {r.golden.describe()} | **fails** |"
+                f"| {r.state} | {r.golden.describe()} |"
                 for r in differ
                 if r.golden is not None
             ],
             "",
             (
-                "Each failing state's picture, golden and diff are in the run's"
-                " `ui-lab-failed` artifact (3 days). If the change is intended,"
+                "See `failed/` for the pictures and available diffs. A failed Windows"
+                " job uploads them as `ui-lab-failed` for 3 days. If the change is intended,"
                 " approve it on the matching reference machine: `uv run python -m"
                 ' tools.ui_lab approve --reason "..."`, then commit'
                 " `tools/ui_lab/goldens/` - the pull request shows before and after."

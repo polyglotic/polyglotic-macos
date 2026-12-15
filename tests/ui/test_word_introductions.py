@@ -94,8 +94,8 @@ def test_a_0_1_13_explicit_choice_is_kept(name: str, choice: tuple[bool, bool]) 
 
 
 def test_a_saved_choice_is_applied_and_reloaded(qapp: QApplication) -> None:
-    """The Lab left Settings with its eight rows (decision 0306): a choice
-    an older build's Lab saved is now dormant and kept byte-for-byte."""
+    """Choices saved by the retired Lab survive a settings update without
+    changing the current caption appearance (decision 0306)."""
     store = MemorySettingsStore(legacy_keys((False, False)))
     built = Built(store)
     try:

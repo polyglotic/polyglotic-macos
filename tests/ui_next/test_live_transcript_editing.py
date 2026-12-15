@@ -141,6 +141,28 @@ def grab(widget: QWidget, path: Path) -> None:
     print(f"grab: {path}")
 
 
+@pytest.mark.timing
+def test_open_live_editor_and_paint_correction_within_budget(
+    live: tuple[TranscriptWindow, CaptionArchiveSubscription, LineRef, LineRef],
+) -> None:
+    shown, *_ = live
+    raw = shown.transcript.all_lines[-1]
+    # Keep the same pre-action paints as the screenshot journey below.
+    shown.grab()
+    started = perf_counter()
+    editor = edit(shown, raw)
+    opened_ms = (perf_counter() - started) * 1000
+    editor.grab()
+    started = perf_counter()
+    save(editor, FIXED, checked=True)
+    shown.list.repaint()
+    paint_ms = (perf_counter() - started) * 1000
+    print(f"live editor open {opened_ms:.2f} ms, corrected row paint {paint_ms:.2f} ms")
+    assert opened_ms < OPEN_MS
+    assert paint_ms < PAINT_MS
+    assert shown.transcript.lines[-1].rows[0].text == FIXED
+
+
 @pytest.mark.row(97, 98, 99, 100, 102)
 def test_checked_edit_targets_the_second_identical_line_after_stop_and_reopen(
     live: tuple[TranscriptWindow, CaptionArchiveSubscription, LineRef, LineRef],
@@ -150,17 +172,10 @@ def test_checked_edit_targets_the_second_identical_line_after_stop_and_reopen(
     raw = shown.transcript.all_lines[-1]
     assert raw.rows[0].text == HEARD
     grab(shown, tmp_path / "2893-transcript-before.png")
-    started = perf_counter()
     editor = edit(shown, raw)
-    opened_ms = (perf_counter() - started) * 1000
     grab(editor, tmp_path / "2893-live-editor.png")
-    started = perf_counter()
     save(editor, FIXED, checked=True)
     shown.list.repaint()
-    paint_ms = (perf_counter() - started) * 1000
-    print(f"live editor open {opened_ms:.2f} ms, corrected row paint {paint_ms:.2f} ms")
-    assert opened_ms < OPEN_MS
-    assert paint_ms < PAINT_MS
     assert shown.transcript.lines[-1].rows[0].text == FIXED
     assert shown.transcript.lines[-1].rows[1].text == FIXED_TRANSLATION
     assert shown.transcript.lines[-2].rows[0].text == HEARD

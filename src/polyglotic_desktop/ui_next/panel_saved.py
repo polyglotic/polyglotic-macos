@@ -33,7 +33,7 @@ from polyglotic_desktop.ui_next.panel_cards import (
     SavedCard,
     SavedCardKeys,
 )
-from polyglotic_desktop.ui_next.panel_words import WordOccurrences
+from polyglotic_desktop.ui_next.session_words import WordOccurrences
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.lookup import Learner
 from polyglotic_desktop.ui_next.views.sentences import SavedLines, saved_key
@@ -261,6 +261,7 @@ class PanelSavedView(QStackedWidget):
         super().__init__(parent)
         self.setObjectName("caption.side_panel.saved_view")
         self.cards: list[SavedCard] = []
+        self._icon_ink: tuple[str, str, str] | None = None
         self._sig: object = None
 
         self.scroll_area = QScrollArea(self)
@@ -286,6 +287,19 @@ class PanelSavedView(QStackedWidget):
         self.empty.setWordWrap(True)
         self.addWidget(self.empty)
 
+    def _mount_card(self, card: SavedCard, *, full_actions: bool) -> None:
+        card.set_icon_ink(self._icon_ink)
+        card.selected.connect(self.card_selected.emit)
+        card.reveal_wanted.connect(self.reveal_wanted.emit)
+        if full_actions:
+            card.play_wanted.connect(self.play_wanted.emit)
+            card.copy_wanted.connect(self.copy_wanted.emit)
+            card.unsave_wanted.connect(self.unsave_wanted.emit)
+            card.edit_committed.connect(self.edit_committed.emit)
+            card.edit_restored.connect(self.edit_restored.emit)
+        self._layout.insertWidget(self._layout.count() - 1, card)
+        self.cards.append(card)
+
     def show_items(
         self,
         *,
@@ -310,33 +324,36 @@ class PanelSavedView(QStackedWidget):
 
         sentence_entries = []
         for line in saved_lines:
-            occ = occurrences.get(saved_key(line))
-            vocab, sentence_id = occ if occ is not None else (None, None)
-            sentence = (
-                vocab.sentence(sentence_id)
-                if vocab is not None and sentence_id is not None
-                else None
-            )
+            vocab, sentence_id = occurrences.get(saved_key(line)) or (None, None)
+            sentence = vocab.sentence(sentence_id) if vocab and sentence_id else None
             orig = (
                 sentence.original
-                if sentence is not None
+                if sentence
                 else join_text(
                     [r.text for r in line.rows if r.kind is RowKind.ORIGINAL]
                 )
             )
             trans = (
                 sentence.translation
-                if sentence is not None
+                if sentence
                 else join_text(
                     [r.text for r in line.rows if r.kind is RowKind.TRANSLATION]
                 )
             )
-            edited = sentence.edited if sentence is not None else False
-            heard = sentence.heard_original if sentence is not None else orig
+            edited = sentence.edited if sentence else False
+            heard = sentence.heard_original if sentence else orig
             edit = model.edit_for(line)
-            edited_copy = edited and edit is not None and not edit.applied
             sentence_entries.append(
-                (line, vocab, sentence_id, orig, trans, heard, edited, edited_copy)
+                (
+                    line,
+                    vocab,
+                    sentence_id,
+                    orig,
+                    trans,
+                    heard,
+                    edited,
+                    edited and edit is not None and not edit.applied,
+                )
             )
 
         sig = (
@@ -344,26 +361,19 @@ class PanelSavedView(QStackedWidget):
             keys,
             can_play,
             tuple(
-                (
-                    line.key,
-                    orig,
-                    trans,
-                    edited,
-                    edited_copy,
-                    model.source_label(line.source),
-                )
-                for line, _, _, orig, trans, _, edited, edited_copy in sentence_entries
+                (ln.key, o, t, e, ec, model.source_label(ln.source))
+                for ln, _, _, o, t, _, e, ec in sentence_entries
             ),
             tuple(
                 (
-                    word.entry_id,
-                    word.headword,
-                    word.reading,
-                    word.meaning,
-                    line.key,
-                    model.source_label(line.source),
+                    w.entry_id,
+                    w.headword,
+                    w.reading,
+                    w.meaning,
+                    ln.key,
+                    model.source_label(ln.source),
                 )
-                for word, line in saved_words
+                for w, ln in saved_words
             ),
         )
         if sig != self._sig:
@@ -379,87 +389,65 @@ class PanelSavedView(QStackedWidget):
                 edited,
                 edited_copy,
             ) in sentence_entries:
-                source_label = model.source_label(line.source) or (
-                    you if line.by_you else None
-                )
                 caption = model.caption(line.key)
-                lang_code = ""
-                if caption is not None and caption.language:
-                    lang_code = str(caption.language)
-                elif line.heard:
-                    lang_code = str(line.heard[0])
-                can_edit = vocab is not None and sentence_id is not None
-                when = line.started_at.astimezone().strftime("%H:%M:%S")
+                lang_code = (
+                    str(caption.language)
+                    if caption and caption.language
+                    else (str(line.heard[0]) if line.heard else "")
+                )
                 is_playing, has_recording = (
-                    play_state(line) if play_state is not None else (False, False)
+                    play_state(line) if play_state else (False, False)
                 )
-                card = SavedCard(
-                    line=line,
-                    original=orig,
-                    translation=trans,
-                    timestamp=when,
-                    source_label=source_label,
-                    language_code=lang_code,
-                    keys=keys,
-                    can_play=can_play,
-                    has_recording=has_recording,
-                    playing=is_playing,
-                    can_copy=True,
-                    can_unsave=True,
-                    can_edit=can_edit,
-                    edited=edited,
-                    edited_copy=edited_copy,
-                    heard_original=heard,
-                    parent=self.container,
+                self._mount_card(
+                    SavedCard(
+                        line=line,
+                        original=orig,
+                        translation=trans,
+                        timestamp=line.started_at.astimezone().strftime("%H:%M:%S"),
+                        source_label=model.source_label(line.source)
+                        or (you if line.by_you else None),
+                        language_code=lang_code,
+                        keys=keys,
+                        can_play=can_play,
+                        has_recording=has_recording,
+                        playing=is_playing,
+                        can_edit=vocab is not None and sentence_id is not None,
+                        edited=edited,
+                        edited_copy=edited_copy,
+                        heard_original=heard,
+                        parent=self.container,
+                    ),
+                    full_actions=True,
                 )
-                card.selected.connect(self.card_selected.emit)
-                card.play_wanted.connect(self.play_wanted.emit)
-                card.reveal_wanted.connect(self.reveal_wanted.emit)
-                card.copy_wanted.connect(self.copy_wanted.emit)
-                card.unsave_wanted.connect(self.unsave_wanted.emit)
-                card.edit_committed.connect(self.edit_committed.emit)
-                card.edit_restored.connect(self.edit_restored.emit)
-                self._layout.insertWidget(self._layout.count() - 1, card)
-                self.cards.append(card)
             if saved_words:
                 heading = QLabel(_tr("Saved words"), self.container)
                 heading.setObjectName("caption.side_panel.saved_words_heading")
                 heading.setProperty("role", "Faint")
                 self._layout.insertWidget(self._layout.count() - 1, heading)
                 for word, line in saved_words:
-                    source_label = model.source_label(line.source) or (
-                        you if line.by_you else None
-                    )
                     caption = model.caption(line.key)
-                    lang_code = (
-                        str(caption.language)
-                        if caption is not None and caption.language
-                        else ""
+                    self._mount_card(
+                        SavedCard(
+                            line=line,
+                            original=f"{word.headword}  {word.reading}"
+                            if word.reading
+                            else word.headword,
+                            translation=word.meaning,
+                            timestamp=word.saved_at.astimezone().strftime("%H:%M:%S"),
+                            source_label=model.source_label(line.source)
+                            or (you if line.by_you else None),
+                            language_code=str(caption.language)
+                            if caption and caption.language
+                            else "",
+                            keys=keys,
+                            can_copy=False,
+                            can_unsave=False,
+                            can_edit=False,
+                            saved_word=word,
+                            parent=self.container,
+                        ),
+                        full_actions=False,
                     )
-                    head = (
-                        f"{word.headword}  {word.reading}"
-                        if word.reading
-                        else word.headword
-                    )
-                    when = word.saved_at.astimezone().strftime("%H:%M:%S")
-                    card = SavedCard(
-                        line=line,
-                        original=head,
-                        translation=word.meaning,
-                        timestamp=when,
-                        source_label=source_label,
-                        language_code=lang_code,
-                        keys=keys,
-                        can_copy=False,
-                        can_unsave=False,
-                        can_edit=False,
-                        saved_word=word,
-                        parent=self.container,
-                    )
-                    card.selected.connect(self.card_selected.emit)
-                    card.reveal_wanted.connect(self.reveal_wanted.emit)
-                    self._layout.insertWidget(self._layout.count() - 1, card)
-                    self.cards.append(card)
         self.sync_play_states(play_state, keys.play)
         self.highlight(selected_line, selected_word)
         self.setCurrentWidget(self.scroll_area)
@@ -484,6 +472,11 @@ class PanelSavedView(QStackedWidget):
                 card.set_karaoke_span(
                     span if line_key is not None and card.line.key == line_key else None
                 )
+
+    def set_icon_ink(self, ink: tuple[str, str, str] | None) -> None:
+        self._icon_ink = ink
+        for card in self.cards:
+            card.set_icon_ink(ink)
 
     def highlight(
         self, selected_line: int | None, selected_word: EntryId | None

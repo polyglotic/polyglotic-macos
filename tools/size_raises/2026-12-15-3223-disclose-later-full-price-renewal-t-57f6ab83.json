@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/ui_next/upgrade.py",
+  "new_ceiling": 1164,
+  "reason": "3223: disclose later full-price renewal, translate all 5 server tax notes, and keep choice atomic across row replacement (#2039)"
+}

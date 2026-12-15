@@ -36,7 +36,6 @@ from typing import Any
 
 os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
 
-HAN = range(0x4E00, 0xA000)
 KANA = range(0x3040, 0x3100)
 
 
@@ -120,10 +119,6 @@ def typed(text: str, case: Case) -> bool:
     if case.wanted in text:
         return True
     return case.accept_kana and any(ord(c) in KANA for c in text)
-
-
-def han_or_kana(text: str) -> bool:
-    return any(ord(c) in HAN or ord(c) in KANA for c in text)
 
 
 def input_plugins() -> list[str]:

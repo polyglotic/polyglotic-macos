@@ -98,6 +98,7 @@ def test_budget_judge_and_package_start_limit_apply_machine_factor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     gpu = machines.by_id("gpubox")
+    monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
     monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: gpu)
     monkeypatch.setattr(budget_judge, "JUDGED", [])
     monkeypatch.setattr(busy_pc, "busy_share", lambda seconds=0.2: 0.1)
@@ -116,6 +117,45 @@ def test_budget_judge_and_package_start_limit_apply_machine_factor(
     assert build.start_limit_ms(
         build.WINDOWS, {"RUNNER_ENVIRONMENT": "github-hosted"}
     ) == pytest.approx(1000.0)
+
+
+def test_github_hosted_macos_doubles_median_allowed_and_gpubox_test_stays_isolated(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
+
+    monkeypatch.setattr(budget_judge.sys, "platform", "darwin")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
+    assert budget_judge.on_githubs_mac() is True
+    assert budget_judge.median_allowed(budgets.START_FROM_SOURCE) == pytest.approx(
+        800.0
+    )
+    assert budget_judge.longest_allowed(budgets.START_FROM_SOURCE) == pytest.approx(
+        400.0
+    )
+
+    for platform, runner in (
+        ("darwin", None),
+        ("win32", "github-hosted"),
+        ("linux", "github-hosted"),
+    ):
+        monkeypatch.setattr(budget_judge.sys, "platform", platform)
+        if runner is None:
+            monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
+        else:
+            monkeypatch.setenv("RUNNER_ENVIRONMENT", runner)
+        assert budget_judge.on_githubs_mac() is False
+        assert budget_judge.median_allowed(budgets.START_FROM_SOURCE) == pytest.approx(
+            400.0
+        )
+        assert budget_judge.longest_allowed(budgets.START_FROM_SOURCE) == pytest.approx(
+            400.0
+        )
+
+    monkeypatch.setattr(budget_judge.sys, "platform", "darwin")
+    monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
+    with monkeypatch.context() as inner:
+        test_budget_judge_and_package_start_limit_apply_machine_factor(inner)
 
 
 def test_per_machine_timing_and_start_records_stay_isolated(
@@ -241,6 +281,9 @@ def test_pending_approval_machine_gates_checks_and_timings_not_pictures(
         "goldens pending batch approval on gpubox: reported, not gated" in captured.err
     )
 
+    report = (tmp_path / "ok/summary.md").read_text(encoding="utf-8")
+    assert "no golden yet" in report and "**fails**" not in report
+
     # Broken state (over budget + check failure): STILL gates (exit 1).
     monkeypatch.setattr(
         new_parts, "STATES", [lab.State("ui_next.broken", _broken_state, gated=True)]
@@ -276,4 +319,6 @@ def test_non_ci_machine_reports_missing_golden_without_failing_gate(
     err = capsys.readouterr().err
     assert code == 0, err
     assert "golden - ui_next.missing: no golden yet" in err
+    report = (tmp_path / "missing/summary.md").read_text(encoding="utf-8")
+    assert "no golden yet" in report and "**fails**" not in report
     assert not (pc.goldens_path / goldens.MADE_WITH).exists()

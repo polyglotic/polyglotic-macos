@@ -114,10 +114,9 @@ def test_linux_qt_smoke_uses_the_installed_environment_before_tests() -> None:
         assert "steps.qt_smoke.outcome == 'success'" in lane["if"]
 
 
-OFFLINE_ONLY = {"linux"}
-"""Runner labels only an offline runner carries: `hughs-pc-linux` (self-hosted,
-Linux), off since 963a so its 3.8 GB suite stays off live's VM. A job asking
-for one waits forever (0.1.13's train, #1258, 2026-11-27)."""
+RETIRED_LINUX_LABELS = {"linux", "light", "desktop-full-linux"}
+"""Generic Linux can match unrelated hosts. The light and desktop-full-linux
+labels route work to GPUbox instead of the shared Sola pool."""
 
 
 def labels(runs_on: object) -> set[str]:
@@ -127,19 +126,16 @@ def labels(runs_on: object) -> set[str]:
     return {word.lower() for word in re.findall(r"[\w.-]+", str(runs_on))}
 
 
-def test_no_job_waits_on_an_offline_runner() -> None:
-    """polyglotic-hq 981: every job a pull request, a push to main or a tag
-    starts runs where a runner is: none asks for a label only the switched
-    off Linux runner has."""
-    waiting = [
+def test_no_job_targets_generic_linux_or_the_retired_linux_runners() -> None:
+    affected = [
         f"{path.name} / {job_id}: {job['runs-on']}"
         for path in sorted(WORKFLOWS.glob("*.y*ml"))
         for job_id, job in workflow(path.name)["jobs"].items()
-        if "runs-on" in job and labels(job["runs-on"]) & OFFLINE_ONLY
+        if "runs-on" in job and labels(job["runs-on"]) & RETIRED_LINUX_LABELS
     ]
-    assert waiting == []
-    assert labels(["self-hosted", "Linux"]) & OFFLINE_ONLY  # the test can fail
-    assert workflow("release.yml")["jobs"]["tag"]["runs-on"] == ["light"]
+    assert affected == []
+    assert labels(["self-hosted", "Linux"]) & RETIRED_LINUX_LABELS  # the test can fail
+    assert workflow("release.yml")["jobs"]["tag"]["runs-on"] == ["sola-linux-lg"]
 
 
 def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
@@ -157,7 +153,7 @@ def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
     assert windows["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
     # The release keeps its secrets on the founder's runner (DECISIONS #362).
     assert release["jobs"]["release"]["runs-on"] == ["self-hosted", "windows"]
-    assert release["jobs"]["tag"]["runs-on"] == ["light"]  # 963a, 981
+    assert release["jobs"]["tag"]["runs-on"] == ["sola-linux-lg"]
 
 
 def test_windows_ci_jobs_target_gpubox() -> None:

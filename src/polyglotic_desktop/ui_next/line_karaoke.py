@@ -324,8 +324,12 @@ def canvas_has_recording(
     fallback: Callable[[Line], bool] | None,
 ) -> bool:
     """Resolve whether a canvas line will play its recording or voice."""
-    if speaker is not None and speaker._effective_resolver() is not None:
-        return speaker.has_recording_for_line(line, saved, line_for)
+    if (
+        speaker is not None
+        and speaker._effective_resolver() is not None
+        and speaker.has_recording_for_line(line, saved, line_for)
+    ):
+        return True
     return fallback is not None and fallback(line)
 
 
@@ -338,9 +342,11 @@ def canvas_listen_line(
     over: QWidget,
 ) -> bool:
     """Play a canvas line via `LineSpeaker`'s single recording-else-voice decision."""
-    if speaker is None:
-        return recorded_listen is not None and recorded_listen(line)
-    if speaker._effective_resolver() is not None:
+    if (
+        speaker is not None
+        and speaker._effective_resolver() is not None
+        and speaker.has_recording_for_line(line, saved, line_for)
+    ):
         recorder = (
             (lambda _slice: bool(recorded_listen(line)))
             if recorded_listen is not None
@@ -350,7 +356,11 @@ def canvas_listen_line(
             line, saved, over=over, line_for=line_for, recording_player=recorder
         )
     if recorded_listen is not None and recorded_listen(line):
+        if speaker is not None:
+            speaker.stop(takeover=True)
         return True
+    if speaker is None:
+        return False
     return speaker.listen_line(line, saved, over=over, line_for=line_for)
 
 

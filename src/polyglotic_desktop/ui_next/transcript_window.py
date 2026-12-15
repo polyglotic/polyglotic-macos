@@ -572,6 +572,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent)
+        self._translucent_background = False
+        self._panel_opacity = 1.0
+        self._theme_colors: TranscriptColors | None = None
         self.transcript = transcript
         look = look or CaptionLook()
         self._look = look
@@ -641,6 +644,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.line_speaker: LineSpeaker | None = None
         self.recorded_listen: Callable[[Line], bool] | None = None
         self.has_recorded_line: Callable[[Line], bool] | None = None
+        self.is_recorded_playing: Callable[[Line], bool] | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
         self._line_karaoke = CanvasLineKaraoke(
             self,
@@ -860,9 +864,36 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     def _sync_link_marks(self, look: CaptionLook) -> None:
         self._saved_word_marks.set_look(
             effective_word_links(look),
-            Panel(self.colors.background, self.colors.text, self.colors.translation),
+            Panel(
+                self.colors.background,
+                self.colors.text,
+                self.colors.translation,
+                self._panel_opacity,
+                look.vibrance,
+            ),
             coverage=look.word_link_coverage,
         )
+
+    def set_glass_surface(
+        self,
+        look: CaptionLook | None,
+        colors: TranscriptColors | None = None,
+        opacity: float = 1.0,
+    ) -> None:
+        self._translucent_background = look is not None and colors is not None
+        self._panel_opacity = opacity if self._translucent_background else 1.0
+        self.setAttribute(
+            Qt.WidgetAttribute.WA_OpaquePaintEvent, not self._translucent_background
+        )
+        if self._translucent_background and look is not None and colors is not None:
+            self._theme_colors, self.colors, self._look = None, colors, look
+            self.tone = (look.contrast, look.vibrance)
+        elif colors is not None:
+            self._theme_colors = self.colors = colors
+        self._sync_link_marks(self._look)
+        self._formats.clear()
+        self._place_line_actions()
+        self.update()
 
     def set_look(self, look: CaptionLook) -> None:
         """Apply reading lines, tone, and word-link settings from ``look``."""
@@ -885,7 +916,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     def set_tone(self, look: CaptionLook) -> None:
         """Use the caption surface and ink inside the themed window."""
         tone = (look.contrast, look.vibrance)
-        colors = TranscriptColors.caption(look)
+        if self._translucent_background:
+            return
+        colors = self._theme_colors or TranscriptColors.caption(look)
         if (tone, colors) != (self.tone, self.colors):
             self.tone, self.colors = tone, colors
             self._sync_link_marks(self._look)
@@ -935,7 +968,8 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         lines = self.lines
         placed = self._placed()
         painter = QPainter(self)
-        painter.fillRect(self.rect(), QColor(colors.background))
+        if not self._translucent_background:
+            painter.fillRect(self.rect(), QColor(colors.background))
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.save()
@@ -1832,6 +1866,8 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         )
 
     def _listening(self, line: Line) -> bool:
+        if self.is_recorded_playing is not None and self.is_recorded_playing(line):
+            return True
         target = target_for_line(line, self._saved_occurrences, self.line_for)
         return bool(
             target is not None

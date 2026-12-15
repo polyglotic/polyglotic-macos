@@ -7,7 +7,6 @@ PipeWire's pulse server on GitHub's Ubuntu runner (`linux.yml`)."""
 
 import json
 import os
-import re
 import shutil
 import struct
 import subprocess
@@ -938,33 +937,15 @@ def test_one_apps_capture_ends_when_the_app_closes() -> None:
 # --- the known apps (561) ---------------------------------------------------------
 
 
-def _plan_id(public_name: str) -> str:
-    """A public name as the tracking plan's known-apps list spells it
-    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
-    one (polyglotic-hq DECISIONS.md #304)."""
-    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
-
-
-def test_every_public_name_is_one_windows_list_and_the_tracking_plan_have() -> None:
-    """A Linux app's public name may leave the PC only if the tracking plan
-    lists it (DECISIONS.md #30): Windows' list is tied to the plan by its
-    own test, so Linux's must be a part of Windows'."""
-    from polyglotic_desktop.platform.linux import categories
-    from polyglotic_desktop.platform.windows import categories as windows_categories
-
-    windows = {_plan_id(n) for n in windows_categories.known_names()}
-    assert {_plan_id(n) for n in categories.known_names()} <= windows
-
-
-def test_linux_only_apps_have_a_category_but_no_public_name() -> None:
+def test_linux_only_apps_have_a_category_and_a_local_label() -> None:
     from polyglotic_desktop.platform.linux import categories
 
     assert categories.category_of("totem") is SourceCategory.VIDEO
     assert categories.known_name("totem") is None
     assert categories.shown_name("totem") == "Videos"
     assert categories.known_name("Discord") == "Discord"  # any case
-    common = {a.name for a in categories.COMMON_APPS}
-    assert all(categories.known_name(name) for name in common)  # each a public one
+    for app in categories.COMMON_APPS:
+        assert categories.known_name(app.name) == app.title
 
 
 @pytest.mark.parametrize(

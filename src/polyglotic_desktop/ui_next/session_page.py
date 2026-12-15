@@ -165,6 +165,7 @@ class SessionPage(TranscriptShell):
     closed = Signal()
     links_wanted = Signal(bool)
     pop_out_wanted = Signal()
+    line_edited = Signal(object, object)
     WINDOW_LINES = 4000
     LAYOUT_BATCH = 32
 
@@ -650,13 +651,26 @@ class SessionPage(TranscriptShell):
         self.close()
 
     def _connect_recorded_playback(self) -> None:
-        self.transcript.recorded_listen = lambda line: self._toggle_recorded_line(
-            line.key
-        )
+        self.transcript.recorded_listen = self._listen_recorded_line
         self.transcript.has_recorded_line = self._has_recorded_line
         if not self._playback_connected:
             self.transcript.line_clicked.connect(self._on_transcript_line_clicked)
             self._playback_connected = True
+
+    def _listen_recorded_line(self, line: Line) -> bool:
+        index = self._indexes_by_number.get(line.key)
+        by_you = index is not None and self._lines[index].by_you
+        speaker = self.transcript.line_speaker
+        if (
+            by_you
+            and speaker is not None
+            and speaker.recording_resolver is not None
+            and speaker.play_recording is not None
+        ):
+            if self.playback is not None and self.playback._stop is not None:
+                self.playback.stop()
+            return False
+        return self._toggle_recorded_line(line.key)
 
     def _on_transcript_line_clicked(self, number: int) -> None:
         if getattr(self.transcript, "_last_click_was_word", False):
@@ -1052,19 +1066,31 @@ class SessionPage(TranscriptShell):
                     return True
             return super().eventFilter(watched, event)
         if watched in (self.saved, self.new_words):
-            if (
-                isinstance(event, QKeyEvent)
-                and event.type() == QEvent.Type.KeyPress
-                and event.key() == Qt.Key.Key_Space
-                and event.modifiers() == Qt.KeyboardModifier.NoModifier
-                and not event.isAutoRepeat()
-                and not isinstance(
-                    QApplication.focusWidget(), (TYPING, QAbstractButton)
-                )
-                and self.toggle_playback()
-            ):
-                event.accept()
-                return True
+            if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+                if (
+                    watched is self.saved
+                    and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                    and (event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier)
+                    == Qt.KeyboardModifier.NoModifier
+                    and (item := self.saved.currentItem()) is not None
+                    and bool(item.flags() & Qt.ItemFlag.ItemIsEnabled)
+                ):
+                    # Cocoa uses Return to edit a list item rather than
+                    # activating it; emit itemActivated once on every OS.
+                    self.saved.itemActivated.emit(item)
+                    event.accept()
+                    return True
+                if (
+                    event.key() == Qt.Key.Key_Space
+                    and event.modifiers() == Qt.KeyboardModifier.NoModifier
+                    and not event.isAutoRepeat()
+                    and not isinstance(
+                        QApplication.focusWidget(), (TYPING, QAbstractButton)
+                    )
+                    and self.toggle_playback()
+                ):
+                    event.accept()
+                    return True
             return super().eventFilter(watched, event)
         if watched is not self.transcript or self._navigating_line:
             return super().eventFilter(watched, event)
@@ -1674,6 +1700,27 @@ class SessionPage(TranscriptShell):
         self.editor.hide()
         self.transcript.setFocus()
 
+    def reload_line(self, ref: LineRef) -> bool:
+        """Refresh a single archive line after an external edit (e.g. from docked panel)."""
+        number = (
+            self._group.number(ref.session_id, ref.line_number)
+            if self._group is not None
+            else ref.line_number
+            if ref.session_id == self.header.id
+            else None
+        )
+        if number is None or number not in self._indexes_by_number:
+            return False
+        found = self.archive.lines_for_refs([ref])
+        if not found:
+            return False
+        index = self._indexes_by_number[number]
+        self._lines[index] = replace(found[0], number=number)
+        if (item := self.transcript.item(index)) is not None:
+            self._paint_line(item, number)
+        self.refresh_saved_marks()
+        return True
+
     def _restore_edit(self) -> None:
         row = self._editing_line
         if row is None:
@@ -1688,6 +1735,7 @@ class SessionPage(TranscriptShell):
             self.archive.restore_line(ref.session_id, ref.line_number)
             if self._group is not None:
                 self._group.edited()
+            self.line_edited.emit(ref, None)
         index = self._indexes_by_number.get(row.number, -1)
         item = self.transcript.item(index)
         if item is not None:
@@ -1744,6 +1792,7 @@ class SessionPage(TranscriptShell):
             )
             if self._group is not None:
                 self._group.edited()
+            self.line_edited.emit(ref, (original, translation))
             if item is not None:
                 self._showing_heard.discard(row.number)
                 self._lines[index] = replace(

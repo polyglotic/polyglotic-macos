@@ -8,7 +8,6 @@ real lookup, and the window grabbed. What it saw: the reading line (or
 none), the faces the caption is drawn in, the word boundaries and the
 card. Made-up captions and made-up packs; no learner's data."""
 
-import shutil
 import time
 import unicodedata
 from collections.abc import Iterator
@@ -22,6 +21,7 @@ from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_stress import RUSSIAN
+from tests.sudachi import stage_sudachi_for_reading
 from tests.test_sqlite_dictionary import write_sample
 from tests.ui.fakes import tools_beside
 from tests.ui.test_dictionary_fallbacks import pack
@@ -200,12 +200,7 @@ def opened(journey: Journey, tmp_path: Path) -> Iterator[LearningTools]:
     files: list[SqliteDictionary] = []
     if journey.pack is not None:
         if journey.code == "ja":
-            import sudachidict_small
-
-            system = (
-                Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
-            )
-            shutil.copyfile(system, folder / main.JAPANESE_DICTIONARY)
+            stage_sudachi_for_reading(folder / main.JAPANESE_DICTIONARY)
         path = pack(folder, f"made-{journey.code}", journey.code, journey.pack)
         packs[journey.code], file = main.open_pack(path, journey.code)
         files.append(file)

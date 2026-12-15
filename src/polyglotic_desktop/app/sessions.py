@@ -1228,6 +1228,7 @@ class CaptionArchiveSubscription:
         self.describe: Callable[[str], SourceFacts] = lambda _source_id: SourceFacts(
             AppFacts(AppCategory.OTHER)
         )
+        self.mic_target: Callable[[], str | None] = lambda: None
         self.title_source: Callable[[str, str], str] | None = None
         self._sessions: dict[str, SessionHeader] = {}
         self._written: dict[str, int] = {}
@@ -1266,12 +1267,39 @@ class CaptionArchiveSubscription:
             self.clock_origin = SessionClockOrigin(origin, self._now().isoformat())
         self.session_origin = self.clock_origin.monotonic_s
 
-    def session_id_for(self, source_id: str) -> str:
+    def _session_owner(self, source_id: str, facts: SourceFacts | None = None) -> str:
+        """Attach own-speech (MIC) lines to the active primary non-mic session (#380)."""
+        source_facts = facts if facts is not None else self.describe(source_id)
+        if source_facts.mine:
+            target = self.mic_target()
+            if (
+                target
+                and target != source_id
+                and not self.describe(target).mine
+                and self.can_record_live(target)
+            ):
+                return target
+            existing = next(
+                (
+                    src
+                    for src, hdr in self._sessions.items()
+                    if hdr.app_category != AppCategory.MICROPHONE.value
+                    and src not in self._discarded_sources
+                    and src not in self._excluded_sources
+                ),
+                None,
+            )
+            if existing is not None:
+                return existing
+        return source_id
+
+    def session_id_for(self, source_id: str, facts: SourceFacts | None = None) -> str:
         """History identity to use before this source's first finished caption."""
-        header = self._sessions.get(source_id)
+        owner = self._session_owner(source_id, facts)
+        header = self._sessions.get(owner)
         if header is not None:
             return header.id
-        return self._reserved_ids.setdefault(source_id, str(uuid.uuid4()))
+        return self._reserved_ids.setdefault(owner, str(uuid.uuid4()))
 
     def _new_clock_origin(self) -> SessionClockOrigin:
         return SessionClockOrigin(self._perf_clock(), self._now().isoformat())
@@ -1294,9 +1322,16 @@ class CaptionArchiveSubscription:
     ) -> SessionHeader:
         category = AppCategory.MICROPHONE if facts.mine else facts.app.category
         source_id = facts.app.names[0] if facts.app.names else source
-        first = next(iter(self._sessions.values()), None)
+        first = next(
+            (
+                header
+                for header in self._sessions.values()
+                if header.app_category != AppCategory.MICROPHONE.value
+            ),
+            None,
+        )
         header = NewSession(
-            self.session_id_for(source),
+            self.session_id_for(source, facts),
             now.isoformat(),
             None,
             category.value,
@@ -1326,19 +1361,24 @@ class CaptionArchiveSubscription:
             return None
         source_id = str(update.source_id)
         facts = self.describe(source_id)
+        owner = self._session_owner(source_id, facts)
         now = self._now()
         if self._started_at is None:
             self._started_at = now
         if self._rules.never_from(facts.app.names):
             self._excluded_sources.add(source_id)
             return None
-        if source_id in self._discarded_sources:
+        if source_id in self._discarded_sources or owner in self._discarded_sources:
             return None
-        header = self._sessions.get(source_id)
+        header = self._sessions.get(owner)
         if header is None:
+            owner_facts = facts if owner == source_id else self.describe(owner)
+            if owner != source_id and self._rules.never_from(owner_facts.app.names):
+                self._excluded_sources.add(owner)
+                return None
             header = self._open_header(
-                source_id,
-                facts,
+                owner,
+                owner_facts,
                 now,
                 ",".join(str(language) for language in update.languages_heard),
             )
@@ -1346,9 +1386,9 @@ class CaptionArchiveSubscription:
             header = replace(
                 header, languages=",".join(map(str, update.languages_heard))
             )
-            self._sessions[source_id] = header
-        self._written[source_id] += 1
-        number = self._written[source_id]
+            self._sessions[owner] = header
+        self._written[owner] += 1
+        number = self._written[owner]
         reference = LineRef(header.id, number)
         for caption_id in (
             update.caption_id,
@@ -1373,7 +1413,7 @@ class CaptionArchiveSubscription:
                     end_ms,
                     header.title or source_id,
                 )
-        discard = self._live_discards.get(source_id)
+        discard = self._live_discards.get(owner) or self._live_discards.get(source_id)
         held = None
         if discard is not None:
             undo = discard.undo
@@ -1699,17 +1739,6 @@ class CaptionArchiveSubscription:
                 self._keep_results.pop(source_id, None)
                 break
         self._awaiting_quit.discard(session_id)
-
-    def discard_from_notice(self, session_id: str) -> None:
-        """Remove only the session that first showed the notice."""
-        self.detach_session(session_id)
-        self._lines = {
-            key: ref for key, ref in self._lines.items() if ref.session_id != session_id
-        }
-        self._live_spans = {
-            key: span for key, span in self._live_spans.items() if key[0] != session_id
-        }
-        self.delete_session(session_id)
 
     def end_card_discard(self, session_id: str) -> Callable[[], None]:
         """A later row Delete takes ownership of that row and its Undo."""

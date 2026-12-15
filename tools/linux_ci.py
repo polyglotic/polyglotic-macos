@@ -23,17 +23,18 @@ from tempfile import TemporaryDirectory
 
 from tools.ci_batches import load, make_plan, read_reports, report
 from tools.ci_workers import WorkerPool, worker_env
+from tools.release_src_cache import RELEASE_SRC_CACHE_ENV, rmtree_writable
 
 # A single pytest accumulated 1.4 GiB by the middle of the suite on gpubox.
 # Keep the file-size cuts stable and use prior durations only to order them.
-BATCHES = 20
+BATCHES = 24
 TIMING_FILES = "POLYGLOTIC_TIMING_FILES"
 SCRATCH_ENV = "POLYGLOTIC_CI_SCRATCH"
 # Keep room for pytest's fault traceback, capped at 64 KiB per diagnostic stream.
 TAIL_BYTES = 64 * 1024
 MIB = 1024 * 1024
 METRICS_FORMAT = "wall=%e peak_process_KiB=%M fs_out=%O exit=%x"
-# Heaviest-writing batches shown per lane (1-20; 10 exposes top writers concisely).
+# Limit the per-lane summary to the heaviest writers.
 TOP_WRITERS = 10
 _FS_OUT = re.compile(r"\bfs_out=(\d+)\b")
 
@@ -147,8 +148,8 @@ def _manifest(files: list[str], selected: set[str]) -> str:
 
 
 def _timing_batches(batches: list[list[str]]) -> list[list[str]]:
-    # A standalone run, or one after a failed functional step, still discovers
-    # every file. Never use a previous checkout's timings to *select* tests.
+    # A standalone run or incomplete collection still discovers every file.
+    # Never use a previous checkout's timings to *select* tests.
     manifest = os.environ.get(TIMING_FILES, "")
     if manifest:
         files = [name for batch in batches for name in batch]
@@ -160,9 +161,7 @@ def _timing_batches(batches: list[list[str]]) -> list[list[str]]:
     return batches
 
 
-def _remember(
-    batches: list[list[str]], root: Path, history: Path, times: dict[str, float]
-) -> None:
+def _remember(history: Path, times: dict[str, float]) -> None:
     # All runners for this account can use the last successful file durations.
     # Atomically replace the complete snapshot, even on concurrent main pushes.
     try:
@@ -174,24 +173,35 @@ def _remember(
     except OSError as exc:
         print(f"Could not save functional durations: {exc}", flush=True)
 
+
+def _handoff(batches: list[list[str]], root: Path) -> None:
     env = os.environ.get("GITHUB_ENV")
-    if env:
-        selected: set[str] = set()
-        for index in range(1, len(batches) + 1):
-            path = root / str(index) / "timing.json"
-            if not path.is_file():
-                return
-            selected.update(json.loads(path.read_text(encoding="utf-8")))
+    if not env:
+        return
+    selected: set[str] = set()
+    for index, batch in enumerate(batches, 1):
+        path = root / str(index) / "timing.json"
+        try:
+            names = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        if not isinstance(names, list) or any(name not in batch for name in names):
+            return
+        selected.update(names)
+    if selected:
+        # JSON escapes newlines in paths. GITHUB_ENV limits the handoff
+        # to subsequent steps of this job, including on shared runners.
         files = [name for batch in batches for name in batch]
-        if selected and selected.issubset(files):
-            # JSON escapes newlines in paths. GITHUB_ENV limits the handoff
-            # to subsequent steps of this job, including on shared runners.
-            with open(env, "a", encoding="utf-8") as out:
-                print(f"{TIMING_FILES}={_manifest(files, selected)}", file=out)
+        with open(env, "a", encoding="utf-8") as out:
+            print(f"{TIMING_FILES}={_manifest(files, selected)}", file=out)
 
 
 def _start(
-    lane: str, directory: Path, files: list[str], metrics: list[str]
+    lane: str,
+    directory: Path,
+    files: list[str],
+    metrics: list[str],
+    cache_dir: Path | None = None,
 ) -> subprocess.Popen[bytes]:
     scratch = directory / "work"
     scratch.mkdir(parents=True)
@@ -224,6 +234,8 @@ def _start(
     env["TMPDIR"] = str(scratch)
     env["PYTHONUNBUFFERED"] = "1"
     env["PYTHONFAULTHANDLER"] = "1"
+    if cache_dir is not None:
+        env[RELEASE_SRC_CACHE_ENV] = str(cache_dir)
     env.pop("GITHUB_ENV", None)
     # Tests exercise nested worker pools. Only the lane owns the metrics file.
     env.pop("CI_METRICS_PATH", None)
@@ -304,41 +316,53 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
             reverse=True,
         )
 
+    cache_dir = root / "release-src-cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
     active: dict[int, subprocess.Popen[bytes]] = {}
     started: dict[int, float] = {}
     exits: dict[int, tuple[int, _BatchOutcome]] = {}
-    with WorkerPool(len(batches), timing=lane == "timing") as pool:
-        try:
-            while pending or active:
-                if pending:
-                    for _ in range(pool.acquire(len(pending))):
-                        index = pending.pop(0)
-                        files = batches[index - 1]
-                        print(
-                            f"{lane} batch {index}/{len(batches)} ({len(files)} files)",
-                            flush=True,
-                        )
-                        started[index] = time.monotonic()
-                        active[index] = _start(lane, root / str(index), files, metrics)
-                for index, process in list(active.items()):
-                    if (code := process.poll()) is not None:
-                        del active[index]
-                        _record_batch(lane, index, started.pop(index))
-                        print(f"{lane} batch {index} exited {code}", flush=True)
-                        exits[index] = code, _finish(root / str(index))
-                        pool.release(1)
-                if pending or active:
-                    time.sleep(0.2)
-        finally:
-            # On cancellation stop the entire batch (GNU time, pytest and
-            # any grandchildren) before giving its worker slot to another job.
-            for process in active.values():
-                if sys.platform == "linux":
-                    with suppress(ProcessLookupError):
-                        os.killpg(process.pid, signal.SIGKILL)
-                else:
-                    process.kill()
-                process.wait()
+    try:
+        with WorkerPool(len(batches), timing=lane == "timing") as pool:
+            try:
+                while pending or active:
+                    if pending:
+                        for _ in range(pool.acquire(len(pending))):
+                            index = pending.pop(0)
+                            files = batches[index - 1]
+                            print(
+                                f"{lane} batch {index}/{len(batches)} ({len(files)} files)",
+                                flush=True,
+                            )
+                            started[index] = time.monotonic()
+                            active[index] = _start(
+                                lane,
+                                root / str(index),
+                                files,
+                                metrics,
+                                cache_dir=cache_dir,
+                            )
+                    for index, process in list(active.items()):
+                        if (code := process.poll()) is not None:
+                            del active[index]
+                            _record_batch(lane, index, started.pop(index))
+                            print(f"{lane} batch {index} exited {code}", flush=True)
+                            exits[index] = code, _finish(root / str(index))
+                            pool.release(1)
+                    if pending or active:
+                        time.sleep(0.2)
+            finally:
+                # On cancellation stop the entire batch (GNU time, pytest and
+                # any grandchildren) before giving its worker slot to another job.
+                for process in active.values():
+                    if sys.platform == "linux":
+                        with suppress(ProcessLookupError):
+                            os.killpg(process.pid, signal.SIGKILL)
+                    else:
+                        process.kill()
+                    process.wait()
+    finally:
+        # Remove read-only cache trees before TemporaryDirectory cleanup runs.
+        rmtree_writable(cache_dir)
 
     reports, missing = [], []
     disk_usage: list[_BatchDiskUsage] = []
@@ -363,8 +387,16 @@ def _run(lane: str, batches: list[list[str]], root: Path, history: Path) -> int:
     results = read_reports(reports)
     _report_disk_usage(lane, disk_usage)
     report_code = report(results, missing)
-    if lane == "functional" and not (exit_code or report_code):
-        _remember(batches, root, history, results.file_times)
+    if lane == "functional":
+        # An assertion failure still tells us which files had timing cases.
+        # A missing report or a session failure without a test verdict cannot.
+        if all(
+            code == results.verdicts.get(root / str(index) / "report.xml")
+            for index, (code, _) in exits.items()
+        ):
+            _handoff(batches, root)
+        if not (exit_code or report_code):
+            _remember(history, results.file_times)
     return exit_code or report_code
 
 

@@ -3,19 +3,47 @@
 from __future__ import annotations
 
 import sqlite3
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from functools import partial
+from typing import TYPE_CHECKING, Protocol
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
 from polyglotic_desktop.core.listening.clip_limits import STORE_MIB
+from polyglotic_desktop.core.listening.sources import (
+    MIC,
+    SAMPLE,
+    SourceId,
+    SourceLabel,
+)
 from polyglotic_desktop.ports.anki_deck import DeckSentence
-from polyglotic_desktop.ports.clips import CaptionRefs
+from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
+from polyglotic_desktop.ports.clips import CaptionRefs, ClipMode
 from polyglotic_desktop.ports.history import SessionIndex
 
 if TYPE_CHECKING:
+    from polyglotic_desktop.app.sessions import CaptionArchiveSubscription
     from polyglotic_desktop.platform.clip_recorder import ClipRecorder
+    from polyglotic_desktop.platform.session_audio import SessionAudio
+    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
+    from polyglotic_desktop.ui_next.transcripts import Transcripts
     from polyglotic_desktop.ui_next.views.lookup import Learner
+
+
+class _HistorySources(Protocol):
+    def app_of(self, source_id: str) -> PlayingApp | None: ...
+    def category_of_source(self, source_id: SourceId) -> SourceCategory: ...
+    def captured_now(self) -> tuple[SourceId, ...]: ...
+
+
+class _RecordingInterface(Protocol):
+    windows: CaptionWindows
+    history: CaptionArchiveSubscription | None
+    transcripts: Transcripts
+
+
+class _LabelSource(Protocol):
+    def source_labels(self) -> Mapping[SourceId, SourceLabel]: ...
 
 
 class OwnedSentenceClips:
@@ -148,3 +176,97 @@ def attach_owned_clips(
         else:
             out.append(s)
     return tuple(out)
+
+
+def bind_history_sources(
+    history: CaptionArchiveSubscription,
+    sources: _HistorySources,
+    windows: CaptionWindows | None = None,
+) -> None:
+    """Wire source identity and own-speech session attachment into History."""
+    from polyglotic_desktop.app.sessions import source_facts
+
+    history.describe = partial(
+        source_facts,
+        app_of=sources.app_of,
+        category_of=sources.category_of_source,
+    )
+    history.mic_target = partial(mic_session_target, sources, windows)
+
+
+def mic_session_target(
+    sources: _HistorySources, windows: CaptionWindows | None = None
+) -> str | None:
+    """Pick the active non-mic source that own-speech (MIC) attaches to (#380)."""
+    if windows is not None:
+        for window in windows.windows.values():
+            if window.choices.show_mic and window.source not in (MIC, SAMPLE):
+                return str(window.source)
+        for window in windows.windows.values():
+            if window.source not in (MIC, SAMPLE):
+                return str(window.source)
+    for src in sources.captured_now():
+        if src not in (MIC, SAMPLE):
+            return str(src)
+    return None
+
+
+def sync_mic_recording(
+    windows: CaptionWindows,
+    clips: ClipRecorder,
+    history: CaptionArchiveSubscription | None,
+    session_audio: SessionAudio | None,
+    transcripts: Transcripts,
+    you_label: Callable[[], str],
+) -> None:
+    """Record MIC (`You`) into the active recording session when Show my speech is on."""
+    if history is None or session_audio is None:
+        return
+    wanted = next(
+        (
+            sid
+            for window in windows.windows.values()
+            if window.choices.show_mic
+            and window.source != SAMPLE
+            and clips.mode(window.source) is ClipMode.SESSION
+            and (sid := clips.session_of(window.source)) is not None
+        ),
+        None,
+    )
+    if wanted is None:
+        if clips.mode(MIC) is ClipMode.SESSION:
+            clips.stop(MIC)
+            transcripts.recording_started(MIC, None)
+        return
+    if clips.mode(MIC) is ClipMode.SESSION and clips.session_of(MIC) == wanted:
+        return
+    clips.start(
+        MIC,
+        you_label(),
+        ClipMode.SESSION,
+        session_id=wanted,
+        session_origin=history.clock_origin.monotonic_s,
+    )
+    if clips.mode(MIC) is ClipMode.SESSION:
+        transcripts.recording_started(MIC, wanted)
+
+
+def mic_recording_sync(
+    interface: _RecordingInterface,
+    desktop: _LabelSource,
+    clips: ClipRecorder,
+    session_audio: SessionAudio | None,
+    default_you: str,
+) -> Callable[[], None]:
+    """Bind the callback that keeps MIC recording aligned with active windows."""
+    windows = interface.windows
+    history = interface.history
+    transcripts = interface.transcripts
+
+    def you_label() -> str:
+        found = desktop.source_labels().get(MIC)
+        return str(found.name) if found is not None else default_you
+
+    return lambda: sync_mic_recording(
+        windows, clips, history, session_audio, transcripts, you_label
+    )

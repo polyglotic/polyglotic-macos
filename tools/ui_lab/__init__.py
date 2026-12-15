@@ -4,8 +4,8 @@ project 108's design, built from its `tour.py` in project 110).
 
     uv run python -m tools.ui_lab --out build/ui-lab            # every state
     uv run python -m tools.ui_lab --out build/ui-lab --gate     # and fail on a new part over budget
-    uv run python -m tools.ui_lab approve                       # new goldens
-    uv run python -m tools.ui_lab approve --only ui_next.w4_*   # only these states'
+    uv run python -m tools.ui_lab approve --reason "change and commit"
+    uv run python -m tools.ui_lab approve --reason "change and commit" --only "ui_next.w4_*"
     uv run python -m tools.ui_lab prune                         # goldens whose state is gone
     uv run python -m tools.ui_lab judge                         # the judge's kit
 
@@ -45,9 +45,8 @@ project 108's design, built from its `tour.py` in project 110).
   parts and writes a contact sheet per surface, the findings, timings and
   goldens, and a checklist from 109's principles, for an agent to review
   the interface, fix and re-run - the loop is in `JUDGE.md`.
-- **Today's interface** was recorded beside the new parts until the
-  switch-over (decision 0032) removed it; a state can still be recorded
-  without being gated (`State(gated=False)`).
+- **Unknown machines** report checks and timings without applying the gate
+  or comparing pictures and design findings to a reference machine.
 
 Each state's JSON has its timed actions (median, p90, max, the budget),
 the named spans recorded while it ran (`perf.spans`), the checks' findings

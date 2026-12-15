@@ -1786,24 +1786,13 @@ def jlpt_levels(path: Path) -> dict[tuple[str, str], int]:
     return out
 
 
-def chinese_for_japanese(
-    word: jmdict.JmdictWord,
-    zh: Mapping[str, list[str]],
-    kana_owner: Mapping[str, str],
-) -> tuple[str, ...]:
-    """The Chinese edition's meanings for a JMdict entry: those of its
-    first kanji form the edition has (年's entries share 年's), else those
-    of its kana if it owns the kana (`kana_owners`): かみ could be 神, 髪
-    or 紙, but する is 為る, usually written する."""
-    form = chinese_form_for_japanese(word, zh, kana_owner)
-    return tuple(zh.get(form, ())[: jmdict.MAX_MEANINGS])
-
-
 def chinese_form_for_japanese(
     word: jmdict.JmdictWord,
     zh: Mapping[str, list[str]],
     kana_owner: Mapping[str, str],
 ) -> str:
+    """Use the first matching kanji, then kana owned by this entry.
+    Several words can share かみ. Only an unambiguous owner gets its glosses."""
     return next(
         (
             form

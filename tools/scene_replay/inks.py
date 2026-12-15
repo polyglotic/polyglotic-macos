@@ -24,6 +24,7 @@ as they were without it.
 
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 
 import numpy as np
 from PySide6.QtGui import QImage
@@ -90,8 +91,9 @@ def distance(a: int, b: int) -> float:
 
 
 def _packed(pixels: np.ndarray) -> np.ndarray:
-    as_int = pixels[..., :3].astype(np.int64)
-    packed: np.ndarray = (as_int[..., 0] << 16) | (as_int[..., 1] << 8) | as_int[..., 2]
+    # RGBA8888 stores the bytes in that order on every host. Reading one
+    # big-endian word per pixel puts alpha in the low byte, ready to drop.
+    packed: np.ndarray = pixels.view(">u4")[..., 0] >> 8
     return packed
 
 
@@ -322,6 +324,9 @@ ON_THE_WAY = 24.0
 colour is that colour drawn fainter: its own ink, not another's."""
 
 
+# Linked bars repeat the same blends across adjacent pixels and paints.
+# Keep just the recent colour triples, never the photographed frames.
+@lru_cache(maxsize=1024)
 def toward(colour: int, own: int, paper: int) -> float | None:
     """How much of the way from `paper` to `own` `colour` is (1: `own` at
     full ink), or None if it is not on that way (another colour)."""

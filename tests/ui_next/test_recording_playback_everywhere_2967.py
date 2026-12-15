@@ -36,6 +36,7 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
 )
 from polyglotic_desktop.core.listening.sources import (
+    MIC,
     WHOLE_SYSTEM,
     SourceId,
     SourceLabel,
@@ -1526,7 +1527,7 @@ def _read_selection(panel):
 
 
 @contextmanager
-def _output_probe(*, paced=False):
+def _output_probe(*, paced=False, clock=perf_counter):
     """Keep the app worker. Gate delivery at the voice, device and callback ports."""
     device, completions, delayed = [], [], []
     port = []
@@ -1556,18 +1557,23 @@ def _output_probe(*, paced=False):
             synthesized.append(text)
             return Clip(bytes(3200), 16000)
 
+    until = clock()
+
     class Device:
         def start(self, clip):
-            self.until = perf_counter() + clip.seconds
+            nonlocal until
             device.append((clip.pcm, clip.rate))
+            until = clock() + clip.seconds
             snapshot("output")
             return True
 
         def playing(self):
-            return perf_counter() < self.until if paced else not finish.is_set()
+            return clock() < until if paced else not finish.is_set()
 
         def stop(self):
-            pass
+            # A cancelled block's old deadline must not advance the restart.
+            nonlocal until
+            until = clock()
 
     class Worker(SpeakerThread):
         voice = Voice("v", "Demo", "en")
@@ -1601,7 +1607,7 @@ def _output_probe(*, paced=False):
             snapshot("read")
             super().read(chunks, voice, rate, sounding, self.observe(ended), spoken)
 
-    worker = Worker(Voices(), output=Device)
+    worker = Worker(Voices(), output=Device, clock=clock)
     try:
 
         def block():
@@ -1615,6 +1621,7 @@ def _output_probe(*, paced=False):
         yield SimpleNamespace(
             worker=worker,
             device=device,
+            until=lambda: until,
             port=port,
             synthesized=synthesized,
             ends=completions,
@@ -2138,7 +2145,11 @@ def test_available_at_end(qapp, tmp_path, view, action):
     clips = ClipRecorder(
         ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
     )
-    with closing(clips), _output_probe(paced=True) as out:
+    # Both source views play through in real time. For the other actions
+    # acknowledge each device block on the shared speaker/playhead clock.
+    now = 10.0
+    clock = perf_counter if action == "through" else lambda: now
+    with closing(clips), _output_probe(paced=True, clock=clock) as out:
         clips.start(A, "Demo", ClipMode.SESSION, session_id="s", session_origin=10.0)
         clips.frame(A, 10.0, tone(440, 3.1))
         clips.drain()
@@ -2146,6 +2157,20 @@ def test_available_at_end(qapp, tmp_path, view, action):
             if view:
                 d.panel.source_chips[view].click()
             player = d.ready()
+            if action != "through":
+                player._clock = clock
+
+            def play_until(condition, limit=4000, *, cap=float("inf")):
+                def advance():
+                    nonlocal now
+                    if condition():
+                        return True
+                    if action != "through":
+                        now = max(now, min(out.until(), cap))
+                    return False
+
+                wait(advance, limit)
+
             slider = player.timeline
             assert slider.maximum() == 2974
             play_text = player.play.text()
@@ -2159,7 +2184,7 @@ def test_available_at_end(qapp, tmp_path, view, action):
                 assert (word.start, word.end) == (0, 5)
 
             player.play.click()
-            wait(lambda: slider.value() >= 360)
+            play_until(lambda: slider.value() >= 360)
             heard()
             if action != "static":
                 clips.frame(A, 13.1, tone(440, 2.3))
@@ -2174,13 +2199,20 @@ def test_available_at_end(qapp, tmp_path, view, action):
                     clips.frame(B, 10.0, tone(880, 3.2))
                 clips.drain()
                 wait(lambda: slider.maximum() == 4974)
-            wait(lambda: slider.value() >= 1450)
+            # Pause inside the 1.4–1.6s block. At its end a leaked playhead
+            # timer would have no more positions to report, even if still live.
+            interrupt = action in ("pause", "seek")
+            play_until(
+                lambda: slider.value() >= 1450, cap=11.45 if interrupt else float("inf")
+            )
             heard()
             start = 0
-            if action in ("pause", "seek"):
+            if interrupt:
+                assert 1450 <= slider.value() < 1500
                 player.play.click()
                 wait(lambda: out.ends == [False])
                 paused = slider.value()
+                now += 0.060
                 QTest.qWait(60)
                 assert slider.value() == paused
                 heard()
@@ -2191,12 +2223,12 @@ def test_available_at_end(qapp, tmp_path, view, action):
                 out.ends.clear()
                 player.play.click()
             if action != "static":
-                wait(lambda: slider.value() >= 3650 or bool(out.ends), 8000)
+                play_until(lambda: slider.value() >= 3650 or bool(out.ends), 8000)
                 assert not out.ends, "stopped at the old boundary"
                 heard()
                 delivered = sum(len(b) * 500 / r for b, r in out.device)
                 assert 0 <= start + delivered - slider.value() <= 230
-            wait(lambda: out.ends and player.play.text() == play_text, 6000)
+            play_until(lambda: out.ends and player.play.text() == play_text, 6000)
             QTest.qWait(450)
             assert out.ends == [True]
             assert slider.value() == slider.maximum()
@@ -2542,14 +2574,377 @@ def _play_before_stop(state, server, out):
     assert json.loads(sidecar.read_bytes())["end_ms"] is None
 
 
-def _recording_journey(work):
+def test_own_speech_listens_from_open_recording(tmp_path):
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "tests.ui_next.test_recording_playback_everywhere_2967",
+            str(tmp_path),
+            "own_speech_live",
+        ],
+        env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=90,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_saved_own_speech_keeps_only_its_clip(tmp_path):
+    for mode in ("own_speech_save_record", "own_speech_save_reopen"):
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "tests.ui_next.test_recording_playback_everywhere_2967",
+                str(tmp_path),
+                mode,
+            ],
+            env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=90,
+        )
+        assert result.returncode == 0, f"{mode}: {result.stdout}{result.stderr}"
+
+
+def _play_own_speech_while_recording(state, server, out):
+    import soundfile as sf
+
+    pc_source = str(WHOLE_SYSTEM)
+    mic_source = str(MIC)
+    interface = state["interface"]
+    history = interface.history
+    capture = history.recording
+    wait(lambda: any(h.get("purpose", "listen") == "listen" for h in server.hellos))
+    wait(lambda: capture.mode(pc_source) is ClipMode.SESSION)
+    window = interface.windows.windows[pc_source]
+    assert window.record_button.isChecked() and not capture.clipping
+    window.resize(720, 600)
+
+    # Drive the real Show my speech here button on the caption window.
+    if not window.mic_button.isChecked():
+        QTest.mouseClick(window.mic_button, Qt.MouseButton.LeftButton)
+    wait(lambda: window.choices.show_mic)
+    wait(lambda: capture.mode(mic_source) is ClipMode.SESSION)
+    session = capture.session_of(pc_source)
+    assert session is not None
+    assert capture.session_of(mic_source) == session
+
+    frames_per_ms = VAD_SAMPLE_RATE // 1000
+    start = capture.clock()
+    # Overlapping PC (440 Hz) and MIC (740 Hz early, 980 Hz late) audio on the same timeline.
+    pc_samples = np.concatenate([tone(220, 0.4), tone(440, 1.0), tone(220, 2.2)])
+    mic_samples = np.concatenate(
+        [
+            tone(310, 0.4),
+            tone(740, 1.0),
+            tone(310, 0.2),
+            tone(980, 1.0),
+            tone(310, 1.0),
+        ]
+    )
+
+    def feed(begin, end):
+        capture.frame(
+            pc_source,
+            start + begin / 1000,
+            pc_samples[frames_per_ms * begin : frames_per_ms * end],
+        )
+        capture.frame(
+            mic_source,
+            start + begin / 1000,
+            mic_samples[frames_per_ms * begin : frames_per_ms * end],
+        )
+        capture.drain()
+        assert capture.session_of(pc_source) == session
+        assert capture.session_of(mic_source) == session
+        assert window.record_button.isChecked()
+
+    feed(0, 2500)
+    stretches = sorted((capture.session_audio.root / session).glob("*.json"))
+    by_source = {
+        json.loads(sc.read_bytes())["source"]: (sc.with_suffix(".opus"), sc)
+        for sc in stretches
+    }
+    assert pc_source in by_source and mic_source in by_source
+    pc_path, pc_sidecar = by_source[pc_source]
+    mic_path, mic_sidecar = by_source[mic_source]
+    origin = history.clock_origin.monotonic_s
+    pc_first = origin + json.loads(pc_sidecar.read_bytes())["start_ms"] / 1000
+    mic_first = origin + json.loads(mic_sidecar.read_bytes())["start_ms"] / 1000
+
+    listening = state["connection"].listening
+    # Overlapping PC and MicEarly captions at the exact same window [0.6s, 1.2s],
+    # plus MicLate at [1.8s, 2.4s] whose trailing audio is not flushed yet.
+    for key, src, base, offset in (
+        ("MicEarly", mic_source, mic_first, 0.6),
+        ("PcOverlap", pc_source, pc_first, 0.6),
+        ("MicLate", mic_source, mic_first, 1.8),
+    ):
+        at, end = base + offset, base + offset + 0.6
+        listening._remember_sent(key, "finished", at, end, end, None)
+        server.send_to_all(
+            {
+                "type": "caption_update",
+                "caption_id": key,
+                "source_id": src,
+                "kind": "finished",
+                "language": "en",
+                "languages_heard": ["en"],
+                "clauses": [{"original": key}],
+                "processing_ms": 5,
+            }
+        )
+        wait(lambda key=key: history.line_for(key) is not None)
+        assert history.line_for(key).session_id == session
+    assert history.recorder.flush()
+    wait(lambda: any(ln.caption_id == "MicLate" for ln, _, _ in window.placed()))
+
+    def play_caption(text):
+        def visible():
+            return [(ln, r) for ln, _, r in window.placed() if ln.caption_id == text]
+
+        def hover():
+            found = visible()
+            if not found:
+                return False
+            line, rect = found[0]
+            QTest.mouseMove(window, rect.center().toPoint() + window.canvas.pos())
+            return window.hovered_line == line.key
+
+        wait(hover)
+        line, _ = visible()[0]
+        assert window.hovered_line == line.key
+        button = window.line_listen_button
+        assert button.isVisible() and button.isEnabled()
+        out.device.clear()
+        out.synthesized.clear()
+        out.ends.clear()
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        wait(lambda: bool(out.device))
+        assert json.loads(mic_sidecar.read_bytes())["end_ms"] is None
+        assert json.loads(pc_sidecar.read_bytes())["end_ms"] is None
+
+    def expect_pitch(path, offset_ms, pitch):
+        wait(lambda: bool(out.ends) or bool(out.synthesized))
+        assert not out.synthesized, (
+            f"used voice despite flushed recording for {pitch} Hz"
+        )
+        assert out.ends == [True]
+        frequency(out.device, {pitch})
+        info = sf.info(path)
+        rate = info.samplerate
+        stride = rate // VAD_SAMPLE_RATE
+        chunks = [
+            sf.read(path, start=ms * rate // 1000, frames=rate // 5, dtype="float32")[0]
+            for ms in range(offset_ms, offset_ms + 1000, 200)
+        ]
+        expected = np.rint(np.concatenate(chunks)[::stride] * 32768).astype("<i2")
+        assert len(expected) == VAD_SAMPLE_RATE
+        assert b"".join(block for block, _ in out.device) == expected.tobytes()
+
+    # MicEarly plays ONLY the 740 Hz mic span (never overlapping 440 Hz PC audio).
+    play_caption("MicEarly")
+    expect_pitch(mic_path, 400, 740)
+
+    # PcOverlap at the exact same timestamp plays ONLY the 440 Hz PC span.
+    play_caption("PcOverlap")
+    expect_pitch(pc_path, 400, 440)
+
+    # Unflushed MicLate falls back to voice, then plays actual 980 Hz mic audio after flush.
+    play_caption("MicLate")
+    wait(lambda: not window.line_speaker.playing("MicLate", "en"))
+    assert out.synthesized == ["MicLate"]
+    feed(2500, 3400)
+    play_caption("MicLate")
+    expect_pitch(mic_path, 1600, 980)
+
+    # Docked side panel also exposes both PC and MIC recording tracks.
+    interface.transcripts.side_panels.toggle(pc_source)
+    host = interface.transcripts.side_panels._host(window)
+    panel = interface.transcripts.side_panels.shown[host]
+    panel.select_tab("transcript")
+    wait(lambda: panel._player is not None)
+    assert MIC in panel._coverage and WHOLE_SYSTEM in panel._coverage
+
+
+def _save_own_speech_record(state, server, out):
+    pc_source = str(WHOLE_SYSTEM)
+    mic_source = str(MIC)
+    interface = state["interface"]
+    history = interface.history
+    capture = history.recording
+    wait(lambda: any(h.get("purpose", "listen") == "listen" for h in server.hellos))
+    wait(lambda: capture.mode(pc_source) is ClipMode.SESSION)
+    window = interface.windows.windows[pc_source]
+    window.resize(720, 600)
+    if not window.mic_button.isChecked():
+        QTest.mouseClick(window.mic_button, Qt.MouseButton.LeftButton)
+    wait(lambda: capture.mode(mic_source) is ClipMode.SESSION)
+    session = capture.session_of(pc_source)
+    assert capture.session_of(mic_source) == session
+
+    start = capture.clock()
+    # Overlapping PC (440 Hz) and MIC (740 Hz) over the same 2.8 s span.
+    capture.frame(pc_source, start, tone(440, 2.8))
+    capture.frame(mic_source, start, tone(740, 2.8))
+    capture.drain()
+    stretches = sorted((capture.session_audio.root / session).glob("*.json"))
+    by_source = {json.loads(sc.read_bytes())["source"]: sc for sc in stretches}
+    origin = history.clock_origin.monotonic_s
+    pc_first = origin + json.loads(by_source[pc_source].read_bytes())["start_ms"] / 1000
+    mic_first = (
+        origin + json.loads(by_source[mic_source].read_bytes())["start_ms"] / 1000
+    )
+    listening = state["connection"].listening
+    for key, src, base, text in (
+        ("SaveMic", mic_source, mic_first, "My spoken sentence"),
+        ("SavePc", pc_source, pc_first, "Computer spoken sentence"),
+    ):
+        at, end = base + 0.6, base + 1.4
+        listening._remember_sent(key, "finished", at, end, end, None)
+        server.send_to_all(
+            {
+                "type": "caption_update",
+                "caption_id": key,
+                "source_id": src,
+                "kind": "finished",
+                "language": "en",
+                "languages_heard": ["en"],
+                "clauses": [{"original": text}],
+                "processing_ms": 5,
+            }
+        )
+        wait(lambda key=key: history.line_for(key) is not None)
+        assert history.line_for(key).session_id == session
+    assert history.recorder.flush()
+
+    def visible():
+        return [(ln, r) for ln, _, r in window.placed() if ln.caption_id == "SaveMic"]
+
+    wait(visible)
+    line, rect = visible()[0]
+    QTest.mouseMove(window, rect.center().toPoint() + window.canvas.pos())
+    assert window.hovered_line == line.key
+    QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
+    wait(lambda: window._saved_line(line.key))
+    capture.drain()
+
+
+def _save_own_speech_reopen(state, server, out):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMenu, QMessageBox
+
+    interface = state["interface"]
+    archive = interface.history_archive
+    page = interface.history_page
+    hub = interface.hub
+    clips = interface.history.recording
+    state["desktop"].show_window()
+    hub.window.go_to("history")
+    page.refresh()
+
+    sessions = archive.list_sessions()
+    assert len(sessions) == 1, f"Expected 1 unified session, got {sessions}"
+    header = sessions[0]
+    assert not header.title.startswith("You "), f"Unexpected You title: {header.title}"
+    assert page.open_session(header.id)
+    session_page = page.session
+    assert session_page is not None and session_page.playback is not None
+
+    # SessionPlaybackBar plays both PC (440 Hz) and You (740 Hz) audio seamlessly.
+    out.device.clear()
+    out.ends.clear()
+    session_page.playback.play.click()
+    wait(lambda: bool(out.device))
+    session_page.playback.stop()
+    wait(lambda: bool(out.ends))
+    frequency(out.device, {440, 740})
+
+    # Playing the You line in SessionPage plays ONLY the bounded 740 Hz MIC span.
+    mic_index = next(i for i, row in enumerate(session_page._lines) if row.by_you)
+    mic_line = session_page.transcript._line_at(mic_index)
+    out.device.clear()
+    out.synthesized.clear()
+    out.ends.clear()
+    assert session_page.transcript.listen_line(mic_line)
+    wait(lambda: bool(out.ends) or bool(out.synthesized))
+    assert not out.synthesized
+    assert out.ends == [True]
+    frequency(out.device, {740})
+
+    # Delete session audio via the visible overflow menu.
+    def confirm():
+        box = QApplication.activeModalWidget()
+        assert isinstance(box, QMessageBox)
+        next(
+            b
+            for b in box.buttons()
+            if box.buttonRole(b) == QMessageBox.ButtonRole.DestructiveRole
+        ).click()
+
+    def choose():
+        menu = QApplication.activePopupWidget()
+        assert isinstance(menu, QMenu)
+        menu.close()
+        action = next(a for a in menu.actions() if "Delete audio" in a.text())
+        QTimer.singleShot(0, confirm)
+        action.trigger()
+
+    QTimer.singleShot(0, choose)
+    session_page.more_button.click()
+    wait(lambda: session_page.playback is None)
+    clips.drain()
+    assert not (clips.session_audio.root / header.id).exists()
+
+    # Replay from Saved (Words -> Saved sentences): bounded 740 Hz MIC clip plays, no PC leak.
+    hub.window.go_to("words")
+    words = hub.words
+    assert words is not None
+    words.refresh()
+    QApplication.processEvents()
+    rows = words.sentences._row_list
+    assert len(rows) == 1
+    row = rows[0]
+    assert row.has_clip
+    out.device.clear()
+    out.synthesized.clear()
+    out.ends.clear()
+    row.play.click()
+    wait(lambda: bool(out.ends) or bool(out.synthesized))
+    assert not out.synthesized, (
+        "Saved mic sentence fell back to TTS after session audio delete"
+    )
+    assert out.ends == [True]
+    frequency(out.device, {740})
+
+    # Deleting the saved sentence removes its owned clip under DECISIONS #365.
+    sentence_id = str(row.sentence.id)
+    vocab = next(
+        each.vocabulary
+        for each in interface.transcripts.learner.every
+        if each.vocabulary.sentence(row.sentence.id) is not None
+    )
+    vocab.unsave_sentence(row.sentence.id)
+    clips.drain()
+    assert not clips.has(sentence_id)
+
+
+def _recording_journey(work, mode="play_before_stop"):
     from tests.shell import recorder
 
     seed, install = recorder.seed_data_folder, recorder._install_main_wrappers
     failures = []
     server = recorder.FakeServer()
+    reopen = mode == "own_speech_save_reopen"
 
     def profile(path, *, settings, **kwargs):
+        if reopen and (path / "history.db").exists():
+            return
         settings.update(
             source_chosen=True,
             whole_system=True,
@@ -2565,10 +2960,17 @@ def _recording_journey(work):
         output = stack.enter_context(_output_probe())
         return output.worker
 
+    handlers = {
+        "play_before_stop": _play_before_stop,
+        "own_speech_live": _play_own_speech_while_recording,
+        "own_speech_save_record": _save_own_speech_record,
+        "own_speech_save_reopen": _save_own_speech_reopen,
+    }
+
     def wrap(main, log, state, *, on_exec, **kwargs):
         def exercise(app):
             try:
-                _play_before_stop(state, server, output)
+                handlers[mode](state, server, output)
             except Exception as error:
                 logging.getLogger(__name__).exception(
                     "Caption playback failed in the Qt callback"
@@ -2592,4 +2994,6 @@ def _recording_journey(work):
 
 
 if __name__ == "__main__":
-    _recording_journey(Path(sys.argv[1]))
+    _recording_journey(
+        Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "play_before_stop"
+    )

@@ -1,11 +1,6 @@
-"""Contrast and vibrance on the captions (polyglotic-hq 481; the user,
-2026-11-18: "Make a contrast vibrance settings"): two sliders in Settings >
-Look, one setting for every caption window and transcript, today's look at
-0 on both. The numbers at each slider's ends on every preset's panel, dark
-and light (Paper's cream): text never under the floor at the softest, every
-line at full ink at the crispest, word links' colours told apart at every
-vibrance (they keep their colours as muting or brightening put two pairs
-under 13). Offscreen, made-up captions."""
+"""Contrast and vibrance on synthetic captions (polyglotic-hq 481).
+Exercise each preset on dark and light panels, including the contrast
+floor, full ink and word-link colours at both ends of the ranges."""
 
 from collections.abc import Iterator
 from dataclasses import asdict, replace
@@ -34,7 +29,6 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import (
     LINK_CONTRAST,
     LINK_MARK,
-    QUIET_ALPHA,
     Ink,
     drawn_ink,
 )
@@ -106,7 +100,7 @@ def _on(drawn: QColor, under: str) -> float:
 
 
 def test_the_softest_is_quick_previews_faintness() -> None:
-    assert Ink().provisional_alpha == SOFTEST == QUIET_ALPHA
+    assert Ink().provisional_alpha == SOFTEST
 
 
 @pytest.mark.parametrize("preset", PRESETS, ids=lambda p: p.key)

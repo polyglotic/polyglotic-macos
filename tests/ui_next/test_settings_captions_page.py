@@ -1,4 +1,4 @@
-"""Settings' eight rows hold what the page still offers; a caption window's
+"""Settings groups the available controls; a caption window's
 readings and links - its own choices, no row - open from its "All caption
 settings..." under the rows' title, with Back to Settings (decision 0306;
 REMOVALS.md: "The window keeps ... readings, links"). Every old way in

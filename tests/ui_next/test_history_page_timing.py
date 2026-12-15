@@ -1,13 +1,14 @@
 """History's page budgets (polyglotic-hq 1140), offscreen and judged.
 
-The data is made in ``tmp_path`` before any measurement.  The timed work is
-therefore the same work a learner waits for: building and first painting the
-index or transcript, changing a filter, scrolling, and switching pages.
+Each test opens its own database in ``tmp_path`` before measurement. The
+timed work includes building and first painting the index or transcript,
+changing a filter, scrolling, and switching pages.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterator
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from itertools import cycle
@@ -19,10 +20,10 @@ from PySide6.QtGui import QAction, QStandardItem
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import Sampled, sampled, within
+from tests.ui_next.history_seed import history_archive, save_history
 from tools.ui_lab.lab import Lab
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 from polyglotic_desktop.ui_next.history_page import HistoryPage
@@ -34,11 +35,7 @@ LINES = 4_000
 
 
 def _archive(path: Path, *, sessions: int, lines: int = 0) -> SqliteHistory:
-    archive = SqliteHistory(
-        path,
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 29, tzinfo=UTC),
-    )
+    archive = history_archive(path)
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     for number in range(sessions):
         at = start - timedelta(minutes=number * 7)
@@ -72,11 +69,20 @@ def _archive(path: Path, *, sessions: int, lines: int = 0) -> SqliteHistory:
     return archive
 
 
+@pytest.fixture(scope="module")
+def session_seed() -> Iterator[SqliteHistory]:
+    with closing(_archive(Path(":memory:"), sessions=SESSIONS)) as seed:
+        yield seed
+
+
 @pytest.fixture
-def many_sessions(tmp_path: Path) -> Iterator[SqliteHistory]:
-    archive = _archive(tmp_path / "history-1000.db", sessions=SESSIONS)
-    yield archive
-    archive.close()
+def many_sessions(
+    tmp_path: Path, session_seed: SqliteHistory
+) -> Iterator[SqliteHistory]:
+    path = tmp_path / "history-1000.db"
+    save_history(session_seed, path)
+    with closing(history_archive(path)) as archive:
+        yield archive
 
 
 @pytest.fixture

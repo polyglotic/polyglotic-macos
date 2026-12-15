@@ -116,9 +116,6 @@ class Glyph(StrEnum):
     FILL = "fill"
     """Lines as wide as the window, a pair of them over another - text
     justified (Settings > Presets)."""
-    QUIET = "quiet"
-    """The quiet view (polyglotic-hq 477): two lines of text, one word in
-    the first filled in - the one word that stands out."""
 
     # Settings' sections and cards (polyglotic-hq 470, 449's design 4A):
     # always beside their words, never alone (NN/g's icon usability)
@@ -392,14 +389,6 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         for y in (2.5, 6.0, 10.0, 13.5):
             lines.moveTo(1.75, y)
             lines.lineTo(14.25, y)
-    elif glyph is Glyph.QUIET:  # text, one word of it filled: the chosen word
-        lines.moveTo(1.75, 5.5)
-        lines.lineTo(4.25, 5.5)
-        lines.moveTo(11.75, 5.5)
-        lines.lineTo(14.25, 5.5)
-        lines.moveTo(1.75, 10.5)
-        lines.lineTo(14.25, 10.5)
-        dots.addRoundedRect(QRectF(6.0, 4.0, 4.0, 3.0), 1.5, 1.5)
     elif glyph in (Glyph.MIC, Glyph.MIC_OFF):
         lines.addRoundedRect(QRectF(5.5, 0.75, 5, 9.5), 2.5, 2.5)
         lines.moveTo(3, 7.25)

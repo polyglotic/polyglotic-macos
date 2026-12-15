@@ -9,8 +9,10 @@ neutral source.
 from __future__ import annotations
 
 import sqlite3
+import sys
 from collections import Counter
 from collections.abc import Iterator
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -38,6 +40,7 @@ from PySide6.QtWidgets import (
 from tests.budget_judge import sampled, within
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import english_sample
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -734,6 +737,12 @@ def _press(session: SessionPage, key: Qt.Key, modifier: Qt.KeyboardModifier) -> 
     QTest.keyClick(session.transcript, key, modifier)
 
 
+def _back_key() -> tuple[Qt.Key, Qt.KeyboardModifier]:
+    if sys.platform == "darwin":
+        return Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier
+    return Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier
+
+
 def _numbered(archive: SqliteHistory, header: SessionHeader, count: int) -> None:
     _lines(
         archive,
@@ -854,8 +863,9 @@ def test_row25_opened_at_a_line_is_tinted_and_alt_left_returns(
         assert tinted == [ROW25_AT]
         _activate(page)
         view.setFocus()
-        _press(session, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        _press(session, *_back_key())
         assert page.session is None and page.list.isVisible()
+        assert page.window().focusWidget() is page.list
         back = page.list.currentItem()
         assert back is not None
         assert back.data(Qt.ItemDataRole.UserRole) == "s35"
@@ -887,8 +897,9 @@ def test_row25_alt_left_returns_to_the_same_row_and_scroll(
         session = _open(page, selected)
         _activate(page)
         session.transcript.setFocus()
-        _press(session, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        _press(session, *_back_key())
         assert page.session is None and page.list.isVisible()
+        assert page.window().focusWidget() is page.list
         back = page.list.currentItem()
         assert back is not None
         assert back.data(Qt.ItemDataRole.UserRole) == selected
@@ -1026,16 +1037,18 @@ def test_row28_every_one_of_4000_lines_is_there_after_first_paint(
 def test_row22_1000_sessions_build_once_and_scrolling_reads_nothing(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    archive = _CountingHistory(tmp_path / "history-1000.db")
+    path = tmp_path / "history-1000.db"
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
-    for number in range(1000):
-        _session(
-            archive,
-            f"session-{number}",
-            start - timedelta(minutes=number * 7),
-            f"Lesson {number + 1}",
-        )
-    archive.calls.clear()
+    with closing(_store(Path(":memory:"))) as seed:
+        for number in range(1000):
+            _session(
+                seed,
+                f"session-{number}",
+                start - timedelta(minutes=number * 7),
+                f"Lesson {number + 1}",
+            )
+        save_history(seed, path)
+    archive = _CountingHistory(path)
     page = HistoryPage(archive, now=NOW, zone=UTC_ZONE)
     try:
         page.resize(800, 500)

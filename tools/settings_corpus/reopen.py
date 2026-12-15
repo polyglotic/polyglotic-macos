@@ -16,15 +16,21 @@ import io
 import json
 import os
 import re
+import secrets
 import subprocess
 import sys
 import tarfile
 from collections.abc import Mapping, Sequence
+from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from polyglotic_desktop.ui.settings import RETIRED, saved_file
+from tools.release_src_cache import (
+    RELEASE_SRC_CACHE_ENV,
+    rmtree_writable,
+)
 from tools.settings_corpus.corpus import resolve_stored
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -154,8 +160,8 @@ def _verified_alias(writer: ReleaseWriter, repo_root: Path) -> str:
     """Return the writer's alias once its desktop tree is the writer's tree."""
     if writer.alias is None:
         raise ReleaseSourceUnavailable(
-            f"cannot load {writer.version} ({writer.commit[:12]}): no public alias; "
-            "alias needed: run scripts/remote_test.py on a worktree at that commit"
+            f"No snapshot alias for {writer.version}. "
+            f"Use a checkout with history containing {writer.commit}."
         )
     try:
         shown = _git(repo_root, "rev-parse", f"{writer.alias}:src/polyglotic_desktop")
@@ -178,9 +184,8 @@ def _verified_alias(writer: ReleaseWriter, repo_root: Path) -> str:
 def _fetched_from_origin(
     writer: ReleaseWriter, repo_root: Path, depth: Sequence[str]
 ) -> bool:
-    """Fetch the writer's own commit from `origin` (the private repo CI checked
-    out, whose credentials the checkout keeps); False when there is no origin
-    or it doesn't serve the commit."""
+    """Try the original commit first. A shallow checkout without access
+    to origin can still use a verified snapshot."""
     if _git(repo_root, "remote", "get-url", "origin").returncode:
         return False
     _git(
@@ -258,35 +263,56 @@ class RoundTripFailure:
     details: dict[str, Any]
 
 
-def extract_release_src(
-    ref: str = LAST_RELEASE_REF,
-    dest: Path | None = None,
-    *,
-    repo_root: Path = REPO_ROOT,
-    writers: Mapping[str, ReleaseWriter] | None = None,
-) -> Path:
-    """Extract `src/polyglotic_desktop` at git commit `ref` into `dest`.
+def _shared_cache_root(repo_root: Path) -> Path | None:
+    """Share extracted release sources only for the real repository checkout."""
+    if repo_root.resolve() != REPO_ROOT.resolve():
+        return None
+    configured = os.environ.get(RELEASE_SRC_CACHE_ENV, "").strip()
+    return Path(configured).resolve() if configured else None
 
-    When `ref` is missing (a public snapshot) and it is a writer in
-    `RELEASE_WRITERS`, the writer's tree-verified public alias is archived.
-    """
-    if dest is None:
-        raise ValueError("dest directory is required")
-    target_src = dest / "src"
-    if (target_src / "polyglotic_desktop" / "__init__.py").is_file():
-        return target_src
-    archive_ref = ref
-    if not _has_commit(repo_root, ref):
-        writer = _writer_for(ref, RELEASE_WRITERS if writers is None else writers)
-        if writer is None:
-            raise ReleaseSourceUnavailable(
-                f"cannot load {ref} from git (git missing or shallow/snapshot "
-                f"checkout) and it is no row of RELEASE_WRITERS"
-            )
-        archive_ref = _verified_alias(writer, repo_root)
+
+def _resolve_archive_ref(
+    ref: str,
+    repo_root: Path,
+    writers: Mapping[str, ReleaseWriter] | None,
+) -> str:
+    if _has_commit(repo_root, ref):
+        return ref
+    writer = _writer_for(ref, RELEASE_WRITERS if writers is None else writers)
+    if writer is None:
+        raise ReleaseSourceUnavailable(
+            f"cannot load {ref} from git (git missing or shallow/snapshot "
+            f"checkout) and it is no row of RELEASE_WRITERS"
+        )
+    return _verified_alias(writer, repo_root)
+
+
+def _desktop_tree_sha(repo_root: Path, archive_ref: str, ref: str) -> str:
+    try:
+        shown = _git(
+            repo_root, "rev-parse", "--verify", f"{archive_ref}:src/polyglotic_desktop"
+        )
+    except OSError as exc:
+        raise ReleaseSourceUnavailable(f"git is missing: {exc}") from exc
+    if shown.returncode:
+        raise ReleaseSourceUnavailable(
+            f"cannot archive {archive_ref} for {ref}: "
+            f"{shown.stderr.strip()}; run `{PROVISION_COMMAND}`"
+        )
+    return shown.stdout.strip()
+
+
+def _archive_desktop_py(repo_root: Path, archive_ref: str, ref: str) -> bytes:
     try:
         archived = subprocess.run(
-            ["git", "archive", "--format=tar", archive_ref, "src/polyglotic_desktop"],
+            [
+                "git",
+                "archive",
+                "--format=tar",
+                archive_ref,
+                "--",
+                ":(glob)src/polyglotic_desktop/**/*.py",
+            ],
             cwd=repo_root,
             capture_output=True,
             check=True,
@@ -295,10 +321,136 @@ def extract_release_src(
         raise ReleaseSourceUnavailable(
             f"cannot archive {archive_ref} for {ref}: {exc}; run `{PROVISION_COMMAND}`"
         ) from exc
-    dest.mkdir(parents=True, exist_ok=True)
-    with tarfile.open(fileobj=io.BytesIO(archived.stdout)) as archive:
-        archive.extractall(dest, filter="data")
-    return target_src
+    return archived.stdout
+
+
+def _extract_python_members(
+    archive_bytes: bytes, dest: Path, *, archive_ref: str, ref: str
+) -> Path:
+    with tarfile.open(fileobj=io.BytesIO(archive_bytes)) as archive:
+        # Filter in addition to the git-archive glob so non-.py or special files
+        # from any source never land in the extracted tree.
+        members = [
+            member
+            for member in archive.getmembers()
+            if member.isreg()
+            and member.name.startswith("src/polyglotic_desktop/")
+            and member.name.endswith(".py")
+        ]
+        if not any(
+            member.name == "src/polyglotic_desktop/__init__.py" for member in members
+        ):
+            raise ReleaseSourceUnavailable(
+                f"cannot archive {archive_ref} for {ref}: "
+                f"missing src/polyglotic_desktop/__init__.py; run `{PROVISION_COMMAND}`"
+            )
+        dest.mkdir(parents=True, exist_ok=True)
+        archive.extractall(dest, members=members, filter="data")
+    return dest / "src"
+
+
+def _set_readonly_tree(root: Path) -> None:
+    """Lock cached entries bottom-up so child imports cannot write into the cache."""
+    for current, _dirs, files in os.walk(root, topdown=False, followlinks=False):
+        current_path = Path(current)
+        for name in files:
+            file_path = current_path / name
+            if not file_path.is_symlink():
+                file_path.chmod(0o444)
+        if not current_path.is_symlink():
+            current_path.chmod(0o555)
+
+
+def _cache_entry_valid(entry_dir: Path) -> bool:
+    return (
+        entry_dir.is_dir()
+        and (entry_dir / ".ready").is_file()
+        and (entry_dir / "src" / "polyglotic_desktop" / "__init__.py").is_file()
+    )
+
+
+def _cached_release_src(
+    cache_root: Path,
+    tree_sha: str,
+    repo_root: Path,
+    archive_ref: str,
+    ref: str,
+    dest: Path,
+) -> Path:
+    entry_dir = cache_root / tree_sha
+    if _cache_entry_valid(entry_dir):
+        return entry_dir / "src"
+
+    archive_bytes = _archive_desktop_py(repo_root, archive_ref, ref)
+    cache_root.mkdir(parents=True, exist_ok=True)
+    staging = cache_root / f"{tree_sha}.tmp.{os.getpid()}.{secrets.token_hex(4)}"
+    try:
+        _extract_python_members(
+            archive_bytes, staging, archive_ref=archive_ref, ref=ref
+        )
+        (staging / ".ready").write_text(f"{tree_sha}\n", encoding="utf-8")
+        _set_readonly_tree(staging)
+        try:
+            staging.rename(entry_dir)
+            return entry_dir / "src"
+        except OSError:
+            if _cache_entry_valid(entry_dir):
+                return entry_dir / "src"
+            # Another worker may have raced or left an incomplete directory:
+            # re-check validity right before moving aside, and re-check again
+            # if a peer swapped or removed it first.
+            broken = (
+                cache_root / f"{tree_sha}.broken.{os.getpid()}.{secrets.token_hex(4)}"
+            )
+            if not _cache_entry_valid(entry_dir):
+                with suppress(FileNotFoundError, OSError):
+                    entry_dir.rename(broken)
+                rmtree_writable(broken)
+            if _cache_entry_valid(entry_dir):
+                return entry_dir / "src"
+            try:
+                staging.rename(entry_dir)
+                return entry_dir / "src"
+            except OSError:
+                if _cache_entry_valid(entry_dir):
+                    return entry_dir / "src"
+                return _extract_python_members(
+                    archive_bytes, dest, archive_ref=archive_ref, ref=ref
+                )
+    finally:
+        rmtree_writable(staging)
+
+
+def extract_release_src(
+    ref: str = LAST_RELEASE_REF,
+    dest: Path | None = None,
+    *,
+    repo_root: Path = REPO_ROOT,
+    writers: Mapping[str, ReleaseWriter] | None = None,
+) -> Path:
+    """Extract Python sources under `src/polyglotic_desktop` at `ref` into `dest`.
+
+    When `ref` is missing (a public snapshot) and it is a writer in
+    `RELEASE_WRITERS`, the writer's tree-verified public alias is archived.
+    When `repo_root` is `REPO_ROOT` and `POLYGLOTIC_RELEASE_SRC_CACHE` is set,
+    verified read-only extractions are shared by desktop tree SHA.
+    """
+    if dest is None:
+        raise ValueError("dest directory is required")
+    target_src = dest / "src"
+    if (target_src / "polyglotic_desktop" / "__init__.py").is_file():
+        return target_src
+    archive_ref = _resolve_archive_ref(ref, repo_root, writers)
+    cache_root = _shared_cache_root(repo_root)
+    if cache_root is not None:
+        tree_sha = _desktop_tree_sha(repo_root, archive_ref, ref)
+        return _cached_release_src(
+            cache_root, tree_sha, repo_root, archive_ref, ref, dest
+        )
+    archive_bytes = _archive_desktop_py(repo_root, archive_ref, ref)
+    return _extract_python_members(
+        archive_bytes, dest, archive_ref=archive_ref, ref=ref
+    )
 
 
 def load_release_src(
@@ -425,11 +577,13 @@ def reopen_batch(
     # Strip any ambient PYTHONPATH so only `old_src` is importable as polyglotic_desktop.
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     env["PYTHONPATH"] = str(old_src.resolve())
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
 
     done = subprocess.run(
         [
             sys.executable,
             "-I",
+            "-B",
             "-c",
             _BATCH_REOPEN_SCRIPT,
             str(old_src.resolve()),

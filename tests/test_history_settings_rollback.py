@@ -74,7 +74,16 @@ def release_0117(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 def run_release(source: Path, profile: Path, action: str) -> str:
     result = subprocess.run(
-        [sys.executable, "-I", "-c", _OLD_WRITER, str(source), str(profile), action],
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            "-c",
+            _OLD_WRITER,
+            str(source),
+            str(profile),
+            action,
+        ],
         cwd=profile,
         capture_output=True,
         text=True,

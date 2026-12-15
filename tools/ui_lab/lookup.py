@@ -407,16 +407,15 @@ def saved_live_and_linked_paper(lab: Lab) -> QWidget:
     return _saved_live_and_linked(lab, look)
 
 
-QUIET = CaptionLook(
+PINYIN = CaptionLook(
     reading_lines=("zh",),
     reading_size=ReadingSize.MEDIUM,  # Small's under the lab's 12 px, as above
 )
-"""The quiet view (polyglotic-hq 477), saved words chosen: grey and gold,
-italic, a size step bigger, pinyin over every word, the saved words in
-blue."""
+"""Pinyin with word links off. Keep the original w1_quiet state IDs so
+the lab compares the same scenes with their approved images."""
 
 
-def _quiet(lab: Lab, look: CaptionLook) -> CaptionWindows:
+def _with_saved_words(lab: Lab, look: CaptionLook) -> CaptionWindows:
     found = windows(lab, look)
     tools = found.learner
     assert tools is not None
@@ -428,31 +427,22 @@ def _quiet(lab: Lab, look: CaptionLook) -> CaptionWindows:
     return found
 
 
-def quiet(lab: Lab) -> QWidget:
-    """477: the quiet view, two saved words in blue, their pinyin too."""
-    return window_of(_quiet(lab, QUIET))
+def saved_pinyin(lab: Lab) -> QWidget:
+    """Two saved words and their readings."""
+    return window_of(_with_saved_words(lab, PINYIN))
 
 
-def quiet_hover(lab: Lab) -> QWidget:
-    """477: a word pointed at in the quiet view - it and its partner lit
-    quietly, no lines, no link colours - with its lookup."""
-    found = _quiet(lab, QUIET)
-    _hovered(found, "游戏")  # a size step bigger: fewer captions in view
+def saved_pinyin_hover(lab: Lab) -> QWidget:
+    """The lookup card over a saved word with its reading."""
+    found = _with_saved_words(lab, PINYIN)
+    _hovered(found, "游戏")
     lab.pump()
     return _photo(found)
 
 
-def quiet_paper(lab: Lab) -> QWidget:
-    """477: the quiet view on Paper's light panel: the blue darkened to read."""
-    paper = BY_KEY["paper"]
-    look = replace(
-        QUIET,
-        original=paper.original,
-        translation=paper.translation,
-        background=paper.background,
-        opacity=paper.opacity,
-    )
-    return window_of(_quiet(lab, look))
+def saved_pinyin_paper(lab: Lab) -> QWidget:
+    """Saved words and their readings on Paper's light panel."""
+    return window_of(_with_saved_words(lab, _on_paper(PINYIN)))
 
 
 TONE_ENDS = {
@@ -481,15 +471,13 @@ def _on_paper(look: CaptionLook) -> CaptionLook:
 
 
 def _toned(base: CaptionLook, end: str, paper: bool) -> Callable[[Lab], QWidget]:
-    """481: `base` (word links in colour, or the quiet view) at one end of a
-    slider, on Classic's dark panel or Paper's light one - two saved words
-    in it, in their category's colour (the quiet view's blue)."""
+    """Saved words with and without links at each end of a tone slider."""
     look = replace(base, **TONE_ENDS[end])  # type: ignore[arg-type]
     if paper:
         look = _on_paper(look)
 
     def run(lab: Lab) -> QWidget:
-        shown = window_of(_quiet(lab, look))
+        shown = window_of(_with_saved_words(lab, look))
         if look.contrast < 0:  # the learner chose text under WCAG's 4.5:1
             shown.setProperty("contrast_floor", LARGE_TEXT)
         return shown
@@ -499,12 +487,12 @@ def _toned(base: CaptionLook, end: str, paper: bool) -> Callable[[Lab], QWidget]
 
 TONE_STATES = [
     (f"w1_{view}_{end}{'_paper' if paper else ''}", _toned(base, end, paper), True)
-    for view, base in (("links", MATCHED), ("quiet", QUIET))
+    for view, base in (("links", MATCHED), ("quiet", PINYIN))
     for paper in (False, True)
     for end in TONE_ENDS
     if not (paper and end in ("light", "bold"))
 ]
-"""Every slider's ends, word links and the quiet view, dark and light - a
+"""Every slider's ends, with and without word links, dark and light - a
 weight on the dark panel only: the panel doesn't change what it draws."""
 
 
@@ -1255,9 +1243,9 @@ STATES = [
         ("w1_saved_live_and_linked_paper", saved_live_and_linked_paper, True),
         ("w1_translation_in_link_colours", translation_in_link_colours, True),
         ("w1_pinyin_custom", pinyin_custom, True),
-        ("w1_quiet", quiet, True),
-        ("w1_quiet_hover", quiet_hover, False),
-        ("w1_quiet_paper", quiet_paper, True),
+        ("w1_quiet", saved_pinyin, True),
+        ("w1_quiet_hover", saved_pinyin_hover, False),
+        ("w1_quiet_paper", saved_pinyin_paper, True),
         ("w1_zhuyin", zhuyin, True),
         ("w3_english_card", english_card, False),
         ("w3_english_card_in_english", english_card_in_english, False),

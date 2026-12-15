@@ -1,7 +1,7 @@
 """A caption window's bar (polyglotic-hq 593): its language chip, and the
-passive mic light.
+mic switch.
 
-- the bar hovered: "Detect → English ▾" and the mic light;
+- the bar hovered: "Detect → English ▾" and the mic level meter;
 - the gear menu;
 - a responsive bar at short labels, icons, and overflow into the gear
   menu (polyglotic-hq 635).
@@ -118,7 +118,7 @@ def overflow(lab: Lab) -> QWidget:
     # A constrained width below the usual drag minimum. Keep room for the
     # fixed controls and dot, and overflow the language chip.
     width = (
-        shown.tag.icon_width()
+        shown.tag.dot_width
         + shown._strip_buttons_width()
         + shown.chip.iconSize().width()
         + 2 * placement.CORNER_ZONE

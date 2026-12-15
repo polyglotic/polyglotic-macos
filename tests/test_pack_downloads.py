@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 from tests.packs_server import StandIn
-from tests.packs_storage import KEY, PUBLIC, publish, tiny_pack
+from tests.packs_storage import KEY, PUBLIC, Bucket, publish, tiny_pack, tree_hash
 from tools.package import publish_packs
 
 from polyglotic_desktop.adapters.pack_downloads import PackDeliveries, PackFolder
@@ -85,38 +85,12 @@ class Seen:
         return self.progress[-1]
 
 
-def tree_hash(root: Path) -> str:
-    """Every file's path and bytes under root."""
-    digest = hashlib.sha256()
-    for path in sorted(p for p in root.rglob("*") if p.is_file()):
-        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
-        digest.update(path.read_bytes())
-    return digest.hexdigest()
-
-
-@dataclass(frozen=True)
-class Bucket:
-    """A published stand-in bucket, built once per module and only read:
-    the tests' faults and request logs live on each test's own `StandIn`.
-    A test that writes into a bucket works on a copy of `folder`."""
-
-    folder: Path
-    built_hash: str
-
-    def unchanged(self) -> Path:
-        assert tree_hash(self.folder) == self.built_hash, (
-            f"an earlier test wrote into the shared bucket {self.folder}"
-        )
-        return self.folder
-
-
-@pytest.fixture(scope="module")
-def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    """Built once for the module (a build and publish took about 0.6 s, once
-    per test: polyglotic-hq 1785, 1722 F5)."""
-    root = tmp_path_factory.mktemp("bucket")
+def _build_bucket(
+    tmp_path_factory: pytest.TempPathFactory, name: str, *, padding: int = 0
+) -> Bucket:
+    root = tmp_path_factory.mktemp(name)
     built = root / "built"
-    tiny_pack(built, padding=20000)  # about 1.2 MB gzipped: worth cutting short
+    tiny_pack(built, padding=padding)
     tiny_pack(built, meanings="zh")
     out = root / "bucket"
     with pytest.MonkeyPatch.context() as patch:
@@ -124,9 +98,28 @@ def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
     return Bucket(out, tree_hash(out))
 
 
+@pytest.fixture(scope="module")
+def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
+    """Built once for the module with tiny real packs."""
+    return _build_bucket(tmp_path_factory, "bucket")
+
+
+@pytest.fixture(scope="module")
+def chunked_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
+    """About 1.2 MB gzipped, built once for tests that cut, stall, or
+    trickle multi-chunk downloads."""
+    return _build_bucket(tmp_path_factory, "chunked-bucket", padding=20000)
+
+
 @pytest.fixture
 def server(bucket: Bucket) -> Iterator[StandIn]:
     with StandIn(bucket.unchanged()) as stand_in:
+        yield stand_in
+
+
+@pytest.fixture
+def chunked_server(chunked_bucket: Bucket) -> Iterator[StandIn]:
+    with StandIn(chunked_bucket.unchanged()) as stand_in:
         yield stand_in
 
 
@@ -337,14 +330,14 @@ def test_chinese_meanings_come_from_their_own_file(
 
 
 def test_a_cut_download_is_carried_on_from_where_it_stopped(
-    server: StandIn, tmp_path: Path
+    chunked_server: StandIn, tmp_path: Path
 ) -> None:
-    server.faults.cut_after = [400_000, 400_000]
+    chunked_server.faults.cut_after = [400_000, 400_000]
     seen = Seen()
-    deliveries(server, tmp_path, seen).want("ru", "en")
+    deliveries(chunked_server, tmp_path, seen).want("ru", "en")
     seen.wait()
     assert seen.installed
-    asked = [(r, code) for path, r, code in server.requests if path == FILE]
+    asked = [(r, code) for path, r, code in chunked_server.requests if path == FILE]
     assert asked == [("", 200), ("bytes=400000-", 206), ("bytes=800000-", 206)]
     offline = [p for p in seen.progress if p.problem is Problem.OFFLINE]
     assert offline and offline[0].retry_in is not None and offline[0].tries == 1
@@ -377,12 +370,12 @@ def test_a_tampered_list_is_refused_before_anything_downloads(
 
 
 def test_a_stalled_download_says_so_and_is_tried_again(
-    server: StandIn, tmp_path: Path
+    chunked_server: StandIn, tmp_path: Path
 ) -> None:
-    server.faults.stall_after = 128 * 1024
-    server.faults.stall_for = 2.0
+    chunked_server.faults.stall_after = 128 * 1024
+    chunked_server.faults.stall_for = 2.0
     seen = Seen()
-    deliveries(server, tmp_path, seen).want("ru", "en")
+    deliveries(chunked_server, tmp_path, seen).want("ru", "en")
     seen.wait()
     stalled = [p for p in seen.progress if p.problem is Problem.STALLED]
     assert stalled and stalled[0].retry_in is not None
@@ -613,10 +606,12 @@ def test_offline_is_tried_again_then_stops(tmp_path: Path) -> None:
     assert seen.last.problem is Problem.OFFLINE and seen.last.tries == 6
 
 
-def test_cancel_stops_it_and_deletes_what_came(server: StandIn, tmp_path: Path) -> None:
-    server.faults.slow = 0.2
+def test_cancel_stops_it_and_deletes_what_came(
+    chunked_server: StandIn, tmp_path: Path
+) -> None:
+    chunked_server.faults.slow = 0.2
     seen = Seen()
-    got = deliveries(server, tmp_path, seen)
+    got = deliveries(chunked_server, tmp_path, seen)
     got.want("ru", "en")
     while not any(p.step is Step.DOWNLOADING and p.done for p in seen.progress):
         threading.Event().wait(0.02)
@@ -628,11 +623,11 @@ def test_cancel_stops_it_and_deletes_what_came(server: StandIn, tmp_path: Path) 
 
 
 def test_a_slow_download_says_how_far_along_and_no_time_left_too_soon(
-    server: StandIn, tmp_path: Path
+    chunked_server: StandIn, tmp_path: Path
 ) -> None:
-    server.faults.slow = 0.1
+    chunked_server.faults.slow = 0.1
     seen = Seen()
-    deliveries(server, tmp_path, seen).want("ru", "en")
+    deliveries(chunked_server, tmp_path, seen).want("ru", "en")
     seen.wait()
     downloading = [p for p in seen.progress if p.step is Step.DOWNLOADING]
     done = [p.done for p in downloading]
@@ -641,12 +636,12 @@ def test_a_slow_download_says_how_far_along_and_no_time_left_too_soon(
 
 
 def test_the_log_says_what_happened_without_addresses_or_paths(
-    server: StandIn, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    chunked_server: StandIn, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     caplog.set_level(logging.INFO, "polyglotic_desktop.adapters")
-    server.faults.cut_after = [200_000]
+    chunked_server.faults.cut_after = [200_000]
     seen = Seen()
-    deliveries(server, tmp_path, seen).want("ru", "en")
+    deliveries(chunked_server, tmp_path, seen).want("ru", "en")
     seen.wait()
     said = caplog.text
     assert "packs list checked: 2 packs" in said
@@ -734,13 +729,15 @@ def test_a_gzip_bomb_stops_at_the_lists_size(tmp_path: Path) -> None:
     assert out.stat().st_size == 1_000_001  # cut one past: refused by its size
 
 
-def test_retry_while_waiting_tries_at_once(server: StandIn, tmp_path: Path) -> None:
+def test_retry_while_waiting_tries_at_once(
+    chunked_server: StandIn, tmp_path: Path
+) -> None:
     """A stalled or cut download offers Retry while it counts down: asked,
     the next try starts now, not after the wait."""
-    server.faults.cut_after = [100_000]
+    chunked_server.faults.cut_after = [100_000]
     seen = Seen()
     got = deliveries(
-        server,
+        chunked_server,
         tmp_path,
         seen,
         retry=lambda tries, problem: 60.0 if retry_after(tries, problem) else None,

@@ -7,11 +7,12 @@ clicked into, and the keyboard works as it did (the user, 2026-11-13:
 navigate the page"; polyglotic-hq 304, decision 0092)."""
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from functools import partial
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt
+from PySide6.QtCore import QDeadlineTimer, QEvent, QPoint, QPointF, Qt
 from PySide6.QtGui import QFocusEvent, QWheelEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -38,7 +39,7 @@ from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.placement import Rect
-from polyglotic_desktop.ui_next.words_page import BELOW_FOLD_DELAY_MS, WordsPage
+from polyglotic_desktop.ui_next.words_page import TAB_PROGRESS, WordsPage
 
 A_LISTS_KEYS = (
     Qt.FocusPolicy.TabFocus if sys.platform == "darwin" else Qt.FocusPolicy.StrongFocus
@@ -144,6 +145,21 @@ def never_wheel_focus(root: QWidget) -> list[str]:
     ]
 
 
+def _wait_until(
+    condition: Callable[[], bool], *, timeout_ms: int = 1000, step_ms: int = 10
+) -> bool:
+    deadline = QDeadlineTimer(timeout_ms)
+    while not condition() and not deadline.hasExpired():
+        QTest.qWait(step_ms)
+    return condition()
+
+
+def _progress_revealed(page: WordsPage) -> bool:
+    return bool(page._progress_sections) and all(
+        not section._detail_pending for section in page._progress_sections
+    )
+
+
 def test_the_wheel_changes_nothing_on_any_page(
     built: Built, qapp: QApplication
 ) -> None:
@@ -159,11 +175,16 @@ def test_the_wheel_changes_nothing_on_any_page(
                 changed += changed_by_the_wheel(page, f"settings.{section}")
         elif isinstance(page, WordsPage):
             # Sentences can legitimately contain no controls. Exercise every
-            # Words surface, including cards painted one frame after opening.
+            # Words surface, including Progress's deferred below-fold cards.
             exercised = False
             for tab in range(page.tabs.count()):
                 page.tabs.setCurrentIndex(tab)
-                QTest.qWait(BELOW_FOLD_DELAY_MS + 1)
+                qapp.processEvents()
+                if tab == TAB_PROGRESS:
+                    assert _wait_until(partial(_progress_revealed, page)), (
+                        "Progress tab below-fold cards did not reveal"
+                    )
+                    qapp.processEvents()
                 shown = controls(page)
                 if shown:
                     exercised = True

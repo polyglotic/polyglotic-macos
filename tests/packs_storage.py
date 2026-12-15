@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
@@ -108,3 +109,28 @@ def publish(
             str(previous),
         ]
     )
+
+
+def tree_hash(root: Path) -> str:
+    """Every file's path and bytes under root."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        digest.update(path.relative_to(root).as_posix().encode() + b"\0")
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+@dataclass(frozen=True)
+class Bucket:
+    """A published stand-in bucket, built once per module and only read:
+    the tests' faults and request logs live on each test's own `StandIn`.
+    A test that writes into a bucket works on a copy of `folder`."""
+
+    folder: Path
+    built_hash: str
+
+    def unchanged(self) -> Path:
+        assert tree_hash(self.folder) == self.built_hash, (
+            f"an earlier test wrote into the shared bucket {self.folder}"
+        )
+        return self.folder

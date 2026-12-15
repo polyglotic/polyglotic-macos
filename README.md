@@ -3,10 +3,9 @@
 The app learners install on Windows, macOS and Linux.
 
 It captures one app's audio (or the whole system's) and the user's mic,
-detects speech on the PC, streams the speech to
-[polyglotic-server](../polyglotic-server), and shows what comes back -
-captions, their translation, word links - over whatever the user is doing,
-with dictionary lookup and saved words.
+detects speech on the PC, streams the speech to `polyglotic-server`,
+and shows what comes back - captions, their translation, word links -
+over whatever the user is doing, with dictionary lookup and saved words.
 
 - **Stack:** Python 3.12, PySide6 (Qt), PyInstaller one-folder, Velopack
   for installing and updating (decided 2026-11-04).
@@ -14,28 +13,26 @@ with dictionary lookup and saved words.
   describes.
 - **Built from the proof of concept** (`../../vc-translator`), brought in
   piece by piece rather than copied wholesale.
-- **Plans and decisions** live in `../../polyglotic-hq` - TOPICS.md (#2
-  the installed app) and MVP.md.
+- **Plans and standards** live in `polyglotic-docs` (`product/mvp.md`,
+  `engineering/standards.md`; older work-item IDs originate in the
+  private historical archive `polyglotic-hq`).
 
 - **How it's organised:** [ARCHITECTURE.md](ARCHITECTURE.md); decisions in
   [docs/decisions/](docs/decisions/).
 
 ## Build it yourself
 
-The app's source is public under Apache-2.0
-(<https://github.com/hughnhugh/polyglotic-app>). With that copy alone you
-can build it, run its tests and run it from source. The server that does
-the speech recognition, translation and word links isn't public; the app
-talks to ours.
+Start in the root of this checkout with Git and [uv](https://docs.astral.sh/uv/)
+installed. uv fetches Python 3.12. You can build and test the desktop app
+without checking out the server. Live speech recognition, translation and
+word links use the server.
 
-You need Windows 10 or 11 (64-bit) - or a Mac with Apple silicon on macOS
-14.2 or later, which is in preview - plus git and
-[uv](https://docs.astral.sh/uv/), which fetches Python 3.12 itself.
+Use 64-bit Windows 10 or 11, an Apple silicon Mac running macOS 14.2 or
+later (preview), or Linux. The [Linux desktop workflow](.github/workflows/linux.yml)
+shows how to set up a desktop session for capture and keyring tests.
 
 ```
-git clone https://github.com/hughnhugh/polyglotic-app.git
-cd polyglotic-app
-uv sync                                     # the environment, from uv.lock
+uv sync --locked                            # install the versions in uv.lock
 uv run python -m tools.i18n build           # the interface's translations
 uv run python -m tools.dictionaries.build   # the built-in dictionaries, from their public sources
 uv run pytest                               # no server, account, sound device or GPU needed
@@ -55,25 +52,17 @@ uv run python -m polyglotic_desktop.main --data build/try --credentials Polyglot
   server it is the newest release `RELEASE-NOTES.md` names (decision
   0224); if it says an update is needed, this copy is older than the
   server takes - get the newest source.
-- **What isn't in the public copy:** the server (`polyglotic-server`: speech, translation,
-  word links, accounts - the app follows its protocol, whose examples are
-  in `tests/protocol_examples/`); our planning notes, which the docs name
-  as `polyglotic-hq` and `DECISIONS #N`; the CI workflows, which run on our
-  own machines; and the keys that sign the update feed and the dictionary
-  packs' list and upload them. So `tools.package` packs the app, but
-  publishing it, and the packs the app downloads, are ours to do. The
-  dictionaries and packs are built from public sources only
-  (`tools/dictionaries/sources.py`).
+- The [protocol examples](tests/protocol_examples/) ship with the tests.
+  The server and HQ planning notes live in separate repositories.
+- The [dictionary sources](tools/dictionaries/sources.py) are public.
+  Packaging the app locally requires no publishing keys. Signing the
+  update feed and the dictionary pack list requires separate keys.
 - **Licences:** the code is Apache-2.0 ([LICENSE](LICENSE),
   [NOTICE](NOTICE)). What it's built with and the data it uses keep their
   own licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the
   built dictionaries' in `build/dictionaries/CREDITS.md`) - among them
   PySide6 (Qt) under the LGPL-3.0, and `anki`, a tool the tests use, under
   the AGPL-3.0; both come from PyPI, neither is in this repository.
-- **The public copy has no history of its own:** it is refreshed from
-  the private repository we work in, so the rest of this README is how we
-  work on it - `polyglotic-server` and `polyglotic-hq` there are our
-  private repositories.
 
 ## Try it
 
@@ -309,16 +298,18 @@ The [Linux desktop](.github/workflows/linux.yml),
 and [AppImage release checks](.github/workflows/linux-release.yml) run
 only by dispatch on metered GitHub-hosted runners.
 
-On Linux, `uv run python -m tools.linux_ci functional` schedules up to 20
-pytest batches. The [worker pool](tools/ci_workers.py) checks CPU affinity,
+On Linux, `uv run python -m tools.linux_ci functional` schedules up to 24
+whole-file pytest batches. Shell tests get smaller groups because they start
+fresh app processes. The [worker pool](tools/ci_workers.py) checks CPU affinity,
 available memory and cgroup limits. Desktop and Server jobs under the same
 Linux account share slots. Set `POLYGLOTIC_TEST_WORKERS=1` to reproduce a
 run serially or use a larger positive integer to cap this job. The last
 successful run's file times help start longer batches first.
 
 `uv run python -m tools.linux_ci timing` runs one pytest process at a time.
-After a successful functional step in the same Actions job, it collects only
-files where pytest found timing cases. A standalone run or a missing or stale
+When all functional batches in the same Actions job finish with ordinary
+test verdicts, it collects only files where pytest found timing cases, even
+after an assertion failure. A standalone run or an incomplete or stale
 selection scans all batches. Both paths let pytest select individual cases,
 including marked parameters.
 

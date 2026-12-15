@@ -16,10 +16,9 @@
 # - pack: Polyglotic.app (PyInstaller, Apple silicon), its parts and
 #   signature checked, `--check-install` run on it (tools/package/build.py).
 #   Signed with the release's self-signed certificate when the repo has it
-#   (secrets MACOS_SIGNING_P12, base64 PKCS#12, and MACOS_SIGNING_PASSWORD:
-#   the public copy, polyglotic-hq 422, decision 0196), in a temporary
-#   keychain deleted at the end; ad hoc without them (this private repo, a
-#   fork);
+#   (secrets MACOS_SIGNING_P12, base64 PKCS#12, and MACOS_SIGNING_PASSWORD).
+#   The temporary keychain is deleted at the end. Without a certificate,
+#   ordinary builds use ad hoc signing (decision 0196).
 # - release: pack, for a release - `version` stamped, the certificate
 #   required - then Velopack's packages (tools/package/pack.sh, polyglotic-hq
 #   430, decision 0202): the full package, the portable zip testers
@@ -50,12 +49,10 @@
 #   hotkeys, voice, menu-bar icon and login item
 #   (tools/macos_parity_checks.py, polyglotic-hq 428) - ⌃⌘L, P and H
 #   pressed by AppleScript, a word said on BlackHole and heard, the packed
-#   app's `--check-parity`; about 4 minutes in all. On by default, so a
-#   mirror run that names only the older parts runs it too. Sound out (523):
+#   app's `--check-parity`. Enabled by default. Sound out (523):
 #   a recorded word and macOS's "Say it" heard back on BlackHole - not
 #   silent, not clipped, loud enough, as long (and as high) as made.
-# - learner (polyglotic-hq 523, decision 0243; off by default - the mirror's
-#   `--parts learner` turns it on with tests, pack, parity and updates): the
+# - learner (polyglotic-hq 523, decision 0243, off by default): the
 #   Mac as a learner's Mac meets the app, every check failing the job on a
 #   fail. Every setting changed and put back, from source on the Mac's
 #   windows (tools/macos_sweep_evidence.py); then on the packed app, with
@@ -74,8 +71,6 @@
 #   gh run list --workflow macos.yml --limit 3          # the run's id
 #   gh run watch <id> --exit-status                     # or look later
 #   gh run download <id> --dir build/macos-run          # the artifact below
-# A release runs on the public copy, which has the certificate (polyglotic-hq
-# 422's publish-mac.sh: macos_mirror.sh <ref> --release 0.1.7 --parts pack).
 # The artifact `macos-<run id>` (kept 1 day): tour/ (checks.json, *.png),
 # pack/ (summary.json, check-install.json), measure.json, capture/
 # (capture.json, packed-capture.json, not-allowed.json); and, only with
@@ -147,8 +142,7 @@ jobs:
   macos:
     name: macOS (Apple silicon)
     runs-on: macos-26
-    # minutes are paid for here (free on the public copy): a stuck run is
-    # cut off at about US$5.60; the learner part adds about 20 minutes
+    # Hosted minutes are metered. Allow about 20 minutes for learner checks.
     timeout-minutes: 90
     env:
       TAG: v0.0.1

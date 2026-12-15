@@ -49,7 +49,8 @@ windows = cards.windows
 keys = cards.keys
 problem = cards.problem
 deleted = furigana.deleted
-__all__ = ["deleted", "keys", "problem", "windows"]
+learner = furigana.learner
+__all__ = ["deleted", "keys", "learner", "problem", "windows"]
 
 
 @pytest.fixture(autouse=True)
@@ -167,12 +168,6 @@ HEARD = (
 )
 """Spanish, Spanish, Japanese, Japanese: the language changes twice."""
 NAMED = {"es": "Spanish", "ja": "Japanese"}
-
-
-@pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
-    """English main, Japanese learned, its pack here (`test_furigana_shown`)."""
-    yield from furigana.tools_with(tmp_path, ("ja",))
 
 
 def _at_rest(learner: LearningTools) -> CaptionWindow:

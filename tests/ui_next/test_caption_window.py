@@ -2280,6 +2280,7 @@ def test_original_only_shows_no_translation(window: CaptionWindow) -> None:
 def test_show_my_speech_here_adds_my_lines(window: CaptionWindow) -> None:
     mine = replace(finished_updates(1, start=900)[0], source_id=MIC)
     assert not window.view.apply(mine)
+    source_size = window.tag.sizeHint()
     window.set_show_mic(True)
     assert window.view.apply(mine)
     assert window.view.lines[-1].by_you
@@ -2287,7 +2288,8 @@ def test_show_my_speech_here_adds_my_lines(window: CaptionWindow) -> None:
     assert window.view.lines[-1].label == "You"
     assert "Mandarin" not in window.view.lines[-1].label
     assert window.view.lines[-1].label_color != ""
-    assert window.mic_button.isChecked() and not window.tag.mic
+    assert window.mic_button.isChecked()
+    assert window.tag.sizeHint() == source_size
 
 
 def test_scrolled_back_says_how_many_are_new(window: CaptionWindow) -> None:
@@ -3159,7 +3161,7 @@ def test_a_renamed_app_is_renamed_on_its_window(window: CaptionWindow) -> None:
 # -- W1's first polish (project 113) ----------------------------------------------------
 
 
-def test_the_band_covers_whole_rows_never_half_a_label(window: CaptionWindow) -> None:
+def test_the_band_clips_rows_at_its_lower_edge(window: CaptionWindow) -> None:
     """DECISIONS #379 (supersedes 113 / 151/W3 whole-row snapping under the band):
     on hover, captions clip cleanly at `band_height() + 1.0` so nothing draws
     under the band, while captions wholly above the band are excluded from placed."""
@@ -3182,23 +3184,21 @@ def test_the_band_covers_whole_rows_never_half_a_label(window: CaptionWindow) ->
 def test_original_only_says_so_on_the_strip(window: CaptionWindow) -> None:
     """On the language chip, including when it's shown as an icon."""
     window.resize(960, 180)
-    assert window.tag.note == ""
+    assert window.tag.accessibleName() == "Discord"
     window.set_language("")
     assert window.chip.text().startswith("Detect → Original only")
-    assert window.tag.note == ""  # the chip says it
+    assert window.tag.toolTip() == "Discord"
     window.resize(window._minimum().width, 180)
     assert not window.chip.isHidden()
     assert "Original only" in window.chip.toolTip()
     window.set_language("en")
-    assert window.tag.note == ""
+    assert window.chip.toolTip() == "Languages: Detect → English"
 
 
 def test_show_my_speech_here_left_the_menu(
     window: CaptionWindow,
 ) -> None:
-    """polyglotic-hq 593 (585's section 6): the preset chip's My speech does
-    it - "two switches for one thing" - and the first window's set-up still
-    asks; the window's menu doesn't."""
+    """The caption bar has the mic switch. The gear menu must not duplicate it."""
     window.hovered = True
     window._show_band(True)
     window.toggle_settings()
@@ -3234,10 +3234,10 @@ def test_the_strips_buttons_have_names_a_screen_reader_can_say(
     assert chip.text(QAccessible.Text.Name) == "Languages: Detect → English"  # (593)
 
 
-def test_notes_are_never_under_12_px(window: CaptionWindow) -> None:
-    """The strip's "Original only" and the popover's notes were 11 px."""
-    window.set_language("")
-    assert window.tag._note_font.pixelSize() >= 12
+def test_source_name_and_popover_notes_are_never_under_12_px(
+    window: CaptionWindow,
+) -> None:
+    assert window.tag._font.pixelSize() >= 12
     window.hovered = True
     window._show_band(True)
     window.toggle_settings()
@@ -3250,7 +3250,9 @@ def test_notes_are_never_under_12_px(window: CaptionWindow) -> None:
         assert note.font().pixelSize() >= 12
 
 
-def test_the_top_row_is_never_cut_through_its_glyphs(window: CaptionWindow) -> None:
+def test_the_top_row_stays_visible_while_it_straddles_the_clip_edge(
+    window: CaptionWindow,
+) -> None:
     """DECISIONS #379 (supersedes 151/W3 at-rest top-snapping): with more
     captions than fit, captions remain rendered and naturally clipped at PAD
     until their bottom scrolls completely above PAD."""
@@ -3296,11 +3298,9 @@ LONG_EN = (
 def test_a_long_caption_in_a_small_window_shows_its_last_lines(
     qapp: QApplication, text_size: float, translation_size: float
 ) -> None:
-    """polyglotic-hq 278: a long sentence in a small window - its translation
-    wrapped taller than the window - left the window blank. Only whole rows
-    show at the top (151's W3), and a row taller than the window was never
-    whole. Now the newest caption's wrapped lines that fit show, whole -
-    still none cut through its glyphs."""
+    """A wrapped caption taller than the window once left it blank (278).
+    The top clips naturally (#379). Keep a full original line in view even
+    when the translation alone would fill the window."""
     window = window_of(qapp, captions=1, translation_size=translation_size)
     try:
         window.always_shown = True  # at rest at once, as the lab sees it
@@ -3322,21 +3322,18 @@ def test_a_long_caption_in_a_small_window_shows_its_last_lines(
         newest = [p for p in canvas.placed if p[0].key == window.view.lines[-1].key]
         assert newest, "the newest caption isn't drawn at all"
         _, laid, rect = newest[0]
-        shown_lines, shown_kinds, clip = 0, set(), canvas.height() - 14
-        for row in laid.rows:
-            layout = row.layout
-            for n in range(layout.lineCount()):
-                text_line = layout.lineAt(n)
-                line_top = rect.top() + row.top + text_line.y()
-                line_foot = line_top + text_line.height()
-                # whole, or not drawn: never cut at the top
-                assert line_top >= top - 0.01 or line_foot <= top + 0.01
-                if line_top >= top - 0.01 and line_foot <= clip + 0.5:
-                    shown_lines += 1
-                    shown_kinds.add(row.row.kind)
-        assert shown_lines >= 1, (top, rect.getRect())
-        # A complete translation may share the viewport with this original.
-        assert RowKind.ORIGINAL in shown_kinds
+        assert top == pytest.approx(PAD)
+        assert rect.top() < top
+        # QTextLine.height() rounds up to whole pixels. Compare the actual
+        # text bounds, as Canvas does when it keeps the last original line.
+        originals = [
+            row.layout.lineAt(n).naturalTextRect().translated(0, rect.top() + row.top)
+            for row in laid.rows
+            if row.row.kind is RowKind.ORIGINAL
+            for n in range(row.layout.lineCount())
+        ]
+        assert originals[-1].top() >= top - 0.01
+        assert originals[-1].bottom() <= canvas.height() - PAD + 0.01
 
         window.resize(MIN_PANEL.width, 1600)
         canvas.grab()
@@ -3344,16 +3341,24 @@ def test_a_long_caption_in_a_small_window_shows_its_last_lines(
         _, laid, rect = next(
             p for p in canvas.placed if p[0].key == window.view.lines[-1].key
         )
-        clip = canvas.height() - 14
-        shown_kinds = {
-            row.row.kind
+        clip = canvas.height() - PAD
+        lines = [
+            (
+                row.row.kind,
+                row.layout.lineAt(n)
+                .naturalTextRect()
+                .translated(0, rect.top() + row.top),
+            )
             for row in laid.rows
             for n in range(row.layout.lineCount())
-            if (line := row.layout.lineAt(n))
-            and rect.top() + row.top + line.y() >= top - 0.01
-            and rect.top() + row.top + line.y() + line.height() <= clip + 0.5
+        ]
+        shown_kinds = {
+            kind
+            for kind, bounds in lines
+            if bounds.top() >= top - 0.01 and bounds.bottom() <= clip + 0.01
         }
         assert shown_kinds == {RowKind.ORIGINAL, RowKind.TRANSLATION}
+        assert lines[-1][1].bottom() <= clip + 0.01
     finally:
         window.close()
 
@@ -3380,7 +3385,6 @@ def test_a_caption_windows_own_words_are_in_the_interfaces_fonts(
     for shown in (window.canvas, window.notice, window.pill, window.band):
         assert shown.font().families() == families, shown.objectName()
     assert window.tag._font.families() == families
-    assert window.tag._note_font.families() == families
     assert window.canvas.engine._label_font(1.0).families() == families
     window.toggle_settings()
     popover = window.popover

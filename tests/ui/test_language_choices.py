@@ -100,20 +100,26 @@ def test_the_tools_follow_the_settings_for_their_own_language(
         desktop.deleteLater()
 
 
-def test_the_start_fills_our_curriculums_set_only_once_the_window_is_up(
+def test_retired_quiet_choices_survive_a_save_without_starting_the_curriculum(
     qapp: QApplication,
 ) -> None:
     """A legacy quiet-view file never activates the retired startup scan."""
     tools = english_tools()
-    legacy = {"quiet_words": ["curriculum", "edge"], "curriculum_size": 20}
+    legacy = {
+        "quiet_words": ["curriculum", "edge"],
+        "curriculum_size": 20,
+        "marks_in": "everywhere",  # unknown even to the former selector
+    }
     store = MemorySettingsStore(legacy)
     desktop = DesktopApp(store, tools, None)
     try:
+        assert not hasattr(desktop.settings.value, "marks_in")
         assert not tools.vocabulary.curriculum.on
         assert tools.vocabulary.curriculum.members() == []
-        desktop.settings.update(interface_text_size=110)
+        desktop.settings.update(interface_text_size="larger")
         assert not tools.vocabulary.curriculum.on
         assert tools.vocabulary.curriculum.members() == []
+        assert store.values["interface_text_size"] == "larger"
         assert {key: store.values[key] for key in legacy} == legacy
     finally:
         desktop.deleteLater()

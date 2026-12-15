@@ -6,7 +6,7 @@ prices, what a code grants and what a plan change costs. The app only shows
 it - a percentage, never a caption or hour count.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -200,6 +200,20 @@ class Offer:
     change_mode: str | None = None
     """Set where buying this is a change to the account's subscription
     (`prorated_immediately`, `next_period`): reviewed before it's confirmed."""
+    quote: str | None = field(default=None, repr=False)
+    """Opaque checkout terms for this row only, held in the view until replaced."""
+    founding: bool | None = None
+    expires_at: datetime | None = None
+    tax_note: str | None = None
+    tax_amount: Money | None = None
+    """The component of the quoted total, including zero. None if unavailable."""
+    full_price_renewal_amount: Money | None = None
+    full_price_renewal_at: datetime | None = None
+    """Later full-price renewal terms for a finite multi-cycle discount."""
+
+    def quote_expired(self, now: datetime) -> bool:
+        """True at or after the quote's expiry boundary (exclusive: now >= expires_at)."""
+        return self.expires_at is not None and now >= self.expires_at
 
     @property
     def monthly(self) -> Money | None:
@@ -238,7 +252,7 @@ class PriceList:
     offers: tuple[Offer, ...]
     code_offer: CodeOffer | None = None
     tax_note: str | None = None
-    """The server's market-specific tax disclosure, shown without interpretation."""
+    """Legacy disclosure for rows without their own signed note."""
 
 
 @dataclass(frozen=True, slots=True)

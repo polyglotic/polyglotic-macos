@@ -12,6 +12,12 @@ NEEDS_RELEASE_TAGS = ("tests/test_schema_versions.py",)
 """The Windows and macOS jobs fetch the release history for these checks."""
 
 
+# Shell journeys repeatedly start fresh apps. In the December 2026 Linux
+# profile they took 683 s per 333 kB of source versus 2,034 s per 8,777 kB
+# elsewhere. Use a fixed weight so both lanes agree even on a cold runner.
+SHELL_WEIGHT = 8
+
+
 def make_plan(root: Path, batches: int) -> list[list[str]]:
     """Keep whole files in pytest collection order, balanced by source size."""
     files = {
@@ -23,7 +29,11 @@ def make_plan(root: Path, batches: int) -> list[list[str]]:
     # Sort by component like pytest so a directory precedes a sibling
     # module of the same name. Historical durations only order these batches.
     items = [
-        (name, (root / name).stat().st_size)
+        (
+            name,
+            (root / name).stat().st_size
+            * (SHELL_WEIGHT if name.startswith("tests/shell/") else 1),
+        )
         for name in sorted(
             files.difference(NEEDS_RELEASE_TAGS), key=lambda s: s.split("/")
         )
@@ -48,6 +58,9 @@ class Results:
         default_factory=list
     )  # node id, message, text
     file_times: dict[str, float] = field(default_factory=dict)
+    # Only normal verdicts can validate a process exit for timing discovery.
+    # Setup, teardown and collection errors also exit 1 but are not test failures.
+    verdicts: dict[Path, int | None] = field(default_factory=dict)
 
 
 def node_id(case: ET.Element) -> str:
@@ -64,6 +77,7 @@ def node_id(case: ET.Element) -> str:
 def read_reports(paths: list[Path]) -> Results:
     results = Results()
     for path in paths:
+        results.verdicts[path] = 0
         for case in ET.parse(path).getroot().iter("testcase"):
             nid = node_id(case)
             seconds = float(case.get("time") or 0)
@@ -77,6 +91,10 @@ def read_reports(paths: list[Path]) -> Results:
             elif outcome.tag == "skipped":
                 results.skipped += 1
             else:
+                if outcome.tag == "error":
+                    results.verdicts[path] = None
+                elif results.verdicts[path] == 0:
+                    results.verdicts[path] = 1
                 text = outcome.text or ""
                 for extra in ("system-out", "system-err"):
                     for part in case.iter(extra):

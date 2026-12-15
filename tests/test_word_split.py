@@ -1,18 +1,15 @@
 """The word splits behind the `WordSplit` port (polyglotic-hq project 164):
 Sudachi for Japanese, letters and simplemma for Spanish."""
 
-import shutil
 from pathlib import Path
 
 import pytest
-import sudachidict_small
+from tests.sudachi import SYSTEM_DIC, stage_sudachi_for_reading
 
 from polyglotic_desktop.adapters import spaced_split
 from polyglotic_desktop.adapters.japanese_split import JapaneseSplit
 from polyglotic_desktop.adapters.spaced_split import SpacedSplit
 from polyglotic_desktop.ports.word_split import SplitWord, WordSplit
-
-SYSTEM_DIC = Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
 
 
 def texts(split: WordSplit, line: str) -> list[str]:
@@ -46,9 +43,9 @@ def test_japanese_is_split_into_words_with_their_dictionary_forms() -> None:
 def test_downloaded_japanese_dictionary_finds_taberu_from_tabeta(
     tmp_path: Path,
 ) -> None:
-    """The split opens the pack machinery's path, not the wheel resource."""
+    """The split accepts the dictionary under its downloaded filename."""
     downloaded = tmp_path / "sudachidict-small-20261015.system.dic"
-    shutil.copyfile(SYSTEM_DIC, downloaded)
+    stage_sudachi_for_reading(downloaded)
     (word,) = JapaneseSplit(downloaded).words("食べた")[:1]
     assert word.lemmas == ("食べる",)
 

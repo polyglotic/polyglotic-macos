@@ -26,6 +26,7 @@ from PySide6.QtWidgets import (
 )
 from tests.ui.fakes import Built, MemorySettingsStore
 
+from polyglotic_desktop import os_words
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -166,6 +167,22 @@ def open_common_words(qapp: QApplication, built: Built) -> None:
     )
     settle(qapp)
     assert current.bulk_panel.isVisible()
+    # Offscreen Qt on macOS can leave the main window inactive after a QMenu closes.
+    if not built.hub.window.isActiveWindow():
+        built.hub.window.activateWindow()
+        settle(qapp)
+
+
+def _assert_window_and_global_focus(
+    qapp: QApplication, built: Built, widget: QWidget
+) -> None:
+    """Verify `widget` holds window focus and global focus, re-activating the
+    window if offscreen Qt left it inactive after a popup closed."""
+    assert built.hub.window.focusWidget() is widget
+    if not built.hub.window.isActiveWindow():
+        built.hub.window.activateWindow()
+        settle(qapp)
+    assert QApplication.focusWidget() is widget
 
 
 def mark_known(built: Built) -> QWidget:
@@ -196,10 +213,39 @@ def test_a_click_on_learning_leaves_the_page_and_the_keyboard_where_they_were(
     settle(qapp)
     before = list(page.cards)
     button = mark_known(learning)
+    takes_click_focus = bool(button.focusPolicy() & Qt.FocusPolicy.ClickFocus)
+    if not os_words.on_a_mac():
+        assert takes_click_focus
     at = scrolled_to(qapp, page, button)
     viewport = page.viewport()
     assert viewport.rect().contains(button.mapTo(viewport, button.rect().center()))
     clicked(qapp, lambda: button)
+    assert page.verticalScrollBar().value() == at
+    if takes_click_focus:
+        assert QApplication.focusWidget() is mark_known(learning)
+    assert page.cards != before  # made again: what the bug needed
+    tools = learning.desktop.tools
+    assert tools is not None and tools.vocabulary.line == KnownLine.words(count)
+
+
+@pytest.mark.parametrize("count", [2000, 3000, 2500])
+def test_focused_mark_known_keeps_page_and_keyboard_across_rebuild(
+    qapp: QApplication, learning: Built, count: int
+) -> None:
+    """When Mark known holds keyboard focus on any platform (including macOS
+    TabFocus buttons), activating it keeps scroll and focus across rebuild."""
+    page = learning.hub.learning
+    open_common_words(qapp, learning)
+    choose_mark_count(learning, count)
+    settle(qapp)
+    before = list(page.cards)
+    button = mark_known(learning)
+    at = scrolled_to(qapp, page, button)
+    button.setFocus()
+    settle(qapp)
+    assert QApplication.focusWidget() is button
+    QTest.keyClick(button, Qt.Key.Key_Space)
+    settle(qapp)
     assert page.verticalScrollBar().value() == at
     assert QApplication.focusWidget() is mark_known(learning)
     assert page.cards != before  # made again: what the bug needed
@@ -218,10 +264,56 @@ def test_where_links_start_chosen_from_its_list_leaves_the_page_where_it_was(
     at = scrolled_to(qapp, page, combo)
     combo.setFocus()
     settle(qapp)
+    assert QApplication.focusWidget() is combo
     QTest.keyClick(combo, Qt.Key.Key_Down)
     settle(qapp)
+    if not os_words.on_a_mac():
+        assert not combo.view().isVisible()
+    if combo.view().isVisible():
+        # On macOS (QMacStyle), Key_Down can open the combo popup instead of
+        # stepping currentIndex directly; choose the next entry from the popup.
+        QTest.keyClick(combo.view(), Qt.Key.Key_Down)
+        settle(qapp)
+        QTest.keyClick(combo.view(), Qt.Key.Key_Return)
+        settle(qapp)
+        assert not combo.view().isVisible()
     assert page.verticalScrollBar().value() == at
+    _assert_window_and_global_focus(qapp, learning, combo)
+    assert combo.currentData() == 3000
+    before = list(page.cards)
+    tools = learning.desktop.tools
+    assert tools is not None
+    tools.vocabulary.set_known_words(2000)
+    settle(qapp)
+    rebuilt = card(learning, "zh").first
+    assert rebuilt is not None
+    assert page.cards != before
+    assert page.verticalScrollBar().value() == at
+    _assert_window_and_global_focus(qapp, learning, rebuilt)
+
+
+def test_where_links_start_chosen_from_popup_leaves_the_page_where_it_was(
+    qapp: QApplication, learning: Built
+) -> None:
+    """Choosing from the open word-count popup via keyboard keeps scroll and focus."""
+    page = learning.hub.learning
+    open_common_words(qapp, learning)
+    combo = card(learning, "zh").first
+    assert combo is not None and combo.isVisible()
+    at = scrolled_to(qapp, page, combo)
+    combo.setFocus()
+    settle(qapp)
     assert QApplication.focusWidget() is combo
+    combo.showPopup()
+    settle(qapp)
+    assert combo.view().isVisible()
+    QTest.keyClick(combo.view(), Qt.Key.Key_Down)
+    settle(qapp)
+    QTest.keyClick(combo.view(), Qt.Key.Key_Return)
+    settle(qapp)
+    assert not combo.view().isVisible()
+    assert page.verticalScrollBar().value() == at
+    _assert_window_and_global_focus(qapp, learning, combo)
     assert combo.currentData() == 3000
 
 

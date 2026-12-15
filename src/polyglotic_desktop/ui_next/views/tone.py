@@ -1,46 +1,23 @@
-"""Contrast and vibrance: how strongly captions stand out from their panel,
-and how vivid their colours are (polyglotic-hq 481; the user, 2026-11-18:
-"Make a contrast vibrance settings"). Two sliders beside the colour
-presets, one setting for every caption window and transcript, each 0 at
-today's look. Plain Python, no Qt.
+"""How captions and transcripts keep their text readable (polyglotic-hq 481).
 
-- **Contrast** (`CONTRAST_RANGE`): soft to crisp. Every line's ink
-  (`strength`) - what was said, the translation, the label, readings,
-  word links' lines and words in their link's colour, Quick preview's and
-  live lines, the quiet view's grey and gold, older captions stepped back.
-  Soft takes them all towards Quick preview's faintness: the newest
-  caption to `SOFTEST` of its ink, and what's fainter today fainter
-  again by as much. Crisp takes them all towards full ink: at its end
-  nothing is faint, as with Windows' high contrast (`views.arrivals`). The
-  ratios a colour is moved to reach to be readable - a word in its link's
-  colour, the quiet view's grey and gold - come down with it (`ratio`).
-  Never under `FLOOR` (`floor_alpha`), unless today's look already is.
-- **Vibrance** (`VIBRANCE_RANGE`): muted to vivid, as a photo editor's
-  (`vibrant`): a colour's chroma in OKLCH scaled - the dull colours
-  boosted more than the already vivid, greys left grey, hue and lightness
-  kept (a little lightness given where sRGB holds no more chroma at its
-  own: `SHIFT`). The look's two text colours (the quiet view's gold), the
-  quiet view's blue, the saved-word colour, the learning
-  load's stages, new-word dots and deck dashes, a reading's picked
-  colour, your own speech's colour. Not the panel: the text is what
-  changes. Not word links' colours: muted or made vivid, two pairs fell
-  under the 13 apart (CIEDE2000) that keeps them told apart (446), so they
-  keep theirs.
-- **Thickness** (`THICKNESSES`): the captions' font weight, as a number
-  the faces honour as far as they hold it (Qt draws the nearest weight a
-  face really has: never a made-up bold where a real one exists).
-  Medium (500) is today's; readings one step above the text
-  (`reading_weight`), as today's 600 over 500.
-- **Visibility** (`TextEdge`): what's drawn around the letters to keep them
-  readable over a busy video - nothing (today's), a soft shadow, or an
-  outline, in black around light text and white around dark
-  (`edge_colour`). How solid the panel is stays Look's own slider.
+- **Contrast** (`CONTRAST_RANGE`) changes the strength of the text, labels,
+  readings and word links. Soft takes the newest caption to `SOFTEST` of
+  its ink and dims older and unfinished captions by the same proportion.
+  It lowers the contrast ratio required for linked words (`ratio`).
+  `floor_alpha` keeps text above `FLOOR` unless it started below it.
+  At the crispest setting every line uses full ink.
+- **Vibrance** (`VIBRANCE_RANGE`) scales chroma in OKLCH. Dull colours gain
+  more than vivid ones. Greys stay grey. A small lightness shift (`SHIFT`)
+  allows more chroma near the edge of sRGB. This applies to the caption,
+  translation, reading, label and saved-word colours. Word links keep
+  their palette because two pairs fell below the minimum separation of
+  13 CIEDE2000 units when adjusted (446).
+- **Thickness** (`THICKNESSES`) sets font weight. Captions default to
+  Medium (500), and readings use the next weight up (`reading_weight`).
+- **Visibility** (`TextEdge`) adds a shadow or outline over busy video.
+  `edge_colour` picks black for light text and white for dark text.
 
-There's no Brightness: on a panel, text's brightness is its distance from
-the panel - dimmer text on a dark panel is softer contrast, and "brighter"
-text on a light panel is fainter. It's Contrast.
-
-Holds no caption text.
+Plain Python, no Qt. Holds no caption text.
 """
 
 import math
@@ -62,9 +39,8 @@ VIBRANCE_RANGE = (-100, 100)
 """Muted to vivid; 0 is today's look."""
 
 SOFTEST = 0.6
-"""At the softest contrast the newest caption is drawn this much of its
-ink: Quick preview's dim line (`caption_layout.Ink.provisional_alpha`),
-the quiet look the user likes (polyglotic-hq 477)."""
+"""The softest contrast matches a provisional line's default opacity."""
+
 
 FLOOR = 3.7
 """No text drawn fainter than this against its panel drawn solid by the
@@ -181,10 +157,8 @@ def caption_text_colour(colour: str, background: str, vibrance: int) -> str:
 
 
 SHIFT = 0.05
-"""How far a colour made vivid may move in lightness (OKLab's 0-1) towards
-where sRGB holds more of its chroma: Classic's yellow and the quiet view's
-blue are as vivid as sRGB allows at their own lightness (one channel at
-full), so at it alone vivid would leave them as they are."""
+"""Maximum lightness shift in OKLab. Classic's yellow already has one
+channel at full intensity, so adding chroma requires a change in lightness."""
 
 
 def _in_gamut(lightness: float, a: float, b: float, scale: float) -> str:

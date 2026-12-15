@@ -16,6 +16,7 @@ from typing import Any
 import numpy as np
 from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
+from tools.ui_lab import goldens
 
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.caption_surface import PAD
@@ -107,16 +108,6 @@ class PaintReport:
 # -- pixel measurement --------------------------------------------------------
 
 
-def _rgba(image: QImage) -> np.ndarray:
-    converted = image.convertToFormat(QImage.Format.Format_RGBA8888)
-    width, height = converted.width(), converted.height()
-    data = np.frombuffer(
-        converted.constBits(), dtype=np.uint8, count=converted.sizeInBytes()
-    )
-    rows = data.reshape(height, converted.bytesPerLine())[:, : width * 4]
-    return rows.reshape(height, width, 4).copy()
-
-
 def _ink_pixel_count(
     pixels: np.ndarray,
     bg_rgb: tuple[int, int, int],
@@ -131,12 +122,13 @@ def _ink_pixel_count(
     if cx1 <= cx0 or cy1 <= cy0:
         return 0
     region = pixels[cy0:cy1, cx0:cx1]
-    rgb = region[:, :, :3].astype(np.int16)
-    alpha = region[:, :, 3]
-    delta = np.max(np.abs(rgb - np.array(bg_rgb, dtype=np.int16)), axis=2)
-    return int(
-        np.count_nonzero((delta >= INK_CHANNEL_DELTA) & (alpha >= INK_CHANNEL_DELTA))
-    )
+    # A max-channel threshold is passed by any one channel. Work a plane
+    # at a time to avoid a three-channel temporary and widen before subtracting.
+    ink = np.zeros(region.shape[:2], dtype=bool)
+    for i, background in enumerate(bg_rgb):
+        delta = np.subtract(region[..., i], background, dtype=np.int16)
+        ink |= np.abs(delta) >= INK_CHANNEL_DELTA
+    return int(np.count_nonzero(ink & (region[..., 3] >= INK_CHANNEL_DELTA)))
 
 
 def capture_frame(
@@ -145,7 +137,7 @@ def capture_frame(
     """Grab ``window`` and measure pixel ink inside every placed caption row."""
     image = window.grab().toImage()
     assert not image.isNull()
-    pixels = _rgba(image)
+    pixels = goldens.pixels(image)
     dpr = image.devicePixelRatio()
     bg = QColor(window.look.background)
     bg_rgb = (bg.red(), bg.green(), bg.blue())

@@ -322,6 +322,7 @@ class StudyPage(QWidget):
             if self._attached_before:
                 host.show_side_panel(panel)
             host.show()
+        host.set_side_panel_open(host._side_panel is not None)
 
     def page_changed(self) -> None:
         """Switching pages inside MainWindow keeps docked captions in Study (3041)."""
@@ -425,4 +426,10 @@ class StudyPage(QWidget):
         self._swap.setEnabled(self._expanded is None)
         self._pop.setVisible(docked)
         self._pop.setEnabled(self._expanded != "panel")
+        if self.host is not None:
+            self.host.set_side_panel_open(
+                self._expanded != "captions"
+                if docked
+                else self.host._side_panel is not None
+            )
         self._apply_split_sizes()

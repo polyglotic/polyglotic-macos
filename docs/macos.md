@@ -6,8 +6,8 @@ Each Mac-parity project keeps its own sections here (polyglotic-hq 428,
 What the Mac build has of the Windows app's OS pieces, and how far each is
 proven. One section per piece: **done** (what the code does), **proven
 where**, **not proven**, and **why**. Proven on GitHub's Mac means the
-macOS job (`.github/workflows/macos.yml`, run through polyglotic-hq's
-`scripts/macos_mirror.sh`): an Apple silicon `macos-26` machine with a
+[macOS workflow](../.github/workflows/macos.yml) on an Apple silicon
+`macos-26` machine with a
 desktop session, no speakers or mic of its own (BlackHole only), and no
 person at it.
 
@@ -428,10 +428,10 @@ Monitoring too):
 
 ## The Mac as a learner's Mac (polyglotic-hq 523, decision 0243)
 
-**Done:** the macOS job's `learner` part, run by `macos_mirror.sh <ref>
---parts learner` (with tests, pack, parity and updates) and by
-`publish-mac.sh`'s release build on the release run itself. Each check fails
-the job on a fail; unknown is what the runner didn't let a script see.
+Select `learner` with `tests`, `pack`, `parity` and `updates` in the macOS
+workflow to run the checks below. A failed check fails the job. An unknown
+result marks a measurement the runner could not make. For individual
+scenarios, see [Mac desktop QA](macos-qa.md).
 
 | Check | What it catches | Where |
 |---|---|---|
@@ -447,10 +447,7 @@ the job on a fail; unknown is what the runner didn't let a script see.
 
 **Proven where:** GitHub's Mac (`macos-26`), through the public copy.
 
-**Known, said as notes until fixed:** Quiet view on and off again in
-Settings > Links leaves word links off and six languages' reading lines on
-(`LookView.set_quiet` on its own puts the lines back, so it's the switch's
-path); the sweep's `KNOWN` names it, and the fix takes it out. On GitHub's Mac a word
+**Known timing issue.** On GitHub's Mac a word
 of a reading is told 0.10-0.17 s late (`test_speaking.py`'s word-timing
 test, xfail there): its waits oversleep on the runner.
 

@@ -13,9 +13,10 @@ the copy is only ever changed by this tool.
     uv run python -m tools.protocol_examples copy ../polyglotic-server
 
 `check` says whether the copy matches the server's examples at `--ref`
-(default `origin/main`) and exits 1 if not; `copy` replaces the copy with
-them. Both read the server checkout through git, so its working tree and
-branch don't matter.
+(default `origin/main`) and exits 1 on differences. Use `--remote agent-https`
+to select that remote's fetched main for both the default and the ancestry
+check. Run both tools' `copy` commands with the same `--ref` commit.
+Both read the server checkout through git, ignoring its working tree.
 """
 
 import argparse
@@ -30,7 +31,6 @@ COPY = REPO / "tests" / "protocol_examples"
 MANIFEST = COPY / "MANIFEST.txt"
 SERVER_PATH = "docs/protocol-examples"
 VERSIONS = ("v1",)  # the protocol versions this app speaks
-SERVER_MAIN = "refs/remotes/origin/main"
 
 
 def digest(content: bytes) -> str:
@@ -39,52 +39,69 @@ def digest(content: bytes) -> str:
     return hashlib.sha256(content.replace(b"\r\n", b"\n")).hexdigest()
 
 
-def _git(server: Path, *args: str) -> bytes:
+def git(server: Path, *args: str) -> bytes:
     return subprocess.run(
         ["git", "-C", str(server), *args], check=True, capture_output=True
     ).stdout
 
 
-def require_server_main(server: Path, commit: str) -> None:
-    """Refuse content which has not landed on the server's main branch.
+def fixture_args(prog: str, argv: list[str] | None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(prog=prog)
+    parser.add_argument("command", choices=["check", "copy"])
+    parser.add_argument("server", type=Path, help="a polyglotic-server checkout")
+    parser.add_argument(
+        "--remote",
+        choices=("origin", "agent-https"),
+        default="origin",
+        help="fetched Server remote (default: origin)",
+    )
+    parser.add_argument(
+        "--ref", help="commit on the remote's main branch (default: its tip)"
+    )
+    args = parser.parse_args(argv)
+    if args.ref is None:
+        args.ref = f"refs/remotes/{args.remote}/main"
+    return args
 
-    Checking ancestry, rather than comparing names, still permits pinning an
-    older main commit while preventing a feature branch (or arbitrary object)
-    from becoming part of the protocol fixture family.
-    """
+
+def server_commit(server: Path, ref: str, remote: str) -> str:
+    """Allow older pins, but only from the selected remote's main history."""
+    main = f"refs/remotes/{remote}/main"
+    tip = git(server, "show-ref", "--verify", "--hash", main).decode().strip()
+    commit = (
+        git(server, "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}")
+        .decode()
+        .strip()
+    )
     result = subprocess.run(
-        [
-            "git",
-            "-C",
-            str(server),
-            "merge-base",
-            "--is-ancestor",
-            commit,
-            SERVER_MAIN,
-        ],
+        ["git", "-C", str(server), "merge-base", "--is-ancestor", commit, tip],
         check=False,
         capture_output=True,
     )
-    if result.returncode:
+    if result.returncode == 1:
         raise ValueError(
-            f"ref resolves to {commit[:7]}, which is not on server main ({SERVER_MAIN})"
+            f"ref resolves to {commit[:7]}, which is not on server main ({main})"
         )
+    result.check_returncode()
+    return commit
 
 
-def server_examples(server: Path, ref: str) -> tuple[str, dict[str, bytes]]:
-    """The server's commit at `ref` and its example files, by path relative
-    to docs/protocol-examples/ (`v1/hello.json`)."""
-    commit = _git(server, "rev-parse", f"{ref}^{{commit}}").decode().strip()
-    require_server_main(server, commit)
+def server_examples(
+    server: Path, ref: str, remote: str
+) -> tuple[str, dict[str, bytes]]:
+    """The server's commit at `ref` and the examples for every supported version."""
+    commit = server_commit(server, ref, remote)
     files: dict[str, bytes] = {}
     for version in VERSIONS:
-        listing = _git(
-            server, "ls-tree", "-r", "--name-only", commit, f"{SERVER_PATH}/{version}"
+        listing = git(
+            server, "ls-tree", "-rz", "--name-only", commit, f"{SERVER_PATH}/{version}"
         )
-        for path in listing.decode().split():
-            if path.endswith(".json"):
-                relative = path.removeprefix(f"{SERVER_PATH}/")
-                files[relative] = _git(server, "show", f"{commit}:{path}")
+        paths = [p for p in listing.decode().split("\0") if p.endswith(".json")]
+        if not paths:
+            raise ValueError(f"No {version} examples at {commit[:7]}")
+        for path in paths:
+            relative = path.removeprefix(f"{SERVER_PATH}/")
+            files[relative] = git(server, "show", f"{commit}:{path}")
     return commit, files
 
 
@@ -108,8 +125,8 @@ def copied_files() -> dict[str, bytes]:
     }
 
 
-def check(server: Path, ref: str) -> int:
-    commit, theirs = server_examples(server, ref)
+def check(server: Path, ref: str, remote: str) -> int:
+    commit, theirs = server_examples(server, ref, remote)
     ours = copied_files()
     added = sorted(set(theirs) - set(ours))
     removed = sorted(set(ours) - set(theirs))
@@ -128,10 +145,11 @@ def check(server: Path, ref: str) -> int:
     return 1
 
 
-def copy(server: Path, ref: str) -> int:
-    commit, theirs = server_examples(server, ref)
+def copy(server: Path, ref: str, remote: str) -> int:
+    commit, theirs = server_examples(server, ref, remote)
     for version in VERSIONS:
-        shutil.rmtree(COPY / version, ignore_errors=True)
+        if (COPY / version).exists():
+            shutil.rmtree(COPY / version)
     for path, content in theirs.items():
         target = COPY / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -148,12 +166,10 @@ def copy(server: Path, ref: str) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="python -m tools.protocol_examples")
-    parser.add_argument("command", choices=["check", "copy"])
-    parser.add_argument("server", type=Path, help="a polyglotic-server checkout")
-    parser.add_argument("--ref", default="origin/main")
-    args = parser.parse_args(argv)
-    return (check if args.command == "check" else copy)(args.server, args.ref)
+    args = fixture_args("python -m tools.protocol_examples", argv)
+    return (check if args.command == "check" else copy)(
+        args.server, args.ref, args.remote
+    )
 
 
 if __name__ == "__main__":

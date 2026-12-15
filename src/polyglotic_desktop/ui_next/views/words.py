@@ -427,26 +427,3 @@ def word_list_page(
     if limit is not None:
         az_pool = az_pool[:limit]
     return [item for _, item in az_pool], total
-
-
-def word_list_entries(
-    learners: Sequence[WordsLearner],
-    rows_by_language: Mapping[str, WordRows],
-    *,
-    language: str | None = None,
-    show: WordShow = WordShow.SAVED,
-    sort: WordSort = WordSort.RECENT,
-    query: str = "",
-    limit: int | None = None,
-) -> list[UnifiedWord]:
-    """Filter and sort met/saved words across open languages (2909)."""
-    shown, _ = word_list_page(
-        learners,
-        rows_by_language,
-        language=language,
-        show=show,
-        sort=sort,
-        query=query,
-        limit=limit,
-    )
-    return shown

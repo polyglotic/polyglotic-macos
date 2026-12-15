@@ -548,7 +548,7 @@ def test_a_full_language_added_is_asked_its_level_once_it_opens(
         built.close()
 
 
-def test_the_quiet_view_marks_the_line_being_learned_unless_asked(
+def test_saved_words_are_tinted_in_both_languages_with_links_off(
     qapp: QApplication,
 ) -> None:
     """The saved-word tint works with word links turned off."""

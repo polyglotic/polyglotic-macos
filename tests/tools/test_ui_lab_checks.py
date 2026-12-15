@@ -400,29 +400,20 @@ def test_a_caption_surfaces_words_are_never_written_down(
 
 
 @pytest.fixture
-def compiled_translations(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
-    """Share a real app build across approval and three gate runs. The inputs
-    never change here, and each build launches lrelease for every language.
-    Count actual compilations independently of the cache (project 1930)."""
-    real_build = i18n.build
+def compiled_translations(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> list[Path]:
+    """Start cold even when CI or pytest already built the app. Count real
+    compilations across approval and three gate runs (project 1930)."""
+    monkeypatch.setattr(i18n, "STAMP", tmp_path / "translations.sha256")
     compile_qm = i18n.compile_qm
     compiled: list[Path] = []
-    built: list[Path] | None = None
 
     def record(source: Path, target: Path) -> None:
         compile_qm(source, target)
         compiled.append(source)
 
-    def build(folder: Path = i18n.QM_DIR) -> list[Path]:
-        nonlocal built
-        if folder != i18n.QM_DIR:
-            return real_build(folder)
-        if built is None:
-            built = real_build(folder)
-        return list(built)
-
     monkeypatch.setattr(i18n, "compile_qm", record)
-    monkeypatch.setattr(i18n, "build", build)
     return compiled
 
 

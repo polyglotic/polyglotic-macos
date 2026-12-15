@@ -1,32 +1,18 @@
-"""Golden images: each state of the new interface as approved, and the gate
-on any difference (polyglotic-hq project 108's design, section 5; built in
-project 119).
+"""The UI lab's reference images (polyglotic-hq 108, 119).
 
-- **What is stored:** `tools/ui_lab/goldens/`, one PNG per state of the
-  new interface (`<state>.png`, about 30 KB each; 30 states, under 1 MB,
-  2026-11-07), and `goldens.json`: what made them (PySide6 and Qt, and a
-  fingerprint of the fonts folder). Images rather than hashes: a pull
-  request that approves new ones shows before and after in GitHub's own
-  image diff ("Files changed"), and a failing run can draw a diff without
-  rebuilding the old version. Each approval adds only the images that
-  changed to the history.
-- **How they're compared:** pixel by pixel. A pixel differs when any
-  channel differs by more than `CHANNEL_TOLERANCE`; a state differs when
-  more pixels differ than it's allowed - none, except a state that
-  animates (`ALLOWED`). A different size always differs.
-- **Where they're made:** on the user's PC, the self-hosted runner's
-  machine, with Windows' fonts (`QT_QPA_FONTDIR`): CI there and a local run
-  there draw the same pixels. On another machine (other fonts or another
-  Qt) every state differs; the run says the machine differs from the one
-  that made the goldens, and with `--gate` it fails. Approve on that PC.
-- **Approving:** `python -m tools.ui_lab approve` runs every state of the
-  new interface and rewrites each golden that differs or is new;
-  `approve --only <state>...` runs only those (names, or patterns such as
-  `ui_next.w4_words_*`). Approving never removes a golden: `python -m
-  tools.ui_lab prune` removes those whose state is gone, as a step of its
-  own (polyglotic-hq 258: approving a few states once removed every other
-  golden, and 250 restored 90 by hand). Commit them: the pull request
-  shows before and after.
+Each reference machine in `machines.toml` keeps its PNGs and the rendering
+fingerprint (PySide6, Qt and fonts) in `goldens/<machine>/`. Storing PNGs
+lets reviewers compare changes in the pull request and the lab draw a diff
+without rebuilding an older version.
+
+A pixel differs if any channel differs by more than `CHANNEL_TOLERANCE`.
+Only animated states in `ALLOWED` tolerate differing pixels. A different
+image size always counts as a difference. The CLI decides which differences
+fail the gate based on the machine's approval status.
+
+See `JUDGE.md` for approving and pruning pictures. Approval only writes
+new or changed pictures. Keeping pruning separate prevents a partial run
+from deleting every unselected golden (polyglotic-hq 258).
 """
 
 import json

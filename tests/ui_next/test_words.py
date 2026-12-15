@@ -8,7 +8,7 @@ from a word. Made-up learning, kept in memory; offscreen."""
 import gc
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -47,7 +47,6 @@ from polyglotic_desktop.ui_next.views.words import (
 )
 from polyglotic_desktop.ui_next.word_table import ROW, Column
 from polyglotic_desktop.ui_next.words_page import (
-    BELOW_FOLD_DELAY_MS,
     HEARD_EVERY_MS,
     WordsPage,
     export_said,
@@ -151,10 +150,22 @@ def settle() -> None:
     QTest.qWait(50)
 
 
+def wait_until(predicate: Callable[[], bool], *, timeout_ms: int = 1000) -> bool:
+    """Pump Qt events until `predicate()` holds or `timeout_ms` elapses."""
+    deadline = time.monotonic() + timeout_ms / 1000.0
+    while not predicate():
+        if time.monotonic() >= deadline:
+            return False
+        QTest.qWait(10)
+    return True
+
+
 def open_tab(page: WordsPage, tab: int) -> None:
     """Open the Words surface a test exercises."""
     page.tabs.setCurrentIndex(tab)
     settle()
+    if tab == 2:
+        wait_until(lambda: all(not s._detail_pending for s in page._progress_sections))
 
 
 def progress_parts(page: WordsPage) -> tuple[QWidget, ...]:
@@ -245,6 +256,7 @@ def test_read_ahead_completion_waits_for_cold_progress_delay(
     page.select_tab(2)
     section = page.first_progress
     refresh = section.heard.refresh
+    assert wait_until(lambda: not section._detail_pending)
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -279,6 +291,7 @@ def test_cold_progress_delay_can_finish_before_read_ahead(
     page.select_tab(2)
     section = page.first_progress
     refresh = section.heard.refresh
+    assert wait_until(lambda: not section._detail_pending)
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -309,7 +322,7 @@ def test_cold_progress_delay_survives_a_sentences_round_trip(
     page.select_tab(2)
     section = page.first_progress
     refresh = section.heard.refresh
-    settle()
+    assert wait_until(lambda: not section._detail_pending)
 
     def counted_refresh(learner: LearningTools) -> None:
         nonlocal refreshes
@@ -362,7 +375,7 @@ def test_cold_progress_and_saved_below_fold_cards_wait_one_frame(
     assert page.first_progress.level_card.isVisible()
     assert not page.first_progress.heard.isVisible()
 
-    QTest.qWait(BELOW_FOLD_DELAY_MS + 20)
+    assert wait_until(page.first_progress.heard.isVisible, timeout_ms=1000)
     assert page.first_progress.heard.isVisible()
 
     page.tabs.setCurrentIndex(1)

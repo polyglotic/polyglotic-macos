@@ -33,7 +33,7 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.controls import Card
 from polyglotic_desktop.ui_next.main_window import MainWindow
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
-from polyglotic_desktop.ui_next.settings_page import ROW_ORDER, SettingsPage
+from polyglotic_desktop.ui_next.settings_page import GROUPS, ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
     LookView,
@@ -105,12 +105,22 @@ def visible_rows(page: SettingsPage) -> list[QWidget]:
 def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
     qapp: QApplication,
 ) -> None:
+    """Row 42: Settings shows its seven groups in order and each group's controls."""
     page = page_with()
     page.audio_clips.recording_available = True
     page.audio_clips.refresh_visibility()
     page = shown(qapp, page)
     assert [row.objectName() for row in visible_rows(page)] == [n for n, _ in ROWS[:4]]
     assert not page.back_to_rows.isVisible()
+    group_buttons = [
+        page.findChild(QAbstractButton, f"settings.group.{group}") for group in GROUPS
+    ]
+    assert len(GROUPS) == 7
+    assert all(btn is not None and btn.isVisible() for btn in group_buttons)
+    button_ys = [
+        btn.mapTo(page, QPoint(0, 0)).y() for btn in group_buttons if btn is not None
+    ]
+    assert button_ys == sorted(button_ys)
     controls: tuple[QWidget, ...] = (
         page.language_picker,
         page.window_theme,
@@ -150,6 +160,63 @@ def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
         QTest.keyClick(page.back_to_rows, Qt.Key.Key_Space)
         qapp.processEvents()
         assert not page.back_to_rows.isVisible()
+    for group in ("listening", "readings"):
+        button = page.findChild(QAbstractButton, f"settings.group.{group}")
+        assert button is not None and button.isVisible()
+        page.ensureWidgetVisible(button)
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert page.back_to_rows.isVisible()
+        if group == "listening":
+            assert page.listening_card.isVisible()
+        else:
+            assert page.reading is not None and page.reading.isVisible()
+        QTest.keyClick(page.back_to_rows, Qt.Key.Key_Space)
+        qapp.processEvents()
+        assert not page.back_to_rows.isVisible()
+
+
+@pytest.mark.row(42)
+def test_row_42_release_checks_match_live_settings_page_structure(
+    qapp: QApplication,
+) -> None:
+    """Guard against silent drift between parity_evidence.ROW_42_CHECKS and SettingsPage."""
+    from tools import parity_evidence
+
+    assert parity_evidence.ROW_42_STATE == "w4_settings"
+    assert parity_evidence.TIMING_POLICY[42] == {"37.5": (37.5, "reference")}
+    expected_checks = {
+        "seven_groups_in_order",
+        "working_search_field",
+        "no_preset_band",
+        "no_more_list",
+    }
+    assert expected_checks == parity_evidence.ROW_42_CHECKS
+    assert "eight_collapsible_rows_in_order" not in parity_evidence.ROW_42_CHECKS
+    assert "no_search_field" not in parity_evidence.ROW_42_CHECKS
+
+    page = shown(qapp, page_with())
+    # seven_groups_in_order
+    assert len(GROUPS) == 7
+    buttons = [
+        page.findChild(QAbstractButton, f"settings.group.{group}") for group in GROUPS
+    ]
+    assert all(btn is not None and btn.isVisible() for btn in buttons)
+    ys = [btn.mapTo(page, QPoint(0, 0)).y() for btn in buttons if btn is not None]
+    assert ys == sorted(ys)
+    # working_search_field
+    field = page.findChild(QLineEdit, "settings.search")
+    assert field is not None and field.isVisible() and field.isEnabled()
+    QTest.keyClicks(field, "keep sessions")
+    found = page.findChild(QAbstractButton, "settings.result.keep_sessions")
+    assert found is not None and found.isVisible()
+    field.clear()
+    # no_preset_band & no_more_list (retired groups and separate More page stay absent)
+    for retired_group in ("presets", "timing", "video", "lab"):
+        assert retired_group not in GROUPS
+        assert page.findChild(QWidget, f"settings.group.{retired_group}") is None
+    for retired_widget in ("settings.presets", "settings.unsaved", "settings.more"):
+        assert page.findChild(QWidget, retired_widget) is None
 
 
 def test_recording_mode_hides_while_recording_is_hidden(qapp: QApplication) -> None:
@@ -216,7 +283,8 @@ def test_more_settings_rows_align_and_show_current_values(qapp: QApplication) ->
 
 
 @pytest.mark.row(42)
-def test_no_search_field_and_no_more_list(qapp: QApplication) -> None:
+@pytest.mark.row(60)
+def test_search_navigates_settings_from_overview_and_group(qapp: QApplication) -> None:
     """The overview and group share search, including keyboard navigation."""
     page = shown(qapp, page_with())
     field = page.findChild(QLineEdit, "settings.search")
@@ -229,6 +297,8 @@ def test_no_search_field_and_no_more_list(qapp: QApplication) -> None:
     QTest.keyClicks(field, "KEEP sessions")
     result = page.findChild(QAbstractButton, "settings.result.keep_sessions")
     assert result is not None and result.isVisible()
+    title = result.findChild(QLabel, "settings.result.title")
+    assert title is not None and "<span style=" in title.text()
     assert "Keep sessions" in result.text()
     assert "Settings › Sessions" in result.text()
     assert "Until you delete them" in result.text()
@@ -251,6 +321,51 @@ def test_no_search_field_and_no_more_list(qapp: QApplication) -> None:
     assert page.reading is not None and page.reading.isVisible()
 
 
+@pytest.mark.row(61)
+def test_search_finds_settings_by_aliases(qapp: QApplication) -> None:
+    """Row 61 (DECISIONS #353): alias search covers wpm, new words, romaji, delete."""
+    page = page_with()
+    page.use_history_storage(lambda: (2, 4096, False))
+    shown(qapp, page)
+    window = page.window()
+    assert isinstance(window, MainWindow)
+    field = page.findChild(QLineEdit, "settings.search")
+    assert field is not None
+
+    field.setFocus()
+    QTest.keyClicks(field, "wpm")
+    pace = page.findChild(QAbstractButton, "settings.result.pace")
+    assert pace is not None and pace.isVisible()
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    assert window.current == "home" and not field.text()
+
+    window.go_to("settings")
+    qapp.processEvents()
+    field.setFocus()
+    QTest.keyClicks(field, "new words")
+    word_links = page.findChild(QAbstractButton, "settings.result.word_links")
+    assert word_links is not None and word_links.isVisible()
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    assert page.word_links.isVisible() and not field.text()
+    page.back_to_rows.click()
+
+    field.setFocus()
+    QTest.keyClicks(field, "romaji")
+    readings = page.findChild(QAbstractButton, "settings.result.readings")
+    assert readings is not None and readings.isVisible()
+    QTest.keyClick(field, Qt.Key.Key_Return)
+    assert page.reading is not None and page.reading.isVisible() and not field.text()
+    page.back_to_rows.click()
+
+    field.setFocus()
+    QTest.keyClicks(field, "delete")
+    delete_history = page.findChild(QAbstractButton, "settings.result.delete_history")
+    assert delete_history is not None and delete_history.isVisible()
+    QTest.mouseClick(delete_history, Qt.MouseButton.LeftButton)
+    assert page.delete_history.isVisible() and not field.text()
+
+
+@pytest.mark.row(63)
 def test_search_shows_affordance_count_and_query_specific_help(
     qapp: QApplication,
 ) -> None:
@@ -272,8 +387,10 @@ def test_search_shows_affordance_count_and_query_specific_help(
     field.setText("absent setting")
     empty = page.findChild(QLabel, "settings.search_empty")
     help_button = page.findChild(QAbstractButton, "settings.search_help")
+    more_button = page.findChild(QAbstractButton, "settings.search_more")
     assert empty is not None and empty.isVisible() and "absent setting" in empty.text()
     assert help_button is not None and help_button.isVisible()
+    assert more_button is not None and more_button.isVisible()
     assert help_button.text() == "Search Help for it" and not count.isVisible()
     opened: list[QUrl] = []
 
@@ -295,14 +412,23 @@ def test_search_shows_affordance_count_and_query_specific_help(
     assert field.hasFocus() and not field.text() and not empty.isVisible()
 
 
+@pytest.mark.row(62)
 def test_settings_search_links_to_speakers_on_home(qapp: QApplication) -> None:
     page = shown(qapp, page_with())
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
+    QTest.keyClicks(field, "opacity")
+    panel_solid = page.findChild(QLabel, "settings.result.panel_solid")
+    assert panel_solid is not None and panel_solid.isVisible()
+    assert "On each caption window's settings menu" in panel_solid.text()
+    assert page.findChild(QWidget, "settings.panel_solid") is None
+
+    field.clear()
     QTest.keyClicks(field, "speakers")
     result = page.findChild(QAbstractButton, "settings.result.speakers")
     assert result is not None and result.isVisible()
     assert "Home › Sound" in result.text()
+    assert page.findChild(QWidget, "sound.speakers") is None
     QTest.mouseClick(result, Qt.MouseButton.LeftButton)
     window = page.window()
     assert isinstance(window, MainWindow) and window.current == "home"

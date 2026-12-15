@@ -205,6 +205,69 @@ def test_build_compiles_each_language_from_its_ts(
     assert {path: path.stat().st_mtime_ns for path in built} == before
 
 
+def test_only_verified_app_catalogs_skip_compilation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    source = tmp_path / "polyglotic_en.ts"
+    source.write_bytes(
+        b'<TS language="en"><context><name>Example</name><message>'
+        b"<source>One</source><translation>First</translation></message></context></TS>"
+    )
+    monkeypatch.setattr(i18n, "TS_DIR", tmp_path)
+    monkeypatch.setattr(i18n, "QM_DIR", tmp_path / "app")
+    monkeypatch.setattr(i18n, "LANGUAGES", {"en": True})
+    monkeypatch.setattr(i18n, "STAMP", tmp_path / "build" / "translations.sha256")
+    compiled: list[Path] = []
+    compile_qm = i18n.compile_qm
+
+    def record(ts: Path, qm: Path) -> None:
+        compile_qm(ts, qm)
+        compiled.append(ts)
+
+    monkeypatch.setattr(i18n, "compile_qm", record)
+
+    def ensure(*, rebuild: bool) -> None:
+        compiled.clear()
+        i18n.ensure_built()
+        assert compiled == ([source] if rebuild else [])
+
+    target = i18n.qm_path("en")
+    ensure(rebuild=True)
+    original = target.read_bytes()
+    ensure(rebuild=False)
+
+    # Explicit builds always run, and a separate output cannot certify the app.
+    i18n.build(i18n.QM_DIR)
+    assert compiled == [source]
+    ensure(rebuild=False)
+    source.write_bytes(source.read_bytes().replace(b"First", b"Other"))
+    i18n.build(tmp_path / "other")
+    assert compiled == [source]
+    ensure(rebuild=True)
+    changed = target.read_bytes()
+    assert changed != original
+
+    target.write_bytes(changed[::-1])
+    ensure(rebuild=True)
+    assert target.read_bytes() == changed
+    target.unlink()
+    ensure(rebuild=True)
+    assert target.read_bytes() == changed
+    i18n.STAMP.write_bytes(b"\xff")
+    ensure(rebuild=True)
+    monkeypatch.setattr(i18n, "qVersion", lambda: "another Qt")
+    ensure(rebuild=True)
+    ensure(rebuild=False)
+    monkeypatch.setattr(i18n, "LRELEASE_FLAGS", ("-silent", "-compress"))
+    ensure(rebuild=True)
+    assert list(i18n.QM_DIR.iterdir()) == [target]
+
+    # A broken cache location must not prevent a successful build.
+    i18n.STAMP.unlink()
+    i18n.STAMP.mkdir()
+    ensure(rebuild=True)
+
+
 ABOUT_WINDOWS = {
     # Windows' own setting: the probe asks it (decision 0122)
     ("Learning", "Paused: Windows says this connection is metered"),

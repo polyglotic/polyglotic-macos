@@ -10,6 +10,7 @@ from PySide6.QtCore import QDate, QLocale, QRect, QTime, QTimeZone
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tests.ui_next.test_caption_window import MIC, shown_words, spaced, window_of
+from tests.ui_next.test_strip_tips import enter, labels_shown, leave, rest
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared.open_beta import (
@@ -95,7 +96,12 @@ def test_the_bar_has_a_ring_only_while_the_plan_is_capped(
     assert ring.toolTip() == meter_text(FREE)
     assert ring.accessibleDescription() == ring.toolTip()  # a screen reader's
     assert ring.accessibleName() == "Listening allowance"
-    assert ring in window.tips.texts  # said on hover: the window is never active
+    window.hovered = True
+    window._show_band(True)
+    enter(ring)
+    rest(window)
+    assert labels_shown() == [meter_text(FREE)]
+    leave(ring)
     assert window.strip_least() > least  # the window can't shrink over it
     window.set_usage(UsageMeter("beta_free", 61, MIDNIGHT))
     assert "61%" in ring.toolTip()

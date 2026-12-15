@@ -16,6 +16,7 @@ from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
 from tests.ui.test_sample import sources_with_sample
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
@@ -336,12 +337,13 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
         )
 
     expected: dict[str, str] = {}
-    seed = SqliteHistory(
-        local_data,
-        rules=Retention(KeepFor.FOREVER, frozenset({"game-before.exe"})),
-        now=datetime(2026, 1, 2, tzinfo=UTC),
-    )
-    try:
+    with closing(
+        SqliteHistory(
+            Path(":memory:"),
+            rules=Retention(KeepFor.FOREVER, frozenset({"game-before.exe"})),
+            now=datetime(2026, 1, 2, tzinfo=UTC),
+        )
+    ) as seed:
         for number in range(1001):
             old = header(number)
             text = f"synthetic archived words {number}"
@@ -350,8 +352,7 @@ def test_keep_them_preserves_the_whole_archive_after_reopen(
                 [SessionLine(old.id, 1, old.started_at, text, "")],
             )
             expected[old.id] = text
-    finally:
-        seed.close()
+        save_history(seed, local_data)
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())
@@ -699,41 +700,43 @@ def test_failed_keep_then_delete_respects_kept_rows_after_reopen(
         history_keep_for=saved_choice.value,
     )
     seed_settings.close()
-    seeded = SqliteHistory(
-        local_data, rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
-    )
+    with closing(
+        SqliteHistory(
+            Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=datetime.now(UTC)
+        )
+    ) as seeded:
 
-    def add(row_id: str, text: str, *, kept: bool) -> None:
-        row = SessionHeader(
-            row_id,
-            datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
-            None,
-            "video",
-            "synthetic-player.exe",
-            "en",
-            "",
-            "",
-            kept,
-        )
-        seeded.add_lines(row, [SessionLine(row.id, 1, row.started_at, text, "")])
+        def add(row_id: str, text: str, *, kept: bool) -> None:
+            row = SessionHeader(
+                row_id,
+                datetime(2026, 1, 1, tzinfo=UTC).isoformat(),
+                None,
+                "video",
+                "synthetic-player.exe",
+                "en",
+                "",
+                "",
+                kept,
+            )
+            seeded.add_lines(row, [SessionLine(row.id, 1, row.started_at, text, "")])
 
-    for number in range(1_001):
-        add(f"unmarked-{number}", f"unmarked invented words {number}", kept=False)
-    add("kept-control", "kept control invented words", kept=True)
-    if failure_during_keep:
-        seeded._db.execute(
-            "CREATE TRIGGER fail_keep BEFORE UPDATE OF keep ON sessions "
-            "WHEN NEW.keep=1 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
-        )
-    else:
-        seeded._db.execute(
-            "CREATE TRIGGER fail_delete AFTER DELETE ON sessions "
-            "WHEN OLD.id='unmarked-500' "
-            "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
-        )
-    seeded._db.commit()
-    assert not seeded.index_search_chunk(10_000)
-    seeded.close()
+        for number in range(1_001):
+            add(f"unmarked-{number}", f"unmarked invented words {number}", kept=False)
+        add("kept-control", "kept control invented words", kept=True)
+        if failure_during_keep:
+            seeded._db.execute(
+                "CREATE TRIGGER fail_keep BEFORE UPDATE OF keep ON sessions "
+                "WHEN NEW.keep=1 BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+            )
+        else:
+            seeded._db.execute(
+                "CREATE TRIGGER fail_delete AFTER DELETE ON sessions "
+                "WHEN OLD.id='unmarked-500' "
+                "BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END"
+            )
+        seeded._db.commit()
+        assert not seeded.index_search_chunk(10_000)
+        save_history(seeded, local_data)
 
     store = JsonSettingsStore(settings_path)
     desktop = DesktopApp(store, None, ChangingAppList())

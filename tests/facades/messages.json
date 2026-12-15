@@ -601,6 +601,12 @@
   ],
   [
     "CaptionWindow",
+    "Hide side panel",
+    "",
+    false
+  ],
+  [
+    "CaptionWindow",
     "Hover a caption and click the bookmark to save it",
     "",
     false
@@ -823,12 +829,6 @@
   ],
   [
     "CaptionWindow",
-    "Quiet view: captions in grey and gold, only your chosen words in blue, no underlines. Point at a word to see the word it's linked to",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
     "Reconnecting",
     "",
     false
@@ -1004,12 +1004,6 @@
   [
     "CaptionWindow",
     "Your mic is sent for your captions only while this is on",
-    "",
-    false
-  ],
-  [
-    "CaptionWindow",
-    "Your speech is shown here: your mic is sent for your captions only while this is on",
     "",
     false
   ],
@@ -5300,12 +5294,6 @@
   [
     "Languages",
     "Thai",
-    "",
-    false
-  ],
-  [
-    "Languages",
-    "This sounds like {language}. Always hear it as {language}?",
     "",
     false
   ],
@@ -9841,12 +9829,6 @@
   ],
   [
     "SidePanel",
-    "Also fix it in the transcript",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
     "As heard: {sentence}",
     "",
     false
@@ -9859,12 +9841,6 @@
   ],
   [
     "SidePanel",
-    "Back to as heard",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
     "Back to live",
     "",
     false
@@ -9872,12 +9848,6 @@
   [
     "SidePanel",
     "Back to live · {n} new",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Cancel",
     "",
     false
   ],
@@ -9980,12 +9950,6 @@
   [
     "SidePanel",
     "Save",
-    "",
-    false
-  ],
-  [
-    "SidePanel",
-    "Save edit",
     "",
     false
   ],
@@ -10891,6 +10855,12 @@
   ],
   [
     "Upgrade",
+    "Any tax is shown at checkout",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
     "Apply",
     "",
     false
@@ -11029,6 +10999,24 @@
   ],
   [
     "Upgrade",
+    "Includes GST",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
+    "Includes VAT",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
+    "Includes tax",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
     "Lite",
     "",
     false
@@ -11125,6 +11113,12 @@
   ],
   [
     "Upgrade",
+    "Renews at {price} on {date}, then {full_price} from {full_date}. Cancel any time.",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
     "Renews at {price} on {date}.",
     "",
     false
@@ -11210,6 +11204,12 @@
   [
     "Upgrade",
     "Switches to {plan}, {cadence}, on {date}.",
+    "",
+    false
+  ],
+  [
+    "Upgrade",
+    "Tax added at checkout",
     "",
     false
   ],

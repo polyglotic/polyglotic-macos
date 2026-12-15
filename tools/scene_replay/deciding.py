@@ -245,17 +245,16 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
     (
         "caption_window.py",
         (
-            r"^(live_tip|mic_button_tip|quiet_tip|reading_hint|word_hint|"
+            r"^(live_tip|mic_button_tip|reading_hint|word_hint|"
             r"whose_captions|notice_text|locked_text|first_locked_text|lock_tip|"
-            r"preset_name|language_chip_label|chip_text|dropdown_label|"
-            r"_caption_pace_text|spoken_in|CaptionWindow\.theme_words)$"
+            r"preset_name|language_chip_label|chip_text|dropdown_label|spoken_in)$"
         ),
         "interface text",
     ),
     (
         "caption_window.py",
         (
-            r"^(SourceTag|PaceRow|PaceLabel|MicButton|_OverlayScrollBar)\.|"
+            r"^(SourceTag|MicButton|_OverlayScrollBar)\.|"
             r"^(bar_ink|band_alpha|_paint_glyph|band_style|card_bar_style|"
             r"pill_style|notice_style|laid_width|fit_glyph|shade)$|"
             r"^CaptionWindow\.(toggle_\w+|_?(sync|place|step|schedule|on|hide|reveal|"

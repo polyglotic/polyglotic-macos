@@ -18,15 +18,12 @@ captions, and then for `OVER_CAPTIONS_MS` at most.
 """
 
 from collections.abc import Callable
-from functools import partial
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import (
     QColor,
-    QEnterEvent,
     QFocusEvent,
     QGuiApplication,
-    QMouseEvent,
     QResizeEvent,
 )
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QToolButton, QWidget
@@ -49,8 +46,6 @@ GAP = 4
 WIDEST = 360
 """A label wider than this, in pixels at 100 % text size, wraps."""
 """Pixels between the label and the window (or the strip)."""
-TipText = Callable[[QPoint], str]
-"""A widget's label at a point in it (a button's is the same everywhere)."""
 
 
 def tip_place(
@@ -114,36 +109,26 @@ class StripTips(QObject):
     def __init__(self, owner: QWidget) -> None:
         super().__init__(owner)
         self.label = HoverLabel(owner)
-        self.texts: dict[QWidget, TipText] = {}
         self._near: set[QWidget] = set()
         self.over: QWidget | None = None
         """The watched widget the mouse is on, or None."""
-        self.at = QPoint()
-        """Where the mouse is on it."""
         self._rest = QTimer(self, singleShot=True, interval=REST_MS)
         self._rest.timeout.connect(self._show)
         self._gone = QTimer(self, singleShot=True)
         self._gone.timeout.connect(self.hide)
 
-    def watch(
-        self, widget: QWidget, text: TipText | None = None, *, near: bool = False
-    ) -> None:
-        """Say `widget`'s `text` on hover - by default its action's tooltip
-        (a strip button's) or its own, read each time, so a changed tip
-        (Stop captioning's app, word links turned off) is the one said."""
-        self.texts[widget] = text or partial(_tooltip_at, widget)
+    def watch(self, widget: QWidget, *, near: bool = False) -> None:
+        """Read the action or widget tooltip on hover so changes take effect immediately."""
         if near:
             self._near.add(widget)
         widget.installEventFilter(self)
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        if not isinstance(watched, QWidget) or watched not in self.texts:
+        if not isinstance(watched, QWidget):
             return False
         kind = event.type()
         if kind is QEvent.Type.ToolTip:
             return True  # Qt's own, should the window ever be active: ours instead
-        if isinstance(event, (QEnterEvent, QMouseEvent)):
-            self.at = event.position().toPoint()
         if kind is QEvent.Type.Enter:
             self.over = watched
             if self.label.isVisible():
@@ -162,12 +147,11 @@ class StripTips(QObject):
             )
         ):
             self.over = watched
-            self.at = watched.rect().center()
             self._rest.stop()
             self._show()
         elif kind is QEvent.Type.MouseMove and watched is self.over:
             if self.label.isVisible():
-                self._show()  # a widget whose tip depends on the place (the label's mic)
+                self._show()  # refresh the tooltip and restart its timeout
         elif (
             kind in (QEvent.Type.Leave, QEvent.Type.Hide, QEvent.Type.FocusOut)
             and watched is self.over
@@ -182,7 +166,7 @@ class StripTips(QObject):
         widget = self.over
         if widget is None or not widget.isVisible():
             return
-        text = self.texts[widget](self.at)
+        text = tooltip_of(widget)
         if not text:
             self.hide()
             return
@@ -223,10 +207,6 @@ def fit(label: QLabel, widest: int) -> None:
         return
     label.setWordWrap(True)
     label.resize(widest, label.heightForWidth(widest))
-
-
-def _tooltip_at(widget: QWidget, _at: QPoint) -> str:
-    return tooltip_of(widget)
 
 
 def tooltip_of(widget: QWidget) -> str:

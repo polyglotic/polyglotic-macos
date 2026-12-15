@@ -487,12 +487,6 @@ def default_family(script_: str, system: str = sys.platform) -> str | None:
     return faces[0] if faces else None
 
 
-def listed_own(script_: str, system: str = sys.platform) -> tuple[str, ...]:
-    """The OS's own faces Look's row lists for `script_`: its own, or the
-    Latin ones for a script Windows draws in them (Vietnamese, Cyrillic)."""
-    return own(script_, system) if script_ in WINDOWS else own("latin", system)
-
-
 def caption_families(
     language: str | None, chosen: str | None = None, system: str = sys.platform
 ) -> tuple[str, ...]:

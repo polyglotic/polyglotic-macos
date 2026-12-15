@@ -229,10 +229,15 @@ def _run_release_reader(
     in_path = tmp_path / f"{stem}_in.json"
     out_path = tmp_path / f"{stem}_out.json"
     in_path.write_text(json.dumps(stored), encoding="utf-8")
-    env = {**os.environ, "PYTHONPATH": str(old_src)}
+    env = {
+        **os.environ,
+        "PYTHONPATH": str(old_src),
+        "PYTHONDONTWRITEBYTECODE": "1",
+    }
     done = subprocess.run(
         [
             sys.executable,
+            "-B",
             "-c",
             _ROLLBACK_CHECK_SCRIPT,
             str(old_src),

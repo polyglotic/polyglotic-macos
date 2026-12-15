@@ -658,37 +658,79 @@ def test_retired_rows_are_reported_retired_never_pass_or_missing(
     assert code == 1
 
 
-def test_rows_60_to_63_are_retired_with_the_search_reason(
+def test_rows_60_to_63_are_active_and_pass_when_marked_tests_pass(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Crosswalk 1787 (signed 2026-12-04) retired the Settings search rows 60-63
-    # from 0.2.0: a passing test still marked for one cannot make it PASS.
+    # Settings search is live (DECISIONS #353, #2088): rows 60-63 are active
+    # and PASS when their marked tests pass, while 43, 46, 58 remain RETIRED.
+    from tools import parity_evidence
+
+    for row in (60, 61, 62, 63):
+        assert row not in parity_evidence.RETIRED_ROWS
+    assert "nine rows are the page" not in parity_evidence.RETIRED_ROWS[46]
+
     tests = write_tests(
         tmp_path,
         {
-            "test_a.py": """
+            "test_search.py": """
                 import pytest
 
+                @pytest.mark.row(60)
+                def test_search_results():
+                    pass
+
                 @pytest.mark.row(61)
-                def test_old_search_alias():
+                def test_search_aliases():
+                    pass
+
+                @pytest.mark.row(62)
+                def test_search_elsewhere():
+                    pass
+
+                @pytest.mark.row(63)
+                def test_search_empty():
                     pass
             """
         },
     )
     report = write_junit(
-        tmp_path / "r.xml", [("tests.test_a", "test_old_search_alias", "passed")]
+        tmp_path / "r.xml",
+        [
+            ("tests.test_search", "test_search_results", "passed"),
+            ("tests.test_search", "test_search_aliases", "passed"),
+            ("tests.test_search", "test_search_elsewhere", "passed"),
+            ("tests.test_search", "test_search_empty", "passed"),
+        ],
     )
     committed = ROOT / "tools" / "parity_rows_0_2_0.json"
 
     code, out, _ = run(capsys, committed, tests, [report])
 
     for row in (60, 61, 62, 63):
+        assert row_line(out, row).startswith(f"row {row}: PASS | "), row_line(out, row)
+    for row in (43, 46, 58):
         verdict, *details = row_line(out, row).split(" | ")
         assert verdict == f"row {row}: RETIRED", details
-        assert len(details) == 1, details
-        assert "nine rows need no search" in details[0], details
-        assert "no runtime search exists" in details[0], details
+        assert len(details) == 1 and "crosswalk 1787" in details[0], details
     assert code == 1  # the other rows have no evidence in this tmp tree
+
+
+def test_retired_rows_never_mask_active_row_marks_in_tests() -> None:
+    """RETIRED_ROWS must never mask any active @pytest.mark.row(N) test in tests/,
+    and search rows 60-63 must be active in parity_rows_0_2_0.json and marked."""
+    from tools import parity_evidence
+
+    rows, _withdrawn = row_verdicts.load_rows(ROOT / "tools/parity_rows_0_2_0.json")
+    marked = row_verdicts.scan(ROOT / "tests")
+    masked = sorted(set(marked) & set(parity_evidence.RETIRED_ROWS))
+    assert not masked, [
+        (row, parity_evidence.RETIRED_ROWS[row], [t.node_id for t in marked[row]])
+        for row in masked
+    ]
+    search_rows = {60, 61, 62, 63}
+    assert search_rows <= set(rows)
+    assert search_rows.isdisjoint(parity_evidence.RETIRED_ROWS)
+    assert search_rows <= set(marked), sorted(search_rows - set(marked))
 
 
 # Lab states crosswalk 1787 (signed 2026-12-04) replaced for rows 55 and 60-63;

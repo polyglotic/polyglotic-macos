@@ -13,6 +13,7 @@ import sqlite3
 import statistics
 import time
 from collections.abc import Callable, Iterator, Sequence
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import partial
@@ -177,8 +178,7 @@ def _fixture_lines(
         )
 
 
-def _fill(path: Path, sessions: int) -> None:
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+def _fill(archive: SqliteHistory, sessions: int) -> None:
     db = archive._db
     db.execute("BEGIN")
     for session in range(sessions - 1):
@@ -215,7 +215,6 @@ def _fill(path: Path, sessions: int) -> None:
     )
     while archive.index_search_chunk(10_000):
         pass
-    archive.close()
 
 
 def _sample(read: Callable[[], Sequence[object]]) -> Sampled:
@@ -230,7 +229,7 @@ def _sample(read: Callable[[], Sequence[object]]) -> Sampled:
 
 @dataclass(frozen=True)
 class Archive:
-    path: Path
+    seed: sqlite3.Connection | Path
     sessions: int
     indexed_size: int
     growth: float
@@ -239,25 +238,37 @@ class Archive:
 @pytest.fixture(scope="module", params=[1_000, 10_000])
 def history(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
-) -> Archive:
-    """Build once per size when both checks run together. Snapshot growth
-    before the write benchmark adds rows, regardless of test order."""
+) -> Iterator[Archive]:
+    """Snapshot growth before the write benchmark adds rows in either test order."""
     sessions = request.param
     if sessions == 10_000 and os.environ.get("POLYGLOTIC_SLOW_BUDGETS") != "1":
         pytest.skip("10,000 sessions run in the slow-budget CI job")
-    path = tmp_path_factory.mktemp("history") / "history.db"
-    _fill(path, sessions)
-    indexed_size = path.stat().st_size
-    measured = sqlite3.connect(path)
-    content_size = sum(
-        row[0]
-        for row in measured.execute(
-            "SELECT sum(pgsize) FROM dbstat WHERE name NOT LIKE 'lines_search%'"
-        )
+
+    # Only timing needs a file in ordinary checks. Keep the much larger
+    # opt-in seed on disk so SQLite can evict pages during indexing.
+    in_memory = sessions == 1_000
+    path = (
+        Path(":memory:")
+        if in_memory
+        else tmp_path_factory.mktemp("history") / "history.db"
     )
-    measured.close()
-    growth = indexed_size / content_size - 1
-    return Archive(path, sessions, indexed_size, growth)
+    with closing(
+        SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    ) as archive:
+        _fill(archive, sessions)
+        # Allocated pages include the freelist, just like the checkpointed file.
+        indexed_size = archive.space_used()
+        content_size = archive._db.execute(
+            "SELECT sum(pgsize) FROM dbstat WHERE name NOT LIKE 'lines_search%'"
+        ).fetchone()[0]
+        growth = indexed_size / content_size - 1
+        if in_memory:
+            yield Archive(archive._db, sessions, indexed_size, growth)
+            return
+
+    # Closing the last connection checkpoints the WAL before measuring the file.
+    assert path.stat().st_size == indexed_size
+    yield Archive(path, sessions, indexed_size, growth)
 
 
 @pytest.mark.slow_budget
@@ -271,8 +282,15 @@ def test_history_index_growth(history: Archive) -> None:
 
 @pytest.mark.timing
 @pytest.mark.slow_budget
-def test_history_search_and_write_budgets(history: Archive) -> None:
-    path, sessions = history.path, history.sessions
+def test_history_search_and_write_budgets(history: Archive, tmp_path: Path) -> None:
+    sessions = history.sessions
+    if isinstance(history.seed, Path):
+        path = history.seed
+    else:
+        path = tmp_path / "history.db"
+        with closing(sqlite3.connect(path)) as target:
+            history.seed.backup(target)
+        assert path.stat().st_size == history.indexed_size
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     headers = partial(archive.list_sessions, limit=HEADER_PAGE)
     open_at_line = partial(
@@ -358,7 +376,10 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
     the first design's unconditional index-on-insert trigger (63-76% on Codex
     Cloud) is planted on a small archive and must come out over budget."""
     path = tmp_path / "history-planted.db"
-    _fill(path, PLANTED_SESSIONS)
+    with closing(
+        SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    ) as seed:
+        _fill(seed, PLANTED_SESSIONS)
     archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
     try:
         overhead = _write_overhead(

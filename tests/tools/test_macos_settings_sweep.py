@@ -1,13 +1,29 @@
 """Every setting changed and put back (polyglotic-hq 523, from 515's sweep):
-the verdict on what the sweep saw. The sweep itself drives the app on
-GitHub's Mac (the macOS job's learner part); here, made-up sweeps."""
+the verdict on made-up sweeps and the real learner journey on GitHub's Mac."""
 
+import faulthandler
 import json
+import logging
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
+from textwrap import dedent
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from PySide6.QtCore import QEvent, QRect
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
+from polyglotic_desktop.main import new_interface
+from polyglotic_desktop.ui.app import DesktopApp
+from polyglotic_desktop.ui.settings import AppSettings
+from polyglotic_desktop.ui_next.settings_page import SettingsPage
+from tools import app_tour as kit
 from tools import macos_settings_sweep as sweep
 from tools import macos_sweep_evidence as evidence
 
@@ -172,3 +188,291 @@ def test_sweep_keeps_only_its_own_new_native_crash_report(
 
     assert {path.name for path in out.iterdir()} == {f"native-crash{suffix}"}
     assert (out / f"native-crash{suffix}").read_text(encoding="utf-8") == body
+
+
+# One independently identifiable control and on-disk preference per group.
+PREFERENCES = {
+    "app": ("settings.window_theme", "window_theme"),
+    "look": ("settings.caption_contrast", "caption_contrast"),
+    "words": ("look.word_links", "word_links"),
+    "listening": ("settings.listening.mandarin_script", "mandarin_script"),
+    "keys": ("hotkeys.line_keys", "line_keys_on"),
+    "sessions": ("settings.side_panel_tab", "side_panel_tab"),
+    "readings": ("look.japanese_reading", "japanese_reading"),
+}
+
+
+def _settings_actions(report: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    groups: dict[str, list[dict[str, Any]]] = {}
+    for action in report["changes"]:
+        if action["where"].startswith("Settings > "):
+            group = action["where"].removeprefix("Settings > ")
+            groups.setdefault(group, []).append(action)
+    return groups
+
+
+@pytest.mark.macos_only
+def test_sweep_visits_current_settings_groups(tmp_path: Path) -> None:
+    if not evidence.hosted_mac():
+        pytest.skip("The learner journey needs a GitHub-hosted Mac")
+    code = evidence.main([str(tmp_path)])
+    report = json.loads((tmp_path / "sweep.json").read_text(encoding="utf-8"))
+    groups = _settings_actions(report)
+    assert groups.keys() == PREFERENCES.keys()
+    assert report["settings"].keys() == PREFERENCES.keys()
+    for group, actions in groups.items():
+        control, field = PREFERENCES[group]
+        seen = set()
+        for change, back in zip(actions[::2], actions[1::2], strict=True):
+            assert back["what"] == change["what"] + ": back"
+            assert change["what"] in report["settings"][group]
+            effect, restored = change["effect"], back["effect"]
+            assert effect["control"] == restored["control"]
+            before, after = effect["before"], effect["after"]
+            assert before != after
+            assert (restored["before"], restored["after"]) == (after, before)
+            choice = (effect["control"], after)
+            assert choice not in seen
+            seen.add(choice)
+            if effect["control"] == control:
+                was, now = change["stored"][field]
+                if field == "mandarin_script":
+                    # The first choice makes the system default explicit.
+                    before = "traditional" if before else "simplified"
+                    after = "traditional" if after else "simplified"
+                    assert was in (None, before)
+                else:
+                    assert was == before
+                assert now == after
+                assert back["stored"][field] == [after, before]
+        assert any(name == control for name, _ in seen), group
+    assert code == 0
+
+
+@pytest.mark.macos_only
+def test_incomplete_settings_phase_blocks_sweep(tmp_path: Path) -> None:
+    if not evidence.hosted_mac():
+        pytest.skip("The learner journey needs a GitHub-hosted Mac")
+    from tests.ui.test_check_install import sample_dictionaries
+
+    # Keep registration, the driver and the verdict intact. Make just one
+    # real row unavailable in the disposable learner process.
+    program = dedent("""
+        import runpy
+        from polyglotic_desktop import main
+
+        class UnavailableKeys(main.SettingsPage):
+            def __init__(self, *args, **kwargs):
+                super().__init__(*args, **kwargs)
+                self.rows["keyboard_shortcuts"].setEnabled(False)
+
+        main.SettingsPage = UnavailableKeys
+        runpy.run_module("tools.macos_settings_sweep", run_name="__main__")
+    """)
+    out = tmp_path / "sweep"
+    dictionaries = sample_dictionaries(tmp_path / "dictionaries")
+    result = subprocess.run(
+        [sys.executable, "-c", program, str(out), "--dictionaries", str(dictionaries)],
+        check=False,
+    )
+    report = json.loads((out / "sweep.json").read_text(encoding="utf-8"))
+    verdict = json.loads((out / "sweep-checks.json").read_text(encoding="utf-8"))
+    checks = verdict["checks"]
+    outcomes = judged(checks)
+    assert outcomes["every_part_ran"] == "fail"
+    failed = next(c for c in checks if c["check"] == "every_part_ran")
+    assert failed["said"] == "sweep: settings ran: missing Settings groups: keys"
+    assert report["settings"]["keys"] == []
+    assert _settings_actions(report).keys() == PREFERENCES.keys() - {"keys"}
+    assert len(report["changes"]) >= 100
+    assert outcomes["enough_changed"] == "pass"
+    assert outcomes["no_error"] == outcomes["put_back"] == "pass"
+    assert result.returncode == 1
+
+
+@pytest.fixture(scope="module")
+def qapp() -> Iterator[QApplication]:
+    app = QApplication.instance() or QApplication(["test"])
+    assert isinstance(app, QApplication)
+    yield app
+
+
+class _StubCaptionWindow:
+    """Minimal visible caption-window stand-in for offscreen Settings sweeps."""
+
+    def __init__(self) -> None:
+        self._rect = QRect(sweep.START)
+        self.choices = None
+        self.view = SimpleNamespace(lines=[object()])
+        self.settings_open = False
+
+    def isVisible(self) -> bool:
+        return True
+
+    def setGeometry(self, rect: QRect) -> None:
+        self._rect = QRect(rect)
+
+    def geometry(self) -> QRect:
+        return QRect(self._rect)
+
+
+def _empty_step(*_args: object, **_kwargs: object) -> Iterator[Any]:
+    yield from ()
+
+
+def _drive_steps(qapp: QApplication, steps: kit.Step) -> None:
+    """Run a sweep step generator synchronously against the Qt event loop."""
+    for predicate, timeout, what in steps:
+        qapp.processEvents()
+        if not what:
+            # kit.pause(...) yields an empty `what`; flush pending Qt events
+            # without burning wall-clock seconds in offscreen tests.
+            continue
+        deadline = time.monotonic() + timeout
+        while not predicate():
+            if time.monotonic() >= deadline:
+                kit.check(f"waited for {what}", False, "timed out")
+                break
+            QTest.qWait(10)
+            qapp.processEvents()
+
+
+class _SyncJsonSettingsStore(MemorySettingsStore):
+    """SettingsStore that mirrors saves synchronously to `settings.json`."""
+
+    def __init__(self, path: Path, initial: Mapping[str, object]) -> None:
+        super().__init__(initial)
+        self._path = path
+        self._write()
+
+    def save(self, values: Mapping[str, object]) -> None:
+        super().save(values)
+        self._write()
+
+    def _write(self) -> None:
+        self._path.write_text(
+            json.dumps(self.values, ensure_ascii=False), encoding="utf-8"
+        )
+
+
+def _run_offscreen_settings_sweep(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    prepare_page: Callable[[SettingsPage], None] | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Drive `sweep.sweep()` against a real offscreen `SettingsPage` and
+    `MainWindow` wired through `DesktopApp` + `new_interface`."""
+    before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
+    data = tmp_path / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    settings_file = data / "settings.json"
+    # Seed the full default Settings snapshot on disk just as first-run does
+    # so `first_stored` reflects initial preference values before the sweep.
+    store = _SyncJsonSettingsStore(
+        settings_file,
+        AppSettings(learning="zh", history_enabled=False).to_stored(),
+    )
+    desktop = DesktopApp(store, None, FakeAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        window = built.hub.window
+        window.resize(1100, 740)
+        window.show()
+        qapp.processEvents()
+        if prepare_page is not None:
+            prepare_page(built.hub.settings)
+            qapp.processEvents()
+
+        captions = _StubCaptionWindow()
+        monkeypatch.setattr(kit, "OUT", tmp_path)
+        monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
+        monkeypatch.setattr(kit, "STATE", {"interface": built, "desktop": desktop})
+        monkeypatch.setattr(kit, "caption_window", lambda: captions)
+        monkeypatch.setattr(kit, "finished_lines", lambda: [object()])
+        monkeypatch.setattr(sweep, "SWEEP", {"changes": [], "notes": []})
+        monkeypatch.setattr(sweep, "shot", lambda *_a, **_k: None)
+        monkeypatch.setattr(sweep, "activate", lambda: None)
+        monkeypatch.setattr(sweep, "_caption_popover", _empty_step)
+        monkeypatch.setattr(sweep, "_language_popover", _empty_step)
+        monkeypatch.setattr(sweep, "menu_bar", _empty_step)
+        monkeypatch.setattr(sweep, "lookup_and_say", _empty_step)
+        monkeypatch.setattr(sweep, "words_and_transcript", _empty_step)
+
+        _drive_steps(qapp, sweep.sweep())
+        report = json.loads((tmp_path / "sweep.json").read_text(encoding="utf-8"))
+        checks = sweep.verdict(report, kit.RESULTS["checks"])
+        return report, checks
+    finally:
+        faulthandler.cancel_dump_traceback_later()
+        logging.getLogger().removeHandler(sweep.HEARD)
+        desktop.close()
+        built.close()
+        for widget in qapp.topLevelWidgets():
+            if id(widget) not in before_windows:
+                widget.close()
+                widget.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
+def test_settings_groups_visits_all_seven_groups_offscreen(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report, checks = _run_offscreen_settings_sweep(qapp, tmp_path, monkeypatch)
+    groups = _settings_actions(report)
+    assert groups.keys() == PREFERENCES.keys()
+    assert report["settings"].keys() == PREFERENCES.keys()
+    for group, actions in groups.items():
+        control, field = PREFERENCES[group]
+        seen = set()
+        for change, back in zip(actions[::2], actions[1::2], strict=True):
+            assert back["what"] == change["what"] + ": back"
+            assert change["what"] in report["settings"][group]
+            effect, restored = change["effect"], back["effect"]
+            assert effect["control"] == restored["control"]
+            before, after = effect["before"], effect["after"]
+            assert before != after
+            assert (restored["before"], restored["after"]) == (after, before)
+            choice = (effect["control"], after)
+            assert choice not in seen
+            seen.add(choice)
+            if effect["control"] == control:
+                was, now = change["stored"][field]
+                if field == "mandarin_script":
+                    # The first choice makes the system default explicit.
+                    before = "traditional" if before else "simplified"
+                    after = "traditional" if after else "simplified"
+                    assert was in (None, before)
+                else:
+                    assert was == before
+                assert now == after
+                assert back["stored"][field] == [after, before]
+        assert any(name == control for name, _ in seen), group
+    outcomes = judged(checks)
+    assert outcomes["every_part_ran"] == "pass"
+    assert outcomes["no_error"] == "pass"
+    assert outcomes["put_back"] == "pass"
+
+
+def test_settings_groups_blocks_missing_group_offscreen(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    report, checks = _run_offscreen_settings_sweep(
+        qapp,
+        tmp_path,
+        monkeypatch,
+        prepare_page=lambda page: page.rows["keyboard_shortcuts"].setEnabled(False),
+    )
+    outcomes = judged(checks)
+    assert outcomes["every_part_ran"] == "fail"
+    failed = next(c for c in checks if c["check"] == "every_part_ran")
+    assert failed["said"] == "sweep: settings ran: missing Settings groups: keys"
+    assert report["settings"]["keys"] == []
+    assert _settings_actions(report).keys() == PREFERENCES.keys() - {"keys"}
+    assert outcomes["no_error"] == outcomes["put_back"] == "pass"

@@ -1,5 +1,6 @@
 """Caption Side panel entry points, positioning, and source routing (2891)."""
 
+import sys
 from collections.abc import Callable, Iterator
 from contextlib import closing
 from dataclasses import replace
@@ -36,6 +37,11 @@ from polyglotic_desktop.ui_next.views.placement import Rect
 
 AREA = Rect(0, 0, 1920, 1040)
 LEFT, RIGHT = "browser", "video"
+_BACK_KEY = (
+    (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+    if sys.platform == "darwin"
+    else (Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+)
 
 
 class Session:
@@ -851,7 +857,7 @@ def test_row11_reveal_anchors_one_third_marks_scrollbar_counts_saved_and_handles
     session.qapp.processEvents()
     assert panel.step_count.text() == "1 of 2 saved"
 
-    QTest.keyClick(panel, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+    QTest.keyClick(panel, *_BACK_KEY)
     session.qapp.processEvents()
     assert panel.tabs["saved"].isChecked()
 
@@ -896,7 +902,7 @@ def test_saved_marks_follow_saved_row_identity(qapp: QApplication) -> None:
         qapp.processEvents()
         assert panel.canvas.focused_line == lines[4].key
         assert panel.step_count.text() == "1 of 2 saved"
-        QTest.keyClick(panel, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        QTest.keyClick(panel, *_BACK_KEY)
         qapp.processEvents()
         assert panel.tabs["saved"].isChecked()
         assert [card.line.caption_id for card in panel.saved_cards] == saved

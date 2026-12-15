@@ -173,9 +173,7 @@ def test_every_unreleased_lines_first_sentence_reads_whole_on_home() -> None:
 def test_unreleased_names_only_settings_sections_the_app_has() -> None:
     """A line under Unreleased that sends a tester to "Settings - X" (or
     "Settings > X") names one of Settings' sections as the app has them
-    now: its eight rows by their titles' first words, and the ways in it
-    still takes - Look, Word links, Readings, Captions, Learning, Hotkeys,
-    Dictation, App (decision 0306)."""
+    now, including the section names still accepted for older links."""
     # Unreleased, and the newest version under it: right after a release's
     # cut Unreleased is empty, and the lines to hold are that version's
     newest = parse(release_notes.NOTES.read_text(encoding="utf-8"))[:2]

@@ -31,6 +31,22 @@ def test_the_plan_runs_every_test_file_once_in_pytests_order(tmp_path: Path) -> 
     ]  # Only Windows and macOS fetch tags for the schema test.
 
 
+def test_small_shell_files_share_the_load_without_splitting_files(
+    tmp_path: Path,
+) -> None:
+    # A size-only cut would put every process-heavy shell case in one batch.
+    shell = [f"tests/shell/test_app_{n}.py" for n in range(6)]
+    files = ["tests/adapters/test_before.py", *shell, "tests/test_after.py"]
+    for name in files:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"x" * (100 if name in shell else 2400))
+
+    batches = ci_batches.make_plan(tmp_path, 5)
+    assert [file for batch in batches for file in batch] == files
+    assert max(len(set(batch).intersection(shell)) for batch in batches) <= 3
+
+
 def junit(cases: str) -> bytes:
     return f"<testsuites><testsuite>{cases}</testsuite></testsuites>".encode()
 

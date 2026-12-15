@@ -136,7 +136,7 @@ def _confirm_delete(prompts: list[str] | None = None) -> None:
         dialog = QApplication.activeModalWidget()
         if isinstance(dialog, QMessageBox):
             if prompts is not None:
-                prompts.append(dialog.windowTitle())
+                prompts.append(dialog.text())
             delete = next(
                 (
                     btn

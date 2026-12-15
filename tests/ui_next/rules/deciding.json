@@ -6,7 +6,7 @@
   "the joined window's bar and its place on the screen": 11,
   "the transcript window's strip, rail, menus and exports": 25,
   "where the window itself sits on the screen": 9,
-  "window chrome: the bar, its buttons and the scroll bar": 50
+  "window chrome: the bar, its buttons and the scroll bar": 47
  },
  "deciding": [
   {
@@ -608,6 +608,16 @@
    "name": "CaptionWindow._draw_line_action_glyphs"
   },
   {
+   "choices": 3,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "when"
+   ],
+   "name": "CaptionWindow._sync_side_panel_button"
+  },
+  {
    "choices": 1,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
@@ -1075,7 +1085,8 @@
    "in_paint": false,
    "kinds": [
     "what",
-    "where"
+    "where",
+    "ink"
    ],
    "name": "CaptionWindow._line_actions_rect"
   },
@@ -1147,6 +1158,22 @@
    "name": "CaptionWindow._show_hovered_line_in_transcript"
   },
   {
+   "choices": 1,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [],
+   "name": "CaptionWindow._edit_hovered_line"
+  },
+  {
+   "choices": 2,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "CaptionWindow._edit_line"
+  },
+  {
    "choices": 3,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
@@ -1189,6 +1216,15 @@
    "in_paint": false,
    "kinds": [],
    "name": "CaptionWindow._save_hovered_line"
+  },
+  {
+   "choices": 4,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "CaptionWindow.sentence_save_state"
   },
   {
    "choices": 2,
@@ -1317,7 +1353,7 @@
    "name": "CaptionWindow.keyPressEvent"
   },
   {
-   "choices": 10,
+   "choices": 14,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
    "kinds": [
@@ -1688,7 +1724,7 @@
    "name": "Canvas._recover_paint"
   },
   {
-   "choices": 16,
+   "choices": 15,
    "file": "ui_next/caption/canvas.py",
    "in_paint": true,
    "kinds": [
@@ -1771,7 +1807,7 @@
    "name": "Canvas._list_positions"
   },
   {
-   "choices": 32,
+   "choices": 35,
    "file": "ui_next/caption/canvas.py",
    "in_paint": true,
    "kinds": [
@@ -2065,6 +2101,16 @@
    "name": "Canvas.char_at"
   },
   {
+   "choices": 1,
+   "file": "ui_next/caption/canvas.py",
+   "in_paint": true,
+   "kinds": [
+    "where",
+    "ink"
+   ],
+   "name": "Canvas._paint_band"
+  },
+  {
    "choices": 9,
    "file": "ui_next/caption/canvas.py",
    "in_paint": true,
@@ -2129,7 +2175,7 @@
    "name": "linked_with"
   },
   {
-   "choices": 2,
+   "choices": 4,
    "file": "ui_next/caption/canvas.py",
    "in_paint": true,
    "kinds": [
@@ -2147,6 +2193,16 @@
     "ink"
    ],
    "name": "band_alpha"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/caption/canvas.py",
+   "in_paint": true,
+   "kinds": [
+    "where",
+    "ink"
+   ],
+   "name": "panel_insets"
   },
   {
    "choices": 3,
@@ -2346,7 +2402,7 @@
    "name": "CaptionLayout._flow"
   },
   {
-   "choices": 37,
+   "choices": 36,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -2377,7 +2433,7 @@
    "name": "CaptionLayout._label_font"
   },
   {
-   "choices": 13,
+   "choices": 11,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -2499,7 +2555,7 @@
    "name": "_snapped"
   },
   {
-   "choices": 1,
+   "choices": 2,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -2929,7 +2985,7 @@
    "name": "_is_kana"
   },
   {
-   "choices": 4,
+   "choices": 3,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -3178,6 +3234,16 @@
    "name": "CaptionLineCanvas.learning_changed"
   },
   {
+   "choices": 6,
+   "file": "ui_next/transcript_window.py",
+   "in_paint": false,
+   "kinds": [
+    "ink",
+    "when"
+   ],
+   "name": "CaptionLineCanvas.set_glass_surface"
+  },
+  {
    "choices": 1,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
@@ -3198,7 +3264,7 @@
    "name": "CaptionLineCanvas.set_reading"
   },
   {
-   "choices": 1,
+   "choices": 3,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [
@@ -3237,7 +3303,7 @@
    "name": "CaptionLineCanvas.changed"
   },
   {
-   "choices": 11,
+   "choices": 12,
    "file": "ui_next/transcript_window.py",
    "in_paint": true,
    "kinds": [
@@ -3411,6 +3477,31 @@
    "name": "CaptionLineCanvas._save_rect"
   },
   {
+   "choices": 1,
+   "file": "ui_next/transcript_window.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "CaptionLineCanvas._line_by_key"
+  },
+  {
+   "choices": 7,
+   "file": "ui_next/transcript_window.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "CaptionLineCanvas.sentence_save_state"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/transcript_window.py",
+   "in_paint": false,
+   "kinds": [],
+   "name": "CaptionLineCanvas.toggle_sentence_save"
+  },
+  {
    "choices": 12,
    "file": "ui_next/transcript_window.py",
    "in_paint": true,
@@ -3480,7 +3571,7 @@
    "name": "CaptionLineCanvas.mousePressEvent"
   },
   {
-   "choices": 7,
+   "choices": 8,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [
@@ -3674,7 +3765,7 @@
    "name": "CaptionLineCanvas.line_menu"
   },
   {
-   "choices": 2,
+   "choices": 4,
    "file": "ui_next/transcript_window.py",
    "in_paint": true,
    "kinds": [],
@@ -3722,7 +3813,7 @@
    "name": "CaptionLineCanvas._keep_line.keep"
   },
   {
-   "choices": 1,
+   "choices": 2,
    "file": "ui_next/transcript_window.py",
    "in_paint": false,
    "kinds": [],
@@ -4868,16 +4959,6 @@
     "where"
    ],
    "name": "rect_from"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/views/caption_window.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "ink"
-   ],
-   "name": "rows_marked"
   },
   {
    "choices": 5,
@@ -6243,6 +6324,13 @@
    "name": "JoinedWindow.look"
   },
   {
+   "choices": 2,
+   "file": "ui_next/joined_window.py",
+   "in_paint": false,
+   "kinds": [],
+   "name": "JoinedWindow.refresh_settings"
+  },
+  {
    "choices": 1,
    "file": "ui_next/joined_window.py",
    "in_paint": false,
@@ -6738,20 +6826,20 @@
   "ui_next/above_all.py": {
    "aside": 0,
    "choosing": 12,
-   "functions": 20,
-   "lines": 236
+   "functions": 21,
+   "lines": 245
   },
   "ui_next/caption/canvas.py": {
    "aside": 0,
-   "choosing": 81,
-   "functions": 105,
-   "lines": 2586
+   "choosing": 83,
+   "functions": 107,
+   "lines": 2648
   },
   "ui_next/caption_layout.py": {
    "aside": 0,
    "choosing": 87,
    "functions": 102,
-   "lines": 2978
+   "lines": 2952
   },
   "ui_next/caption_marks.py": {
    "aside": 0,
@@ -6772,16 +6860,16 @@
    "lines": 9
   },
   "ui_next/caption_window.py": {
-   "aside": 91,
-   "choosing": 234,
-   "functions": 346,
-   "lines": 5670
+   "aside": 88,
+   "choosing": 235,
+   "functions": 347,
+   "lines": 5691
   },
   "ui_next/joined_window.py": {
    "aside": 11,
-   "choosing": 39,
-   "functions": 59,
-   "lines": 827
+   "choosing": 40,
+   "functions": 60,
+   "lines": 844
   },
   "ui_next/reading_lines.py": {
    "aside": 0,
@@ -6797,9 +6885,9 @@
   },
   "ui_next/transcript_window.py": {
    "aside": 25,
-   "choosing": 133,
-   "functions": 201,
-   "lines": 3401
+   "choosing": 137,
+   "functions": 205,
+   "lines": 3484
   },
   "ui_next/views/arrivals.py": {
    "aside": 0,
@@ -6809,9 +6897,9 @@
   },
   "ui_next/views/caption_window.py": {
    "aside": 0,
-   "choosing": 33,
-   "functions": 37,
-   "lines": 1019
+   "choosing": 32,
+   "functions": 36,
+   "lines": 984
   },
   "ui_next/views/captions.py": {
    "aside": 0,
@@ -6883,7 +6971,7 @@
    "aside": 0,
    "choosing": 13,
    "functions": 19,
-   "lines": 360
+   "lines": 334
   }
  }
 }

@@ -1,7 +1,7 @@
 """What Listening needs from the operating system to capture a source.
 
-Small interfaces each OS implements in `platform/<os>/` (Windows now; macOS
-and Linux later), and `main` hands over:
+Windows, macOS and Linux implement these interfaces in `platform/<os>/`.
+`main` supplies them to Listening.
 - `AppList` - the apps playing sound, for the app picker;
 - `AudioCapture` - one source's audio: an app's, the whole system's, or
   the mic's, as 16kHz mono samples stamped on the app's clock;
@@ -10,9 +10,9 @@ and Linux later), and `main` hands over:
 - `HeldMic` - the mic while the dictation key is held, as pieces of
   speech ready to send (`MicPiece`; polyglotic-hq 283).
 
-An app's name stays on the PC: only its `SourceCategory` may leave it.
-`SourceCategory` lives here because the app list reports it and ports sit
-below core (decision 0008); Listening's `Source` uses it.
+App names stay on the device, including known names and even with usage
+consent (decision #304). The app list and Listening's `Source` share
+`SourceCategory`, defined here because ports sit below core (decision 0008).
 """
 
 from collections.abc import Callable
@@ -22,9 +22,9 @@ from typing import Protocol
 
 
 class SourceCategory(StrEnum):
-    """What kind of source captions came from - all the server learns of it
-    (protocol.md, `source.category`). `SYSTEM` is the whole system's audio,
-    not one app's; `MUSIC` a music player."""
+    """Local capture category. A call app need not be in a call, so
+    `connection.listening.sent_category` sends `CALL` as `other` (#279).
+    `SYSTEM` covers the whole system's audio and `MUSIC` a music player."""
 
     BROWSER = "browser"
     VIDEO = "video"
@@ -38,14 +38,13 @@ class SourceCategory(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class PlayingApp:
-    """An app with sound, as the app picker lists it. `name` (its
-    executable's) is for the user's eyes only; `playing` is whether it is
-    playing right now. `known_name` is its public name if it's on the
-    known-apps list (`Discord` for Discord.exe) - the only name of an app
-    that may leave the PC, and only in usage statistics the user agreed to
-    share; None for any other app. `own_name`: what the executable calls
-    itself (its description or product name: "VLC media player") - for
-    the user's eyes only, like `name`; None if it doesn't say."""
+    """An app with sound in the local picker.
+
+    `name` identifies the app to the OS adapter (an executable name or Mac
+    bundle ID). `known_name` is the shared label, such as Discord for
+    Discord.exe. `own_name` can supply a platform-specific label or the
+    app's own description, such as VLC media player.
+    """
 
     process_id: int
     name: str
@@ -56,17 +55,14 @@ class PlayingApp:
 
     @property
     def title(self) -> str:
-        """What the app is called on screen: its public name if known, else
-        its own name, else its executable's ("mygame.exe" was what an
-        unknown app showed - polyglotic-hq 133)."""
+        """Prefer the shared label, then the local description, then the OS key."""
         return self.known_name or self.own_name or self.name
 
 
 @dataclass(frozen=True, slots=True)
 class CommonApp:
-    """A browser or a main app a caption window lists before it plays
-    (polyglotic-hq 249, F12): its executable's name, as `PlayingApp.name`
-    gives it once it plays, and its public name."""
+    """An app offered before it plays, with its `PlayingApp.name` key
+    and the local label for the caption window's picker."""
 
     name: str
     title: str

@@ -14,6 +14,7 @@ from types import MappingProxyType
 import numpy as np
 import pytest
 from tests.test_exchange import Heard
+from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import (
     _SCHEMA,
@@ -794,7 +795,7 @@ def test_search_index_follows_an_edit_and_session_delete(tmp_path: Path) -> None
 def test_undo_snapshot_finds_a_no_content_session_beyond_the_visible_list(
     tmp_path: Path,
 ) -> None:
-    archive = store(tmp_path / "history.db", keep_for=KeepFor.FOREVER)
+    path = tmp_path / "history.db"
     target = replace(
         header(keep=True, started=NOW - timedelta(days=2)),
         id="durable-target",
@@ -805,23 +806,29 @@ def test_undo_snapshot_finds_a_no_content_session_beyond_the_visible_list(
         key_words="invented, old",
         duration_minutes=7,
     )
-    archive.add_session(target)
-    for number in range(1_001):
-        archive.add_session(
-            replace(
-                header(keep=True, started=NOW + timedelta(seconds=number)),
-                id=f"newer-{number}",
+    with closing(store(Path(":memory:"), keep_for=KeepFor.FOREVER)) as seed:
+        seed.add_session(target)
+        for number in range(1_001):
+            seed.add_session(
+                replace(
+                    header(keep=True, started=NOW + timedelta(seconds=number)),
+                    id=f"newer-{number}",
+                )
             )
-        )
-    assert target.id not in {item.id for item in archive.list_sessions(limit=1_000)}
+        save_history(seed, path)
 
-    deleted = archive.delete_session_for_undo(target.id)
-    assert deleted is not None
-    assert deleted.header == target
-    assert deleted.lines == ()
-    archive.restore_session(deleted)
-    assert archive.get_session(target.id) == target
-    archive.close()
+    archive = store(path, keep_for=KeepFor.FOREVER)
+    try:
+        assert target.id not in {item.id for item in archive.list_sessions(limit=1_000)}
+
+        deleted = archive.delete_session_for_undo(target.id)
+        assert deleted is not None
+        assert deleted.header == target
+        assert deleted.lines == ()
+        archive.restore_session(deleted)
+        assert archive.get_session(target.id) == target
+    finally:
+        archive.close()
 
 
 def test_idle_search_index_yields_to_a_writer_and_retries(tmp_path: Path) -> None:

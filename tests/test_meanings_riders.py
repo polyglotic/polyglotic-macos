@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 from tests import test_pack_riders
 from tests.packs_server import StandIn
-from tests.packs_storage import PRIVATE
+from tests.packs_storage import PRIVATE, Bucket
 from tests.test_pack_riders import (
     LIST,
     READER,
@@ -206,23 +206,25 @@ def published_meanings(
 
 @pytest.fixture
 def ecdict_bucket(
-    bucket: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> Path:
     """The packs published, then ECDICT's meanings in Spanish and Japanese."""
+    base = bucket.unchanged()
     folder = tmp_path / "meanings"
     meanings_file(folder, "es", {"ecdict:bank": ("(noun) banco",)})
     meanings_file(folder, "ja", {"ecdict:bank": ("(noun) 銀行",)})
     out = tmp_path / "bucket-ecdict"
-    assert published_meanings(monkeypatch, out, folder, bucket / LIST) == 0
+    assert published_meanings(monkeypatch, out, folder, base / LIST) == 0
     shutil.copytree(
-        bucket / "packs" / "files", out / "packs" / "files", dirs_exist_ok=True
+        base / "packs" / "files", out / "packs" / "files", dirs_exist_ok=True
     )
     return out
 
 
 def test_english_meanings_go_up_as_ecdicts_own_riders_one_per_language(
-    bucket: Path, ecdict_bucket: Path
+    bucket: Bucket, ecdict_bucket: Path
 ) -> None:
+    base = bucket.unchanged()
     (entry,) = built_in_of(ecdict_bucket)
     assert (entry.dictionary, entry.language) == ("ecdict", "en")
     assert [(r.kind, r.meanings, r.file, r.min_app) for r in entry.riders] == [
@@ -232,8 +234,8 @@ def test_english_meanings_go_up_as_ecdicts_own_riders_one_per_language(
     for rider in entry.riders:
         packed = ecdict_bucket / "packs" / "files" / rider.download
         assert packed.stat().st_size == rider.gz_size
-    assert offers_in(ecdict_bucket) == offers_in(bucket)  # the packs as they were
-    _, data = publish_packs.split_signed_list((bucket / LIST).read_bytes())
+    assert offers_in(ecdict_bucket) == offers_in(base)  # the packs as they were
+    _, data = publish_packs.split_signed_list((base / LIST).read_bytes())
     for pack in json.loads(data)["packs"]:  # an audio rider says no language
         assert all("meanings" not in r for r in pack["riders"])
 
@@ -324,10 +326,10 @@ def test_only_the_learners_language_is_wanted_and_only_by_an_app_that_reads_it(
 
 
 def test_a_packs_meanings_in_its_own_language_are_never_fetched(
-    bucket: Path,
+    bucket: Bucket,
 ) -> None:
     """A pack published with Chinese meanings needs no Chinese meanings file."""
-    (offer,) = (o for o in offers_in(bucket) if o.meanings == "zh")
+    (offer,) = (o for o in offers_in(bucket.unchanged()) if o.meanings == "zh")
     rider = Rider(
         kind="meanings",
         format="1",

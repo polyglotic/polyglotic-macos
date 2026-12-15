@@ -6,7 +6,6 @@ colour; and the one-time hint tells a Japanese learner of it.
 Offscreen, made-up captions and a made-up pack (its word split is the
 real one, Sudachi small)."""
 
-import shutil
 import time
 from collections.abc import Iterable, Iterator
 from dataclasses import replace
@@ -17,10 +16,8 @@ import shiboken6
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QFont, QGlyphRun
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
-from tests.lexicon.sample import FakeDictionaryFile
 from tests.ui.fakes import MemorySettingsStore, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
-from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN, at_one_moment
 from tests.ui_next.test_caption_window import areas
 from tools.recorded_captions import APP, MIC, clause, finished
@@ -38,7 +35,6 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.main import Panels, caption_look, look_settings
-from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import reading_lines
@@ -55,15 +51,6 @@ from polyglotic_desktop.ui_next.views.panels import (
 
 JA = Language("ja")
 FURIGANA = CaptionLook(reading_lines=("ja",))
-JAPANESE = FakeDictionaryFile(
-    [
-        EntryRecord("jmdict:1", "友達", "", "ともだち", ("friend",), 300),
-        EntryRecord("jmdict:2", "飲む", "", "のむ", ("to drink",), 400),
-        EntryRecord("jmdict:3", "東京", "", "とうきょう", ("Tokyo",), 200),
-    ],
-    {"友達": ["jmdict:1"], "飲む": ["jmdict:2"], "東京": ["jmdict:3"]},
-)
-"""A Japanese pack's entries, as `tools.dictionaries.packs` writes them."""
 SAID = "友達と東京で飲みました"
 MADE: list[QWidget] = []
 
@@ -78,15 +65,11 @@ def deleted() -> Iterator[None]:
             shiboken6.delete(made)
 
 
-def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningTools]:
-    import sudachidict_small
-
+def tools_with(
+    tmp_path: Path, learned: tuple[str, ...], japanese_reading_pack: Path
+) -> Iterator[LearningTools]:
     folder = dictionaries(tmp_path / "dictionaries")
-    installed_dictionary = (
-        Path(sudachidict_small.__file__).parent / "resources" / "system.dic"
-    )
-    shutil.copyfile(installed_dictionary, folder / main.JAPANESE_DICTIONARY)
-    ja, ja_file = main.open_pack(pack(folder, "jmdict-en", "ja", JAPANESE), "ja")
+    ja, ja_file = main.open_pack(japanese_reading_pack, "ja")
     data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ja": ja})
     languages = LearningLanguages.of("en", learned)
@@ -99,15 +82,19 @@ def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningToo
 
 
 @pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def learner(
+    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+) -> Iterator[LearningTools]:
     """English main; Japanese learned, its pack here."""
-    yield from tools_with(tmp_path, ("ja",))
+    yield from tools_with(tmp_path, ("ja",), japanese_reading_pack)
 
 
 @pytest.fixture
-def looker(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def looker(
+    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+) -> Iterator[LearningTools]:
     """Japanese's pack here, but only Chinese learned."""
-    yield from tools_with(tmp_path, ("zh",))
+    yield from tools_with(tmp_path, ("zh",), japanese_reading_pack)
 
 
 def window(tools: LearningTools, look: CaptionLook, **choices: object) -> CaptionWindow:

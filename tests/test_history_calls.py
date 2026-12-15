@@ -101,9 +101,12 @@ def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -
     live(update(WHOLE_SYSTEM, "mixed"))
     live.close()
     assert lookups == 2
+    # DECISIONS #380: own-speech (MIC) attaches to the active non-mic session
+    # ("video") instead of spawning a separate "mic" session, while "video"
+    # and "system" remain separate kept sessions.
     assert lines(path) == [
         ("video", "one"),
-        ("mic", "mine"),
+        ("video", "mine"),
         ("video", "two"),
         ("system", "mixed"),
     ]
@@ -111,7 +114,6 @@ def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -
     try:
         assert {row.source_id: row.app_category for row in archive.list_sessions()} == {
             "video": "browser",
-            "mic": "microphone",
             "system": "system",
         }
     finally:

@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from bisect import bisect_right
 from collections.abc import Callable
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from itertools import accumulate
 from math import ceil
 from operator import itemgetter
@@ -17,6 +17,13 @@ from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.history import LineRef, SessionIndex, SessionLine
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.contrast import (
+    AA_TEXT,
+    _mix,
+    luminance,
+    readable_on,
+)
+from polyglotic_desktop.ui_next.views.panel_placement import docked_panel_opacity
 from polyglotic_desktop.ui_next.views.scroll import Scroll
 from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.transcript import (
@@ -27,6 +34,52 @@ from polyglotic_desktop.ui_next.views.transcript import (
 
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession, TimedLine
+    from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+
+
+@dataclass(frozen=True, slots=True)
+class DockedGlassPalette:
+    """Option A 'one piece of glass' tokens derived from CaptionLook (3043)."""
+
+    background: str
+    opacity: float
+    light: bool
+    text: str
+    translation: str
+    dim: str
+    faint: str
+    accent: str
+    accent_text: str
+    focus: str
+    track_color: str
+    shade: str
+
+    def tint(self, dark_alpha: float, light_alpha: float | None = None) -> str:
+        alpha = light_alpha if (self.light and light_alpha is not None) else dark_alpha
+        return f"rgba({self.shade},{alpha:.2f})"
+
+
+def docked_glass_palette(look: CaptionLook) -> DockedGlassPalette:
+    """Contrast-safe docked glass tokens matching `look` at or above the opacity floor."""
+    opacity = docked_panel_opacity(look)
+    bg = look.background
+    light = luminance(bg) > 0.5
+    worst_under = _mix("#000000" if light else "#ffffff", bg, opacity)
+    return DockedGlassPalette(
+        background=bg,
+        opacity=opacity,
+        light=light,
+        text=readable_on(look.original, worst_under, AA_TEXT),
+        translation=readable_on(look.translation, worst_under, AA_TEXT),
+        dim=readable_on("#4a505c" if light else "#c2c9d6", worst_under, AA_TEXT),
+        faint=readable_on("#525866" if light else "#a8b1c2", worst_under, AA_TEXT),
+        accent="#1d2430" if light else "#e9ecf1",
+        accent_text="#ffffff" if light else "#11151d",
+        focus="#7b4fd6" if light else "#ff8fbe",
+        track_color="#cfd4dc" if light else "#3a4252",
+        shade="20,24,32" if light else "255,255,255",
+    )
+
 
 type PanelSources = dict[SourceId, tuple[SourceLabel, Transcript]]
 

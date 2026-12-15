@@ -9,11 +9,11 @@ import pytest
 from tools.parity_evidence import InputError, check, main, matrix_rows
 
 SHA = "abc123"
-# Row 42 now follows the collapsible Settings page and shared Word links.
+# Row 42 follows the seven Settings groups, working search, and shared Word links.
 ROW_42_TEST_STATE = "w4_settings"
 ROW_42_TEST_CHECKS = {
-    "eight_collapsible_rows_in_order",
-    "no_search_field",
+    "seven_groups_in_order",
+    "working_search_field",
     "no_preset_band",
     "no_more_list",
 }
@@ -582,10 +582,10 @@ def test_settings_obligations_are_owned_by_the_checker(tmp_path: Path) -> None:
         ("capture_light_largest", "missing capture light largest"),
         ("state", "settings require state w4_settings"),
         (
-            "eight_collapsible_rows_in_order",
-            "missing release check eight_collapsible_rows_in_order",
+            "seven_groups_in_order",
+            "missing release check seven_groups_in_order",
         ),
-        ("no_search_field", "missing release check no_search_field"),
+        ("working_search_field", "missing release check working_search_field"),
         ("no_preset_band", "missing release check no_preset_band"),
         ("no_more_list", "missing release check no_more_list"),
         ("timing", "missing passing timing 37.5 ms measurement"),
@@ -594,7 +594,7 @@ def test_settings_obligations_are_owned_by_the_checker(tmp_path: Path) -> None:
 def test_row_42_each_owner_obligation_is_independently_required(
     tmp_path: Path, removed: str, reason: str
 ) -> None:
-    matrix, evidence, index = write_case(tmp_path, [(42, "Collapsible Settings")])
+    matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
     checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
     state = "w4_settings_first" if removed == "state" else ROW_42_TEST_STATE
     binding = index["rows"]["42"]
@@ -655,7 +655,7 @@ def test_row_42_each_owner_obligation_is_independently_required(
 def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
     """Row 42 bound to ``state`` with the four current Settings checks, 37.5 ms timing."""
     tmp_path.mkdir()
-    matrix, evidence, index = write_case(tmp_path, [(42, "Collapsible Settings")])
+    matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
     checks = ["row_42_specific", *sorted(ROW_42_TEST_CHECKS)]
     index["rows"]["42"].update(
         {
@@ -693,9 +693,9 @@ def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
 def test_row_42_reads_the_nine_rows_state_and_its_four_checks(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # The current Settings scene has eight collapsible rows with recording available.
+    # The current Settings scene has seven groups and working search.
     # Keep the removed controls absent and the 37.5 ms first-show requirement.
-    matrix, evidence = settings_case(tmp_path / "nine", ROW_42_TEST_STATE)
+    matrix, evidence = settings_case(tmp_path / "seven", ROW_42_TEST_STATE)
     arguments = ["--matrix", str(matrix), "--evidence", str(evidence), "--commit", SHA]
 
     assert main(arguments) == 0, capsys.readouterr().out

@@ -297,22 +297,6 @@ class HelpPage(Page):
         line.setText(words)
         line.setAccessibleName(f"{MARKS[status]}  {words}")
 
-    def _topics(
-        self,
-        title: str,
-        topics: list[tuple[str, str]],
-        made: list[Topic] | None = None,
-    ) -> Card:
-        """A card of `topics`, each one also put in `made` if given."""
-        card = Card(title)
-        card.column.setSpacing(2)
-        for name, text in topics:
-            topic = Topic(name, text)
-            card.add(topic)
-            if made is not None:
-                made.append(topic)
-        return card
-
     def show_whats_new(
         self, versions: Sequence[tuple[str, str]], in_english: bool = False
     ) -> None:

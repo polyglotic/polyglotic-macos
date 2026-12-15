@@ -225,7 +225,6 @@ from polyglotic_desktop.app.sessions import (
     CaptionArchiveSubscription,
     caption_archive,
     recover_interrupted_recording,
-    source_facts,
 )
 from polyglotic_desktop.connection.app import (
     FIRST_CHANNEL,
@@ -1334,13 +1333,12 @@ def wire_history(
     history: CaptionArchiveSubscription,
     sources: Sources,
     parent: QObject,
+    windows: CaptionWindows | None = None,
 ) -> QTimer:
     """Identify each captured source for local History and retry pending discards."""
-    history.describe = partial(
-        source_facts,
-        app_of=sources.app_of,
-        category_of=sources.category_of_source,
-    )
+    from polyglotic_desktop.main.sentence_audio import bind_history_sources
+
+    bind_history_sources(history, sources, windows)
     tick = QTimer(parent, interval=round(TICK_SECONDS * 1000))
     tick.timeout.connect(history.tick)
     tick.start()
@@ -8262,6 +8260,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
             else:
                 auto_recorded.discard(window.source)
             interface.transcripts.recording_started(window.source, session_id)
+        sync_mic()
 
     def toggle_record(window: CaptionWindow, checked: bool) -> None:
         """Record keeps the source's audio with its History session (#349)."""
@@ -8278,6 +8277,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
             auto_record_paused.add(window.source)
             auto_recorded.discard(window.source)
             clips.stop(window.source)
+            sync_mic()
         window.record_button.show_mode(clips.mode(window.source))
         window.update()
         if interface.history_page is not None:
@@ -8344,27 +8344,31 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
             ):
                 start_session_recording(window, automatic=True)
             window.record_button.show_mode(clips.mode(window.source))
-            if excluded:
-                reason = EndSessionCard.never_keep_reason()
-            elif not history.can_record_live(window.source):
-                reason = EndSessionCard.not_kept_reason()
-            else:
-                reason = ""
-            window.record_button.explain_unavailable(reason)
+            window.record_button.explain_unavailable(
+                EndSessionCard.never_keep_reason()
+                if excluded
+                else ""
+                if history.can_record_live(window.source)
+                else EndSessionCard.not_kept_reason()
+            )
+        sync_mic()
         if interface.history_page is not None:
             interface.history_page.refresh_audio()
 
-    desktop.settings.changed.connect(follow_record_exclusions)
-    windows.languages_changed.connect(follow_record_exclusions)
-    desktop.connection_changed.connect(lambda *_: follow_record_exclusions())
-
-    windows.record_wanted.connect(toggle_record)
-    windows.clip_failed.connect(recording_failed, Qt.ConnectionType.QueuedConnection)
     from polyglotic_desktop.main.sentence_audio import (
         OwnedSentenceClips,
         attach_owned_clips,
+        mic_recording_sync,
     )
 
+    sync_mic = mic_recording_sync(
+        interface, desktop, clips, session_audio, _tr_app("You")
+    )
+    desktop.settings.changed.connect(follow_record_exclusions)
+    windows.languages_changed.connect(follow_record_exclusions)
+    desktop.connection_changed.connect(lambda *_: follow_record_exclusions())
+    windows.record_wanted.connect(toggle_record)
+    windows.clip_failed.connect(recording_failed, Qt.ConnectionType.QueuedConnection)
     sentence_clips = OwnedSentenceClips(
         clips,
         lambda: archive,
@@ -8408,6 +8412,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
     def _end_recording_session(_summary: object) -> None:
         clips.end_session()
+        interface.transcripts.recording_started(MIC, None)
         auto_record_paused.clear()
         auto_recorded.clear()
         for window in windows.windows.values():
@@ -8988,12 +8993,38 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         checkout_work.run(partial(call, device, value), received)
 
     def checkout(
-        offer: Offer, code: str | None, deliver: Callable[[QUrl | str], None]
+        offer: Offer, code: str | None, deliver: Callable[[QUrl | Offer | str], None]
     ) -> None:
+        from polyglotic_desktop.connection.open_beta import QuoteChanged
+
+        buyer = beta_account
+
+        def finished(result: QUrl | Offer | str) -> None:
+            if (
+                buyer is None
+                or beta_account is None
+                or buyer.billing_state != beta_account.billing_state
+                or buyer.registered != beta_account.registered
+                or upgrade is None
+                or not upgrade.isVisible()
+            ):
+                deliver("")
+            else:
+                deliver(result)
+
+        def shown(link: str) -> QUrl | Offer:
+            return QUrl(link)
+
+        def refused(error: AccountError) -> QUrl | Offer | str:
+            if isinstance(error, QuoteChanged):
+                return error.replacement
+            return account_error(error)
+
         billing_ask(
             lambda device, value: beta.checkout(device, value, offer, code),
-            deliver,
-            QUrl,
+            finished,
+            shown,
+            refused,
         )
 
     def check_code(code: str, deliver: Callable[[PriceList | str], None]) -> None:
@@ -9636,7 +9667,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
     )
     active_sources.append(sources)
     if interface.history is not None:  # History on (1027): what each source is
-        wire_history(interface.history, sources, desktop)
+        wire_history(interface.history, sources, desktop, windows=windows)
         follow_record_exclusions()
     from polyglotic_desktop.main.session_retention import wire_session_retention
 

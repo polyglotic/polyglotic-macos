@@ -70,6 +70,7 @@ class CaptionTopLevel(QWidget):
     def __init__(self) -> None:
         super().__init__(None, CAPTION_WINDOW_FLAGS)
         self._side_panel: QWidget | None = None
+        self._side_panel_open = False
         self._panel_margins = QMargins()
         self._panel_width: int | None = None
         self._floating: tuple[QRect, Qt.WindowType] | None = None
@@ -121,23 +122,31 @@ class CaptionTopLevel(QWidget):
         elif rect != self._place():
             self.setGeometry(to_qrect(rect))
 
+    def set_side_panel_open(self, shown: bool) -> None:
+        """Record whether the side panel is currently visible for this host."""
+        self._side_panel_open = bool(shown)
+
     def show_side_panel(self, panel: QWidget) -> None:
         if self._side_panel is panel:
+            self.set_side_panel_open(True)
             return
         self._side_panel = panel
         self._fit_side_panel(self._place())
         panel.show()
         panel.raise_()
+        self.set_side_panel_open(True)
 
     def close_side_panel(self) -> None:
         panel = self._side_panel
         if panel is None:
+            self.set_side_panel_open(False)
             return
         caption = self._place()
         self._side_panel = None
         self._panel_margins = QMargins()
         panel.hide()
         self.setGeometry(to_qrect(caption))
+        self.set_side_panel_open(False)
 
     def set_panel_width(self, width: int) -> None:
         self._panel_width = width

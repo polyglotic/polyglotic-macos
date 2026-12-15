@@ -27,21 +27,25 @@ text never conflict in a binary.
 import subprocess
 import sys
 import tempfile
+from hashlib import sha256
 from pathlib import Path
 
 import PySide6
+from PySide6.QtCore import qVersion
 
 from polyglotic_desktop.ui import interface_language
 from tools.i18n import carry, draft, extract, keep, review, snapshot, ts
 
 TS_DIR = extract.REPO / "translations"
 QM_DIR = extract.SOURCE / "ui" / "assets" / "translations"
+STAMP = extract.REPO / "build" / "translations.sha256"
 SNAPSHOT = extract.REPO / "tests" / "facades" / "messages.json"
 # each interface language offered has a file; English's holds only its
 # counts' two forms (-> True: plurals only)
 LANGUAGES = {
     code: code == interface_language.ENGLISH for code in interface_language.OFFERED
 }
+LRELEASE_FLAGS = ("-silent",)
 # PySide6's own copy, beside the package on every platform
 LRELEASE = Path(PySide6.__file__).parent / (
     "lrelease.exe" if sys.platform == "win32" else "lrelease"
@@ -64,10 +68,33 @@ def expected_ts(language: str, found: extract.Found) -> str:
 
 def compile_qm(source: Path, target: Path) -> None:
     subprocess.run(
-        [str(LRELEASE), "-silent", str(source), "-qm", str(target)],
+        [str(LRELEASE), *LRELEASE_FLAGS, str(source), "-qm", str(target)],
         check=True,
         capture_output=True,
     )
+
+
+def _inputs() -> bytes:
+    recipe = (*LRELEASE_FLAGS, PySide6.__version__, qVersion())
+    digest = sha256("\0".join(recipe).encode())
+    for language in LANGUAGES:
+        digest.update(language.encode())
+        digest.update(sha256(ts_path(language).read_bytes()).digest())
+    return digest.digest()
+
+
+def ensure_built() -> None:
+    """Reuse CI's build across pytest batches and repeated UI lab runs."""
+    try:
+        digest = sha256(_inputs())
+        for language in LANGUAGES:
+            digest.update(sha256(qm_path(language).read_bytes()).digest())
+        if STAMP.read_bytes() == digest.hexdigest().encode():
+            return
+    except OSError:
+        # Only the build itself needs to diagnose missing or unreadable files.
+        pass
+    build(QM_DIR)
 
 
 def build(folder: Path = QM_DIR) -> list[Path]:
@@ -75,15 +102,27 @@ def build(folder: Path = QM_DIR) -> list[Path]:
     app's, by default). A file already the same isn't rewritten, so an app
     running from this checkout keeps the one it has open."""
     folder.mkdir(parents=True, exist_ok=True)
+    inputs = _inputs() if folder == QM_DIR else None
+    digest = sha256(inputs or b"")
     built = []
     with tempfile.TemporaryDirectory() as scratch:
         for language in LANGUAGES:
             fresh = Path(scratch) / f"{language}.qm"
             compile_qm(ts_path(language), fresh)
             target = folder / qm_path(language).name
-            if not target.exists() or target.read_bytes() != fresh.read_bytes():
-                target.write_bytes(fresh.read_bytes())
+            data = fresh.read_bytes()
+            digest.update(sha256(data).digest())
+            if not target.exists() or target.read_bytes() != data:
+                target.write_bytes(data)
             built.append(target)
+    # Only certify a complete app build with unchanged sources. A torn stamp
+    # cannot match the full digest, so concurrent readers safely miss.
+    if inputs is not None and inputs == _inputs():
+        try:
+            STAMP.parent.mkdir(parents=True, exist_ok=True)
+            STAMP.write_bytes(digest.hexdigest().encode())
+        except OSError as error:
+            print(f"Cannot cache translation build: {error}", file=sys.stderr)
     return built
 
 

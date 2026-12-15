@@ -28,7 +28,6 @@ from typing import Any
 
 import yaml
 from tests.test_exchange import Heard
-from tools.protocol_examples import digest
 from tools.tracking_plan import MANIFEST, PLAN, read_manifest
 
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
@@ -49,6 +48,7 @@ from polyglotic_desktop.perf.trace_summary import (
     SessionTimelines,
 )
 from polyglotic_desktop.ports.capture import SourceCategory
+from tools import protocol_examples
 
 Props = dict[str, protocol.UsageValue]
 Sent = tuple[str, Props]
@@ -58,8 +58,8 @@ WAITING_FOR_THE_SERVER: dict[str, str] = {}
 server pull request that adds it: each is dropped by a server without it."""
 
 AT = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)
-OSES = ("windows-10", "windows-11", "macos-26")
-"""`AppInfo.os` as the app can say it: Windows' two, and a Mac's form."""
+OSES = ("windows-10", "windows-11", "macos-26", "linux-6")
+"""Representative `AppInfo.os` values for each supported platform."""
 
 
 # -- the plan, and the server's check of it -----------------------------------------
@@ -294,7 +294,11 @@ def test_the_copy_of_the_plan_is_the_one_its_manifest_names() -> None:
     """Changed only by `tools/tracking_plan.py` (decision 0271)."""
     commit, sha = read_manifest()
     assert re.fullmatch(r"[0-9a-f]{40}", commit), MANIFEST
-    assert digest(PLAN.read_bytes()) == sha, "run tools/tracking_plan.py copy"
+    examples_commit, _ = protocol_examples.read_manifest()
+    assert commit == examples_commit, "refresh both copies with the same Server --ref"
+    assert protocol_examples.digest(PLAN.read_bytes()) == sha, (
+        "run tools/tracking_plan.py copy"
+    )
 
 
 def test_every_event_the_app_can_send_fits_the_plan() -> None:

@@ -1,4 +1,4 @@
-"""The first-kept notice follows the real recording and archive choices."""
+"""Change opens retention settings. Both notice actions preserve the session and audio."""
 
 from __future__ import annotations
 
@@ -312,7 +312,7 @@ def test_expected_notice_matches_platform_wording(
 
 
 @pytest.mark.parametrize("action", ["change", "ok"])
-def test_first_kept_notice_and_selective_discard_survive_restart(
+def test_first_kept_notice_stays_dismissed_and_recordings_survive_restart(
     tmp_path: Path, action: str
 ) -> None:
     for stage in ("first", "reopen"):

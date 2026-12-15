@@ -5,6 +5,7 @@ import gc
 import os
 import weakref
 from collections.abc import Callable, Iterable, Iterator
+from pathlib import Path
 
 import pytest
 
@@ -27,6 +28,31 @@ def qapp() -> Iterator[QApplication]:
         app.setProperty("interface_language", "en")  # English's counts, numbers
         install(app, "en")
     yield app
+
+
+@pytest.fixture(scope="session")
+def japanese_reading_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Share the immutable sample pack and its 110 MiB Sudachi dictionary.
+    Each test opens its own readers and keeps learning data in its own profile.
+    """
+    from tests.lexicon.sample import FakeDictionaryFile
+    from tests.sudachi import stage_sudachi_for_reading
+    from tests.ui.test_dictionary_fallbacks import pack
+
+    from polyglotic_desktop import main
+    from polyglotic_desktop.ports.dictionary import EntryRecord
+
+    folder = tmp_path_factory.mktemp("japanese-readings")
+    stage_sudachi_for_reading(folder / main.JAPANESE_DICTIONARY)
+    entries = FakeDictionaryFile(
+        [
+            EntryRecord("jmdict:1", "友達", "", "ともだち", ("friend",), 300),
+            EntryRecord("jmdict:2", "飲む", "", "のむ", ("to drink",), 400),
+            EntryRecord("jmdict:3", "東京", "", "とうきょう", ("Tokyo",), 200),
+        ],
+        {"友達": ["jmdict:1"], "飲む": ["jmdict:2"], "東京": ["jmdict:3"]},
+    )
+    return pack(folder, "jmdict-en", "ja", entries)
 
 
 @pytest.fixture(autouse=True)

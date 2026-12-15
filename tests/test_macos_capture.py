@@ -7,7 +7,6 @@ on real Core Audio - is in 411's report, for 410's macOS job."""
 
 import logging
 import os
-import re
 import sys
 import threading
 import time
@@ -38,7 +37,6 @@ from polyglotic_desktop.platform.macos.capture import (
     mono_float,
     taps_supported,
 )
-from polyglotic_desktop.platform.windows import categories as windows_categories
 from polyglotic_desktop.ports.capture import NOT_ALLOWED, AudioCapture, SourceCategory
 
 SR = 16000
@@ -325,22 +323,7 @@ def test_a_process_that_ended_is_not_alive() -> None:
 # -- known apps -----------------------------------------------------------------
 
 
-def _plan_id(public_name: str) -> str:
-    """A public name as the tracking plan's known-apps list spells it
-    (`Google Chrome` -> `google-chrome`); the app itself no longer sends
-    one (polyglotic-hq DECISIONS.md #304)."""
-    return "-".join(re.findall("[a-z0-9]+", public_name.lower()))
-
-
-def test_every_public_name_is_one_windows_list_and_the_tracking_plan_have() -> None:
-    """A Mac app's public name may leave the Mac only if the tracking plan
-    lists it (DECISIONS.md #30): Windows' list is tied to the plan by its
-    own test, so the Mac's must be a part of Windows'."""
-    windows = {_plan_id(n) for n in windows_categories.known_names()}
-    assert {_plan_id(n) for n in categories.known_names()} <= windows
-
-
-def test_mac_only_apps_have_a_category_but_no_public_name() -> None:
+def test_mac_only_apps_have_a_category_and_a_local_label() -> None:
     assert categories.category_of("com.apple.Safari") is SourceCategory.BROWSER
     assert categories.known_name("com.apple.Safari") is None
     assert categories.shown_name("com.apple.Safari") == "Safari"

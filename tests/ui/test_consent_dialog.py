@@ -5,6 +5,7 @@ choice of its own."""
 
 import logging
 import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from xml.etree import ElementTree
@@ -582,38 +583,66 @@ def test_usage_statistics_say_which_app_names_are_shared(qapp: QApplication) -> 
         assert named not in text
 
 
-def _usage_text(dialog: ConsentDialog) -> str:
-    (usage,) = [
-        label
-        for label in dialog.findChildren(QLabel)
-        if label.accessibleName() == "usage.detail"
+def _usage_text() -> tuple[str, str]:
+    dialog = ConsentDialog(None)
+    try:
+        (usage,) = [
+            label
+            for label in dialog.findChildren(QLabel)
+            if label.accessibleName() == "usage.detail"
+        ]
+        return dialog.usage.text(), usage.text()
+    finally:
+        dialog.close()
+
+
+def _app_labels_in(text: str) -> list[str]:
+    labels = {label for _, label in windows_apps._KNOWN.values()}
+    for platform in (linux_apps, macos_apps):
+        labels.update(label for _, label, _ in platform._KNOWN_APPS.values())
+    # Some apps are offered before playback even without a known executable.
+    for platform in (linux_apps, macos_apps, windows_apps):
+        labels.update(app.title for app in platform.COMMON_APPS)
+    # ASCII boundaries exclude Arc in Archives but let labels touch
+    # Japanese text. A trailing + in Disney+ isn't a word character.
+    return sorted(
+        name
+        for name in labels
+        if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.ASCII)
+    )
+
+
+def test_usage_check_catches_local_labels_without_matching_parts_of_words() -> None:
+    text = "ArchivesでSafariを使用。Rhythmbox, Disney+, Honkai: Star Rail."
+    assert _app_labels_in(text) == [
+        "Disney+",
+        "Honkai: Star Rail",
+        "Rhythmbox",
+        "Safari",
     ]
-    return usage.text()
 
 
 def test_the_usage_choice_names_no_app_in_any_language(qapp: QApplication) -> None:
-    """In every interface language the usage choice names none of the
-    known-apps lists' public names (DECISIONS #304): each catalogue's own
-    translation, through the dialog the learner sees."""
-    names = (
-        windows_apps.known_names() | linux_apps.known_names() | macos_apps.known_names()
-    )
-    assert {"Google Chrome", "Spotify", "Steam", "Discord"} <= names
-    english = _usage_text(ConsentDialog(None))
-    named: dict[str, list[str]] = {}
+    """Check the usage checkbox and its explanation as rendered (#304)."""
+    choices = {ENGLISH: _usage_text()}
     for language in sorted(set(OFFERED) - {ENGLISH}):
         installed = install(qapp, language)
         try:
             assert f"polyglotic_{language}.qm" in [
                 Path(t.filePath()).name for t in installed
             ]
-            text = _usage_text(ConsentDialog(None))
+            choices[language] = _usage_text()
         finally:
             for translator in installed:
                 qapp.removeTranslator(translator)
             QLocale.setDefault(formats(ENGLISH, QLocale.system()))
-        assert text != english, f"{language}: not translated"
-        if found := sorted(name for name in names if name in text):
+        assert choices[language][1] != choices[ENGLISH][1], (
+            f"{language}: not translated"
+        )
+
+    named: dict[str, list[str]] = {}
+    for language, (title, detail) in choices.items():
+        if found := _app_labels_in(f"{title}\n{detail}"):
             named[language] = found
     assert named == {}
 

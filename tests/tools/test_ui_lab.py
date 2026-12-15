@@ -643,9 +643,8 @@ def test_words_first_show_slow_every_time_is_a_budgets_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """polyglotic-hq 578: a first show over its budget on most of the five
-    pages - a real slowdown, or a slower machine - fails as a budget, in
-    `budget_judge`'s words (`remote_test.py`'s BUDGET), not as a bare
-    assertion GitHub's machines can't tell from a broken test."""
+    pages triggers the budget diagnostic so the report names the timing
+    limit that was exceeded."""
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
     monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.setattr(budget_judge, "JUDGED", [])  # not in the run's summary

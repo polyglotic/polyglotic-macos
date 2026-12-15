@@ -605,7 +605,6 @@ def test_new_upgrade_copy_is_drafted_in_each_language(
     Using the page (rather than translating isolated strings) also proves that
     amounts and the server's renewal date survive translated placeholders.
     """
-    i18n.build()
     source_allowance = (
         "A daily free allowance: about 20 minutes of listening.*\n"
         "*Available while capacity allows. The amount can vary and may be "
@@ -744,7 +743,6 @@ def test_three_and_six_month_terms_use_independent_grammatical_forms(
     six: tuple[str, str, str],
 ) -> None:
     """The real page uses each term's noun form in all three buyer messages."""
-    i18n.build()
     installed = install(qapp, language)
     try:
         quarter = Offer(

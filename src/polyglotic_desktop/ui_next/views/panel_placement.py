@@ -1,7 +1,14 @@
 """Place the side panel within the caption window's expanded frame."""
 
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next.views.placement import Rect
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 PANEL_MIN_WIDTH_PX = 320
 """Logical pixels. The redesign's minimum usable tab width (1017 §4)."""
@@ -23,11 +30,25 @@ PANEL_HEIGHT_PX = tunable(
 )
 PANEL_GAP_PX = tunable(
     "side_panel.gap",
-    8,
+    0,
     "px",
     (0, 24),
-    source="HQ 1017 section 4. Space between the caption and review surfaces.",
+    source="HQ 3043: Option A 'one piece of glass' joins caption window and docked panel with a hairline seam.",
 )
+DOCKED_PANEL_MIN_OPACITY = tunable(
+    "side_panel.min_opacity",
+    0.90,
+    "opacity",
+    (0.80, 1.0),
+    source="HQ 3043: readability floor (~90 %) for small text in the docked glass panel.",
+)
+
+
+def docked_panel_opacity(look: CaptionLook) -> float:
+    """Effective docked glass opacity: follows How solid above the readability floor."""
+    return min(1.0, max(look.text_opacity, DOCKED_PANEL_MIN_OPACITY.value))
+
+
 CARD_PAD_PX = tunable(
     "side_panel.card_pad",
     8,

@@ -230,9 +230,11 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             for window in leaving:
                 if window.host is self:
                     window.set_host(None)
+                window.set_side_panel_open(window._side_panel is not None)
             for window in windows:
                 window.set_host(self, notify=False)
                 window.set_locked(self.locked)
+                window.set_side_panel_open(self._side_panel_open)
             if not windows:
                 self._band_in.stop()
                 self._band_out.stop()
@@ -252,6 +254,11 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             for window in windows:
                 window.show()
                 window.host_changed()  # its neighbours, its strip's room
+
+    def set_side_panel_open(self, shown: bool) -> None:
+        super().set_side_panel_open(shown)
+        for column in self.columns:
+            column.set_side_panel_open(shown)
 
     def remove(self, window: CaptionWindow) -> None:
         """A column whose window is closing goes, as it is: no window of its

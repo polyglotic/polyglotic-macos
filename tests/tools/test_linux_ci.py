@@ -16,7 +16,7 @@ from tools import ci_workers, linux_ci
 
 
 def run_lane(
-    root: Path, lane: str, *, with_time: bool = True
+    root: Path, lane: str, *, with_time: bool = True, options: str = ""
 ) -> subprocess.CompletedProcess[str]:
     project = Path(__file__).resolve().parents[2]
     (root / "pytest.ini").write_text("[pytest]\nmarkers = timing: wall clock\n")
@@ -41,7 +41,7 @@ def run_lane(
             "GITHUB_STEP_SUMMARY": str(root / "summary"),
             "PYTHONPATH": os.pathsep.join(map(str, (project / "src", project))),
             # Expose the judge's warning on a passing test.
-            "PYTEST_ADDOPTS": "-s --tb=short",
+            "PYTEST_ADDOPTS": f"-s --tb=short {options}",
             "GITHUB_ACTIONS": "true",
             "RUNNER_ENVIRONMENT": "self-hosted",
             "GITHUB_EVENT_NAME": "pull_request",
@@ -137,6 +137,78 @@ def test_empty_functional_batch_keeps_a_session_failure_and_skips_handoff(
     assert result.returncode == 1, result.stdout + result.stderr
     assert "functional batch 1 exited 1" in result.stdout
     assert not (tmp_path / "env").exists()
+
+
+def test_failed_assertion_keeps_complete_timing_selection_but_not_durations(
+    tmp_path: Path,
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_failed.py").write_text(
+        "from pathlib import Path\nPath('collected').touch()\ndef test_bad(): assert False\n"
+    )
+    (tests / "test_timed.py").write_text(
+        "import pytest\n@pytest.mark.timing\ndef test_timed(): pass\n"
+    )
+    history = tmp_path / ".polyglotic-ci" / "desktop-functional.json"
+    history.parent.mkdir()
+    previous = '{"tests/test_timed.py": 100}'
+    history.write_text(previous)
+
+    ordinary = run_lane(tmp_path, "functional")
+    assert ordinary.returncode == 1, ordinary.stdout + ordinary.stderr
+    assert "1 failed, 0 passed" in ordinary.stdout
+    assert history.read_text() == previous
+    collected = tmp_path / "collected"
+    collected.unlink()
+    timing = run_lane(tmp_path, "timing")
+    assert timing.returncode == 0, timing.stdout + timing.stderr
+    assert timing.stdout.strip().endswith("1 passed")
+    assert not collected.exists()
+
+
+@pytest.mark.parametrize(
+    ("cause", "code", "source", "options"),
+    [
+        ("collection", 2, "raise RuntimeError('collection failed')", ""),
+        ("setup", 1, "def setup_module(): assert False\ndef test_case(): pass", ""),
+        ("stop", 1, "def test_fail(): assert False\ndef test_next(): pass", "-x"),
+        ("partial", 0, "def test_case(): pass", "-k test_timed"),
+    ],
+    ids=["collection", "setup", "fail-fast", "partial"],
+)
+def test_incomplete_or_erroneous_batches_never_narrow_timing(
+    tmp_path: Path, cause: str, code: int, source: str, options: str
+) -> None:
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_timed.py").write_text(
+        "import pytest\n@pytest.mark.timing\ndef test_timed(): pass\n"
+    )
+    (tests / f"test_{cause}.py").write_text(source)
+    ordinary = run_lane(tmp_path, "functional", options=options)
+    assert ordinary.returncode == code, ordinary.stdout + ordinary.stderr
+    assert not (tmp_path / "env").exists()
+
+
+def test_timing_handoff_rejects_incomplete_or_cross_batch_lists(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = tmp_path / "env"
+    monkeypatch.setenv("GITHUB_ENV", str(env))
+    monkeypatch.chdir(tmp_path)
+    for name in ("a.py", "b.py"):
+        Path(name).touch()
+    batches = [["a.py"], ["b.py"]]
+    (tmp_path / "1").mkdir()
+    (tmp_path / "1/timing.json").write_text('["a.py"]')
+    (tmp_path / "2").mkdir()
+    second = tmp_path / "2/timing.json"
+    for invalid in (None, "[", "{}", '["a.py"]'):
+        if invalid is not None:
+            second.write_text(invalid)
+        linux_ci._handoff(batches, tmp_path)
+        assert not env.exists()
 
 
 def test_timing_handoff_handles_mixed_marks_and_recollects_changed_files(
@@ -496,6 +568,68 @@ def test_lane_measures_fs_out_and_peak_scratch_and_reports_top_10_writers(
     assert captured.out.strip().endswith("12 passed")
 
 
+def test_only_ci_batches_report_the_largest_test_writers(tmp_path: Path) -> None:
+    if sys.platform != "linux":
+        pytest.skip("Linux filesystem accounting")
+    import resource
+
+    # tmpfs doesn't charge output blocks, even for real writes.
+    before = resource.getrusage(resource.RUSAGE_SELF).ru_oublock
+    (tmp_path / "probe").write_bytes(bytes(4096))
+    if resource.getrusage(resource.RUSAGE_SELF).ru_oublock == before:
+        pytest.skip("test directory does not account filesystem output")
+
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    (tests / "test_output.py").write_text(
+        """
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+
+@pytest.fixture
+def data():
+    Path("setup").write_bytes(bytes(131072))
+    yield
+    write = "from pathlib import Path; Path('teardown').write_bytes(bytes(131072))"
+    subprocess.run([sys.executable, "-c", write], check=True)
+
+
+def test_fixture(data):
+    pass
+
+
+@pytest.mark.parametrize("size", range(1, 7))
+def test_write(size):
+    Path(str(size)).write_bytes(bytes(size * 16384))
+"""
+    )
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = re.findall(r"(\d+) blocks  tests/test_output.py::(\S+)", result.stdout)
+    assert len(rows) == 5, result.stdout
+    # Filesystem allocation can tie adjacent sizes. Check the measured order.
+    blocks = [int(count) for count, _ in rows]
+    assert blocks == sorted(blocks, reverse=True)
+    assert rows[0][1] == "test_fixture"
+    assert blocks[0] >= 512  # Setup plus the child waited for in teardown.
+
+    command = [sys.executable, "-m", "pytest", "-q", "-p", "tools.pytest_empty_ok"]
+    ordinary = subprocess.run(
+        [*command, "tests/test_output.py::test_write[1]"],
+        cwd=tmp_path,
+        env={**os.environ, "PYTHONPATH": str(Path(__file__).resolve().parents[2])},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "filesystem writers" in result.stdout
+    assert "filesystem writers" not in ordinary.stdout
+
+
 def test_real_lane_measures_scratch_size_before_cleanup(tmp_path: Path) -> None:
     tests = tmp_path / "tests"
     tests.mkdir()
@@ -747,3 +881,52 @@ def test_missing_report_without_new_fault_omits_old_trace(
     assert "Fatal Python error" not in second
     assert "stale-3011" not in second
     assert "redirected-3011" not in second
+
+
+def test_lane_shares_release_src_cache_across_batches_and_cleans_readonly_entries(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("POLYGLOTIC_TEST_WORKERS", "1")
+    tests = tmp_path / "tests"
+    tests.mkdir()
+    first = tests / "test_batch_one.py"
+    first.write_text(
+        """
+import os
+from pathlib import Path
+
+
+def test_populate_cache():
+    cache = Path(os.environ["POLYGLOTIC_RELEASE_SRC_CACHE"])
+    assert cache.is_dir()
+    assert not cache.is_relative_to(Path(os.environ["TMPDIR"]))
+    pkg = cache / "deadbeef" / "src" / "pkg"
+    pkg.mkdir(parents=True)
+    mod = pkg / "__init__.py"
+    mod.write_text("OK = True\\n", encoding="utf-8")
+    mod.chmod(0o444)
+    pkg.chmod(0o555)
+    (cache / "deadbeef" / "src").chmod(0o555)
+    (cache / "deadbeef").chmod(0o555)
+    Path("cache_path.txt").write_text(str(cache), encoding="utf-8")
+""",
+        encoding="utf-8",
+    )
+    second = tests / "test_batch_two.py"
+    body = """
+import os
+from pathlib import Path
+
+
+def test_reuse_cache():
+    cache = Path(os.environ["POLYGLOTIC_RELEASE_SRC_CACHE"])
+    assert str(cache) == Path("cache_path.txt").read_text(encoding="utf-8")
+    assert (cache / "deadbeef" / "src" / "pkg" / "__init__.py").is_file()
+"""
+    second.write_text(body.ljust(first.stat().st_size), encoding="utf-8")
+
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert result.stdout.strip().endswith("2 passed")
+    cache_path = Path((tmp_path / "cache_path.txt").read_text(encoding="utf-8"))
+    assert not cache_path.exists()

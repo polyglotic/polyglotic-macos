@@ -129,13 +129,30 @@ def evidence(tmp_path_factory: pytest.TempPathFactory) -> Evidence:
     tmp_path = tmp_path_factory.mktemp("transcript-step1")
     pristine = tmp_path / "pristine"
     subprocess.run(
-        ["git", "worktree", "add", "--detach", str(pristine), BASE_COMMIT],
+        [
+            "git",
+            "worktree",
+            "add",
+            "--detach",
+            "--no-checkout",
+            str(pristine),
+            BASE_COMMIT,
+        ],
         cwd=ROOT,
         check=True,
         capture_output=True,
         text=True,
     )
     try:
+        # Check out only src/ (including bundled fonts) directly instead of
+        # `git sparse-checkout`, which enables extensions.worktreeConfig in
+        # the shared repo .git/config when not already set.
+        subprocess.run(
+            ["git", "-C", str(pristine), "checkout", BASE_COMMIT, "--", "src"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
         reference, repeat = tmp_path / "reference", tmp_path / "repeat"
         candidate = tmp_path / "candidate"
         _capture(reference, pristine, BASE_COMMIT)

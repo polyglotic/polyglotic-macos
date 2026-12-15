@@ -109,7 +109,13 @@ class _Timeline(QSlider):
         self.setSingleStep(SEEK_STEP_MS.value)
         self.setPageStep(SEEK_PAGE_MS.value)
         self.setAccessibleName(_tr("Audio position"))
+        self._custom_colors: tuple[str, str, str] | None = None
         self.set_ranges(duration_ms, ranges)
+
+    def set_surface_colors(self, colors: tuple[str, str, str] | None) -> None:
+        if self._custom_colors != colors:
+            self._custom_colors = colors
+            self.update()
 
     def set_ranges(
         self, duration_ms: int, ranges: tuple[tuple[float, float], ...]
@@ -166,9 +172,14 @@ class _Timeline(QSlider):
         option = QStyleOptionSlider()
         self.initStyleOption(option)
         theme = style.current()
-        gap_color = QColor(theme["TEXT_FAINT"])
-        track_color = QColor(theme["SURFACE_3"])
-        played_color = QColor(theme["ACCENT"])
+        if self._custom_colors is not None:
+            gap_color, track_color, played_color = (
+                QColor(c) for c in self._custom_colors
+            )
+        else:
+            gap_color = QColor(theme["TEXT_FAINT"])
+            track_color = QColor(theme["SURFACE_3"])
+            played_color = QColor(theme["ACCENT"])
         with QPainter(self) as painter:
             painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
             # Mark unrecorded stretches with dashed strokes and boundary ticks.
@@ -375,16 +386,44 @@ class SessionPlayback(QWidget):
         self._panel_mode = False
 
     def use_panel_transport(self) -> None:
-        """Reserve the narrow panel for the timeline. Its footer owns the steps."""
+        """Slim transport for the docked panel: prev/play/next over full-width timeline (DECISIONS #380)."""
         self._panel_mode = True
-        self.previous_caption.hide()
-        self.next_caption.hide()
+        self.previous_caption.show()
+        self.next_caption.show()
         self.skip_silences.setChecked(False)
         self.skip_silences.hide()
         self.speed.hide()
         self.space_hint.hide()
-        if layout := self.layout():
+        for widget in (self.elapsed, self.timeline, self.duration_label):
+            self._transport.removeWidget(widget)
+        self._transport.addStretch(1)
+        self._transport.setSpacing(style.px(4))
+        self._controls.setAlignment(Qt.AlignmentFlag.AlignVCenter)
+        self._controls.setSpacing(style.px(6))
+        self._controls.addWidget(self.elapsed)
+        self._controls.addWidget(self.timeline, 1)
+        self._controls.addWidget(self.duration_label)
+        if isinstance(layout := self.layout(), QBoxLayout):
+            layout.setDirection(QBoxLayout.Direction.TopToBottom)
             layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(style.px(4))
+
+    def set_surface_colors(
+        self,
+        *,
+        gap: str | None = None,
+        track: str | None = None,
+        played: str | None = None,
+        icon_ink: tuple[str, str, str] | None = None,
+    ) -> None:
+        """Apply Option A glass surface colors (or None to revert to app theme)."""
+        self.timeline.set_surface_colors(
+            (gap, track, played) if gap and track and played else None
+        )
+        for button in (self.previous_caption, self.next_caption):
+            if button.ink != icon_ink:
+                button.ink = icon_ink
+                button.update()
 
     def update_audio(
         self, audio: RecordedSession, continuation: RecordedSession | None = None
@@ -462,6 +501,10 @@ class SessionPlayback(QWidget):
         return handled
 
     def _fit_bar(self, box: QBoxLayout) -> None:
+        if self._panel_mode:
+            if box.direction() != QBoxLayout.Direction.TopToBottom:
+                box.setDirection(QBoxLayout.Direction.TopToBottom)
+            return
         timeline_hint = self.timeline.sizeHint().width()
         seek_width = max(timeline_hint, style.px(MINIMUM_SEEK_WIDTH))
         inline_width = (

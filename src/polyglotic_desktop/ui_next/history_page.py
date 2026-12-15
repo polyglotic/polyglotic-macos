@@ -1095,6 +1095,20 @@ class HistoryPage(QWidget):
                         self.delete_current()
                         key_event.accept()
                         return True
+                    if (
+                        key_event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                        and (
+                            key_event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+                        )
+                        == Qt.KeyboardModifier.NoModifier
+                        and (item := self.list.currentItem()) is not None
+                        and bool(item.flags() & Qt.ItemFlag.ItemIsEnabled)
+                    ):
+                        # Cocoa uses Return to edit a list item rather than
+                        # activating it; emit itemActivated once on every OS.
+                        self.list.itemActivated.emit(item)
+                        key_event.accept()
+                        return True
             elif kind == QEvent.Type.FocusIn:
                 focus_event = cast(QFocusEvent, event)
                 if (
@@ -1562,12 +1576,11 @@ class HistoryPage(QWidget):
             if self.session is not None and self.session.isVisible()
             else self.window()
         )
-        choice = QMessageBox(QMessageBox.Icon.Warning, title, body, parent=parent)
+        choice = QMessageBox(QMessageBox.Icon.Warning, title, title, parent=parent)
         choice.setObjectName("history.confirm_delete_sessions")
         if excluded_live:
-            choice.setInformativeText(
-                _tr("Live sessions can't be deleted and were left out.")
-            )
+            body += "\n\n" + _tr("Live sessions can't be deleted and were left out.")
+        choice.setInformativeText(body)
         checkbox = QCheckBox(
             _tr("Also delete saved sentences from these sessions, with their audio"),
             choice,

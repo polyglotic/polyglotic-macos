@@ -2,15 +2,14 @@
 interface as `main` builds it (`new_interface` on a `DesktopApp` over a
 `JsonSettingsStore`), offscreen, on an old settings file with every field
 the Settings page and the caption window stopped reading set away from its
-default. It loads without error, Settings shows exactly its eight rows,
-each row changed once does what it says, the caption window draws the
-frozen values (REMOVALS.md's F rows), and a save keeps every retired key
-as it was (1663 section 1: nothing deleted, no value check narrowed).
+default. Settings shows search and the groups in `ROW_ORDER`. Changing
+current settings updates the interface while the caption window uses its
+fixed defaults for retired controls. Saving preserves the legacy keys.
 
 The page's picture comes back in the JUnit report: run with
 `-o junit_logging=system-out` and the PNG is base64 between the
 `SETTINGS_PNG` markers. The Readings and links detail at Light and Largest
-is between `SETTINGS_LINKS_PNG` markers (`remote_test.py` brings only the reports home)."""
+is between `SETTINGS_LINKS_PNG` markers."""
 
 import base64
 import json
@@ -108,7 +107,7 @@ def png_of(widget: QWidget) -> bytes:
     return bytes(data.data())
 
 
-def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
+def test_settings_changes_preserve_retired_keys_in_an_old_file(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     path = tmp_path / "settings.json"
@@ -169,10 +168,9 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
             frozen.edge,
             frozen.thickness,
         )
-        assert (drawn.link_line, drawn.reading_size, drawn.marks_in) == (
+        assert (drawn.link_line, drawn.reading_size) == (
             frozen.link_line,
             frozen.reading_size,
-            frozen.marks_in,
         )
         assert drawn.arrival == frozen.arrival
         assert (drawn.show_language, drawn.language_label) == (
@@ -186,7 +184,6 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
         assert drawn.vibrance == frozen.vibrance
         assert drawn.pause_hidden_after == frozen.pause_hidden_after
         assert drawn.show_on_speech is True  # REMOVALS.md: on, whatever was saved
-        assert drawn.curriculum_size == frozen.curriculum_size
         assert (drawn.reading_past, drawn.respelling_past) == (
             frozen.reading_past,
             frozen.respelling_past,
@@ -206,10 +203,11 @@ def test_an_old_file_meets_eight_rows_each_works_and_retired_keys_stay(
         # Quiet selection and class-coloured links survive only as stored
         # legacy values: neither is a live caption projection or control.
         assert not hasattr(drawn, "quiet")
+        assert not hasattr(drawn, "marks_in")
+        assert not hasattr(drawn, "curriculum_size")
         assert not hasattr(drawn, "colour_links_by_word_class")
         assert "quiet" not in window.controls
 
-        # Settings: everyday choices and one home for each of the eight rows.
         hub = interface.hub
         hub.window.resize(1100, 760)
         hub.window.show()

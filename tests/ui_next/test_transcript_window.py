@@ -5,6 +5,7 @@ its popover, and following the caption windows."""
 
 import csv
 import io
+import sys
 from collections.abc import Iterator
 from dataclasses import replace
 from functools import partial
@@ -304,7 +305,12 @@ def test_saved_tab_opens_navigation_and_alt_left_returns_to_its_place(
         QTest.keyClick(window.list, Qt.Key.Key_BracketRight)
         assert window.line_count.text() == "1 of 12 saved"
 
-        QTest.keyClick(window.list, Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        back_key, back_mods = (
+            (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
+            if sys.platform == "darwin"
+            else (Qt.Key.Key_Left, Qt.KeyboardModifier.AltModifier)
+        )
+        QTest.keyClick(window.list, back_key, back_mods)
         assert window.saved_tab.isChecked()
         assert window.transcript.scroll.anchor == anchor
         assert window.line_navigation.isHidden()

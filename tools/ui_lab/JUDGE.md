@@ -19,12 +19,17 @@ interface offscreen and writes `build/ui-lab/judge/`:
 | `<state>.png` | Each state full size. Open one when a detail matters: a sheet halves the text. |
 | `annotated/<state>.png` | A state's picture with its findings drawn on it: a numbered box around each one that has a place (the design detector's), and every finding listed under the picture by its number. Only for states with findings. Read it beside `design.md`: the box shows at once whether a finding is the thing you think it is. |
 | `findings.md` | The code checks' findings: clipped and small text, contrast, accessible names, keyboard reach, horizontal scrollbars, squashed layouts. |
-| `design.md` | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks one not in the baseline, which fails the gate. The rest are the backlog to work down: fix one, then `design --accept` in the same pull request. |
+| `design.md` | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks findings absent from the reference machine’s baseline. The rest are the backlog to work down: fix one, then `design --accept` in the same pull request. |
 | `timings.md` | Every timed action against its budget. |
 | `goldens.md` | Each picture against its approved golden. |
 
-The code checks, budgets and goldens are already gates in CI. **The judge
-looks for what they can't see:**
+The judge reports findings without failing the run. With `--gate`, a
+recognized machine checks timings and code findings. Picture and design
+checks gate independently once approved in [machines.toml](machines.toml).
+Missing pictures only gate on the CI machine. An unknown machine reports
+findings and timings without comparing against a reference machine.
+
+**Review these alongside the automated checks**
 - 109's principles;
 - consistency of spacing and alignment, and hierarchy;
 - the glossary's words;
@@ -55,7 +60,7 @@ looks for what they can't see:**
    - start from ENGINEERING.md's checklist, with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
 6. **Re-run.**
    - Run `uv run python -m tools.ui_lab --gate`: the budgets and the checks must pass.
-   - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; plain `approve` runs every state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
+   - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; omitting `--only` runs every visual state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
    - **Look at every golden you approve** (the state's PNG against `git show HEAD:tools/ui_lab/goldens/<machine>/<state>.png`). Never approve a picture you haven't looked at.
    - Commit the goldens with the fix. The pull request shows before and after.
 7. **Repeat** from step 2 until a full pass files no blocker or should, or you reach your brief's limit (3 passes, or its time). Then report:

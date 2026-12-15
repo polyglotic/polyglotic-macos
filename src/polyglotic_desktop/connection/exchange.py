@@ -365,14 +365,10 @@ class DataExchange:
                 or not allowed_lookup_gap(word, language)
             ):
                 return False
-            event_id = self._new_id()
-            self._add(
-                LEARNING,
-                event_id,
-                protocol.LearningEvent(
-                    kind="lookup_empty", language=language, word=word
-                ),
+            event = protocol.LearningEvent(
+                kind="lookup_empty", language=language, word=word
             )
+            self._add(LEARNING, self._new_id(), event)
         self.wake()
         return True
 
@@ -740,8 +736,11 @@ class DataExchange:
                     break
                 key, taken, message = made
                 del items[: len(taken)]
-                self._awaiting[key] = [w.id for w in taken]
-                self._sent.update(w.id for w in taken)
+                if key is None:
+                    self._outbox.remove(w.id for w in taken)
+                else:
+                    self._awaiting[key] = [w.id for w in taken]
+                    self._sent.update(w.id for w in taken)
                 out.append(message)
         held = self._asked is not None or DELETE in self._awaiting
         while self._resync and not held and len(self._awaiting) < AWAITING_MAX:
@@ -750,8 +749,9 @@ class DataExchange:
                 break
             key, taken, message = made
             del self._resync[: len(taken)]
-            self._awaiting[key] = [w.id for w in taken]
-            self._resyncing.add(key)
+            if key is not None:
+                self._awaiting[key] = [w.id for w in taken]
+                self._resyncing.add(key)
             out.append(message)
         if self._sync_wanted and not self._syncing and DELETE not in self._awaiting:
             since = self._cursors().get(self._dictionary)
@@ -973,57 +973,71 @@ class DataExchange:
 
     def _message(
         self, kind: str, items: list[Waiting]
-    ) -> tuple[str, list[Waiting], str] | None:
-        """The next message of `kind` from the front of `items`: the key its
-        answer comes back under, the items it carries, and the message.
-        Items this version can't read are dropped from `items` and the
-        outbox (`_read`); None if that leaves none."""
+    ) -> tuple[str | None, list[Waiting], str] | None:
+        """Build the next message of `kind`: answer key (None for standalone
+        `lookup_empty`), carried items, and encoded frame, or None."""
         first = items[0]
-        if kind == CONSENT:
-            return first.id, [first], first.body
-        if kind == DELETE:
-            return DELETE, [first], first.body
-        batch = self._new_id()
-        message: protocol.Message
+        if kind in (CONSENT, DELETE):
+            return (first.id if kind == CONSENT else DELETE), [first], first.body
         if kind == LEARNING:
             taken, events = self._read(
-                items, self._limits.learning_events, protocol.LearningEvent
+                items,
+                self._limits.learning_events,
+                protocol.LearningEvent,
+                alone=lambda e: e.kind == "lookup_empty",
             )
-            message = protocol.Learning(batch=batch, events=tuple(events))
-        elif kind == EXPOSURES:  # protocol.md: 31 days a message
+            if not taken:
+                return None
+            key = None if events[0].kind == "lookup_empty" else self._new_id()
+            body: protocol.Message = protocol.Learning(batch=key, events=tuple(events))
+            return key, taken, protocol.encode(body)
+        batch = self._new_id()
+        if kind == EXPOSURES:  # protocol.md: 31 days a message
             taken, days = self._read(items, 31, protocol.ExposureDay)
-            message = protocol.Exposures(batch=batch, days=tuple(days))
+            body = protocol.Exposures(batch=batch, days=tuple(days))
         else:
             taken, usage = self._read(
                 items, self._limits.usage_events, protocol.UsageEvent
             )
-            message = protocol.Usage(batch=batch, events=tuple(usage))
-        if not taken:
-            return None
-        return batch, taken, protocol.encode(message)
+            body = protocol.Usage(batch=batch, events=tuple(usage))
+        return (batch, taken, protocol.encode(body)) if taken else None
 
     def _read(
-        self, items: list[Waiting], count: int, row: type[_Row]
+        self,
+        items: list[Waiting],
+        count: int,
+        row: type[_Row],
+        alone: Callable[[_Row], bool] = lambda _: False,
     ) -> tuple[list[Waiting], list[_Row]]:
-        """As many items from the front of `items` as one message takes
-        (`_fill`), each read as `row`. One this version can't read - written
-        by another version, say - is dropped from `items` and the outbox and
-        counted, and the message filled again without it: at every session's
-        open it failed the session (decision 0266)."""
-        while True:
-            taken = self._fill(items, count)
-            read: list[_Row] = []
-            unreadable: list[Waiting] = []
-            for item in taken:
-                try:
-                    read.append(row.model_validate_json(item.body))
-                except ValueError:  # pydantic's ValidationError, bad JSON too
-                    unreadable.append(item)
-            if not unreadable:
-                return taken, read
-            for item in unreadable:
-                items.remove(item)
+        """Read up to `count` front items fitting the text message limit; drop
+        unreadable rows (decision 0266) and isolate any item matching `alone`."""
+        room = self._limits.text_message_bytes - ROOM_BYTES
+        taken: list[Waiting] = []
+        read: list[_Row] = []
+        unreadable: list[Waiting] = []
+        size = 0
+        for item in items:
+            next_size = size + len(item.body.encode("utf-8")) + 1
+            if len(taken) >= count or (taken and next_size > room):
+                break
+            try:
+                parsed = row.model_validate_json(item.body)
+            except ValueError:  # pydantic's ValidationError, bad JSON too
+                unreadable.append(item)
+                continue
+            solo = alone(parsed)
+            if solo and taken:
+                break
+            taken.append(item)
+            read.append(parsed)
+            size = next_size
+            if solo:
+                break
+        if unreadable:
+            bad = {w.id for w in unreadable}
+            items[:] = [w for w in items if w.id not in bad]
             self._count_unreadable(unreadable)
+        return taken, read
 
     def _count_unreadable(self, rows: list[Waiting], removed: bool = False) -> None:
         """`rows` couldn't be read: dropped from the outbox (unless `removed`
@@ -1055,20 +1069,6 @@ class DataExchange:
                 return 0
             self._outbox.save_note(_UNREADABLE_TOLD, str(ever))
             return max(0, ever - told)  # none if the notes started again
-
-    def _fill(self, items: list[Waiting], count: int) -> list[Waiting]:
-        """As many items from the front as one message takes: at most
-        `count`, and within the server's text message size (500 status
-        events alone would be over it)."""
-        room = self._limits.text_message_bytes - ROOM_BYTES
-        taken: list[Waiting] = []
-        size = 0
-        for item in items[:count]:
-            size += len(item.body.encode("utf-8")) + 1
-            if taken and size > room:
-                break
-            taken.append(item)
-        return taken
 
 
 def _loaded(kept: str) -> object:

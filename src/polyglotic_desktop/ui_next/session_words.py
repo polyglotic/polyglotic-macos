@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import dataclass
+from datetime import datetime
+from typing import TYPE_CHECKING
 
 from PySide6.QtCore import QSize, Qt, Signal
 from PySide6.QtWidgets import (
@@ -19,19 +21,232 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.saved_words import SavedWord
+from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionLines
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
+from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.history_tiles import (
     SESSION_NEW_WORDS_LIMIT,
 )
 from polyglotic_desktop.ui_next.views.lookup import Learner
 
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.views.side_panel import PanelTranscript
+
 
 def _tr(text: str) -> str:
     return QApplication.translate("SessionPage", text)
+
+
+def _lookup_entry_details(
+    learner: Learner, surface: str, language: str | None, entry_id: EntryId
+) -> tuple[str, str, str, tuple[str, ...]]:
+    entry = next(
+        (e for e in learner.lookup(surface, language) if e.entry_id == entry_id), None
+    )
+    if entry is None:
+        return (surface, "", "", ())
+    return (
+        entry.headword or surface,
+        entry.traditional,
+        entry.reading,
+        tuple(entry.meanings),
+    )
+
+
+def toggle_saved_word(
+    learner: Learner | None,
+    *,
+    language: str | None,
+    entry_id: EntryId,
+    headword: str,
+    traditional: str,
+    reading: str,
+    meaning: str,
+    context: LookupContext,
+) -> bool:
+    """Toggle a session word's saved status in `learner`'s vocabulary."""
+    if learner is None:
+        return False
+    vocab = learner.of(language).vocabulary
+    if vocab.saved_word(entry_id) is not None:
+        vocab.unsave(entry_id)
+        return False
+    vocab.save(entry_id, headword, traditional, reading, meaning, context)
+    return True
+
+
+def _unknown_words(
+    learner: Learner, text: str, language: str | None, known: set[EntryId]
+) -> list[tuple[EntryId, EntryFacts, str]]:
+    if not text or not learner.learns(language) or not learner.of(language).ready:
+        return []
+    knowledge = learner.knowledge_of(language)
+    if knowledge is None:
+        return []
+    out: list[tuple[EntryId, EntryFacts, str]] = []
+    for word in learner.words_in(text, language):
+        facts = word.entry
+        if facts.is_name or facts.entry_id in known:
+            continue
+        if knowledge.known(facts).known:
+            known.add(facts.entry_id)
+            continue
+        out.append((facts.entry_id, facts, text[word.start : word.end]))
+    return out
+
+
+@dataclass(frozen=True, slots=True)
+class HeardWord:
+    facts: EntryFacts
+    text: str
+    language: str | None
+
+
+@dataclass(slots=True)
+class WordOccurrences:
+    word: HeardWord
+    lines: list[Line]
+    count: int = 0
+    headword: str = ""
+    traditional: str = ""
+    reading: str = ""
+    meaning: str = ""
+    meanings: tuple[str, ...] = ()
+    saved: bool = False
+    looked_up: bool = False
+
+
+class PanelWords:
+    """Session-scoped unfamiliar and saved words for the narrow docked session view."""
+
+    def __init__(
+        self,
+        learner: Learner | None,
+        *,
+        looked_up: Collection[EntryId] | None = None,
+    ) -> None:
+        self.learner = learner
+        self._looked_up = looked_up
+        self._cache: dict[int, tuple[Caption, tuple[HeardWord, ...]]] = {}
+        self._entries: dict[EntryId, tuple[str, str, str, tuple[str, ...]]] = {}
+
+    def _words(self, line: Line, caption: Caption) -> tuple[HeardWord, ...]:
+        learner = self.learner
+        language = caption.language
+        if learner is None or not learner.learns(language):
+            return ()
+        cached = self._cache.get(line.key)
+        if cached is not None and cached[0] is caption:
+            return cached[1]
+        if not learner.of(language).ready:
+            return ()
+        text = caption.original
+        result = tuple(
+            HeardWord(word.entry, text[word.start : word.end], language)
+            for word in learner.words_in(text, language)
+            if not word.entry.is_name
+        )
+        self._cache[line.key] = caption, result
+        return result
+
+    def unfamiliar(self, model: PanelTranscript) -> list[WordOccurrences]:
+        learner = self.learner
+        if learner is None:
+            return []
+        found: dict[EntryId, WordOccurrences] = {}
+        known: set[EntryId] = set()
+        looked_up_ids = set(self._looked_up) if self._looked_up is not None else set()
+        active = {line.key for line in model.session_lines}
+        self._cache = {k: v for k, v in self._cache.items() if k in active}
+        for line in model.all_lines:
+            caption = model.caption(line.key)
+            if caption is None:
+                continue
+            for word in self._words(line, caption):
+                entry_id = word.facts.entry_id
+                if entry_id in known:
+                    continue
+                occurrence = found.get(entry_id)
+                if occurrence is None:
+                    knowledge = learner.knowledge_of(word.language)
+                    if knowledge is None or knowledge.known(word.facts).known:
+                        known.add(entry_id)
+                        continue
+                    occurrence = found[entry_id] = WordOccurrences(word, [])
+                occurrence.count += 1
+                if not occurrence.lines or occurrence.lines[-1] is not line:
+                    occurrence.lines.append(line)
+        for entry_id, occ in found.items():
+            word = occ.word
+            if entry_id not in self._entries:
+                self._entries[entry_id] = _lookup_entry_details(
+                    learner, word.text, word.language, entry_id
+                )
+            headword, occ.traditional, occ.reading, occ.meanings = self._entries[
+                entry_id
+            ]
+            occ.headword = headword or word.text
+            occ.meaning = occ.meanings[0] if occ.meanings else ""
+            occ.saved = (
+                learner.of(word.language).vocabulary.saved_word(entry_id) is not None
+            )
+            occ.looked_up = entry_id in looked_up_ids and not occ.saved
+        return sorted(
+            found.values(),
+            key=lambda x: (
+                not x.looked_up,
+                -x.count,
+                x.word.facts.frequency_rank or float("inf"),
+            ),
+        )
+
+    def dictionary_ready(self) -> None:
+        self._cache.clear()
+        self._entries.clear()
+
+    def saved(self, model: PanelTranscript) -> list[tuple[SavedWord, Line]]:
+        learner = self.learner
+        if learner is None or not model.sources:
+            return []
+        start = min(view.started_at for _, view in model.sources.values())
+        end = datetime.now(start.tzinfo)
+        vocabs = {learner.vocabulary}
+        captions: dict[str, list[Line]] = {}
+        for line in model.session_lines:
+            if (cap := model.caption(line.key)) is not None:
+                for text in {
+                    cap.original,
+                    *(c.original for c in cap.clauses),
+                    *(r.text for r in line.rows),
+                }:
+                    if text:
+                        captions.setdefault(text, []).append(line)
+                if learner.learns(cap.language):
+                    vocabs.add(learner.of(cap.language).vocabulary)
+            for row in line.rows:
+                if learner.learns(row.language):
+                    vocabs.add(learner.of(row.language).vocabulary)
+        saved = [
+            (word, match)
+            for vocab in vocabs
+            for word in vocab.words_first_saved_between(start, end)
+            if (
+                match := next(
+                    (
+                        ln
+                        for ln in reversed(captions.get(word.source_sentence, []))
+                        if ln.started_at <= word.saved_at
+                    ),
+                    None,
+                )
+            )
+            is not None
+        ]
+        return sorted(saved, key=lambda item: item[0].saved_at, reverse=True)
 
 
 @dataclass(frozen=True, slots=True)
@@ -65,10 +280,8 @@ def unfamiliar_session_words(
     sort_by: str = "count",
 ) -> list[SessionWord]:
     """Rank unfamiliar words in `lines` by times heard, from learner statuses."""
-    if learner is None or not lines:
-        return []
     cap = SESSION_NEW_WORDS_LIMIT.value if limit is None else max(0, limit)
-    if cap == 0:
+    if learner is None or not lines or cap == 0:
         return []
     counts: dict[EntryId, int] = {}
     first: dict[
@@ -76,103 +289,64 @@ def unfamiliar_session_words(
         tuple[int, EntryFacts, str, str | None, int, str, int, str, str],
     ] = {}
     known: set[EntryId] = set()
-    order = 0
     for line in lines:
         language = line.spoken_language or default_language
-        if not learner.learns(language):
-            continue
-        tools = learner.of(language)
-        if not tools.ready:
-            continue
-        knowledge = learner.knowledge_of(language)
-        if knowledge is None:
-            continue
         original = line.edited_original or line.edited or line.original
-        if not original:
-            continue
-        translation = line.corrected_translation
-        for word in learner.words_in(original, language):
-            if word.entry.is_name:
-                continue
-            entry_id = word.entry.entry_id
-            if entry_id in known:
-                continue
+        for entry_id, facts, surface in _unknown_words(
+            learner, original, language, known
+        ):
             if entry_id not in counts:
-                if knowledge.known(word.entry).known:
-                    known.add(entry_id)
-                    continue
-                sid, source_number = (
+                sid, src_num = (
                     line_ref(line.number)
                     if line_ref is not None
                     else (line.session_id, line.number)
                 )
                 first[entry_id] = (
-                    order,
-                    word.entry,
-                    original[word.start : word.end],
+                    len(first),
+                    facts,
+                    surface,
                     language,
                     line.number,
                     sid,
-                    source_number,
+                    src_num,
                     original,
-                    translation,
+                    line.corrected_translation,
                 )
-                order += 1
-                counts[entry_id] = 0
-            counts[entry_id] += 1
-    if sort_by == "order":
-        ranked = sorted(counts, key=lambda entry_id: first[entry_id][0])[:cap]
-    else:
-        ranked = sorted(
-            counts,
-            key=lambda entry_id: (
-                -counts[entry_id],
-                first[entry_id][1].frequency_rank or float("inf"),
-                first[entry_id][0],
-            ),
-        )[:cap]
-    result: list[SessionWord] = []
-    for entry_id in ranked:
-        (
-            _order,
-            facts,
-            surface,
-            language,
-            display_number,
-            sid,
-            source_number,
-            original,
-            translation,
-        ) = first[entry_id]
-        entry = next(
-            (
-                item
-                for item in learner.lookup(surface, language)
-                if item.entry_id == entry_id
-            ),
-            None,
+            counts[entry_id] = counts.get(entry_id, 0) + 1
+    key_fn = (
+        (lambda eid: first[eid][0])
+        if sort_by == "order"
+        else (
+            lambda eid: (
+                -counts[eid],
+                first[eid][1].frequency_rank or float("inf"),
+                first[eid][0],
+            )
         )
-        headword = entry.headword if entry is not None else surface
-        traditional = entry.traditional if entry is not None else ""
-        reading = entry.reading if entry is not None else ""
-        meaning = entry.meanings[0] if entry is not None and entry.meanings else ""
+    )
+    result: list[SessionWord] = []
+    for entry_id in sorted(counts, key=key_fn)[:cap]:
+        _, facts, surface, lang, disp_no, sid, src_no, orig, trans = first[entry_id]
+        head, trad, reading, meanings = _lookup_entry_details(
+            learner, surface, lang, entry_id
+        )
         result.append(
             SessionWord(
-                entry_id=entry_id,
-                facts=facts,
-                text=surface,
-                headword=headword,
-                traditional=traditional,
-                reading=reading,
-                meaning=meaning,
-                language=language,
-                count=counts[entry_id],
-                frequency_rank=facts.frequency_rank,
-                line_number=display_number,
-                session_id=sid,
-                source_line_number=source_number,
-                source_sentence=original,
-                source_translation=translation,
+                entry_id,
+                facts,
+                surface,
+                head,
+                trad,
+                reading,
+                meanings[0] if meanings else "",
+                lang,
+                counts[entry_id],
+                facts.frequency_rank,
+                disp_no,
+                sid,
+                src_no,
+                orig,
+                trans,
             )
         )
     return result
@@ -281,23 +455,21 @@ class SessionWordRow(QWidget):
             self.meaning_label.setEnabled(not known)
 
     def _toggle_save(self) -> None:
-        vocabulary = self._vocabulary()
-        if vocabulary.saved_word(self.word.entry_id) is not None:
-            vocabulary.unsave(self.word.entry_id)
-        else:
-            vocabulary.save(
-                self.word.entry_id,
-                self.word.headword,
-                self.word.traditional,
-                self.word.reading,
-                self.word.meaning,
-                LookupContext(
-                    self.word.source_sentence,
-                    self.word.source_translation,
-                    session_id=self.word.session_id,
-                    line_number=self.word.source_line_number,
-                ),
-            )
+        toggle_saved_word(
+            self._learner,
+            language=self.word.language,
+            entry_id=self.word.entry_id,
+            headword=self.word.headword,
+            traditional=self.word.traditional,
+            reading=self.word.reading,
+            meaning=self.word.meaning,
+            context=LookupContext(
+                self.word.source_sentence,
+                self.word.source_translation,
+                session_id=self.word.session_id,
+                line_number=self.word.source_line_number,
+            ),
+        )
         self.sync()
         self.changed.emit()
 

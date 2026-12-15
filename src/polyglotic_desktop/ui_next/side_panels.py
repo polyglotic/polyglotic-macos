@@ -284,6 +284,36 @@ class SidePanels(QObject):
         hub.go_to("study")
         return True
 
+    def attach(self, target: CaptionTopLevel | str) -> bool:
+        """Close the wide Study view and re-attach the docked panel, keeping width, tab, and scroll."""
+        host: CaptionTopLevel | None
+        if isinstance(target, str):
+            window = self.windows.windows.get(target)
+            host = self._host(window) if window is not None else None
+        else:
+            host = target
+        if host is None or host not in self._columns():
+            return False
+        panel = self.shown.get(host)
+        state = panel.view_state() if panel is not None else None
+        study = self._live_study()
+        hub = self._live_hub()
+        if study is not None and study.host is host:
+            study.unmount(restore=False)
+            if hub is not None and hub.current == "study":
+                hub.go_to("home")
+        if not self.windows.out_of_sight and host.isWindow():
+            host.show()
+        use_default = host not in self._tab_picked
+        shown = self._show(host, use_default=use_default)
+        if shown is None:
+            return False
+        if state is not None:
+            if use_default:
+                state = {**state, "tab": self._default_tab}
+            shown.restore_view_state(state)
+        return True
+
     def _toggle_host(self, host: CaptionTopLevel) -> None:
         panel = self.shown.get(host)
         self.last_used = host
@@ -291,14 +321,9 @@ class SidePanels(QObject):
             if host.in_study and (self._hub is None or self._hub.current == "study"):
                 self._study.toggle_captions()
                 return
-            # Leaving Study releases that same panel (including its current tab)
+            # Leaving Study releases that same panel (including its current tab & scroll)
             # to the floating host.
-            assert self._hub is not None
-            was_docked = host.in_study
-            self._study.unmount(restore=was_docked)
-            if self._hub.current == "study":
-                self._hub.go_to("home")
-            self._show(host, use_default=True)
+            self.attach(host)
         elif panel is not None and not panel.isHidden():
             host.close_side_panel()
         else:
@@ -364,6 +389,51 @@ class SidePanels(QObject):
         for column in self._columns().get(host, ()):
             column.set_panel_word_count(count)
 
+    def sync_recordings(self) -> None:
+        manager = self.manager
+        if manager._recording_speaker is None or manager._recording_sounding is None:
+            return
+        from polyglotic_desktop.ui_next.transcript_window import live_playback
+
+        make = partial(
+            live_playback,
+            speaker=manager._recording_speaker,
+            sounding=manager._recording_sounding,
+        )
+        for panel in self.shown.values():
+            panel.recordings = manager._recordings
+            panel.recording_sessions = manager._recording_sessions
+            panel.read_recording = manager._read_recording
+            panel.make_playback = make
+            if panel.isVisible():
+                panel._poll_recording()
+
+    def apply_archive_edit(self, ref: object, values: tuple[str, str] | None) -> None:
+        from polyglotic_desktop.ui_next.views.sentences import saved_key
+        from polyglotic_desktop.ui_next.views.transcript import TranscriptEdit
+
+        matched = False
+        for transcript in self.manager.transcripts.values():
+            for line in transcript.all_lines:
+                if self.windows.line_for(line.caption_id) != ref:
+                    continue
+                key = saved_key(line)
+                if values is None:
+                    self.manager._line_edits.pop(key, None)
+                else:
+                    self.manager._line_edits[key] = TranscriptEdit(
+                        *values, applied=True
+                    )
+                transcript.showing_heard.discard(key)
+                matched = True
+        if matched:
+            self.manager._line_edit_changed()
+
+    def poll_recordings(self) -> None:
+        for panel in self.shown.values():
+            if panel.isVisible():
+                panel._poll_recording()
+
     def _show(
         self,
         host: CaptionTopLevel,
@@ -376,6 +446,8 @@ class SidePanels(QObject):
         if not columns:
             return None
         panel = self._panel(host)
+        was_visible = panel.isVisible()
+        saved_state = panel.view_state() if was_visible else None
         manager = self.manager
         panel.use_line_speaker(manager.line_speaker, manager.say_it)
         if (
@@ -398,7 +470,7 @@ class SidePanels(QObject):
         if (
             use_default
             and host not in self._tab_picked
-            and panel.isHidden()
+            and not was_visible
             and not panel.tabs[self._default_tab].isChecked()
         ):
             panel.select_tab(self._default_tab)
@@ -409,6 +481,8 @@ class SidePanels(QObject):
             study.show_panel()
         else:
             host.show_side_panel(panel)
+        if saved_state is not None:
+            panel.restore_view_state(saved_state)
         self.windows.side_panel_opened()
         self.last_used = host
         self.manager.opened.emit()

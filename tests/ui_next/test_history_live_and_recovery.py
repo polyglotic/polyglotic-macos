@@ -145,9 +145,8 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
 
         assert len(live_rows) == 1, f"Expected 1 Live now row, got {live_rows!r}"
         live_id, live_text = live_rows[0]
-        assert "You" in live_text and (
-            "PC audio" in live_text or "Mac audio" in live_text
-        ), live_text
+        assert "PC audio" in live_text or "Mac audio" in live_text, live_text
+        assert "You 1" not in live_text, live_text
         assert "system" not in live_text.lower(), live_text
         assert "Thai" in live_text, live_text
 
@@ -158,7 +157,7 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
         )
         assert "system" not in ended_rows[0][1].lower()
 
-        # Opening the live row displays both sources in one grouped transcript.
+        # Opening the live row displays both sources in one unified transcript.
         assert built.history_page.open_session(live_id)
         session_page = built.history_page.session
         assert session_page is not None
@@ -167,6 +166,8 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
             for i in range(session_page.transcript.count())
         )
         assert "สวัสดี" in transcript_text and "xin chào" in transcript_text
+        assert any(ln.by_you for ln in session_page._lines)
+        assert any(not ln.by_you for ln in session_page._lines)
         session_page.close()
     finally:
         built.close()

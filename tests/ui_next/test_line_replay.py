@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
+import numpy as np
 import pytest
 import shiboken6
 from PySide6.QtCore import QRectF
@@ -17,16 +18,17 @@ from PySide6.QtGui import QColor, QFontMetricsF
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.line_replay import FIXTURES, FRAME, load, measure
 from tests.ui_next.paint_detector import (
+    INK_CHANNEL_DELTA,
     PaintDetector,
     RowTrackKey,
     _ink_pixel_count,
-    _rgba,
     capture_frame,
     fast_2x_caption_stream,
 )
 from tests.ui_next.test_caption_window import window_of
 from tools.scene_replay import drive, properties, streams
 from tools.scene_replay.streams import line_update
+from tools.ui_lab import goldens
 
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.ui_next.caption_surface import PAD
@@ -42,7 +44,7 @@ CASES = [*string.ascii_lowercase[:14], "motion"]
 def _reading_regions_have_ink(window: CaptionWindow) -> dict[RowTrackKey, bool]:
     """Measure reading marks separately from their original-text row."""
     image = window.grab().toImage()
-    pixels = _rgba(image)
+    pixels = goldens.pixels(image)
     dpr = image.devicePixelRatio()
     origin = window.canvas.pos()
     background = QColor(window.look.background)
@@ -136,6 +138,25 @@ def test_real_window_has_no_line_discontinuity(qapp: QApplication, case: str) ->
     assert result.jump == result.vanished == 0, result
     assert result.peak_speed <= GLIDE_FASTEST.value + 1e-6, result
     assert result.bursts <= int(case == "m")
+
+
+def test_ink_count_clips_rows_and_checks_both_edges_of_each_channel() -> None:
+    delta = INK_CHANNEL_DELTA
+    # A barely darker pixel must not wrap around to white in byte arithmetic.
+    pixels = np.array(
+        [
+            [
+                (127, 128, 128, 255),
+                (128 - delta, 128, 128, delta),
+                (128, 128 + delta, 128, 255),
+                (128, 128, 128 - delta, 255),
+                (255, 255, 255, delta - 1),
+                (0, 0, 0, 255),
+            ]
+        ],
+        dtype=np.uint8,
+    )
+    assert _ink_pixel_count(pixels, (128, 128, 128), -1, -1, 5, 2) == 3
 
 
 def test_real_window_2x_stream_has_no_blink_vanish_or_jump_back(

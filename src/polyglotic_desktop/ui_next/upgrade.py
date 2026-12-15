@@ -19,7 +19,7 @@ a discount or an end date out itself.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import Enum
 from io import BytesIO
@@ -258,6 +258,20 @@ def _disclosure(offer: Offer) -> str:
     if offer.plan in PASSES:
         return _tr("One payment. The pass ends automatically.")
     if offer.renewal_price and offer.renewal_at:
+        if (
+            offer.full_price_renewal_amount is not None
+            and offer.full_price_renewal_at is not None
+            and (offer.full_price_renewal_amount, offer.full_price_renewal_at)
+            != (offer.renewal_price, offer.renewal_at)
+        ):
+            return _tr(
+                "Renews at {price} on {date}, then {full_price} from {full_date}. Cancel any time."
+            ).format(
+                price=money(offer.renewal_price),
+                date=_date(offer.renewal_at),
+                full_price=money(offer.full_price_renewal_amount),
+                full_date=_date(offer.full_price_renewal_at),
+            )
         return _tr("Renews at {price} on {date}. Cancel any time.").format(
             price=money(offer.renewal_price),
             date=_date(offer.renewal_at),
@@ -265,9 +279,29 @@ def _disclosure(offer: Offer) -> str:
     return ""
 
 
+def _tax_note(note: str | None) -> str:
+    if note == "Includes tax":
+        return _tr("Includes tax")
+    if note == "Includes GST":
+        return _tr("Includes GST")
+    if note == "Includes VAT":
+        return _tr("Includes VAT")
+    if note == "Tax added at checkout":
+        return _tr("Tax added at checkout")
+    if note == "Any tax is shown at checkout":
+        return _tr("Any tax is shown at checkout")
+    return note or ""
+
+
 def _sellable(offer: Offer) -> bool:
     """An option the page can show honestly: a subscription only with its
     renewal terms, a pass only for a period it can name."""
+    if offer.quote is not None and offer.tax_note is None:
+        return False
+    if (offer.full_price_renewal_amount is None) != (
+        offer.full_price_renewal_at is None
+    ):
+        return False
     if offer.plan in SUBSCRIPTIONS:
         return offer.period in ("month", "quarter", "half", "year") and bool(
             _disclosure(offer)
@@ -276,6 +310,7 @@ def _sellable(offer: Offer) -> bool:
         offer.plan in PASSES
         and offer.period.startswith("pass_")
         and offer.period in _PERIODS
+        and (offer.quote is None or offer.pass_ends_at is not None)
     )
 
 
@@ -357,8 +392,8 @@ class Billing:
     """What the page asks `main` for. Each answers later, on the Qt thread,
     with its result - or with words to show when it couldn't."""
 
-    checkout: Callable[[Offer, str | None, Callable[[QUrl | str], None]], None]
-    """A checkout link for an offer, with the typed code it's bought under."""
+    checkout: Callable[[Offer, str | None, Callable[[QUrl | Offer | str], None]], None]
+    """A link, unconfirmed replacement terms or a message for this purchase."""
     check_code: Callable[[str, Callable[[PriceList | str], None]], None]
     """A typed code's offer and the prices under it."""
     preview: Callable[[Offer, Callable[[ChangePreview | str | None], None]], None]
@@ -388,6 +423,7 @@ class UpgradePage(Page):
         self._choice: Offer | None = None
         self._url: QUrl | None = None
         self._offers: tuple[Offer, ...] = ()
+        self._list_tax_note: str | None = None
         self._prices = PriceList(())
         """The account's own prices (and the offer saved on it), kept
         under a typed code's."""
@@ -420,13 +456,12 @@ class UpgradePage(Page):
         self.code_offer.setTextFormat(Qt.TextFormat.PlainText)
         self.code_offer.hide()
         self.content.addWidget(self.code_offer)
-        self.tax_note = label("", "Dim", wrap=True)
-        self.tax_note.setTextFormat(Qt.TextFormat.PlainText)
-        self.tax_note.hide()
-        self.content.addWidget(self.tax_note)
         self.choices = QGridLayout()
         self.choices.setSpacing(OFFER_GAP)
         self.content.addLayout(self.choices)
+        self.tax_note = label("", "Dim", wrap=True)
+        self.tax_note.setTextFormat(Qt.TextFormat.PlainText)
+        self.content.addWidget(self.tax_note)
         self.renewal = label("", "Dim", wrap=True)
         self.content.addWidget(self.renewal)
         self.benefits = label("", wrap=True)
@@ -607,7 +642,7 @@ class UpgradePage(Page):
             ):
                 self.clear()
             elif self._code is None:
-                self._show(self._prices.offers)
+                self._show(self._prices.offers, self._prices.tax_note)
             self._offer_description()
         self._show_code_offer()
 
@@ -618,8 +653,7 @@ class UpgradePage(Page):
         self._prices = PriceList(())
         self.code.clear()
         self.code_message.hide()
-        self._show(())
-        self._show_tax_note(None)
+        self._show((), None)
         self._show_code_offer()
 
     def set_prices(self, prices: PriceList) -> None:
@@ -627,28 +661,26 @@ class UpgradePage(Page):
         any). A typed code's prices stay up until it's removed."""
         self._prices = prices
         if self._code is None:
-            self._show(prices.offers)
+            self._show(prices.offers, prices.tax_note)
             self._show_code_offer()
-            self._show_tax_note(prices.tax_note)
 
-    def _show_tax_note(self, note: str | None) -> None:
-        self.tax_note.setText(note or "")
-        self.tax_note.setVisible(bool(note))
-
-    def _show(self, offers: tuple[Offer, ...]) -> None:
-        valid = tuple(
-            sorted(
-                (
-                    offer
-                    for offer in offers
-                    if _sellable(offer) and self._can_offer(offer)
-                ),
-                key=lambda offer: _PERIODS[offer.period],
-            )
-        )
+    def _show(
+        self,
+        offers: tuple[Offer, ...],
+        tax_note: str | None,
+        *,
+        select: Offer | None = None,
+    ) -> None:
+        self._list_tax_note = tax_note
+        available = (o for o in offers if _sellable(o) and self._can_offer(o))
+        valid = tuple(sorted(available, key=lambda offer: _PERIODS[offer.period]))
+        selected = select if select is not None else self._choice
         if self._offers == valid:
+            if selected is not None and selected in valid and selected != self._choice:
+                self._choose(selected)
+            else:
+                self._offer_description()
             return
-        selected = self._choice
         self._offers = valid
         self._choose(None)
         while item := self.choices.takeAt(0):
@@ -717,6 +749,7 @@ class UpgradePage(Page):
         return (offer.plan, offer.period) in (("plus", "year"), ("premium", "pass_12"))
 
     def _choose(self, offer: Offer | None) -> None:
+        self._selection_token = object()  # Switching away and back cancels a reply.
         self._choice = offer
         self._url = None
         self.qr.clear()
@@ -768,6 +801,11 @@ class UpgradePage(Page):
 
     def _offer_description(self) -> None:
         offer = self._choice
+        note = _tax_note(
+            offer.tax_note if offer and offer.tax_note else self._list_tax_note
+        )
+        self.tax_note.setText(note)
+        self.tax_note.setVisible(bool(note))
         words = ""
         if offer is not None:
             words = (
@@ -821,8 +859,7 @@ class UpgradePage(Page):
                 self._asking_code = False
                 self.code.clear()
                 self.code_message.hide()
-                self._show(result.offers)
-                self._show_tax_note(result.tax_note)
+                self._show(result.offers, result.tax_note)
             self._show_code_offer()
 
         self._paying = True
@@ -835,8 +872,7 @@ class UpgradePage(Page):
         if self.paying:
             return
         self._code = None
-        self._show(self._prices.offers)
-        self._show_tax_note(self._prices.tax_note)
+        self._show(self._prices.offers, self._prices.tax_note)
         self._show_code_offer()
 
     # -- paying, and a plan change's review --------------------------------------------
@@ -1067,20 +1103,35 @@ class UpgradePage(Page):
         if self.paying or choice is None or not self._can_pay:
             return
         revision = self._account_revision
+        selection = self._selection_token
         if self._url is not None:
             self._display_checkout(self._url, on_pc)
             return
+        self.qr.clear()
+        self.qr.hide()
         self._finish_pending_change()
 
-        def received(result: ChangeResult) -> None:
+        def received(result: ChangeResult | Offer) -> None:
             self._paying = False
             self._buttons()
             if (
-                choice is self._choice
+                selection is self._selection_token
                 and revision == self._account_revision
                 and self._can_pay
             ):
-                if result is ChangeStatus.PENDING:
+                if isinstance(result, Offer):
+                    rows = self._offers if self._code else self._prices.offers
+                    offers = tuple(result if row == choice else row for row in rows)
+                    if self._code is None:
+                        self._prices = replace(self._prices, offers=offers)
+                    self._show(offers, self._list_tax_note, select=result)
+                    if self._choice == result:
+                        self.preview.setText(
+                            f"{_period(result.period)} · {_price_line(result)}\n{_disclosure(result)}"
+                        )
+                        self.preview.show()
+                        self._say(_tr("Review change"))
+                elif result is ChangeStatus.PENDING:
                     # Retry the same preview ID to recover the pass checkout link.
                     self._say(_tr("Your plan change is still being confirmed."))
                 elif isinstance(result, (QUrl, str)):
@@ -1101,17 +1152,11 @@ class UpgradePage(Page):
                 self._forget_review()
                 self._buttons()
             return
-        self._url = result
-        if on_pc:
-            if QDesktopServices.openUrl(result):
-                self._say(_tr("Your plan updates when payment is confirmed."))
-            else:  # no browser opened: the code it says to scan is shown (1905)
-                self.qr.setPixmap(
-                    _qr(result.toString(QUrl.ComponentFormattingOption.FullyEncoded))
-                )
-                self.qr.show()
-                self._say(_tr("Scan the QR code to pay on your phone."))
-        else:
+        if self._choice is not None and self._choice.quote is None:
+            self._url = result
+        if on_pc and QDesktopServices.openUrl(result):
+            self._say(_tr("Your plan updates when payment is confirmed."))
+        else:  # phone, or no browser opened (1905)
             self.qr.setPixmap(
                 _qr(result.toString(QUrl.ComponentFormattingOption.FullyEncoded))
             )

@@ -164,7 +164,11 @@ def test_bar_reader_masks_hinted_glyph_edges_and_reads_a_close_underline() -> No
     painter.fillRect(20, 12, 3, 1, colour)  # directly below the original glyph
     painter.end()
 
-    assert inks.read(image, frame, shapes).rows[0].bars == ((q(20), q(23), 0xA3ABB9),)
+    # The photographed text can have alpha, but ink colours are RGB.
+    image.setPixelColor(21, 7, QColor(255, 0, 1, 128))
+    row = inks.read(image, frame, shapes).rows[0]
+    assert row.colours == (0xFF0001,)
+    assert row.bars == ((q(20), q(23), 0xA3ABB9),)
 
 
 def test_every_stream_plays_and_the_two_formats_meet() -> None:
