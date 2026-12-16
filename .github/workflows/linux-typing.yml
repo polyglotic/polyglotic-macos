@@ -100,8 +100,8 @@ jobs:
           uv sync --locked
           uv run --no-sync python -m tools.dictionaries.build
 
-      # the build's own check must pass but for its start budget, which
-      # GitHub's machines miss now and then (565: the train judges budgets)
+      # Hosted runners have variable startup times (565). Report missed
+      # startup budgets and fail the build for all other problems.
       - name: Built and packed in ubuntu:22.04 (its own check needs the input method plugins)
         run: |
           docker run --rm -v "$PWD:/w" -w /w ubuntu:22.04 \

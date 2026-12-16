@@ -5,18 +5,20 @@ import shlex
 from tests.test_workflows import runs, workflow
 
 
-def test_only_ready_local_trains_and_scheduled_or_manual_runs_build_packs() -> None:
+def test_packs_run_on_matching_ready_local_prs_and_scheduled_or_manual_runs() -> None:
     name = "dictionary-packs.yml"
     triggers = workflow(name)[True]
     assert set(triggers) == {"pull_request", "schedule", "workflow_dispatch"}
-    assert "ready_for_review" in triggers["pull_request"]["types"]
+    pr = triggers["pull_request"]
+    assert "ready_for_review" in pr["types"]
+    assert pr["branches-ignore"] == ["sandbox/**"]
+    assert "uv.lock" in pr["paths"]
     for event in ("schedule", "workflow_dispatch"):
         assert runs(name, "packs", event)
-    assert runs(name, "packs", "pull_request", "train")
-    assert not runs(name, "packs", "pull_request")
-    assert not runs(name, "packs", "pull_request", "train", draft=True)
-    assert not runs(name, "packs", "pull_request", "train", "stacked")
-    assert not runs(name, "packs", "pull_request", "train", same_repository=False)
+    assert runs(name, "packs", "pull_request")
+    assert not runs(name, "packs", "pull_request", draft=True)
+    assert not runs(name, "packs", "pull_request", "stacked")
+    assert not runs(name, "packs", "pull_request", same_repository=False)
 
 
 def test_only_new_pushes_to_the_same_pr_supersede_pack_runs() -> None:
@@ -72,9 +74,7 @@ def test_linux_checks_real_links_and_readings_after_timing() -> None:
 
 def test_windows_still_builds_its_own_dictionary_for_both_starts_only() -> None:
     for job in ("checks", "ui-lab"):
-        assert not runs(
-            "windows.yml", job, "pull_request", "train", same_repository=False
-        )
+        assert not runs("windows.yml", job, "pull_request", same_repository=False)
         for event in ("pull_request", "push", "workflow_dispatch"):
             assert runs("windows.yml", job, event)
     steps = workflow("windows.yml")["jobs"]["ui-lab"]["steps"]

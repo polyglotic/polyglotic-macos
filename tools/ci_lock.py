@@ -137,7 +137,7 @@ MIN_FREE_GB = Tunable(
         "polyglotic-hq 1023 (RULES #9, #40): before each UI lab pass, one"
         " process (about 1.5 GB) plus 2 GB left for live. Was 5 GB: on"
         " 2026-11-29 this PC sat at 4.0-4.9 GB free beside live for two 30-minute"
-        " waits, so the train's UI lab could never start (run 46158654669)"
+        " waits, so the UI lab could never start (run 46158654669)"
     ),
     applies=Applies.RESTART,
 )

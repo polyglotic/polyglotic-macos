@@ -48,7 +48,7 @@ def keep_main_timing() -> None:
         {"platform": "win32"},
         {"GITHUB_ACTIONS": ""},
     ],
-    ids=("github-hosted", "linux-push", "windows-train", "local"),
+    ids=("github-hosted", "linux-push", "windows-pr", "local"),
 )
 def test_frame_median_misses_elsewhere_fail(
     monkeypatch: pytest.MonkeyPatch, metadata: dict[str, str]

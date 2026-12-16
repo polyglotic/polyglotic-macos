@@ -65,8 +65,7 @@ def test_a_timing_test_is_skipped_on_a_shared_runner(
 def test_a_timing_test_runs_when_no_shared_runner_is_named(
     child: pytest.Pytester, monkeypatch: pytest.MonkeyPatch, value: str | None
 ) -> None:
-    """Unset, or set to anything but 1: every test runs, as on the train,
-    the UI lab and main's runs."""
+    """Only a value of 1 requests the shared-runner skips."""
     if value is not None:
         monkeypatch.setenv("POLYGLOTIC_SHARED_RUNNER", value)
     result = child.runpytest()

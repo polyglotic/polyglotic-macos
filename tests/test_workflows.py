@@ -462,8 +462,8 @@ gated walks, every other language, the dictionary and the starts."""
 
 
 def test_one_ui_lab_at_a_time_on_the_pc_and_none_dropped() -> None:
-    """polyglotic-hq 999: a train's lab and a pull request's ran at once on
-    2026-11-27, each walk waiting on the other's hold of the PC's lock, and
+    """Two UI labs overlapped on 2026-11-27 (polyglotic-hq 999).
+    Each walk waited on the other's hold of the PC's lock, and
     two walks gave up. Every lab is in one group, whatever calls it; a lab
     that comes waits (`queue: max`), never cancelling a running or a waiting
     one - GitHub's default cancels a waiting one for a newer."""
@@ -617,10 +617,11 @@ def runs(
         selected = next(s for s in selected["steps"] if s.get("name") == step)
     condition = str(selected.get("if", "${{ true }}"))
     expression = condition.strip().removeprefix("${{").removesuffix("}}")
-    expression = re.sub(
-        r"contains\(github\.event\.pull_request\.labels\.\*\.name,\s*'([^']+)'\)",
-        r"('\1' in labels)",
-        expression,
+    # Only stacked PRs may change routing by label. An unrecognised label
+    # predicate must fail the check below even when no PR has that label.
+    expression = expression.replace(
+        "contains(github.event.pull_request.labels.*.name, 'stacked')",
+        "('stacked' in labels)",
     )
     expression = re.sub(
         r"startsWith\(github\.(ref|base_ref),\s*'([^']+)'\)",
@@ -677,13 +678,9 @@ def test_ci_runs_on_pushes_to_main_and_the_tags_that_start_release() -> None:
         assert runs("windows.yml", job, "push", ref="refs/tags/v0.2.1")
 
 
-def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -> None:
-    """Decision 0167 & DECISIONS #378 (polyglotic-hq 379):
-    A ready pull request runs Checks (Linux). Windows Checks and
-    the UI lab run on main on a 3-hour schedule (when main moved, gated by
-    `windows_gate`), on version tags, on the train's pull request
-    (`train`), and on manual `workflow_dispatch`. Draft and `stacked` PRs
-    skip ci.yml. A ready `stacked` PR still gets the separate secret scan."""
+def test_ready_prs_run_linux_and_leave_windows_to_the_path_filters() -> None:
+    """ci.yml handles scheduled, manual and tagged Windows runs.
+    Ready stacked PRs still get the separate secret scan."""
     ci = workflow("ci.yml")
     assert ci[True]["pull_request"]["branches-ignore"] == ["sandbox/**"]
     assert ci[True]["schedule"] == [{"cron": "0 */3 * * *"}]
@@ -694,23 +691,18 @@ def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -
     assert runs("ci.yml", "linux", "workflow_dispatch")
     assert not runs("ci.yml", "linux", "schedule")
     assert runs("ci.yml", "linux", "pull_request")
-    assert runs("ci.yml", "linux", "pull_request", "train")
 
     assert runs("ci.yml", "windows_gate", "schedule")
     assert runs("ci.yml", "windows_gate", "workflow_dispatch")
     assert not runs("ci.yml", "windows_gate", "pull_request")
-    assert runs("ci.yml", "windows_gate", "pull_request", "train")
 
     for job in ("linux", "windows_gate"):
         assert not runs("ci.yml", job, "pull_request", "stacked")
-        assert not runs("ci.yml", job, "pull_request", "train", "stacked")
-        assert not runs("ci.yml", job, "pull_request", "train", draft=True)
+        assert not runs("ci.yml", job, "pull_request", draft=True)
     assert not runs("secrets.yml", "secrets", "pull_request", draft=True)
     assert runs("secrets.yml", "secrets", "pull_request")
     assert runs("secrets.yml", "secrets", "pull_request", "stacked")
     assert runs("secrets.yml", "secrets", "push")
-    # the train opens as a draft with its label, then is marked ready: that
-    # event starts its checks, with the label already on it
     for name in ("ci.yml", "windows-parts.yml", "secrets.yml"):
         types = workflow(name)[True]["pull_request"]["types"]
         assert "ready_for_review" in types and "synchronize" in types, name
@@ -809,7 +801,7 @@ def test_ci_runs_for_test_inputs_and_skips_unrelated_markdown() -> None:
     ("name", "job"),
     [("windows-parts.yml", "windows"), ("windows-dependencies.yml", "smoke")],
 )
-def test_windows_pr_checks_only_take_ready_internal_non_train_changes(
+def test_windows_pr_checks_only_take_ready_internal_non_stacked_changes(
     name: str, job: str
 ) -> None:
     triggers = workflow(name)[True]
@@ -820,8 +812,7 @@ def test_windows_pr_checks_only_take_ready_internal_non_train_changes(
     assert runs(name, job, "pull_request")
     assert not runs(name, job, "pull_request", draft=True)
     assert not runs(name, job, "pull_request", same_repository=False)
-    for label in ("stacked", "train"):
-        assert not runs(name, job, "pull_request", label)
+    assert not runs(name, job, "pull_request", "stacked")
 
 
 @pytest.mark.parametrize(
@@ -838,7 +829,7 @@ def test_windows_pr_checks_only_take_ready_internal_non_train_changes(
         (["tools/ci_lock.py", "uv.lock"], {"windows", "smoke"}),
         ([".github/workflows/ci.yml", "pyproject.toml"], {"windows", "smoke"}),
         ([".github/workflows/windows-dependencies.yml"], {"windows", "smoke"}),
-        # UI and Windows-only changes wait for the train (decision 0167).
+        # Scheduled Windows checks cover changes outside the CI path filters.
         (
             [
                 "src/polyglotic_desktop/main.py",
@@ -851,9 +842,7 @@ def test_windows_pr_checks_only_take_ready_internal_non_train_changes(
         ),
     ],
 )
-def test_windows_routing_on_an_ordinary_pr(
-    changes: list[str], expected: set[str]
-) -> None:
+def test_windows_routing_on_a_ready_pr(changes: list[str], expected: set[str]) -> None:
     selected = set()
     for name in ("windows-parts.yml", "windows-dependencies.yml"):
         config = workflow(name)

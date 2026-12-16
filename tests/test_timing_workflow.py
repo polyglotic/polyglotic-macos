@@ -17,7 +17,6 @@ def test_ci_only_measures_release_candidates_and_manual_runs() -> None:
 
     assert not measures("push")
     assert not measures("pull_request", base_ref="main")
-    assert measures("pull_request", "train", base_ref="main")
     assert measures("pull_request", base_ref="release/0.2")
     assert not measures("push", ref="refs/heads/release/0.2")
     assert measures("push", ref="refs/tags/v0.2.1")

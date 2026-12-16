@@ -1055,8 +1055,8 @@ def test_a_sentence_shows_its_category_speaker_and_local_time(
 ) -> None:
     """Saved at 09:00 UTC (the made-up learner's clock), it says when in this
     PC's local time: 20:00 in Melbourne, 04:00 in New York. In zones the test
-    sets, not the machine's: CI's Linux and GitHub's run in UTC, the train's
-    Windows checks in Melbourne's (polyglotic-hq 1108)."""
+    sets explicitly because Linux CI uses UTC and GPUbox uses Melbourne time
+    (polyglotic-hq 1108)."""
     with local_zone(zone):
         save(tools, "好吃吗", "Is it good?")
         settle()

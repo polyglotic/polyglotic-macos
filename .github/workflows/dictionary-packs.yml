@@ -116,7 +116,7 @@ on:
     - cron: "17 19 * * 0"  # Mondays 06:17 in Sydney
   workflow_dispatch:
 
-# Supersede stale train pushes even while they wait for the VM. Scheduled
+# Supersede stale PR pushes even while they wait for the VM. Scheduled
 # and manual runs each keep their own place in the shared job queue.
 concurrency:
   group: dictionary-packs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
@@ -131,7 +131,6 @@ jobs:
     if: >-
       ${{ github.event_name != 'pull_request' || (
       github.event.pull_request.head.repo.full_name == github.repository
-      && contains(github.event.pull_request.labels.*.name, 'train')
       && !github.event.pull_request.draft
       && !contains(github.event.pull_request.labels.*.name, 'stacked')) }}
     runs-on: [sola-linux-lg]

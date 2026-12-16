@@ -1,11 +1,7 @@
-# The two Windows jobs, Checks (Windows) and UI lab (Windows): the heavy
-# part of CI, on the self-hosted Windows runners (decision 0025), about 20-30
-# minutes each; Checks on any runner labelled `checks` (decision 0232). Called, not run on its own (decision 0167, polyglotic-hq
-# 379, the release train):
-# - by ci.yml on a three-hour schedule when main changes, on version
-#   tags, train PRs and manual dispatch (DECISIONS #378).
-# - by windows-parts.yml on a pull request that changes the Windows-only
-#   parts (that workflow's `paths` list).
+# Self-hosted Windows checks and UI lab (decisions 0025, 0232, 0310).
+# ci.yml calls both every three hours when main changes, on version tags
+# and on manual dispatch. windows-parts.yml calls both directly for PRs
+# changing the Windows CI machinery.
 # windows-dependencies.yml covers dependency smoke tests separately.
 # Linux CI checks types for all three platforms with tools/mypy_platforms.py.
 name: Windows
@@ -30,8 +26,7 @@ jobs:
     # labels of its own - never self-hosted or windows - so it takes no
     # other job. 45 minutes (polyglotic-hq 1108): its pytest took 16 there
     # and 12-13 here when this was 30, but 29:07 on gpubox on 2026-11-29
-    # (the 0.1.14 train, run 46222821597) and 29 on 2026-11-28 (the M0
-    # train): a minute short of 30, with the suite still growing. 60
+    # (run 46222821597) and 29 on 2026-11-28, a minute short of 30. 60
     # minutes (polyglotic-hq 2958): pytest reached 97 % at 44 minutes on
     # 2026-12-11.
     runs-on: [checks]
@@ -90,15 +85,10 @@ jobs:
     # Then the start with a big learner, held to its budget (decision 0046).
     name: UI lab (Windows)
     runs-on: [gpubox]
-    # One UI lab at a time on GPUbox (polyglotic-hq 999, 2977): on 2026-11-27 a
-    # train's lab and a pull request's ran at once, each walk waiting for the
-    # other's to let go of the PC's lock (2,042 s of waits; two walks gave up
-    # and the pull request's job hit its limit). One group for every lab,
-    # whichever workflow calls this. A lab that comes while one runs waits,
-    # holding no runner; `queue: max` keeps every waiting lab, in the order
-    # they came (GitHub's default keeps one and cancels it for a newer, so a
-    # train's lab could cancel main's timing record). A re-push still
-    # cancels its own older run (ci.yml's group, per branch).
+    # On 2026-11-27 two UI labs spent 2,042 s waiting for the same PC
+    # lock and two walks timed out (polyglotic-hq 999, 2977). Serialize
+    # all callers here so waiting labs don't occupy a runner. Keep every
+    # queued job so a PR can't displace main's pending timing measurement.
     concurrency:
       group: ui-lab-on-the-pc
       queue: max
@@ -123,7 +113,7 @@ jobs:
     # but one Checks run on the PC is 12-20; another lab never, by the
     # group) and about a third of the work again for the
     # waits for a calm PC (60 s at most before a try; 10 minutes of them in
-    # one walk on 2026-11-27). At 40, no run on main or a train finished
+    # one walk on 2026-11-27). At 40, no full run finished
     # from 904's calm wait (a second a state; 2026-11-25) to 994.
     # 150 (polyglotic-hq 1023, 2026-11-29): the 80 above plus up to an hour
     # of memory waits, and the language workers one at a time behind their
@@ -142,8 +132,8 @@ jobs:
       - name: The interface's translations (.qm)
         run: uv run --no-sync python -m tools.i18n build
 
-      # Main is the mandatory measurement run: unlike a train or manual run,
-      # it fails if the host never becomes quiet enough to enforce a budget.
+      # Require timings on main even for manual runs. A host that never
+      # becomes quiet enough to judge a budget must fail the measurement.
       - name: Drive the states; gate the new parts' budgets
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab --gate ${{ github.ref == 'refs/heads/main' && '--require-timings' || '' }}
 
@@ -166,7 +156,7 @@ jobs:
       # 0.35 GB free on 2026-11-28. A 2.5 GB gate also runs immediately before
       # each worker starts. Its six recorded four-job runs on 2026-11-28 took
       # 10.3-11.6 minutes, so two jobs should take up to about 21-23 minutes:
-      # at most about 10-12 minutes more train time.
+      # at most about 10-12 minutes more UI lab time.
       - name: The same in every other language
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.ci_lock shared --below-normal -- uv run --no-sync python -m tools.ui_lab languages --out build/ui-lab/languages --jobs 2

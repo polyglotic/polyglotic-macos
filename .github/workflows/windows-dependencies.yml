@@ -1,5 +1,4 @@
 # Windows wheels can differ from Linux even at the same locked version.
-# The train runs the full suite and UI lab through ci.yml (decision 0167).
 name: CI (Windows dependencies)
 
 on:
@@ -24,8 +23,7 @@ jobs:
     if: >-
       ${{ !github.event.pull_request.draft
       && github.event.pull_request.head.repo.full_name == github.repository
-      && !contains(github.event.pull_request.labels.*.name, 'stacked')
-      && !contains(github.event.pull_request.labels.*.name, 'train') }}
+      && !contains(github.event.pull_request.labels.*.name, 'stacked') }}
     runs-on: [checks]
     timeout-minutes: 15
     steps:

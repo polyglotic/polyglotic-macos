@@ -1,7 +1,7 @@
 """This process's local time zone, set for a test (polyglotic-hq 1108).
 
 CI's Linux machines and GitHub's run in UTC, where a local time and UTC read
-the same; the train's Windows checks run on gpubox, in Melbourne's. A test
+the same. GPUbox runs Windows checks in Melbourne time. A test
 of what a learner sees in local time sets a zone ahead of UTC and one behind
 it, so it holds wherever it runs.
 """

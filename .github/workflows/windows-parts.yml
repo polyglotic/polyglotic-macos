@@ -1,4 +1,4 @@
-# Decision 0167. GitHub matches paths across the whole pull request.
+# GitHub matches paths across the whole pull request.
 # Keep this independent of windows-dependencies.yml so changes to CI
 # still exercise both Windows jobs when the same PR updates the lock.
 name: CI (Windows parts)
@@ -25,12 +25,9 @@ permissions:
 
 jobs:
   windows:
-    # Not a draft, not a lower branch of a stack, and not the train, which
-    # ci.yml checks on Windows already
     name: Windows
     if: >-
       ${{ !github.event.pull_request.draft
       && github.event.pull_request.head.repo.full_name == github.repository
-      && !contains(github.event.pull_request.labels.*.name, 'stacked')
-      && !contains(github.event.pull_request.labels.*.name, 'train') }}
+      && !contains(github.event.pull_request.labels.*.name, 'stacked') }}
     uses: ./.github/workflows/windows.yml

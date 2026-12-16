@@ -593,7 +593,7 @@ def _words_first_show(
     slowed by 60 ms - every page's, with `every_page` - and its first show (the five fresh pages'
     median, decision 0047) judged as `budget_judge` judges every budget
     test: on a busy runner tried again; over, but not slower than main's
-    record, passed on the train; and over, said in the words GitHub's
+    record, passed on a PR; and over, said in the words GitHub's
     machines list and don't fail (polyglotic-hq 565, 578: the bare
     assertion failed GitHub's slower Windows machines 3 times, 552, 557,
     572). The last run's result."""

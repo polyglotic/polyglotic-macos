@@ -395,7 +395,7 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
         )
 
 
-def test_the_write_budget_is_judged_on_the_trains_runners_only(
+def test_the_write_budget_skips_hosted_and_unjudged_runs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """2026-12-01: the public copy on GitHub's shared VMs failed this budget

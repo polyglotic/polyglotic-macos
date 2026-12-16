@@ -25,9 +25,8 @@ handbook disagree, the shared handbook wins - say so.
 - **One outcome per change**, on its own branch, as a pull request. Never
   commit or push to `main`. Role-based independent review and maintainer
   acceptance gate every merge once CI passes on the exact head commit
-  (`polyglotic-docs/engineering/working-with-agents.md`): usually on a
-  train, a branch of ready pull requests merged together whose Windows
-  checks run once (decision 0167).
+  (`polyglotic-docs/engineering/working-with-agents.md`). Merge each
+  reviewed pull request directly into `main` (decision 0310).
 - **When requirements change, the domain changes first:** the glossary
   and domain rules (`polyglotic-docs/glossary.md`,
   `polyglotic-docs/architecture/desktop.md`), a decision record here if
@@ -120,14 +119,14 @@ Ready, non-stacked pull requests from this repository need both Linux jobs.
 `Static checks (Linux)` covers size, lint, format, types and import rules.
 `Checks (Linux)` runs functional and dictionary tests. Keep behavioral
 assertions in the functional suite even when also measuring a budget. Linux
-timings run nightly when main changes, on `v*` tags, on train PRs,
-on PRs targeting `release/*` and on demand
-(see `polyglotic-docs/engineering/ci.md`).
+timings run nightly when main changes, on `v*` tags, on PRs targeting
+`release/*` and on demand (see `polyglotic-docs/engineering/ci.md`).
 Pull requests targeting `sandbox/**` and most prose edits skip these checks.
 Secrets also scans prose changes.
 The full Windows suite and UI lab run every three hours when main changes,
-on `v*` tags, train PRs, manual runs and PRs changing
-Windows CI machinery (decision 0167, DECISIONS #378). Ordinary PRs changing
+on `v*` tags, on demand and on PRs changing Windows CI machinery.
+Dictionary packs run on eligible PRs changing a listed input or `uv.lock`,
+weekly and on demand (decision 0310). PRs changing
 `uv.lock` or `pyproject.toml` run a Windows compatibility smoke test. Changing
 `.github/workflows/windows-dependencies.yml` exercises both paths.
 Run the Windows-only tests you touch and the UI lab for interface changes

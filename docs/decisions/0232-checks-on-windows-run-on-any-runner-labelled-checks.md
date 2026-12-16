@@ -1,6 +1,7 @@
 # 0232 Checks (Windows) runs on any runner labelled `checks`; the second PC's runner takes nothing else
 
-- **Status:** accepted (reversible; changes where decision 0025's Checks (Windows) runs, not when - that's 0167)
+- **Status:** accepted. This changes where decision 0025's Checks (Windows) runs.
+  See [0310](0310-trunk-based-ci.md) for the current triggers.
 - **Date:** 2026-11-18
 - **Decided by:** Claude, 2026-11-18, on polyglotic-hq project 504's
   proposal (its brief: "If its goldens differ, don't let it take UI lab
