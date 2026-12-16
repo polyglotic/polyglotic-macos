@@ -73,7 +73,7 @@ down and Largest a step up.
   first screen's do.
 - **The main window's sidebar scrolls** in a window shorter than it - the
   floor (760 x 520) at Largest - rather than squash its pages' buttons
-  (the train's UI lab cut their words top and bottom); taller, it fills
+  (the UI lab showed text clipped at the top and bottom); taller, it fills
   the window as before.
 - **A joined window's column is never narrower than its strip needs** -
   the last one's beside the window's controls - nor MIN_COLUMN, and Qt

@@ -13,9 +13,9 @@
 
 Checks (Linux) ran on this PC's self-hosted Linux runner (decisions 0025,
 0038). That runner's container reached its 3.8 GB cap beside the live
-server's models, so polyglotic-hq 963a switched it off. A job that asks
-for it now waits forever: 0.1.13's train (#1258) and the hotkeys fix
-(#1259) both showed `Checks (Linux)` pending, while the same suite passed
+server's models, so polyglotic-hq 963a switched it off. Jobs assigned to it
+waited indefinitely. The 0.1.13 pull request (#1258) and the hotkeys
+fix (#1259) both showed `Checks (Linux)` pending, while the same suite passed
 on GitHub's machines through the public test copy
 (`polyglotic-linux-spike`, `GitHub's machines / Checks (Linux)`).
 GitHub-hosted runners for this private repository would cost minutes.
@@ -33,10 +33,10 @@ sends and waits (`tools/public_copy_checks.py`):
   `remote-test.yml` runs the tests in slices across three machines and
   the static checks (ruff, format, mypy, the platforms' mypy,
   import-linter) on a fourth;
-- the result read back from the JUnit reports: the job fails on a failed
-  check or a missing report, lists a missed timing budget without failing
-  (the train judges budgets, as `remote_test.py` does), links both runs,
-  and deletes the branches and reports.
+- the result read back from the JUnit reports. A failed check or missing
+  report failed the job. It listed missed timing budgets without failing,
+  linked both runs and deleted the branches and reports. The combined
+  pull request enforced timing budgets, as `remote_test.py` did.
 
 The two warnings (the size ratchet and the literals) stay on `light`:
 they need the pull request's base and only read source. The release's tag
@@ -47,14 +47,14 @@ owner's patterns are a secret (`PUBLIC_COPY_SCAN`) because they can't be
 written in a tree that goes public. Without either, nothing is pushed and
 the check fails.
 
-Not on the public copy: `tests/test_schema_versions.py` (it needs the
-private repository's release tags). Checks (Windows) runs it on the train
-and on main, and the release check repeats it before a tag.
+The public copy omitted `tests/test_schema_versions.py` because it needed
+the private repository's release tags. Checks (Windows) ran it on combined
+pull requests and on main. The release check repeated it before a tag.
 
 ## Why
 
-The public copy's standard runners are free, its upload is settled
-(DECISIONS #247), and its path is already the one the train uses. The
+The public copy's standard runners were free. The upload procedure
+(DECISIONS #247) was already in use for combined pull requests. The
 alternatives: GitHub-hosted runners here (paid minutes, #267); the Linux
 runner back on with a lower cap (its suite needs 3.7 GB, beside live);
 gpubox's Linux (project 893 measured 2.59 GiB free during Windows CI).

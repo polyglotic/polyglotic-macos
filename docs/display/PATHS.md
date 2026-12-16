@@ -4,7 +4,7 @@ Measured, not read off the code: every one of the 27 recorded caption
 streams was replayed on a real window in each set-up (readings off and on,
 two widths, both Long lines arrangements; 1,404 replays), and each replay
 noted which of the layout's four paths ran. Made on 2026-11-27 from the
-0.1.13 train (`8e242c484`) with
+0.1.13 branch (`8e242c484`) with
 
     python -m tools.scene_replay record --out recording.json
     python -m tools.scene_replay paths recording.json
