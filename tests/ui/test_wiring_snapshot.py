@@ -64,9 +64,8 @@ def differences(before: Snapshot, after: Snapshot) -> list[str]:
 
 
 RECORDED = ("linux", "win32")
-"""Systems with a wiring record: Linux's is written on Linux, Windows' on
-Windows (the train). Missing on one of these is the bug, not a skip (1995);
-only another system (darwin) skips."""
+"""Each CI platform maintains its own wiring record. A missing record
+on Linux or Windows fails the test (1995). Other platforms skip it."""
 
 
 def expected_record(path: Path, system: str) -> Snapshot:

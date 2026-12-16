@@ -533,7 +533,7 @@ def test_below_normal_priority_applies_to_command_and_its_children(
 def test_each_memory_floor_leaves_two_gigabytes_after_one_ui_lab_process() -> None:
     """1023 (2026-11-29): both floors are one rule - a UI lab process (about
     1.5 GB) started at the floor still leaves 2 GB for live, which dropped
-    sessions under 1 GB free. 5 GB never let the train's lab start beside
+    sessions under 1 GB free. 5 GB never let the UI lab start beside
     live; 2.5 GB per worker left 1.06 GB."""
     for floor in (ci_lock.MIN_FREE_GB.default, ci_lock.WORKER_MIN_FREE_GB.default):
         assert floor - ci_lock.UI_LAB_PROCESS_GB >= ci_lock.HEADROOM_GB

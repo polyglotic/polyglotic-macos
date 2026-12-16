@@ -31,8 +31,7 @@ MADE_UP = Debt(
 
 @pytest.fixture(autouse=True)
 def judged_alone(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """A Windows train's run (no notice, no main's record to stand beside)
-    with its own judgements and notes."""
+    """A Windows PR run with no timing record from main for comparison."""
     monkeypatch.setattr(budget_judge.sys, "platform", "win32")
     monkeypatch.setenv("GITHUB_ACTIONS", "true")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")

@@ -128,9 +128,8 @@ jobs:
           uv run --no-sync python -m tools.package.release_notes "v$VERSION" --out build/version-notes.md ||
             { rm -f build/version-notes.md; echo "No notes for $VERSION: its feed has none" >> "$GITHUB_STEP_SUMMARY"; }
 
-      # the build's own check must pass but for its start budget, which
-      # GitHub's machines miss now and then (565: the train judges budgets;
-      # 571's linux-typing.yml): a missed budget is listed, not failed
+      # Hosted runners have variable startup times (565). Report missed
+      # startup budgets and fail the build for all other problems.
       - name: Built and packed in ubuntu:22.04 (0.0.1, and VERSION as the release is, from one build)
         run: |
           notes=""

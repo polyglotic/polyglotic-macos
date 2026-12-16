@@ -290,12 +290,14 @@ of changed paths. Pushes to `release/*` branches skip CI.
 [Secrets](.github/workflows/secrets.yml) scans
 ready pull requests and pushes to `main` even for prose-only changes.
 
-The full Windows suite and UI lab run on a three-hour schedule when
-`main` changes, on `v*` tags, on train pull requests,
-and by hand ([decision 0167](docs/decisions/0167-the-release-train.md),
-DECISIONS #378). Ordinary pull requests also run them for
-[Windows CI changes](.github/workflows/windows-parts.yml). Changes to
-`pyproject.toml` or `uv.lock` on ordinary pull requests run a
+Each reviewed pull request lands directly on `main`
+([decision 0310](docs/decisions/0310-trunk-based-ci.md)).
+[Dictionary packs](.github/workflows/dictionary-packs.yml) run on eligible
+pull requests changing a listed input or `uv.lock`, weekly and on demand.
+The full Windows suite and UI lab run every three hours when `main`
+changes, on `v*` tags, by hand and on pull requests changing
+[Windows CI](.github/workflows/windows-parts.yml). Pull requests changing
+`pyproject.toml` or `uv.lock` run a
 [Windows dependency smoke test](.github/workflows/windows-dependencies.yml).
 
 The [dependency audit](.github/workflows/audit.yml) runs weekly and on

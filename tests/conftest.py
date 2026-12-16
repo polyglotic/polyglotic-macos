@@ -438,11 +438,10 @@ def pytest_collection_modifyitems(
     """Environment-specific tests run only on a machine that can judge them.
 
     `internet` and wall-clock `timing` tests are skipped on a shared runner
-    (`tests/shared_runner.py`: Codex Cloud, or `POLYGLOTIC_SHARED_RUNNER=1`);
-    Claude's Internet-enabled and performance trains still run them. `windows_only` tests are skipped off Windows (decision 0038): the Linux
-    checks run everything else; `macos_only` tests off macOS (409); and
-    `linux_desktop` tests (a sound server, a session bus: 550) everywhere
-    but a Linux desktop session that says it is one (`LINUX_DESKTOP`)."""
+    (`tests/shared_runner.py`, Codex Cloud or `POLYGLOTIC_SHARED_RUNNER=1`).
+    `windows_only` and `macos_only` tests require their own OS (0038, 409).
+    `linux_desktop` tests require a sound server and a session bus (550),
+    so they run only in a session marked with `LINUX_DESKTOP`."""
     from tests.shared_runner import skip_where_shared
 
     skip_where_shared(items)  # CODEX_CI or POLYGLOTIC_SHARED_RUNNER=1 (1784)

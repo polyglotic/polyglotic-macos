@@ -1,4 +1,4 @@
-"""Print the train's deterministic refactor scorecard as Markdown."""
+"""Print the deterministic refactor scorecard for this checkout as Markdown."""
 
 import ast
 import tomllib

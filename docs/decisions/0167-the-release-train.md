@@ -1,6 +1,6 @@
 # 0167 A pull request runs the quick checks; the Windows jobs run once, on a train of ready pull requests
 
-- **Status:** accepted (reversible; changes when decision 0025's jobs run, not where)
+- **Status:** replaced by [0310](0310-trunk-based-ci.md) on 2026-12-16
 - **Date:** 2026-11-16
 - **Decided by:** the user, 2026-11-16 ~00:25 (polyglotic-hq DECISIONS.md
   #177: "yes approved go ahead"), on Claude's proposal; built by
@@ -12,6 +12,7 @@ On 2026-11-15 the desktop's CI queue reached 18-27 runs on its three
 runners (two Windows, one Linux), and pull requests waited up to 90 minutes
 to start. That day (polyglotic-hq 379, from `gh run list` and each run's
 jobs):
+
 - 147 CI runs: 131 on 80 pull requests' branches, 16 on pushes to main.
 - The Windows jobs ran 182 times: Checks (Windows) 92, about 8 minutes each,
   and UI lab (Windows) 90, about 10 minutes each. That is 1,642 runner-minutes
