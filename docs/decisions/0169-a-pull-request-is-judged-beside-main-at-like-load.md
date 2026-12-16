@@ -16,7 +16,7 @@ an hour.
 - 367 (2026-11-15/16) found Settings' section switch at 8-10 ms on busy
   pull requests against main's calm 5.3-6.7 ms: #694's run was 9.9 against
   5.33, 1.86x, with nothing changed.
-- Train #711 failed its UI lab at 2026-11-16 00:46 on
+- Pull request #711 failed the UI lab at 2026-11-16 00:46 on
   `w4_settings_timing: section_switch` at the Largest text size: 12.2 ms
   after four tries, the PC 80 % busy.
 - A section's first show was timed as a section switch (fixed beside this,
@@ -90,8 +90,9 @@ an hour.
     1.5-1.9x on CI's runs at 35-80 %; the step measures the slowdown itself.
   - **Main's record from a calm run only:** the PC is rarely calm while CI
     works, and a pull request on a busy PC would still meet a calm record.
-  - **Main's code re-run in the same job:** the lab's timed run is 3-5
-    minutes; doing it twice on the one Windows runner doubles every train.
+  - **Main's code re-run in the same job:** the timed run took 3-5
+    minutes. Repeating it on the sole Windows runner would have doubled
+    the time spent on timing checks for each batch.
   - **A looser `SLOWER`:** lets a real regression through on a calm PC.
 
 ## What would make us reverse it

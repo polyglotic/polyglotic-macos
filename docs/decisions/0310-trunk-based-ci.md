@@ -3,7 +3,7 @@
 - **Status:** accepted
 - **Date:** 2026-12-16
 - **Decided by:** the user, confirming the switch to trunk-based development.
-- **Replaces:** [0167](0167-the-release-train.md)
+- **Replaces:** [0167](0167-batched-windows-checks.md)
 
 ## Situation
 

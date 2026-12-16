@@ -12,7 +12,7 @@
 own Linux run that day passed it only on a second try (7.4 ms, after 8.0).
 On Windows the same day it measured 5.9 ms. The Linux runner is a container
 on the user's PC with 2 CPUs, beside the live server and the Windows runners.
-Each failure cost a re-run of the job on every train.
+Each failure forced a re-run of the job for the entire batch.
 
 Decision 0136 already answers this on Windows: a test over its budget
 fails a pull request only if it is more than 1.5x main's record. It was
@@ -38,9 +38,9 @@ the job's checkout, and the checkout is cleaned for each job.
 
 - **It asks whether the change made it slower,** on the runner where the
   test is measured. A 2x slowdown still fails, in every try.
-- **Skipping the budget tests on Linux** would have been simpler. But the
-  Windows suite runs only on a train (decision 0167), so a pull request's
-  only budget check before the train is Linux's.
+- **Skipping the budget tests on Linux** would have been simpler. Under
+  [0167](0167-batched-windows-checks.md), Linux provided the only budget
+  check on individual pull requests before Windows tested them together.
 - **A looser Linux budget** would change the user's numbers (0031).
 
 ## What would make us reverse it

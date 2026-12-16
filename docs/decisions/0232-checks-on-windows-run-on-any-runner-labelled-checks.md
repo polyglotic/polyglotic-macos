@@ -11,7 +11,7 @@
 ## Situation
 
 The user's PC carries the live server, and on 2026-11-18 its memory (31 GB,
-the live Docker VM 15.8 GB) stalled the trains for hours; the two Windows
+the live Docker VM 15.8 GB) stalled merges for hours. The two Windows
 runners' jobs (~2.4 GB each) are the biggest load that can move. The user
 has a second PC (`gpubox`: Windows 10 22H2, Ryzen 5 5600X, 16 GB), and
 polyglotic-hq 504 put a third Windows runner on it, `gpubox-windows`.
@@ -56,8 +56,9 @@ repos/hughnhugh/polyglotic-desktop/actions/runners/<id>/labels -f
   proven there. Labels on the user's PC's runners for the jobs that must
   stay (`goldens`, `release`) would have let the second PC take every
   unlabelled job too (Package, audit), none of them tried there.
-- **Checks is the job worth moving:** the whole suite, ~2.4 GB, on every
-  train and push to main. The UI lab can't move (its goldens and timings).
+- **Checks was worth moving.** It ran the whole suite (~2.4 GB) on every
+  batch and push to main. The UI lab had to stay on the user's PC for
+  its goldens and timings.
 - Not taken: re-approving goldens on the second PC (then the user's PC
   would be the odd one out); upgrading it to Windows 11 (the user's call,
   and its fonts must then match); a runner group (an organisation

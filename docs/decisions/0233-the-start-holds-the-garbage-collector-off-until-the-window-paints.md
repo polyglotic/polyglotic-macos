@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** Claude, within polyglotic-hq project 509's job: train B
+- **Decided by:** Claude, within polyglotic-hq project 509's job: batch B
   (#898) put the start with 30,000 words met over its 400 ms budget, and
   the fix was to make what it added lazy, not to raise the budget. This is
   a reversible technical choice (polyglotic-hq CLAUDE.md, "Rhythm").
@@ -10,15 +10,15 @@
 ## Situation
 
 The start's budget, from `main()` to the main window's first paint, is
-400 ms on the main PC (`perf.budgets.START_FROM_SOURCE`). Train B measured
-427.6 / 430.2 ms in CI's UI lab against main's 330.
+400 ms on the main PC (`perf.budgets.START_FROM_SOURCE`). Pull request #898
+measured 427.6 / 430.2 ms in CI's UI lab against main's 330.
 
 Python's garbage collector runs a collection after enough new objects
 have been made. Each run goes through the objects of its generation and
 the younger ones. The start makes tens of thousands of objects (a learner
 with 30,000 words met makes two each), so collections run during the
 start. A full collection also goes through everything the imports made,
-and train B's new code made that larger.
+and the code in #898 added to that work.
 
 Measured on the second PC (Ryzen 5 5600X), 5 starts of each kind,
 interleaved, 2026-11-18:
@@ -26,9 +26,9 @@ interleaved, 2026-11-18:
 | Start | Collector on (today) | `gc.freeze()` first | Collector off |
 |---|---|---|---|
 | main | 498 ms | 484 | 472 |
-| train B | 561 ms | 549 | 529 |
+| #898 | 561 ms | 549 | 529 |
 
-Of the 33 ms train B added to the learner's part of the start, 19 were
+Of the 33 ms #898 added to the learner's part of the start, 19 were
 collections.
 
 ## Decision
