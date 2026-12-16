@@ -56,7 +56,7 @@ from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_marks import MARK_CONTRAST, Panel, link_colours
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panel_cards import PanelWordRow
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback

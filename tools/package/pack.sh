@@ -53,8 +53,8 @@ eval "$identity"
 # bundle's signature, so vpk signs it again (only what it adds and the
 # bundle: the rest was signed by the build) with the identity the build
 # signed with, POLYGLOTIC_CODESIGN_IDENTITY - ad hoc without one - through
-# macos_codesign.sh, which signs as the build does: vpk asks for Apple's
-# timestamp service, which refuses our self-signed certificate.
+# macos_codesign.sh, which applies the app's entitlements and, for a
+# release, staples the ticket before vpk archives the signed app.
 case "$channel" in
 macos-*)
   here=$(cd "$(dirname "$0")" && pwd)

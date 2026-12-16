@@ -49,10 +49,7 @@ def state_for(number: int) -> str:
     return f"state_{number}"
 
 
-def write_case(
-    tmp_path: Path, rows: list[tuple[int, str]] | None = None
-) -> tuple[Path, Path, dict[str, Any]]:
-    rows = rows or [(3, "Save a sentence")]
+def write_matrix(tmp_path: Path, rows: list[tuple[int, str]]) -> Path:
     matrix = tmp_path / "PARITY.md"
     matrix.write_text(
         "| # | Mock state | Lab state | Unit | Row checks |\n|---|---|---|---|---|\n"
@@ -62,6 +59,17 @@ def write_case(
         ),
         encoding="utf-8",
     )
+    return matrix
+
+
+def write_case(
+    tmp_path: Path,
+    rows: list[tuple[int, str]] | None = None,
+    *,
+    initial_states: bool = True,
+) -> tuple[Path, Path, dict[str, Any]]:
+    rows = rows or [(3, "Save a sentence")]
+    matrix = write_matrix(tmp_path, rows)
     evidence = tmp_path / "evidence"
     evidence.mkdir()
     (evidence / SHA).mkdir()
@@ -78,16 +86,19 @@ def write_case(
             "binding_source": "test owner mapping",
         }
         records = index["evidence"]
-        # Filenames encode creation order, so keep the initial captures together.
-        captures = list(state_captures(evidence, number, state))
-        records.extend(captures)
-        records.append(make_record(evidence, number, "behaviour", state=state))
+        # Settings and retention cases supply their own pictures and behaviour.
+        # Keep the initial captures together since filenames encode creation order.
+        captures = []
+        if initial_states:
+            captures = list(state_captures(evidence, number, state))
+            records.extend(captures)
+            records.append(make_record(evidence, number, "behaviour", state=state))
         records.append(
             make_record(evidence, number, "check", name=f"row_{number}_specific")
         )
         for capture in captures:
             add_judgement(evidence, records, number, capture)
-    write_index(evidence, index)
+    # Callers finish the policy and records before publishing the index.
     return matrix, evidence, index
 
 
@@ -135,10 +146,10 @@ def make_record(
 
 def write_index(directory: Path, index: dict[str, Any]) -> None:
     (directory / "policy.json").write_text(
-        json.dumps({"rows": index["rows"]}, indent=2), encoding="utf-8"
+        json.dumps({"rows": index["rows"]}), encoding="utf-8"
     )
     (directory / "index.json").write_text(
-        json.dumps({"evidence": index["evidence"]}, indent=2), encoding="utf-8"
+        json.dumps({"evidence": index["evidence"]}), encoding="utf-8"
     )
     files = {
         str(item["path"]).removeprefix(f"{SHA}/"): {
@@ -175,7 +186,7 @@ def write_index(directory: Path, index: dict[str, Any]) -> None:
                 "role": role,
             }
     (directory / SHA / "manifest.json").write_text(
-        json.dumps({"commit": SHA, "files": files}, indent=2), encoding="utf-8"
+        json.dumps({"commit": SHA, "files": files}), encoding="utf-8"
     )
 
 
@@ -272,10 +283,11 @@ def add_action_evidence(
 def test_complete_fixture_passes_repeatably_and_hashes_each_file_once(
     tmp_path: Path,
 ) -> None:
-    matrix, evidence, _ = write_case(
+    matrix, evidence, index = write_case(
         tmp_path, [(3, "Save a sentence"), (5, "Another ordinary row")]
     )
 
+    write_index(evidence, index)
     first = check(matrix, evidence, SHA)
     second = check(matrix, evidence, SHA)
 
@@ -467,7 +479,8 @@ def test_anki_only_row_can_require_check_and_bytes_without_a_picture(
 
 
 def test_new_or_renamed_matrix_row_is_due_automatically(tmp_path: Path) -> None:
-    matrix, evidence, _ = write_case(tmp_path)
+    matrix, evidence, index = write_case(tmp_path)
+    write_index(evidence, index)
     matrix.write_text(
         matrix.read_text(encoding="utf-8")
         + "| 111 | A newly added row | existing `state_111` | actions-1 | behaviour |\n",
@@ -489,7 +502,7 @@ def test_new_or_renamed_matrix_row_is_due_automatically(tmp_path: Path) -> None:
 
 
 def test_empty_directory_lists_each_missing_row(tmp_path: Path) -> None:
-    matrix, _, _ = write_case(tmp_path, [(3, "Save"), (50, "Delete")])
+    matrix = write_matrix(tmp_path, [(3, "Save"), (50, "Delete")])
     empty = tmp_path / "empty"
     empty.mkdir()
 
@@ -596,7 +609,9 @@ def add_settings_evidence(
 def test_row_42_each_owner_obligation_is_independently_required(
     tmp_path: Path, removed: str, reason: str
 ) -> None:
-    matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
+    matrix, evidence, index = write_case(
+        tmp_path, [(42, "Seven-group Settings")], initial_states=False
+    )
     state = "w4_settings_first" if removed == "state" else ROW_42_TEST_STATE
     add_settings_evidence(evidence, index, state, ROW_42_TEST_CHECKS)
     binding = index["rows"]["42"]
@@ -630,7 +645,9 @@ def test_row_42_each_owner_obligation_is_independently_required(
 def settings_case(tmp_path: Path, state: str) -> tuple[Path, Path]:
     """Row 42 bound to ``state`` with the four current Settings checks, 37.5 ms timing."""
     tmp_path.mkdir()
-    matrix, evidence, index = write_case(tmp_path, [(42, "Seven-group Settings")])
+    matrix, evidence, index = write_case(
+        tmp_path, [(42, "Seven-group Settings")], initial_states=False
+    )
     add_settings_evidence(evidence, index, state, sorted(ROW_42_TEST_CHECKS))
     write_index(evidence, index)
     return matrix, evidence
@@ -688,7 +705,7 @@ def test_manifest_binds_judgement_verdict_aspects_and_hashes(
     write_index(evidence, index)
     judgement[field] = value
     (evidence / "index.json").write_text(
-        json.dumps({"evidence": index["evidence"]}, indent=2), encoding="utf-8"
+        json.dumps({"evidence": index["evidence"]}), encoding="utf-8"
     )
 
     messages = check(matrix, evidence, SHA)[1]
@@ -761,7 +778,7 @@ def test_shared_state_must_be_declared_by_owner_and_behaviour_is_row_scoped(
     else:
         records.append(foreign)
     (evidence / "index.json").write_text(
-        json.dumps({"evidence": records}, indent=2), encoding="utf-8"
+        json.dumps({"evidence": records}), encoding="utf-8"
     )
 
     messages = check(matrix, evidence, SHA)[1]
@@ -889,7 +906,9 @@ def add_retention_evidence(
 def test_retention_measurements_must_meet_budgets(
     tmp_path: Path, warm: int, cold: int, reason: str
 ) -> None:
-    matrix, evidence, index = write_case(tmp_path, [(47, "Retention")])
+    matrix, evidence, index = write_case(
+        tmp_path, [(47, "Retention")], initial_states=False
+    )
     add_retention_evidence(evidence, index, warm=warm, cold=cold)
     write_index(evidence, index)
 
@@ -897,7 +916,9 @@ def test_retention_measurements_must_meet_budgets(
 
 
 def test_retention_measurement_requires_gpubox_provenance(tmp_path: Path) -> None:
-    matrix, evidence, index = write_case(tmp_path, [(47, "Retention")])
+    matrix, evidence, index = write_case(
+        tmp_path, [(47, "Retention")], initial_states=False
+    )
     add_retention_evidence(evidence, index, warm_machine="developer-laptop")
     write_index(evidence, index)
 
@@ -912,7 +933,9 @@ def test_row_47_needs_one_ask_and_no_calls_line(
 ) -> None:
     # Crosswalk 1787 row 47: the Keep sessions row with exactly one 'Ask before
     # quitting', the Calls line dropped; 16/50 ms gpubox timing kept.
-    matrix, evidence, index = write_case(tmp_path, [(47, "Keep sessions")])
+    matrix, evidence, index = write_case(
+        tmp_path, [(47, "Keep sessions")], initial_states=False
+    )
     add_retention_evidence(evidence, index, dropped=dropped)
     write_index(evidence, index)
 
@@ -944,7 +967,7 @@ def test_swapping_shared_behaviour_paths_and_hashes_breaks_manifest_provenance(
     first["path"], second["path"] = second["path"], first["path"]
     first["sha256"], second["sha256"] = second["sha256"], first["sha256"]
     # Deliberately update only the editable index, not the producer manifest.
-    (evidence / "index.json").write_text(json.dumps(index, indent=2), encoding="utf-8")
+    (evidence / "index.json").write_text(json.dumps(index), encoding="utf-8")
 
     messages = check(matrix, evidence, SHA)[1]
     assert (
@@ -1139,7 +1162,7 @@ def test_110_rows_still_make_one_evidence_traversal_and_one_hash_per_file(
 def test_cli_returns_nonzero_with_short_summary(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    matrix, _, _ = write_case(tmp_path)
+    matrix = write_matrix(tmp_path, [(3, "Save a sentence")])
     empty = tmp_path / "empty"
     empty.mkdir()
 

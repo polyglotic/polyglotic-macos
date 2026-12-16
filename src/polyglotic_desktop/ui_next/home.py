@@ -382,14 +382,12 @@ def _button(text: str, kind: str | None = None, tip: str = "") -> QPushButton:
     return button
 
 
-def _wrap_button(text: str, kind: str | None = None, tip: str = "") -> WrapButton:
+def _wrap_button(text: str, kind: str | None = None) -> WrapButton:
     """A standard Home button whose translated label may take two lines."""
     button = WrapButton(text)
     button.setCursor(Qt.CursorShape.PointingHandCursor)
     if kind:
         button.setProperty("kind", kind)
-    if tip:
-        button.setToolTip(tip)
     return button
 
 

@@ -44,6 +44,54 @@ class Placed[L: Keyed]:
     top: float
 
 
+def scroll_bar_metrics(
+    lines: Sequence[Keyed],
+    page: int,
+    first_key: int | None,
+    *,
+    reserve_live: bool = False,
+) -> tuple[int, int, int]:
+    """Maximum, value and page in lines. Following live is the last stop.
+
+    An overflowing caption overlay reserves that stop even if just one
+    tall line is clipped. A transcript counts every partly visible line.
+    """
+    reserved = int(reserve_live)
+    maximum = max(reserved, len(lines) - page)
+    value = maximum
+    if first_key is not None and lines:
+        value = min(_index(lines, first_key), maximum - reserved)
+    return maximum, value, max(1, page)
+
+
+def caption_bar_metrics[L: Keyed](
+    lines: Sequence[L],
+    placed: Sequence[Placed[L]],
+    anchor: Anchor | None,
+    height: Callable[[L], float],
+    view_height: float,
+) -> tuple[int, int, int]:
+    """Count whole visible captions, allowing half a pixel for rounding."""
+    if not lines or not placed:
+        return 0, 0, 1
+    if (
+        anchor is None
+        and len(placed) == len(lines)
+        and placed[0].top >= -0.5
+        and placed[-1].top + height(placed[-1].line) <= view_height + 0.5
+    ):
+        return 0, 0, len(placed)
+    whole = sum(
+        1
+        for item in placed
+        if item.top >= -0.5 and item.top + height(item.line) <= view_height + 0.5
+    )
+    page = max(1, min(whole or len(placed), len(lines) - 1))
+    return scroll_bar_metrics(
+        lines, page, anchor.key if anchor is not None else None, reserve_live=True
+    )
+
+
 class Scroll:
     """Following the newest line (`anchor` None), or held at a line."""
 

@@ -186,6 +186,11 @@ exe = EXE(  # noqa: F821
     version=VERSION_FILE,  # Windows' file properties: name and version
     # the app's own icon, from its SVG masters (ui.icons); macOS's is the bundle's
     icon=None if MACOS or LINUX else ICON,  # Linux's is the AppImage's (pack.sh)
+    codesign_identity=(
+        os.environ["POLYGLOTIC_CODESIGN_IDENTITY"]
+        if MACOS and os.environ.get("POLYGLOTIC_DEVELOPER_ID")
+        else None
+    ),
     target_arch="arm64" if MACOS else None,  # Apple silicon only
 )
 

@@ -12,9 +12,8 @@
 # SUMS      where to write every file's SHA-256, as published
 #
 # With FEED_SIGNING_KEY set, the feed is signed. release.yml runs it against
-# the storage; package.yml runs it on pull requests against a folder, so
-# the steps a release takes are tried before a release takes them. Run it
-# from the repo's root, with the locked environment synced.
+# the storage. The manual Package rehearsal runs the same script against a
+# local folder. Run it from the repo's root with the locked environment synced.
 #
 # Why this order: `vpk upload` doesn't upload the feed it was given - it
 # merges it with the one already in the storage (the built assets first,

@@ -116,15 +116,17 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 
 ## Checks
 
-Ready, non-stacked pull requests from this repository run Checks (Linux)
-for lint, format, types, the import rules and functional tests. Keep behavioral
+Ready, non-stacked pull requests from this repository need both Linux jobs.
+`Static checks (Linux)` covers size, lint, format, types and import rules.
+`Checks (Linux)` runs functional and dictionary tests. Keep behavioral
 assertions in the functional suite even when also measuring a budget. Linux
-timings run nightly when main changes, on release candidates and on demand
+timings run nightly when main changes, on `v*` tags, on train PRs,
+on PRs targeting `release/*` and on demand
 (see `polyglotic-docs/engineering/ci.md`).
 Pull requests targeting `sandbox/**` and most prose edits skip these checks.
 Secrets also scans prose changes.
 The full Windows suite and UI lab run every three hours when main changes,
-on eligible `release/*` pushes, train PRs, manual runs and PRs changing
+on `v*` tags, train PRs, manual runs and PRs changing
 Windows CI machinery (decision 0167, DECISIONS #378). Ordinary PRs changing
 `uv.lock` or `pyproject.toml` run a Windows compatibility smoke test. Changing
 `.github/workflows/windows-dependencies.yml` exercises both paths.

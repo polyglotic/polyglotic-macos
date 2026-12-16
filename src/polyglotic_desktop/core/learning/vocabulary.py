@@ -1062,10 +1062,6 @@ class Vocabulary:
     # -- saved words -------------------------------------------------------------------
 
     @property
-    def has_saved_words(self) -> bool:
-        return bool(self._saved)
-
-    @property
     def saved_word_count(self) -> int:
         return len(self._saved)
 

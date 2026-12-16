@@ -1,4 +1,4 @@
-"""The shared caption panel through the actual desktop controls and JSON store."""
+"""The shared caption panel through the actual desktop controls."""
 
 import json
 from collections import Counter
@@ -15,7 +15,7 @@ from PySide6.QtCore import QEvent, QRect, Qt
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QSlider, QWidget
-from tests.ui.fakes import FakeAppList, chinese_tools
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 from tests.ui.test_caption_marks import colours, saved_in
 from tests.ui.test_everything_else import APP, APP_1, FakeSources
 from tests.ui_next.test_link_colours_told_apart import LINE_ALPHA, TOLD_APART
@@ -49,21 +49,21 @@ LIGHT = "#eceef2"
 
 
 @contextmanager
-def _app(path: Path, *, joined: bool = False) -> Iterator[Interface]:
-    if not path.exists():
-        path.write_text(
-            json.dumps(
-                {
-                    "apps": [APP],
-                    "targets": ["en"],
-                    "everything_else": joined,
-                    "history_enabled": False,
-                    "window_theme": "light",
-                }
-            ),
-            encoding="utf-8",
-        )
-    store = JsonSettingsStore(path)
+def _app(path: Path | None = None, *, joined: bool = False) -> Iterator[Interface]:
+    initial = {
+        "apps": [APP],
+        "targets": ["en"],
+        "everything_else": joined,
+        "history_enabled": False,
+        "window_theme": "light",
+    }
+    store: MemorySettingsStore | JsonSettingsStore
+    if path is None:
+        store = MemorySettingsStore(initial)
+    else:
+        if not path.exists():
+            path.write_text(json.dumps(initial), encoding="utf-8")
+        store = JsonSettingsStore(path)
     tools = chinese_tools()
     saved_in(tools, "电脑")
     desktop = DesktopApp(store, tools, FakeAppList())
@@ -87,7 +87,8 @@ def _app(path: Path, *, joined: bool = False) -> Iterator[Interface]:
     finally:
         app.close()
         desktop.close()
-        store.close()
+        if isinstance(store, JsonSettingsStore):
+            store.close()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
@@ -135,12 +136,12 @@ def test_caption_panel_choices(qapp: QApplication, tmp_path: Path) -> None:
         _painted(old.windows.windows[APP], DARK)
 
 
-def test_panel_follows_app(qapp: QApplication, tmp_path: Path) -> None:
+def test_panel_follows_app(qapp: QApplication) -> None:
     previous = theme.os_mode
     mode = "light"
     theme.os_mode = lambda: mode
     try:
-        with _app(tmp_path / "settings.json") as app:
+        with _app() as app:
             page = app.hub.settings
             window = app.windows.windows[APP]
             page.caption_panel.buttons[2].click()
@@ -165,8 +166,8 @@ def test_panel_follows_app(qapp: QApplication, tmp_path: Path) -> None:
         theme.os_mode = previous
 
 
-def test_panel_rows_and_joined_windows(qapp: QApplication, tmp_path: Path) -> None:
-    with _app(tmp_path / "settings.json", joined=True) as app:
+def test_panel_rows_and_joined_windows(qapp: QApplication) -> None:
+    with _app(joined=True) as app:
         joined = app.windows.joined_window
         assert joined is not None
         joined.show_bands(True)
@@ -281,7 +282,7 @@ def _panel_steps(app: Interface) -> Iterator[tuple[str, int]]:
 
 @pytest.mark.parametrize("joined", [False, True])
 def test_listening_mark_contrast(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, joined: bool
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, joined: bool
 ) -> None:
     # Supply the OS preference and clock at the same boundaries as the window.
     now, still = 0.0, False
@@ -299,7 +300,7 @@ def test_listening_mark_contrast(
         canvas, "QGuiApplication", SimpleNamespace(styleHints=lambda: preferences)
     )
     monkeypatch.setattr(canvas, "time", SimpleNamespace(monotonic=lambda: now))
-    with _app(tmp_path / "settings.json", joined=joined) as app:
+    with _app(joined=joined) as app:
         window = app.windows.windows[APP]
         assert bool(app.windows.joined_window) == joined
         worst = 21.0
@@ -347,8 +348,8 @@ def _no_hint(window: CaptionWindow, width: int) -> None:
 
 
 @pytest.mark.parametrize("joined", [False, True])
-def test_unlock_hint_contrast(qapp: QApplication, tmp_path: Path, joined: bool) -> None:
-    with _app(tmp_path / "settings.json", joined=joined) as app:
+def test_unlock_hint_contrast(qapp: QApplication, joined: bool) -> None:
+    with _app(joined=joined) as app:
         shell = app.windows.joined_window
         assert bool(shell) == joined
         host = shell or app.windows.windows[APP]
@@ -395,11 +396,10 @@ def test_unlock_hint_contrast(qapp: QApplication, tmp_path: Path, joined: bool) 
 @pytest.mark.parametrize("joined", [False, True])
 def test_light_panel_contrast(
     qapp: QApplication,
-    tmp_path: Path,
     joined: bool,
     scene: SimpleNamespace,  # noqa: F811
 ) -> None:
-    with _app(tmp_path / "settings.json", joined=joined) as app:
+    with _app(joined=joined) as app:
         window = app.windows.windows[APP]
         shell = app.windows.joined_window
         assert bool(shell) == joined

@@ -308,7 +308,7 @@ def test_caption_close_marks_main_session_ended(
 
 
 def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Wide (>= 860) puts Transcript and Review side by side; narrow (< 860) switches
     cleanly via Transcript / Review(N) tabs with the pinned player above both."""
@@ -318,9 +318,7 @@ def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
     assert SESSION_OPEN_WIDTH.value == 1180
     assert REVIEW_COLUMN_MIN_WIDTH.value == 860
 
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     header = SessionHeader(
         "s-layout",
         NOW.isoformat(),
@@ -397,14 +395,10 @@ def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
         archive.close()
 
 
-def test_skip_silences_switch_and_space_playback_shortcut(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_skip_silences_switch_and_space_playback_shortcut(qapp: QApplication) -> None:
     """Skip silences is a checked SwitchButton (default ON) and Space toggles playback
     except while typing in Find or Title."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     header = SessionHeader(
         "s-space",
         NOW.isoformat(),
@@ -498,13 +492,11 @@ def test_skip_silences_switch_and_space_playback_shortcut(
 
 
 def test_history_transcript_lookup_hover_pin_readings_and_save(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Kept session transcripts share the live LookupCard: hover and click-to-pin show
     readings and meanings, and Save repaints marks and syncs New words."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     tools = chinese_tools()
     card = LookupCard(tools)
     header = SessionHeader(
@@ -585,18 +577,14 @@ def test_history_transcript_lookup_hover_pin_readings_and_save(
         archive.close()
 
 
-def test_speaker_labels_you_and_pc_audio_never_system(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_speaker_labels_you_and_pc_audio_never_system(qapp: QApplication) -> None:
     """Speaker labels normalize mic -> You and system -> PC/Mac audio everywhere."""
     system_label = "Mac audio" if sys.platform == "darwin" else "PC audio"
     assert display_source_name("mic") == "You"
     assert display_source_name("system") == system_label
     assert display_source_name("Discord.exe") == "Discord"
 
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     h_sys = SessionHeader(
         "s-sys",
         NOW.isoformat(),
@@ -783,14 +771,10 @@ def test_open_transcript_on_close_matrix_and_settings_toggle(
         assert opened.status.state_badge.text() == "Ended"
 
 
-def test_pop_out_review_rail_sections_and_icon_detail_chips(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_pop_out_review_rail_sections_and_icon_detail_chips(qapp: QApplication) -> None:
     """Embedded session offers Pop out; Review rail shows heading, 3 stats, icon+count
     section headers, sort toggle, compact Save/Known icon buttons, and icon detail chips."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     tools = chinese_tools()
     header = SessionHeader(
         "s-review",
@@ -884,14 +868,12 @@ def test_pop_out_review_rail_sections_and_icon_detail_chips(
 
 
 def test_h1_vocab_observer_cleanup_on_early_return_and_parent_teardown(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Probes 1B & 1C: early-return open_session(..., line=missing) and parent window
     teardown unsubscribe Vocabulary listeners (no RuntimeError on next save/unsave),
     and SessionPage.closeEvent detaches say_it."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     tools = chinese_tools()
     card = LookupCard(tools)
     header = SessionHeader(
@@ -1002,13 +984,11 @@ def test_h1_vocab_observer_cleanup_on_early_return_and_parent_teardown(
 
 
 def test_m1_narrow_mode_hides_duplicate_toolbar_tabs_and_restores_wide(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Probe 5A: below REVIEW_COLUMN_MIN_WIDTH only _narrow_tabs is visible; toolbar
     tabs stay hidden in narrow mode and reappear cleanly when widened >= 860 px."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     header = SessionHeader(
         "s-m1",
         NOW.isoformat(),
@@ -1120,13 +1100,11 @@ def test_m2_study_live_badge_repolishes_on_ended_and_remount(
 
 
 def test_m3_custom_source_names_preserved_for_system_and_microphone(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Probe 5C: custom source_names labels for system/microphone are preserved in
     History rows and opened SessionPage header chips instead of being clobbered."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     h_sys = SessionHeader(
         "s-custom-sys",
         NOW.isoformat(),
@@ -1233,14 +1211,12 @@ def test_l1_open_session_after_close_skips_existing_zero_line_session(
 
 
 def test_l2_space_toggles_playback_on_review_lists_and_ignores_inputs(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Probe 4: Space toggles playback when focus is on Review's saved or new_words
     ContentList, while still typing spaces in Notes, Key words, Find, Title, and
     line editor, and toggling buttons without starting playback."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     tools = chinese_tools()
     header = SessionHeader(
         "s-l2",
@@ -1416,14 +1392,10 @@ def test_l3_live_session_bar_menu_deletes_children_after_use(
         qapp.processEvents()
 
 
-def test_l5_word_click_flag_clears_after_line_clicked_emit(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_l5_word_click_flag_clears_after_line_clicked_emit(qapp: QApplication) -> None:
     """Probe 3: clicking a word pins LookupCard without jumping playback, and resets
     _last_click_was_word so a subsequent non-mouse line_clicked emit is not swallowed."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     tools = chinese_tools()
     card = LookupCard(tools)
     header = SessionHeader(

@@ -257,6 +257,22 @@ class PanelTranscript:
         self._matching: tuple[int, tuple[Line, ...], bool, bool] | None = None
         self._seen = -1
 
+    def reset(self) -> None:
+        """Clear all merged lines, source filters, and caches for a new session."""
+        self.sources = {}
+        self.source = None
+        self._versions = ()
+        self._all = ()
+        self._by_source.clear()
+        self._raw_by_key.clear()
+        self._origins.clear()
+        self._by_caption.clear()
+        self.search_pattern = None
+        self._matching = None
+        self._seen = -1
+        self.scroll.follow()
+        self.revision += 1
+
     def refresh(self) -> bool:
         versions = tuple(
             (source, label, view, view.revision)

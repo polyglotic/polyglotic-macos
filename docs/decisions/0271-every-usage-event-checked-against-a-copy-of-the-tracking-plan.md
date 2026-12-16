@@ -1,5 +1,7 @@
 # 0271 Every usage event the app can send is checked against a copy of the server's tracking plan
 
+Superseded in part by `polyglotic-hq DECISIONS.md #304` and `#279`: usage events carry the app's category only (`other` for call apps) and no longer carry `known_app`.
+
 - **Status:** accepted
 - **Date:** 2026-11-20
 - **Decided by:** polyglotic-hq project 566 (Claude's item, 562's top

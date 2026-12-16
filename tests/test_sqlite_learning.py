@@ -72,10 +72,8 @@ def test_a_new_store_is_empty(tmp_path: Path) -> None:
     store.close()
 
 
-def test_saved_sentence_lines_are_distinct_and_in_transcript_order(
-    tmp_path: Path,
-) -> None:
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+def test_saved_sentence_lines_are_distinct_and_in_transcript_order() -> None:
+    store = SqliteLearningStore(":memory:")
     store._db.executemany(
         "INSERT INTO saved_sentence_lines VALUES (?, ?, ?)",
         (
@@ -350,8 +348,8 @@ def test_the_vocabulary_on_disk(tmp_path: Path) -> None:
     assert reopened.exposures(eid("超市")).heard_by_you == 1
 
 
-def test_forgetting_an_entry_keeps_its_daily_counts(tmp_path: Path) -> None:
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+def test_forgetting_an_entry_keeps_its_daily_counts() -> None:
+    store = SqliteLearningStore(":memory:")
     store.save_status(StoredStatus("old", "known", "learner", AT))
     store.save_word(StoredSavedWord("old", "w", "", "", "", "", "", AT))
     store.save_exposures(
@@ -366,8 +364,8 @@ def test_forgetting_an_entry_keeps_its_daily_counts(tmp_path: Path) -> None:
     store.close()
 
 
-def test_daily_counts_handed_over_and_deleting_everything(tmp_path: Path) -> None:
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+def test_daily_counts_handed_over_and_deleting_everything() -> None:
+    store = SqliteLearningStore(":memory:")
     store.save_level(StoredLevel("hsk-2025", 2.5))
     store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
     store.save_exposures(
@@ -382,6 +380,7 @@ def test_daily_counts_handed_over_and_deleting_everything(tmp_path: Path) -> Non
     assert not data.statuses and not data.exposures and not data.saved_words
     assert store.exposure_days() == []
     assert data.level is not None
+    store.close()
 
 
 def test_deleting_everything_leaves_none_of_it_readable_in_the_file(
@@ -870,11 +869,11 @@ def test_a_version_10_file_counts_the_days_its_words_were_heard_on(
     store.close()
 
 
-def test_each_kind_of_anki_file_keeps_its_own_exports(tmp_path: Path) -> None:
+def test_each_kind_of_anki_file_keeps_its_own_exports() -> None:
     """368: a deck file's exports and a CSV's are kept apart, so "only words
     not exported yet" in one doesn't leave out what went into the other;
     both go with the word, and with the learning data."""
-    store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    store = SqliteLearningStore(":memory:")
     deck = StoredAnkiExport("cedict:a", AT, "deck")
     csv = StoredAnkiExport("cedict:b", AT, "csv")
     store.save_anki_exports([deck, csv])

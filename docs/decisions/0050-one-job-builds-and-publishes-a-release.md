@@ -3,7 +3,9 @@
 - **Status:** accepted; replaces two points of
   [0018](0018-release-workflow.md): "the release workflow calls
   [package.yml]", and "`contents: read` everywhere but the publish job"
-  (now the one release job)
+  (now the one release job).
+  [0309](0309-windows-packaging-on-tags.md) replaces the use of Package's
+  push filter to identify build inputs.
 - **Date:** 2026-11-08
 - **Decided by:** polyglotic-hq DECISIONS.md #98's default, option A,
   "keep $0, and make the release not need artifact storage" (the user's

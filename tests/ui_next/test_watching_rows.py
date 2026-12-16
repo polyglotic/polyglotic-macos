@@ -20,7 +20,7 @@ from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui_next import reading_window
 from tests.ui_next import test_furigana_shown as furigana
 from tests.ui_next import test_lookup_card as cards
-from tests.ui_next.made_up import at_one_moment
+from tests.ui_next.made_up import FakeSpeaker, at_one_moment
 from tests.ui_next.test_lookup_card import window
 from tools.recorded_captions import APP, clause, finished
 
@@ -38,11 +38,11 @@ from polyglotic_desktop.ui_next.glyphs import Glyph, icon
 from polyglotic_desktop.ui_next.line_actions import (
     UNDO_TOAST_SEC,
     LineActionKey,
-    LineSpeaker,
     actions,
     by_key,
     pc_voice_notice,
 )
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
 from polyglotic_desktop.ui_next.views.captions import line_time
 
@@ -105,14 +105,14 @@ def test_row2_hover_shows_save_listen_copy_in_that_order(
     assert shown_buttons == [
         shown.line_save_button,
         shown.line_listen_button,
-        shown.line_edit_button,
         shown.line_copy_button,
+        shown.line_edit_button,
     ]
     assert [button.objectName() for button in shown_buttons] == [
         "caption_window.line_actions.save",
         "caption_window.line_actions.listen",
-        "caption_window.line_actions.edit",
         "caption_window.line_actions.copy",
+        "caption_window.line_actions.edit",
     ]
 
 
@@ -562,20 +562,6 @@ def test_hover_pill_icons_listen_button_props_saved_tooltip_and_bookmark_reserve
 def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-            self.stops = 0
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("v", "Voice", "zh"),)
-
-        def stop(self) -> None:
-            self.stops += 1
-
     shown = window(windows)
     speaker = FakeSpeaker()
     line_speaker = LineSpeaker(speaker, lambda language: Voice("v", "Voice", language))
@@ -587,7 +573,7 @@ def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
 
     QTest.keyClick(shown, Qt.Key.Key_L)
     qapp.processEvents()
-    assert speaker.said == [expected_last]
+    assert speaker.said == [(expected_last, "zh")]
     QTest.keyClick(shown, Qt.Key.Key_L)
     qapp.processEvents()
     assert speaker.stops >= 2
@@ -613,7 +599,7 @@ def test_l_key_listens_on_hovered_and_clicked_line_and_bare_c_copies(
 
     QTest.keyClick(shown, Qt.Key.Key_L)
     qapp.processEvents()
-    assert speaker.said[-1] == expected_first
+    assert speaker.said[-1] == (expected_first, "zh")
     QGuiApplication.clipboard().setText("")
     QTest.keyClick(shown, Qt.Key.Key_C)
     qapp.processEvents()
@@ -676,19 +662,6 @@ def test_caption_unsave_undo_lasts_six_seconds_and_preserves_clip(
 def test_rebound_listen_uses_clicked_line_and_disabling_line_keys_stops_bare_c(
     qapp: QApplication,
 ) -> None:
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("v", "Voice", "en"),)
-
-        def stop(self) -> None:
-            pass
-
     built = Built()
     speaker = FakeSpeaker()
     built.windows.line_speaker = LineSpeaker(
@@ -724,7 +697,7 @@ def test_rebound_listen_uses_clicked_line_and_disabling_line_keys_stops_bare_c(
         assert speaker.said == []
         QTest.keyClick(shown, Qt.Key.Key_F3)
         qapp.processEvents()
-        assert speaker.said == [first_text]
+        assert speaker.said == [(first_text, "en")]
 
         built.desktop.settings.update(line_keys_on=False)
         clipboard.clear()
@@ -787,19 +760,6 @@ def test_row2_listen_button_is_disabled_without_speaker_and_first_press_shows_no
     """2915: Listen disables when line_speaker is None; with a speaker wired,
     the first Listen press shows the one-time PC-voice notice and persists it."""
 
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("v", "Voice", "en"),)
-
-        def stop(self) -> None:
-            pass
-
     store = MemorySettingsStore({})
     built = Built(store)
     try:
@@ -827,7 +787,7 @@ def test_row2_listen_button_is_disabled_without_speaker_and_first_press_shows_no
         hide_toast()
         shown.line_listen_button.click()
         qapp.processEvents()
-        assert speaker.said == ["First sentence."]
+        assert speaker.said == [("First sentence.", "en")]
         toast = current_toast()
         assert toast is not None and toast.text() == pc_voice_notice()
         assert built.windows.stored.pc_voice_noticed is True

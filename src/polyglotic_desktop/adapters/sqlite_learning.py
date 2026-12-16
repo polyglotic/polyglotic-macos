@@ -477,21 +477,6 @@ class _Transaction:
         self._db.execute("ROLLBACK" if kind else "COMMIT")
 
 
-def _stored_columns(db: sqlite3.Connection) -> dict[str, tuple[str, ...]]:
-    """The data columns present before one migration.
-
-    Names come only from SQLite's schema, not from learner data. SQLite has no
-    parameter form for identifiers, so quote them here before the digest SQL.
-    """
-    tables = db.execute(
-        "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name"
-    ).fetchall()
-    return {
-        table: tuple(row[1] for row in db.execute(f'PRAGMA table_info("{table}")'))
-        for (table,) in tables
-    }
-
-
 def _migration_digest(
     db: sqlite3.Connection, columns_by_table: Mapping[str, Sequence[str]]
 ) -> str:

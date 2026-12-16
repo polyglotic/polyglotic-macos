@@ -187,7 +187,7 @@ class WordRows:
             if search_text is None:
                 search_text = searched.get(entry_id)
             if search_text is None:
-                text = self._known.get(entry_id) or self._text(entry_id)
+                text = self.text(entry_id)
                 search_text = searched[entry_id] = text.search_text if text else ""
             if query in search_text:
                 found.append(entry_id)

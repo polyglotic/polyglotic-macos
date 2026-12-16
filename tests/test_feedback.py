@@ -5,15 +5,14 @@ Made-up reports and log lines only.
 """
 
 import json
-import threading
 from collections.abc import Iterator
 from dataclasses import replace
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 import pytest
 from tests.fakes import MemoryCredentialStore
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.test_protocol import example
 
 from polyglotic_desktop.adapters.app_log import hide_home, read_log
@@ -136,7 +135,7 @@ def test_the_users_folder_is_hidden_where_velopack_escapes_it(tmp_path: Path) ->
 # --- Sending -----------------------------------------------------------------------
 
 
-class FeedbackServer:
+class FeedbackServer(LocalHTTPServer):
     """Answers `POST /v1/feedback` with `status` (202 with the example's body)."""
 
     def __init__(self) -> None:
@@ -144,7 +143,7 @@ class FeedbackServer:
         self.status = 202
         outer = self
 
-        class Handler(BaseHTTPRequestHandler):
+        class Handler(QuietHandler):
             def do_POST(self) -> None:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 outer.requests.append((body, self.headers["Authorization"]))
@@ -161,21 +160,13 @@ class FeedbackServer:
                 self.end_headers()
                 self.wfile.write(data)
 
-            def log_message(self, format: str, *args: Any) -> None:
-                pass
-
-        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.http.server_address[1]}"
+        super().__init__(Handler)
 
 
 @pytest.fixture
 def server() -> Iterator[FeedbackServer]:
-    stand_in = FeedbackServer()
-    thread = threading.Thread(target=stand_in.http.serve_forever, daemon=True)
-    thread.start()
-    yield stand_in
-    stand_in.http.shutdown()
-    stand_in.http.server_close()
+    with FeedbackServer() as stand_in:
+        yield stand_in
 
 
 def test_a_report_is_sent_as_protocol_md_says(server: FeedbackServer) -> None:

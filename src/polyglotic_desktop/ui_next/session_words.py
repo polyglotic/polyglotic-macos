@@ -276,12 +276,10 @@ def unfamiliar_session_words(
     *,
     default_language: str | None = None,
     line_ref: Callable[[int], tuple[str, int]] | None = None,
-    limit: int | None = None,
     sort_by: str = "count",
 ) -> list[SessionWord]:
     """Rank unfamiliar words in `lines` by times heard, from learner statuses."""
-    cap = SESSION_NEW_WORDS_LIMIT.value if limit is None else max(0, limit)
-    if learner is None or not lines or cap == 0:
+    if learner is None or not lines:
         return []
     counts: dict[EntryId, int] = {}
     first: dict[
@@ -325,7 +323,7 @@ def unfamiliar_session_words(
         )
     )
     result: list[SessionWord] = []
-    for entry_id in sorted(counts, key=key_fn)[:cap]:
+    for entry_id in sorted(counts, key=key_fn)[: SESSION_NEW_WORDS_LIMIT.value]:
         _, facts, surface, lang, disp_no, sid, src_no, orig, trans = first[entry_id]
         head, trad, reading, meanings = _lookup_entry_details(
             learner, surface, lang, entry_id

@@ -16,6 +16,7 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
+from polyglotic_desktop.ports.speaker import Ended, Sounding, Voice
 from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
 from tools import busy_pc
 
@@ -29,6 +30,25 @@ OTHER_APP = SourceId("other-app")
 SEPARATE = JoinedChoices(on=False, chosen=True)
 """The learner's own "Separate windows": windows start joined since
 polyglotic-hq 554, and a test of windows on their own says so."""
+
+
+class FakeSpeaker:
+    def __init__(self) -> None:
+        self.said: list[tuple[str, str]] = []
+        self.ended: Ended | None = None
+        self.stops = 0
+
+    def voices(self) -> tuple[Voice, ...]:
+        return (Voice("made-up", "Made-up voice", "zh"),)
+
+    def say(
+        self, text: str, voice: Voice, rate: float, sounding: Sounding, ended: Ended
+    ) -> None:
+        self.said.append((text, voice.language))
+        self.ended = ended
+
+    def stop(self) -> None:
+        self.stops += 1
 
 
 def finished_updates(

@@ -13,9 +13,11 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from functools import partial
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pytest
@@ -724,39 +726,79 @@ def test_the_app_list_asks_the_server_once_per_snapshot() -> None:
     assert apps._Snapshot(gone)() == []
 
 
+@pytest.mark.parametrize(
+    ("player", "help_text", "raw", "format_args"),
+    [
+        ("pw-play", b"-a, --raw  RAW mode", ["--raw"], ["f32", "-"]),
+        ("pw-play", b"--format  Sample format", [], ["f32", "-"]),
+        ("paplay", b"", ["--raw"], ["float32le"]),
+    ],
+)
+def test_tone_players_receive_raw_mono_pcm(
+    player: str, help_text: bytes, raw: list[str], format_args: list[str]
+) -> None:
+    path = f"/usr/bin/{player}"
+    with (
+        patch.object(shutil, "which", return_value=path),
+        patch.object(subprocess, "check_output", return_value=help_text),
+        patch.object(subprocess, "Popen") as popen,
+        patch.object(threading, "Thread") as thread,
+    ):
+        if player == "paplay":
+            play_with(player, 0.01, 440)
+        else:
+            play(0.01, 440)
+        popen.assert_called_once_with(
+            [
+                path,
+                *raw,
+                "--rate",
+                "48000",
+                "--channels",
+                "1",
+                "--format",
+                *format_args,
+            ],
+            stdin=subprocess.PIPE,
+        )
+        thread.call_args.kwargs["target"]()
+        sink = popen.return_value.stdin
+        assert len(sink.write.call_args.args[0]) == 480 * 4
+        sink.close.assert_called_once_with()
+
+
+@pytest.mark.parametrize("operation", ["write", "close"])
+def test_tone_feeder_only_ignores_a_killed_player(operation: str) -> None:
+    with (
+        patch.object(shutil, "which", return_value="/usr/bin/pw-play"),
+        patch.object(subprocess, "check_output", return_value=b"--raw"),
+        patch.object(subprocess, "Popen") as popen,
+        patch.object(threading, "Thread") as thread,
+    ):
+        play_with("pw-play", 1, 440)
+        # Drive the actual thread target synchronously so exceptions fail this test.
+        feed = thread.call_args.kwargs["target"]
+        process = popen.return_value
+        sink = process.stdin
+        sink.write.side_effect = BrokenPipeError() if operation == "write" else None
+        sink.close.side_effect = OSError() if operation == "close" else None
+        process.wait.return_value = -9
+        feed()
+        sink.close.assert_called_once_with()
+        process.wait.return_value = 1
+        with pytest.raises(OSError):
+            feed()
+        process.wait.side_effect = subprocess.TimeoutExpired("pw-play", 1)
+        with pytest.raises(OSError):
+            feed()
+
+
 # --- the real sound server (GitHub's Ubuntu runner) -----------------------------
 
 
 def play(seconds: float, hz: float) -> subprocess.Popen[bytes]:
     """A tone on the default output, through the server's own player."""
-    player = shutil.which("pw-play") or shutil.which("paplay")
-    assert player, "pw-play or paplay"
-    rate = 48_000
-    t = np.arange(int(seconds * rate)) / rate
-    tone = (0.3 * np.sin(2 * np.pi * hz * t)).astype("<f4").tobytes()
-    if player.endswith("pw-play"):
-        args = [player, "--rate", str(rate), "--channels", "1", "--format", "f32", "-"]
-    else:
-        args = [
-            player,
-            "--raw",
-            "--rate",
-            str(rate),
-            "--channels",
-            "1",
-            "--format",
-            "float32le",
-        ]
-    process = subprocess.Popen(args, stdin=subprocess.PIPE)
-    sink = process.stdin
-    assert sink is not None
-
-    def feed() -> None:
-        sink.write(tone)
-        sink.close()
-
-    threading.Thread(target=feed, daemon=True).start()
-    return process
+    return play_with("pw-play" if shutil.which("pw-play") else "paplay", seconds, hz)
 
 
 @pytest.mark.linux_desktop
@@ -800,7 +842,7 @@ def test_everything_the_pc_plays_is_heard_through_the_real_server() -> None:
     try:
         wait_for(lambda: system.capturing is not None, 10)
         player = play(2.0, 440)
-        player.wait(timeout=20)
+        assert player.wait(timeout=20) == 0
         time.sleep(0.5)
     finally:
         system.stop()
@@ -823,18 +865,32 @@ def play_with(player: str, seconds: float, hz: float) -> subprocess.Popen[bytes]
     rate = 48_000
     t = np.arange(int(seconds * rate)) / rate
     tone = (0.3 * np.sin(2 * np.pi * hz * t)).astype("<f4").tobytes()
-    if player == "pw-play":
-        args = [found, "--rate", str(rate), "--channels", "1", "--format", "f32", "-"]
-    else:
-        args = [found, "--raw", "--rate", str(rate), "--channels", "1",
-                "--format", "float32le"]  # fmt: skip
+    # PipeWire 1.0.5 (Ubuntu 24.04) treats "-" as raw and lacks --raw.
+    # Newer pw-play expects a file header unless raw mode is explicit.
+    args = [found]
+    if player == "paplay" or b"--raw" in subprocess.check_output(
+        [found, "--help"], stderr=subprocess.STDOUT
+    ):
+        args.append("--raw")
+    args.extend(["--rate", str(rate), "--channels", "1", "--format"])
+    args.extend(["f32", "-"] if player == "pw-play" else ["float32le"])
     process = subprocess.Popen(args, stdin=subprocess.PIPE)
     sink = process.stdin
     assert sink is not None
 
     def feed() -> None:
-        sink.write(tone)
-        sink.close()
+        try:
+            with closing(sink):
+                sink.write(tone)
+        except OSError:
+            # The pipe can break just before kill() becomes visible to poll().
+            # Only the Linux tests' deliberate SIGKILL (-9) is expected.
+            try:
+                status = process.wait(timeout=1)
+            except subprocess.TimeoutExpired:
+                status = None
+            if status != -9:
+                raise
 
     threading.Thread(target=feed, daemon=True).start()
     return process

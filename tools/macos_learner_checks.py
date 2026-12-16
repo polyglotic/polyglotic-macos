@@ -15,13 +15,11 @@ list. So, with those moved aside for the whole part:
   quarantine attribute, and opened as Finder's Archive Utility opens it.
   The app that comes out must still verify (`codesign --deep --strict`)
   with the built app's designated requirement - the one macOS keeps a
-  learner's permissions and keychain item under - and Gatekeeper's verdict
-  (`spctl -a -vv`) is kept: rejected for a self-signed app is expected
-  (no Developer ID yet); a broken seal is a fail.
+  learner's permissions and keychain item under. Gatekeeper must accept a
+  Developer ID download. Only a test build may be rejected.
 - opened_from_downloads: the app opened from Downloads with `open`, as a
-  double-click does. Gatekeeper refuses it first (not notarised: its dialog
-  is closed, as a learner closes it), so it's marked approved as Open
-  Anyway marks it and opened again. It must then run from macOS's
+  double-click does. Only a test build can retry using Open Anyway.
+  A signed download must open on its first attempt and run from macOS's
   translocated copy, offer to move to Applications (its log), and - Return
   pressed, Move being the default - move there, lose the quarantine
   attribute and open again from Applications (433, decision 0205). If
@@ -399,16 +397,20 @@ class Learner:
         spctl = sh(["spctl", "-a", "-vv", "-t", "exec", str(unpacked)])
         verdict = gatekeeper_said(spctl["out"])
         quarantined = sh(["xattr", "-p", "com.apple.quarantine", str(unpacked)])["out"]
-        facts = {"unpacked_by": by, "as_unpacked": seen, "codesign": verified["out"][-600:],
-                 "requirement": came, "built_requirement": built,
-                 "spctl": spctl["out"][-600:], "gatekeeper": verdict,
+        facts = {"unpacked_by": by, "as_unpacked": seen, "gatekeeper": verdict,
                  "quarantine": quarantined.strip()[:120]}  # fmt: skip
         if verified["code"] != 0 or verdict == "broken":
-            self.add("downloaded", FAIL, "the downloaded app's signature is broken: "
-                     + (verified["out"] or spctl["out"])[-300:], **facts)  # fmt: skip
-        elif came != built:
-            self.add("downloaded", FAIL, "the downloaded app's designated requirement"
-                     f" isn't the built app's: {came} vs {built}", **facts)  # fmt: skip
+            self.add(
+                "downloaded", FAIL, "the downloaded app's signature is broken", **facts
+            )
+        elif not came or came != built:
+            self.add("downloaded", FAIL, "the designated requirements differ", **facts)
+        elif os.environ.get("POLYGLOTIC_DEVELOPER_ID") and (
+            spctl["code"] != 0 or verdict != "accepted"
+        ):
+            self.add(
+                "downloaded", FAIL, "Gatekeeper rejected the signed download", **facts
+            )
         else:
             self.add("downloaded", PASS, f"verifies as built; Gatekeeper: {verdict}"
                      f" (unpacked by {by})", **facts)  # fmt: skip
@@ -433,6 +435,9 @@ class Learner:
         # approved - done here by the same flag - and opens it again
         facts: dict[str, Any] = {}
         running = self.open_and_wait(facts, "first", log, before)
+        if not running and os.environ.get("POLYGLOTIC_DEVELOPER_ID"):
+            self.add("opened_from_downloads", FAIL, "signed app did not open normally")
+            return
         if running:
             facts["gatekeeper_refused"] = False
         else:

@@ -12,6 +12,7 @@ History in it, and ``HistoryPage.open_session``.
 
 import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QAction, QKeyEvent
@@ -52,9 +53,9 @@ class _WindowShows(QObject):
         return False
 
 
-def _app_with_a_kept_session(qapp, tmp_path, first_line: str):
+def _app_with_a_kept_session(qapp, first_line: str):
     archive = SqliteHistory(
-        tmp_path / "history.db",
+        Path(":memory:"),
         rules=Retention(KeepFor.FOREVER),
         now=datetime(2026, 11, 29, tzinfo=UTC),
     )
@@ -92,8 +93,8 @@ def _app_with_a_kept_session(qapp, tmp_path, first_line: str):
     return window, history
 
 
-def test_opening_a_kept_session_shows_no_window_but_the_main_one(qapp, tmp_path):
-    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+def test_opening_a_kept_session_shows_no_window_but_the_main_one(qapp):
+    window, history = _app_with_a_kept_session(qapp, "hola amigos")
     shows = _WindowShows()
     qapp.installEventFilter(shows)
     try:
@@ -111,8 +112,8 @@ def test_opening_a_kept_session_shows_no_window_but_the_main_one(qapp, tmp_path)
     assert QApplication.activeWindow() is window
 
 
-def test_back_works_by_key_right_after_opening_a_session(qapp, tmp_path):
-    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+def test_back_works_by_key_right_after_opening_a_session(qapp):
+    window, history = _app_with_a_kept_session(qapp, "hola amigos")
     assert history.open_session("one")
     qapp.processEvents()
     session = history.session
@@ -136,8 +137,8 @@ def test_back_works_by_key_right_after_opening_a_session(qapp, tmp_path):
     assert window.focusWidget() is history.list
 
 
-def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_path):
-    _window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp):
+    _window, history = _app_with_a_kept_session(qapp, "hola amigos")
     assert history.open_session("one")
     qapp.processEvents()
     with_word = history.session
@@ -152,7 +153,7 @@ def test_the_keep_key_word_button_still_shows_only_with_a_suggestion(qapp, tmp_p
     assert with_word.key_words.words() == ("hola",)
     assert not with_word.key_words.add_button.isEnabled()
 
-    window_no, history_no = _app_with_a_kept_session(qapp, tmp_path / "none", "... !?")
+    window_no, history_no = _app_with_a_kept_session(qapp, "... !?")
     assert history_no.open_session("one")
     qapp.processEvents()
     without = history_no.session
@@ -199,9 +200,9 @@ def _install_cocoa_return_guard(
 
 
 def test_history_list_return_and_keypad_enter_activate_once_without_native_activation(
-    qapp, tmp_path
+    qapp,
 ):
-    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+    window, history = _app_with_a_kept_session(qapp, "hola amigos")
     listing = history.list
     guard = _install_cocoa_return_guard(listing, history)
     try:
@@ -284,9 +285,9 @@ def test_history_list_return_and_keypad_enter_activate_once_without_native_activ
 
 
 def test_session_saved_return_and_keypad_enter_activate_once_without_native_activation(
-    qapp, tmp_path
+    qapp,
 ):
-    window, history = _app_with_a_kept_session(qapp, tmp_path, "hola amigos")
+    window, history = _app_with_a_kept_session(qapp, "hola amigos")
     history.archive.add_mark(SessionMark("one", 0, "sentence", "saved-0", 0, 4))
     history.archive.add_mark(SessionMark("one", 1, "sentence", "saved-1", 0, 4))
     try:
@@ -369,14 +370,14 @@ def test_session_saved_return_and_keypad_enter_activate_once_without_native_acti
 
 
 def test_session_new_words_return_and_keypad_enter_activate_once_and_respect_row_buttons(
-    qapp, tmp_path
+    qapp,
 ):
     """3258: SessionPage.new_words jumps to the word's transcript line on
     unmodified Return/Keypad Enter without native QListWidget activation
     (Cocoa), avoids double-activation on Windows/Linux, and never steals
     Return from focused child buttons inside SessionWordRow."""
     archive = SqliteHistory(
-        tmp_path / "history.db",
+        Path(":memory:"),
         rules=Retention(KeepFor.FOREVER),
         now=datetime(2026, 11, 29, tzinfo=UTC),
     )

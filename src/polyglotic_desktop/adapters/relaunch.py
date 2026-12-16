@@ -27,12 +27,10 @@ from collections.abc import Callable, Mapping, Sequence
 from pathlib import PurePosixPath
 from typing import Any
 
-from polyglotic_desktop.ports.startup import IN_TRAY
+from polyglotic_desktop.ports.startup import IN_TRAY, VELOPACK_HOOK
 
 log = logging.getLogger(__name__)
 
-VELOPACK_HOOK = "--veloapp-"
-"""Velopack installer hooks: never forwarded on relaunch."""
 STRIP_FLAGS = frozenset({IN_TRAY, "--lock", "--pause", "--hide"})
 """One-shot or background-only flags dropped when relaunching interactively."""
 

@@ -74,21 +74,17 @@ class Machine:
         )
 
 
-def fonts_fingerprint(font_dir: str | Path | None = None) -> str:
+def fonts_fingerprint() -> str:
     """Fingerprint of the fonts folder as `N files, <sha256[:16]>`, matching
     `tools.ui_lab.goldens.fingerprint()['fonts']`."""
     global _FONTS_CACHE
-    if font_dir is not None:
-        folder = str(font_dir)
-    else:
-        folder = os.environ.get("QT_QPA_FONTDIR", "")
-        if not folder and WINDOWS_FONTS.is_dir():
-            folder = str(WINDOWS_FONTS)
+    folder = os.environ.get("QT_QPA_FONTDIR", "")
+    if not folder and WINDOWS_FONTS.is_dir():
+        folder = str(WINDOWS_FONTS)
     if folder and os.path.isdir(folder):
         mtime_ns = os.stat(folder).st_mtime_ns
         if (
-            font_dir is None
-            and _FONTS_CACHE is not None
+            _FONTS_CACHE is not None
             and _FONTS_CACHE[0] == folder
             and _FONTS_CACHE[1] == mtime_ns
         ):
@@ -101,8 +97,7 @@ def fonts_fingerprint(font_dir: str | Path | None = None) -> str:
             )
         digest = hashlib.sha256(repr(listing).encode()).hexdigest()[:16]
         result = f"{len(listing)} files, {digest}"
-        if font_dir is None:
-            _FONTS_CACHE = (folder, mtime_ns, result)
+        _FONTS_CACHE = (folder, mtime_ns, result)
         return result
     digest = hashlib.sha256(repr([]).encode()).hexdigest()[:16]
     return f"0 files, {digest}"
@@ -153,26 +148,22 @@ def load(path: Path | None = None) -> tuple[str, dict[str, Machine]]:
     return ci_id, entries
 
 
-def ci_machine(path: Path | None = None) -> Machine:
+def ci_machine() -> Machine:
     """The CI reference machine (`gpubox`)."""
-    ci_id, entries = load(path)
+    ci_id, entries = load()
     return entries[ci_id]
 
 
-def by_id(machine_id: str, path: Path | None = None) -> Machine:
+def by_id(machine_id: str) -> Machine:
     """Look up a machine entry by id."""
-    _, entries = load(path)
+    _, entries = load()
     return entries[machine_id]
 
 
-def detect(
-    fonts: str | None = None,
-    host: str | None = None,
-    path: Path | None = None,
-) -> Machine | None:
+def detect(fonts: str | None = None, host: str | None = None) -> Machine | None:
     """Match the current machine by font fingerprint first, then host name.
     Returns None on an unknown machine."""
-    _, entries = load(path)
+    _, entries = load()
     actual_fonts = fonts_fingerprint() if fonts is None else fonts
     if actual_fonts and not actual_fonts.startswith("0 files,"):
         for machine in entries.values():

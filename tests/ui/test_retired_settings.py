@@ -36,7 +36,6 @@ LINK_INK_FIELDS = {"said_in_link_colours", "translation_in_link_colours"}
 OTHER_USES = {
     "core/listening/sources.py": {"type_theirs"},  # saved source identity
     "ui_next/caption_layout.py": LINK_INK_FIELDS,
-    "ui_next/caption_window.py": LINK_INK_FIELDS,
     "ui_next/views/panels.py": LINK_INK_FIELDS,
 }
 """These names still belong to the source enum and the in-memory link inks."""
@@ -59,6 +58,13 @@ RUNTIME_READS = {
         "look.said_in_link_colours",
         "look.translation_in_link_colours",
     },
+    "ui_next/caption/appearance.py": {
+        "look.link_line",
+        "look.link_gap",
+        "look.reading_size",
+        "look.said_in_link_colours",
+        "look.translation_in_link_colours",
+    },
     "ui_next/caption/canvas.py": {"style.link_gap"},
     "ui_next/caption_layout.py": {
         "style.link_gap",
@@ -66,19 +72,12 @@ RUNTIME_READS = {
         "ink.said_in_link_colours",
         "ink.translation_in_link_colours",
     },
-    "ui_next/caption_window.py": {
-        "look.link_detail",
-        "look.link_line",
-        "look.link_gap",
-        "look.reading_size",
-        "look.said_in_link_colours",
-        "look.translation_in_link_colours",
-    },
+    "ui_next/caption_window.py": {"look.link_detail"},
     "ui_next/panels.py": {
         "look.said_in_link_colours",
         "look.translation_in_link_colours",
     },
-    "ui_next/transcript_window.py": {"look.reading_size"},
+    "ui_next/transcript_canvas.py": {"look.reading_size"},
     "ui_next/views/panels.py": {
         "before.said_in_link_colours",
         "before.translation_in_link_colours",
@@ -94,7 +93,7 @@ RUNTIME_WRITES = {
         "replace(_style_for(look))": {"link_gap"},
         "Ink": {"said_in_link_colours", "translation_in_link_colours"},
     },
-    "ui_next/caption_window.py": {
+    "ui_next/caption/appearance.py": {
         "CaptionStyle": {"link_gap"},
         "replace(unfinished_ink(ink))": {
             "said_in_link_colours",

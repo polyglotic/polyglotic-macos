@@ -163,10 +163,8 @@ store.close()
     db.close()
 
 
-def test_sentences_go_with_their_category_and_with_the_learning_data(
-    tmp_path: Path,
-) -> None:
-    store = _store(tmp_path / "learning.sqlite")
+def test_sentences_go_with_their_category_and_with_the_learning_data() -> None:
+    store = SqliteLearningStore(":memory:")
     store.save_sentence(_sentence(1))
     store.save_sentence(_sentence(2))
     store.delete_sentence("s1")

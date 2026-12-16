@@ -24,23 +24,32 @@ Only the clipboard: nothing selected or copied is logged, sent or kept.
 import math
 from collections.abc import Callable, Iterable, Iterator, Sequence
 from contextlib import suppress
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QCursor, QKeyEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
+from polyglotic_desktop.core.learning.lookups import LookupContext, lookup_context
 from polyglotic_desktop.core.listening.caption_model import Words
-from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind
+from polyglotic_desktop.core.listening.display import (
+    LIVE_TRAIL,
+    CaptionRow,
+    RowKind,
+    clause_versions,
+)
+from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.selection import (
     Place,
     Selection,
     caption_copy,
     caption_ranges,
 )
-from polyglotic_desktop.ui_next.caption_layout import LaidLine
+from polyglotic_desktop.ui_next.caption_layout import LaidLine, LaidRow, span_rects
 from polyglotic_desktop.ui_next.copying import copy_key_is_ours, copy_quietly
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt, with_counterpart
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 if TYPE_CHECKING:
@@ -54,6 +63,180 @@ PADDING = (-3.0, 0.0, 3.0, 0.0)
 
 Placed = Sequence[tuple[Line, LaidLine, QRectF]]
 """What a canvas last drew: each line, laid out, and where."""
+
+
+class _WordCard(Protocol):
+    """Only the lookup interactions driven by a marked span."""
+
+    @property
+    def pinned(self) -> bool: ...
+    def showing(self, key: tuple[int, int, int, int]) -> bool: ...
+    def hover_kept(self) -> None: ...
+    def hover(self, word: WordAt, source: QWidget) -> None: ...
+    def following(self, source: QWidget) -> tuple[int, int, int, int] | None: ...
+    def follow(self, word: WordAt, source: QWidget) -> None: ...
+
+
+class CaptionDetails(Protocol):
+    def caption(self, key: int) -> Caption | None: ...
+
+    @property
+    def fallbacks(self) -> tuple[str, ...]: ...
+
+
+@dataclass(frozen=True)
+class Marked:
+    """Characters `[start, end)` of row `row` of the line `key`."""
+
+    key: int
+    row: int
+    start: int
+    end: int
+
+    @classmethod
+    def from_hit(
+        cls, learner: Learner, line: Line, row: LaidRow, text: str, index: int
+    ) -> "Marked | None":
+        """Use the renderer's character hit to find a drawable word span."""
+        if not 0 <= index < len(text):
+            return None
+        span = learner.word_at(text, index, row.row.language)
+        if span is None or span[0] >= span[1]:
+            return None
+        return cls(line.key, row.index, *span)
+
+    def hover_card(
+        self,
+        card: _WordCard | None,
+        owner: QWidget,
+        word_at: Callable[["Marked"], WordAt | None],
+    ) -> None:
+        if card is None:
+            return
+        if card.showing((self.key, self.row, self.start, self.end)):
+            card.hover_kept()  # the same word: nothing new to look up
+        elif not card.pinned and (found := word_at(self)) is not None:
+            card.hover(found, owner)
+
+    def lookup_word(
+        self,
+        text: str,
+        line: Line,
+        row: CaptionRow,
+        caption: Caption | None,
+        geometry: tuple[Rect, Rect, Rect],
+        fallbacks: tuple[str, ...],
+        lines: tuple[Rect, ...] = (),
+    ) -> WordAt:
+        """The word at this span and its context, using the renderer's bounds."""
+        span = self.start, self.end
+        context = (
+            lookup_context(text, clause_versions(caption, row.clause))
+            if caption is not None and row.clause < len(caption.clauses)
+            else LookupContext(text)
+        )
+        return WordAt(
+            text[self.start : self.end],
+            with_counterpart(context, caption, line.rows, self.row, span),
+            span,
+            *geometry,
+            (self.key, self.row, self.start, self.end),
+            row.language,
+            fallbacks,
+            lines,
+        )
+
+    @staticmethod
+    def follow_card(
+        card: _WordCard | None,
+        owner: QWidget,
+        word_at: Callable[["Marked"], WordAt | None],
+    ) -> None:
+        """Read a followed word again after its drawn caption changes.
+
+        The card's Here line can appear once speech or translation arrives.
+        If the line is no longer drawn, keep the card as it was (1111).
+        """
+        if card is None or (key := card.following(owner)) is None:
+            return
+        if (found := word_at(Marked(*key))) is not None:
+            card.follow(found, owner)
+
+
+def linked_with(line: Line, marked: Marked) -> list[tuple[Marked, int]]:
+    """The word links touching `marked`: each linked word, on its row and
+    the other row of its clause, with its link's number."""
+    if marked.row >= len(line.rows):
+        return []
+    row = line.rows[marked.row]
+    numbers = {
+        w.link for w in row.links if w.start < marked.end and marked.start < w.end
+    }
+    if not numbers:
+        return []
+    return [
+        (Marked(marked.key, index, w.start, w.end), w.link)
+        for index, other in enumerate(line.rows)
+        if other.clause == row.clause
+        for w in other.links
+        if w.link in numbers
+    ]
+
+
+type CharacterHit = tuple[Line, LaidRow, QPointF, int]
+
+
+def marked_from_hit(
+    learner: Learner | None, hit: CharacterHit | None, *, composed: bool = False
+) -> Marked | None:
+    """Resolve a painted character against the text its index refers to."""
+    if learner is None or hit is None:
+        return None
+    line, row, _, index = hit
+    text = line.rows[row.index].text if composed else row.row.text
+    return Marked.from_hit(learner, line, row, text, index)
+
+
+def word_at_for_surface(
+    widget: QWidget,
+    marked: Marked,
+    shown: tuple[Line, LaidRow, QPointF] | None,
+    captions: CaptionDetails,
+    placed: Sequence[tuple[Line, LaidLine, QPointF | QRectF]],
+    viewport: QRectF,
+    area_at: Callable[[Rect], Rect],
+    *,
+    composed: bool = False,
+) -> WordAt | None:
+    """Combine a drawn word's screen bounds, nearby lines and lookup context.
+
+    Live captions can split a source row across fragments. Transcripts
+    anchor to the translated rectangles of the whole laid-out row.
+    """
+    if shown is None:
+        return None
+    line, row, origin = shown
+    if composed:
+        text = line.rows[row.index].text
+        anchors = lookup_span(widget, row.rectangles(marked.start, marked.end), origin)
+    else:
+        text = row.row.text
+        pieces = span_rects(row.layout, marked.start, marked.end)
+        anchors = lookup_span(widget, [piece.translated(origin) for piece in pieces])
+    if anchors is None:
+        return None
+    word, reading = anchors
+    area = area_at(word)
+    lines = visible_line_rects(placed, viewport, widget.mapToGlobal(QPoint(0, 0)))
+    return marked.lookup_word(
+        text,
+        line,
+        row.row,
+        captions.caption(line.key),
+        (word, reading, area),
+        captions.fallbacks,
+        lines,
+    )
 
 
 def _display_rows(line: Line) -> Iterator[tuple[int, RowKind, str]]:

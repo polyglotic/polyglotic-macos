@@ -11,6 +11,9 @@ IN_TRAY = "--in-tray"
 not over what the learner opens first (`main` reads it; the OS's adapter
 writes it into what starts the app)."""
 
+VELOPACK_HOOK = "--veloapp-"
+"""Velopack installer hooks: never forwarded on relaunch."""
+
 
 class StartWithWindows(Protocol):
     def enabled(self) -> bool:

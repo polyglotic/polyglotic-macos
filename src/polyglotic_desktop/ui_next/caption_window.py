@@ -1,82 +1,8 @@
-"""W1, the caption window: one app's captions over that app (polyglotic-hq
-project 109's structure, section 2; the interaction specs 10.1-10.4).
+"""The live caption window and its controls.
 
-A frameless, always-on-top, translucent window that is shown without taking
-focus, but takes focus when the learner clicks its text so its in-window
-hotkeys work. Its parts:
-- **the canvas** (`Canvas`): the captions, newest at the bottom, painted
-  from the caption layout engine; the panel behind them; the listening
-  mark; the empty text;
-- **the hover strip**: 28 px over the top of the canvas, shown 80 ms after
-  the mouse comes over an unlocked window and gone 300 ms after it leaves.
-  It overlays the captions, clipping the rows underneath. As space runs
-  out, the language chip shortens to a code, then the source name elides.
-  At the narrowest widths only the source dot and language icon remain
-  beside the controls. If the icon cannot fit, the gear menu offers the
-  same language choices. The mic switch has its own level meter.
-- **the first window's set-up** (`caption_set_up`, 465): the first
-  caption window on a PC asks its three language choices in it, once,
-  never blocking - its first caption closes it; as a joined window's
-  column too, and joining or separating doesn't end it (554);
-- **the settings popover** (`settings_popover`) beside the settings
-  button: the app, text sizes, panel opacity and actions for the window
-  (`settings_popover.ROWS` or `COLUMN_ROWS` for a joined window);
-- **copying** (polyglotic-hq 333): the settings' Copy all captions (its
-  Copy the newest caption went in polyglotic-hq 339), and a right-click on a caption copies that one - finished captions, as the
-  transcript's Copy writes them (time, "You" on the learner's own, what
-  was said, its translation), to the clipboard and nowhere else; the
-  notice line says it was copied. The window never has the keyboard, so
-  there's no key for it; and **selecting** (polyglotic-hq 358, decision
-  0150; `caption_selection`): a drag from a word out of its clause and
-  side selects across lines, clauses and captions, kept until a click
-  elsewhere or Esc, copied by a right-click on it or Ctrl+C while one of
-  the app's windows has the keyboard;
-- **the notice line** over the top band (under the header if both show);
-  **Back to live · N new** over the bottom band while scrolled back;
-- **the lookup** (`lookup_card`, one card every window shares): the word
-  under the mouse - by the word split - is drawn softly behind, with its
-  word links (links "On hover"); resting on it shows its lookup; a press
-  on it looks it up (pinned), and a drag from it within its clause and
-  side selects text for copying - a press on a
-  word never moves the window (109's
-  10.3).
-
-Every edge and corner resizes, anchored to the opposite one (centred
-presets symmetric); a drag anywhere else moves it, snapping to the
-presets; both are clamped to the work area, and every step lays out again
-in the same frame (`views.placement`). Text size changes live and the
-window keeps its size; Ctrl+wheel steps it too.
-
-A window is a stack of captions the size the learner set (the Strip, a
-window whose height followed the newest caption, went in polyglotic-hq
-272: "The strip toggle feels bad, probably remove that").
-
-**Nothing moves under the mouse** (109's rule): while the mouse is on a
-caption's words in an unlocked window, the view holds - so a click a
-moment late still lands on the word that was under it (polyglotic-hq
-145). Captions are never held for it (583, the user, 2026-11-21: "The
-mouse shouldn't hold up delivery"): they come in past the view, Back to
-live counts them, and the view goes live in one glide `VIEW_GRACE_SEC`
-after the mouse comes off the words or leaves. Over the panel around the
-text, the hover band or an edge nothing holds (polyglotic-hq 554).
-
-After `fade_after` seconds of quiet it fades out, and comes back with the
-next caption - or when the mouse rests on it (109's "fades to 0 except in
-hover"). A faded window is invisible to the mouse too: Windows passes the
-mouse through to what's underneath, so it hears nothing (polyglotic-hq
-141). While it's faded and unlocked it looks where the mouse is instead,
-every `POINT_POLL_MS`; resting on it for `POINT_REST` looks brings it back
-(a mouse passing over doesn't). Locked, it stays click-through and faded.
-
-In a joined window (`joined_window`, 109's 2a) the same window is a
-column: a child widget of the joined window, with its own captions,
-scroll-back, label, language, text size, my speech and strip (without
-lock, which is the window's), while the place, the drags,
-the notice line and the fade are the joined window's (`host`).
-
-The window says what the learner did through its signals; `CaptionWindows`
-saves its choices and passes on what concerns the session. Holds caption
-text: never log it.
+The `caption` package describes how the canvas, strip and notices work
+together in a standalone window or a column of a joined window.
+The window holds caption text. Never log it.
 """
 
 import logging
@@ -84,9 +10,8 @@ import math
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from datetime import datetime
-from enum import StrEnum
 from typing import TYPE_CHECKING
 
 from PySide6.QtCore import (
@@ -108,16 +33,12 @@ from PySide6.QtGui import (
     QColor,
     QCursor,
     QEnterEvent,
-    QFont,
-    QFontMetrics,
     QFontMetricsF,
     QGuiApplication,
     QHideEvent,
     QKeyEvent,
     QMouseEvent,
     QPainter,
-    QPaintEvent,
-    QPen,
     QResizeEvent,
     QShowEvent,
     QWheelEvent,
@@ -127,11 +48,7 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMenu,
-    QPushButton,
-    QScrollBar,
     QSizePolicy,
-    QStyle,
-    QStyleOptionSlider,
     QToolButton,
     QWidget,
 )
@@ -147,7 +64,6 @@ from polyglotic_desktop.core.listening.display import (
     LIVE_TRAIL,
     DisplayOptions,
     LanguageLabel,
-    LongLines,
     RowKind,
     WordLinks,
 )
@@ -159,12 +75,10 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.core.listening.transcript import as_text
 from polyglotic_desktop.core.shared import EntryId
-from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
 from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans, trace
 from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next import audio_clips, reading_lines, style
-from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.above_all import (
     CAPTION_TASKBAR,
     PASSIVE_TOOL_FLAGS,
@@ -180,7 +94,9 @@ from polyglotic_desktop.ui_next.above_all import (
     CAPTION_WINDOW_FLAGS as WINDOW_FLAGS,
 )
 from polyglotic_desktop.ui_next.caption import canvas as _caption_canvas
-from polyglotic_desktop.ui_next.views.caption_window import NOTICE_EDGE
+from polyglotic_desktop.ui_next.caption_notices import notice_text
+from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS, paint_saved_mark
+from polyglotic_desktop.ui_next.live_pill import LivePill, live_tip
 
 ACCENT = _caption_canvas.ACCENT
 AROUND = _caption_canvas.AROUND
@@ -202,7 +118,6 @@ LOADING_PERIOD = _caption_canvas.LOADING_PERIOD
 LOCKED_ALPHA = _caption_canvas.LOCKED_ALPHA
 LOCK_SPOT_AROUND = _caption_canvas.LOCK_SPOT_AROUND
 MARK_LIT_ALPHA = _caption_canvas.MARK_LIT_ALPHA
-MARK_RADIUS = _caption_canvas.MARK_RADIUS
 MARK_THICK = _caption_canvas.MARK_THICK
 MARK_TRACK_ALPHA = _caption_canvas.MARK_TRACK_ALPHA
 MIN_PANEL = _caption_canvas.MIN_PANEL
@@ -212,7 +127,6 @@ TEXT_DIM = _caption_canvas.TEXT_DIM
 UNTURNED = _caption_canvas.UNTURNED
 BarInk = _caption_canvas.BarInk
 Canvas = _caption_canvas.Canvas
-Marked = _caption_canvas.Marked
 PAINT_ERROR_LOG_INTERVAL_SEC = _caption_canvas.PAINT_ERROR_LOG_INTERVAL_SEC
 Page = _caption_canvas.Page
 PanelInsets = _caption_canvas.PanelInsets
@@ -227,7 +141,6 @@ copies_exactly = _caption_canvas.copies_exactly
 dot_inks = _caption_canvas.dot_inks
 draw_panel = _caption_canvas.draw_panel
 high_contrast = _caption_canvas.high_contrast
-linked_with = _caption_canvas.linked_with
 paint_dots = _caption_canvas.paint_dots
 paint_loading = _caption_canvas.paint_loading
 panel_insets = _caption_canvas.panel_insets
@@ -240,6 +153,60 @@ whose_captions = _caption_canvas.whose_captions
 
 from polyglotic_desktop.core.listening.line_keys import LineKey
 from polyglotic_desktop.core.listening.window_actions import WindowAction
+from polyglotic_desktop.ui_next.caption.appearance import (
+    CORRECTION,
+    caption_style,
+    least_size,
+    line_action_radius,
+    look_ink,
+    marks_panel,
+    one_layout,  # noqa: F401 - public caption_window import
+    restore_minimised,
+    toned,  # noqa: F401 - public caption_window import
+    unfinished_ink,  # noqa: F401 - public caption_window import
+)
+from polyglotic_desktop.ui_next.caption.pointer_state import (
+    _Drag,
+    _PointerHit,
+    _Selecting,
+)
+from polyglotic_desktop.ui_next.caption.widgets import (
+    ACCENT_TEXT,  # noqa: F401 - public caption_window import
+    DESTINATIONS,
+    NOTICE_GAP,
+    SHORT_SOURCE_PX,  # noqa: F401 - public caption_window import
+    STRIP,  # noqa: F401 - public caption_window import
+    STRIP_BUTTONS,
+    STRIP_GAP_PX,
+    MicButton,
+    SourceTag,
+    _CaptionAction,
+    _OverlayScrollBar,
+    band_style,
+    card_bar_style,  # noqa: F401 - public caption_window import
+    fit_glyph,
+    fit_notice,
+    laid_width,
+    notice_style,
+    pill_style,
+)
+from polyglotic_desktop.ui_next.caption.wording import (
+    HINTED_LINES,  # noqa: F401 - public caption_window import
+    READING_HINT_SEC,  # noqa: F401 - public caption_window import
+    StripLabels,
+    chip_text,  # noqa: F401 - public caption_window import
+    dropdown_label,
+    first_locked_text,
+    language_chip_label,
+    lock_tip,
+    locked_text,
+    mic_button_tip,
+    panel_hint,
+    preset_name,  # noqa: F401 - public caption_window import
+    reading_hint,  # noqa: F401 - public caption_window import
+    spoken_in,
+    word_hint,
+)
 from polyglotic_desktop.ui_next.caption_copy import (
     activate_caption_window,
     caption_line_text,
@@ -249,21 +216,22 @@ from polyglotic_desktop.ui_next.caption_copy import (
 )
 from polyglotic_desktop.ui_next.caption_delay import delay_text
 from polyglotic_desktop.ui_next.caption_layout import (
-    LINK_GAP_PX,
-    LINK_PX,
     CaptionLayout,
     CaptionStyle,
     Ink,
     LaidLine,
     LaidRow,
 )
-from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Panel
+from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.caption_selection import (
+    CharacterHit,
     HeldSelection,
+    Marked,
     held_rects,
-    lookup_span,
+    linked_with,  # noqa: F401 - public caption_window import
+    marked_from_hit,
     place_at,
-    visible_line_rects,
+    word_at_for_surface,
 )
 from polyglotic_desktop.ui_next.caption_set_up import CaptionSetUp
 from polyglotic_desktop.ui_next.caption_surface import PAD
@@ -272,19 +240,15 @@ from polyglotic_desktop.ui_next.copying import (
     saved_feedback,
 )
 from polyglotic_desktop.ui_next.follow_trace import record_window, watch_window
-from polyglotic_desktop.ui_next.glyphs import Glyph, icon, paint, text_width
+from polyglotic_desktop.ui_next.glyphs import Glyph, icon
 from polyglotic_desktop.ui_next.languages import (
     in_sentence,
-    language_name,
     shown_name,
-    spoken_name,
-    spoken_names,
 )
 from polyglotic_desktop.ui_next.line_actions import (
     UNDO_TOAST_SEC,
     LineAction,
     LineActionKey,
-    LineSpeaker,
     LocalKeys,
     SavedOccurrences,
     UndoUnsave,
@@ -292,14 +256,14 @@ from polyglotic_desktop.ui_next.line_actions import (
     by_key,
     key_tooltip,
     listen_action,
+    order_line_actions,
     save_hint,
 )
-from polyglotic_desktop.ui_next.line_karaoke import CanvasLineKaraoke
+from polyglotic_desktop.ui_next.line_karaoke import CanvasLineKaraoke, LineSpeaker
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.os_words import (
     hotkeys_here,
     on_a_mac,
-    pc_mac_or_linux,
     pc_or_mac,
 )
 from polyglotic_desktop.ui_next.resize_handle import CURSORS, GRIP, PanelResizeCursor
@@ -334,7 +298,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     LineChoices,
     Notice,
     Notices,
-    TextEdge,
     WindowChoices,
     intro_seconds,
     shows,
@@ -359,18 +322,14 @@ from polyglotic_desktop.ui_next.views.card_window_defaults import (
     VIEW_GRACE_SEC,
 )
 from polyglotic_desktop.ui_next.views.contrast import (
-    minimum_panel_opacity,
     readable_on,
 )
-from polyglotic_desktop.ui_next.views.flow import Cut, FlowOptions
 from polyglotic_desktop.ui_next.views.lab import (
-    Join,
     changes_at,
     newness,
 )
 from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt
 from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect, Size
-from polyglotic_desktop.ui_next.views.respeaking import MIC_METER_WIDTH
 from polyglotic_desktop.ui_next.views.scroll import Anchor
 from polyglotic_desktop.ui_next.views.sentence_playback import target_for_line
 from polyglotic_desktop.ui_next.views.sentences import (
@@ -381,11 +340,6 @@ from polyglotic_desktop.ui_next.views.sentences import (
     save_occurrence,
     saved_key,
 )
-from polyglotic_desktop.ui_next.views.tone import (
-    caption_text_colour,
-    reading_weight,
-    vibrant,
-)
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.joined_window import JoinedWindow
@@ -393,104 +347,31 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-
-def _tr(text: str) -> str:
-    return QApplication.translate("CaptionWindow", text)
-
-
-NOTICE_GAP = 8
-"""The least room between the notice line and the strip's label and
-buttons either side of it; half of it between the line and the captions
-under it."""
-"""The corners of a word's box under the mouse and of the strip's buttons:
-the interface's small radius (`style`'s small buttons and list items, the
-transcript's hovered word). Both were 5 px, on no scale (polyglotic-hq
-376, 403)."""
-"""The hover band over the top of the canvas, in pixels at 100 % text size:
-it grows with Windows' text size (`band_height`), as does all the window's
-chrome - its captions keep the window's own text size (A- / A+)."""
-
-
-def line_action_radius() -> int:
-    """The hover Save/Copy buttons' corners: the pill's, inside its border
-    and margin (`LINE_ACTION_MARGIN`)."""
-    return MARK_RADIUS - LINE_ACTION_BORDER - LINE_ACTION_MARGIN
-
-
-def least_size(least: Size) -> Size:
-    """A window's minimum (`MIN_PANEL`) at the text size now:
-    wide enough for its hover band."""
-    return Size(style.px(least.width), least.height)
-
-
-STRIP = ("links", "lock", "report", "settings") + (
-    ("minimise", "stop") if CAPTION_TASKBAR else ("stop",)
-)
-"""The hover strip's buttons at its right.
-Report a problem is shown for alpha testers (275)."""
-DESTINATIONS = ("transcript", "saved_sentences")
-"""The strip's single way out, after Word links: never folded
-away, so the window's least width has room for it. A joined window shows it
-once, on its first column: its last holds the window's own lock and settings,
-about as wide, so the joined window is no wider for it - at 200 % three
-columns with one in every column outgrew a 1920 px screen
-(`test_no_column_is_narrower_than_its_strip_needs`)."""
-STRIP_BUTTONS = (STRIP[0], *DESTINATIONS, *STRIP[1:])
-"""The strip's buttons left to right: Word links, the way out, then
-lock, report, settings and close - close stays at the far right."""
 BAND_IN_MS = 80
 BAND_OUT_MS = 300
 STILL_OVER_MS = 250
 """While the mouse is over a window, how often it checks the mouse is
 still there: Windows can lose the leave (after locking and unlocking it,
 polyglotic-hq 272). The idle timers' floor (`perf.budgets.IDLE_TIMER`)."""
-"""Normal hover bar opacity (0–1). Its controls can need more on a clear panel."""
-"""At 100 % text size: the width holds the hover band, so it grows with
-the text size (`least_size`); the height holds captions, at their own."""
 FADE_SEC = 0.375
 POINT_POLL_MS = 100
 """How often a faded window looks whether the mouse is on it."""
 POINT_REST = 2
 """Looks in a row the mouse is on a faded window before it comes back
 (100-200 ms): resting on it, not passing over."""
-"""The listening mark's reference thickness at 100% text size."""
-"""The dots' faint and lit alpha, in the window's original colour."""
 LOCKED_SEC = 4.0
-FIRST_LOCKED_SEC = 12.0
-"""How long the first lock says at length how to unlock (Linux, 570)."""
 """How long a window says how to unlock it, on locking; then only its
 corner says the hotkey, faintly (F10, 249)."""
-"""The locked corner's words: faint, to be seen when looked for."""
-"""How far past the locked corner's lock and hotkey resting the mouse
-offers Unlock (`UnlockSpot`, polyglotic-hq 398)."""
+FIRST_LOCKED_SEC = 12.0
+"""How long the first lock says at length how to unlock (Linux, 570)."""
 FEW_ROWS = 3
 """At this many text rows or fewer, A+ says how to get more."""
-ACCENT_TEXT = "#0d1220"
-CORRECTION = "#f0a070"
-"""A quiet correction's words (polyglotic-hq 494, decision 0228): warm, as
-487's mock-up had them, and readable on the look's panel - held a moment,
-then eased back into the row's own colour over `CORRECTION_SEC`."""
-"""How far around a line's rows what's drawn with it reaches: a hovered
-word's highlight, a dotted mark under its last row."""
-"""Behind the word under the mouse (today's), on a dark panel - on a light
-one (Paper's) the same in black (`shade`): white there was invisible."""
-"""Horizontal padding of the soft tint around a hovered caption block, in px."""
-"""Vertical padding of the soft tint around a hovered caption block, in px."""
-"""Side length of each hover Save/Copy icon button at 100% text size, in px."""
-"""The hover Save/Copy pill's border and its margin around the buttons, in
-px. The buttons' corners are the pill's (`MARK_RADIUS`) less both, so the
-curves run together: 3 px, on the interface's scale. They were 4, off it
-(the UI lab's design check, polyglotic-hq 999)."""
-"""Behind a phrase being dragged across."""
-"""Under an unlocked window's panel, to its square corners: Windows passes
-the mouse through a translucent window's pixels that have no alpha at all,
-and the panel's rounded corners left a third of each corner's resize zone
-(`placement.CORNER_ZONE`) bare - a press on a window's very corner reached
-the app underneath instead (the user, 2026-11-16, polyglotic-hq 398:
-"sometimes I can't modify caption window size"; measured on a private
-desktop). One step of alpha is too little to see."""
 COPIED_SEC = 1.5
 """How long the notice line says what was copied (polyglotic-hq 333)."""
+
+
+def _tr(text: str) -> str:
+    return QApplication.translate("CaptionWindow", text)
 
 
 def _trn(text: str, n: int) -> str:
@@ -498,549 +379,10 @@ def _trn(text: str, n: int) -> str:
     return QApplication.translate("CaptionWindow", text, None, n)
 
 
-def live_tip(keys: str) -> str:
-    """Back to live's tip, with its binding when one is configured."""
-    text = _tr("Back to the newest captions")
-    return f"{text} ({keys})" if keys else text
-
-
-class LivePill(QPushButton):
-    """Back to live's words and its quieter, optional keycap.
-
-    The labels are laid out once rather than assembled during paint. Keeping
-    the key separate lets it lose the pill's accent weight and disappear
-    independently when room is tight (polyglotic-hq 1022). The pill is as
-    wide as what it shows, measured in its styled fonts: where the window is
-    too narrow it says less in steps - the key goes first, then the count,
-    and only then are the words cut with "…" - and never clips. Its full
-    words and key stay its accessible name, and are in its tip whenever it
-    says less.
-    """
-
-    KEY_INK_ALPHA = 220
-    """The keycap's ink opacity, as an alpha from 0 to 255 (useful range
-    220-255). Quieter than the words' full ink, but 220 keeps the key at
-    least 4.5:1 on the accent, the UI lab's contrast floor: 5.05:1 on the
-    caption window's pill, where 1022's 170 was 3.51:1 (the 0.1.14 train's
-    languages run, 2026-11-29)."""
-    KEY_TEXT_PX = 12
-    """The keycap's text size, in px at 100 % (`style.px`): the type scale's
-    smallest step (`tools.ui_lab.design.TYPE_SCALE`, 12-28), as the words'
-    own. 11 drew 14 px at Normal, off the scale (polyglotic-hq 1097); the
-    key stays quieter by its weight (400 to the words' 600) and its ink
-    (`KEY_INK_ALPHA`), not by size."""
-    KEY_RADIUS_PX = 3
-    """The keycap's corner radius, in px: the stylesheet's scale (`tools.
-    ui_lab.design.RADII`: 2, 3, 6, 8, 9, 10, 12). 4 was off it (polyglotic-hq
-    1097); 3, the nearest step, keeps a key's squarer corners inside the
-    rounder pill (9 px here, 10 in the transcript)."""
-
-    def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
-        self._text = ""
-        self._short = ""
-        self._key = ""
-        self._tip = ""
-        self._available = 1 << 20
-        row = QHBoxLayout(self)
-        self._row = row
-        row.setContentsMargins(14, 3, 14, 3)
-        row.setSpacing(7)
-        self.words = QLabel(self)
-        self.words.setObjectName("live_pill.words")
-        self.keycap = QLabel(self)
-        self.keycap.setObjectName("live_pill.keycap")
-        for label in (self.words, self.keycap):
-            label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            row.addWidget(label)
-        self.keycap.hide()
-
-    def setText(self, text: str, short: str = "") -> None:
-        """The pill's words, and the shorter ones without the count that it
-        says where the window is too narrow for `text`."""
-        self._text = text
-        self._short = short or text
-        self._refit()
-
-    def text(self) -> str:
-        return self._text
-
-    def set_key(self, key: str) -> None:
-        """Cache the OS-written key when the binding changes, never at paint."""
-        self._key = key
-        self.keycap.setText(key)
-        self._refit()
-
-    def setToolTip(self, tip: str) -> None:
-        self._tip = tip
-        self._refit()
-
-    def name(self) -> str:
-        """What a screen reader says: the full words, and the key if any."""
-        return f"{self._text} ({self._key})" if self._key else self._text
-
-    def sizeHint(self) -> QSize:
-        """As wide as what it shows (QPushButton's own hint is for its text,
-        which is always empty here); as tall as `_height`, whatever shows, so
-        the room the captions leave it never changes with the key."""
-        return QSize(self.minimumWidth(), self._height())
-
-    def _height(self) -> int:
-        """Room for the words and, while a key is bound, its keycap - shown
-        or dropped - inside the row's margins; never less than the button's
-        own hint. That hint is for its empty text in the button's own font
-        (17 px in the caption window, whose style sheet sizes only the
-        labels), and with its width fixed its minimum height stays 0: the
-        pill was a strip, its words and key cut and its corners square
-        (polyglotic-hq 1100). The words' line height, not their hint: they
-        are empty until the pill first shows, and the captions are held to
-        this room before then."""
-        self.ensurePolished()
-        margins = self._row.contentsMargins()
-        tallest = self.words.fontMetrics().height()
-        if self._key:
-            tallest = max(tallest, self.keycap.sizeHint().height())
-        needs = margins.top() + tallest + margins.bottom()
-        return max(super().sizeHint().height(), needs)
-
-    def fit(self, available_width: int) -> None:
-        """Say what fits in `available_width`: drop the keycap before the
-        useful words, then the count, and cut the words only at the last."""
-        self._available = max(0, available_width)
-        self._refit()
-
-    def _refit(self) -> None:
-        self.ensurePolished()  # measured in the style sheet's fonts, not the default
-        margins = self._row.contentsMargins()
-        edges = margins.left() + margins.right()
-        spacing = self._row.spacing()
-        key_width = self.keycap.sizeHint().width() if self._key else 0
-        room = self._available - edges
-
-        metrics = self.words.fontMetrics()
-
-        def needs(words: str) -> int:  # at least the label's own size hint
-            drawn = metrics.boundingRect(QRect(0, 0, 4000, 4000), 0, words).width()
-            return max(metrics.horizontalAdvance(words), drawn) + 2
-
-        steps = [(self._text, True), (self._text, False), (self._short, False)]
-        if not self._key:
-            steps = [step for step in steps if not step[1]]
-        shown, with_key = self._short, False
-        for words, keyed in steps:
-            if needs(words) + (spacing + key_width if keyed else 0) <= room:
-                shown, with_key = words, keyed
-                break
-        else:
-            shown = metrics.elidedText(
-                self._short, Qt.TextElideMode.ElideRight, max(0, room - 2)
-            )
-        self.words.setText(shown)
-        self.words.setFixedWidth(needs(shown))
-        self.keycap.setVisible(with_key)
-        width = edges + needs(shown) + (spacing + key_width if with_key else 0)
-        self.setFixedSize(width, self._height())
-        self._row.invalidate()
-        name = self.name()
-        if self.accessibleName() != name:
-            self.setAccessibleName(name)
-        said_less = shown != self._text or (bool(self._key) and not with_key)
-        tip = f"{name}\n{self._tip}" if said_less and self._tip else self._tip
-        if said_less and not self._tip:
-            tip = name
-        if self.toolTip() != tip:
-            super().setToolTip(tip)
-
-
-def mic_button_tip(on: bool) -> str:
-    return _tr("Show my speech here: on") if on else _tr("Show my speech here: off")
-
-
-"""Seconds for the listening mark's dots to light up in turn once (284)."""
-"""A dot's radius at 100 % text size."""
-
-
-"""A label's colour against the look's panel at least: WCAG's 7:1 for small
-type, so it still clears 4.5:1 drawn a little faint over a panel that
-isn't quite solid (Paper's: 94 %) - 261."""
-
-
-def one_layout(
-    look: CaptionLook, long_lines: LongLines = LongLines.GROUPED
-) -> FlowOptions:
-    """The one layout's options for `look` (polyglotic-hq 340).
-
-    Every caption-window mode uses the composer.  In particular, the
-    translation must be split into composed rows just like the original;
-    falling back to Qt's old clause-row pour lets a long translation wrap
-    inside one painted row.
-    """
-    if long_lines is LongLines.DISPLAY_NEW_LINES:
-        return FlowOptions(
-            Cut.PAIRED,
-            share=True,
-            split=True,
-            join=Join.SPACE,
-            show_original=look.show_original,
-        )
-    return FlowOptions(show_original=look.show_original)
-
-
-def caption_style(
-    look: CaptionLook,
-    translation_size: float | None = None,
-    mine_only: bool = False,
-    long_lines: LongLines = LongLines.GROUPED,
-) -> CaptionStyle:
-    """The caption layout's style for `look`: its font, and a word link's
-    underline - with room under each row while links are underlined (F14) -
-    and how your own speech looks (305). A window's own `translation_size` (655): its
-    translation's independent scale (None: follow the caption's size).
-    `mine_only`: the window captions the mic alone - your speech on the right
-    there would be every line, like a chat with no one, so it stays on the
-    left."""
-    links = shown_links(look)
-    style = CaptionStyle(
-        family=look.font,
-        faces=look.faces,
-        weight=QFont.Weight(look.thickness),
-        reading_weight=QFont.Weight(reading_weight(look.thickness)),
-        link_px=LINK_PX[look.link_line],
-        link_gap=LINK_GAP_PX[look.link_gap],
-        link_room=look.show_original and links in (WordLinks.COLOURS, WordLinks.ARROWS),
-        arrows=look.show_original and links is WordLinks.ARROWS,
-        translation_size=translation_size,
-        own_right=not mine_only,
-        own_bar=True,
-        flow=one_layout(look, long_lines),
-        reading_lines=frozenset(look.reading_lines),
-        reading_share=reading_lines.SHARES[look.reading_size],
-        reading_past=look.reading_past,
-        respelling_past=look.respelling_past,
-        reading_system=look.reading_system,
-        japanese_reading=look.japanese_reading,
-    )
-
-    return style
-
-
-def marks_panel(look: CaptionLook) -> Panel:
-    """What the supported link and deck marks are drawn on."""
-    return Panel(
-        look.background,
-        look.original,
-        look.translation,
-        opacity=look.text_opacity,
-        vibrance=look.vibrance,
-    )
-
-
-def unfinished_ink(ink: Ink) -> Ink:
-    """`ink` with text still being spoken at its own faintness: a
-    provisional line dim, a live caption a little dim (the Lab's Text
-    still being spoken as it shipped, 284)."""
-    return replace(
-        ink,
-        provisional_alpha=Ink.provisional_alpha,
-        live_alpha=Ink.live_alpha,
-        unfinished=None,
-    )
-
-
-def look_ink(ink: Ink, look: CaptionLook) -> Ink:
-    """`ink` as the look draws it: text still being spoken at its own
-    faintness (`unfinished_ink`), pinyin in the colour chosen and linked
-    words in their link's colour, readable on the panel (polyglotic-hq
-    395). Its contrast and vibrance (481) are applied by `toned`."""
-    return toned(
-        replace(
-            unfinished_ink(ink),
-            reading_colour=look.reading_colour,
-            reading=QColor(look.reading_custom),
-            said_in_link_colours=look.said_in_link_colours,
-            translation_in_link_colours=look.translation_in_link_colours,
-            readings_in_link_colours=look.readings_in_link_colours,
-            panel=look.background,
-            panel_opacity=look.text_opacity,
-        ),
-        look,
-    )
-
-
-def toned(ink: Ink, look: CaptionLook) -> Ink:
-    """`ink` at the look's contrast and vibrance (`views.tone`; 481): its
-    colours - what was said, the translation, a reading's picked colour,
-    text still being spoken's - at the vibrance;
-    the contrast for the layout to draw every line's ink at
-    (`caption_layout.drawn_ink`). Word links' colours keep theirs: no
-    vibrance keeps every two told apart (`caption_marks.LINK_COLORS`)."""
-    edge = look.edge
-    if edge is TextEdge.NONE and look.text_opacity < minimum_panel_opacity(
-        look.background, ink.original.name(), ink.translation.name()
-    ):
-        edge = TextEdge.OUTLINE
-    if (look.contrast, look.vibrance, edge) == (0, 0, TextEdge.NONE):
-        return ink
-
-    def vivid(colour: QColor | None) -> QColor | None:
-        if colour is None:
-            return None
-        return QColor(vibrant(colour.name(), look.vibrance))
-
-    def row(colour: QColor) -> QColor:
-        return QColor(
-            caption_text_colour(colour.name(), look.background, look.vibrance)
-        )
-
-    return replace(
-        ink,
-        original=row(ink.original),
-        translation=row(ink.translation),
-        reading=vivid(ink.reading),
-        unfinished=vivid(ink.unfinished),
-        contrast=look.contrast,
-        vibrance=look.vibrance,
-        edge=edge,
-    )
-
-
-def spoken_in(heard: Sequence[str]) -> str:
-    """What a caption's line says was spoken: "Mandarin + English" (`Labels.
-    spoken`). One function, not a new lambda each time: labels made again
-    from an unchanged look compare equal, and the view keeps its lines - a
-    new lambda each time rebuilt every caption's line on each step of a
-    look drag (polyglotic-hq 367)."""
-    return spoken_names(str(language) for language in heard)
-
-
-def reading_hint(language: str = "zh") -> str:
-    """Said once, on a finished caption with Chinese or Japanese in it, to
-    a learner with its dictionary and its reading line off (369, decision
-    0155; 511) - under Readings, its own section since 470."""
-    if rules(language).reading is ReadingLine.FURIGANA:
-        return _tr("Furigana above Japanese: turn it on in Settings, under Readings")
-    return _tr("Pinyin above Chinese: turn it on in Settings, under Readings")
-
-
-HINTED_LINES = (ReadingLine.PINYIN, ReadingLine.FURIGANA)
-"""The reading lines the one-time hint tells of (`reading_hint`)."""
-
-
-READING_HINT_SEC = 10.0
-"""How long the pinyin hint shows."""
-
-
-def word_hint() -> str:
-    """Said once, on the first finished caption a window shows, until the
-    learner's first lookup (polyglotic-hq 160: people didn't find that the
-    words are clickable; 176)."""
-    return _tr("Click any word to look it up")
-
-
-def panel_hint() -> str:
-    return _tr("Saved. Open the side panel to see it.")
-
-
-def notice_text(notice: Notice, retry_in: int | None) -> str:
-    """The notice line's wording (087 section 5.5) - the same words on
-    every caption window, the joined window, a transcript and Home's
-    banner. A busy time: the server slows live updates (`pace`), so
-    "slowed" where 087 drew "paused", and "busy time" for any hour.
-    Stopped says what to do, in Home's words (polyglotic-hq 235); so do
-    Not signed in (Home has Sign in) and Update needed (Home says which
-    step, as the update goes - polyglotic-hq 237)."""
-    if notice is Notice.RECONNECTING and retry_in:
-        return _tr("Reconnecting - trying again in {n} s").format(n=retry_in)
-    if notice in _COUNTED and retry_in:
-        return _COUNTED[notice]().format(n=retry_in)
-    if notice is Notice.MAINTENANCE:  # until when, as Home's title (563)
-        until = maintenance_words.notice_until()
-        if until is not None:
-            return until
-    return {
-        Notice.PAUSED: _tr("Paused"),
-        Notice.RECONNECTING: _tr("Reconnecting"),
-        Notice.SERVER_BUSY: _tr("Polyglotic is busy - trying again soon"),
-        Notice.NOT_SIGNED_IN: _tr("Not signed in - sign in on Home"),
-        Notice.UPDATE_NEEDED: _tr("Update needed - captions paused; see Home"),
-        Notice.STOPPED: pc_mac_or_linux(
-            _tr("Stopped - quit from the tray and start again"),
-            _tr("Stopped - quit from the menu bar and start again"),
-            # Linux: GNOME has no tray without an extension (571)
-            _tr("Stopped - quit Polyglotic and start it again"),
-        ),
-        Notice.PLUS_ENDED: _tr("Plus has ended - captions stopped; see Home"),
-        Notice.ALLOWANCE_EXHAUSTED: _tr("You’ve used your listening allowance"),
-        Notice.CROSS_BORDER_CONSENT_REQUIRED: _tr(
-            "Consent is needed to start listening"
-        ),
-        Notice.MINUTES_USED: _tr("Today's free minutes are used - more at midnight"),
-        Notice.FAILING: _tr("Some captions failed - still trying"),
-        Notice.UNSTABLE: _tr("Connection unstable - captions may come late"),
-        Notice.BUSY: _tr("Busy time - live updates slowed; captions continue"),
-        Notice.OFFLINE: _tr("Offline - trying to reconnect"),
-        Notice.CANT_REACH: _tr("Can't connect to Polyglotic"),
-        Notice.SERVER_RESTARTING: _tr("Polyglotic's server is restarting"),
-        Notice.SERVER_PROBLEM: _tr("Polyglotic's server reported an error"),
-        Notice.BLOCKED: _tr("Connection blocked by this network - see Home"),
-        Notice.NOT_SECURE: _tr("Can't connect securely - see Home"),
-        Notice.CLOCK: pc_or_mac(
-            _tr("Check this PC's date and time - see Home"),
-            _tr("Check this Mac's date and time - see Home"),
-        ),
-        Notice.TOO_MANY_SESSIONS: pc_or_mac(
-            _tr("Open on too many of your PCs - see Home"),
-            _tr("Open on too many of your computers - see Home"),
-        ),
-        Notice.TOO_MANY_TRIES: _tr("Too many sign-in tries"),
-        Notice.MAINTENANCE: _tr(
-            "Planned maintenance - captions come back by themselves"
-        ),
-    }[notice]
-
-
-_COUNTED: dict[Notice, Callable[[], str]] = {
-    Notice.OFFLINE: lambda: _tr("Offline - trying again in {n} s"),
-    Notice.CANT_REACH: lambda: _tr(
-        "Can't connect to Polyglotic - trying again in {n} s"
-    ),
-    Notice.SERVER_RESTARTING: lambda: _tr(
-        "Polyglotic's server is restarting - trying again in {n} s"
-    ),
-    Notice.SERVER_PROBLEM: lambda: _tr(
-        "Polyglotic's server reported an error - trying again in {n} s"
-    ),
-    Notice.TOO_MANY_TRIES: lambda: _tr(
-        "Too many sign-in tries - trying again in {n} s"
-    ),
-}
-"""Why the server can't be reached, counting down to the next try
-(polyglotic-hq 251)."""
-
-
-def locked_text(keys: str) -> str:
-    """What a window says when it's locked: how to unlock it - with the
-    hotkey as it is now, or where else to, if the hotkey doesn't work here
-    (another app has it, or none was registered: the user's rehearsal
-    feedback F10, 249; polyglotic-hq 398)."""
-    if keys:
-        return _tr("Locked - {keys} to unlock").format(keys=keys)
-    return pc_mac_or_linux(
-        _tr("Locked - unlock on Home or from the tray"),
-        _tr("Locked - unlock on Home or from the menu bar"),
-        _tr("Locked - unlock on Home"),  # Linux: Home is always there (571)
-    )
-
-
-def first_locked_text(keys: str) -> str:
-    """What the first lock on Linux says (polyglotic-hq 546, 570): how to
-    unlock again, at more length - the lock in the corner, where resting
-    the mouse offers Unlock, and the hotkey where it works; or Home, which
-    the app launcher always opens (some Linux desktops have no tray)."""
-    if keys:
-        return _tr(
-            "Locked: clicks now pass through. To unlock, press {keys} or rest the"
-            " mouse on the lock in this corner"
-        ).format(keys=keys)
-    return _tr(
-        "Locked: clicks now pass through. To unlock, rest the mouse on the lock"
-        " in this corner, or use Home"
-    )
-
-
-def lock_tip(keys: str) -> str:
-    """The strip's lock button's tip (a caption window's and a joined
-    window's): its hotkey, Ctrl+Alt+L, while that works; without it, how
-    to unlock again - read before locking (polyglotic-hq 398)."""
-    if keys:
-        return _tr("Lock - clicks pass through to what's underneath, {keys}").format(
-            keys=hotkeys_here(keys)
-        )
-    return pc_mac_or_linux(
-        _tr(
-            "Lock - clicks pass through to what's underneath. To unlock, rest the"
-            " mouse on the lock in the corner, or use Home or the tray"
-        ),
-        _tr(
-            "Lock - clicks pass through to what's underneath. To unlock, rest the mouse"
-            " on the lock in the corner, or use Home or the menu bar"
-        ),
-        _tr(
-            "Lock - clicks pass through to what's underneath. To unlock, rest the mouse"
-            " on the lock in the corner, or use Home"
-        ),
-    )
-
-
-def preset_name(preset: Preset) -> str:
-    return {
-        Preset.BOTTOM_LEFT: _tr("Bottom left"),
-        Preset.BOTTOM_CENTRE: _tr("Bottom centre"),
-        Preset.TOP_CENTRE: _tr("Top centre"),
-        Preset.CUSTOM: _tr("Where I put it"),
-    }[preset]
-
-
-def restore_minimised(window: QWidget) -> Callable[[], None]:
-    """What brings back a caption or joined window Windows minimised: out of
-    the minimised state, and shown, still without activating it."""
-
-    def restore() -> None:
-        if window.isMinimized() and window.isVisible():
-            # hidden and shown again, as Ctrl+Alt+H twice: shown without
-            # activating it - Qt's restore (setWindowState) activated it, on
-            # a real window (272), which a full-screen game can lose to
-            window.hide()
-            window.setWindowState(
-                window.windowState() & ~Qt.WindowState.WindowMinimized
-            )
-            window.show()
-
-    return restore
-
-
-@dataclass(frozen=True, slots=True)
-class _PointerHit:
-    canvas_pos: QPointF
-    divider: int | None
-    edges: Edge
-    over_band: bool
-    character: _caption_canvas.CharacterHit | None
-
-
-@dataclass
-class _Selecting:
-    """A press on text: a word click looks it up; a drag within its clause
-    and side selects a phrase from it, a drag beyond (`across`) selects
-    across lines, clauses and captions (358) - character by character,
-    never snapped to words (polyglotic-hq 395). `anchor`: the character
-    pressed on; `press`: where; `moved`: whether the mouse has gone
-    `QApplication.startDragDistance()` from there (till then, a click)."""
-
-    word: Marked
-    anchor: int
-    press: QPointF = field(default_factory=QPointF)
-    across: bool = False
-    moved: bool = False
-    lookup: bool = True
-
-
 def drag_distance() -> int:
     """How far the mouse goes from a press before it's a drag, not a
     click: the platform's own (`QApplication.startDragDistance`)."""
     return QApplication.startDragDistance()
-
-
-@dataclass
-class _Drag:
-    """A press being dragged: resizing `edges` (none: moving) from `start`
-    (the window's place then) at the mouse's `origin`."""
-
-    edges: Edge
-    origin: QPointF
-    start: Rect
-    snapped: Preset = Preset.CUSTOM
-    moved: bool = False
 
 
 def say_resized(window: str, drag: _Drag, place: Rect, least: Size) -> None:
@@ -1063,400 +405,6 @@ def say_resized(window: str, drag: _Drag, place: Rect, least: Size) -> None:
         " - unchanged"
         if (start.width, start.height) == (place.width, place.height)
         else "",
-    )
-
-
-def language_chip_label(spoken: str | None, target: Language | None) -> str:
-    """The bar's language chip (465): what its app speaks - Detect, or
-    the language named - and what it's translated into."""
-    #: Short, on a caption window's bar: the language heard (or "Detect")
-    #: and the one its captions are translated into
-    return _tr("{spoken} → {translation}").format(
-        spoken=spoken_name(spoken) if spoken else _tr("Detect"),
-        translation=language_name(str(target)) if target else _tr("Original only"),
-    )
-
-
-def chip_text(spoken: str | None, target: Language | None, open_: bool = False) -> str:
-    return dropdown_label(language_chip_label(spoken, target) + " ", open_)
-
-
-def dropdown_label(label: str, open_: bool) -> str:
-    label = style.button_text(label)
-    return f"{label} {'▴' if open_ else '▾'}"
-
-
-STRIP_GAP_PX = 3
-"""Pixels between adjacent strip items, at least 0. Matches the button gaps."""
-SHORT_SOURCE_PX = 40
-"""Source-name text to keep before changing tier, at 100% text size.
-From 0 px (dot alone) to the natural name width. Leaves a readable prefix."""
-
-
-class StripLabels(StrEnum):
-    FULL = "full"
-    SHORT = "short"
-    ICONS = "icons"
-
-
-class _CaptionAction(QAction):
-    """A Caption action owns its optional strip presentation.
-
-    The strip's button uses its glyph when it is an icon. The popover
-    shows the action's text.
-    """
-
-    def __init__(self, text: str, parent: QWidget, glyph: Glyph | None) -> None:
-        super().__init__(text, parent)
-        self.glyph = glyph
-        self.button: QToolButton | None = None
-
-
-class SourceTag(QWidget):
-    """The source's dot and name. Only the dot remains at icon widths."""
-
-    DOT_WIDTH = 14
-    """Pixels for the 8 px dot and its inset, at least 10 px so it fits."""
-    END_PAD = 4
-    """Pixels after the source tag's content, at least 0."""
-
-    def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
-        self.label = SourceLabel("", ACCENT)
-        self.dot_only = False
-        self.ink = bar_ink(CaptionLook().background)
-        """Its words' colours, on its window's panel."""
-        self._font = style.ui_font()
-        self._font.setWeight(QFont.Weight.DemiBold)
-        self.restyle()
-
-    def restyle(self) -> None:
-        """Its font at the text size now."""
-        self._font.setPixelSize(style.px(12))
-        self.updateGeometry()
-        self.update()
-
-    def show_label(self, label: SourceLabel) -> None:
-        if label == self.label:
-            return
-        self.label = label
-        self.setToolTip(label.name)
-        self.setAccessibleName(label.name)
-        self.updateGeometry()
-        self.update()
-
-    def show_dot(self, dot_only: bool) -> None:
-        if self.dot_only != dot_only:
-            self.dot_only = dot_only
-            self.updateGeometry()
-            self.update()
-
-    @property
-    def dot_width(self) -> int:
-        return self.DOT_WIDTH + self.END_PAD
-
-    @property
-    def name_width(self) -> int:
-        return QFontMetrics(self._font).horizontalAdvance(self.label.name)
-
-    def short_width(self) -> int:
-        return self.dot_width + min(self.name_width, style.px(SHORT_SOURCE_PX))
-
-    def whole_width(self) -> int:
-        return self.dot_width + self.name_width
-
-    def sizeHint(self) -> QSize:
-        width = self.dot_width if self.dot_only else self.whole_width()
-        return QSize(width, style.px(22))
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QColor(self.label.color))
-        painter.drawEllipse(QRectF(2, self.height() / 2 - 4, 8, 8))
-        if not self.dot_only:
-            room = self.width() - self.dot_width
-            painter.setPen(QColor(self.ink.text))
-            painter.setFont(self._font)
-            name = QFontMetrics(self._font).elidedText(
-                self.label.name, Qt.TextElideMode.ElideRight, room
-            )
-            painter.drawText(
-                QRectF(self.DOT_WIDTH, 0, room, self.height()),
-                Qt.AlignmentFlag.AlignVCenter,
-                name,
-            )
-        painter.end()
-
-
-def notice_style() -> str:
-    """The notice line's look, at the text size now."""
-    return (
-        f"background: rgba(25,29,36,0.92); color: {TEXT}; border: 1px solid #262b34;"
-        f" border-radius: 9px; padding: 2px 12px; font-size: {style.px(12)}px;"
-    )
-
-
-def fit_notice(notice: QLabel, width: int) -> None:
-    """`notice` sized for a window `width` px wide: on one line where that
-    keeps NOTICE_EDGE free each side, else wrapped to that room (1893: a
-    dated reset ran Get Plus past a narrow window's edge). Measured only
-    when its words, font or room change: it's placed at every caption."""
-    room = max(1, width - 2 * style.px(NOTICE_EDGE.value))
-    key = notice.key() if isinstance(notice, NoticeLabel) else ""
-    fitted = f"{room}|{notice.styleSheet()}|{notice.font().key()}|{notice.text()}|{key}"
-    if notice.property("fitted") == fitted:
-        return
-    notice.setProperty("fitted", fitted)
-    if notice.wordWrap():
-        notice.setWordWrap(False)  # its one line, measured again
-    size = notice.sizeHint()
-    if size.width() > room:
-        notice.setWordWrap(True)
-        size = QSize(room, max(notice.heightForWidth(room), size.height()))
-    if notice.size() != size:
-        notice.resize(size)
-
-
-def laid_width(widget: QWidget) -> int:
-    """How wide the strip's layout makes `widget`: its size hint, or its
-    least width where that's more (`fit_glyph`'s buttons: 10 px more at
-    100 %, so the strip's sums came short - polyglotic-hq 593)."""
-    return max(widget.sizeHint().width(), widget.minimumWidth())
-
-
-def fit_glyph(button: QToolButton, side: int) -> None:
-    """`button`'s icon `side` pixels square, the button as wide as Windows'
-    icon font made it (its words' size, `px(12)`), so the band keeps its
-    layout."""
-    button.setIconSize(QSize(side, side))
-    button.setMinimumWidth(0)
-    margins = button.sizeHint().width() - side
-    button.setMinimumWidth(margins + text_width(style.px(12)))
-
-
-class MicButton(QToolButton):
-    """The bar's own-speech switch: lit with a live level meter while on,
-    dim with a slash while off."""
-
-    def __init__(self, parent: QWidget) -> None:
-        super().__init__(parent)
-        self.setObjectName("caption_window.band.mic")
-        self.setProperty("mic", True)
-        self.setCheckable(True)
-        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setMouseTracking(True)
-        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
-        self.level: float | None = None
-        self._side = style.px(GLYPH_PX)
-        self._pad = style.px(4)
-        self._gap = style.px(2)
-        self._track = style.px(MIC_METER_WIDTH.value)
-        self._width = self._pad * 2 + self._side + self._gap + self._track
-
-    def set_ink(self, ink: BarInk, side: int) -> None:
-        self._side = side
-        self._pad = style.px(4)
-        self._gap = style.px(2)
-        self._track = style.px(MIC_METER_WIDTH.value)
-        self._width = self._pad * 2 + side + self._gap + self._track
-        self.setFixedWidth(self._width)
-        self._on = icon(Glyph.MIC, ink.accent, side)
-        self._off = icon(Glyph.MIC_OFF, ink.dim, side)
-        self._accent = QColor(ink.accent)
-        self._dim = QColor(ink.disabled)
-        self._track_idle = QColor(ink.disabled)
-        self._track_idle.setAlphaF(0.35)
-        self.updateGeometry()
-        self.update()
-
-    def sizeHint(self) -> QSize:
-        return QSize(self._width, super().sizeHint().height())
-
-    def show_level(self, level: float | None) -> None:
-        shown = level if self.isChecked() else None
-        if shown != self.level:
-            self.level = shown
-            self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
-        painter = QPainter(self)
-        top = (self.height() - self._side) // 2
-        if self.isChecked():
-            left = self._pad
-            self._on.paint(painter, QRect(left, top, self._side, self._side))
-            meter_x = left + self._side + self._gap
-            speaking = self.level is not None and self.level > 0.0
-            painter.fillRect(
-                meter_x,
-                top,
-                self._track,
-                self._side,
-                self._dim if speaking else self._track_idle,
-            )
-            if speaking and self.level is not None:
-                fill = max(1, round(self.level * self._side))
-                painter.fillRect(
-                    meter_x, top + self._side - fill, self._track, fill, self._accent
-                )
-        else:
-            left = (self.width() - self._side) // 2
-            self._off.paint(painter, QRect(left, top, self._side, self._side))
-        painter.end()
-
-
-def band_style(ink: BarInk | None = None) -> str:
-    """The hover band's buttons' look, at the text size now, in `ink` (the
-    default panel's if None)."""
-    ink = ink or bar_ink(CaptionLook().background)
-    base = (
-        f"QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;\n"
-        f"  border-radius: {MARK_RADIUS}px; padding: 0 6px; font-size: {style.px(12)}px;\n"
-        f"  min-height: {style.px(20)}px; }}\n"
-        f"QToolButton:focus {{ border-color: {ink.text}; }}\n"
-    )
-    if ink.light:
-        return (
-            f"\n{base}"
-            "QToolButton:hover:enabled { background: rgba(20,24,32,0.07); border-color: rgba(20,24,32,0.12); }\n"
-            "QToolButton:pressed:enabled { background: rgba(20,24,32,0.12); border-color: rgba(20,24,32,0.18); }\n"
-            "QToolButton:checked { background: rgba(255,255,255,0.82); border-color: rgba(20,24,32,0.20); }\n"
-            "QToolButton:checked:hover:enabled { background: rgba(255,255,255,0.94); border-color: rgba(20,24,32,0.28); }\n"
-            'QToolButton[mic="true"]:checked { background: rgba(255,255,255,0.78); border-color: rgba(20,24,32,0.18); }\n'
-            'QToolButton[mic="true"]:checked:hover:enabled { background: rgba(255,255,255,0.92); border-color: rgba(20,24,32,0.26); }\n'
-            'QToolButton[mic="true"]:checked:pressed:enabled { background: rgba(20,24,32,0.10); border-color: rgba(20,24,32,0.24); }\n'
-            f'QToolButton[record="true"]:checked {{ color: {ink.danger}; background: rgba(255,244,244,0.92); border-color: rgba(180,35,24,0.34); }}\n'
-            'QToolButton[record="true"]:checked:hover:enabled { background: rgba(254,234,234,0.96); border-color: rgba(180,35,24,0.48); }\n'
-            "QToolButton:checked:disabled { background: rgba(20,24,32,0.05); border-color: rgba(20,24,32,0.10); }\n"
-            "QToolButton::menu-indicator { image: none; width: 0; }\n"
-        )
-    shade = ink.shade
-    return (
-        f"\n{base}"
-        f"QToolButton:hover:enabled {{ background: rgba({shade},0.16); }}\n"
-        f"QToolButton:pressed:enabled {{ background: rgba({shade},0.28); }}\n"
-        f"QToolButton:checked {{ background: rgba({shade},0.24); }}\n"
-        f'QToolButton[mic="true"]:checked {{ background: rgba({shade},0.12); }}\n'
-        f'QToolButton[mic="true"]:checked:hover:enabled {{ background: rgba({shade},0.20); }}\n'
-        f'QToolButton[mic="true"]:checked:pressed:enabled {{ background: rgba({shade},0.28); }}\n'
-        f'QToolButton[record="true"]:checked {{ color: {ink.danger}; }}\n'
-        f"QToolButton:checked:disabled {{ background: rgba({shade},0.08); }}\n"
-        "QToolButton::menu-indicator { image: none; width: 0; }\n"
-    )
-
-
-"""A row that waited for room fades in where it stays over this long, in
-seconds (0.1-1): quick enough to keep up, slow enough not to flash."""
-
-
-def card_bar_style(ink: BarInk | None = None) -> str:
-    ink = ink or bar_ink(CaptionLook().background)
-    bar_w = max(2, round(CARD_BAR_PX.value))
-    radius = max(1, bar_w // 2)
-    return (
-        f"QScrollBar:vertical {{ background: transparent; width: {bar_w}px; margin: 0; }}"
-        f"QScrollBar::handle:vertical {{ background: rgba({ink.shade},0.36);"
-        f" border-radius: {radius}px; min-height: 24px; }}"
-        f"QScrollBar::handle:vertical:hover {{ background: rgba({ink.shade},0.58); }}"
-        "QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page,"
-        " QScrollBar::sub-page { background: transparent; height: 0; }"
-    )
-
-
-class _OverlayScrollBar(QScrollBar):
-    """Thin theme-coloured overlay scrollbar that paints over captions with
-    smooth fade opacity while preserving native QScrollBar dragging and track paging."""
-
-    def __init__(self, ink: BarInk, parent: QWidget | None = None) -> None:
-        super().__init__(Qt.Orientation.Vertical, parent)
-        self._ink = ink
-        self._opacity = 1.0
-        self._transparent_panel = False
-        self.setMouseTracking(True)
-        self.setStyleSheet(card_bar_style(ink))
-
-    @property
-    def opacity(self) -> float:
-        return self._opacity
-
-    def set_opacity(self, opacity: float) -> None:
-        clamped = max(0.0, min(1.0, opacity))
-        if abs(clamped - self._opacity) > 0.001:
-            self._opacity = clamped
-            self.update()
-
-    def set_ink(self, ink: BarInk, *, transparent_panel: bool = False) -> None:
-        changed = ink != self._ink or transparent_panel != self._transparent_panel
-        self._ink = ink
-        self._transparent_panel = transparent_panel
-        if changed:
-            self.setStyleSheet(card_bar_style(ink))
-            self.update()
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        if self._opacity <= 0.001 or self.maximum() <= self.minimum():
-            return
-        opt = QStyleOptionSlider()
-        self.initStyleOption(opt)
-        handle = self.style().subControlRect(
-            QStyle.ComplexControl.CC_ScrollBar,
-            opt,
-            QStyle.SubControl.SC_ScrollBarSlider,
-            self,
-        )
-        if handle.isEmpty():
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setOpacity(self._opacity)
-        radius = self.width() / 2.0
-        if self.underMouse() or self.isSliderDown():
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(shade(self._ink, 26))
-            painter.drawRoundedRect(QRectF(self.rect()), radius, radius)
-        if self.isSliderDown():
-            fill = QColor(self._ink.accent)
-            fill.setAlpha(215)
-        elif self.underMouse():
-            fill = shade(self._ink, 155)
-        else:
-            fill = shade(self._ink, 100)
-        handle_rect = QRectF(handle)
-        if self._transparent_panel:
-            outline = (
-                QColor(0, 0, 0, 110)
-                if self._ink.shade == "255,255,255"
-                else QColor(255, 255, 255, 110)
-            )
-            painter.setPen(QPen(outline, 1.0))
-            painter.setBrush(fill)
-            painter.drawRoundedRect(
-                handle_rect.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius
-            )
-        else:
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(fill)
-            painter.drawRoundedRect(handle_rect, radius, radius)
-        painter.end()
-
-
-def pill_style() -> str:
-    """Back to live's look, at the text size now."""
-    ink = QColor(ACCENT_TEXT)
-    red, green, blue = ink.red(), ink.green(), ink.blue()
-    key_ink = f"{red},{green},{blue}"
-    return (
-        f"QPushButton {{ background: {ACCENT}; border: none; border-radius: 9px; }}"
-        f" QLabel#live_pill\\.words {{ color: {ACCENT_TEXT}; background: transparent;"
-        f" font-size: {style.px(12)}px; font-weight: 600; }}"
-        f" QLabel#live_pill\\.keycap {{ color: rgba({key_ink},{LivePill.KEY_INK_ALPHA});"
-        f" background: rgba({key_ink},24); border: 1px solid rgba({key_ink},95);"
-        f" border-radius: {LivePill.KEY_RADIUS_PX}px; padding: 0px 4px;"
-        f" font-size: {style.px(LivePill.KEY_TEXT_PX)}px;"
-        " font-weight: 400; }"
     )
 
 
@@ -3368,12 +2316,14 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         row = QHBoxLayout(box)
         row.setContentsMargins(*(LINE_ACTION_MARGIN,) * 4)
         row.setSpacing(2)
-        buttons: list[QToolButton] = []
-        for key, invoke in (
-            (LineActionKey.SAVE, self._save_hovered_line),
-            (LineActionKey.LISTEN, self._listen_hovered_line),
-            (LineActionKey.EDIT, self._edit_hovered_line),
-            (LineActionKey.COPY, self._copy_hovered_line),
+        buttons: dict[LineActionKey, QToolButton] = {}
+        for key, invoke in order_line_actions(
+            (
+                (LineActionKey.SAVE, self._save_hovered_line),
+                (LineActionKey.LISTEN, self._listen_hovered_line),
+                (LineActionKey.COPY, self.copy_hovered_line),
+                (LineActionKey.EDIT, self._edit_hovered_line),
+            )
         ):
             button = QToolButton(box)
             button.setObjectName(f"caption_window.line_actions.{key.value}")
@@ -3382,19 +2332,17 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             button.setCursor(Qt.CursorShape.PointingHandCursor)
             button.clicked.connect(invoke)
             row.addWidget(button)
-            buttons.append(button)
-        (
-            self.line_save_button,
-            self.line_listen_button,
-            self.line_edit_button,
-            self.line_copy_button,
-        ) = buttons
+            buttons[key] = button
+        self.line_save_button = buttons[LineActionKey.SAVE]
+        self.line_listen_button = buttons[LineActionKey.LISTEN]
+        self.line_copy_button = buttons[LineActionKey.COPY]
+        self.line_edit_button = buttons[LineActionKey.EDIT]
         self.line_listen_button.setEnabled(self.line_speaker is not None)
         self.line_edit_button.setEnabled(self.learner is not None)
         self.tips.watch(self.line_save_button, near=True)
         self.tips.watch(self.line_listen_button, near=True)
-        self.tips.watch(self.line_edit_button, near=True)
         self.tips.watch(self.line_copy_button, near=True)
+        self.tips.watch(self.line_edit_button, near=True)
         self._style_line_actions()
         self._draw_line_action_glyphs()
         box.installEventFilter(self)
@@ -3474,19 +2422,37 @@ QToolButton:focus {{ border-color: {ink.text}; }}
 
     def _sync_line_action_labels(self) -> list[tuple[QToolButton, LineAction]]:
         labelled = []
-        for button, key, action in (
-            (self.line_save_button, LineKey.SAVE, self._line_save_action()),
-            (self.line_listen_button, LineKey.LISTEN, self._line_listen_action()),
+        for _action_key, (button, key, action) in order_line_actions(
             (
-                self.line_edit_button,
-                LineKey.EDIT,
-                by_key(actions(), LineActionKey.EDIT),
-            ),
-            (
-                self.line_copy_button,
-                LineKey.COPY,
-                by_key(actions(), LineActionKey.COPY),
-            ),
+                (
+                    LineActionKey.SAVE,
+                    (self.line_save_button, LineKey.SAVE, self._line_save_action()),
+                ),
+                (
+                    LineActionKey.LISTEN,
+                    (
+                        self.line_listen_button,
+                        LineKey.LISTEN,
+                        self._line_listen_action(),
+                    ),
+                ),
+                (
+                    LineActionKey.COPY,
+                    (
+                        self.line_copy_button,
+                        LineKey.COPY,
+                        by_key(actions(), LineActionKey.COPY),
+                    ),
+                ),
+                (
+                    LineActionKey.EDIT,
+                    (
+                        self.line_edit_button,
+                        LineKey.EDIT,
+                        by_key(actions(), LineActionKey.EDIT),
+                    ),
+                ),
+            )
         ):
             button.setToolTip(action.tooltip_for(self.local_keys.line_key_label(key)))
             button.setAccessibleName(action.name)
@@ -4919,13 +3885,13 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             bar = self._line_actions_rect(line, rect).translated(-self.canvas.pos())
             on_left = line.by_you and self.canvas.engine.style.own_right
             slot_x = bar.left() + inset if on_left else bar.right() + 1 - inset - btn_w
-            box = QRectF(
+            paint_saved_mark(
+                painter,
                 slot_x + (btn_w - side) / 2,
                 bar.top() + inset + (btn_h - side) / 2,
                 side,
-                side,
+                colour,
             )
-            paint(painter, Glyph.SAVE_FILLED, box, colour)
 
     def paint_hover_time(
         self,
@@ -5097,12 +4063,9 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         """The unheaded card text for hover Copy and Ctrl+C."""
         return caption_line_text(self.view, line)
 
-    def copy_hovered_line(self, *, at: QPoint | None = None) -> bool:
+    def copy_hovered_line(self) -> bool:
         """Copy the currently hovered caption to the clipboard with a themed toast."""
-        return copy_line_by_key(self, self.view, self._hovered_line, at=at)
-
-    def _copy_hovered_line(self) -> None:
-        self.copy_hovered_line()
+        return copy_line_by_key(self, self.view, self._hovered_line)
 
     def _show_hovered_line_in_transcript(self) -> None:
         """Open the transcript anchored at the card's first caption."""
@@ -5177,20 +4140,21 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             self._bookmarks.changed.emit()
             return True
 
+        session = self._bookmarks.session
+
         def start() -> None:
-            if (
-                occurrence_key in self._saving_lines
-                or occurrence_key in self._saved_occurrences
-            ):
+            if occurrence_key in self._saved_occurrences:
                 return
-            self._saving_lines.add(occurrence_key)
-            if self.sentence_vocabulary is None:
-                keep(learner.of(found.language).vocabulary)
-            else:
-                self.sentence_vocabulary(found.language, keep)
+            self._bookmarks.request_vocabulary(
+                session,
+                [occurrence_key],
+                learner,
+                found.language,
+                self.sentence_vocabulary,
+                keep,
+            )
 
         def keep(vocabulary: Vocabulary | None) -> None:
-            self._saving_lines.discard(occurrence_key)
             try:
                 occurrence = (
                     save_occurrence(vocabulary, found, line, self.line_for, clip=True)
@@ -5279,7 +4243,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         key: int | None = None,
         *,
         char_selection: tuple[int, int, int, int] | None = None,
-        sentence: object = None,
         at: QPoint | None = None,
     ) -> "SaveStripWidget | None":
         """Open the slim non-modal Save Strip (3055) for a line or drag range."""
@@ -5291,7 +4254,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             self,
             line_key=key,
             char_selection=char_selection,
-            sentence=sentence,  # type: ignore[arg-type]
             at=at,
         )
 
@@ -5344,12 +4306,8 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         """The word under `pos`, by the word split - None for none."""
         return self._marked(self.canvas.hit(self._canvas_position(pos)))
 
-    def _marked(self, hit: _caption_canvas.CharacterHit | None) -> Marked | None:
-        learner = self.learner
-        if learner is None or hit is None:
-            return None
-        line, row, _, index = hit
-        return Marked.from_hit(learner, line, row, line.rows[row.index].text, index)
+    def _marked(self, hit: CharacterHit | None) -> Marked | None:
+        return marked_from_hit(self.learner, hit, composed=True)
 
     def word_at(self, marked: Marked) -> WordAt | None:
         """What the lookup needs for `marked`: the text, its context (the
@@ -5358,16 +4316,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         shown = self.canvas.shown_row(
             marked.key, marked.row, (marked.start, marked.end)
         )
-        if shown is None:
-            return None
-        line, row, origin = shown
-        anchors = lookup_span(
-            self.canvas, row.rectangles(marked.start, marked.end), origin
-        )
-        if anchors is None:
-            return None
-        word, reading = anchors
-        area = self.area_at(to_qrect(word))
         top = self.canvas.clear_top
         viewport = QRectF(
             0.0,
@@ -5375,17 +4323,15 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             float(self.canvas.width()),
             max(0.0, PAD + self.canvas._view_height() - top),
         )
-        lines = visible_line_rects(
-            self.placed(), viewport, self.canvas.mapToGlobal(QPoint(0, 0))
-        )
-        return marked.lookup_word(
-            line.rows[row.index].text,
-            line,
-            row.row,
-            self.view.caption(line.key),
-            (word, reading, area),
-            self.view.fallbacks,
-            lines,
+        return word_at_for_surface(
+            self.canvas,
+            marked,
+            shown,
+            self.view,
+            self.placed(),
+            viewport,
+            lambda word: self.area_at(to_qrect(word)),
+            composed=True,
         )
 
     def _repaint_line_keys(self, *keys: int | None) -> None:

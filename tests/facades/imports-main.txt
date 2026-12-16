@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: 3055 Save Strip pause-gap tunable after origin/main 3296 merge
+# Reason: 3547: extract logging, crash log, and CLI helpers from main/__init__.py
 PySide6
 __feature__
 polyglotic_desktop
@@ -129,10 +129,19 @@ polyglotic_desktop.core.shared.tunables
 polyglotic_desktop.dialog_widgets
 polyglotic_desktop.main
 polyglotic_desktop.main.account_sign_in
+polyglotic_desktop.main.cli
+polyglotic_desktop.main.feedback_reports
 polyglotic_desktop.main.history_startup
 polyglotic_desktop.main.host
+polyglotic_desktop.main.hotkeys
+polyglotic_desktop.main.hub
+polyglotic_desktop.main.hub_pickers
 polyglotic_desktop.main.pack_delivery
+polyglotic_desktop.main.qt_exchange
+polyglotic_desktop.main.qt_listener
 polyglotic_desktop.main.settings_projection
+polyglotic_desktop.main.sources
+polyglotic_desktop.main.startup_logging
 polyglotic_desktop.os_words
 polyglotic_desktop.perf
 polyglotic_desktop.perf.budgets

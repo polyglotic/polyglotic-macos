@@ -599,24 +599,22 @@ def test_two_columns_keep_separate_language_sizes(
         windows.close()
 
 
-def test_looks_sizes_set_every_window_independently(qapp: QApplication) -> None:
-    """Settings > Look's caption and translation sizes set each window's own
-    independently, and a window opened after starts at them."""
+def test_text_hotkey_steps_each_windows_spoken_language_independently(
+    qapp: QApplication,
+) -> None:
     windows = CaptionWindows(None, MIC, areas)
     try:
         windows.set_captioned([("a", APP), ("b", MIC)])
-        windows.windows["b"].set_translation_size(0.6)
-        windows.set_translation_sizes(1.5)
-        assert {w.choices.translation_size for w in windows.windows.values()} == {1.5}
-        assert {w.choices.text_size for w in windows.windows.values()} == {1.0}
-        assert windows.stored.last.translation_size == 1.5
-        assert windows.stored.for_new(3).translation_size == 1.5
+        first, second = windows.windows.values()
+        first.set_spoken_language("zh")
+        second.set_spoken_language("ja")
+        first.choose_size(0, 1.5)
+        second.choose_size(1, 0.8)
 
-        windows.set_caption_sizes(1.8)
-        assert {w.choices.text_size for w in windows.windows.values()} == {1.8}
-        assert {w.choices.translation_size for w in windows.windows.values()} == {1.5}
-        assert windows.stored.for_new(3).text_size == 1.8
-        assert windows.stored.for_new(3).translation_size == 1.5
+        windows.step_text(1)
+
+        assert first.language_sizes == {Language("zh"): 1.6}
+        assert second.language_sizes == {Language("ja"): 1.1, Language("en"): 0.8}
     finally:
         windows.close()
 
@@ -736,9 +734,10 @@ def test_language_sizes_follow_a_detected_conversation_and_persist(
     window.set_language("en")
     try:
         windows.apply(finished("first", clause("\u4f60\u597d", "Hello"), language=zh))
-        assert windows.current_language_sizes() == ((zh, 1.0), (en, 1.0))
-        windows.set_current_language_size(0, 1.5)
-        windows.set_current_language_size(1, 0.8)
+        assert window.size_languages() == (zh, en)
+        assert window.size_readout(0, 1.0) == window.size_readout(1, 1.0) == 1.0
+        window.choose_size(0, 1.5)
+        window.choose_size(1, 0.8)
         before = {
             row.row.language: row.layout.font().pixelSize()
             for row in window.canvas.engine.laid(window.view.lines[-1], 800, 1.0).rows
@@ -747,7 +746,9 @@ def test_language_sizes_follow_a_detected_conversation_and_persist(
         windows.apply(
             finished("second", clause("Hello", "\u4f60\u597d", into=zh), language=en)
         )
-        assert windows.current_language_sizes() == ((en, 0.8), (zh, 1.5))
+        assert window.size_languages() == (en, zh)
+        assert window.size_readout(0, 1.0) == 0.8
+        assert window.size_readout(1, 1.0) == 1.5
         after = {
             row.row.language: row.layout.font().pixelSize()
             for row in window.canvas.engine.laid(window.view.lines[-1], 800, 1.0).rows

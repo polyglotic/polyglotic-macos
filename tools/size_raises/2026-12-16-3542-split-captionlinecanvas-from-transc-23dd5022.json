@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-16",
+  "file": "src/polyglotic_desktop/ui_next/transcript_canvas.py",
+  "new_ceiling": 1944,
+  "reason": "3542: split CaptionLineCanvas from transcript_window.py"
+}

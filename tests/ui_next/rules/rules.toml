@@ -393,9 +393,9 @@ Always: every caption, still being spoken or finished.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::toned", in_paint = false, note = "the colours moved to the contrast and vibrance sliders" },
+    { function = "ui_next/caption/appearance.py::toned", in_paint = false, note = "the colours moved to the contrast and vibrance sliders" },
     { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "picks each row's colour by its kind as it draws it" },
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
 ]
 shaped_by = [
     "the proof of concept's overlay: \"white is what was said, yellow is always a translation\" (`caption_layout.Ink`)",
@@ -851,7 +851,7 @@ today, so switching Chinese or Japanese readings on does not mark them.
 trigger = "A caption or translation is in Chinese, Japanese, Korean, Russian or Arabic."
 applies = ["panel", "joined", "transcript"]
 decided = [
- { function = "ui_next/caption_window.py::caption_style", in_paint = false, note = "copies the saved language switches into every live layout" },
+ { function = "ui_next/caption/appearance.py::caption_style", in_paint = false, note = "copies the saved language switches into every live layout" },
  { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "asks for a reading only for a switched-on row language" },
 ]
 shaped_by = ["369 and decision 0155: reading lines are a per-language switch", "395 and 427: readings also belong on translations"]
@@ -978,7 +978,8 @@ unchanged; hover adds no fourth underline.
 trigger = "The pointer enters a word with a link or Learning underline."
 applies = ["panel", "joined"]
 decided = [
- { function = "ui_next/caption/canvas.py::Canvas._fill", in_paint = true, note = "paints hover as a separate background tint" },
+ { function = "ui_next/caption/canvas.py::Canvas._paint_marked", in_paint = true, note = "chooses the hover tint and linked words" },
+ { function = "ui_next/caption_paint.py::paint_marked_pill", in_paint = false, note = "paints a separate background behind the word and its reading" },
  { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = false, note = "then paints the word's existing marks" },
 ]
 shaped_by = ["323: On hover links", "369: the hover band also covers a reading"]
@@ -1025,8 +1026,8 @@ A finished caption is added to the transcript, or the transcript is resized.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the common layout engine with the Transcript page style" },
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas.__init__", in_paint = false, note = "creates the common layout engine with the Transcript page style" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
 ]
 shaped_by = [
     "project 116: the transcript has its own type, width and layout cache",
@@ -1054,7 +1055,7 @@ Any finished caption is drawn in the transcript.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "constructs transcript ink from text, dim and faint theme colours during every paint" },
 ]
 shaped_by = ["the transcript's original page design and TranscriptColors theme"]
 said_before = [
@@ -1089,8 +1090,8 @@ links are enabled for its caption window.
 """
 applies = ["transcript"]
 decided = [
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
-    { function = "ui_next/transcript_window.py::CaptionLineCanvas._paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas.marks", in_paint = false, note = "returns only saved-word and search marks for a row" },
+    { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "passes those marks, and no word-link marks, to the layout painter" },
 ]
 shaped_by = ["the transcript's older independent drawing path"]
 said_before = [

@@ -34,16 +34,17 @@ from pathlib import Path
 PACKAGE = "src/polyglotic_desktop"
 
 FILES = (
-    # the six surface and renderer files (ADR-009's context; Video went in 2401)
+    # the surface and renderer files (ADR-009's context; Video went in 2401)
     "ui_next/caption_window.py",
     "ui_next/caption/canvas.py",
     "ui_next/caption_layout.py",
+    "ui_next/transcript_canvas.py",
     "ui_next/transcript_window.py",
     "ui_next/reading_lines.py",
     "ui_next/caption_marks.py",
     # the caption rows before any window sees them
     "core/listening/display.py",
-    # the plain views the six import to decide a caption's look
+    # the plain views the surfaces import to decide a caption's look
     "ui_next/views/arrivals.py",
     "ui_next/views/caption_window.py",
     "ui_next/views/captions.py",
@@ -62,7 +63,7 @@ FILES = (
     "ui_next/caption_selection.py",
     "ui_next/joined_window.py",
 )
-"""The display's files, as ADR-009 names them: six surface files, the
+"""The display's files, as ADR-009 names them: the surface files, the
 caption rows in core, the view modules and three smaller files (28 then;
 Video's went in 2401, `views/pacing.py`, `pour.py` and `reveal.py` in 2405,
 and `views/zones.py` with Steady, polyglotic-hq DECISIONS #325). Files that
@@ -72,6 +73,13 @@ LATER = (
     "ui_next/views/row_positions.py",
     "ui_next/above_all.py",
     "ui_next/system_move.py",
+    "ui_next/caption_paint.py",
+    "ui_next/caption_notices.py",
+    "ui_next/live_pill.py",
+    "ui_next/caption/appearance.py",
+    "ui_next/caption/pointer_state.py",
+    "ui_next/caption/widgets.py",
+    "ui_next/caption/wording.py",
 )
 """Display files newer than ADR-009's count; listed the same way."""
 
@@ -242,21 +250,28 @@ KINDS: dict[str, frozenset[str]] = {
 
 ASIDE: tuple[tuple[str, str, str], ...] = (
     # (file ending, pattern on the qualified name, why it is not a caption rule)
+    ("live_pill.py", r"^live_tip$", "interface text"),
+    ("caption_notices.py", r"^notice_text$", "interface text"),
     (
-        "caption_window.py",
+        "caption/wording.py",
         (
-            r"^(live_tip|mic_button_tip|reading_hint|word_hint|"
-            r"whose_captions|notice_text|locked_text|first_locked_text|lock_tip|"
+            r"^(mic_button_tip|reading_hint|word_hint|"
+            r"locked_text|first_locked_text|lock_tip|"
             r"preset_name|language_chip_label|chip_text|dropdown_label|spoken_in)$"
         ),
         "interface text",
     ),
     (
-        "caption_window.py",
+        "caption/widgets.py",
         (
             r"^(SourceTag|MicButton|_OverlayScrollBar)\.|"
-            r"^(bar_ink|band_alpha|band_style|card_bar_style|"
-            r"pill_style|notice_style|laid_width|fit_glyph|shade)$|"
+            r"^(band_style|card_bar_style|pill_style|notice_style|laid_width|fit_glyph)$"
+        ),
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption_window.py",
+        (
             r"^CaptionWindow\.(toggle_\w+|_?(sync|place|step|schedule|on|hide|reveal|"
             r"update)_(scroll_)?bar\w*|_bar_\w+|_\w*band\w*|_chip_\w+|"
             r"_strip_\w+|_draw_glyphs|_sync_controls|_style_line_actions|_action|"
@@ -284,9 +299,14 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
         "actions on a line: copy, save, look up, say it",
     ),
     (
+        "caption/appearance.py",
+        r"^restore_minimised\.restore$",
+        "where the window itself sits on the screen",
+    ),
+    (
         "caption_window.py",
         (
-            r"^(restore_minimised\.restore|work_areas|say_resized|to_qrect|to_rect)$|"
+            r"^(work_areas|say_resized|to_qrect|to_rect)$|"
             r"^CaptionWindow\.(_primary|_area|area_at|area_now|_start_place|_set_place|"
             r"_minimum|move_by|_edges|set_host|changeEvent|batch_settings)$"
         ),

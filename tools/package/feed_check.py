@@ -1,8 +1,8 @@
 """The daily feed check: is each channel's public update feed what we published?
 
 Run by `.github/workflows/feed-check.yml` (polyglotic-hq project 032, D5
-item 8; decisions 0018, 0020 and 0044). A tag has one GitHub Release; each
-channel the tag's build is published to records on it a
+item 8; decisions 0018, 0020 and 0044). On Windows a tag has one GitHub
+Release. Each channel the tag's build is published to records on it a
 `SHA256SUMS-<channel>` of what it published there: the channel's feed as
 the storage served it after the upload merged it, the feed's signature,
 the installer and the full package. Anyone who could write the update storage or change the domain's
@@ -17,6 +17,10 @@ that channel - not the latest by date: a promotion adds a channel to an
 older tag's Release (decision 0044). A channel with no published Release
 yet is skipped; drafts (release.yml's runs before the update storage
 existed) published nothing.
+
+Linux and macOS publish directly to the update host. For each published
+alpha feed, verify its Ed25519 signature and check the availability of
+the newest full package and the AppImage or portable zip.
 
     GH_TOKEN=... GH_REPO=owner/repo UPDATE_FEED=https://updates.<domain>/ \\
         python -m tools.package.feed_check
@@ -41,17 +45,17 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable, Iterable, Mapping, Sequence
 
+from tools.package.macos_release import portable_zip
+
 CHANNELS = ("win-x64-alpha", "win-x64-beta", "win-x64-stable")
 """The app's Windows update channels (core.releases.updates.CHANNELS'
 `win-x64-*`; a test keeps them equal - this runs without the app
 installed). Windows' releases only: the Mac's and Linux's channels aren't
 published through a tag's Release (polyglotic-hq 580)."""
 
+# Directly published channels (polyglotic-hq 592, 646, 3384).
 LINUX_CHANNELS = ("linux-x64-alpha",)
-"""Linux update channels checked directly against the public feed (polyglotic-hq
-592, 646): Linux isn't published through a GitHub Release, so a 404 feed means
-'not published yet', while a present feed must carry a valid signature and its
-AppImage and newest full package must answer."""
+MACOS_CHANNELS = ("macos-arm64-alpha",)
 
 FEED_KEYS: tuple[str, ...] = ("T9JEreM5nPkehQOMIfPbjUz1+UoZ73pUJ7rslb72xBs=",)
 """The app's Ed25519 feed signing public keys (base64; a test keeps them equal
@@ -241,17 +245,16 @@ def _newest_full_package(feed: bytes) -> tuple[dict[str, object] | None, str | N
     return newest, None
 
 
-def check_linux_channel(
+def check_public_channel(
     channel: str,
+    installer_file: str,
     feed: str,
     fetch: FetchBytes,
     answers: Answers,
     keys: Sequence[str] = FEED_KEYS,
 ) -> list[str]:
-    """One Linux channel on the public feed (646):
-    - a 404 feed is 'not published yet', not a failure;
-    - a present feed must carry a valid signature, a readable newest full
-      package, and both its AppImage and newest full package must answer."""
+    """Verify a directly published feed and probe its full package and installer.
+    Only a 404 for the feed itself means the channel is still unpublished."""
     base = feed.rstrip("/")
     feed_name = f"releases.{channel}.json"
     status, body = fetch(f"{base}/{feed_name}")
@@ -276,21 +279,31 @@ def check_linux_channel(
         else:
             print(f"{sig_name}: signature valid for {channel}")
     newest, parse_error = _newest_full_package(body)
+    downloads = []
     if parse_error is not None:
         problems.append(f"{feed_name}: {parse_error}")
     else:
         assert newest is not None
-        pkg = str(newest["FileName"])
-        if answers(f"{base}/{pkg}"):
-            print(f"{pkg}: answers")
+        downloads.append(str(newest["FileName"]))
+    downloads.append(installer_file)
+    for name in downloads:
+        if answers(f"{base}/{name}"):
+            print(f"{name}: answers")
         else:
-            problems.append(f"{pkg}: not served")
-    appimage = linux_appimage(channel)
-    if answers(f"{base}/{appimage}"):
-        print(f"{appimage}: answers")
-    else:
-        problems.append(f"{appimage}: not served")
+            problems.append(f"{name}: not served")
     return problems
+
+
+def check_linux_channel(
+    channel: str,
+    feed: str,
+    fetch: FetchBytes,
+    answers: Answers,
+    keys: Sequence[str] = FEED_KEYS,
+) -> list[str]:
+    return check_public_channel(
+        channel, linux_appimage(channel), feed, fetch, answers, keys
+    )
 
 
 def latest_per_channel(releases: Iterable[Mapping[str, object]]) -> dict[str, str]:
@@ -355,7 +368,7 @@ def run(
     keys: Sequence[str] = FEED_KEYS,
 ) -> int:
     """Every Windows channel with a published Release against its latest one,
-    plus each Linux channel directly against the public feed when `fetch_bytes`
+    plus Linux and macOS directly against the public feed when `fetch_bytes`
     and `answers` are given."""
     latest = latest_per_channel(releases)
     if not latest:
@@ -372,6 +385,10 @@ def run(
     if fetch_bytes is not None and answers is not None:
         for channel in LINUX_CHANNELS:
             problems += check_linux_channel(channel, feed, fetch_bytes, answers, keys)
+        for channel in MACOS_CHANNELS:
+            problems += check_public_channel(
+                channel, portable_zip(channel), feed, fetch_bytes, answers, keys
+            )
     for problem in problems:
         print(f"::error::{problem}")
     return 1 if problems else 0

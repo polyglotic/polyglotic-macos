@@ -105,11 +105,8 @@ from polyglotic_desktop.ui_next.heard_lines import WordDetailView
 from polyglotic_desktop.ui_next.home import Page
 from polyglotic_desktop.ui_next.language_tags import spoken_tag_text
 from polyglotic_desktop.ui_next.languages import learned_name
-from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
-    LocalKeys,
-    bind_window_keys,
-)
+from polyglotic_desktop.ui_next.line_actions import LocalKeys, bind_window_keys
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.list_keys import (
     UndoStack,
     handle_words_page_key,
@@ -483,7 +480,7 @@ class WordsPage(Page):
         *,
         local_keys: LocalKeys | None = None,
     ) -> None:
-        super().__init__(_tr("Words"), WORDS_COLUMN)
+        super().__init__(_tr("Library"), WORDS_COLUMN)
         self.in_use = label("", "Dim", wrap=True)
         self.in_use.setObjectName("words.in_use")
         self.in_use.hide()
@@ -537,7 +534,7 @@ class WordsPage(Page):
         self.tabs.setDrawBase(False)
         self.tabs.setExpanding(False)
         self.tabs.setUsesScrollButtons(False)
-        self.tabs.setAccessibleName(_tr("Words sections"))
+        self.tabs.setAccessibleName(_tr("Library sections"))
         for title in (_tr("Sentences"), _tr("Words"), _tr("Progress")):
             self.tabs.addTab(title)
         self.tabs.currentChanged.connect(self._tab_changed)
@@ -1069,14 +1066,21 @@ class WordsPage(Page):
             limit=limit,
         )
         multi = len(self.learners) >= 2 and chosen_lang is None
-        self.words_count_label.setText(words_count(total))
-        self.words_count_label.setVisible(bool(total))
-        self.words_all.setText(
+        count_text = words_count(total)
+        if self.words_count_label.text() != count_text:
+            self.words_count_label.setText(count_text)
+        if self.words_count_label.isHidden() == bool(total):
+            self.words_count_label.setVisible(bool(total))
+        all_text = (
             _tr("Show fewer")
             if self.words_all.isChecked()
             else _tr("Show all ({count})").format(count=total)
         )
-        self.words_all.setVisible(total > SAVED_WORDS_ROWS)
+        if self.words_all.text() != all_text:
+            self.words_all.setText(all_text)
+        show_all = total > SAVED_WORDS_ROWS
+        if self.words_all.isHidden() == show_all:
+            self.words_all.setVisible(show_all)
         items: list[Item] = []
         for entry in shown:
             learner = self._learner_for(entry.language)
@@ -1115,8 +1119,10 @@ class WordsPage(Page):
                 note = _tr("No words yet. Words appear here after you hear them.")
         else:
             note = ""
-        self.words_note.setText(note)
-        self.words_note.setVisible(bool(note))
+        if self.words_note.text() != note:
+            self.words_note.setText(note)
+        if self.words_note.isHidden() == bool(note):
+            self.words_note.setVisible(bool(note))
         self._dirty_tabs.discard(TAB_WORDS)
 
     def _refresh_progress(self) -> None:

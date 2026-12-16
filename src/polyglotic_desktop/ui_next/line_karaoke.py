@@ -17,10 +17,15 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ports.speaker import Speaker, Voice
-from polyglotic_desktop.ui_next import os_words
+from polyglotic_desktop.ui_next.line_actions import (
+    listen_action,
+    pc_voice_notice,
+    tool_button,
+)
 from polyglotic_desktop.ui_next.toast import show_toast
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.sentence_playback import (
+    PC_VOICE_NOTICE_SEC,
     PlaybackSource,
     PlaybackTarget,
     PlayKey,
@@ -36,13 +41,6 @@ if TYPE_CHECKING:
 
 KARAOKE_REFRESH_MS = 16
 """Playhead refresh in ms (8-33). Follow word boundaries at about 60 Hz."""
-
-
-def _pc_voice_notice() -> str:
-    return os_words.pc_or_mac(
-        QApplication.translate("LineActions", "Read by a voice on this PC"),
-        QApplication.translate("LineActions", "Read by a voice on this Mac"),
-    )
 
 
 def karaoke_words_for_line(
@@ -374,8 +372,6 @@ def heard_listen_button(
     speech: object,
 ) -> QWidget:
     """Build a HeardLines row's Play button routed through `LineSpeaker`."""
-    from polyglotic_desktop.ui_next.line_actions import listen_action, tool_button
-
     target = PlaybackTarget(
         text=said,
         language=spoken,
@@ -416,14 +412,12 @@ class LineSpeaker(QObject):
         *,
         pc_voice_noticed: bool = False,
         on_pc_voice_noticed: Callable[[], None] | None = None,
-        notice_duration_sec: float = 4.5,
     ) -> None:
         super().__init__()
         self.speaker = speaker
         self.voice_for = voice_for
         self._pc_voice_noticed = pc_voice_noticed
         self._on_pc_voice_noticed = on_pc_voice_noticed
-        self._notice_duration_sec = notice_duration_sec
         self.recording_resolver: (
             Callable[[PlaybackTarget], RecordingSlice | None] | None
         ) = None
@@ -625,7 +619,7 @@ class LineSpeaker(QObject):
             anchor = over or QApplication.activeWindow()
             if anchor is not None:
                 show_toast(
-                    _pc_voice_notice(), anchor, duration=self._notice_duration_sec
+                    pc_voice_notice(), anchor, duration=PC_VOICE_NOTICE_SEC.value
                 )
             self.pc_voice_first_used.emit()
         return True

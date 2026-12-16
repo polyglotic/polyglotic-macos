@@ -206,6 +206,16 @@ class SidePanels(QObject):
             self._default_tab = tab
             self._tab_picked.clear()
 
+    def reset_session(self) -> None:
+        """Clear prior-session lookups and panel lines before a new session starts."""
+        self._looked_up.clear()
+        # An Ended Study panel has already left shown when its host closed.
+        if (study := self._live_study()) is not None and study.host is None:
+            self.release_study()
+        for panel in self.shown.values():
+            if isValid(panel):
+                panel.reset_session()
+
     def _discard(self, host: CaptionTopLevel) -> None:
         self._tab_picked.discard(host)
         panel = self.shown.pop(host)

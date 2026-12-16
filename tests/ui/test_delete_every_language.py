@@ -157,7 +157,9 @@ def test_local_deletion_includes_a_learner_still_opening(
         return bool(bedside)
 
     monkeypatch.setattr(main, "pack_learner_tools", load_pack)
-    exchanged.start_pack_opening(lambda _, store: bedside.append(store))
+    exchanged.start_pack_opening(
+        lambda _, store: bedside.append(store), main.pack_learner_tools
+    )
     try:
         learned(zh, "电脑", ZH_SENTENCE)
         exchanged.open_pack("en")

@@ -15,6 +15,7 @@ import threading
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -40,16 +41,46 @@ from polyglotic_desktop.ui_next.pack_row import megabytes
 from tools import recorded_captions as recorded
 
 
+def _caption_dictionary(path: Path, monkeypatch: pytest.MonkeyPatch) -> bytes:
+    """Compile just the caption with SudachiPy, including 食べ's link to row 0."""
+    import sudachipy
+
+    lexicon = """食べる,0,0,0,食べる,動詞,一般,*,*,下一段-バ行,終止形-一般,タベル,食べる,*,A,*,*,*,*
+食べ,0,0,0,食べ,動詞,一般,*,*,下一段-バ行,連用形-一般,タベ,食べる,0,A,*,*,*,*
+昨日,0,0,0,昨日,名詞,普通名詞,一般,*,*,*,キノウ,昨日,*,A,*,*,*,*
+すし,0,0,0,すし,名詞,普通名詞,一般,*,*,*,スシ,すし,*,A,*,*,*,*
+を,0,0,0,を,助詞,格助詞,*,*,*,*,ヲ,を,*,A,*,*,*,*
+た,0,0,0,た,助動詞,*,*,*,助動詞-タ,終止形-一般,タ,た,*,A,*,*,*,*
+。,0,0,0,。,補助記号,一般,*,*,*,*,。,。,*,A,*,*,*,*
+"""
+    sudachipy.sudachipy.build_system_dic(b"1 1\n0 0 0\n", [lexicon.encode()], path)
+    # The default unknown-word and rewrite plugins require connection IDs
+    # and parts of speech from the full dictionary. Use the single connection
+    # above while leaving the installed dictionary path to JapaneseSplit.
+    config = sudachipy.Config(
+        oovProviderPlugin=[
+            {
+                "class": "com.worksap.nlp.sudachi.SimpleOovPlugin",
+                "oovPOS": ["補助記号", "一般", "*", "*", "*", "*"],
+                "leftId": 0,
+                "rightId": 0,
+                "cost": 1000,
+            }
+        ],
+        pathRewritePlugin=[],
+    )
+    monkeypatch.setattr(
+        sudachipy, "Dictionary", partial(sudachipy.Dictionary, config=config)
+    )
+    return path.read_bytes()
+
+
 def test_japanese_fake_storage_download_reaches_caption_lookup(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, qapp: QApplication
 ) -> None:
     """The real reader opens both delivered pieces and an inflected caption word."""
-    from tests.sudachi import SYSTEM_DIC
-
-    dictionary = SYSTEM_DIC.read_bytes()
-    # The fastest level: the same download, check and unpack, without the
-    # default level's 6 s of building it (1785).
-    compressed = gzip.compress(dictionary, compresslevel=1, mtime=0)
+    dictionary = _caption_dictionary(tmp_path / "caption.dic", monkeypatch)
+    compressed = gzip.compress(dictionary, mtime=0)
     built = tmp_path / "built-ja"
     monkeypatch.setattr(
         packs_storage,
@@ -160,13 +191,7 @@ def until_delivery(
     *,
     stalled_seconds: float = 30.0,
 ) -> None:
-    """Wait while a delivery advances, failing with its last useful account.
-
-    The production Japanese dictionary takes materially longer to verify and
-    unpack on a hosted Windows runner than on Linux.  A fixed whole-operation
-    timeout confuses that expected CPU work with a stuck or failed delivery;
-    instead, every reported state change earns another stall interval.
-    """
+    """Restart the stall timeout on each change and report the last state on failure."""
     last: object = None
     deadline = time.monotonic() + stalled_seconds
     while not done():

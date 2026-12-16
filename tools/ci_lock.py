@@ -348,30 +348,6 @@ def wait_for_memory(
         pause_for(pause)
 
 
-def wait_for_worker_memory(
-    min_free_gb: float = WORKER_MIN_FREE_GB.default,
-    *,
-    poll_seconds: float = MEMORY_POLL_SECONDS.default,
-    most_minutes: float = MEMORY_WAIT_MINUTES.default,
-    memory: Callable[[], float | None] | None = None,
-    sleep: Callable[[float], None] | None = None,
-    clock: Callable[[], float] | None = None,
-    say: Callable[[str], None] | None = None,
-) -> MemoryGateResult:
-    """Apply the UI lab language worker's memory floor using the pass gate's
-    physical-memory reader, polling and timeout."""
-    return wait_for_memory(
-        min_free_gb,
-        poll_seconds=poll_seconds,
-        most_minutes=most_minutes,
-        memory=memory,
-        sleep=sleep,
-        clock=clock,
-        say=say,
-        check_floor=checked_worker_min_free_gb,
-    )
-
-
 def lock_file() -> Path:
     named = os.environ.get("POLYGLOTIC_CI_LOCK")
     return Path(named) if named else LOCK_FILE

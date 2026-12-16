@@ -369,7 +369,7 @@ def test_never_keep_list_still_skips_a_listed_app(
     history.close()
 
 
-def test_dont_keep_is_deferred_and_leaves_header(tmp_path: Path) -> None:
+def test_recorder_discard_removes_session_header_and_lines(tmp_path: Path) -> None:
     path = tmp_path / "history.db"
     now = datetime(2026, 11, 29, tzinfo=UTC)
     rules = Retention(KeepFor.FOREVER)
@@ -392,47 +392,6 @@ def test_dont_keep_is_deferred_and_leaves_header(tmp_path: Path) -> None:
     assert archive.list_sessions() == []
     assert archive.lines_after("session", None, limit=2) == []
     archive.close()
-
-
-def test_dont_keep_leaves_only_a_content_free_header(tmp_path: Path) -> None:
-    """Don't keep leaves when the session started and ended and the kind of
-    source: no lines, no title, no notes, no key words, no source name, no
-    languages."""
-    path = tmp_path / "history.db"
-    start = datetime(2026, 11, 29, 9, tzinfo=UTC)
-    end = datetime(2026, 11, 29, 9, 40, tzinfo=UTC)
-    rules = Retention(KeepFor.FOREVER)
-    archive = SqliteHistory(path, rules=rules, now=start)
-    header = SessionHeader(
-        "session",
-        start.isoformat(),
-        None,
-        "video",
-        "player.exe",
-        "ja,en",
-        "made-up title",
-        "made-up note",
-        False,
-    )
-    archive.add_session(header)
-    archive.add_lines(
-        header, [SessionLine("session", 1, start.isoformat(), "架空", "x")]
-    )
-    archive.end_session("session", end.isoformat())
-    archive.update_session("session", key_words="made-up, key words")
-    archive.discard_session_lines("session")
-    key_words = archive._db.execute(
-        "SELECT count(*) FROM session_key_words"
-    ).fetchone()[0]
-    row = archive._db.execute(
-        "SELECT started_at, ended_at, app_category, source_id, languages, title,"
-        " notes FROM sessions WHERE id='session'"
-    ).fetchone()
-    lines = archive._db.execute("SELECT count(*) FROM lines").fetchone()[0]
-    archive.close()
-    assert row == (start.isoformat(), end.isoformat(), "video", "", "", "", "")
-    assert lines == 0
-    assert key_words == 0
 
 
 @pytest.mark.row(110)

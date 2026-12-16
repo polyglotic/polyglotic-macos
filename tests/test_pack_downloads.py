@@ -13,6 +13,7 @@ import threading
 import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from itertools import count
 from pathlib import Path
 
 import pytest
@@ -20,6 +21,7 @@ from tests.packs_server import StandIn
 from tests.packs_storage import KEY, PUBLIC, Bucket, publish, tiny_pack, tree_hash
 from tools.package import publish_packs
 
+from polyglotic_desktop.adapters import pack_downloads
 from polyglotic_desktop.adapters.pack_downloads import PackDeliveries, PackFolder
 from polyglotic_desktop.adapters.pack_list import (
     PackList,
@@ -27,6 +29,7 @@ from polyglotic_desktop.adapters.pack_list import (
     split_signed_list,
 )
 from polyglotic_desktop.adapters.signed_feed import public_keys
+from polyglotic_desktop.core.lexicon import pack_download
 from polyglotic_desktop.core.lexicon.pack_download import (
     PackProgress,
     Problem,
@@ -106,9 +109,9 @@ def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
 
 @pytest.fixture(scope="module")
 def chunked_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
-    """About 1.2 MB gzipped, built once for tests that cut, stall, or
+    """About 300 kB gzipped, built once for tests that cut, stall, or
     trickle multi-chunk downloads."""
-    return _build_bucket(tmp_path_factory, "chunked-bucket", padding=20000)
+    return _build_bucket(tmp_path_factory, "chunked-bucket", padding=5000)
 
 
 @pytest.fixture
@@ -118,7 +121,11 @@ def server(bucket: Bucket) -> Iterator[StandIn]:
 
 
 @pytest.fixture
-def chunked_server(chunked_bucket: Bucket) -> Iterator[StandIn]:
+def chunked_server(
+    chunked_bucket: Bucket, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[StandIn]:
+    # Keep multiple reads and partial blocks at the cuts with a smaller pack.
+    monkeypatch.setattr(pack_downloads, "BLOCK", 64 * 1024)
     with StandIn(chunked_bucket.unchanged()) as stand_in:
         yield stand_in
 
@@ -332,16 +339,16 @@ def test_chinese_meanings_come_from_their_own_file(
 def test_a_cut_download_is_carried_on_from_where_it_stopped(
     chunked_server: StandIn, tmp_path: Path
 ) -> None:
-    chunked_server.faults.cut_after = [400_000, 400_000]
+    chunked_server.faults.cut_after = [100_000, 100_000]
     seen = Seen()
     deliveries(chunked_server, tmp_path, seen).want("ru", "en")
     seen.wait()
     assert seen.installed
     asked = [(r, code) for path, r, code in chunked_server.requests if path == FILE]
-    assert asked == [("", 200), ("bytes=400000-", 206), ("bytes=800000-", 206)]
+    assert asked == [("", 200), ("bytes=100000-", 206), ("bytes=200000-", 206)]
     offline = [p for p in seen.progress if p.problem is Problem.OFFLINE]
     assert offline and offline[0].retry_in is not None and offline[0].tries == 1
-    assert offline[0].done == 400_000  # where it stood, said
+    assert offline[0].done == 100_000  # where it stood, said
 
 
 def test_a_wrong_file_is_refused_and_deleted(server: StandIn, tmp_path: Path) -> None:
@@ -623,15 +630,19 @@ def test_cancel_stops_it_and_deletes_what_came(
 
 
 def test_a_slow_download_says_how_far_along_and_no_time_left_too_soon(
-    chunked_server: StandIn, tmp_path: Path
+    chunked_server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    chunked_server.faults.slow = 0.1
+    # Cross the byte threshold while still below five seconds, independent
+    # of how long the worker actually waits for CPU between reads.
+    monkeypatch.setattr(pack_download, "MIN_BYTES", 100_000)
+    ticks = count(0.0, 0.25)
     seen = Seen()
-    deliveries(chunked_server, tmp_path, seen).want("ru", "en")
+    deliveries(chunked_server, tmp_path, seen, clock=ticks.__next__).want("ru", "en")
     seen.wait()
     downloading = [p for p in seen.progress if p.step is Step.DOWNLOADING]
     done = [p.done for p in downloading]
     assert len(done) >= 3 and done == sorted(done)
+    assert done[-1] - done[1] >= pack_download.MIN_BYTES
     assert all(p.seconds_left is None for p in downloading)  # under 5 s in: not said
 
 
@@ -668,7 +679,6 @@ def test_already_on_this_pc_isnt_downloaded_again(
 def test_the_folder_keeps_the_newest_and_names_the_rest(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from polyglotic_desktop.adapters import pack_downloads
     from polyglotic_desktop.adapters.sqlite_dictionary import add_info
 
     folder = tmp_path / "packs"

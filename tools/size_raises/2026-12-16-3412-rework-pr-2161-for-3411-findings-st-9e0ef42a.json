@@ -1,0 +1,8 @@
+{
+  "by": 304,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 179342,
+  "prior_ceiling": 179038,
+  "reason": "3412: rework PR 2161 for 3411 findings (strip reset, hover AA contrast, History hover, Find reset)"
+}

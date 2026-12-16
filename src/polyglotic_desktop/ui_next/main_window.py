@@ -348,7 +348,7 @@ class EnterClicks(QObject):
 
 
 class MainWindow(QMainWindow):
-    """The hub: Home, Words, Languages, History, Account (`SIDEBAR_ORDER`);
+    """The hub: Home, Library, Languages, History, Account (`SIDEBAR_ORDER`);
     Settings and Help at the sidebar's foot."""
 
     hidden_to_tray = Signal()

@@ -41,6 +41,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     edited_mark,
     listen_action,
     more_actions_text,
+    order_line_actions,
     tool_button,
 )
 from polyglotic_desktop.ui_next.line_actions import actions as declared_line_actions
@@ -221,8 +222,21 @@ class SentenceRow(QWidget):
         )
         self.menu = QMenu(self.more)
         self.menu.setObjectName("words.sentence_actions")
-        self.copy = add_to_menu(self.menu, copy, self._copy_sentence)
-        self.show_in_transcript = add_to_menu(self.menu, show, self._show_in_transcript)
+        menu_items = {
+            key: add_to_menu(self.menu, action, handler)
+            for key, (action, handler) in order_line_actions(
+                (
+                    (LineActionKey.COPY, (copy, self._copy_sentence)),
+                    (
+                        LineActionKey.SHOW_IN_TRANSCRIPT,
+                        (show, self._show_in_transcript),
+                    ),
+                ),
+                extras=(LineActionKey.SHOW_IN_TRANSCRIPT,),
+            )
+        }
+        self.copy = menu_items[LineActionKey.COPY]
+        self.show_in_transcript = menu_items[LineActionKey.SHOW_IN_TRANSCRIPT]
         if not show.enabled:
             self.show_in_transcript.setText(f"{show.name} — {show.reason}")
         self.open_transcript: Callable[[], None] | None = None
@@ -307,7 +321,16 @@ class SentenceRow(QWidget):
         self.edited.setObjectName("words.sentence_edited")
         self.edited.setVisible(sentence.edited)
         top.addWidget(self.edited, 0, Qt.AlignmentFlag.AlignTop)
-        for control in (self.play, self.adjust, self.edit, self.remove, self.more):
+        for _key, control in order_line_actions(
+            (
+                (LineActionKey.LISTEN, self.play),
+                (LineActionKey.EDIT, self.edit),
+                (LineActionKey.ADJUST, self.adjust),
+                (LineActionKey.DELETE, self.remove),
+                (LineActionKey.MORE, self.more),
+            ),
+            extras=(LineActionKey.ADJUST, LineActionKey.DELETE, LineActionKey.MORE),
+        ):
             top.addWidget(control, 0, Qt.AlignmentFlag.AlignTop)
         self._body.addLayout(top)
 
@@ -354,8 +377,6 @@ class SentenceRow(QWidget):
 
         self.editor: QWidget | None = None
         self._edit_original: QLineEdit | None = None
-        self._edit_translation: QLineEdit | None = None
-        self._edit_fix: QCheckBox | None = None
         self._edit_keys: _InlineEditKeys | None = None
         self._on_edit_cancel: Callable[[], None] | None = None
         self._editor_insert_index = self._body.count()
@@ -553,8 +574,6 @@ class SentenceRow(QWidget):
 
         self.editor = editor
         self._edit_original = original
-        self._edit_translation = translation
-        self._edit_fix = fix
         self._edit_keys = keys
         self._body.insertWidget(self._editor_insert_index, editor)
         editor.show()
@@ -587,8 +606,6 @@ class SentenceRow(QWidget):
         editor = self.editor
         self.editor = None
         self._edit_original = None
-        self._edit_translation = None
-        self._edit_fix = None
         self._edit_keys = None
         self._on_edit_cancel = None
         if editor is not None:

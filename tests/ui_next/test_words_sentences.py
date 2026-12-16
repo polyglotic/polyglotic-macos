@@ -7,7 +7,6 @@ the sample dictionary, made-up sentences."""
 import gc
 import os
 import sys
-from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -15,7 +14,7 @@ from time import perf_counter, thread_time
 from unittest.mock import patch
 
 import pytest
-from PySide6.QtCore import QDeadlineTimer, Qt, QTranslator
+from PySide6.QtCore import Qt, QTranslator
 from PySide6.QtGui import QAccessible, QColor, QFont, QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -28,7 +27,14 @@ from PySide6.QtWidgets import (
 from tests import budget_judge, linux_click
 from tests.learning.fakes import Clock
 from tests.local_zone import local_zone
-from tests.ui_next.test_words import entry, page, settle, tools, windows_deleted
+from tests.ui_next.test_words import (
+    entry,
+    page,
+    settle,
+    tools,
+    wait_until,
+    windows_deleted,
+)
 from tools.i18n import __main__ as i18n
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import reference
@@ -47,11 +53,11 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 from polyglotic_desktop.ui_next.line_actions import (
     LineActionKey,
-    LineSpeaker,
     actions,
     by_key,
     save_hint,
 )
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.saved_sentences import (
     SHOWN,
     SavedSentences,
@@ -64,17 +70,6 @@ from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 __all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
-
-
-def _wait_until(
-    condition: Callable[[], bool], *, timeout_ms: int = 1000, step_ms: int = 10
-) -> bool:
-    from PySide6.QtTest import QTest
-
-    deadline = QDeadlineTimer(timeout_ms)
-    while not condition() and not deadline.hasExpired():
-        QTest.qWait(step_ms)
-    return condition()
 
 
 def save(
@@ -436,14 +431,14 @@ def test_one_save_cue_gives_way_to_real_sentences(qapp: QApplication) -> None:
 
         QTest.mouseClick(card.search, left)
         QTest.keyClicks(card.search, "missing")
-        assert _wait_until(lambda: not card._searching.isActive())
+        assert wait_until(lambda: not card._searching.isActive())
         settle()
         assert card.search.text() == "missing" and not rows(page)
         assert card.said.isVisible() and card.said.text() == "0 of 1 saved sentence"
         assert not cues() and not empty.isVisible()
         QTest.keyClick(card.search, Qt.Key.Key_A, Qt.KeyboardModifier.ControlModifier)
         QTest.keyClick(card.search, Qt.Key.Key_Backspace)
-        assert _wait_until(lambda: not card._searching.isActive())
+        assert wait_until(lambda: not card._searching.isActive())
         settle()
         QTest.mouseClick(rows(page)[0].remove, left)
         settle()
@@ -973,8 +968,16 @@ def test_remove_keeps_scroll_and_moves_the_next_sentence_into_its_place(
     )
     # Once the undo tile clears, the next sentence moves into its place without jumping scroll.
     page.sentences.dismiss_undo_tiles()
-    settle()
     replacement = next(row for row in rows(page) if row.original.text() == next_text)
+    # Refresh updates the list synchronously, but Qt can lay it out later.
+    assert wait_until(
+        lambda: (
+            not page.sentences.undo_tiles
+            and replacement.mapTo(page.viewport(), replacement.rect().topLeft()).y()
+            == removed_y
+        )
+    )
+    QApplication.processEvents()
     replacement_y = replacement.mapTo(page.viewport(), replacement.rect().topLeft()).y()
     assert bar.value() == before_scroll
     assert replacement_y == removed_y
@@ -1519,7 +1522,7 @@ def test_undo_tile_times_out_and_clears_when_leaving_page(
     pending = page.sentences._undo_entries[-1]
     assert pending.timer.interval() == round(UNDO_TILE_SEC.value * 1000)
     pending.timer.start(40)
-    _wait_until(lambda: not page.sentences.undo_tiles)
+    wait_until(lambda: not page.sentences.undo_tiles)
     settle()
     assert not page.sentences.undo_tiles
     clips.delete_sentence.assert_called_once_with(second_id)

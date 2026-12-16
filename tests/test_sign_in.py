@@ -5,13 +5,12 @@ server's example bodies; the token lands in an in-memory credential store.
 """
 
 import json
-import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 import pytest
 from tests.fakes import MemoryCredentialStore
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.test_protocol import example
 
 from polyglotic_desktop.connection.app import AppInfo, source_version
@@ -41,7 +40,7 @@ ENDED = "6666-6666-6666-6666"  # its subscription ended before it was used (258)
 NEWER = "7777-7777-7777-7777"  # not valid, for a reason this app doesn't know
 
 
-class RedeemServer:
+class RedeemServer(LocalHTTPServer):
     """Answers `POST /v1/redeem`: the good code once, then 400; `LIMIT` 429."""
 
     def __init__(self) -> None:
@@ -50,7 +49,7 @@ class RedeemServer:
         self.used = False
         outer = self
 
-        class Handler(BaseHTTPRequestHandler):
+        class Handler(QuietHandler):
             def do_POST(self) -> None:
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 outer.requests.append(body)
@@ -91,21 +90,13 @@ class RedeemServer:
                 self.end_headers()
                 self.wfile.write(data)
 
-            def log_message(self, format: str, *args: Any) -> None:
-                pass
-
-        self.http = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.url = f"http://127.0.0.1:{self.http.server_address[1]}"
+        super().__init__(Handler)
 
 
 @pytest.fixture
 def server() -> Iterator[RedeemServer]:
-    stand_in = RedeemServer()
-    thread = threading.Thread(target=stand_in.http.serve_forever, daemon=True)
-    thread.start()
-    yield stand_in
-    stand_in.http.shutdown()
-    stand_in.http.server_close()
+    with RedeemServer() as stand_in:
+        yield stand_in
 
 
 def test_redeeming_saves_the_token_with_a_new_install_id(server: RedeemServer) -> None:

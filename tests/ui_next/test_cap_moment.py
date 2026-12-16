@@ -104,9 +104,11 @@ def test_other_notice_links_do_not_request_upgrade(windows: CaptionWindows) -> N
     windows.upgrade_wanted.connect(lambda: wanted.append(True))
     notice = windows.windows["Discord.exe"].findChild(QLabel, "caption_window.notice")
     assert notice is not None
-    windows.offer_undo("Changes weren't saved.", 8.0)
-    notice.linkActivated.emit("undo")
+    windows.offer_upgrade("Free captions are running low.")
+    notice.linkActivated.emit("other")
     assert wanted == []
+    notice.linkActivated.emit("upgrade")
+    assert wanted == [True]
 
 
 # -- the app's run (in its own process) --------------------------------------------

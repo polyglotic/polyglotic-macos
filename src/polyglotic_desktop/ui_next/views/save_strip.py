@@ -12,7 +12,6 @@ from polyglotic_desktop.core.learning.sentences import (
 )
 from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.ui_next.views.save_strip_lines import (
-    EXACT_TRANSLATE_CAPABILITY,
     MAX_AUTO_SENTENCE_CAPTIONS,
     SENTENCE_PAUSE_GAP_MS,
     StripLine,
@@ -28,7 +27,6 @@ from polyglotic_desktop.ui_next.views.save_strip_lines import (
 )
 
 __all__ = [
-    "EXACT_TRANSLATE_CAPABILITY",
     "MAX_AUTO_SENTENCE_CAPTIONS",
     "SENTENCE_PAUSE_GAP_MS",
     "SaveStripState",
@@ -58,8 +56,6 @@ def _gap_between(prev: StripLine, nxt: StripLine) -> int | None:
 def sentence_bounds(
     lines: Sequence[StripLine],
     anchor_line_index: int,
-    *,
-    pause_gap_ms: int | None = None,
 ) -> tuple[int, int]:
     """Grow from `anchor_line_index` to the whole sentence across captions.
 
@@ -69,7 +65,7 @@ def sentence_bounds(
     if not lines:
         raise ValueError("no strip lines")
     anchor_idx = max(0, min(anchor_line_index, len(lines) - 1))
-    gap_limit = SENTENCE_PAUSE_GAP_MS.value if pause_gap_ms is None else pause_gap_ms
+    gap_limit = SENTENCE_PAUSE_GAP_MS.value
     max_step = MAX_AUTO_SENTENCE_CAPTIONS.value
 
     start_word = lines[anchor_idx].words[0].index
@@ -154,7 +150,6 @@ class SaveStripState:
         *,
         note_kind: str = "whole_sentence",
         editing_sentence_id: SentenceId | None = None,
-        exact_translation_supported: bool = False,
     ) -> None:
         if not lines:
             raise ValueError("SaveStripState requires at least one line")
@@ -166,7 +161,6 @@ class SaveStripState:
         self.end = max(self.start, min(end, len(self.words) - 1))
         self.note_kind = note_kind
         self.editing_sentence_id = editing_sentence_id
-        self.exact_translation_supported = exact_translation_supported
         self.exact_translation: str | None = None
         self.exact_translation_for: str = ""
         self._edit_history: list[list[StripLine]] = []
@@ -179,32 +173,10 @@ class SaveStripState:
         return (self.start, self.end) == self._initial_bounds
 
     @classmethod
-    def from_bounds(
-        cls,
-        lines: Sequence[StripLine],
-        start: int,
-        end: int,
-        *,
-        note_kind: str = "whole_sentence",
-        editing_sentence_id: SentenceId | None = None,
-        exact_translation_supported: bool = False,
-    ) -> SaveStripState:
-        return cls(
-            lines,
-            start,
-            end,
-            note_kind=note_kind,
-            editing_sentence_id=editing_sentence_id,
-            exact_translation_supported=exact_translation_supported,
-        )
-
-    @classmethod
     def from_saved_sentence(
         cls,
         lines: Sequence[StripLine],
         sentence: SavedSentence,
-        *,
-        exact_translation_supported: bool = False,
     ) -> SaveStripState:
         """Restore exact word bounds for Adjust, or whole line for older saves."""
         start_idx = 0
@@ -245,7 +217,6 @@ class SaveStripState:
             max(start_idx, end_idx),
             note_kind="adjust",
             editing_sentence_id=sentence.id,
-            exact_translation_supported=exact_translation_supported,
         )
         state._source_sentence = sentence
         return state
@@ -258,8 +229,6 @@ class SaveStripState:
         start_char: int,
         end_line_key: int,
         end_char: int,
-        *,
-        exact_translation_supported: bool = False,
     ) -> SaveStripState | None:
         """Map a character drag selection onto whole-word bounds in `lines`."""
         by_key = {ln.line_key: ln for ln in lines}
@@ -292,7 +261,6 @@ class SaveStripState:
             start_word.index,
             end_word.index,
             note_kind="selection",
-            exact_translation_supported=exact_translation_supported,
         )
 
     # -- navigation & handles -------------------------------------------------

@@ -60,7 +60,7 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
             seed_sessions(archive, at, ORIGINAL, UNMARKED, KEPT, UNDO, kept=KEPT)
             archive.edit_line(KEPT, 1, EDITED, EDITED, at)
             archive.add_mark(SessionMark(KEPT, 1, "sentence", "saved", 0, 6))
-            archive.mark_heard("saved-word", KEPT, 1, at)
+            archive.add_heard(KEPT, [("saved-word", 1)])
             archive.index_search_chunk()
         with closing(sqlite3.connect(file)) as db:
             assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"

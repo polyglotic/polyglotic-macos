@@ -20,15 +20,14 @@ from polyglotic_desktop.ui_next.settings_popover import BAR_ROWS
 from polyglotic_desktop.ui_next.views import placement
 from tools.ui_lab.caption_window import AREA, _Together, hovered, window
 from tools.ui_lab.lab import Lab, State
-from tools.ui_lab.new_parts import CAPTIONS
 
 WIDE = 900
 """The usual sample width in pixels, before choosing a specific label mode."""
 
 
-def bar(lab: Lab, captions: int = CAPTIONS) -> CaptionWindow:
+def bar(lab: Lab) -> CaptionWindow:
     """A window `WIDE` px wide, its bar hovered."""
-    shown = window(lab, captions=captions)
+    shown = window(lab)
     shown.resize(WIDE, shown.height())
     hovered(lab, shown)
     lab.closing.append(shown.close)

@@ -5,10 +5,9 @@
 # Store's MSIX (tools/package/msix.py, decision 0056) - and, if asked, a
 # promotion's own steps rehearsed on the build (decision 0044).
 #
-# One definition for both callers, so what Package checks on main is how a
-# release is built (decision 0050): package.yml's check, and release.yml's
-# one job, which builds and publishes with no hand-over through GitHub's
-# artifact storage. The caller has checked out the repo, synced the
+# The manual Package rehearsal and the Release job share one build
+# definition (decision 0050). Release publishes directly from its own disk.
+# The caller has checked out the repo, synced the
 # locked environment with the package group, and restored Velopack's
 # packing tool (`dotnet tool restore`). Leaves the packages in `releases/`,
 # the Store's in `build/store/`, and the build's summary in

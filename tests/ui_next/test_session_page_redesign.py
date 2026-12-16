@@ -28,7 +28,7 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.session_review_panel import (

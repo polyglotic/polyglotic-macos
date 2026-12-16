@@ -26,7 +26,6 @@ from __future__ import annotations
 
 from bisect import bisect_left, insort
 from collections.abc import Callable, Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from typing import TypeVar, overload
 
@@ -140,17 +139,6 @@ class Watched(dict[EntryId, V]):
     def clear(self) -> None:
         super().clear()
         self._touched.everything = True
-
-
-@dataclass(frozen=True)
-class WordsSnapshot:
-    """What the index answers, to compare with a fresh build: the words met
-    as a mapping, since they come in no set order."""
-
-    met_entries: tuple[EntryId, ...]
-    entries_by_status: Mapping[WordStatus, tuple[EntryId, ...]]
-    met_words: Mapping[EntryId, MetWord]
-    keep_hearing: tuple[tuple[EntryId, ExposureCount], ...]
 
 
 class WordsIndex:
@@ -267,17 +255,6 @@ class WordsIndex:
         self._catch_up()
         self._statuses_now()
         return self._tally.by_level(sizes)
-
-    @property
-    def snapshot(self) -> WordsSnapshot:
-        """Everything the index answers now."""
-        self.warm()
-        return WordsSnapshot(
-            tuple(self.met_entries()),
-            {status: tuple(self.met_entries(status)) for status in WordStatus},
-            dict(self._met),
-            tuple(self.keep_hearing(len(self._exposures))),
-        )
 
     # -- keeping up ------------------------------------------------------------------
 

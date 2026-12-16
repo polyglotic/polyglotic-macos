@@ -90,11 +90,8 @@ from polyglotic_desktop.ui_next.history_groups import (
 from polyglotic_desktop.ui_next.history_tile_actions import HistoryTileActions
 from polyglotic_desktop.ui_next.language_tags import spoken_tag_text, tag_colours
 from polyglotic_desktop.ui_next.languages import language_name
-from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
-    LocalKeys,
-    bind_window_keys,
-)
+from polyglotic_desktop.ui_next.line_actions import LocalKeys, bind_window_keys
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.list_keys import (
     focus_is_typing,
     is_delete_key,

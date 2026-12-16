@@ -358,12 +358,7 @@
         <translation>等待声音…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>回到最新字幕</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation type="unfinished">为我说的话生成字幕：开</translation>
     </message>
@@ -394,6 +389,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>已锁定：按 {keys} 解锁</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>已锁定：可在主页或托盘解锁</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>已锁定：可在主页或菜单栏解锁</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>已锁定：可在主页解锁</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>已锁定：鼠标点击会穿透到下层。要解锁，请按 {keys}，或把鼠标停在这一角的锁上</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>已锁定：鼠标点击会穿透到下层。要解锁，请把鼠标停在这一角的锁上，或在主页解锁</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">锁定（{keys}）：鼠标点击穿透到下层</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页或托盘</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页或菜单栏</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>左下角</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>底部居中</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>顶部居中</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>我放的位置</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>自动识别</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>仅原文</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>正在重新连接：{n} 秒后重试</translation>
     </message>
@@ -558,93 +639,7 @@
         <translation>登录尝试次数过多：{n} 秒后重试</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>已锁定：按 {keys} 解锁</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>已锁定：可在主页或托盘解锁</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>已锁定：可在主页或菜单栏解锁</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>已锁定：可在主页解锁</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>已锁定：鼠标点击会穿透到下层。要解锁，请按 {keys}，或把鼠标停在这一角的锁上</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>已锁定：鼠标点击会穿透到下层。要解锁，请把鼠标停在这一角的锁上，或在主页解锁</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">锁定（{keys}）：鼠标点击穿透到下层</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页或托盘</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页或菜单栏</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>锁定：鼠标点击穿透到下层。要解锁，请把鼠标停在角落的锁上，或使用主页</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>左下角</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>底部居中</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>顶部居中</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>我放的位置</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>自动识别</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>仅原文</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>{app} 字幕</translation>
     </message>
@@ -891,6 +886,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">将鼠标悬停在字幕上，然后点击书签保存。</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>回到最新字幕</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -901,11 +901,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>撤销</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">获取 Plus</translation>
     </message>
@@ -1248,31 +1243,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>电脑播放的所有声音</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Mac 播放的所有声音</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>其他所有声音</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>我</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation type="unfinished">Mac 无法列出音频来源。请在“系统设置”中检查“录屏与系统录音”权限。</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">电脑音频</translation>
     </message>
@@ -1283,6 +1253,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>我</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>其他所有声音</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>无法读取你的设置，已恢复为默认设置。旧文件保留在同一文件夹中，名为 {name}。</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}，{os}（{os_version}）</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>你的部分{language}学习数据未能从这台电脑上删除。请重启 Polyglotic，然后在“账户”中再删除一次。</translation>
     </message>
@@ -1293,17 +1284,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>无法读取你的设置，已恢复为默认设置。旧文件保留在同一文件夹中，名为 {name}。</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation type="unfinished">Mac 无法列出音频来源。请在“系统设置”中检查“录屏与系统录音”权限。</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}，{os}（{os_version}）</translation>
+        <source>Everything the PC plays</source>
+        <translation>电脑播放的所有声音</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Mac 播放的所有声音</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>这台电脑上的 Windows 无法单独捕获一个应用的声音，因此 Polyglotic 改为捕获电脑播放的所有声音。你可以在“主页”上再次尝试按应用捕获。</translation>
     </message>
@@ -2149,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic 没有权限捕获 Mac 播放的声音</translation>
     </message>
@@ -4600,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>重置</translation>
     </message>
@@ -5634,14 +5629,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>主页</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>词汇</translation>
+        <source>Library</source>
+        <translation type="unfinished">词句库</translation>
     </message>
     <message>
         <location/>
@@ -9276,17 +9271,7 @@
         <translation>{app} 字幕记录</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>仅原文（不翻译）</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>无法保存 {name}。文件可能正在其他程序中打开，或文件夹是只读的：请关闭文件或换个文件夹，然后重试。</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>复述</translation>
     </message>
@@ -9319,6 +9304,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>复制译文</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>仅原文（不翻译）</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>无法保存 {name}。文件可能正在其他程序中打开，或文件夹是只读的：请关闭文件或换个文件夹，然后重试。</translation>
     </message>
     <message>
         <location/>
@@ -10655,18 +10650,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>词汇</translation>
+        <source>Library</source>
+        <translation type="unfinished">词句库</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">单词分区</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">词句库分区</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">句子</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>词汇</translation>
     </message>
     <message>
         <location/>
@@ -10836,7 +10836,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic 无法启动，因为升级学习数据会更改其中已保存的信息。未写入任何内容。请先联系我们，再重试。</translation>
     </message>

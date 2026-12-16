@@ -37,7 +37,7 @@ from PySide6.QtWidgets import (
 )
 
 from polyglotic_desktop import os_words
-from polyglotic_desktop.core.listening import line_keys as registry
+from polyglotic_desktop.core.listening import window_actions
 from polyglotic_desktop.core.listening.dictation_keys import (
     DEFAULT_KEY,
     DictationKey,
@@ -61,6 +61,7 @@ from polyglotic_desktop.core.listening.hotkeys import (
 from polyglotic_desktop.core.listening.hotkeys import (
     refusal as hotkey_refusal,
 )
+from polyglotic_desktop.core.listening.line_keys import line_keys
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import (
     Card,
@@ -514,12 +515,9 @@ class HotkeysCard(Card):
             for h in ORDER
         )
         local_defaults: dict[str, DictationKey | None] = {
-            f"window.{a.value}": k
-            for a, k in registry.window_keys({}, platform).items()
+            f"window.{a.value}": k for a, k in window_actions.defaults(platform).items()
         }
-        local_defaults |= {
-            f"line.{n.value}": k for n, k in registry.line_keys({}).items()
-        }
+        local_defaults |= {f"line.{n.value}": k for n, k in line_keys({}).items()}
         local_changed = (not self._local_on) or any(
             self._local.get(name) != key for name, key in local_defaults.items()
         )
@@ -602,9 +600,9 @@ class HotkeysCard(Card):
     ) -> None:
         """The window keys and line keys as kept (`window_keys`, `line_keys`:
         a name missing has its default, "" none) and the Line keys switch."""
-        assigned = registry.window_keys(window, os_words.platform()).items()
+        assigned = window_actions.assignments(window, os_words.platform()).items()
         found = {f"window.{a.value}": k for a, k in assigned}
-        found |= {f"line.{n.value}": k for n, k in registry.line_keys(line).items()}
+        found |= {f"line.{n.value}": k for n, k in line_keys(line).items()}
         self._local, self._local_on, self._held = found, on, {}
         self.line_switch.switch.set_quietly(on)
         for name, row in self.local.items():

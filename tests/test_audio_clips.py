@@ -334,12 +334,17 @@ def test_sentence_history_evicts_oldest_and_keeps_recording(
         recorder.close()
 
 
-def test_whole_session_and_last_two_minutes_keep_exact_samples_and_delete(
+def test_whole_session_and_legacy_recent_clip_keep_exact_samples_and_delete(
     tmp_path: Path,
 ) -> None:
     samples = audio()
-    step = len(samples)
-    store = ClipStore(tmp_path / "clips.sqlite")
+    path = tmp_path / "clips.sqlite"
+    recent_pcm = pcm(np.tile(samples, 32)[-120 * RATE :])
+    ClipStore(path).append(
+        Recording("old", "previous", 1.0, "recent", "Public fixture", 0),
+        [(0, flac(np.frombuffer(recent_pcm, dtype="<i2")))],
+    )
+    store = ClipStore(path)
     recorder = ClipRecorder(store, clock=lambda: 0.125)
     try:
         recorder.start("app", "Public fixture", ClipMode.SESSION)
@@ -347,22 +352,17 @@ def test_whole_session_and_last_two_minutes_keep_exact_samples_and_delete(
         recorder.frame("other", 0, samples)
         recorder.end_session()
         recorder.drain()
-        [whole] = store.recordings()
+        whole, recent = store.recordings()
         assert read(store, whole.key) == pcm(samples[RATE // 8 :])
         assert whole.size < len(pcm(samples))
-        recorder.start("app", "Public fixture", ClipMode.RECENT)
-        for index in range(32):
-            recorder.frame("app", index * step / RATE, samples)
-            recorder.drain()
-        assert store.recordings() == [whole]
-        recorder.clip_recent("app")
-        recorder.drain()
-        recent, _ = store.recordings()
-        assert read(store, recent.key) == pcm(np.tile(samples, 32)[-120 * RATE :])
+        assert recent.mode == ClipMode.RECENT
+        assert read(store, recent.key) == recent_pcm
         assert whole.session != recent.session
-        recorder.delete(whole.session)
+        recorder.delete(recent.session)
         recorder.drain()
-        assert store.recordings() == [recent]
+        assert store.recordings() == [whole]
+        assert not read(store, recent.key)
+        recorder.start("app", "Public fixture", ClipMode.SESSION)
         recorder.delete()
         recorder.drain()
         assert store.recordings() == []
@@ -371,18 +371,43 @@ def test_whole_session_and_last_two_minutes_keep_exact_samples_and_delete(
         recorder.close()
 
 
-def test_recent_action_ages_out_speech_during_a_quiet_gap(tmp_path: Path) -> None:
+def test_clipping_keeps_exact_samples_across_a_ring_wrap(tmp_path: Path) -> None:
+    samples = audio()
     store = ClipStore(tmp_path / "clips.sqlite")
-    now = 0.0
-    recorder = ClipRecorder(store, clock=lambda: now)
+    recorder = ClipRecorder(store)
+    recorder.set_clipping(True)
     try:
-        recorder.start("app", "Public fixture", ClipMode.RECENT)
-        recorder.frame("app", 0, audio()[:RATE])
-        now = 125.0
-        recorder.clip_recent("app")
+        for index in range(32):
+            recorder.frame("app", index * len(samples) / RATE, samples)
+            recorder.drain()
+        assert not store.path.exists()
+        end = 32 * len(samples) / RATE
+        recorder.mark("app", "window", 0, end - MARGIN.value)
+        recorder.save_sentence("kept", [("app", "window")])
         recorder.drain()
-        [snapshot] = store.recordings()
-        assert read(store, snapshot.key) == bytes(120 * RATE * 2)
+        assert read(store, "kept") == pcm(np.tile(samples, 32)[-120 * RATE :])
+    finally:
+        recorder.close()
+
+
+def test_clipping_expires_old_samples_and_fills_a_quiet_gap(tmp_path: Path) -> None:
+    store = ClipStore(tmp_path / "clips.sqlite")
+    recorder = ClipRecorder(store)
+    samples = audio()
+    recorder.set_clipping(True)
+    try:
+        recorder.frame("app", 0, samples)
+        # The first packet after a long gap must clear all earlier speech.
+        recorder.frame("app", 125, samples[:RATE])
+        recorder.mark("app", "expired", 0, 1)
+        recorder.mark("app", "quiet", 6, 125 - MARGIN.value)
+        recorder.drain()
+        assert not store.path.exists()
+        recorder.save_sentence("old", [("app", "expired")])
+        recorder.save_sentence("kept", [("app", "quiet")])
+        recorder.drain()
+        assert not recorder.has("old")
+        assert read(store, "kept") == bytes(119 * RATE * 2)
     finally:
         recorder.close()
 
@@ -585,8 +610,10 @@ def test_public_caption_sender_and_usage_match_with_recording_on_and_off(
 
 
 @pytest.mark.timing
-@pytest.mark.parametrize("mode", list(ClipMode))
-def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode) -> None:
+@pytest.mark.parametrize(
+    "mode", [ClipMode.SENTENCE, ClipMode.SESSION, pytest.param(None, id="clipping")]
+)
+def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode | None) -> None:
     samples = audio()
     chunks = [samples[i : i + 160] for i in range(0, len(samples), 160)]
     duration = 16 * len(samples) / RATE
@@ -607,9 +634,14 @@ def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode) -> None:
 
     try:
         off = play()
-        recorder.start("app", "public", mode)
+        if mode is None:
+            recorder.set_clipping(True)
+        else:
+            recorder.start("app", "public", mode)
         on = play()
         assert recorder.mode("app") == mode
+        if mode != ClipMode.SESSION:
+            assert not store.recordings()
         added = 100 * (on - off) / duration
         vocab = vocabulary(MemoryLearningStore())
         vocab.sentence_clips = recorder
@@ -619,22 +651,23 @@ def test_public_audio_holding_budgets(tmp_path: Path, mode: ClipMode) -> None:
         recorder.drain()
         size = sum(clip.size for clip in store.recordings())
         print(
-            f"Public audio {mode}: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
+            f"Public audio {mode or 'clipping'}: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
         )
         if not budgets_not_judged():
             assert added < 1
             assert save_ms < 50
+        assert size > 0
     finally:
         recorder.close()
 
 
-def test_recent_audio_holding_peak_includes_the_ring(tmp_path: Path) -> None:
+def test_sentence_audio_holding_peak_includes_the_ring(tmp_path: Path) -> None:
     samples = audio()
     recorder = ClipRecorder(ClipStore(tmp_path / "clips.sqlite"), clock=lambda: 0)
     tracemalloc.start()
     try:
         before_bytes = tracemalloc.get_traced_memory()[0]
-        recorder.start("app", "public", ClipMode.RECENT)
+        recorder.start("app", "public", ClipMode.SENTENCE)
         recorder.frame("app", 0, samples)
         recorder.drain()
         peak = tracemalloc.get_traced_memory()[1] - before_bytes
@@ -699,54 +732,6 @@ def test_clipping_off_keeps_no_clip_and_drops_what_it_held(tmp_path: Path) -> No
         recorder.drain()
         assert store.recordings() == []
         assert not recorder.has("held") and not recorder.has("off")
-    finally:
-        recorder.close()
-
-
-@pytest.mark.timing
-def test_clipping_holding_stays_bounded_and_within_budget(tmp_path: Path) -> None:
-    """Clipping holds audio only in memory (bounded ring + history cap), stays
-    under 1% CPU and 50 ms Save, and writes nothing to disk until Save (2875)."""
-    samples = audio()
-    chunks = [samples[i : i + 160] for i in range(0, len(samples), 160)]
-    duration = 16 * len(samples) / RATE
-    store = ClipStore(tmp_path / "clips.sqlite")
-    recorder = ClipRecorder(store, clock=lambda: 0.0, label_of=lambda _: "Fixture")
-
-    def play() -> float:
-        start = time.process_time()
-        for n in range(16):
-            for i, chunk in enumerate(chunks):
-                recorder.frame("app", (n * len(samples) + i * 160) / RATE, chunk)
-            recorder.mark(
-                "app", str(n), n * len(samples) / RATE + 1, n * len(samples) / RATE + 2
-            )
-            recorder.drain()
-        return time.process_time() - start
-
-    try:
-        off = play()
-        recorder.set_clipping(True)
-        on = play()
-        assert recorder.mode("app") is None
-        assert store.recordings() == []  # bounded in-memory capture only
-        added = 100 * (on - off) / duration
-        vocab = vocabulary(MemoryLearningStore())
-        vocab.sentence_clips = recorder
-        before = time.perf_counter()
-        vocab.save_sentence(
-            PARTS, "Public sample", "", "saved", captions=[("app", "15")]
-        )
-        save_ms = (time.perf_counter() - before) * 1000
-        recorder.drain()
-        size = sum(clip.size for clip in store.recordings())
-        print(
-            f"Clipping holding: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
-        )
-        if not budgets_not_judged():
-            assert added < 1
-            assert save_ms < 50
-        assert size > 0
     finally:
         recorder.close()
 

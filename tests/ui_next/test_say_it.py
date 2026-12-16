@@ -17,7 +17,7 @@ from tests.ui_next.test_lookup_view import learner, with_spanish
 
 from polyglotic_desktop.ports.speaker import RECORDED, Ended, Quality, Sounding, Voice
 from polyglotic_desktop.ui_next import glyphs
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.lookup_card import LookupCard, better_voice_steps
 from polyglotic_desktop.ui_next.views.lookup import LookupContext, WordAt
 from polyglotic_desktop.ui_next.views.placement import Rect

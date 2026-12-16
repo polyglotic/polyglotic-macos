@@ -46,7 +46,7 @@ from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.ports.history import LineRef
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.transcript_editing import _InlineEditKeys
 from polyglotic_desktop.ui_next.views.save_strip import (
     SaveStripState,

@@ -31,7 +31,7 @@ from polyglotic_desktop.ui_next.heard_card import duration
 from polyglotic_desktop.ui_next.languages import language_name
 from polyglotic_desktop.ui_next.line_actions import edited_mark
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
-from polyglotic_desktop.ui_next.transcript_window import TranscriptColors, _style_for
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors, _style_for
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.history_tiles import archive_source_name
@@ -196,7 +196,7 @@ class ArchivePresentation:
         self.detail = look.link_detail
         self.timed_playback = timed_playback
         self.timed_line = lru_cache(maxsize=160)(_timed_line)
-        self._link_playback = (
+        self.has_links = (
             look.word_links is not WordLinks.OFF
             and look.word_link_coverage is not LinkChoice.OFF
         )
@@ -236,11 +236,7 @@ class ArchivePresentation:
         if not as_heard and row.has_edit:
             return None
         timed = self.timed_playback and self.timed_line(row) is not None
-        original, translation = (
-            _links(row, self.detail)
-            if self.links or (timed and self._link_playback)
-            else ((), ())
-        )
+        original, translation = _links(row, self.detail) if self.has_links else ((), ())
         language = Language(row.spoken_language) if row.spoken_language else None
         if (
             not original

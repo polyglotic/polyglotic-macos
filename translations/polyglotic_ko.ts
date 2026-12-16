@@ -358,12 +358,7 @@
         <translation>오디오를 기다리는 중…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>최신 자막으로 돌아가기</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>여기에 내 목소리 표시: 켜짐</translation>
     </message>
@@ -394,6 +389,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>잠김 - {keys}로 잠금 해제</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>잠김 - 홈이나 알림 영역에서 잠금 해제</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>잠김 - 홈이나 메뉴 막대에서 잠금 해제</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>잠김 - 홈에서 잠금 해제</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>잠김: 이제 클릭이 아래로 전달됩니다. 잠금을 풀려면 {keys} 키를 누르거나 이 모서리의 자물쇠 위에 마우스를 잠시 올려 두세요</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>잠김: 이제 클릭이 아래로 전달됩니다. 잠금을 풀려면 이 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나 홈을 사용하세요</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">잠그기 - 클릭이 아래로 전달됨, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈이나 알림 영역을 사용하세요</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈이나 메뉴 막대을 사용하세요</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈을 사용하세요</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>왼쪽 아래</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>가운데 아래</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>가운데 위</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>내가 둔 곳</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>자동 감지</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>원문만</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>다시 연결 중 - {n}초 후 재시도</translation>
     </message>
@@ -558,93 +639,7 @@
         <translation>로그인 시도가 너무 많음 - {n}초 후 재시도</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>잠김 - {keys}로 잠금 해제</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>잠김 - 홈이나 알림 영역에서 잠금 해제</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>잠김 - 홈이나 메뉴 막대에서 잠금 해제</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>잠김 - 홈에서 잠금 해제</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>잠김: 이제 클릭이 아래로 전달됩니다. 잠금을 풀려면 {keys} 키를 누르거나 이 모서리의 자물쇠 위에 마우스를 잠시 올려 두세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>잠김: 이제 클릭이 아래로 전달됩니다. 잠금을 풀려면 이 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나 홈을 사용하세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">잠그기 - 클릭이 아래로 전달됨, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈이나 알림 영역을 사용하세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈이나 메뉴 막대을 사용하세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>잠그기 - 클릭이 아래로 전달됨. 잠금을 풀려면 모서리의 자물쇠 위에 마우스를 잠시 올려 두거나, 홈을 사용하세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>왼쪽 아래</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>가운데 아래</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>가운데 위</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>내가 둔 곳</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>자동 감지</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>원문만</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>{app} 자막</translation>
     </message>
@@ -891,6 +886,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">자막에 마우스를 올리고 북마크를 클릭해 저장하세요.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>최신 자막으로 돌아가기</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -901,11 +901,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>실행 취소</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Plus 받기</translation>
     </message>
@@ -1248,31 +1243,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>PC에서 재생되는 모든 소리</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Mac에서 재생되는 모든 소리</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>나머지 소리</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>나</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Mac에서 오디오 소스 목록을 가져올 수 없습니다. 시스템 설정에서 화면 및 시스템 오디오 녹음 권한을 확인하세요.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC 오디오</translation>
     </message>
@@ -1283,6 +1253,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>나</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>나머지 소리</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>설정을 읽을 수 없어 초기화했습니다. 이전 파일은 {name}(으)로 옆에 보관되어 있습니다.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} 학습 데이터 일부를 이 PC에서 삭제하지 못했습니다. Polyglotic을 다시 시작한 뒤 계정에서 다시 삭제하세요.</translation>
     </message>
@@ -1293,17 +1284,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>설정을 읽을 수 없어 초기화했습니다. 이전 파일은 {name}(으)로 옆에 보관되어 있습니다.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Mac에서 오디오 소스 목록을 가져올 수 없습니다. 시스템 설정에서 화면 및 시스템 오디오 녹음 권한을 확인하세요.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>PC에서 재생되는 모든 소리</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Mac에서 재생되는 모든 소리</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>이 PC의 Windows에서 앱 하나만 자막으로 만들 수 없어서, Polyglotic이 PC에서 재생되는 모든 소리를 자막으로 만듭니다. 홈에서 앱을 다시 시도할 수 있습니다.</translation>
     </message>
@@ -2149,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic에 Mac에서 재생되는 소리를 들을 권한이 없습니다</translation>
     </message>
@@ -4600,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>초기화</translation>
     </message>
@@ -5634,14 +5629,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>홈</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>단어</translation>
+        <source>Library</source>
+        <translation type="unfinished">라이브러리</translation>
     </message>
     <message>
         <location/>
@@ -9276,17 +9271,7 @@
         <translation>{app} - 자막 기록</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>원문만 (번역 없음)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name}을(를) 저장할 수 없습니다. 다른 프로그램에서 열려 있거나 폴더가 읽기 전용일 수 있습니다. 닫거나 다른 폴더를 고른 뒤 다시 시도하세요.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>따라 말함</translation>
     </message>
@@ -9319,6 +9304,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>번역 복사</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>원문만 (번역 없음)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name}을(를) 저장할 수 없습니다. 다른 프로그램에서 열려 있거나 폴더가 읽기 전용일 수 있습니다. 닫거나 다른 폴더를 고른 뒤 다시 시도하세요.</translation>
     </message>
     <message>
         <location/>
@@ -10655,18 +10650,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>단어</translation>
+        <source>Library</source>
+        <translation type="unfinished">라이브러리</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">단어 섹션</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">라이브러리 섹션</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">문장</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>단어</translation>
     </message>
     <message>
         <location/>
@@ -10836,7 +10836,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">학습 데이터를 업그레이드하면 이미 저장된 정보가 변경되기 때문에 Polyglotic을 시작할 수 없습니다. 아무것도 기록되지 않았습니다. 다시 시도하기 전에 문의해 주세요.</translation>
     </message>

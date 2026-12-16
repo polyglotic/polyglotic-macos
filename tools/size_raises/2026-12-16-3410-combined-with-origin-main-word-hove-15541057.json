@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-16",
+  "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
+  "new_ceiling": 3680,
+  "reason": "3410 combined with origin/main: word-hover linkage, canonical line_menu, and Save Strip"
+}

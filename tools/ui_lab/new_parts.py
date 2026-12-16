@@ -22,7 +22,6 @@ from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui_next.caption_window import Canvas, CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import WindowChoices
-from polyglotic_desktop.ui_next.views.captions import CAPTION_WINDOW_LINES
 from polyglotic_desktop.ui_next.views.placement import Rect
 from tools.recorded_captions import APP, MIC, recorded_captions
 from tools.ui_lab.lab import Lab, State
@@ -52,8 +51,6 @@ def finished(count: int, source: SourceId = APP, start: int = 0) -> list[Caption
 
 def surface(
     lab: Lab,
-    size: tuple[int, int],
-    keep: int,
     captions: int,
     target: Language | None = EN,
     with_you: bool = False,
@@ -78,14 +75,14 @@ def surface(
             update = replace(update, source_id=MIC)
         view.apply(update)
     shown = window.canvas
-    window.resize(*size)
+    window.resize(*CAPTION_WINDOW)
     window.apply_changed(new_caption=True)
     window.show()
     lab.pump()
     return shown
 
 
-def resize_steps(lab: Lab, widget: QWidget, action: str = "resize_step") -> None:
+def resize_steps(lab: Lab, widget: QWidget) -> None:
     width, height = widget.width(), widget.height()
 
     def step(n: int) -> None:
@@ -93,7 +90,7 @@ def resize_steps(lab: Lab, widget: QWidget, action: str = "resize_step") -> None
         widget.repaint()
 
     for n in range(30):
-        lab.time(action, partial(step, n), budget=budgets.FRAME)
+        lab.time("resize_step", partial(step, n), budget=budgets.FRAME)
     widget.resize(width, height)
 
 
@@ -106,40 +103,38 @@ def text_sizes(lab: Lab, shown: Canvas) -> None:
         lab.time("text_size", partial(size, scale), budget=budgets.DISPLAY_CHANGE)
 
 
-def new_captions(lab: Lab, shown: list[Canvas], budget: budgets.Budget) -> None:
+def new_captions(lab: Lab, shown: Canvas) -> None:
     arriving = iter(finished(10, start=CAPTIONS))
 
     def arrive() -> None:
-        update = next(arriving)
-        for each in shown:
-            each.view.apply(update)
-            each.repaint()
+        shown.view.apply(next(arriving))
+        shown.repaint()
 
-    lab.time("new_caption", arrive, repeat=10, budget=budget)
+    lab.time("new_caption", arrive, repeat=10, budget=budgets.NEW_CAPTION)
 
 
 def caption_window_empty(lab: Lab) -> QWidget:
-    shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, 0)
-    new_captions(lab, [shown], budgets.NEW_CAPTION)
+    shown = surface(lab, 0)
+    new_captions(lab, shown)
     return shown.owner
 
 
 def caption_window_1000(lab: Lab) -> QWidget:
-    shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS)
+    shown = surface(lab, CAPTIONS)
     resize_steps(lab, shown)
     text_sizes(lab, shown)
-    new_captions(lab, [shown], budgets.NEW_CAPTION)
+    new_captions(lab, shown)
     return shown.owner
 
 
 def caption_window_captions_only(lab: Lab) -> QWidget:
-    shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS, target=None)
+    shown = surface(lab, CAPTIONS, target=None)
     resize_steps(lab, shown)
     return shown.owner
 
 
 def caption_window_with_you(lab: Lab) -> QWidget:
-    shown = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS, with_you=True)
+    shown = surface(lab, CAPTIONS, with_you=True)
     resize_steps(lab, shown)
     return shown.owner
 
@@ -148,7 +143,7 @@ def transcript_1000(lab: Lab) -> QWidget:
     from tools.ui_lab import transcript
 
     shown = transcript.window(lab)
-    beside = surface(lab, CAPTION_WINDOW, CAPTION_WINDOW_LINES, CAPTIONS).owner
+    beside = surface(lab, CAPTIONS).owner
     transcript.resize_steps(lab, shown)
     transcript.text_steps(lab, shown)
     shown.set_text_size(1.0)

@@ -306,8 +306,8 @@ def test_hovered_caption_line_edit_button_opens_inline_editor_and_persists(
         assert shown.line_edit_button.toolTip() == "Edit (E)"
         assert shown.line_edit_button.accessibleName() == "Edit"
         assert shown.line_edit_button.focusPolicy() == Qt.FocusPolicy.NoFocus
-        # Copy remains trailing on the right so resting bookmark slot stays intact.
-        assert shown.line_edit_button.x() < shown.line_copy_button.x()
+        # Canonical order (3410): Save | Listen | Copy | Edit.
+        assert shown.line_copy_button.x() < shown.line_edit_button.x()
         # Zero layout shift.
         assert shown.canvas._width() == before_width
         assert [(ln.key, r) for ln, _, r in shown.canvas.placed] == before_placed

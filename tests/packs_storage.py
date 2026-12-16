@@ -50,7 +50,7 @@ def tiny_pack(
         )
         for n, (_, head, said, meaning) in enumerate(WORDS, start=1)
     ]
-    # Keep the 20,000-row download near 1.2 MB gzipped. Repeating each
+    # Give each row distinct bytes that survive compression. Repeating a
     # digest inflates the SQLite files but adds little to the HTTP transfer.
     records += [
         EntryRecord(

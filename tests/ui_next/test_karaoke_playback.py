@@ -40,7 +40,7 @@ from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_WORD_ROLE,
 )
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
@@ -141,25 +141,21 @@ def test_session_playback_stops_speaker_keeps_highlight_on_pause_and_moves_on_se
 
 
 def test_archive_karaoke_respects_speaker_colour_theme_and_whole_line_fallback(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    _archive_karaoke_repaint_ms(qapp, tmp_path)
+    _archive_karaoke_repaint_ms(qapp)
 
 
 @pytest.mark.timing
-def test_archive_karaoke_repaints_within_budget(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    elapsed_ms = _archive_karaoke_repaint_ms(qapp, tmp_path)
+def test_archive_karaoke_repaints_within_budget(qapp: QApplication) -> None:
+    elapsed_ms = _archive_karaoke_repaint_ms(qapp)
     if not budgets_not_judged():
         assert elapsed_ms < 50.0
 
 
-def _archive_karaoke_repaint_ms(qapp: QApplication, tmp_path: Path) -> float:
+def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "group.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
     h1 = SessionHeader(
         "s1",
         now.isoformat(),
@@ -301,12 +297,10 @@ def _archive_karaoke_repaint_ms(qapp: QApplication, tmp_path: Path) -> float:
 
 
 def test_live_transcript_karaoke_follows_words_pauses_seeks_and_clears_on_go_live(
-    qapp: QApplication, tmp_path
+    qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "live.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
     header = SessionHeader(
         "live-1",
         now.isoformat(),
@@ -465,12 +459,10 @@ def test_live_transcript_karaoke_follows_words_pauses_seeks_and_clears_on_go_liv
 
 
 def test_saved_sentence_plays_clip_with_karaoke_and_labels_tts_only_when_no_clip(
-    qapp: QApplication, tmp_path
+    qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "saved.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
     header = SessionHeader(
         "sess-1",
         now.isoformat(),
@@ -515,7 +507,7 @@ def test_saved_sentence_plays_clip_with_karaoke_and_labels_tts_only_when_no_clip
             ),
         ],
     )
-    learning_store = SqliteLearningStore(tmp_path / "learning.sqlite")
+    learning_store = SqliteLearningStore(":memory:")
 
     def _no_entry(_id: EntryId, _language: str) -> EntryFacts | None:
         return None

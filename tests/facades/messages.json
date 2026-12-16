@@ -1056,12 +1056,6 @@
     false
   ],
   [
-    "CaptionWindows",
-    "Undo",
-    "",
-    false
-  ],
-  [
     "CaptureStatus",
     "For your microphone, open Settings → About ChromeOS → Developers → Linux development environment and turn on “Allow Linux to access your microphone”.",
     "",
@@ -6577,6 +6571,12 @@
   ],
   [
     "MainWindow",
+    "Library",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
     "Live · {name}",
     "",
     false
@@ -6626,12 +6626,6 @@
   [
     "MainWindow",
     "Stop captioning",
-    "",
-    false
-  ],
-  [
-    "MainWindow",
-    "Words",
     "",
     false
   ],
@@ -12007,6 +12001,18 @@
   ],
   [
     "Words",
+    "Library",
+    "",
+    false
+  ],
+  [
+    "Words",
+    "Library sections",
+    "",
+    false
+  ],
+  [
+    "Words",
     "Listening",
     "",
     false
@@ -12260,12 +12266,6 @@
   [
     "Words",
     "Words met",
-    "",
-    false
-  ],
-  [
-    "Words",
-    "Words sections",
     "",
     false
   ],

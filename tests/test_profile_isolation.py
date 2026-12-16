@@ -24,6 +24,7 @@ CHILD = "POLYGLOTIC_PROFILE_ISOLATION_CHILD"
 
 def test_history_path_lands_in_the_session_temp_folder(test_profile: Path) -> None:
     assert history_path(platform="win32").is_relative_to(test_profile / "LOCALAPPDATA")
+    assert history_path(platform="win32") == windows.data_folder() / "history.db"
     assert history_path(platform="linux").is_relative_to(test_profile / "XDG_DATA_HOME")
     assert history_path(platform="darwin").is_relative_to(test_profile)
 

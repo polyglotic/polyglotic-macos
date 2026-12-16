@@ -13,8 +13,9 @@ cannot name a test that is not there.
 family's module that names no rule; a `RULEBOOK.md` or `DECIDING.md` that is
 not what `--write` gives; a marked rule whose statement has changed since
 the founder marked it; a rule that names a deciding function that is not on
-the list; and a picture that is missing, made from another recipe or, on
-the machine that made the pictures, no longer comes out the same.
+the list; an unused picture or recipe; and a picture that is missing, made
+from another recipe or, on the machine that made it, no longer comes out
+the same.
 """
 
 import argparse

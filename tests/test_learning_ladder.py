@@ -25,7 +25,6 @@ from polyglotic_desktop.adapters.sqlite_learning import (
     LearningStoreMigrationError,
     SqliteLearningStore,
     _migration_digest,
-    _stored_columns,
     level_file,
 )
 from polyglotic_desktop.perf.budgets import Budget
@@ -88,7 +87,7 @@ def test_every_historical_store_upgrades_and_reopens_without_losing_data(
     assert all(tables[name]["rows"] for name in tables)
     assert set(tables) - set(ladder.UNREADABLE) <= {"level", "handed_over_days"}
     with closing(sqlite3.connect(path)) as db:
-        columns = _stored_columns(db)
+        columns = {name: table["columns"] for name, table in tables.items()}
         digest = _migration_digest(db, columns)
 
     opened = ladder.opened(path)

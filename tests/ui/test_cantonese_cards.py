@@ -280,7 +280,7 @@ def without_a_pack(
         opened.append(store)
         hub.language_opened(other)
 
-    exchange.start_pack_opening(visible_in_words)
+    exchange.start_pack_opening(visible_in_words, main.pack_learner_tools)
     offer = main.LearningOffer(desktop.settings)
     windows.sentence_vocabulary = partial(exchange.sentence_vocabulary, offer)
     exchange.open_learned_packs(desktop.settings.value.learning_languages, (), set())

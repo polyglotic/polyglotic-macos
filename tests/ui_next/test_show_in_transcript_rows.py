@@ -21,7 +21,7 @@ from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import caption_archive
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import Clause
-from polyglotic_desktop.core.listening.sources import SourceLabel
+from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.main import wire_transcripts
 from polyglotic_desktop.perf.budgets import Budget
 from polyglotic_desktop.ui.app import DesktopApp
@@ -316,9 +316,12 @@ def test_show_in_transcript_draws_within_50_ms(kept: Attached) -> None:
 def test_a_caption_without_a_transcript_reference_tints_no_other_line(
     attached: Attached,
 ) -> None:
-    # Stop and start captioning this source. Its live transcript keeps the
-    # earlier captions, while the new caption window starts numbering at one.
-    attached.windows.set_captioned([])
+    # Stop and start captioning this source while another source stays active in
+    # the same session. Its live transcript keeps the earlier captions, while the
+    # reopened caption window starts numbering at one.
+    other = SourceId("other")
+    attached.windows.set_captioned([("other", other)])
+    attached.windows.set_captioned([("other", other), (KEY, APP)])
     attached.windows.set_captioned([(KEY, APP)])
     caption = attached.windows.windows[KEY]
     update = replace(attached.updates[30], clauses=(Clause("A new arrival.", {}),))

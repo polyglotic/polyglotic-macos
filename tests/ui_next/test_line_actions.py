@@ -1,23 +1,27 @@
+import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from tests.ui_next import test_lookup_card as cards
+from tests.ui_next.made_up import FakeSpeaker
 
+from polyglotic_desktop import tunable_config
+from polyglotic_desktop.core.shared import tunables
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import (
     UNDO_TOAST_SEC,
     LineActionKey,
-    LineSpeaker,
     UndoUnsave,
     actions,
     add_to_menu,
     by_key,
     listen_action,
-    pc_voice_notice,
 )
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.toast import current_toast, hide_toast
 
 windows = cards.windows
@@ -113,41 +117,15 @@ def test_unsave_can_be_undone_once() -> None:
 
 
 def test_listen_calls_the_speaker_port_immediately() -> None:
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return ()
-
-        def stop(self) -> None:
-            pass
-
     speaker = FakeSpeaker()
     listening = LineSpeaker(speaker, lambda language: Voice("v", "Voice", language))
     assert listening.listen("Made-up orchard sentence.", "en")
-    assert speaker.said == ["Made-up orchard sentence."]
+    assert speaker.said == [("Made-up orchard sentence.", "en")]
 
 
 def test_listen_plays_a_saved_lines_own_clip_first() -> None:
     """One Listen (1124) through clip-first playback (1128): a saved line
     with its own recorded clip plays that; anything else, the PC's voice."""
-
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return ()
-
-        def stop(self) -> None:
-            pass
 
     speaker = FakeSpeaker()
     clips: list[tuple[str, str, str]] = []
@@ -165,25 +143,11 @@ def test_listen_plays_a_saved_lines_own_clip_first() -> None:
     assert speaker.said == []
     assert listening.listen("Made-up orchard sentence.", "en", "no-clip")
     assert listening.listen("Made-up orchard sentence.", "en")
-    assert speaker.said == ["Made-up orchard sentence."] * 2
+    assert speaker.said == [("Made-up orchard sentence.", "en")] * 2
     assert len(clips) == 1
 
 
 def test_listen_becomes_stop_is_exclusive_and_resets_when_playback_ends() -> None:
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.ended = None
-            self.stops = 0
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.ended = ended
-
-        def voices(self) -> tuple[Voice, ...]:
-            return ()
-
-        def stop(self) -> None:
-            self.stops += 1
-
     speaker = FakeSpeaker()
     listening = LineSpeaker(speaker, lambda language: Voice("v", "Voice", language))
     changes: list[bool] = []
@@ -206,20 +170,8 @@ def test_listen_becomes_stop_is_exclusive_and_resets_when_playback_ends() -> Non
 
 def test_listen_shows_one_time_pc_voice_notice_only_when_pc_voice_speaks(
     qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    class FakeSpeaker:
-        def __init__(self) -> None:
-            self.said: list[str] = []
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append(text)
-
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("v", "Voice", "en"),)
-
-        def stop(self) -> None:
-            pass
-
     anchor = QWidget()
     anchor.setGeometry(100, 100, 400, 200)
     anchor.show()
@@ -242,12 +194,20 @@ def test_listen_shows_one_time_pc_voice_notice_only_when_pc_voice_speaks(
         assert signals == []
         assert current_toast() is None
 
-        # First Listen press using a PC voice shows the one-time notice.
+        # A live override must reach speakers that already exist.
+        override = tunable_config.configuration(
+            {}, {"line_actions.pc_voice_notice": 9.0}, {}
+        )
+        monkeypatch.setattr(tunables, "_active", override)
         assert listening.listen("First PC-voice sentence.", "en", over=anchor)
         assert noticed == [True]
         assert signals == [True]
         toast = current_toast()
-        assert toast is not None and toast.text() == pc_voice_notice()
+        assert toast is not None and toast.text() == pc_or_mac(
+            "Read by a voice on this PC", "Read by a voice on this Mac"
+        )
+        # Reduced motion skips the fade and holds the message for the full duration.
+        assert toast._hold.interval() in {9000, round((9.0 - toast._fade_sec) * 1000)}
 
         # Second Listen press does not show it again.
         hide_toast()

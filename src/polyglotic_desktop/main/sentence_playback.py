@@ -12,7 +12,7 @@ from polyglotic_desktop.core.learning.sentences import SavedSentence, SentenceId
 from polyglotic_desktop.core.listening.clip_limits import MARGIN
 from polyglotic_desktop.ports.history import LineRef, SessionIndex
 from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.views.sentence_playback import (
     PlaybackTarget,
     RecordingSlice,

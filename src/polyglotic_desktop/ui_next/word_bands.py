@@ -99,6 +99,8 @@ class BandBar(QWidget):
         return QSize(style.px(200), style.px(12))
 
     def set_band(self, band: Band) -> None:
+        if self.band == band:
+            return
         self.band = band
         self.update()
 
@@ -139,6 +141,7 @@ class BandRow(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self._shown_band: tuple[str, Band] | None = None
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
@@ -154,6 +157,9 @@ class BandRow(QWidget):
         column.addWidget(self.bar)
 
     def set_band(self, name: str, band: Band) -> None:
+        if self._shown_band == (name, band):
+            return
+        self._shown_band = (name, band)
         self.name.setText(name)
         counts = counts_line(band)
         self.counts.setText(counts)

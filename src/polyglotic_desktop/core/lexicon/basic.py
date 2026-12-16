@@ -352,8 +352,8 @@ class BasicDictionary(Dictionary):
         return found
 
 
-class _NoFile:
-    """A pack that isn't on this PC, as a `DictionaryFile`: it has nothing."""
+class EmptyDictionaryFile:
+    """An empty `DictionaryFile` for absent packs and partial build-time data."""
 
     def headwords(self) -> Iterable[str]:
         return ()
@@ -408,4 +408,4 @@ def absent(language: str) -> BasicDictionary:
     learning data in it (decision 0175): it finds no word, so their saved
     words show from their own text and nothing new is counted or marked,
     until the pack is back."""
-    return BasicDictionary(_NoFile(), _NoSplit(), language)
+    return BasicDictionary(EmptyDictionaryFile(), _NoSplit(), language)

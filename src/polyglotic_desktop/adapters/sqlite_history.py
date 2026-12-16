@@ -8,7 +8,7 @@ import os
 import sqlite3
 import sys
 import threading
-from collections.abc import Callable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from datetime import datetime
@@ -255,7 +255,7 @@ class _NumberedDeletion(DeletedSession):
 
 
 class SqliteHistory:
-    """Version-one store, owned by the thread which constructs it."""
+    """History store owned by the thread which constructs it."""
 
     def __init__(
         self, path: Path, *, rules: Retention, now: datetime, existing: bool = False
@@ -444,13 +444,13 @@ class SqliteHistory:
                 " WHERE id=?",
                 (digest, header.languages, header.id),
             )
-            self._insert_heard(header.id, heard)
+            self._insert_heard(header.id, dict.fromkeys(heard))
         return True
 
     def add_heard(self, session_id: str, heard: Iterable[tuple[str, int]]) -> None:
         """Link saved words to lines already kept in `session_id`."""
         self._thread()
-        rows = list(dict.fromkeys(heard))
+        rows = dict.fromkeys(heard)
         if not rows:
             return
         row = self._db.execute(
@@ -463,10 +463,9 @@ class SqliteHistory:
         with _history_write_errors(), self._db:
             self._insert_heard(session_id, rows)
 
-    def _insert_heard(self, session_id: str, heard: Iterable[tuple[str, int]]) -> None:
+    def _insert_heard(self, session_id: str, rows: Collection[tuple[str, int]]) -> None:
         """Link saved words to stored lines, keeping each word's newest
         `HEARD_IN_MOST`; the caller holds the transaction."""
-        rows = list(dict.fromkeys(heard))
         if not rows:
             return
         self._db.executemany(
@@ -475,9 +474,7 @@ class SqliteHistory:
             " WHERE session_id=? AND number=?",
             ((word_id, session_id, number) for word_id, number in rows),
         )
-        self._trim_heard({word_id for word_id, _ in rows})
-
-    def _trim_heard(self, word_ids: Iterable[str]) -> None:
+        word_ids = {word_id for word_id, _ in rows}
         self._db.executemany(
             "DELETE FROM heard_in WHERE word_id=? AND rowid NOT IN (SELECT rowid"
             " FROM heard_in WHERE word_id=? ORDER BY heard_at DESC LIMIT ?)",
@@ -515,20 +512,6 @@ class SqliteHistory:
             if digest == stored:
                 return
         raise HistoryIntegrityError(f"session {session_id!r} did not pass its digest")
-
-    def check_search_index(self) -> None:
-        """Ask FTS5 to compare its postings with the external lines table."""
-        try:
-            self._db.execute(
-                "INSERT INTO lines_search(lines_search, rank)"
-                " VALUES ('integrity-check', 1)"
-            )
-            self._db.execute(
-                "INSERT INTO line_edits_search(line_edits_search, rank)"
-                " VALUES ('integrity-check', 1)"
-            )
-        except sqlite3.DatabaseError:
-            raise HistoryIntegrityError("history search index is out of step") from None
 
     def index_search_chunk(self, limit: int = SEARCH_INDEX_CHUNK_LINES) -> bool:
         """Index one rowid-ordered backlog chunk; return whether work remains."""
@@ -1030,20 +1013,6 @@ class SqliteHistory:
             for at, title, source, *cols in rows
         ]
 
-    @property
-    def notice_shown(self) -> bool:
-        row = self._db.execute(
-            "SELECT value FROM state WHERE key='notice_shown'"
-        ).fetchone()
-        return bool(row and row[0])
-
-    def mark_notice_shown(self) -> None:
-        self._thread()
-        self._db.execute(
-            "INSERT OR REPLACE INTO state (key, value) VALUES ('notice_shown', 1)"
-        )
-        self._db.commit()
-
     def set_retention(
         self, rules: Retention, now: datetime, *, delete_existing: bool = False
     ) -> None:
@@ -1396,31 +1365,6 @@ class SqliteHistory:
             self._db.rollback()
             raise
 
-    def discard_session_lines(self, session_id: str) -> None:
-        """Don't keep: forget the session's content and keep only a
-        content-free header - when it started, when it ended (so how long it
-        ran) and the kind of source. Its lines, marks, `heard_in` rows,
-        title, notes, key words, source name and languages go (RULES #25,
-        #28)."""
-        self._thread()
-        self._db.execute("PRAGMA secure_delete=ON")
-        self._db.execute("DELETE FROM marks WHERE session_id=?", (session_id,))
-        self._db.execute("DELETE FROM heard_in WHERE session_id=?", (session_id,))
-        self._db.execute("DELETE FROM lines WHERE session_id=?", (session_id,))
-        self._db.execute(
-            "DELETE FROM session_key_words WHERE session_id=?", (session_id,)
-        )
-        self._db.execute(
-            "DELETE FROM session_title_numbers WHERE session_id=?", (session_id,)
-        )
-        self._db.execute(
-            "UPDATE sessions SET source_id='', languages='', title='', notes='',"
-            " digest=? WHERE id=?",
-            (_NO_LINES, session_id),
-        )
-        self._db.commit()
-        self._scrub_wal()
-
     def delete_all(
         self, *, recording_ids: tuple[str, ...] | None = None
     ) -> tuple[str, ...]:
@@ -1464,15 +1408,6 @@ class SqliteHistory:
         with _history_write_errors(), self._db:
             self._db.executemany("DELETE FROM heard_in WHERE word_id=?", rows)
 
-    def mark_heard(self, word_id: str, session_id: str, line: int, at: str) -> None:
-        self._thread()
-        self._db.execute(
-            "INSERT OR REPLACE INTO heard_in (word_id, session_id, line, heard_at) VALUES (?, ?, ?, ?)",
-            (word_id, session_id, line, at),
-        )
-        self._trim_heard((word_id,))
-        self._db.commit()
-
 
 def forget_heard_if_exists(
     path: Path, rules: Retention, word_ids: Iterable[str], *, now: datetime
@@ -1506,10 +1441,24 @@ def history_path(
         home or Path.home(),
     )
     if platform == "win32":
-        return Path(environ["LOCALAPPDATA"]) / "Polyglotic" / "history.db"
+        return Path(environ["LOCALAPPDATA"]) / "Polyglotic Data" / "history.db"
     if platform == "darwin":
         return home / "Library" / "Application Support" / "Polyglotic" / "history.db"
     # The XDG spec: an empty value means unset, and a relative one is ignored.
     given = environ.get("XDG_DATA_HOME", "")
     data = Path(given) if given and Path(given).is_absolute() else None
     return (data or home / ".local" / "share") / "polyglotic" / "history.db"
+
+
+def legacy_windows_history_path(
+    *,
+    platform: str | None = None,
+    environ: Mapping[str, str] | None = None,
+) -> Path | None:
+    """Pre-0.2.0 Windows archive location inside Velopack's install folder."""
+    platform = platform or sys.platform
+    if platform != "win32":
+        return None
+    environ = os.environ if environ is None else environ
+    local = environ.get("LOCALAPPDATA")
+    return Path(local) / "Polyglotic" / "history.db" if local else None

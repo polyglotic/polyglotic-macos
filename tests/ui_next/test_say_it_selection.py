@@ -6,12 +6,12 @@ Selection-card speech was retired by project 1454; selection now only copies.
 
 from PySide6.QtWidgets import QApplication
 from tests.ui_next import test_lookup_card as cards
-from tests.ui_next.test_caption_window import _LineSpeakerFake
+from tests.ui_next.made_up import FakeSpeaker
 from tests.ui_next.test_lookup_card import mouse, window
 
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 
 windows = cards.windows
 keys = cards.keys
@@ -22,7 +22,7 @@ def test_hover_say_it_reads_only_the_spoken_language(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
     """A bilingual caption offers one speaker: its original, never translation."""
-    speaker = _LineSpeakerFake()
+    speaker = FakeSpeaker()
     shown = window(windows)
     shown.line_speaker = LineSpeaker(speaker, lambda _language: speaker.voices()[0])
     line = shown.view.lines[-1]

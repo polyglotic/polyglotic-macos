@@ -14,7 +14,6 @@ import argparse
 import base64
 import faulthandler
 import functools
-import importlib.util
 import io
 import json
 import logging
@@ -36,16 +35,20 @@ import pytest
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from nacl.signing import SigningKey
-from PySide6.QtCore import QEvent, QMetaMethod, QObject, QTimer
+from PySide6 import QtCore
+from PySide6.QtCore import QEvent, QMetaMethod, QObject, QTimer, SignalInstance
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon
 from tests.fake_server import FakeServer
 from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
+import polyglotic_desktop.main.cli as cli_module
+import polyglotic_desktop.main.startup_logging as logging_module
 from polyglotic_desktop import main as real_main
 from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
+from polyglotic_desktop.adapters.run_health import CleanShutdown
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
 from polyglotic_desktop.adapters.windows_session import (
     WM_ENDSESSION,
@@ -82,13 +85,13 @@ TIMER_NAMES: dict[int, str] = {
 }
 
 CONSENT_TEMPLATE_ENV = "POLYGLOTIC_SHELL_CONSENT_TEMPLATE"
+DICTIONARY_TEMPLATE_ENV = "POLYGLOTIC_SHELL_DICTIONARY_TEMPLATE"
 CONSENT_ID = "00000000-0000-4000-8000-000000000001"
 INSTALL_ID = "00000000-0000-4000-8000-000000000002"
 FAKE_TOKEN = "pgd_" + "a" * 43
 CHECK_KEY = SigningKey(b"\x07" * 32)
 
-# Faults that mutate `main.py` purely in memory inside this subprocess so
-# tests can prove the shell net catches regressions without editing `src/`.
+# Faults change real registrations in this subprocess, before the net observes them.
 FAULTS = ("swapped_close", "doubled_about_to_quit", "doubled_connection")
 # Parts that `--hang` makes never return, to prove the quit's 3 s limit
 # (polyglotic-hq 1009): the subprocess then ends by the limit's own exit.
@@ -109,59 +112,60 @@ PLANTED = "PLANTED-caption-heron"
 
 
 def load_main_module(fault: str | None, work_dir: Path) -> Any:
-    """Return `polyglotic_desktop.main`, or an isolated mutated copy in
-    `work_dir` for a planted fault check."""
+    """Plant a fault at registration time in this scenario's disposable process."""
     if fault is None:
         return real_main
-    source_path = Path(real_main.__file__ or "")
-    source = source_path.read_text(encoding="utf-8")
     if fault == "swapped_close":
-        old = (
-            "        interface.close,  # the windows' choices and History discard go to their workers\n"
-            "        clips.close,\n"
-            "        desktop.close,\n"
-            "        store.close,  # after the last save: written before the app ends"
-        )
-        new = (
-            "        store.close,  # PLANTED FAULT: closed before interface\n"
-            "        clips.close,\n"
-            "        desktop.close,\n"
-            "        interface.close,  # the windows' choices and History discard go to their workers"
-        )
-    elif fault == "doubled_about_to_quit":
-        old = "    app.aboutToQuit.connect(quit_cleanly)\n"
-        new = (
-            "    app.aboutToQuit.connect(quit_cleanly)\n"
-            "    app.aboutToQuit.connect(quit_cleanly)\n"
-        )
-    elif fault == "doubled_connection":
-        # Duplicating the live capture handler also changes shutdown now:
-        # cleanup detaches one registration. Use the idempotent script
-        # projection to plant a receiver-count fault with the same stop order.
-        old = "    desktop.settings.changed.connect(follow_script)\n"
-        new = old * 2
+        original_init = CleanShutdown.__init__
+
+        def swapped_init(
+            self: CleanShutdown,
+            steps: list[tuple[str, Callable[[], None]]],
+            **kwargs: Any,
+        ) -> None:
+            # Look up the methods after the recorder has wrapped them.
+            callbacks = [getattr(step, "__func__", None) for _, step in steps]
+            interface = callbacks.index(real_main.Interface.close)
+            store = callbacks.index(JsonSettingsStore.close)
+            steps[interface], steps[store] = steps[store], steps[interface]
+            original_init(self, steps, **kwargs)
+
+        CleanShutdown.__init__ = swapped_init  # type: ignore[method-assign]
+    elif fault in ("doubled_about_to_quit", "doubled_connection"):
+        original_connect = SignalInstance.connect
+
+        def connect(
+            signal: SignalInstance, slot: Any, *args: Any, **kwargs: Any
+        ) -> Any:
+            # The script projection is idempotent. Duplicating the live capture
+            # handler instead would also change shutdown when it disconnects.
+            target = (
+                isinstance(slot, CleanShutdown)
+                if fault == "doubled_about_to_quit"
+                else getattr(slot, "__name__", None) == "follow_script"
+            )
+            if target:
+                # Double just this registration, then leave Qt alone.
+                SignalInstance.connect = original_connect  # type: ignore[method-assign]
+                original_connect(signal, slot, *args, **kwargs)
+            return original_connect(signal, slot, *args, **kwargs)
+
+        SignalInstance.connect = connect  # type: ignore[method-assign]
     else:
         raise ValueError(f"unknown fault: {fault!r}")
-    if old not in source:
-        raise RuntimeError(f"fault target not found in main.py for {fault!r}")
-    mutated_path = work_dir / f"_fault_{fault}_main.py"
-    mutated_path.parent.mkdir(parents=True, exist_ok=True)
-    mutated_path.write_text(source.replace(old, new, 1), encoding="utf-8")
-    spec = importlib.util.spec_from_file_location(
-        "polyglotic_desktop.main",
-        mutated_path,
-        submodule_search_locations=[str(source_path.parent)],
-    )
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    sys.modules["polyglotic_desktop.main"] = module
-    spec.loader.exec_module(module)
-    return module
+    return real_main
 
 
 def make_sample_dictionaries(folder: Path) -> Path:
     folder.mkdir(parents=True, exist_ok=True)
-    for name, contents in sample_dictionary_bytes():
+    templates = os.environ.get(DICTIONARY_TEMPLATE_ENV)
+    # Packs can install beside the built-ins, so keep each directory private.
+    samples = (
+        ((p.name, p.read_bytes()) for p in Path(templates).glob("*.sqlite"))
+        if templates
+        else sample_dictionary_bytes()
+    )
+    for name, contents in samples:
         path = folder / name
         # Match write_dictionary's replacement semantics even for linked files.
         path.unlink(missing_ok=True)
@@ -719,16 +723,15 @@ def _install_run_health_wrappers(
 
         main_mod.new_interface = faulting_build
 
-    orig_shutdown = main_mod.CleanShutdown
+    orig_shutdown = CleanShutdown.__call__
 
-    class TimedShutdown(orig_shutdown):  # type: ignore[valid-type, misc]
-        def __call__(self) -> None:
-            started = work_dir / QUIT_STARTED
-            if not started.exists():
-                started.write_text(repr(time.time()), encoding="utf-8")
-            super().__call__()
+    def timed_shutdown(self: CleanShutdown) -> None:
+        started = work_dir / QUIT_STARTED
+        if not started.exists():
+            started.write_text(repr(time.time()), encoding="utf-8")
+        orig_shutdown(self)
 
-    main_mod.CleanShutdown = TimedShutdown
+    CleanShutdown.__call__ = timed_shutdown  # type: ignore[method-assign]
 
     orig_session_end = main_mod.WindowsSessionEnd
 
@@ -790,20 +793,23 @@ def _install_main_wrappers(
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: tray_available)  # type: ignore[method-assign]
 
     # Pre-window steps
-    def wrap_fn(attr: str, event: str, *, phase: str | None = None) -> None:
-        orig = getattr(main_mod, attr)
+    def wrap_fn(
+        attr: str, event: str, *, owner: Any = main_mod, phase: str | None = None
+    ) -> None:
+        orig = getattr(owner, attr)
 
         @functools.wraps(orig)
         def wrapped(*args: Any, **kwargs: Any) -> Any:
             log.record(event, phase=phase)
             return orig(*args, **kwargs)
 
-        setattr(main_mod, attr, wrapped)
+        setattr(owner, attr, wrapped)
 
     wrap_fn("leave_packed_environment", "leave_packed_environment")
     wrap_fn("store_copy_here", "store_copy_here")
     wrap_fn("refuse_unknown_arguments", "refuse_unknown_arguments")
-    wrap_fn("start_logging", "start_logging")
+    wrap_fn("start_logging", "start_logging", owner=logging_module)
+    wrap_fn("start_logging", "start_logging", owner=cli_module)
     wrap_fn("last_crash", "last_crash")
     wrap_fn("use_qt_platform", "use_qt_platform")
     wrap_fn("use_input_methods", "use_input_methods")
@@ -981,44 +987,52 @@ def _install_main_wrappers(
 
     main_mod.QApplication = RecordingQApplication
 
-    # QTimer
-    orig_qtimer = main_mod.QTimer
-
-    class RecordingQTimer(orig_qtimer):  # type: ignore[valid-type, misc]
+    class RecordingQTimer(QTimer):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             super().__init__(*args, **kwargs)
-            interval = kwargs.get("interval")
-            name = TIMER_NAMES.get(interval) if isinstance(interval, int) else None
-            self._shell_net_name = name
-            if name is not None:
-                state.setdefault("timers", {}).setdefault(name, self)
+            # Deferred widgets also import from QtCore. The caption pointer
+            # poll, for example, has the same interval as hearing.
+            self._shell_net_name: str | None = None
+            parent = self.parent()
+            if parent is None or self.isSingleShot():
+                return
+            interface = state.get("interface")
+            if parent is state.get("desktop") or (
+                interface is not None and parent is interface.hub.window
+            ):
+                self._shell_net_name = TIMER_NAMES.get(self.interval())
+                if self._shell_net_name is not None:
+                    state.setdefault("timers", {}).setdefault(
+                        self._shell_net_name, self
+                    )
 
         def setObjectName(self, name: str) -> None:
             super().setObjectName(name)
             if name == "checking":
+                self._shell_net_name = name
                 state.setdefault("timers", {})[name] = self
 
         def start(self, *args: Any, **kwargs: Any) -> None:
-            name = (
-                "checking"
-                if self.objectName() == "checking"
-                else getattr(self, "_shell_net_name", None)
-            )
-            if name is not None:
-                log.record(f"timer.{name}.start")
+            if self._shell_net_name is not None:
+                log.record(f"timer.{self._shell_net_name}.start")
             super().start(*args, **kwargs)
 
         def stop(self) -> None:
-            name = (
-                "checking"
-                if self.objectName() == "checking"
-                else getattr(self, "_shell_net_name", None)
-            )
-            if name is not None:
-                log.record(f"timer.{name}.stop", phase="stop")
+            if self._shell_net_name is not None:
+                log.record(f"timer.{self._shell_net_name}.stop", phase="stop")
             super().stop()
 
-    main_mod.QTimer = RecordingQTimer
+    # Late imports see QtCore directly. Eager shell modules already hold
+    # their own references, including any imported under another name.
+    QtCore.QTimer = RecordingQTimer  # type: ignore[misc]
+    for module_name, module in sys.modules.copy().items():
+        if module is not None and (
+            module_name == main_mod.__name__
+            or module_name.startswith(main_mod.__name__ + ".")
+        ):
+            for attr, value in vars(module).items():
+                if value is QTimer:
+                    setattr(module, attr, RecordingQTimer)
 
     # SecondStarts
     orig_ss_init = one_copy.SecondStarts.__init__
@@ -1304,9 +1318,9 @@ def _install_main_wrappers(
     main_mod.DictationKeyHeld.stop = dk_stop
 
     # ThreadPoolExecutor for pack learners
-    orig_tpe = main_mod.ThreadPoolExecutor
+    import polyglotic_desktop.main.qt_exchange as exchange_module
 
-    class RecordingTPE(orig_tpe):  # type: ignore[valid-type, misc]
+    class RecordingTPE(exchange_module.ThreadPoolExecutor):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
             self._shell_net_prefix = kwargs.get("thread_name_prefix", "")
             if self._shell_net_prefix == "pack-learner":
@@ -1318,7 +1332,7 @@ def _install_main_wrappers(
                 log.record("pack_learners.shutdown", phase="stop")
             super().shutdown(wait=wait, cancel_futures=cancel_futures)
 
-    main_mod.ThreadPoolExecutor = RecordingTPE
+    exchange_module.ThreadPoolExecutor = RecordingTPE  # type: ignore[misc]
 
     # Background threads started directly by `_start_and_run`
     orig_thread_start = threading.Thread.start

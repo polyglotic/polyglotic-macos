@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 
 from PySide6.QtCore import QLocale, QSize, Qt, Signal
 from PySide6.QtGui import QFontMetrics, QResizeEvent, QShowEvent
@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.app.session_recall import RecallQuestion
 from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.controls import Flow
 from polyglotic_desktop.ui_next.glyphs import Glyph
@@ -358,13 +359,12 @@ class SessionReviewPanel(QWidget):
     def __init__(
         self,
         *,
-        recall_loader: Callable[[], object],
+        recall_loader: Callable[[], Iterator[tuple[RecallQuestion, ...] | None]],
         initial_notes: str,
         initial_key_words: str,
         on_notes_changed: Callable[[str], None],
         on_key_words_changed: Callable[[str], None],
-        on_open_study: Callable[[], bool] | None = None,
-        on_sort_new_words: Callable[[str], None] | None = None,
+        on_sort_new_words: Callable[[str], None],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -428,10 +428,9 @@ class SessionReviewPanel(QWidget):
         saved_section.setContentsMargins(0, 0, 0, 0)
         saved_section.setSpacing(6)
         self.quick_recall = SessionRecall(
-            recall_loader,  # type: ignore[arg-type]
+            recall_loader,
             heading=_tr("Saved sentences"),
             heading_glyph=Glyph.SAVE,
-            on_open_study=on_open_study,
         )
         self.saved_count_badge = self.quick_recall.count_badge
         saved_section.addWidget(self.quick_recall)
@@ -459,8 +458,7 @@ class SessionReviewPanel(QWidget):
             self.new_words_sort.setText(
                 _tr("Most heard") if self._sort_mode == "count" else _tr("Order heard")
             )
-            if on_sort_new_words is not None:
-                on_sort_new_words(self._sort_mode)
+            on_sort_new_words(self._sort_mode)
 
         self.new_words_sort.clicked.connect(toggle_sort)
         words_head, self.new_words_heading, self.new_words_count_badge = (

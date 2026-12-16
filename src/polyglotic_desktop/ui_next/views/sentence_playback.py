@@ -21,6 +21,13 @@ if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
 
 
+PC_VOICE_NOTICE_SEC = tunable(
+    "line_actions.pc_voice_notice",
+    4.5,
+    "seconds",
+    (2.0, 10.0),
+    source="1017 §5 / 2915: one-time toast saying Listen uses a voice on this PC",
+)
 SEEK_STEP_MS = tunable(
     "session_playback.seek_step",
     1000,

@@ -172,9 +172,16 @@ def fresh_build(v: Vocabulary) -> WordsIndex:
 
 def check(v: Vocabulary) -> None:
     """The index equals a fresh build, and Vocabulary's answers the old scans'."""
-    assert v.words_index.snapshot == fresh_build(v).snapshot
+    current, fresh = v.words_index, fresh_build(v)
+    current.warm()
+    fresh.warm()
+    assert current.met_entries() == fresh.met_entries()
+    assert current._met == fresh._met
+    limit = len(v._exposures)
+    assert current.keep_hearing(limit) == fresh.keep_hearing(limit)
     assert v.met_entries() == old_met_entries(v)
     for status in WordStatus:
+        assert current.met_entries(status) == fresh.met_entries(status)
         assert v.met_entries(status) == old_met_entries(v, status)
     old = old_met_words(v)
     assert Counter(v.met_words()) == Counter(old)

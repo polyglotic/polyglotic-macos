@@ -5,12 +5,9 @@
   "qt": "6.12.0"
  },
  "recipes": {
-  "ink.a-link-is-one-colour.cards.png": "06b3a511acdc2750",
   "ink.a-link-is-one-colour.png": "5f1765b193f24564",
-  "ink.fainter-while-spoken.cards.png": "cea0f254bf3a0ee8",
   "ink.fainter-while-spoken.png": "4c96500b92d5045c",
   "ink.links-clear-of-the-text.png": "095e0f330b391e00",
-  "ink.no-links-while-spoken.png": "935052831c7289dc",
   "ink.older-captions-step-back.png": "095e0f330b391e00",
   "ink.own-colours.links.png": "095e0f330b391e00",
   "ink.own-colours.png": "1949eedb8be7144d",
@@ -21,9 +18,7 @@
   "movement.the-approved-glide.png": "7c144a51f9ef9d9a",
   "movement.words-never-fall.overlap.png": "49fc16596ce63255",
   "movement.words-never-fall.png": "d8a7f7ff3550482f",
-  "movement.words-never-fall.video.png": "3e9d84338b4374dc",
   "wrapping.every-row-is-a-single-line.png": "564fa19e5acb2157",
-  "wrapping.every-row-is-a-single-line.transcript.png": "7d1783ab875a362e",
   "wrapping.live-breaks-follow-the-newest-text.png": "13663c394e390802"
  }
 }

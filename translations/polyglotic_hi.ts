@@ -359,12 +359,7 @@
         <translation>आवाज़ का इंतज़ार…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>सबसे नए कैप्शन पर वापस</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>मेरी बोली यहाँ दिखाएँ: चालू</translation>
     </message>
@@ -395,6 +390,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>लॉक है - खोलने के लिए {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>लॉक है - होम पर या ट्रे से खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>लॉक है - होम पर या मेनू बार से खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>लॉक है - होम पर खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>लॉक है: अब क्लिक नीचे तक जाते हैं। खोलने के लिए {keys} दबाएँ या इस कोने के ताले पर माउस कुछ देर रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>लॉक है: अब क्लिक नीचे तक जाते हैं। खोलने के लिए इस कोने के ताले पर माउस कुछ देर रखें, या होम का इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">लॉक - क्लिक नीचे की चीज़ तक जाते हैं, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम या ट्रे का इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम या मेनू बार का इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम का इस्तेमाल करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>नीचे बाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>नीचे बीच में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>ऊपर बीच में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>जहाँ मैंने रखा</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>पहचानें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>केवल मूल</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>फिर से जुड़ रहा है - {n} सेकंड में फिर कोशिश</translation>
     </message>
@@ -559,93 +640,7 @@
         <translation>साइन इन की बहुत ज़्यादा कोशिशें - {n} सेकंड में फिर कोशिश</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>लॉक है - खोलने के लिए {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>लॉक है - होम पर या ट्रे से खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>लॉक है - होम पर या मेनू बार से खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>लॉक है - होम पर खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>लॉक है: अब क्लिक नीचे तक जाते हैं। खोलने के लिए {keys} दबाएँ या इस कोने के ताले पर माउस कुछ देर रखें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>लॉक है: अब क्लिक नीचे तक जाते हैं। खोलने के लिए इस कोने के ताले पर माउस कुछ देर रखें, या होम का इस्तेमाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">लॉक - क्लिक नीचे की चीज़ तक जाते हैं, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम या ट्रे का इस्तेमाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम या मेनू बार का इस्तेमाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>लॉक - क्लिक नीचे की चीज़ तक जाते हैं। खोलने के लिए कोने के ताले पर माउस कुछ देर रखें, या होम का इस्तेमाल करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>नीचे बाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>नीचे बीच में</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>ऊपर बीच में</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>जहाँ मैंने रखा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>पहचानें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>केवल मूल</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>{app} के कैप्शन</translation>
     </message>
@@ -893,6 +888,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">कैप्शन पर कर्सर ले जाएँ और सहेजने के लिए बुकमार्क पर क्लिक करें।</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>सबसे नए कैप्शन पर वापस</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -903,11 +903,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>पहले जैसा करें</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Plus लें</translation>
     </message>
@@ -1252,31 +1247,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>पीसी पर चलने वाला सब कुछ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Mac पर चलने वाला सब कुछ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>बाकी सब</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>आप</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Mac ऑडियो स्रोतों की सूची नहीं दिखा सका। सिस्टम सेटिंग्ज़ में स्क्रीन और सिस्टम ऑडियो रिकॉर्ड करने की अनुमति जाँचें।</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">पीसी ऑडियो</translation>
     </message>
@@ -1287,6 +1257,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>आप</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>बाकी सब</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>आपकी सेटिंग पढ़ी नहीं जा सकीं, इसलिए उन्हें रीसेट कर दिया गया है। पुरानी फ़ाइल उनके पास {name} नाम से रखी है।</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>आपका कुछ {language} सीखने का डेटा इस पीसी से नहीं मिटाया जा सका। Polyglotic फिर से शुरू करें, फिर खाते में जाकर इसे दोबारा मिटाएँ।</translation>
     </message>
@@ -1297,17 +1288,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>आपकी सेटिंग पढ़ी नहीं जा सकीं, इसलिए उन्हें रीसेट कर दिया गया है। पुरानी फ़ाइल उनके पास {name} नाम से रखी है।</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Mac ऑडियो स्रोतों की सूची नहीं दिखा सका। सिस्टम सेटिंग्ज़ में स्क्रीन और सिस्टम ऑडियो रिकॉर्ड करने की अनुमति जाँचें।</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>पीसी पर चलने वाला सब कुछ</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Mac पर चलने वाला सब कुछ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>इस पीसी पर Windows किसी एक ऐप का अलग से कैप्शन नहीं बना सका, इसलिए Polyglotic पीसी पर चलने वाली हर आवाज़ का कैप्शन बनाता है। होम पर ऐप फिर से आज़मा सकते हैं।</translation>
     </message>
@@ -2157,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic को यह सुनने की अनुमति नहीं है कि Mac क्या चला रहा है</translation>
     </message>
@@ -4626,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>रीसेट करें</translation>
     </message>
@@ -5665,14 +5660,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>होम</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>शब्द</translation>
+        <source>Library</source>
+        <translation type="unfinished">संग्रह</translation>
     </message>
     <message>
         <location/>
@@ -9328,17 +9323,7 @@
         <translation>{app} - ट्रांसक्रिप्ट</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>केवल मूल (अनुवाद नहीं)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>दोहराया गया</translation>
     </message>
@@ -9371,6 +9356,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>अनुवाद कॉपी करें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>केवल मूल (अनुवाद नहीं)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} सहेजा नहीं जा सका। शायद यह किसी दूसरे प्रोग्राम में खुला है, या फ़ोल्डर सिर्फ़ पढ़ने के लिए है - उसे बंद करें या कोई दूसरा फ़ोल्डर चुनें, और फिर कोशिश करें।</translation>
     </message>
     <message>
         <location/>
@@ -10723,18 +10718,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>शब्द</translation>
+        <source>Library</source>
+        <translation type="unfinished">संग्रह</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">शब्द अनुभाग</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">संग्रह अनुभाग</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">वाक्य</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>शब्द</translation>
     </message>
     <message>
         <location/>
@@ -10906,7 +10906,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic शुरू नहीं हो सका क्योंकि आपके सीखने के डेटा को अपग्रेड करने से उसमें पहले से सहेजी गई जानकारी बदल जाती। कुछ भी नहीं लिखा गया। दोबारा कोशिश करने से पहले कृपया हमसे संपर्क करें।</translation>
     </message>

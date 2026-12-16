@@ -359,12 +359,7 @@
         <translation>Naghihintay ng audio…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>Bumalik sa pinakabagong mga caption</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>Ipakita rito ang boses ko: naka-on</translation>
     </message>
@@ -395,6 +390,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>Naka-lock - {keys} para i-unlock</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>Naka-lock - i-unlock sa Home o mula sa tray</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>Naka-lock - i-unlock sa Home o mula sa menu bar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>Naka-lock - i-unlock sa Home</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>Naka-lock: tumatagos na ang mga click. Para i-unlock, pindutin ang {keys} o ipahinga ang mouse sa lock sa sulok na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>Naka-lock: tumatagos na ang mga click. Para i-unlock, ipahinga ang mouse sa lock sa sulok na ito, o gamitin ang Home</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">I-lock - tumatagos ang mga click sa nasa ilalim, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home o ang tray</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home o ang menu bar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>Kaliwa sa ibaba</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>Gitna sa ibaba</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>Gitna sa itaas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>Kung saan ko inilagay</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>Alamin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Orihinal lang</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Kumokonekta ulit - susubok ulit sa {n} seg</translation>
     </message>
@@ -559,93 +640,7 @@
         <translation>Sobrang daming subok mag-sign in - susubok sa {n} seg</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>Naka-lock - {keys} para i-unlock</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>Naka-lock - i-unlock sa Home o mula sa tray</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>Naka-lock - i-unlock sa Home o mula sa menu bar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>Naka-lock - i-unlock sa Home</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>Naka-lock: tumatagos na ang mga click. Para i-unlock, pindutin ang {keys} o ipahinga ang mouse sa lock sa sulok na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>Naka-lock: tumatagos na ang mga click. Para i-unlock, ipahinga ang mouse sa lock sa sulok na ito, o gamitin ang Home</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">I-lock - tumatagos ang mga click sa nasa ilalim, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home o ang tray</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home o ang menu bar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>I-lock - tumatagos ang mga click sa nasa ilalim. Para i-unlock, ipahinga ang mouse sa lock sa sulok, o gamitin ang Home</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>Kaliwa sa ibaba</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>Gitna sa ibaba</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>Gitna sa itaas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>Kung saan ko inilagay</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>Alamin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Orihinal lang</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Mga caption ng {app}</translation>
     </message>
@@ -893,6 +888,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">Itapat ang cursor sa isang caption at i-click ang bookmark para i-save ito.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>Bumalik sa pinakabagong mga caption</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -903,11 +903,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>I-undo</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Kunin ang Plus</translation>
     </message>
@@ -1252,31 +1247,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>Lahat ng pinapatugtog ng PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Lahat ng pinapatugtog ng Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>Lahat ng iba pa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>Ikaw</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Hindi mailista ng Mac ang mga pinagmumulan ng audio. Tingnan ang pahintulot sa pag-record ng screen at audio ng system sa System Settings.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Audio ng PC</translation>
     </message>
@@ -1287,6 +1257,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>Ikaw</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>Lahat ng iba pa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>Hindi mabasa ang iyong settings, kaya ibinalik ang mga ito sa default. Nasa tabi ang lumang file bilang {name}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Hindi nabura sa PC na ito ang ilan sa iyong learning data sa {language}. I-restart ang Polyglotic, pagkatapos ay burahin ulit sa Account.</translation>
     </message>
@@ -1297,17 +1288,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>Hindi mabasa ang iyong settings, kaya ibinalik ang mga ito sa default. Nasa tabi ang lumang file bilang {name}.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Hindi mailista ng Mac ang mga pinagmumulan ng audio. Tingnan ang pahintulot sa pag-record ng screen at audio ng system sa System Settings.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>Lahat ng pinapatugtog ng PC</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Lahat ng pinapatugtog ng Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Hindi ma-caption ng Windows sa PC na ito ang iisang app lang, kaya kina-caption ng Polyglotic ang lahat ng pinapatugtog ng PC. Puwede mong subukan ulit ang mga app sa Home.</translation>
     </message>
@@ -2157,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Walang pahintulot ang Polyglotic na marinig ang pinapatugtog ng Mac</translation>
     </message>
@@ -4626,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>I-reset</translation>
     </message>
@@ -5665,14 +5660,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation type="unfinished">Tahanan</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Mga Salita</translation>
+        <source>Library</source>
+        <translation type="unfinished">Aklatan</translation>
     </message>
     <message>
         <location/>
@@ -9328,17 +9323,7 @@
         <translation>{app} - Transcript</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Orihinal lang (walang salin)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Hindi ma-save ang {name}. Baka bukas ito sa ibang program, o read-only ang folder - isara ito o pumili ng ibang folder, at subukan ulit.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>inulit</translation>
     </message>
@@ -9371,6 +9356,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>Kopyahin ang salin</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Orihinal lang (walang salin)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Hindi ma-save ang {name}. Baka bukas ito sa ibang program, o read-only ang folder - isara ito o pumili ng ibang folder, at subukan ulit.</translation>
     </message>
     <message>
         <location/>
@@ -10723,18 +10718,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Mga Salita</translation>
+        <source>Library</source>
+        <translation type="unfinished">Aklatan</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">Mga seksyon ng Mga Salita</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">Mga seksyon ng aklatan</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">Mga pangungusap</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Mga Salita</translation>
     </message>
     <message>
         <location/>
@@ -10906,7 +10906,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Hindi makapagsimula ang Polyglotic dahil mababago ng pag-upgrade sa iyong data sa pag-aaral ang impormasyong naka-save na roon. Walang isinulat. Mangyaring makipag-ugnayan sa amin bago subukang muli.</translation>
     </message>

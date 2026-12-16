@@ -209,10 +209,18 @@ uv run python -m tools.dictionaries.build   # fetches pinned sources, writes bui
 
 ## Packing the app
 
-What testers install is built by PyInstaller as one folder (decision
-0016), from the locked environment. CI does it on pushes to `main` that
-could change it, and by hand on a branch (`.github/workflows/package.yml`,
-decision 0021); here:
+PyInstaller builds the app as one folder from the locked environment
+(decision 0016). [Release](.github/workflows/release.yml) builds Windows
+packages automatically on `v*` tags. For a rehearsal on any branch, use
+**Actions > [Package](.github/workflows/package.yml) > Run workflow**.
+It checks the packed app and tries publishing to a local folder.
+
+Before tagging, run Package on `main` if there is no successful rehearsal
+on that commit or an ancestor with unchanged packaging inputs.
+[`tools.release_check`](tools/release_check.py) verifies this before the tag
+([decision 0309](docs/decisions/0309-windows-packaging-on-tags.md)).
+
+To build the folder locally, run the following commands.
 
 ```
 uv sync --locked --no-default-groups --group package
@@ -274,14 +282,16 @@ back from `updates.polyglotic.io` and checks its signature.
 ## Checks
 
 [CI](.github/workflows/ci.yml) runs Linux checks on ready, non-stacked pull
-requests from this repository and on pushes to `main` and `release/*`.
+requests from this repository and on pushes to `main`.
 Pull requests targeting `sandbox/**` and most Markdown-only changes
-skip these checks. The path filters include
-Markdown read by tests. [Secrets](.github/workflows/secrets.yml) scans
+skip these checks. The path filters include Markdown read by tests.
+Pushing a `v*` tag runs Linux checks including timing tests regardless
+of changed paths. Pushes to `release/*` branches skip CI.
+[Secrets](.github/workflows/secrets.yml) scans
 ready pull requests and pushes to `main` even for prose-only changes.
 
 The full Windows suite and UI lab run on a three-hour schedule when
-`main` changes, on eligible `release/*` pushes, on train pull requests,
+`main` changes, on `v*` tags, on train pull requests,
 and by hand ([decision 0167](docs/decisions/0167-the-release-train.md),
 DECISIONS #378). Ordinary pull requests also run them for
 [Windows CI changes](.github/workflows/windows-parts.yml). Changes to

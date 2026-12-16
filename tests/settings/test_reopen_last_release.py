@@ -207,12 +207,13 @@ def test_reopen_check_catches_planted_977_hotkey_and_legacy_key_faults(
     assert set(newest_legacy.rejected) == {"opacity", "theme"}
 
 
-@pytest.mark.parametrize("version", ("0.1.15", "0.1.16"))
-def test_0_1_15_and_0_1_16_writers_reopen_todays_files(
-    version: str, tmp_path: Path
-) -> None:
-    """0.1.15's and 0.1.16's own code reopens every file today's build writes,
-    holds every choice, and keeps them across an unrelated save."""
+@pytest.mark.parametrize(
+    "version",
+    [v for v in ("0.1.15", "0.1.17") if v != reopen_module.LAST_RELEASE],
+)
+def test_earlier_writers_reopen_todays_files(version: str, tmp_path: Path) -> None:
+    """Keep the 0.1.15 and shared 0.1.16/17 writers covered after a new release.
+    The newest writer already runs the corpus and generated cases above."""
     source = _extract_or_skip(RELEASE_WRITERS[version].commit, tmp_path / "release")
     cases = [*corpus_cases(), *generate_cases(count=50, seed=987, include_invalid=True)]
     failures = verify_round_trip_batch(source, cases, tmp_path / "work", stem=version)
@@ -276,13 +277,15 @@ def _scratch_commit(
 
 def _empty_repo(path: Path) -> Path:
     path.mkdir()
-    _git(path, "init", "-q")
+    # Scratch publishers and checkouts need no host hooks or sample templates.
+    _git(path, "init", "-q", "--template=")
     return path
 
 
 def _bare_public(publisher: Path, remote: Path) -> str:
     subprocess.run(
-        ["git", "clone", "-q", "--bare", str(publisher), str(remote)], check=True
+        ["git", "clone", "-q", "--template=", "--bare", str(publisher), str(remote)],
+        check=True,
     )
     return str(remote)
 
@@ -403,6 +406,28 @@ def test_public_settings_writer_objects_are_provisioned_before_reopen(
     assert not failures
 
 
+def test_snapshot_uses_verified_local_writer_before_fetching_from_origin(
+    tmp_path: Path,
+) -> None:
+    """Even with origin configured, a full snapshot can verify its writers offline."""
+    publisher = _empty_repo(tmp_path / "publisher")
+    original, tree = _scratch_commit(publisher, "writer")
+    checkout = _empty_repo(tmp_path / "snapshot")
+    _scratch_commit(checkout, "earlier snapshot")
+    alias, same_tree = _scratch_commit(checkout, "writer")
+    assert tree == same_tree
+    _git(checkout, "remote", "add", "origin", str(publisher))
+
+    writers = _writers((original, tree, alias))
+    assert provision_release_writers(repo_root=checkout, writers=writers) == (alias,)
+    assert not _has(checkout, original)
+
+    with pytest.raises(ReleaseSourceUnavailable, match="has desktop tree"):
+        provision_release_writers(
+            repo_root=checkout, writers=_writers((original, "0" * 40, alias))
+        )
+
+
 def test_public_settings_writer_provisioning_rejects_a_wrong_tree(
     tmp_path: Path,
 ) -> None:
@@ -481,7 +506,16 @@ def test_missing_writer_is_provisioned_from_origin_on_first_use(
     origin = _bare_public(publisher, tmp_path / "origin.git")
     checkout = tmp_path / "fresh-clone"
     subprocess.run(
-        ["git", "clone", "-q", "--depth", "1", f"file://{origin}", str(checkout)],
+        [
+            "git",
+            "clone",
+            "-q",
+            "--template=",
+            "--depth",
+            "1",
+            f"file://{origin}",
+            str(checkout),
+        ],
         check=True,
     )
     monkeypatch.setattr(
@@ -615,6 +649,8 @@ def test_release_src_cache_recovers_from_damaged_or_missing_sentinel(
         # Missing .ready sentinel and stray file inside the entry -> full rebuild.
         make_writable(entry_dir)
         make_writable(cached_src / "polyglotic_desktop")
+        # Windows also requires the file itself to be writable for unlink().
+        make_writable(entry_dir / ".ready")
         (entry_dir / ".ready").unlink()
         (cached_src / "polyglotic_desktop" / "stale.py").write_text("STALE = 1\n")
         reopen_module._set_readonly_tree(entry_dir)
@@ -627,6 +663,7 @@ def test_release_src_cache_recovers_from_damaged_or_missing_sentinel(
 
         # Sentinel present but __init__.py missing -> damaged entry is replaced.
         make_writable(rebuilt / "polyglotic_desktop")
+        make_writable(rebuilt / "polyglotic_desktop" / "__init__.py")
         (rebuilt / "polyglotic_desktop" / "__init__.py").unlink()
         reopen_module._set_readonly_tree(entry_dir)
 

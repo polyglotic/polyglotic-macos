@@ -359,12 +359,7 @@
         <translation>En attente d&apos;audio…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>Revenir aux sous-titres les plus récents</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>Afficher mes paroles ici : oui</translation>
     </message>
@@ -395,6 +390,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>Verrouillée : {keys} pour déverrouiller</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>Verrouillée : déverrouillez sur l&apos;Accueil ou depuis la zone de notification</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>Verrouillée : déverrouillez sur l&apos;Accueil ou depuis la barre des menus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>Verrouillée : déverrouillez sur l&apos;Accueil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>Verrouillée : les clics passent maintenant à travers. Pour déverrouiller, appuyez sur {keys} ou laissez la souris sur le cadenas de ce coin</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>Verrouillée : les clics passent maintenant à travers. Pour déverrouiller, laissez la souris sur le cadenas de ce coin, ou passez par l&apos;Accueil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">Verrouiller : les clics passent à ce qui est en dessous, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil ou la zone de notification</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil ou la barre des menus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>En bas à gauche</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>En bas au centre</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>En haut au centre</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>Là où je l&apos;ai mise</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>Détecter</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Original seul</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Reconnexion : nouvel essai dans {n} s</translation>
     </message>
@@ -559,93 +640,7 @@
         <translation>Trop d&apos;essais de connexion : nouvel essai dans {n} s</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>Verrouillée : {keys} pour déverrouiller</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>Verrouillée : déverrouillez sur l&apos;Accueil ou depuis la zone de notification</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>Verrouillée : déverrouillez sur l&apos;Accueil ou depuis la barre des menus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>Verrouillée : déverrouillez sur l&apos;Accueil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>Verrouillée : les clics passent maintenant à travers. Pour déverrouiller, appuyez sur {keys} ou laissez la souris sur le cadenas de ce coin</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>Verrouillée : les clics passent maintenant à travers. Pour déverrouiller, laissez la souris sur le cadenas de ce coin, ou passez par l&apos;Accueil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">Verrouiller : les clics passent à ce qui est en dessous, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil ou la zone de notification</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil ou la barre des menus</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>Verrouiller : les clics passent à ce qui est en dessous. Pour déverrouiller, laissez la souris sur le cadenas dans le coin, ou passez par l&apos;Accueil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>En bas à gauche</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>En bas au centre</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>En haut au centre</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>Là où je l&apos;ai mise</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>Détecter</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Original seul</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Sous-titres de {app}</translation>
     </message>
@@ -893,6 +888,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">Survole un sous-titre et clique sur le marque-page pour le sauvegarder.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>Revenir aux sous-titres les plus récents</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -903,11 +903,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>Annuler</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Passer à Plus</translation>
     </message>
@@ -1252,31 +1247,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>Tout ce que joue le PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Tout ce que joue le Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation type="unfinished">Tout le reste</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>Vous</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Le Mac n&apos;a pas pu lister les sources audio. Vérifiez l&apos;autorisation d&apos;enregistrement de l&apos;écran et de l&apos;audio du système dans Réglages Système.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Audio du PC</translation>
     </message>
@@ -1287,6 +1257,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>Vous</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation type="unfinished">Tout le reste</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>Vos paramètres n&apos;ont pas pu être lus, ils ont donc été réinitialisés. L&apos;ancien fichier est conservé à côté sous le nom {name}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Une partie de vos données d&apos;apprentissage en {language} n&apos;a pas pu être supprimée de ce PC. Redémarrez Polyglotic, puis supprimez-les à nouveau dans Compte.</translation>
     </message>
@@ -1297,17 +1288,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>Vos paramètres n&apos;ont pas pu être lus, ils ont donc été réinitialisés. L&apos;ancien fichier est conservé à côté sous le nom {name}.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Le Mac n&apos;a pas pu lister les sources audio. Vérifiez l&apos;autorisation d&apos;enregistrement de l&apos;écran et de l&apos;audio du système dans Réglages Système.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>Tout ce que joue le PC</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Tout ce que joue le Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Windows sur ce PC n&apos;a pas pu sous-titrer une seule application, donc Polyglotic sous-titre tout ce que joue le PC. Vous pouvez réessayer les applications sur l&apos;Accueil.</translation>
     </message>
@@ -2157,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic n&apos;est pas autorisé à entendre ce que le Mac lit</translation>
     </message>
@@ -4626,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>Réinitialiser</translation>
     </message>
@@ -5665,14 +5660,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>Accueil</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Mots</translation>
+        <source>Library</source>
+        <translation type="unfinished">Bibliothèque</translation>
     </message>
     <message>
         <location/>
@@ -9328,17 +9323,7 @@
         <translation>{app} : transcription</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Original seul (sans traduction)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Impossible d&apos;enregistrer {name}. Il est peut-être ouvert dans un autre programme, ou le dossier est en lecture seule : fermez-le ou choisissez un autre dossier, puis réessayez.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>répété</translation>
     </message>
@@ -9371,6 +9356,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>Copier la traduction</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Original seul (sans traduction)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Impossible d&apos;enregistrer {name}. Il est peut-être ouvert dans un autre programme, ou le dossier est en lecture seule : fermez-le ou choisissez un autre dossier, puis réessayez.</translation>
     </message>
     <message>
         <location/>
@@ -10723,18 +10718,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Mots</translation>
+        <source>Library</source>
+        <translation type="unfinished">Bibliothèque</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">Sections de Mots</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">Sections de la bibliothèque</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">Phrases</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Mots</translation>
     </message>
     <message>
         <location/>
@@ -10906,7 +10906,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic n’a pas pu démarrer, car la mise à niveau de vos données d’apprentissage aurait modifié des informations déjà enregistrées. Rien n’a été écrit. Veuillez nous contacter avant de réessayer.</translation>
     </message>

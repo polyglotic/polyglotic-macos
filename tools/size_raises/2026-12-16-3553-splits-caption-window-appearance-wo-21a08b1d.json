@@ -1,0 +1,8 @@
+{
+  "by": 4,
+  "date": "2026-12-16",
+  "dimension": "files",
+  "new_ceiling": 494,
+  "prior_ceiling": 490,
+  "reason": "3553 splits caption window appearance, wording, pointer state and widgets into four modules."
+}

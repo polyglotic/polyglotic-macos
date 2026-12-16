@@ -23,11 +23,11 @@ from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
-from polyglotic_desktop.ui_next.caption_window import LivePill
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
-from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
+from polyglotic_desktop.ui_next.live_pill import LivePill
+from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.side_panel import (

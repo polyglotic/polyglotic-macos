@@ -4,10 +4,15 @@ off - no file, no thread, no subscription - and, switched on and wired to
 the real `Sources` (`wire_history`), every app's lines are kept whole,
 a meeting app's like any other (1163). Made-up captions only."""
 
+import multiprocessing
+import sys
 import threading
 from contextlib import closing
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from multiprocessing.synchronize import Event
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import Qt
@@ -18,6 +23,7 @@ from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
 from tests.ui.test_sample import sources_with_sample
 from tests.ui_next.history_seed import save_history
 
+from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -30,6 +36,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import new_interface, wire_history
+from polyglotic_desktop.main.history_startup import release_archive_path
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
@@ -943,3 +950,463 @@ def test_keep_them_serializes_with_search_indexing(
         assert reopened.open_at(saved.id, 0) == transcript
 
     assert calls == [("indexed", recorder._thread), ("keep started", recorder._thread)]
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Windows-only legacy %LOCALAPPDATA%\\Polyglotic\\history.db relocation",
+)
+def test_new_interface_relocates_legacy_windows_archive_before_opening(
+    qapp: QApplication, local_data: Path, tmp_path: Path
+) -> None:
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    now = datetime.now(UTC)
+    at = now.isoformat()
+    legacy_store = SqliteHistory(legacy, rules=Retention(KeepFor.FOREVER), now=now)
+    legacy_store.add_lines(
+        SessionHeader("legacy-1", at, at, "other", "Old source", "", "", "", False),
+        [SessionLine("legacy-1", 1, at, "Legacy Windows caption.", "")],
+    )
+    legacy_store.close()
+    assert not local_data.exists()
+
+    settings_store = MemorySettingsStore(
+        {
+            "learning": "zh",
+            "history_enabled": True,
+            "history_keep_for": KeepFor.FOREVER.value,
+        }
+    )
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == local_data
+        assert local_data.is_file()
+        assert not legacy.exists()
+        assert [
+            line.original for line in built.history_archive.open_at("legacy-1", 1)
+        ] == ["Legacy Windows caption."]
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Windows-only legacy %LOCALAPPDATA%\\Polyglotic\\history.db relocation",
+)
+def test_new_interface_falls_back_to_legacy_windows_archive_on_relocation_error(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    now = datetime.now(UTC)
+    at = now.isoformat()
+    legacy_store = SqliteHistory(legacy, rules=Retention(KeepFor.FOREVER), now=now)
+    legacy_store.add_lines(
+        SessionHeader("kept-pre-020", at, at, "other", "Old source", "", "", "", True),
+        [SessionLine("kept-pre-020", 1, at, "Kept before 0.2.0.", "")],
+    )
+    legacy_store.close()
+    assert not local_data.exists()
+
+    real_rename = Path.rename
+    block_rename = True
+
+    def transient_permission_error(self: Path, dest: Path) -> Path:
+        if block_rename and self == legacy:
+            raise PermissionError("transient lock on legacy archive")
+        return real_rename(self, dest)
+
+    monkeypatch.setattr(Path, "rename", transient_permission_error)
+
+    settings_store = MemorySettingsStore(
+        {
+            "learning": "zh",
+            "history_enabled": True,
+            "history_keep_for": KeepFor.FOREVER.value,
+        }
+    )
+    # Launch 1: relocation fails -> falls back to legacy, never creates empty target DB.
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == legacy
+        assert not local_data.exists()
+        assert [
+            line.original for line in built.history_archive.open_at("kept-pre-020", 1)
+        ] == ["Kept before 0.2.0."]
+    assert not local_data.exists()
+
+    # Launch 2: lock cleared -> relocates legacy into Polyglotic Data\history.db.
+    block_rename = False
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == local_data
+        assert local_data.is_file()
+        assert not legacy.exists()
+        assert [
+            line.original for line in built.history_archive.open_at("kept-pre-020", 1)
+        ] == ["Kept before 0.2.0."]
+
+
+def _seed_two_session_wal_legacy(
+    staging: Path, legacy: Path, *, heard_word_id: str | None = None
+) -> None:
+    """Create a legacy archive with s1-ckpt in DB and s1-wal only in its WAL."""
+    now = datetime.now(UTC)
+    at = now.isoformat()
+    writer = SqliteHistory(staging, rules=Retention(KeepFor.FOREVER), now=now)
+    writer.add_lines(
+        SessionHeader("s1-ckpt", at, at, "other", "Old source", "", "", "", True),
+        [SessionLine("s1-ckpt", 1, at, "Checkpointed before 0.2.0.", "")],
+    )
+    if heard_word_id is not None:
+        writer.add_heard("s1-ckpt", [(heard_word_id, 1)])
+    writer._db.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+    reader = SqliteHistory(staging, rules=Retention(KeepFor.FOREVER), now=now)
+    reader._db.execute("BEGIN")
+    reader._db.execute("SELECT COUNT(*) FROM sessions").fetchone()
+    writer._db.execute("PRAGMA wal_autocheckpoint = 0")
+    writer.add_lines(
+        SessionHeader("s1-wal", at, at, "other", "Old source", "", "", "", True),
+        [SessionLine("s1-wal", 1, at, "Uncheckpointed WAL before 0.2.0.", "")],
+    )
+    legacy.parent.mkdir(parents=True, exist_ok=True)
+    for suffix in ("", "-wal", "-shm"):
+        src = staging.with_name(f"{staging.name}{suffix}")
+        assert src.is_file()
+        legacy.with_name(f"{legacy.name}{suffix}").write_bytes(src.read_bytes())
+    reader._db.execute("ROLLBACK")
+    reader.close()
+    writer.close()
+
+
+def _start_channel(store: bool) -> main.FirstCopy:
+    package = "Polyglotic.Polyglotic_1234567890abc" if store else None
+    host = replace(main.os_adapters(), store_package=lambda: package)
+    with patch.object(main, "os_adapters", return_value=host):
+        copy = main.this_copy([])
+    assert copy is not None
+    return copy
+
+
+def _pause_before_wal_cleanup(
+    target: Path, store: bool, paused: Event, resume: Event
+) -> None:
+    """Stop the first launch after its state checks, before its first unlink."""
+    copy = _start_channel(store)
+    wal = target.with_name("history.db-wal")
+
+    def barrier(event: str, args: tuple[object, ...]) -> None:
+        if event == "os.remove" and args[0] == str(wal) and not paused.is_set():
+            paused.set()
+            assert resume.wait(60)
+
+    sys.addaudithook(barrier)
+    try:
+        assert release_archive_path(target.parent, private_profile=False) == target
+    finally:
+        copy.lock.release()
+
+
+@pytest.mark.windows_only
+@pytest.mark.parametrize(
+    "store_first", [False, True], ids=["direct-first", "store-first"]
+)
+def test_overlapping_channels_preserve_checkpointed_and_wal_only_sessions(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    store_first: bool,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    _seed_two_session_wal_legacy(tmp_path / "seed" / "history.db", legacy)
+    ctx = multiprocessing.get_context("spawn")
+    paused, resume = ctx.Event(), ctx.Event()
+    owner = ctx.Process(
+        target=_pause_before_wal_cleanup, args=(local_data, store_first, paused, resume)
+    )
+    owner.start()
+    try:
+        assert paused.wait(30), owner.exitcode
+        contender = _start_channel(not store_first)
+        try:
+            selected = release_archive_path(local_data.parent, private_profile=False)
+        finally:
+            contender.lock.release()
+    finally:
+        resume.set()
+        owner.join(30)
+        if owner.is_alive():
+            owner.kill()
+            owner.join()
+    assert owner.exitcode == 0
+    assert local_data.is_file() and not legacy.exists()
+    with closing(
+        SqliteHistory(
+            local_data, rules=Retention(), now=datetime.now(UTC), existing=True
+        )
+    ) as reopened:
+        assert sorted((s.id, s.keep) for s in reopened.list_sessions()) == [
+            ("s1-ckpt", True),
+            ("s1-wal", True),
+        ]
+        assert [line.original for line in reopened.open_at("s1-ckpt", 1)] == [
+            "Checkpointed before 0.2.0."
+        ]
+        assert [line.original for line in reopened.open_at("s1-wal", 1)] == [
+            "Uncheckpointed WAL before 0.2.0."
+        ]
+
+    # A timeout remains unavailable even if the other launch finishes before
+    # the release reaches new_interface. Only the next launch may retry.
+    assert selected is None
+    settings = MemorySettingsStore({"learning": "zh", "history_enabled": True})
+    with (
+        caplog.at_level("WARNING"),
+        closing(DesktopApp(settings, None, ChangingAppList())) as desktop,
+        closing(
+            new_interface(
+                desktop,
+                settings,
+                None,
+                True,
+                archive_path=selected,
+                history_start=KeepFor.FOREVER,
+            )
+        ) as ui,
+    ):
+        assert ui.history_archive is None
+        assert not ui.windows.recording_available
+        assert "History is unavailable on this launch" in caplog.text
+
+
+@pytest.mark.windows_only
+def test_moved_legacy_fallback_cannot_be_recreated_before_interface_open(
+    qapp: QApplication, local_data: Path, tmp_path: Path
+) -> None:
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    _seed_two_session_wal_legacy(tmp_path / "seed" / "history.db", legacy)
+    # A Windows handle denies the first rename. Once released, the other
+    # channel can complete migration while this one is preparing its UI.
+    with legacy.open("rb"):
+        selected = release_archive_path(local_data.parent, private_profile=False)
+        assert selected == legacy
+    assert release_archive_path(local_data.parent, private_profile=False) == local_data
+    settings = MemorySettingsStore({"learning": "zh", "history_enabled": True})
+    with (
+        closing(DesktopApp(settings, None, ChangingAppList())) as desktop,
+        closing(
+            new_interface(desktop, settings, None, True, archive_path=selected)
+        ) as ui,
+    ):
+        assert ui.history_archive is None
+        assert not legacy.exists()
+        assert local_data.is_file()
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Windows-only legacy %LOCALAPPDATA%\\Polyglotic\\history.db relocation",
+)
+def test_new_interface_reunites_resumed_wal_on_relocation_error_and_recovers(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    _seed_two_session_wal_legacy(tmp_path / "staging" / "history.db", legacy)
+
+    local_data.parent.mkdir(parents=True)
+    marker = local_data.with_name(".relocating-history")
+    marker.write_bytes(b"")
+    legacy.with_name("history.db-shm").rename(local_data.with_name("history.db-shm"))
+    legacy.with_name("history.db-wal").rename(local_data.with_name("history.db-wal"))
+    assert not local_data.exists()
+
+    real_rename = Path.rename
+    block_legacy = True
+
+    def blocked_legacy_rename(self: Path, dest: Path) -> Path:
+        if block_legacy and self == legacy:
+            raise PermissionError("transient lock on legacy archive")
+        return real_rename(self, dest)
+
+    monkeypatch.setattr(Path, "rename", blocked_legacy_rename)
+
+    settings_store = MemorySettingsStore(
+        {
+            "learning": "zh",
+            "history_enabled": True,
+            "history_keep_for": KeepFor.FOREVER.value,
+        }
+    )
+    now = datetime.now(UTC).isoformat()
+    # Launch 2: resumed move fails -> reunites WAL with legacy, opens both sessions, saves s2-kept.
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == legacy
+        assert not local_data.exists()
+        assert not marker.exists()
+        assert not local_data.with_name("history.db-wal").exists()
+        assert {row.id for row in built.history_archive.list_sessions()} == {
+            "s1-ckpt",
+            "s1-wal",
+        }
+        built.history_archive.add_lines(
+            SessionHeader("s2-kept", now, now, "other", "New source", "", "", "", True),
+            [SessionLine("s2-kept", 1, now, "Kept on fallback launch.", "")],
+        )
+    assert not local_data.exists()
+
+    # Launch 3: lock cleared -> relocates all three sessions intact into Polyglotic Data\history.db.
+    block_legacy = False
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == local_data
+        assert local_data.is_file()
+        assert not legacy.exists()
+        assert not marker.exists()
+        assert {
+            (row.id, row.keep) for row in built.history_archive.list_sessions()
+        } == {("s1-ckpt", True), ("s1-wal", True), ("s2-kept", True)}
+
+
+@pytest.mark.skipif(
+    sys.platform != "win32",
+    reason="Windows-only legacy %LOCALAPPDATA%\\Polyglotic\\history.db relocation",
+)
+def test_new_interface_fails_closed_when_legacy_wal_remains_split_and_recovers(
+    qapp: QApplication,
+    local_data: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from tests.ui.fakes import chinese_tools
+
+    from polyglotic_desktop.app.history_rollout import HistoryHold
+    from polyglotic_desktop.core.learning.lookups import LookupContext
+
+    tools = chinese_tools()
+    entry = tools.lookup("电脑")[0]
+    tools.vocabulary.save(
+        entry.entry_id, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
+    )
+
+    legacy = tmp_path / "Polyglotic" / "history.db"
+    _seed_two_session_wal_legacy(
+        tmp_path / "staging" / "history.db", legacy, heard_word_id=entry.entry_id
+    )
+
+    local_data.parent.mkdir(parents=True)
+    marker = local_data.with_name(".relocating-history")
+    marker.write_bytes(b"")
+    target_wal = local_data.with_name("history.db-wal")
+    target_shm = local_data.with_name("history.db-shm")
+    legacy.with_name("history.db-shm").rename(target_shm)
+    legacy.with_name("history.db-wal").rename(target_wal)
+    legacy_before = legacy.read_bytes()
+    wal_before = target_wal.read_bytes()
+
+    real_rename = Path.rename
+    block_both = True
+
+    def compound_permission_error(self: Path, dest: Path) -> Path:
+        if block_both and self in (legacy, target_wal):
+            raise PermissionError("locked during resumed relocation and rollback")
+        return real_rename(self, dest)
+
+    monkeypatch.setattr(Path, "rename", compound_permission_error)
+
+    settings_store = MemorySettingsStore(
+        {
+            "learning": "zh",
+            "history_enabled": True,
+            "history_keep_for": KeepFor.FOREVER.value,
+        }
+    )
+    # Launch 2a (default path): fails closed without opening legacy or creating target.
+    with (
+        caplog.at_level("WARNING"),
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is None
+        assert built.windows.recording_available is False
+        assert "History is unavailable on this launch" in caplog.text
+        assert not local_data.exists()
+        assert marker.is_file()
+        assert legacy.read_bytes() == legacy_before
+        assert target_wal.read_bytes() == wal_before
+
+    # Launch 2b (explicit archive_path=legacy): fails closed and skips forget_heard_if_exists.
+    with (
+        closing(DesktopApp(settings_store, tools, ChangingAppList())) as desktop,
+        closing(
+            new_interface(
+                desktop,
+                settings_store,
+                tools,
+                per_app=True,
+                archive_path=legacy,
+                history_start=HistoryHold.NEEDS_CHOICE,
+            )
+        ) as built,
+    ):
+        assert built.history_archive is None
+        tools.vocabulary.unsave(entry.entry_id)
+        assert not local_data.exists()
+        assert marker.is_file()
+        assert legacy.read_bytes() == legacy_before
+        assert target_wal.read_bytes() == wal_before
+
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(
+            new_interface(
+                desktop, settings_store, None, per_app=True, archive_path=legacy
+            )
+        ) as built,
+    ):
+        assert built.history_archive is None
+        assert not local_data.exists()
+        assert legacy.read_bytes() == legacy_before
+        assert target_wal.read_bytes() == wal_before
+
+    # Launch 3: locks cleared -> relocates and recovers both s1-ckpt and s1-wal intact.
+    block_both = False
+    with (
+        closing(DesktopApp(settings_store, None, ChangingAppList())) as desktop,
+        closing(new_interface(desktop, settings_store, None, per_app=True)) as built,
+    ):
+        assert built.history_archive is not None
+        assert built.history_archive.path == local_data
+        assert local_data.is_file()
+        assert not legacy.exists()
+        assert not marker.exists()
+        assert {
+            (row.id, row.keep) for row in built.history_archive.list_sessions()
+        } == {("s1-ckpt", True), ("s1-wal", True)}
+        assert [
+            line.original for line in built.history_archive.open_at("s1-ckpt", 1)
+        ] == ["Checkpointed before 0.2.0."]
+        assert [
+            line.original for line in built.history_archive.open_at("s1-wal", 1)
+        ] == ["Uncheckpointed WAL before 0.2.0."]
+        assert len(built.history_archive.heard_in(entry.entry_id)) == 1

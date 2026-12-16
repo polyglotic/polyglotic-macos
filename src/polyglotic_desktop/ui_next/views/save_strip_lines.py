@@ -47,9 +47,6 @@ MAX_AUTO_SENTENCE_CAPTIONS = tunable(
     applies=Applies.NEW_WINDOWS,
 )
 
-EXACT_TRANSLATE_CAPABILITY = "translate_text"
-"""Optional server feature flag (welcome.features) enabling exact-selection translation."""
-
 _SENTENCE_END = frozenset(".!?。！？…؟۔")
 _CLOSING_WRAP = frozenset("\"')]}»”’）】」』›")
 _WORD_RE = re.compile(r"\S+")
@@ -491,7 +488,6 @@ def build_strip_lines_from_session(
     rows: Sequence[SessionLine],
     *,
     translation_language: str = "",
-    speaker_for: Callable[[SessionLine], str] | None = None,
 ) -> list[StripLine]:
     """Convert archived `SessionLine` rows into `StripLine`s with global word indices."""
     lines: list[StripLine] = []
@@ -515,11 +511,6 @@ def build_strip_lines_from_session(
         if not words:
             continue
         word_cursor += len(words)
-        speaker = (
-            speaker_for(row)
-            if speaker_for is not None
-            else ("You" if row.by_you else row.source_id)
-        )
         lines.append(
             StripLine(
                 line_index=len(lines),
@@ -527,7 +518,7 @@ def build_strip_lines_from_session(
                 line_key=row.number,
                 caption_id=str(row.number),
                 source_id=row.source_id,
-                speaker=speaker,
+                speaker="You" if row.by_you else row.source_id,
                 language=row.spoken_language,
                 translation=row.corrected_translation,
                 translation_language=translation_language,

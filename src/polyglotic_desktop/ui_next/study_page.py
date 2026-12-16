@@ -263,6 +263,7 @@ class StudyPage(QWidget):
         ended, self._ended_panel = self._ended_panel, None
         self._ended = False
         if ended is not None:
+            ended.setEnabled(False)  # prevent queued actions before deferred deletion
             ended.hide()
             self._side_layout.removeWidget(ended)
             ended.shutdown()
@@ -303,7 +304,6 @@ class StudyPage(QWidget):
         """Keep the open session view visible and mark it Ended when captions close."""
         host = self.host
         self.host, self._panel = None, None
-        self._ended = True
         if host is not None and host.in_study:
             host.leave_study()
         self._clear_ended_panel()

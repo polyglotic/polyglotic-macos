@@ -79,12 +79,12 @@ from polyglotic_desktop.ui_next.copying import TYPING
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.history_groups import GroupTranscript
 from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
     LocalKeys,
     bind_window_keys,
     edited_mark,
     key_tooltip,
 )
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
@@ -188,12 +188,10 @@ class SessionPage(TranscriptShell):
         zone: QTimeZone | None = None,
         owner: QWidget | None = None,
         as_window: bool = True,
-        on_pop_out: Callable[[], None] | None = None,
         session_state: str | None = None,
         playback: SessionPlayback | None = None,
         playback_for: Callable[[str], SessionPlayback | None] | None = None,
         delete_session: Callable[[], None] | None = None,
-        open_study: Callable[[], bool] | None = None,
         save_folder: SaveFolder | None = None,
         look: CaptionLook | None = None,
         learner: Learner | None = None,
@@ -257,7 +255,6 @@ class SessionPage(TranscriptShell):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        self._page_layout = layout
         self.playback: SessionPlayback | None = None
 
         # --- 1. Header -------------------------------------------------------
@@ -273,9 +270,7 @@ class SessionPage(TranscriptShell):
             on_export=self.save_as,
             on_more=self._open_more_menu,
             on_rename=self._rename,
-            on_pop_out=(on_pop_out or self.pop_out_wanted.emit)
-            if not as_window
-            else None,
+            on_pop_out=self.pop_out_wanted.emit if not as_window else None,
             parent=self,
         )
         layout.addWidget(header_bar)
@@ -475,7 +470,6 @@ class SessionPage(TranscriptShell):
             on_key_words_changed=lambda words: archive.update_session(
                 header.id, key_words=words
             ),
-            on_open_study=open_study,
             on_sort_new_words=self._resort_new_words,
         )
         self._review_drawer = SessionReviewDrawer(self._saved_rail, parent=self._review)
@@ -514,7 +508,6 @@ class SessionPage(TranscriptShell):
         self._saved_rail.sync_saved_visibility()
         self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
 
-        self._review_seen = review_seen
         self._saved_open = bool(
             open_saved or (not review_seen and self.saved.count() > 0)
         )
@@ -755,7 +748,7 @@ class SessionPage(TranscriptShell):
             timed_playback=self._has_timed_playback,
         )
         if not (
-            presentation.links
+            presentation.has_links
             or presentation.read_languages
             or presentation.timed_playback
         ):
@@ -843,12 +836,9 @@ class SessionPage(TranscriptShell):
         self._ensure_new_words()
 
     def _show_tab(self, saved: bool) -> None:
+        self._saved_open = saved
         if saved:
-            self._review_seen = True
-            self._saved_open = True
             self._ensure_new_words()
-        else:
-            self._saved_open = False
         self._arrange_review()
 
     def _sync_review_counts(self) -> None:

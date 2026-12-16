@@ -358,12 +358,7 @@
         <translation>รอเสียง…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>กลับไปคำบรรยายล่าสุด</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>แสดงเสียงพูดของฉันที่นี่: เปิด</translation>
     </message>
@@ -394,6 +389,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>ล็อกอยู่ - {keys} เพื่อปลดล็อก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรกหรือถาดระบบ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรกหรือแถบเมนู</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>ล็อกอยู่: ตอนนี้การคลิกจะทะลุไปข้างใต้ หากจะปลดล็อก ให้กด {keys} หรือวางเมาส์ค้างไว้ที่รูปกุญแจตรงมุมนี้</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>ล็อกอยู่: ตอนนี้การคลิกจะทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุมนี้ หรือใช้หน้าแรก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">ล็อก - การคลิกทะลุไปข้างใต้ {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรกหรือถาดระบบ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรกหรือแถบเมนู</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>ล่างซ้าย</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>ล่างกลาง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>บนกลาง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>ตำแหน่งที่ฉันวางไว้</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>ตรวจหา</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>ต้นฉบับเท่านั้น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>กำลังเชื่อมต่อใหม่ - ลองอีกใน {n} วินาที</translation>
     </message>
@@ -558,93 +639,7 @@
         <translation>ลงชื่อเข้าใช้หลายครั้งเกินไป - ลองอีกใน {n} วินาที</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>ล็อกอยู่ - {keys} เพื่อปลดล็อก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรกหรือถาดระบบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรกหรือแถบเมนู</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>ล็อกอยู่ - ปลดล็อกที่หน้าแรก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>ล็อกอยู่: ตอนนี้การคลิกจะทะลุไปข้างใต้ หากจะปลดล็อก ให้กด {keys} หรือวางเมาส์ค้างไว้ที่รูปกุญแจตรงมุมนี้</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>ล็อกอยู่: ตอนนี้การคลิกจะทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุมนี้ หรือใช้หน้าแรก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">ล็อก - การคลิกทะลุไปข้างใต้ {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรกหรือถาดระบบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรกหรือแถบเมนู</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>ล็อก - การคลิกทะลุไปข้างใต้ หากจะปลดล็อก ให้วางเมาส์ค้างไว้ที่รูปกุญแจตรงมุม หรือใช้หน้าแรก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>ล่างซ้าย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>ล่างกลาง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>บนกลาง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>ตำแหน่งที่ฉันวางไว้</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>ตรวจหา</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>ต้นฉบับเท่านั้น</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>คำบรรยาย {app}</translation>
     </message>
@@ -891,6 +886,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">เลื่อนตัวชี้ไปที่คำบรรยายแล้วคลิกบุ๊กมาร์กเพื่อบันทึก</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>กลับไปคำบรรยายล่าสุด</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -901,11 +901,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>เลิกทำ</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">รับ Plus</translation>
     </message>
@@ -1248,31 +1243,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>ทุกเสียงที่พีซีเล่น</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>ทุกเสียงที่ Mac เล่น</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>อย่างอื่นทั้งหมด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>คุณ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Mac แสดงรายการแหล่งเสียงไม่ได้ โปรดตรวจสอบสิทธิ์การบันทึกหน้าจอและเสียงของระบบในการตั้งค่าระบบ</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">เสียงจากพีซี</translation>
     </message>
@@ -1283,6 +1253,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>คุณ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>อย่างอื่นทั้งหมด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>อ่านการตั้งค่าของคุณไม่ได้ จึงรีเซ็ตแล้ว ไฟล์เดิมเก็บไว้ข้างกันในชื่อ {name}</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>ลบข้อมูลการเรียนภาษา{language}บางส่วนออกจากพีซีเครื่องนี้ไม่ได้ เริ่ม Polyglotic ใหม่ แล้วลบอีกครั้งที่หน้าบัญชี</translation>
     </message>
@@ -1293,17 +1284,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>อ่านการตั้งค่าของคุณไม่ได้ จึงรีเซ็ตแล้ว ไฟล์เดิมเก็บไว้ข้างกันในชื่อ {name}</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Mac แสดงรายการแหล่งเสียงไม่ได้ โปรดตรวจสอบสิทธิ์การบันทึกหน้าจอและเสียงของระบบในการตั้งค่าระบบ</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>ทุกเสียงที่พีซีเล่น</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>ทุกเสียงที่ Mac เล่น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Windows บนพีซีเครื่องนี้แยกเสียงแอปเดียวไม่ได้ Polyglotic จึงทำคำบรรยายให้ทุกเสียงที่พีซีเล่น ลองแอปอีกครั้งได้ที่หน้าแรก</translation>
     </message>
@@ -2149,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic ไม่ได้รับอนุญาตให้ฟังเสียงที่ Mac เล่น</translation>
     </message>
@@ -4600,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>รีเซ็ต</translation>
     </message>
@@ -5634,14 +5629,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>หน้าแรก</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>คำศัพท์</translation>
+        <source>Library</source>
+        <translation type="unfinished">คลังคำ</translation>
     </message>
     <message>
         <location/>
@@ -9276,17 +9271,7 @@
         <translation>{app} - บันทึกคำบรรยาย</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>ต้นฉบับเท่านั้น (ไม่แปล)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>บันทึก {name} ไม่ได้ อาจเปิดอยู่ในโปรแกรมอื่น หรือโฟลเดอร์อาจอ่านได้อย่างเดียว - ปิดไฟล์หรือเลือกโฟลเดอร์อื่น แล้วลองอีกครั้ง</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>พูดแทน</translation>
     </message>
@@ -9319,6 +9304,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>คัดลอกคำแปล</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>ต้นฉบับเท่านั้น (ไม่แปล)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>บันทึก {name} ไม่ได้ อาจเปิดอยู่ในโปรแกรมอื่น หรือโฟลเดอร์อาจอ่านได้อย่างเดียว - ปิดไฟล์หรือเลือกโฟลเดอร์อื่น แล้วลองอีกครั้ง</translation>
     </message>
     <message>
         <location/>
@@ -10655,18 +10650,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>คำศัพท์</translation>
+        <source>Library</source>
+        <translation type="unfinished">คลังคำ</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">ส่วนคำศัพท์</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">ส่วนของคลังคำ</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">ประโยค</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>คำศัพท์</translation>
     </message>
     <message>
         <location/>
@@ -10836,7 +10836,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic ไม่สามารถเริ่มทำงานได้ เนื่องจากการอัปเกรดข้อมูลการเรียนรู้ของคุณจะเปลี่ยนข้อมูลที่บันทึกไว้แล้ว ไม่มีการเขียนข้อมูลใด ๆ โปรดติดต่อเราก่อนลองอีกครั้ง</translation>
     </message>

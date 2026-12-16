@@ -78,14 +78,20 @@ def user() -> str:
         return ""
 
 
-def copy_name(data: Path, user: str) -> str:
+def copy_name(data: Path, user: str, *, package: str | None = None) -> str:
     """The name the copy for `user` and the data folder `data` holds its lock
-    and listens under: the same for any spelling of the same folder."""
+    and listens under: the same for any spelling of the same folder.
+
+    When `package` is non-empty (an MSIX package family name), include it so
+    Store and direct installs derive distinct mutex/socket names while
+    `package=None` keeps the exact legacy hash."""
     try:
         folder = data.resolve()
     except OSError:  # not there, or unreadable: as given, made whole
         folder = data.absolute()
     key = f"{user.casefold()}\n{os.path.normcase(str(folder))}"
+    if package:
+        key = f"{key}\n{package.casefold()}"
     return "Polyglotic-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
 
 

@@ -240,7 +240,10 @@ def test_a_mac_release_is_velopacks_packages_checked_and_its_feed_left_unsigned(
     assert built < restore < release
     run = runs[release]
     assert "inputs.release" in steps[release]["if"]
-    assert run.index("Authority=Polyglotic Mac Signing") < run.index("pack.sh")
+    assert run.index("macos_notary.sh signed dist/Polyglotic.app") < run.index(
+        "pack.sh"
+    )
+    assert steps[release]["env"]["POLYGLOTIC_NOTARIZE"] == "1"
     assert 'release_notes "$TAG" --out "$notes"' in run
     assert run.rstrip().endswith("shasum -a 256 -c SHA256SUMS")
     assert "tools.package.macos_release check build/package/release" in run

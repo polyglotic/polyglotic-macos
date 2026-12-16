@@ -215,8 +215,8 @@ jobs:
       - name: Velopack's packing tool, at the version in .config/dotnet-tools.json
         run: dotnet tool restore
 
-      # A release, a hotfix or a dry run: built once, from source, as
-      # Package builds main. A dry run also rehearses a promotion on it.
+      # Releases, hotfixes and dry runs build once from source using the
+      # same steps as Package. A dry run also rehearses a promotion.
       - name: Build and pack (package.yml's steps)
         if: needs.tag.outputs.build == 'true'
         uses: ./.github/actions/build-and-pack
@@ -309,8 +309,7 @@ jobs:
 
       # Upload; fetch the feed back as served; check it's our merge; sign it
       # (with the key) and upload the signature; record it (decision 0020).
-      # package.yml runs the same script against a folder on every pull
-      # request that could change it.
+      # The manual Package rehearsal runs this script against a folder.
       - name: Upload, then check, sign and record the feed as served
         if: github.ref_type == 'tag' && env.HAS_R2 == 'true' && env.CHANNEL != ''
         env:

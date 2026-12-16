@@ -12,7 +12,6 @@ from tools.release_check import (
     main_is_green,
     migration_count,
     notes_written,
-    package_paths,
     schemas_since_last_release,
 )
 
@@ -21,7 +20,6 @@ from tools import release_check
 SHA = "c" * 40
 OLDER = "b" * 40
 NEWER = "d" * 40
-PACKAGE_YML = Path(release_check.REPO, ".github", "workflows", "package.yml")
 NOTES = "## Unreleased\n\n### New\n\n## 0.1.0 - 2026-11-12\n\n### New\n\n- First.\n"
 
 
@@ -29,7 +27,7 @@ def fake_git(
     files: dict[str, str] | None = None,
     on_main: bool = True,
     ancestors: tuple[str, ...] = (OLDER,),
-    changed: str = "",
+    changed: str | None = "",
     tag: str | None = None,
 ) -> release_check.Git:
     """git as the check calls it: `show REF:PATH`, `merge-base --is-ancestor`,
@@ -44,7 +42,14 @@ def fake_git(
                 return "" if on_main else None
             return "" if args[2] in ancestors else None
         if args[0] == "diff":
-            return changed
+            if changed is None:
+                return None
+            paths = args[args.index("--") + 1 :]
+            return "\n".join(
+                name
+                for name in changed.splitlines()
+                if any(Path(name).match(p) or name.startswith(p + "/") for p in paths)
+            )
         if args[0] == "describe":
             return tag
         raise AssertionError(args)
@@ -71,21 +76,50 @@ def run(
     }
 
 
-PACKAGE_FILES = {
-    f"{SHA}:.github/workflows/package.yml": PACKAGE_YML.read_text(encoding="utf-8")
-}
+def test_package_must_be_dispatched_on_main_before_tagging() -> None:
+    git = fake_git(changed=None)
+    ineligible = [
+        dict(run(SHA), event="push"),
+        dict(run(SHA), headBranch="feature"),
+        run(SHA, "cancelled"),
+    ]
+    missing = main_is_green(SHA, git, fake_runs([run(SHA)], ineligible))
+    assert not missing.passed and "Dispatch package.yml on main" in missing.evidence[-1]
+    assert main_is_green(SHA, git, fake_runs([run(SHA)], [run(SHA)])).passed
+    for newer in (run(SHA, "failure"), run(SHA, "", "in_progress")):
+        item = main_is_green(SHA, git, fake_runs([run(SHA)], [newer, run(SHA)]))
+        assert not item.passed
 
 
-def test_package_paths_are_package_ymls_own() -> None:
-    paths = package_paths(PACKAGE_YML.read_text(encoding="utf-8"))
-    assert "src" in paths
-    assert "uv.lock" in paths
+@pytest.mark.parametrize(
+    "changed",
+    [
+        "src/app.py",
+        "tools/package/build.py",
+        "tools/dictionaries/sources.py",
+        "tools/i18n/__main__.py",
+        "translations/polyglotic_en.ts",
+        ".github/actions/build-and-pack/action.yml",
+        ".github/workflows/package.yml",
+        ".config/dotnet-tools.json",
+        "uv.lock",
+        ".python-version",
+        "pyproject.toml",
+        "THIRD_PARTY_NOTICES.md",
+        None,
+    ],
+)
+def test_older_package_needs_a_clean_diff_of_build_inputs(changed: str | None) -> None:
+    item = main_is_green(
+        SHA, fake_git(changed=changed), fake_runs([run(SHA)], [run(OLDER)])
+    )
+    assert not item.passed and "Dispatch package.yml on main" in item.evidence[-1]
 
 
-def test_main_green_and_package_passed_before_it_with_nothing_changed() -> None:
+def test_package_passed_before_a_notes_only_change() -> None:
     item = main_is_green(
         SHA,
-        fake_git(PACKAGE_FILES),
+        fake_git(changed="RELEASE-NOTES.md\n"),
         fake_runs([run(SHA)], [run(NEWER), run(OLDER, "cancelled"), run(OLDER)]),
     )
     assert item.passed, item.evidence
@@ -96,37 +130,31 @@ def test_main_green_and_package_passed_before_it_with_nothing_changed() -> None:
     ("git", "ci", "package", "says"),
     [
         (
-            fake_git(PACKAGE_FILES, on_main=False),
+            fake_git(on_main=False),
             [run(SHA)],
             [run(SHA)],
             "isn't on origin/main",
         ),
-        (fake_git(PACKAGE_FILES), [], [run(SHA)], "CI hasn't run"),
+        (fake_git(), [], [run(SHA)], "CI hasn't run"),
         (
-            fake_git(PACKAGE_FILES),
+            fake_git(),
             [run(SHA, "", "in_progress")],
             [run(SHA)],
             "in_progress",
         ),
         (
-            fake_git(PACKAGE_FILES),
+            fake_git(),
             [run(SHA, "failure")],
             [run(SHA)],
             "CI on ccccccc: failure",
         ),
         (
-            fake_git(PACKAGE_FILES),
+            fake_git(),
             [run(SHA)],
             [run(SHA, "failure")],
             "Package on ccccccc: failure",
         ),
-        (
-            fake_git(PACKAGE_FILES, changed="src/a.py\n"),
-            [run(SHA)],
-            [run(OLDER)],
-            "run Package by hand",
-        ),
-        (fake_git(PACKAGE_FILES), [run(SHA)], [run(NEWER)], "no Package run"),
+        (fake_git(), [run(SHA)], [run(NEWER)], "no Package run"),
     ],
 )
 def test_main_isnt_green(
@@ -146,7 +174,7 @@ def test_only_a_full_dispatch_on_the_exact_main_commit_qualifies() -> None:
         run(OLDER),
         run(SHA, "cancelled"),
     ]
-    git = fake_git(PACKAGE_FILES)
+    git = fake_git()
     missing = main_is_green(SHA, git, fake_runs(partial, [run(SHA)]))
     assert not missing.passed and "Dispatch ci.yml" in missing.evidence[0]
     failed = [*partial, run(SHA, "failure"), run(SHA)]
@@ -360,12 +388,7 @@ def test_no_feed_keys_is_said() -> None:
 def test_the_report_fails_on_any_item_and_reminds_of_the_live_server_and_the_tag() -> (
     None
 ):
-    files = (
-        PACKAGE_FILES
-        | {f"{SHA}:RELEASE-NOTES.md": NOTES}
-        | schema_files(SHA, 5, 2)
-        | app_files()
-    )
+    files = {f"{SHA}:RELEASE-NOTES.md": NOTES} | schema_files(SHA, 5, 2) | app_files()
     items = release_check.check(
         "0.1.0",
         SHA,

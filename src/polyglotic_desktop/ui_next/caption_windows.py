@@ -153,11 +153,11 @@ from polyglotic_desktop.ui_next.languages import (
     target_languages,
 )
 from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
     LocalKeys,
     SavedOccurrences,
     save_hint,
 )
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.lookup_card import Action, LookupCard
 from polyglotic_desktop.ui_next.reading_lines import language_of
 from polyglotic_desktop.ui_next.resize_handle import PanelResizeCursor
@@ -173,7 +173,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
     JoinedChoices,
     LineChoices,
     Notice,
-    WindowChoices,
     slowed_now,
     stepped,
 )
@@ -211,17 +210,6 @@ def _tr(text: str) -> str:
     return QApplication.translate("CaptionWindows", text)
 
 
-def undo_line(text: str) -> str:
-    """A notice line's words with Undo after them, a link whose click is
-    the step "undo" (polyglotic-hq 587) - the words escaped: a preset's name
-    is the learner's."""
-    undo = html.escape(_tr("Undo"))
-    return (
-        f'{html.escape(text)} &nbsp;<a href="undo" style="color: {ACCENT};'
-        f' text-decoration: none; font-weight: 600;">{undo}</a>'
-    )
-
-
 log = logging.getLogger(__name__)
 """Each window shown, hidden or closed, and why - by its place in the list,
 never its app's name (polyglotic-hq 272: catching "the caption window
@@ -243,9 +231,6 @@ class CaptionWindows(QObject):
     languages_changed = Signal()
     """A window's language changed, or the windows or who shows my speech
     did: the server's settings follow (`targets`)."""
-    sizes_changed = Signal()
-    """A window's caption size or translation size changed (655): Settings >
-    Look follows."""
     mic_wanted = Signal(bool)
     """Whether any window shows my speech: the mic is captured only then."""
     lock_wanted = Signal()
@@ -885,10 +870,7 @@ class CaptionWindows(QObject):
         if self.music_player(window.key):  # new windows don't start on its Detect
             last = replace(last, spoken_language=self.stored.last.spoken_language)
         self.stored.last = last
-        size_moved = before is None or before.language_sizes != choices.language_sizes
         self._save.start()
-        if size_moved:
-            self.sizes_changed.emit()
 
     def _set_opacity(self, window: CaptionWindow, opacity: float) -> None:
         """Change and save only this caption column's panel opacity."""
@@ -973,26 +955,6 @@ class CaptionWindows(QObject):
         elif not self.original_only:
             kept.pop(window.key, None)
 
-    def current_language_sizes(self) -> tuple[tuple[Language, float], ...]:
-        """The first window's current languages and their sizes for Look."""
-        ordered = self._ordered()
-        if ordered:
-            choices = ordered[0].choices
-            codes = ordered[0].size_languages()
-        else:
-            choices = self.stored.last
-            codes = tuple(
-                dict.fromkeys(code for code in (choices.spoken, choices.target) if code)
-            )
-        return tuple((code, choices.language_sizes.get(code, 1.0)) for code in codes)
-
-    def set_current_language_size(self, index: int, size: float) -> None:
-        pair = self.current_language_sizes()
-        if index < len(pair):
-            ordered = self._ordered()
-            if ordered:
-                self.set_language_size(ordered[0], pair[index][0], size)
-
     def _size_languages_changed(self, window: CaptionWindow) -> None:
         pending = self.stored.pending_spoken_sizes.get(window.key)
         if pending is not None:
@@ -1002,7 +964,6 @@ class CaptionWindows(QObject):
                 if spoken not in window.choices.language_sizes:
                     self.set_language_size(window, str(spoken), pending)
                 self._save.start()
-        self.sizes_changed.emit()
 
     def set_language_size(
         self, window: CaptionWindow, language: str, size: float
@@ -1021,7 +982,6 @@ class CaptionWindows(QObject):
         window.set_language_sizes(sizes)
         self._changed(window)
         self._save.start()
-        self.sizes_changed.emit()
 
     def _asks_set_up(self) -> bool:
         """Whether a window opening now asks its languages: every one, until
@@ -1139,23 +1099,10 @@ class CaptionWindows(QObject):
         if window is not None:
             window.set_show_mic(on)
 
-    def reset_places(self, text_size: bool = False) -> None:
-        """Every window back at its default place - the joined window too,
-        while joined - and, with the look's Reset to defaults, its caption and
-        translation sizes (109's section 4, 655)."""
-        cap, trans = WindowChoices().text_size, WindowChoices().translation_size
+    def reset_places(self) -> None:
+        """Return every caption window, including the joined one, to its default position."""
         for window in self.windows.values():
             window.reset_position()
-            if text_size:
-                window.set_text_size(cap)
-                window.set_translation_size(trans)
-        if text_size:
-            self.stored.pending_spoken_sizes.clear()
-            for window in self.windows.values():
-                window.choices = replace(window.choices, language_sizes={})
-                window.set_language_sizes({})
-            self._save.start()
-            self.sizes_changed.emit()
         if self.joined_window is not None:
             self.joined_window.reset_position()
 
@@ -1579,30 +1526,6 @@ class CaptionWindows(QObject):
             if recolour:
                 self.joined_window.restyle()  # its controls on the new panel
 
-    def set_caption_sizes(self, size: float) -> None:
-        """Every window's caption size at `size` (independent of translation
-        size), and every new one's: Settings > Look's (polyglotic-hq 655)."""
-        low, high = CAPTION_TEXT_SIZES
-        size = round(min(high, max(low, size)), 2)
-        for window in self.windows.values():
-            window.set_text_size(size)
-        if self.stored.last.text_size != size:
-            self.stored.last = replace(self.stored.last, text_size=size)
-            self._save.start()
-        self.sizes_changed.emit()
-
-    def set_translation_sizes(self, size: float) -> None:
-        """Every window's translation at `size` (independent of caption size),
-        and every new one's: Settings > Look's (polyglotic-hq 593, 655)."""
-        low, high = CAPTION_TEXT_SIZES
-        size = round(min(high, max(low, size)), 2)
-        for window in self.windows.values():
-            window.set_translation_size(size)
-        if self.stored.last.translation_size != size:
-            self.stored.last = replace(self.stored.last, translation_size=size)
-            self._save.start()
-        self.sizes_changed.emit()
-
     def set_settle_after(self, seconds: float) -> None:
         """How long shown text may still change (decision 0099): every
         window's captions settle after this from now on."""
@@ -1701,14 +1624,6 @@ class CaptionWindows(QObject):
         for target in targets:
             target.show_kept_notice(choose)
         return bool(targets)
-
-    def offer_undo(self, text: str, seconds: float) -> None:
-        """`text`, what a preset step lost, with Undo after it on every
-        window's notice line for `seconds` (polyglotic-hq 587): a click on
-        Undo in any of them is the step "undo"."""
-        line = undo_line(text)
-        for window in self.windows.values():
-            window.show_notice(line, seconds)
 
     def offer_upgrade(self, text: str) -> None:
         """`text`, what's left of a capped plan's allowance, with Get Plus

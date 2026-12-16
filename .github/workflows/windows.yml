@@ -2,8 +2,8 @@
 # part of CI, on the self-hosted Windows runners (decision 0025), about 20-30
 # minutes each; Checks on any runner labelled `checks` (decision 0232). Called, not run on its own (decision 0167, polyglotic-hq
 # 379, the release train):
-# - by ci.yml on a three-hour schedule when main changes, on eligible
-#   release/* pushes, train PRs and manual dispatch (DECISIONS #378).
+# - by ci.yml on a three-hour schedule when main changes, on version
+#   tags, train PRs and manual dispatch (DECISIONS #378).
 # - by windows-parts.yml on a pull request that changes the Windows-only
 #   parts (that workflow's `paths` list).
 # windows-dependencies.yml covers dependency smoke tests separately.

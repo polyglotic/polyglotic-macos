@@ -33,14 +33,14 @@ from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
-from polyglotic_desktop.ui_next import style, transcript_window
+from polyglotic_desktop.ui_next import style, transcript_canvas, transcript_window
 from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_LINE_ROLE,
     PLAYING_WORD_ROLE,
     ArchivePresentation,
 )
 from polyglotic_desktop.ui_next.history_page import HistoryPage, _HistoryLearner
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
@@ -246,7 +246,7 @@ def test_replay_lights_fast_words_and_their_translated_spans(
         painted[:] = marked
         return rects(laid, marked)
 
-    monkeypatch.setattr(transcript_window, "word_rects", observe_paint)
+    monkeypatch.setattr(transcript_canvas, "word_rects", observe_paint)
     page = HistoryPage(archive, caption_look=lambda: LOOK)
     page.playback_for = lambda _: footer
     try:

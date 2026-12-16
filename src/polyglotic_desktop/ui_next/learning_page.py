@@ -863,7 +863,7 @@ class LearningPage(Page):
         )
         self.settings_link.clicked.connect(self.settings_wanted)
         self.words_link = _quiet_link(
-            QApplication.translate("MainWindow", "Words"), "learning.words"
+            QApplication.translate("MainWindow", "Library"), "learning.words"
         )
         self.words_link.clicked.connect(self.words_wanted)
         self.account_link = _quiet_link(

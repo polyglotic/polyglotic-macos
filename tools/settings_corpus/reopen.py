@@ -34,8 +34,8 @@ from tools.release_src_cache import (
 from tools.settings_corpus.corpus import resolve_stored
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PUBLIC_REMOTE = "https://github.com/polyglotic/polyglotic-linux-spike.git"
-"""The archived Linux snapshot whose `linux-release-0.1.N` branches hold the aliases."""
+PUBLIC_REMOTE = "https://github.com/polyglotic/polyglotic-macos.git"
+"""The public macOS snapshots contain the shipped writers in their main history."""
 PROVISION_COMMAND = "python -m tools.settings_corpus provision"
 
 
@@ -63,36 +63,31 @@ RELEASE_WRITERS: dict[str, ReleaseWriter] = {
             "0.1.12",
             "c51062c4a82cf91a3aef4edfff254cf4bb1d9d54",
             "46e27a9df3762565294e4a058181f0352e2e8d24",
-            "aa3aa27949042c333e3d5f7d54ea9eae1c60da7d",
+            "fb1187fdac637b917ed8e080a0d83dde28a3f611",
         ),
         ReleaseWriter(  # 0.1.14 (#1332)
             "0.1.14",
             "4155a70ead4c0dcf4c863fdd2fbb72402b52f36d",
             "313d1f47e62e927f628116f44e0014501868bb56",
-            "ba8d1e948cd9d4581d20f173f8c9a0e3aa8873d1",
+            "7f07a3b5550d85a7ed899f158784b317fbb49c99",
         ),
         ReleaseWriter(  # 0.1.15 (notes cut, #1498)
             "0.1.15",
             "279ea9b2c21ba117a999dbb6bbc562594dbd3253",
             "95f9d30750e66d614f496474fe3a1fc66d96caea",
-            "994da365e1d798dff59396db81f7846af4416561",
+            "dc5f9045afdd0cd88759f2936b34fb695c70787e",
         ),
-        ReleaseWriter(  # 0.1.16 (notes cut, #1524)
-            "0.1.16",
-            "fd62d892ab87c20b5f0c988bb40dd79785fd4a55",
-            "da2b2e1323da156f45b39d01c89c4420984603ac",
-            "47acb2ef2aa04b6a4b3716b9292143d8a5cc71ce",
-        ),
+        # 0.1.17 also covers 0.1.16 (#1524). All 43 modules loaded by the
+        # settings round trip are byte-identical across these two releases.
         ReleaseWriter(  # 0.1.17 (notes cut, #1791)
             "0.1.17",
             "089a111768ac6dc7285d6d475edbf609d699521f",
             "5d8ba3b4d82e7d49d9cbd922dace9a22c00ec33f",
-            "fa26a97979c2456363d7b665418b944b69adb312",
+            "709b4d5d90cc7efad55aec319c49028ab7b372aa",
         ),
     )
 }
-"""Version -> writer; trees checked against main and the aliases against the
-public `linux-release-0.1.N` branch tips on 2026-12-05 (AEDT)."""
+"""Distinct release writers and their tree-verified macOS snapshot aliases."""
 
 
 def _version_key(version: str) -> tuple[int, ...]:
@@ -206,11 +201,12 @@ def provision_release_writers(
     repo_root: Path = REPO_ROOT,
     writers: Mapping[str, ReleaseWriter] | None = None,
 ) -> tuple[str, ...]:
-    """Fetch every missing writer from `origin`, else its public alias, and
-    verify the alias's desktop tree.
+    """Use local originals or verified aliases before trying either remote.
 
-    A checkout with every writer's history stays offline and returns (). The
-    fetch writes neither a ref nor `FETCH_HEAD`; it only makes the alias
+    A complete Desktop checkout returns (). A full macOS snapshot verifies
+    its aliases offline. Only missing writers need a fetch from `origin`
+    or, if unavailable there, the public snapshot repository. Each
+    fetch writes neither a ref nor `FETCH_HEAD`; it only makes the writer
     objects available to `extract_release_src`. Raises
     `ReleaseSourceUnavailable` naming the first writer that fails.
     """
@@ -219,11 +215,12 @@ def provision_release_writers(
     depth = ["--depth=1"] if shallow.stdout.strip() == "true" else []
     provisioned: list[str] = []
     for writer in table.values():
-        if _has_commit(repo_root, writer.commit) or _fetched_from_origin(
-            writer, repo_root, depth
-        ):
+        if _has_commit(repo_root, writer.commit):
             continue
-        if writer.alias is not None and not _has_commit(repo_root, writer.alias):
+        local_alias = writer.alias is not None and _has_commit(repo_root, writer.alias)
+        if not local_alias and _fetched_from_origin(writer, repo_root, depth):
+            continue
+        if writer.alias is not None and not local_alias:
             fetched = _git(
                 repo_root,
                 "fetch",

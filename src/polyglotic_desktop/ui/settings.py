@@ -761,17 +761,10 @@ class AppSettings:
             "language_choices"
         ):
             found["language_links_chosen"] = False
-        # a switch nobody changed follows today's default (478); settings
-        # without the record (0.1.7 and before, or not valid) can't say
-        # which were changed, so each valid one they hold counts as changed -
-        # but no reading lines (`[]`), which every untouched file holds: they
-        # were never on by default, so they follow it now (polyglotic-hq 511,
-        # the user, 2026-11-18: "default pinyin/script assistance on"). A
-        # learner who turned them on and off again before can't be told apart
-
-        # Keep format markers for retired and future settings so an
-        # unrelated save remains byte-equivalent. Default-following checks
-        # only ask for their own names, so foreign markers are harmless.
+        # Unchanged settings follow today's defaults (478). Without a valid
+        # record (including 0.1.7 and earlier), count each valid field as
+        # chosen except empty reading lines, the old default (511).
+        # Preserve retired and future change markers on unrelated saves.
         changed = found.get("changed")
         if changed is None:
             changed = tuple(
@@ -798,11 +791,18 @@ class AppSettings:
         for name in FOLLOW_DEFAULT:
             if name not in changed:
                 found.pop(name, None)
-        # what's captioned is one choice (484): apps picked by a learner who
-        # never chose everything the PC plays - in a record begun while its
-        # default was off, or a file without it - are captioned, not everything
-        if found.get("apps") and "whole_system" not in changed:
+        # Picked apps override the whole-system default (484).
+        apps = found.get("apps", ())
+        if apps and "whole_system" not in changed:
             found["whole_system"] = False
+        # An empty key means the primary live session (#2123). Dropping it
+        # must never widen capture, even after saving and reopening.
+        if "" in apps:
+            found["apps"] = tuple(key for key in apps if key)
+            if not found["apps"] and "whole_system" not in changed:
+                found["changed"] = (*changed, "whole_system")
+            if len(found["apps"]) == 1:
+                found["everything_else"] = False
         # a text size 0.1.9 or before kept on its steps, chosen: the nearest
         # of today's, and a choice (decision 0244; its Normal follows today's)
         old_size = _old_text_size(as_filed)

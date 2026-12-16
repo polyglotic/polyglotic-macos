@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import sqlite3
 import sys
 import tempfile
@@ -16,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from polyglotic_desktop.adapters.japanese_split import JapaneseSplit
+from polyglotic_desktop.core.lexicon.basic import EmptyDictionaryFile
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.english import words as spaced_words
 from polyglotic_desktop.ports.dictionary import EntryRecord
@@ -57,7 +57,6 @@ _TATOEBA_LANGUAGE = {"zh": "cmn", "ja": "jpn", "es": "spa", "en": "eng", "ar": "
 @dataclass(frozen=True)
 class Sentence:
     sentence_id: int
-    language: str
     text: str
     author: str
     licence: str
@@ -74,37 +73,6 @@ class Pick:
     translation_sentence_id: int
     translation_author: str
     translation_licence: str
-
-
-def read_export(folder: Path) -> tuple[dict[int, Sentence], dict[int, set[int]]]:
-    """Read the three tab-separated files in a dated Tatoeba export."""
-    cc0: set[int] = set()
-    with (folder / "sentences_CC0.csv").open(encoding="utf-8", newline="") as source:
-        for row in csv.reader(source, delimiter="\t"):
-            if row and row[0].isdigit():
-                cc0.add(int(row[0]))
-    sentences: dict[int, Sentence] = {}
-    with (folder / "sentences_detailed.csv").open(
-        encoding="utf-8", newline=""
-    ) as source:
-        for row in csv.reader(source, delimiter="\t"):
-            if len(row) >= 4 and row[0].isdigit():
-                sentence_id = int(row[0])
-                sentences[sentence_id] = Sentence(
-                    sentence_id,
-                    row[1],
-                    row[2],
-                    row[3],
-                    LICENCE_CC0 if sentence_id in cc0 else LICENCE_CC_BY,
-                )
-    links: dict[int, set[int]] = defaultdict(set)
-    with (folder / "links.csv").open(encoding="utf-8", newline="") as source:
-        for row in csv.reader(source, delimiter="\t"):
-            if len(row) >= 2 and row[0].isdigit() and row[1].isdigit():
-                left, right = map(int, row[:2])
-                links[left].add(right)
-                links[right].add(left)
-    return sentences, dict(links)
 
 
 def _splitter(
@@ -127,7 +95,7 @@ def _splitter(
     ]
 
 
-class _SplitData:
+class _SplitData(EmptyDictionaryFile):
     """A build-time dictionary file for Chinese's caption splitter."""
 
     def __init__(
@@ -158,41 +126,6 @@ class _SplitData:
 
     def frequency_ranks(self) -> Mapping[str, int]:
         return self._ranks
-
-    def records(self, word: str) -> Sequence[EntryRecord]:
-        return ()
-
-    def records_by_meaning(
-        self, english_word: str, limit: int
-    ) -> Sequence[EntryRecord]:
-        return ()
-
-    def lemma(self, word: str) -> str | None:
-        return None
-
-    def form_reading(self, word: str) -> str:
-        return ""
-
-    def record(self, entry_id: str) -> EntryRecord | None:
-        return None
-
-    def merged_ids(self) -> Sequence[str]:
-        return ()
-
-    def words_ranked(self, last: int) -> Sequence[int]:
-        return ()
-
-    def headwords_ranked(self, after: int, limit: int) -> Sequence[tuple[str, int]]:
-        return ()
-
-    def headwords_at_levels(self, scheme: str) -> Sequence[tuple[str, int, int | None]]:
-        return ()
-
-    def words_at_levels(self, scheme: str) -> Mapping[int, int]:
-        return {}
-
-    def meanings(self, entry_id: str) -> tuple[str, ...] | None:
-        return None
 
 
 def select(
@@ -277,7 +210,7 @@ def select(
                 (int(row[0]), int(row[1]))
                 for line in file
                 if len(row := line.split("\t", 2)) >= 2
-                if len(row) >= 2 and row[0].isdigit() and row[1].strip().isdigit()
+                if row[0].isdigit() and row[1].strip().isdigit()
             )
             pair.executemany("INSERT INTO raw_links VALUES (?, ?)", rows)
         pair.execute("""
@@ -300,7 +233,7 @@ def select(
                 (
                     (int(value),)
                     for line in file
-                    if (value := line.partition("\t")[0]).isdigit()
+                    if (value := line.partition("\t")[0].rstrip("\r\n")).isdigit()
                 ),
             )
 
@@ -338,7 +271,6 @@ def select(
                         continue
                     sentence = Sentence(
                         sentence_id,
-                        source_language,
                         text,
                         author,
                         LICENCE_CC0 if is_cc0 else LICENCE_CC_BY,

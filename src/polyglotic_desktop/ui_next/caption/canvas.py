@@ -44,7 +44,6 @@ from PySide6.QtGui import (
 from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.learning.levels import LinkChoice
-from polyglotic_desktop.core.learning.lookups import LookupContext, lookup_context
 from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -53,12 +52,9 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
 )
 from polyglotic_desktop.core.listening.display import (
-    CaptionRow,
     RowKind,
     WordLinks,
-    clause_versions,
 )
-from polyglotic_desktop.core.listening.history import Caption
 from polyglotic_desktop.core.listening.sources import (
     WHOLE_SYSTEM,
     SourceId,
@@ -83,13 +79,21 @@ from polyglotic_desktop.ui_next.caption_layout import (
     row_text_width,
 )
 from polyglotic_desktop.ui_next.caption_marks import link_colour
+from polyglotic_desktop.ui_next.caption_paint import (
+    MARK_RADIUS,
+    paint_marked_pill,
+    paint_said_now,
+)
 from polyglotic_desktop.ui_next.caption_selection import (
+    PADDING,
+    CharacterHit,
+    Marked,
     held_words,
+    linked_with,
     word_rects,
 )
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.glyphs import Glyph, paint
-from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.os_words import (
     pc_or_mac,
 )
@@ -143,8 +147,7 @@ from polyglotic_desktop.ui_next.views.lab import (
     ink_between,
     newness,
 )
-from polyglotic_desktop.ui_next.views.lookup import Learner, WordAt, with_counterpart
-from polyglotic_desktop.ui_next.views.placement import Rect, Size
+from polyglotic_desktop.ui_next.views.placement import Size
 from polyglotic_desktop.ui_next.views.reading_queue import ReadingQueue, ReadKey
 from polyglotic_desktop.ui_next.views.row_positions import (
     moved_characters,
@@ -161,11 +164,15 @@ log = logging.getLogger(__name__)
 
 GLYPH_PX = 12
 LINE_ACTION_BORDER, LINE_ACTION_MARGIN = 1, 2
-
-MARK_RADIUS = 6
-
+"""The hover Save/Copy pill's border and its margin around the buttons, in
+px. The buttons' corners are the pill's (`MARK_RADIUS`) less both, so the
+curves run together: 3 px, on the interface's scale. They were 4, off it
+(the UI lab's design check, polyglotic-hq 999)."""
 
 BAND_HEIGHT = 28
+"""The hover band over the top of the canvas, in pixels at 100 % text size:
+it grows with Windows' text size (`band_height`), as does all the window's
+chrome - its captions keep the window's own text size (A- / A+)."""
 
 
 def band_height() -> int:
@@ -174,48 +181,35 @@ def band_height() -> int:
 
 
 BAND_ALPHA = 0.6
-
-
+"""Normal hover bar opacity (0–1). Its controls can need more on a clear panel."""
 MIN_PANEL = Size(320, 120)
-
-
+"""At 100 % text size: the width holds the hover band, so it grows with
+the text size (`least_size`); the height holds captions, at their own."""
 MARK_THICK = 4.0
-
-
+"""The listening mark's reference thickness at 100% text size."""
 MARK_TRACK_ALPHA = 0.22
-
-
+"""The dots' faint and lit alpha, in the window's original colour."""
 MARK_LIT_ALPHA = 0.8
-
-
 LOCKED_ALPHA = 0.55
-
-
+"""The locked corner's words: faint, to be seen when looked for."""
 LOCK_SPOT_AROUND = 10
-
-
+"""How far past the locked corner's lock and hotkey resting the mouse
+offers Unlock (`UnlockSpot`, polyglotic-hq 398)."""
 TEXT = "#e9ecf2"
-
-
 TEXT_DIM = "#a0a8b6"
-
-
 ACCENT = "#7c9cff"
-
-
 AROUND = (-PAD, -6.0, PAD, 8.0)
-
-
+"""How far around a line's rows what's drawn with it reaches: a hovered
+word's highlight, a dotted mark under its last row."""
 HOVERED = QColor(255, 255, 255, 46)
-
-
+"""Behind the word under the mouse (today's), on a dark panel - on a light
+one (Paper's) the same in black (`shade`): white there was invisible."""
 HOVER_BLOCK_PAD_X = 6.0
-
-
+"""Horizontal padding of the soft tint around a hovered caption block, in px."""
 HOVER_BLOCK_PAD_Y = 3.0
-
-
+"""Vertical padding of the soft tint around a hovered caption block, in px."""
 LINE_ACTION_SIDE = 22
+"""Side length of each hover Save/Copy icon button at 100% text size, in px."""
 
 
 def bookmark_reserve() -> int:
@@ -224,9 +218,15 @@ def bookmark_reserve() -> int:
 
 
 SELECTED = QColor(124, 156, 255, 90)
-
-
+"""Behind a phrase being dragged across."""
 HIT_TESTED = QColor(0, 0, 0, 1)
+"""Under an unlocked window's panel, to its square corners: Windows passes
+the mouse through a translucent window's pixels that have no alpha at all,
+and the panel's rounded corners left a third of each corner's resize zone
+(`placement.CORNER_ZONE`) bare - a press on a window's very corner reached
+the app underneath instead (the user, 2026-11-16, polyglotic-hq 398:
+"sometimes I can't modify caption window size"; measured on a private
+desktop). One step of alpha is too little to see."""
 
 
 def _tr(text: str) -> str:
@@ -251,9 +251,9 @@ def reduced_motion() -> bool:
 
 
 LOADING_PERIOD = 1.2
-
-
+"""Seconds for the listening mark's dots to light up in turn once (284)."""
 DOT_PX = 3.0
+"""A dot's radius at 100 % text size."""
 
 
 def _back_cue(painter: QPainter, box: QRectF) -> None:
@@ -316,6 +316,9 @@ def paint_dots(
 
 
 LABEL_CONTRAST = 7.0
+"""A label's colour against the look's panel at least: WCAG's 7:1 for small
+type, so it still clears 4.5:1 drawn a little faint over a panel that
+isn't quite solid (Paper's: 94 %) - 261."""
 
 
 def shown_links(look: CaptionLook) -> WordLinks:
@@ -338,90 +341,10 @@ def whose_captions(source: SourceId, name: str) -> str:
     return _tr("{app}'s captions appear here").format(app=name)
 
 
-@dataclass(frozen=True)
-class Marked:
-    """Characters `[start, end)` of row `row` of the line `key`."""
-
-    key: int
-    row: int
-    start: int
-    end: int
-
-    @classmethod
-    def from_hit(
-        cls, learner: Learner, line: Line, row: LaidRow, text: str, index: int
-    ) -> "Marked | None":
-        """Use the renderer's character hit to find a drawable word span."""
-        if not 0 <= index < len(text):
-            return None
-        span = learner.word_at(text, index, row.row.language)
-        if span is None or span[0] >= span[1]:
-            return None
-        return cls(line.key, row.index, *span)
-
-    def hover_card(
-        self,
-        card: LookupCard | None,
-        owner: QWidget,
-        word_at: Callable[["Marked"], WordAt | None],
-    ) -> None:
-        if card is None:
-            return
-        if card.showing((self.key, self.row, self.start, self.end)):
-            card.hover_kept()  # the same word: nothing new to look up
-        elif not card.pinned and (found := word_at(self)) is not None:
-            card.hover(found, owner)
-
-    def lookup_word(
-        self,
-        text: str,
-        line: Line,
-        row: CaptionRow,
-        caption: Caption | None,
-        geometry: tuple[Rect, Rect, Rect],
-        fallbacks: tuple[str, ...],
-        lines: tuple[Rect, ...] = (),
-    ) -> WordAt:
-        """The word at this span and its context, using the renderer's bounds."""
-        span = self.start, self.end
-        context = (
-            lookup_context(text, clause_versions(caption, row.clause))
-            if caption is not None and row.clause < len(caption.clauses)
-            else LookupContext(text)
-        )
-        return WordAt(
-            text[self.start : self.end],
-            with_counterpart(context, caption, line.rows, self.row, span),
-            span,
-            *geometry,
-            (self.key, self.row, self.start, self.end),
-            row.language,
-            fallbacks,
-            lines,
-        )
-
-    @staticmethod
-    def follow_card(
-        card: LookupCard | None,
-        owner: QWidget,
-        word_at: Callable[["Marked"], WordAt | None],
-    ) -> None:
-        """Read a followed word again after its drawn caption changes.
-
-        The card's Here line can appear once speech or translation arrives.
-        If the line is no longer drawn, keep the card as it was (1111).
-        """
-        if card is None or (key := card.following(owner)) is None:
-            return
-        if (found := word_at(Marked(*key))) is not None:
-            card.follow(found, owner)
-
-
 type RowKey = tuple[int, tuple[int, int]]
 
 
 type Page = list[tuple[Line, LaidLine, float]]
-type CharacterHit = tuple[Line, LaidRow, QPointF, int]
 
 
 UNLESS_COVERED = -math.inf
@@ -605,33 +528,11 @@ class Canvas(QWidget):
         lines = self.lines_in_view()
         if not lines:
             return 0, 0, 1
+        # Placement may release or move the anchor. Report the position requested.
         anchor = self.view.scroll.anchor
-        placed = self.place_lines(lines)
-        if not placed:
-            return 0, 0, 1
-        view_height = self._view_height()
-        overflows = (
-            anchor is not None
-            or len(placed) < len(lines)
-            or placed[0].top < -0.5
-            or placed[-1].top + self._height(placed[-1].line) > view_height + 0.5
+        return _scroll.caption_bar_metrics(
+            lines, self.place_lines(lines), anchor, self._height, self._view_height()
         )
-        if not overflows:
-            return 0, 0, max(1, len(placed))
-        whole = sum(
-            1
-            for item in placed
-            if item.top >= -0.5
-            and item.top + self._height(item.line) <= view_height + 0.5
-        )
-        page = max(1, min(whole or len(placed), max(1, len(lines) - 1)))
-        maximum = max(1, len(lines) - page)
-        if anchor is None:
-            value = maximum
-        else:
-            first = bisect.bisect_left(lines, anchor.key, key=lambda ln: ln.key)
-            value = min(first, max(0, maximum - 1))
-        return maximum, value, page
 
     def _scroll_view_by(self, dy: float) -> None:
         """Scroll towards older lines for positive ``dy``."""
@@ -2104,10 +2005,14 @@ class Canvas(QWidget):
         selected = QColor(LIGHT_SAVED) if light else SELECTED
         painter.setBrush(selected)
         for box in word_rects(laid, self._held.get(line.key, ())):
-            painter.drawRoundedRect(box.translated(at), 6, 6)
-        painter.setBrush(QColor(LIGHT_PLAYING) if light else SAID_NOW)
-        for box in word_rects(laid, self.said_now.get(line.key, ())):
-            painter.drawRoundedRect(box.translated(at), 6, 6)
+            painter.drawRoundedRect(box.translated(at), MARK_RADIUS, MARK_RADIUS)
+        if said := self.said_now.get(line.key):
+            paint_said_now(
+                painter,
+                at,
+                word_rects(laid, said),
+                QColor(LIGHT_PLAYING) if light else SAID_NOW,
+            )
         hovered_tint = (
             QColor(LIGHT_PLAYING) if light else shade(self.owner.bar, HOVERED.alpha())
         )
@@ -2134,16 +2039,7 @@ class Canvas(QWidget):
     def _fill(
         painter: QPainter, laid: LaidLine, at: QPointF, marked: Marked, color: QColor
     ) -> None:
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(color)
-        for row in laid.rows:
-            if row.index != marked.row:
-                continue
-            for rect in row.rectangles(marked.start, marked.end):
-                box = rect.translated(at.x(), at.y() + row.top).adjusted(-3, 0, 3, 0)
-                if row.above:  # its pinyin with it (369)
-                    box.setTop(box.top() - row.band)
-                painter.drawRoundedRect(box, MARK_RADIUS, MARK_RADIUS)
+        paint_marked_pill(painter, laid, at, marked, color, padding=PADDING)
 
     # -- words under the mouse -----------------------------------------------------------
 
@@ -2429,26 +2325,6 @@ class Canvas(QWidget):
             )
 
 
-def linked_with(line: Line, marked: Marked) -> list[tuple[Marked, int]]:
-    """The word links touching `marked`: each linked word, on its row and
-    the other row of its clause, with its link's number."""
-    if marked.row >= len(line.rows):
-        return []
-    row = line.rows[marked.row]
-    numbers = {
-        w.link for w in row.links if w.start < marked.end and marked.start < w.end
-    }
-    if not numbers:
-        return []
-    return [
-        (Marked(marked.key, index, w.start, w.end), w.link)
-        for index, other in enumerate(line.rows)
-        if other.clause == row.clause
-        for w in other.links
-        if w.link in numbers
-    ]
-
-
 BAR_CONTRAST = 4.5
 """Use text contrast for the bar so icons stay legible over translucent panels (272)."""
 
@@ -2646,3 +2522,5 @@ def panel_picture(
 
 
 COVER_FADE_SEC = 0.3
+"""A row that waited for room fades in where it stays over this long, in
+seconds (0.1-1): quick enough to keep up, slow enough not to flash."""

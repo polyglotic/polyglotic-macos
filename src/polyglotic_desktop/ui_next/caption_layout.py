@@ -1257,9 +1257,8 @@ class CaptionLayout:
         families: tuple[str, ...],
         px: int,
         italic: bool,
-        weight: QFont.Weight | None = None,
     ) -> QFont:
-        weight = weight or self.style.weight
+        weight = self.style.weight
         key = (families, px, italic, weight)
         font = self._fonts.get(key)
         if font is None:
@@ -2672,9 +2671,7 @@ def visible_row(
     end: int,
     offset: QPointF,
     *,
-    no_wrap: bool = False,
     continues: bool = False,
-    later_readings: tuple[bool, bool] | None = None,
 ) -> LaidRow:
     """Shape the visible characters at their full row's line breaks.
 
@@ -2683,33 +2680,19 @@ def visible_row(
     can move on its own without changing the engine's cached layout.
     """
     original = row.row.text
-    if (
-        first == 0
-        and end >= len(original)
-        and offset.isNull()
-        and not no_wrap
-        and not continues
-    ):
-        return row
     text = original[first:end]
     full = row.layout
     display = text.rstrip() + CONTINUATION if continues else text
-    layout = (
-        _ComposedLineLayout(display, full.font())
-        if no_wrap
-        else QTextLayout(display, full.font())
-    )
+    layout = _ComposedLineLayout(display, full.font())
     option = QTextOption(full.textOption())
-    if no_wrap or continues:
-        option.setWrapMode(QTextOption.WrapMode.NoWrap)
+    option.setWrapMode(QTextOption.WrapMode.NoWrap)
     layout.setTextOption(option)
     first_unit = _units(original, 0, first)
     end_unit = _units(original, 0, end)
     format_end = (
         first_unit + _units(text.rstrip(), 0, len(text)) if continues else end_unit
     )
-    if isinstance(layout, _ComposedLineLayout):
-        layout.source_units = format_end - first_unit
+    layout.source_units = format_end - first_unit
     formats = []
     for fmt in full.formats():
         start = max(fmt.start, first_unit)
@@ -2818,16 +2801,12 @@ def visible_row(
         above=visible_marks(
             row.above,
             row.above_font,
-            later_readings[0]
-            if later_readings
-            else row.row.continues or any(m.start >= end for m in row.above),
+            row.row.continues or any(m.start >= end for m in row.above),
         ),
         below=visible_marks(
             row.below,
             row.below_font,
-            later_readings[1]
-            if later_readings
-            else row.row.continues or any(m.start >= end for m in row.below),
+            row.row.continues or any(m.start >= end for m in row.below),
         ),
         trails=(),
     )
@@ -2856,7 +2835,7 @@ def _single_line_rows(
     ):
         if row.layout.textOption().wrapMode() == QTextOption.WrapMode.NoWrap:
             return (row,)
-        single = visible_row(row, 0, len(row.row.text), QPointF(), no_wrap=True)
+        single = visible_row(row, 0, len(row.row.text), QPointF())
         return (replace(single, trails=row.trails),)
     text = row.row.text
     result: list[LaidRow] = []
@@ -2870,7 +2849,6 @@ def _single_line_rows(
             first,
             end,
             QPointF(),
-            no_wrap=True,
             continues=mark_overflow and (row.index, number) in continuations,
         )
         if right and single.continues and single.layout.lineCount() > 0:
@@ -2894,7 +2872,6 @@ def _single_line_rows(
                         first,
                         end,
                         QPointF(-shift, 0.0),
-                        no_wrap=True,
                         continues=True,
                     )
         line_y = source.y()

@@ -34,7 +34,8 @@ from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineActionKey, LineSpeaker
+from polyglotic_desktop.ui_next.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.transcript_controls import TranscriptLineActions

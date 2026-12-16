@@ -51,7 +51,8 @@ def caption_as_shown(caption: Caption) -> dict[str, object]:
         "updated_at": _at(caption.updated_at),
         "original": caption.original,
         "translations": {lang: caption.translation(lang) for lang in languages},
-        "checked": caption.checked,
+        # Reports still require this flag after removal of the comparison UI.
+        "checked": False,
     }
 
 

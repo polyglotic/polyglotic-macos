@@ -53,6 +53,37 @@ def test_each_old_import_is_its_owner_s_own_object(module: str) -> None:
     assert problems == []
 
 
+def test_renderer_moves_keep_the_old_canvas_and_window_imports() -> None:
+    from polyglotic_desktop.ui_next import (
+        caption_selection,
+        caption_window,
+        transcript_canvas,
+        transcript_window,
+    )
+    from polyglotic_desktop.ui_next.caption import canvas
+
+    assert canvas.Marked is caption_window.Marked is caption_selection.Marked
+    assert (
+        canvas.linked_with
+        is caption_window.linked_with
+        is caption_selection.linked_with
+    )
+    assert transcript_window._style_for is transcript_canvas._style_for
+
+
+def test_caption_window_reexports_its_controls_and_pointer_records() -> None:
+    from polyglotic_desktop.ui_next import caption_window
+    from polyglotic_desktop.ui_next.caption import pointer_state, widgets
+
+    assert caption_window._Drag is pointer_state._Drag
+    assert caption_window._PointerHit is pointer_state._PointerHit
+    assert caption_window._Selecting is pointer_state._Selecting
+    assert caption_window._CaptionAction is widgets._CaptionAction
+    assert caption_window.MicButton is widgets.MicButton
+    assert caption_window.SourceTag is widgets.SourceTag
+    assert caption_window._OverlayScrollBar is widgets._OverlayScrollBar
+
+
 def test_no_split_package_imports_its_own_facade() -> None:
     source = ROOT / "src"
     problems = [
@@ -108,4 +139,13 @@ def test_a_planted_internal_facade_import_fails(moved: Path) -> None:
     assert sorted(problems) == [
         "fakesplit/drawing.py:1: imports facade fakesplit (from fakesplit import helper)",
         "fakesplit/timing.py:1: imports facade fakesplit (import fakesplit)",
+    ]
+
+
+def test_a_single_module_split_cannot_import_its_facade(moved: Path) -> None:
+    (moved / "parts.py").write_text("from fakesplit import helper\n", encoding="utf-8")
+    assert list(
+        facades.internal_facade_imports(moved.parent, "fakesplit", "fakesplit.parts")
+    ) == [
+        "fakesplit/parts.py:1: imports facade fakesplit (from fakesplit import helper)"
     ]

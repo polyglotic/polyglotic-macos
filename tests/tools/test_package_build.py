@@ -1,6 +1,6 @@
 """The packaging build's own rules (decision 0016), without PyInstaller:
 what may never be in the packed app, the licences collected, Windows' file
-properties. The build itself runs in CI (.github/workflows/package.yml)."""
+properties. Package and Release run the build via .github/actions/build-and-pack."""
 
 import ast
 import gzip

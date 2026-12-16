@@ -6,9 +6,9 @@
 Reports the checklist's items that the repos can answer, each PASS or FAIL
 with its evidence, and exits 1 on any FAIL:
 
-1. the commit is on `main`, full manual CI passed on it, and Package passed on it or
-   on the last commit before it that changed what Package builds (its
-   build runs `--check-install` on the packed app);
+1. the commit is on `main`, full manual CI passed on it, and a manual Package
+   run on main passed `--check-install` on it or on an ancestor with the same
+   build inputs;
 2. `RELEASE-NOTES.md` at the commit has the version's notes;
 3. the part of "what the release needs from the server" the repos can
    answer: the app's built-in server and update addresses are real (not
@@ -37,8 +37,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
-
-import yaml
 
 from tools.package import release_notes
 
@@ -77,10 +75,23 @@ class Item:
 # -- 1. main is green ---------------------------------------------------------------
 
 
-def package_paths(workflow: str) -> list[str]:
-    """The paths whose change makes Package run on a push to main."""
-    on = yaml.safe_load(workflow)[True]  # YAML reads the key `on` as True
-    return [str(path).removesuffix("/**") for path in on["push"]["paths"]]
+# A rehearsal can cover a later release cut. Keep the shared build action
+# and its inputs here, including the translations compiled by tools.package.build.
+# Release notes are checked separately in item 2 so cutting notes alone is safe.
+PACKAGE_INPUTS = (
+    "src",
+    "tools/package",
+    "tools/dictionaries",
+    "tools/i18n",
+    "translations/*.ts",
+    ".python-version",
+    "pyproject.toml",
+    "uv.lock",
+    ".config/dotnet-tools.json",
+    "THIRD_PARTY_NOTICES.md",
+    ".github/workflows/package.yml",
+    ".github/actions/build-and-pack",
+)
 
 
 def latest(runs: list[dict[str, object]]) -> dict[str, object] | None:
@@ -124,9 +135,10 @@ def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
     else:
         item.evidence.append(f"CI passed on {sha[:7]} (run {ci.get('databaseId')})")
 
-    workflow = git("show", f"{sha}:.github/workflows/package.yml") or ""
-    paths = package_paths(workflow)
+    dispatch = "Dispatch package.yml on main before tagging."
     for run in runs("package.yml", "main"):
+        if run.get("headBranch") != "main" or run.get("event") != "workflow_dispatch":
+            continue
         head = str(run.get("headSha"))
         if run.get("conclusion") == "cancelled":
             continue
@@ -141,19 +153,24 @@ def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
                 f"Package on {head[:7]}: {run.get('conclusion')} (run {run.get('databaseId')})"
             )
         else:
-            changed = git("diff", "--name-only", head, sha, "--", *paths) or ""
-            if changed.strip():
+            changed = (
+                git("diff", "--name-only", head, sha, "--", *PACKAGE_INPUTS)
+                if head != sha
+                else ""
+            )
+            if changed is None:
                 item.fail(
-                    f"Package last ran on {head[:7]}; what it builds changed since"
-                    f" ({len(changed.split())} files): run Package by hand on main"
+                    f"Could not compare Package inputs since {head[:7]}. {dispatch}"
                 )
+            elif changed.strip():
+                item.fail(f"Package inputs changed since {head[:7]}. {dispatch}")
             else:
                 item.evidence.append(
                     f"Package passed on {head[:7]} (run {run.get('databaseId')}),"
-                    " with --check-install on the packed app; nothing it builds changed since"
+                    " with --check-install on the packed app and unchanged build inputs"
                 )
         return item
-    item.fail("no Package run on main at or before the commit")
+    item.fail(f"no Package run on main at or before the commit. {dispatch}")
     return item
 
 

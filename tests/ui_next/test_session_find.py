@@ -37,11 +37,9 @@ def _current_line(page: SessionPage) -> int:
     return int(item.data(Qt.ItemDataRole.UserRole))
 
 
-def test_find_counts_lines_and_steps_in_order_and_wraps(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_find_counts_lines_and_steps_in_order_and_wraps(qapp: QApplication) -> None:
     archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=STARTED
+        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=STARTED
     )
     header = _kept_session(archive, ("casa", "la casa", "perro", "casas"))
     page = SessionPage(archive, header)
@@ -63,10 +61,10 @@ def test_find_counts_lines_and_steps_in_order_and_wraps(
 
 
 def test_the_misheard_word_finds_a_fixed_line_and_says_as_heard(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=STARTED
+        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=STARTED
     )
     header = _kept_session(archive, ("otra frase", "la cassa"))
     archive.edit_line(header.id, 11, "la casa", "", header.started_at)

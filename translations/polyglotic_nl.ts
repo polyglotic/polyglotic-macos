@@ -359,12 +359,7 @@
         <translation>Wachten op audio…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>Terug naar de nieuwste ondertitels</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>Mijn spraak hier tonen: aan</translation>
     </message>
@@ -395,6 +390,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>Vergrendeld – {keys} om te ontgrendelen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>Vergrendeld – ontgrendel op Start of via het systeemvak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>Vergrendeld – ontgrendel op Start of via de menubalk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>Vergrendeld – ontgrendel op Start</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>Vergrendeld: klikken gaan nu door naar wat eronder ligt. Ontgrendel met {keys} of door de muis even op het slot in deze hoek te laten rusten</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>Vergrendeld: klikken gaan nu door naar wat eronder ligt. Ontgrendel door de muis even op het slot in deze hoek te laten rusten, of via Start</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">Vergrendelen – klikken gaan door naar wat eronder ligt, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start of het systeemvak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start of de menubalk</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>Linksonder</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>Midden onder</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>Midden boven</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>Waar ik hem neerzette</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>Automatisch</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Alleen origineel</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Opnieuw verbinden – nieuwe poging over {n} s</translation>
     </message>
@@ -559,93 +640,7 @@
         <translation>Te veel aanmeldpogingen – nieuwe poging over {n} s</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>Vergrendeld – {keys} om te ontgrendelen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>Vergrendeld – ontgrendel op Start of via het systeemvak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>Vergrendeld – ontgrendel op Start of via de menubalk</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>Vergrendeld – ontgrendel op Start</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>Vergrendeld: klikken gaan nu door naar wat eronder ligt. Ontgrendel met {keys} of door de muis even op het slot in deze hoek te laten rusten</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>Vergrendeld: klikken gaan nu door naar wat eronder ligt. Ontgrendel door de muis even op het slot in deze hoek te laten rusten, of via Start</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">Vergrendelen – klikken gaan door naar wat eronder ligt, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start of het systeemvak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start of de menubalk</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>Vergrendelen – klikken gaan door naar wat eronder ligt. Ontgrendel door de muis even op het slot in de hoek te laten rusten, of via Start</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>Linksonder</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>Midden onder</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>Midden boven</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>Waar ik hem neerzette</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>Automatisch</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Alleen origineel</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Ondertitels van {app}</translation>
     </message>
@@ -893,6 +888,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">Beweeg de aanwijzer over een ondertitel en klik op de bladwijzer om die op te slaan.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>Terug naar de nieuwste ondertitels</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -903,11 +903,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>Ongedaan maken</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Plus nemen</translation>
     </message>
@@ -1252,31 +1247,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>Alles wat de pc afspeelt</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Alles wat de Mac afspeelt</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>Al het andere</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>Jij</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>De Mac kon de audiobronnen niet weergeven. Controleer de toestemming voor scherm- en systeemaudio-opnamen in Systeeminstellingen.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC-audio</translation>
     </message>
@@ -1287,6 +1257,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>Jij</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>Al het andere</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>Je instellingen konden niet worden gelezen en zijn teruggezet. Het oude bestand staat ernaast als {name}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Een deel van je leergegevens voor {language} kon niet van deze pc worden verwijderd. Start Polyglotic opnieuw en verwijder ze dan nog eens bij Account.</translation>
     </message>
@@ -1297,17 +1288,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>Je instellingen konden niet worden gelezen en zijn teruggezet. Het oude bestand staat ernaast als {name}.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>De Mac kon de audiobronnen niet weergeven. Controleer de toestemming voor scherm- en systeemaudio-opnamen in Systeeminstellingen.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>Alles wat de pc afspeelt</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Alles wat de Mac afspeelt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Windows op deze pc kon niet één app apart ondertitelen, dus ondertitelt Polyglotic alles wat de pc afspeelt. Je kunt apps opnieuw proberen op Start.</translation>
     </message>
@@ -2157,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic mag niet horen wat de Mac afspeelt</translation>
     </message>
@@ -4626,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>Herstellen</translation>
     </message>
@@ -5665,14 +5660,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>Start</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Woorden</translation>
+        <source>Library</source>
+        <translation type="unfinished">Bibliotheek</translation>
     </message>
     <message>
         <location/>
@@ -9328,17 +9323,7 @@
         <translation>{app} – Transcript</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Alleen origineel (geen vertaling)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Kon {name} niet opslaan. Misschien is het open in een ander programma, of is de map alleen-lezen – sluit het of kies een andere map en probeer het opnieuw.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>nagezegd</translation>
     </message>
@@ -9371,6 +9356,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>Vertaling kopiëren</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Alleen origineel (geen vertaling)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Kon {name} niet opslaan. Misschien is het open in een ander programma, of is de map alleen-lezen – sluit het of kies een andere map en probeer het opnieuw.</translation>
     </message>
     <message>
         <location/>
@@ -10723,18 +10718,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Woorden</translation>
+        <source>Library</source>
+        <translation type="unfinished">Bibliotheek</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">Woordenonderdelen</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">Bibliotheeksecties</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">Zinnen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Woorden</translation>
     </message>
     <message>
         <location/>
@@ -10906,7 +10906,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic kon niet starten omdat het bijwerken van je leergegevens eerder opgeslagen informatie zou hebben gewijzigd. Er is niets weggeschreven. Neem contact met ons op voordat je het opnieuw probeert.</translation>
     </message>

@@ -65,6 +65,7 @@ from tests.ui_next.made_up import (
     EN,
     SEPARATE,
     ZH,
+    FakeSpeaker,
     at_one_moment,
     finished_updates,
     live_update,
@@ -110,7 +111,6 @@ from polyglotic_desktop.main import show_usage_meter
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.ports.capture import CaptureIssue, SourceCategory
 from polyglotic_desktop.ports.clips import CaptionRefs
-from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
@@ -135,7 +135,7 @@ from polyglotic_desktop.ui_next.caption_window import (
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.languages import not_offered_note
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.maintenance import clock_time
 from polyglotic_desktop.ui_next.os_words import pc_mac_or_linux, pc_or_mac
 from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
@@ -314,23 +314,6 @@ def window_of(
     return window
 
 
-class _LineSpeakerFake:
-    def __init__(self) -> None:
-        self.said: list[tuple[str, str]] = []
-        self.ended = None
-        self.stops = 0
-
-    def voices(self) -> tuple[Voice, ...]:
-        return (Voice("made-up", "Made-up voice", "zh"),)
-
-    def say(self, text, voice, rate, sounding, ended) -> None:
-        self.said.append((text, voice.language))
-        self.ended = ended
-
-    def stop(self) -> None:
-        self.stops += 1
-
-
 def _finished_fixture_utterance(line: Line) -> tuple[str, str]:
     """The finished fixture's originals, independently of the UI formatter."""
     rows = [row for row in line.rows if row.kind is RowKind.ORIGINAL]
@@ -342,7 +325,7 @@ def _finished_fixture_utterance(line: Line) -> tuple[str, str]:
 def test_listen_button_uses_the_main_wired_speaker_port(
     qapp: QApplication,
 ) -> None:
-    speaker = _LineSpeakerFake()
+    speaker = FakeSpeaker()
     windows = CaptionWindows(None, MIC, areas)
     windows.line_speaker = LineSpeaker(speaker, lambda _language: speaker.voices()[0])
     windows.set_captioned([("Discord.exe", APP)])
@@ -2867,7 +2850,9 @@ def test_wheel_zoom_saves_both_language_sizes(
     again = CaptionWindows(caption_store, MIC, areas)
     try:
         again.set_captioned([("a", APP)])
-        assert again.current_language_sizes() == ((ZH, 1.1), (EN, 0.88))
+        reopened = again.windows["a"]
+        assert reopened.size_languages() == (ZH, EN)
+        assert reopened.language_sizes == {ZH: 1.1, EN: 0.88}
     finally:
         again.close()
 

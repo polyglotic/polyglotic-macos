@@ -15,8 +15,13 @@ r"""One copy of the app per user and data folder (polyglotic-hq 310,
 """
 
 import ctypes
+import hashlib
 import logging
+import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from ctypes import wintypes
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -29,11 +34,45 @@ made it (an administrator's run). Held all the same."""
 _kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
 _kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
 _kernel32.CreateMutexW.restype = wintypes.HANDLE
+_kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+_kernel32.WaitForSingleObject.restype = wintypes.DWORD
+_kernel32.ReleaseMutex.argtypes = [wintypes.HANDLE]
+_kernel32.ReleaseMutex.restype = wintypes.BOOL
 _kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
 _kernel32.CloseHandle.restype = wintypes.BOOL
 _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _user32.AllowSetForegroundWindow.argtypes = [wintypes.DWORD]
 _user32.AllowSetForegroundWindow.restype = wintypes.BOOL
+
+# Milliseconds (0..0xfffffffe). Allow a few local renames within the startup budget.
+_RELOCATION_WAIT_MS = 100
+_WAIT_ABANDONED = 0x80
+
+
+@contextmanager
+def history_relocation_lock(target: Path) -> Iterator[bool]:
+    """Serialize both channels and login sessions sharing this user's archive.
+
+    The app mutex below permits startup on OS errors. History needs positive
+    ownership, including after a crash when the marker may need recovery.
+    """
+    key = os.path.normcase(os.path.abspath(target))
+    name = "Global\\Polyglotic-History-" + hashlib.sha256(os.fsencode(key)).hexdigest()
+    handle = _kernel32.CreateMutexW(None, False, name)
+    if not handle:
+        yield False
+        return
+    try:
+        result = _kernel32.WaitForSingleObject(handle, _RELOCATION_WAIT_MS)
+        if result not in (0, _WAIT_ABANDONED):
+            yield False
+            return
+        try:
+            yield True
+        finally:
+            _kernel32.ReleaseMutex(handle)
+    finally:
+        _kernel32.CloseHandle(handle)
 
 
 class NamedMutex:

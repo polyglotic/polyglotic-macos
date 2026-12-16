@@ -105,12 +105,14 @@ def _same(now: QImage, path: Path) -> bool:
 
 
 def problems(pictures: list[Picture], book: Path) -> tuple[list[str], str]:
-    """Pictures that are not what their recipe draws, and a note when this
-    machine cannot judge their pixels."""
+    """Unused pictures or recipes, pictures that no longer reproduce, and
+    a note when this machine cannot judge their pixels."""
     made = _made(book)
     recipes = made.get("recipes", {})
     assert isinstance(recipes, dict)
-    found = []
+    saved = {path.name for path in (book / "pictures").glob("*.png") if path.is_file()}
+    unused = (saved | recipes.keys()) - {picture.file for picture in pictures}
+    found = [f"{name}: no rule uses this picture or recipe" for name in sorted(unused)]
     for picture in pictures:
         if recipes.get(picture.file) != picture.recipe():
             found.append(

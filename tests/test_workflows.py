@@ -45,23 +45,37 @@ def test_every_checkout_keeps_no_credentials() -> None:
     assert keeping == [], "add `persist-credentials: false` to their checkout"
 
 
-def test_the_linux_checks_use_only_the_sola_linux_lg_pool() -> None:
+@pytest.mark.parametrize("job", ["static", "linux"])
+def test_linux_jobs_are_independent_blocking_checks_on_the_private_pool(
+    job: str,
+) -> None:
+    ci = workflow("ci.yml")
+    check = ci["jobs"][job]
+    assert "needs" not in check
+    assert not check.get("continue-on-error")
+    assert check["runs-on"] == ["sola-linux-lg"]
+    assert ci["permissions"] == {"contents": "read"}
+    assert not runs("ci.yml", job, "pull_request", same_repository=False)
+    assert "PUBLIC_COPY_" not in str(check)
+    install = next(s for s in check["steps"] if s.get("id") == "install")
+    assert "uv sync --locked" in install["run"]
+    checkout = next(s for s in check["steps"] if uses(s, "actions/checkout@"))
+    # The ledger needs the PR base. Release compatibility tests need older commits.
+    assert checkout["with"]["fetch-depth"] == (2 if job == "static" else 0)
+
+
+def test_the_linux_test_job_keeps_the_report_name_and_runs_both_suites() -> None:
     linux = workflow("ci.yml")["jobs"]["linux"]
     assert linux["name"] == "Checks (Linux)"
-    assert linux["runs-on"] == ["sola-linux-lg"]
-    assert workflow("ci.yml")["permissions"] == {"contents": "read"}
-    assert not runs("ci.yml", "linux", "pull_request", same_repository=False)
     steps = {step.get("name"): step.get("run", "") for step in linux["steps"]}
-    assert "uv sync --locked" in steps["Install"]
     assert "tools/linux_qt_libs.sh" in steps["Qt's system libraries"]
     assert "tools.i18n build" in steps["The interface's translations (.qm)"]
     assert "python -m tools.linux_ci functional" in steps["Functional tests"]
     assert "python -m tools.linux_ci timing" in steps["Timing tests"]
-    assert "PUBLIC_COPY_" not in str(linux)
 
 
 def test_linux_mypy_cache_warms_checks_without_gating_them() -> None:
-    steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
+    steps = workflow("ci.yml")["jobs"]["static"]["steps"]
     pin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
     restore, save = [s for s in steps if s.get("with", {}).get("path") == ".mypy_cache"]
     assert restore["uses"] == f"actions/cache/restore@{pin}"
@@ -282,8 +296,6 @@ def test_the_install_test_runs_only_in_a_runners_own_account() -> None:
     assert all(s["if"] == on_github_or_here for s in installing)
     assert steps[uninstall]["if"] == "${{ always() && env.IN_RUNNER_ACCOUNT == 'yes' }}"
     assert sum("IN_RUNNER_ACCOUNT=yes" in str(s.get("run", "")) for s in steps) == 1
-    dispatch = package[True]["workflow_dispatch"]["inputs"]
-    assert dispatch["install_here"]["default"] is False
 
 
 def workflow(name: str) -> dict[Any, Any]:
@@ -327,38 +339,42 @@ def test_a_release_hands_nothing_over_through_the_artifact_storage() -> None:
     assert "if" not in check
 
 
-def test_package_and_the_release_build_alike() -> None:
-    """Package on main checks the build a release makes: the same steps,
-    in one place (.github/actions/build-and-pack), so they can't drift; and
-    Package runs again when they change (release_check reads its paths)."""
+def test_only_release_builds_windows_automatically_on_version_tags() -> None:
     package = workflow("package.yml")
     release = workflow("release.yml")
+    assert set(package[True]) == {"workflow_dispatch"}
+    inputs = package[True]["workflow_dispatch"]["inputs"]
+    assert set(inputs) == {"github_hosted", "install_here"}
+    for option in inputs.values():
+        assert option["type"] == "boolean" and option["default"] is False
+    assert set(release[True]) == {"push", "workflow_dispatch"}
+    assert release[True]["push"] == {"tags": ["v*"]}
+
+    # A rehearsal checks the same build as a release without publishing it.
+    assert package["permissions"] == {"contents": "read"}
     for job in (package["jobs"]["package"], release["jobs"]["release"]):
-        assert any(
-            s.get("uses") == "./.github/actions/build-and-pack" for s in job["steps"]
-        )
+        actions = [step.get("uses") for step in job["steps"]]
+        assert actions.count("./.github/actions/build-and-pack") == 1
         runs = " ".join(str(s.get("run", "")) for s in job["steps"])
         assert "tools.package.build" not in runs, "build through the shared steps"
-    assert ".github/actions/build-and-pack/**" in package[True]["push"]["paths"]
-    assert "workflow_call" not in package[True], "the release calls no workflow"
 
 
-def test_nothing_package_keeps_can_fail_it() -> None:
-    """Nothing a release needs comes from Package's artifacts (decision
-    0050), so a full storage mustn't fail Package on main: release_check's
-    first item reads its result. The packed build (about 160 MB) is kept a
-    day, on a run by hand only (three rehearsals at 30 days filled the
-    plan's Actions storage, 2026-11-08, polyglotic-hq 225)."""
-    uploads = [
+def test_the_rehearsal_keeps_one_optional_artifact_for_a_day() -> None:
+    """A release builds on its own disk (decision 0050), so full artifact
+    storage mustn't fail the rehearsal used by release_check."""
+    [upload] = [
         step
         for step in workflow("package.yml")["jobs"]["package"]["steps"]
         if uses(step, "actions/upload-artifact@")
     ]
-    assert uploads and all(s.get("continue-on-error") is True for s in uploads)
-    full = next(s for s in uploads if "releases" in s["with"]["path"])
-    assert full["with"]["retention-days"] == 1
-    assert full["if"] == "${{ github.event_name == 'workflow_dispatch' }}"
-    assert all(s["with"]["retention-days"] in (1, 3) for s in uploads)
+    assert "if" not in upload
+    assert upload["continue-on-error"] is True
+    assert upload["with"]["retention-days"] == 1
+    assert upload["with"]["path"].splitlines() == [
+        "releases",
+        "build/package/SHA256SUMS",
+        "build/package/summary.json",
+    ]
 
 
 def test_the_store_package_is_the_same_build_recorded_beside_the_installer() -> None:
@@ -544,11 +560,12 @@ The standalone HTML report follows repository retention in both projects."""
 
 
 def test_upload_retention_and_failure_policy() -> None:
-    """polyglotic-hq 344: what fills the storage is time, not size, so
-    uploads other than the CI report name how long they're kept, and
-    a full storage fails no check (the upload's `continue-on-error`). The
-    secret scan uploads nothing of its own (1,327 empty SARIF reports, kept
-    90 days, until it stopped on 2026-11-08)."""
+    """Limit retention and tolerate failed uploads only for diagnostics."""
+    distribution = {
+        ("linux-release.yml", "linux-publish-${{ github.run_id }}"),
+        ("macos.yml", "macos-release-${{ github.run_id }}"),
+        ("macos.yml", "macos-app-${{ github.run_id }}"),
+    }
     uploads = [
         (path.name, step)
         for path in sorted(WORKFLOWS.glob("*.y*ml"))
@@ -566,14 +583,12 @@ def test_upload_retention_and_failure_policy() -> None:
             assert kept is None
         else:
             assert isinstance(kept, int) and 1 <= kept <= MOST_DAYS_KEPT, (name, step)
-        # 592's release-set upload must fail the build if missing (no set, no
-        # release; test_linux_release_check.py checks it has no continue-on-error)
-        if (
-            name == "linux-release.yml"
-            and step.get("with", {}).get("name") == "linux-publish-${{ github.run_id }}"
-        ):
-            continue
-        assert step.get("continue-on-error") is True, (name, step)
+        if (name, step["with"].get("name")) in distribution:
+            assert "continue-on-error" not in step, (name, step)
+            if name == "macos.yml":
+                assert step["with"].get("if-no-files-found") == "error", (name, step)
+        else:
+            assert step.get("continue-on-error") is True, (name, step)
     secrets_steps = workflow("secrets.yml")["jobs"]["secrets"]["steps"]
     assert not any(uses(step, "actions/upload-artifact@") for step in secrets_steps)
     scan = next(
@@ -647,30 +662,42 @@ def runs(
     return bool(found)
 
 
+def test_ci_runs_on_pushes_to_main_and_the_tags_that_start_release() -> None:
+    push = workflow("ci.yml")[True]["push"]
+    assert push["branches"] == ["main"]
+    assert push["tags"] == workflow("release.yml")[True]["push"]["tags"]
+
+    for ref in ("refs/heads/main", "refs/tags/v0.2.1"):
+        assert runs("ci.yml", "linux", "push", ref=ref)
+        assert runs("ci.yml", "linux", "push", ref=ref, step="Functional tests")
+    assert runs("ci.yml", "windows_gate", "push", ref="refs/tags/v0.2.1")
+    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/main")
+    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/release/0.2.0")
+    for job in ("checks", "ui-lab"):
+        assert runs("windows.yml", job, "push", ref="refs/tags/v0.2.1")
+
+
 def test_a_pull_request_runs_the_quick_checks_and_the_train_the_windows_jobs() -> None:
     """Decision 0167 & DECISIONS #378 (polyglotic-hq 379):
-    A pull request and push to main run Checks (Linux). Windows Checks and
+    A ready pull request runs Checks (Linux). Windows Checks and
     the UI lab run on main on a 3-hour schedule (when main moved, gated by
-    `windows_gate`), on `release/*` pushes, on the train's pull request
+    `windows_gate`), on version tags, on the train's pull request
     (`train`), and on manual `workflow_dispatch`. Draft and `stacked` PRs
     skip ci.yml. A ready `stacked` PR still gets the separate secret scan."""
     ci = workflow("ci.yml")
-    assert ci[True]["push"]["branches"] == ["main", "release/*"]
+    assert ci[True]["pull_request"]["branches-ignore"] == ["sandbox/**"]
     assert ci[True]["schedule"] == [{"cron": "0 */3 * * *"}]
     windows_job = ci["jobs"]["windows"]
     assert windows_job["needs"] == ["windows_gate"]
     assert windows_job["if"] == "${{ needs.windows_gate.outputs.run == 'true' }}"
 
-    for event in ("push", "workflow_dispatch"):
-        assert runs("ci.yml", "linux", event)
+    assert runs("ci.yml", "linux", "workflow_dispatch")
     assert not runs("ci.yml", "linux", "schedule")
     assert runs("ci.yml", "linux", "pull_request")
     assert runs("ci.yml", "linux", "pull_request", "train")
 
     assert runs("ci.yml", "windows_gate", "schedule")
     assert runs("ci.yml", "windows_gate", "workflow_dispatch")
-    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/main")
-    assert runs("ci.yml", "windows_gate", "push", ref="refs/heads/release/0.2.0")
     assert not runs("ci.yml", "windows_gate", "pull_request")
     assert runs("ci.yml", "windows_gate", "pull_request", "train")
 
@@ -701,17 +728,18 @@ def test_the_windows_jobs_are_written_once() -> None:
 
 
 def test_lint_and_types_run_on_every_pull_request_once() -> None:
-    """They need no Windows (mypy checks as win32 on any machine,
-    pyproject.toml), so they moved from Checks (Windows) to Checks (Linux):
-    the private Linux job runs them once and Windows doesn't repeat them."""
-    linux = "\n".join(
-        str(step.get("run", ""))
-        for step in workflow("ci.yml")["jobs"]["linux"]["steps"]
-    )
-
-    heavy = [
-        str(s.get("run", ""))
-        for s in workflow("windows.yml")["jobs"]["checks"]["steps"]
+    """mypy checks as win32 on any machine, so only the static job needs it."""
+    ci = workflow("ci.yml")["jobs"]
+    assert ci["static"]["if"] == ci["linux"]["if"]
+    static = [
+        line for s in ci["static"]["steps"] for line in s.get("run", "").splitlines()
+    ]
+    assert not any("tools.linux_ci" in line for line in static)
+    tests = [
+        line
+        for job in (ci["linux"], workflow("windows.yml")["jobs"]["checks"])
+        for step in job["steps"]
+        for line in step.get("run", "").splitlines()
     ]
     for command in (
         "uv run --no-sync ruff check --output-format=full",
@@ -720,7 +748,7 @@ def test_lint_and_types_run_on_every_pull_request_once() -> None:
         "uv run --no-sync python -m tools.mypy_platforms",
         "uv run --no-sync lint-imports",
     ):
-        assert linux.splitlines().count(command) == 1 and command not in heavy, command
+        assert static.count(command) == 1 and command not in tests, command
 
 
 def github_path(pattern: str) -> re.Pattern[str]:
@@ -887,6 +915,21 @@ def test_the_macos_job_runs_only_by_hand_on_githubs_mac_and_keeps_a_day() -> Non
     assert measured and all(s["continue-on-error"] is True for s in measured)
 
 
+def test_only_macos_pytest_needs_the_verified_writers() -> None:
+    steps = workflow("macos.yml")["jobs"]["macos"]["steps"]
+    provision = next(
+        s for s in steps if "settings_corpus provision" in s.get("run", "")
+    )
+    tests = next(s for s in steps if "macos_test_keychain" in s.get("run", ""))
+    types = next(s for s in steps if "mypy_platforms" in s.get("run", ""))
+    assert steps.index(provision) < steps.index(tests)
+    assert not provision.get("continue-on-error")
+    assert "--remote" not in provision["run"]
+    assert provision["if"] == types["if"] == "${{ !cancelled() && inputs.tests }}"
+    gate = f"steps.{provision['id']}.outcome == 'success'"
+    assert tests["if"] == "${{ !cancelled() && inputs.tests && " + gate + " }}"
+
+
 def test_the_macos_job_builds_with_a_pinned_python_of_uvs_own() -> None:
     """polyglotic-hq 523 (512's finding): 0.1.7's Mac app was packed with
     whatever python.org Python the runner image had, and that Python's own
@@ -929,12 +972,8 @@ def test_the_macos_job_checks_capture_after_measure_and_keeps_what_it_found() ->
 def test_the_macos_job_signs_with_the_release_certificate_in_a_keychain_it_deletes() -> (
     None
 ):
-    """polyglotic-hq 422 (decision 0196): the self-signed certificate comes
-    from the repo's secrets into a temporary keychain, through env only
-    (never `${{` in a script, never printed), sets the identity the build
-    signs with, and the keychain is deleted whatever happened. Without the
-    secrets the app is signed ad hoc, as before, but a release refuses to.
-    A release keeps its zip and .sha256 for publish-mac.sh."""
+    """Only a trusted dispatch can sign. Secrets go into the temporary
+    keychain through step env, and cleanup must run even on failure."""
     (job,) = workflow("macos.yml")["jobs"].values()
     steps = job["steps"]
     runs = [s.get("run", "") for s in steps]
@@ -944,8 +983,21 @@ def test_the_macos_job_signs_with_the_release_certificate_in_a_keychain_it_delet
     assert signing < pack < deleted
     step = steps[signing]
     assert "${{" not in step["run"]
-    assert step["env"]["P12"] == "${{ secrets.MACOS_SIGNING_P12 }}"
-    assert step["env"]["P12_PASSWORD"] == "${{ secrets.MACOS_SIGNING_PASSWORD }}"
+    assert "github.repository == 'polyglotic/polyglotic-macos'" in job["if"]
+    assert "github.ref == 'refs/heads/main'" in job["if"]
+    assert "inputs.release || inputs.keep_app" in step["if"]
+    assert step["env"] == {
+        "P12": "${{ secrets.MACOS_DEVELOPER_P12_BASE64 }}",
+        "P12_PASSWORD": "${{ secrets.MACOS_DEVELOPER_P12_PASSWORD }}",
+        "IDENTITY": "${{ secrets.MACOS_DEVELOPER_IDENTITY }}",
+        "TEAM": "${{ secrets.MACOS_TEAM_ID }}",
+        "P8": "${{ secrets.MACOS_NOTARY_P8_BASE64 }}",
+        "KEY_ID": "${{ secrets.MACOS_NOTARY_KEY_ID }}",
+        "ISSUER": "${{ secrets.MACOS_NOTARY_ISSUER_ID }}",
+    }
+    assert "notarytool store-credentials" in step["run"]
+    assert 'rm -f "$temp/signing.p12" "$temp/notary.p8"' in step["run"]
+    assert "POLYGLOTIC_DEVELOPER_ID=1" in step["run"]
     assert "POLYGLOTIC_CODESIGN_IDENTITY=" in step["run"]
     assert "a release needs the signing certificate" in step["run"]
     assert "set-key-partition-list" in step["run"] and "rm -f" in step["run"]
@@ -960,13 +1012,14 @@ def test_the_macos_job_signs_with_the_release_certificate_in_a_keychain_it_delet
         if uses(s, "actions/upload-artifact@") and "release" in s["name"]
     ]
     assert kept["with"]["path"] == "build/package/release/"
-    assert "inputs.release" in kept["if"]
+    assert "inputs.release" in kept["if"] and "success()" in kept["if"]
+    assert "continue-on-error" not in kept
     inputs = workflow("macos.yml")[True]["workflow_dispatch"]["inputs"]
     assert inputs["release"]["default"] is False and inputs["version"]["default"] == ""
 
 
 def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
-    """polyglotic-hq 523 (decision 0243): off by default (the mirror's
+    """Decision 0243: off by default (the mirror's
     `--parts learner` turns it on). The settings sweep runs from source
     before pack's sync takes the stand-in server's tools away; the packed
     app's learner checks and the update from the published release after
@@ -990,6 +1043,9 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
     rehearsal = at("tools/package/macos_update_rehearsal.sh")
     assert at("tools.dictionaries.build") < sweep < pack < rehearsal < checks < shown
     assert checks < published
+    assert steps[checks]["if"] == (
+        "${{ success() && inputs.learner && !inputs.keep_app && (inputs.pack || inputs.release) }}"
+    )
     for i in (sweep, checks, published):
         assert "inputs.learner" in steps[i]["if"]
         assert "continue-on-error" not in steps[i]
@@ -1018,7 +1074,7 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
 def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
     """Right after the size gate, a pull request's base is compared with its
     head, so a ceiling raised by hand with no log entry fails (1802-8)."""
-    steps = workflow("ci.yml")["jobs"]["linux"]["steps"]
+    steps = workflow("ci.yml")["jobs"]["static"]["steps"]
     names = [step.get("name", "") for step in steps]
     gate = names.index("Gate growth of large Python source files (847)")
     ledger = steps[gate + 1]
@@ -1034,16 +1090,16 @@ def test_a_failing_check_leaves_the_later_checks_running() -> None:
     that failed used to skip every step after it, so the Windows job's
     evening memory, and Linux's tests after lint, surfaced a run later. Each
     later check runs unless the run was cancelled, once what it needs is in."""
-    linux = {s.get("name", ""): s for s in workflow("ci.yml")["jobs"]["linux"]["steps"]}
-    for name in (
-        "Lint, format, types and import contracts",
-        "Functional tests",
-        "Timing tests",
+    jobs = workflow("ci.yml")["jobs"]
+    for job, name, needs in (
+        ("static", "Lint, format, types and import contracts", "install"),
+        ("linux", "Functional tests", "qm"),
+        ("linux", "Timing tests", "qm"),
     ):
-        assert "!cancelled()" in linux[name]["if"], name
-        assert "steps.install.outcome == 'success'" in linux[name]["if"] or (
-            "steps.qm.outcome == 'success'" in linux[name]["if"]
-        ), name
+        step = next(s for s in jobs[job]["steps"] if s.get("name") == name)
+        assert "!cancelled()" in step["if"], name
+        assert f"steps.{needs}.outcome == 'success'" in step["if"], name
+        assert not step.get("continue-on-error")
     windows = {
         s.get("name", ""): s for s in workflow("windows.yml")["jobs"]["checks"]["steps"]
     }

@@ -5,7 +5,7 @@ re-declare them.  Keeping the command description separate from widgets also
 lets keyboard and context-menu affordances expose exactly the same state.
 """
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import StrEnum
 
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening import line_keys, window_actions
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey
 from polyglotic_desktop.core.listening.line_keys import LineKey
@@ -35,8 +36,12 @@ from polyglotic_desktop.ui_next.dictation_key import (
     key_words,
 )
 from polyglotic_desktop.ui_next.glyphs import Glyph
-from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker  # noqa: F401
-from polyglotic_desktop.ui_next.views.sentences import SavedKey, SavedLines
+from polyglotic_desktop.ui_next.views.lookup import Learner
+from polyglotic_desktop.ui_next.views.sentences import (
+    SavedKey,
+    SavedLines,
+    SentenceVocabulary,
+)
 
 LINE_ACTION_ICON_PX = tunable(
     "line_action_icon_px",
@@ -55,13 +60,6 @@ UNDO_TOAST_SEC = tunable(
     (1.5, 15.0),
     source="1017 §5 / 2854: 6 s Undo after unsaving a caption",
 )
-PC_VOICE_NOTICE_SEC = tunable(
-    "line_actions.pc_voice_notice",
-    4.5,
-    "seconds",
-    (2.0, 10.0),
-    source="1017 §5 / 2915: one-time toast saying Listen uses a voice on this PC",
-)
 
 
 _DEFAULT_COPY_KEY = DictationKey.parse("c")
@@ -73,15 +71,12 @@ def _listening_key_box() -> bool:
     return isinstance(focus, KeyBox) and focus.listening
 
 
-def _editing(window: QWidget, target: QWidget | None = None) -> bool:
-    for widget in (target, window):
-        if widget is None:
-            continue
-        if isinstance(widget, KeyBox):
-            if widget.listening:
-                return True
-        elif isinstance(widget, TYPING):
+def _editing(window: QWidget) -> bool:
+    if isinstance(window, KeyBox):
+        if window.listening:
             return True
+    elif isinstance(window, TYPING):
+        return True
     focus = QApplication.focusWidget()
     if isinstance(focus, KeyBox):
         return focus.listening
@@ -114,9 +109,7 @@ class LocalKeys:
         for callback in list(self._watchers):
             callback()
 
-    def window_action(
-        self, owner: QWidget, event: QKeyEvent, *, target: QWidget | None = None
-    ) -> WindowAction | None:
+    def window_action(self, owner: QWidget, event: QKeyEvent) -> WindowAction | None:
         if (
             event.isAutoRepeat()
             or _listening_key_box()
@@ -127,7 +120,7 @@ class LocalKeys:
             pressed,
             self._window,
             eligible_window=True,
-            editing=_editing(owner, target),
+            editing=_editing(owner),
             platform=self._platform,
         )
 
@@ -272,7 +265,52 @@ class SavedOccurrences(QObject):
     def __init__(self) -> None:
         super().__init__()
         self.entries: SavedLines = {}
-        self.pending: set[SavedKey] = set()
+        self.pending: dict[SavedKey, object] = {}
+        self.session = object()
+
+    def reset_session(self) -> None:
+        """Retire requests even from windows already awaiting deferred deletion."""
+        self.session = object()
+        self.pending.clear()
+        self.entries.clear()
+
+    def request_vocabulary(
+        self,
+        session: object,
+        keys: Sequence[SavedKey],
+        learner: Learner,
+        language: str | None,
+        resolve: SentenceVocabulary | None,
+        keep: Callable[[Vocabulary | None], None],
+    ) -> None:
+        """Own the reservation independently of the requesting Qt widget."""
+        if session is not self.session or any(key in self.pending for key in keys):
+            return
+        request = object()
+        self.pending.update(dict.fromkeys(keys, request))
+
+        def release() -> bool:
+            # A retry may already own these same caption IDs.
+            if session is not self.session or any(
+                self.pending.get(key) is not request for key in keys
+            ):
+                return False
+            for key in keys:
+                self.pending.pop(key, None)
+            return True
+
+        def complete(vocabulary: Vocabulary | None) -> None:
+            if release():
+                keep(vocabulary)
+
+        try:
+            if resolve is None:
+                complete(learner.of(language).vocabulary)
+            else:
+                resolve(language, complete)
+        except Exception:
+            release()
+            raise
 
 
 def _tr(text: str) -> str:
@@ -304,9 +342,52 @@ class LineActionKey(StrEnum):
     LISTEN = "listen"
     COPY = "copy"
     EDIT = "edit"
+    ADJUST = "adjust"
     DELETE = "delete"
     MORE = "more"
     SHOW_IN_TRANSCRIPT = "show_in_transcript"
+
+
+CANONICAL_LINE_ACTION_ORDER: tuple[LineActionKey, ...] = (
+    LineActionKey.SAVE,
+    LineActionKey.LISTEN,
+    LineActionKey.COPY,
+    LineActionKey.EDIT,
+)
+"""Shared relative order of core line actions across every surface (3410)."""
+
+_CANONICAL_RANK: dict[LineActionKey, int] = {
+    key: index for index, key in enumerate(CANONICAL_LINE_ACTION_ORDER)
+}
+
+
+def order_line_actions[T](
+    items: Iterable[tuple[LineActionKey, T]],
+    *,
+    extras: Iterable[LineActionKey] = (),
+) -> tuple[tuple[LineActionKey, T], ...]:
+    """Order ``(key, value)`` line actions into canonical order first, then extras.
+
+    Core actions always follow ``Save | Play (Listen) | Copy | Edit`` for any
+    subset present. Any surface-specific extras follow in ``extras`` order
+    (when listed), then in their input order.
+    """
+    ordered_extras = tuple(
+        dict.fromkeys(key for key in extras if key not in _CANONICAL_RANK)
+    )
+    extra_rank = {key: index for index, key in enumerate(ordered_extras)}
+
+    def _rank(pair: tuple[int, tuple[LineActionKey, T]]) -> tuple[int, int, int]:
+        pos, (key, _) = pair
+        if key in _CANONICAL_RANK:
+            return (0, _CANONICAL_RANK[key], pos)
+        if key in extra_rank:
+            return (1, extra_rank[key], pos)
+        return (2, pos, pos)
+
+    indexed = list(enumerate(items))
+    indexed.sort(key=_rank)
+    return tuple(item for _, item in indexed)
 
 
 @dataclass(frozen=True, slots=True)

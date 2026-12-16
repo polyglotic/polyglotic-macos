@@ -15,6 +15,7 @@ Made-up text; offscreen."""
 import random
 import threading
 from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -33,6 +34,7 @@ from polyglotic_desktop.adapters.sqlite_dictionary import (
     SqliteDictionary,
     write_dictionary,
 )
+from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -120,22 +122,37 @@ def opened(
     return tools, [store, *(s for _, s in beside), file]
 
 
+@contextmanager
+def opened_together(
+    dictionary_bucket: Bucket, tmp_path: Path, main_language: str
+) -> Iterator[LearningTools]:
+    """Chinese and English learned, either main - and Russian, with its
+    pack: its learning data opens beside theirs (decision 0175)."""
+    other = "en" if main_language == "zh" else "zh"
+    tools, stores = opened(dictionary_bucket, tmp_path, main_language, (other, "ru"))
+    try:
+        assert [t.language for t in tools.every] == [main_language, other, "ru"]
+        yield tools
+    finally:
+        for store in stores:
+            store.close()
+
+
 @pytest.fixture(params=["zh", "en"])
 def both(
     qapp: QApplication,
     dictionary_bucket: Bucket,
     tmp_path: Path,
     request: pytest.FixtureRequest,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[LearningTools]:
-    """Chinese and English learned, either main - and Russian, with its
-    pack: its learning data opens beside theirs (decision 0175)."""
-    main_language = request.param
-    other = "en" if main_language == "zh" else "zh"
-    tools, stores = opened(dictionary_bucket, tmp_path, main_language, (other, "ru"))
-    assert [t.language for t in tools.every] == [main_language, other, "ru"]
-    yield tools
-    for store in stores:
-        store.close()
+    # Lookups need fresh learning state per language, but only the save
+    # test needs the real per-language files to catch path collisions.
+    monkeypatch.setattr(
+        main, "open_learning_store", lambda path: SqliteLearningStore(":memory:")
+    )
+    with opened_together(dictionary_bucket, tmp_path, request.param) as tools:
+        yield tools
 
 
 def words(tools: LearningTools) -> list[tuple[str, str, tuple[int, int], str | None]]:
@@ -217,24 +234,29 @@ def test_the_card_is_from_the_words_own_languages_dictionary(
         from_own_dictionary(lookup, word)
 
 
+@pytest.mark.parametrize("main_language", ["zh", "en"])
 def test_a_word_is_saved_in_its_own_languages_learning_data(
-    both: LearningTools,
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    tmp_path: Path,
+    main_language: str,
 ) -> None:
     """A Chinese word pinned in an English row: saved in Chinese's words,
     not English's - and the reverse."""
-    zh, en = both.of("zh"), both.of("en")
-    lookup = Lookup(both)
-    lookup.show("北京", LookupContext("I run to 北京"), True, (9, 11), "en")
-    saved = lookup.add_to_deck()
-    assert saved is not None
-    lookup.show("English", LookupContext("这个English游戏"), True, (2, 9), "zh")
-    english = lookup.add_to_deck()
-    assert english is not None
-    assert zh.vocabulary.saved_word(saved.entry_id) is not None
-    assert en.vocabulary.saved_word(english.entry_id) is not None
-    assert zh.vocabulary.saved_word(english.entry_id) is None
-    assert en.vocabulary.saved_word(saved.entry_id) is None
-    assert not any(e == saved.entry_id for e in en.vocabulary.met_entries())
+    with opened_together(dictionary_bucket, tmp_path, main_language) as both:
+        zh, en = both.of("zh"), both.of("en")
+        lookup = Lookup(both)
+        lookup.show("北京", LookupContext("I run to 北京"), True, (9, 11), "en")
+        saved = lookup.add_to_deck()
+        assert saved is not None
+        lookup.show("English", LookupContext("这个English游戏"), True, (2, 9), "zh")
+        english = lookup.add_to_deck()
+        assert english is not None
+        assert zh.vocabulary.saved_word(saved.entry_id) is not None
+        assert en.vocabulary.saved_word(english.entry_id) is not None
+        assert zh.vocabulary.saved_word(english.entry_id) is None
+        assert en.vocabulary.saved_word(saved.entry_id) is None
+        assert not any(e == saved.entry_id for e in en.vocabulary.met_entries())
 
 
 def test_with_one_language_learned_a_row_keeps_its_own(

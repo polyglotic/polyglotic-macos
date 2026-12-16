@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
@@ -113,7 +114,9 @@ def _codesign(*args: str) -> subprocess.CompletedProcess[str]:
 
 def requirement(app: Path) -> str:
     """The app's designated requirement, as `codesign` shows it."""
-    return _codesign("--display", "--requirements", "-", str(app)).stdout.strip()
+    result = _codesign("--display", "--requirements", "-", str(app))
+    lines = (result.stdout + result.stderr).splitlines()
+    return next((line for line in lines if line.startswith("designated =>")), "")
 
 
 def authority(app: Path) -> list[str]:
@@ -134,9 +137,11 @@ def app_problems(app: Path, version: str, like: Path) -> list[str]:
     found = velopack_problems(app, version)
     verified = _codesign("--verify", "--deep", "--strict", str(app))
     if verified.returncode != 0:
-        found.append(f"the signature doesn't verify: {verified.stderr.strip()[-500:]}")
-    if authority(like) and requirement(app) != requirement(like):
-        found.append("its designated requirement isn't the built app's")
+        found.append("the signature doesn't verify")
+    if authority(like):
+        expected = requirement(like)
+        if not expected or requirement(app) != expected:
+            found.append("its designated requirement isn't the built app's")
     return found
 
 
@@ -153,7 +158,17 @@ def check(releases: Path, version: str, channel: str, built: Path) -> dict[str, 
             subprocess.run(["ditto", "-x", "-k", str(zipped), unzipped], check=True)
             app = Path(unzipped) / f"{NAME}.app"
             found += app_problems(app, version, built)
-            seen = {"authority": authority(app), "requirement": requirement(app)}
+            if os.environ.get("POLYGLOTIC_NOTARIZE"):
+                subprocess.run(
+                    [
+                        "bash",
+                        str(Path(__file__).with_name("macos_notary.sh")),
+                        "verify",
+                        str(app),
+                    ],
+                    check=True,
+                )
+            seen = {"certificate_signed": bool(authority(app))}
     files = [
         zipped.name,
         full_package(version, channel),
@@ -186,7 +201,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         result = {
             "version": args.version,
             "problems": app_problems(args.app, args.version, args.like),
-            "authority": authority(args.app),
+            "certificate_signed": bool(authority(args.app)),
         }
     print(json.dumps(result, indent=2))
     return 1 if result["problems"] else 0

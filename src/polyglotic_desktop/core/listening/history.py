@@ -51,12 +51,6 @@ text as shown (its settled words kept) - and an update that changes words
 shown as established says which words took their place (`corrected`), for
 a quiet correction.
 
-**Checked by the best model** ("Looks wrong?", project 101): when the
-learner says the best model's version is right, `use_checked` puts it in
-the finished caption's place, marked `checked`, keeping the version first
-shown (`first_shown`). A later join of the caption replaces it as any
-finished update does.
-
 Holds caption text: never log it. Not thread-safe - one thread (the UI's).
 """
 
@@ -105,14 +99,11 @@ class Caption:
     from the user's own mic. `live`: still being spoken - a live update,
     replaced later. `started_at` is when it first appeared (a join keeps
     the earlier caption's); `updated_at` when this version arrived.
-    `checked`: the best model's version, chosen by the learner over
-    `first_shown`, the one the caption first finished with. `established`:
-    how much of a live caption's start is established, in characters of
-    its clauses' originals counted in order (0 for a finished one: all of
-    it is final); `corrected`: the words this version put in place of
-    words the version before showed as established, in the same count
-    (`core.listening.established`). `respoken`: the learner re-spoke it
-    for its source (polyglotic-hq 567): theirs, marked so."""
+    `established` counts the initial established characters across a live
+    caption's original clauses. It is zero once the whole caption is final.
+    `corrected` marks the words that replaced previously established text
+    using the same count (`core.listening.established`). `respoken` marks
+    speech the learner repeated for the source (polyglotic-hq 567)."""
 
     key: int
     caption_id: CaptionId
@@ -124,8 +115,6 @@ class Caption:
     languages_heard: tuple[Language, ...]
     started_at: datetime
     updated_at: datetime
-    checked: bool = False
-    first_shown: tuple[Clause, ...] = ()
     established: int = 0
     corrected: tuple[Span, ...] = ()
     respoken: bool = False
@@ -521,10 +510,9 @@ def _speech_heard(update: CaptionUpdate) -> float | None:
 
 
 def _as_text(caption: Caption) -> Caption:
-    """The caption without what only showing it needs (word links, the
-    version first shown): its text, translations, times and source."""
+    """Keep the caption text without its display-only word links."""
     clauses = tuple(replace(c, links={}) for c in caption.clauses)
-    return replace(caption, clauses=clauses, first_shown=())
+    return replace(caption, clauses=clauses)
 
 
 def keep_translations(

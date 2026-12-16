@@ -509,7 +509,10 @@ def language_worker(
     )
     with (out / f"{code}.log").open("w", encoding="utf-8") as log:
         with _WORKER_START:
-            memory = ci_lock.wait_for_worker_memory()
+            memory = ci_lock.wait_for_memory(
+                ci_lock.WORKER_MIN_FREE_GB.default,
+                check_floor=ci_lock.checked_worker_min_free_gb,
+            )
             print(f"ui_lab worker {code}: {memory.message}", flush=True)
             if not memory.ok:
                 return code, 1, [memory.message]

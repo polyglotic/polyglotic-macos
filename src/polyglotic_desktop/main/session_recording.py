@@ -351,6 +351,7 @@ class SessionRecordingCoordinator:
         self.refresh_recent_sessions()
 
     def begin_listening_session(self) -> None:
+        self.transcripts.reset_session()
         if self.history is None:
             return
         self._flush_closing_sources()

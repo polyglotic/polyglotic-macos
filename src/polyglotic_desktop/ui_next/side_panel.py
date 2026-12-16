@@ -39,12 +39,10 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.caption_marks import Learner
-from polyglotic_desktop.ui_next.caption_window import LivePill, live_tip
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.copying import say_copied
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
     LocalKeys,
     SavedOccurrences,
     attach_icon_tooltip,
@@ -52,9 +50,11 @@ from polyglotic_desktop.ui_next.line_actions import (
     key_tooltip,
 )
 from polyglotic_desktop.ui_next.line_karaoke import (
+    LineSpeaker,
     SavedCardsKaraoke,
     karaoke_words_for_line,
 )
+from polyglotic_desktop.ui_next.live_pill import LivePill, live_tip
 from polyglotic_desktop.ui_next.panel_cards import SavedCard, SavedCardKeys
 from polyglotic_desktop.ui_next.panel_glass import (
     PanelResizeGrip,
@@ -79,11 +79,11 @@ from polyglotic_desktop.ui_next.session_playback import (
     _RecordingRead,
 )
 from polyglotic_desktop.ui_next.session_words import PanelWords, WordOccurrences
+from polyglotic_desktop.ui_next.transcript_canvas import CaptionLineCanvas
 from polyglotic_desktop.ui_next.transcript_editing import (
     TranscriptEditing,
     match_label,
 )
-from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.panel_placement import docked_panel_opacity
@@ -132,7 +132,6 @@ class SidePanel(QWidget):
     width_changed = Signal(int)
     saved_word_count_changed = Signal(int)
     links_wanted = Signal(bool)
-    tab_changed = Signal(str)
 
     def __init__(
         self,
@@ -169,7 +168,6 @@ class SidePanel(QWidget):
         self._return_to: tuple[str, int | None, int] | None = None
         self._theme: style.Theme | None = None
         self._links = WordLinksToggle(look)
-        self._live_keys = ""
         self._live_text = _tr("Back to live")
         self._live_short = _tr("Back to live")
         self._reviewing: int | None = None
@@ -269,6 +267,7 @@ class SidePanel(QWidget):
         self._editor_slot.setSpacing(0)
         layout.addLayout(self._editor_slot)
         self.save_strip: SaveStripWidget | None = None
+        self._session_epoch = 0
         self.words = PanelWordsList(self)
         self.words.currentRowChanged.connect(self._sync_controls)
         self.words.save_changed.connect(self._word_save_changed)
@@ -745,7 +744,6 @@ class SidePanel(QWidget):
         self.refresh()
 
     def set_live_keys(self, keys: str) -> None:
-        self._live_keys = keys
         self.live.set_key(keys)
         self.live.setToolTip(live_tip(keys))
         self._fit_live_pill()
@@ -833,6 +831,32 @@ class SidePanel(QWidget):
                 widget.deleteLater()
         self.review_box.hide()
 
+    def reset_session(self) -> None:
+        """Clear stale lines, strips, search, selections, words, and review state."""
+        self._session_epoch += 1
+        self.close_save_strip()
+        self._stop_listen()
+        self.end_review()
+        if self.canvas.editing is not None:
+            self.canvas.editing.close_editor()
+        with QSignalBlocker(self.search):
+            self.search.clear()
+        self.search_status.clear()
+        self.search_status.hide()
+        self.model.reset()
+        self._selected = None
+        self._selected_word_entry = None
+        self._return_to = None
+        self._word_walk = None
+        self._word_index = 0
+        self._word_rows.clear()
+        self._saved_word_items.clear()
+        self._saved_words_dirty = True
+        self._words_revision = -1
+        self.words.clear_rows()
+        self.canvas.reset_view()
+        self.refresh()
+
     def _tab_clicked(self) -> None:
         sender = self.sender()
         if isinstance(sender, QPushButton) and isinstance(
@@ -850,7 +874,6 @@ class SidePanel(QWidget):
         self._return_to = None
         self._word_walk = None
         self._display_tab(tab)
-        self.tab_changed.emit(tab)
 
     def _display_tab(self, tab: str) -> None:
         self._tab = tab
@@ -1324,6 +1347,8 @@ class SidePanel(QWidget):
 
     def shutdown(self) -> None:
         """Stop timers and break widget callbacks before deletion."""
+        self._session_epoch += 1
+        self.close_save_strip()
         self._recording_poll.stop()
         self._recording_sources = ()
         self._clear_recording()

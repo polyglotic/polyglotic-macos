@@ -63,7 +63,7 @@ from polyglotic_desktop.ui_next.caption_window import (
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.end_session import EndSessionCard
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.app_choices import AppChoice, AppState
 from polyglotic_desktop.ui_next.views.caption_window import (
@@ -996,10 +996,11 @@ Chinese, Thai, Vietnamese, Arabic, Hindi, Russian and Spanish, each over
 its English."""
 
 
-def _in_every_face(
-    updates_kind: CaptionKind = CaptionKind.FINISHED,
-) -> list[CaptionUpdate]:
-    found = []
+def faces(lab: Lab, look: CaptionLook | None = None) -> QWidget:
+    """Show a finished caption in each language's default face (482)."""
+    shown = window(lab, captions=0)
+    if look is not None:
+        shown.set_look(look)
     for n, (language, said, meant) in enumerate(FACES):
         update = CaptionUpdate(
             CaptionId(f"face-{n}"),
@@ -1010,26 +1011,6 @@ def _in_every_face(
             (Language(language),),
             processing_ms=400,
         )
-        found.append(update)
-    if updates_kind is CaptionKind.LIVE:  # the last, Arabic's, still being spoken
-        arabic = next(u for u in found if u.language == "ar")
-        found = [u for u in found if u is not arabic]
-        found.append(
-            replace(arabic, caption_id=CaptionId("live"), kind=CaptionKind.LIVE)
-        )
-    return found
-
-
-def faces(lab: Lab, look: CaptionLook | None = None, still: bool = False) -> QWidget:
-    """Captions in each language's default face (482): Noto Sans SC, Noto
-    Sans Thai Looped, Be Vietnam Pro, Noto Naskh Arabic, Noto Sans
-    Devanagari, PT Sans and IBM Plex Sans - with `still`, Arabic's line
-    still being spoken in italic, which Arabic never is."""
-    shown = window(lab, captions=0)
-    if look is not None:  # as a learner changes it (the presets' states do)
-        shown.set_look(look)
-    kind = CaptionKind.LIVE if still else CaptionKind.FINISHED
-    for update in _in_every_face(kind):
         shown.view.apply(update)
     shown.apply_changed(new_caption=True)
     shown.resize(720, 640)

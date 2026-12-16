@@ -189,47 +189,31 @@ def test_recovered_opus_replays_the_original_history_clock(tmp_path: Path) -> No
         chunks.close()
 
 
-def test_sentence_and_recent_clips_keep_the_shared_local_session(
-    tmp_path: Path,
-) -> None:
+def test_clipped_sentences_share_a_local_session_across_sources(tmp_path: Path) -> None:
     store = ClipStore(tmp_path / "clips.db")
-    clips = ClipRecorder(store, clock=lambda: 0)
-    sentence_audio = np.tile(_tone(440), 4)
-    recent_audio = _tone(880)
-    neighbour_audio = _tone(660)
+    clips = ClipRecorder(store)
+    clips.set_clipping(True)
+
+    def save(source: str, frequency: float) -> None:
+        clips.frame(source, 0, np.tile(_tone(frequency), 4))
+        clips.mark(source, "caption", 0.25, 0.5)
+        clips.save_sentence(source, [(source, "caption")])
+        clips.drain()
+        assert list(store.playback(source))
 
     try:
-        clips.start("lesson", "Synthetic sentence", ClipMode.SENTENCE)
-        clips.frame("lesson", 0, sentence_audio)
-        clips.mark("lesson", "caption", 0.25, 0.5)
-        clips.save_sentence("sentence", [("lesson", "caption")])
-        clips.drain()
-
-        clips.start("video", "Synthetic recent", ClipMode.RECENT)
-        clips.frame("video", 0, recent_audio)
-        clips.clip_recent("video")
-        clips.drain()
-
+        save("lesson", 440)
+        save("video", 880)
         original = store.recordings()
-        assert len(original) == 2
+        assert {recording.key for recording in original} == {"lesson", "video"}
         [original_session] = {recording.session for recording in original}
-        assert all(list(store.playback(recording.key)) for recording in original)
 
         clips.end_session()
-        clips.start("neighbour", "Neighbouring recent", ClipMode.RECENT)
-        clips.frame("neighbour", 0, neighbour_audio)
-        clips.clip_recent("neighbour")
-        clips.drain()
-        [neighbour] = [
-            recording
-            for recording in store.recordings()
-            if recording.session != original_session
-        ]
-        assert list(store.playback(neighbour.key))
-
+        save("neighbour", 660)
         clips.delete(original_session)
         clips.drain()
-        assert [recording.key for recording in store.recordings()] == [neighbour.key]
+        [neighbour] = store.recordings()
+        assert neighbour.key == "neighbour" and neighbour.session != original_session
         assert list(store.playback(neighbour.key))
     finally:
         clips.close()

@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtGui import QGuiApplication, QKeyEvent, QKeySequence
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -75,8 +75,6 @@ def copy_line_by_key(
     owner: QWidget,
     view: CaptionLines,
     key: int | None,
-    *,
-    at: QPoint | None = None,
 ) -> bool:
     """Copy the caption line identified by `key` to the clipboard with a toast."""
     if key is None:
@@ -88,7 +86,7 @@ def copy_line_by_key(
     if not text:
         return False
     QGuiApplication.clipboard().setText(text)
-    show_toast(copied_to_clipboard(), owner, at)
+    show_toast(copied_to_clipboard(), owner)
     return True
 
 

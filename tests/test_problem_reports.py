@@ -10,12 +10,12 @@ import json
 import threading
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, ClassVar
 
 import pytest
 from tests.fakes import MemoryCredentialStore
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.test_protocol import example
 
 from polyglotic_desktop.adapters.problem_report_files import (
@@ -171,7 +171,7 @@ def test_waiting_reports_are_kept_whole_until_sent(tmp_path: Path) -> None:
     assert folder.clear() == KEEP - 1 and folder.waiting() == []
 
 
-class Stand_in(BaseHTTPRequestHandler):
+class Stand_in(QuietHandler):
     answers: ClassVar[list[int]] = []
     bodies: ClassVar[list[Any]] = []
 
@@ -188,17 +188,13 @@ class Stand_in(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, *args: Any) -> None:
-        pass
-
 
 @pytest.fixture
 def stand_in() -> Iterator[str]:
     Stand_in.answers, Stand_in.bodies = [], []
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Stand_in)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    yield f"http://127.0.0.1:{server.server_address[1]}"
-    server.shutdown()
+    with LocalHTTPServer(Stand_in) as server:
+        yield server.url
+    assert server.fileno() == -1
 
 
 @pytest.mark.parametrize(

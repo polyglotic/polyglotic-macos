@@ -3,6 +3,7 @@
 from functools import cache
 from pathlib import Path
 
+import pytest
 from tools.import_set import (
     import_diff,
     loaded_modules,
@@ -40,6 +41,7 @@ DEFERRED_UI_AND_DIALOGS = (
     "polyglotic_desktop.ui_next.panel_glass",
     "polyglotic_desktop.ui_next.views.side_panel",
     # Transcript window widgets (2930): imported when a transcript opens.
+    "polyglotic_desktop.ui_next.transcript_canvas",
     "polyglotic_desktop.ui_next.transcript_window",
     "polyglotic_desktop.ui_next.transcript_controls",
     # Caption window, canvas and layout (2930): imported when captioning starts.
@@ -96,6 +98,26 @@ def test_importing_main_defers_caption_history_side_panel_and_post_paint_modules
     )
 
 
+@pytest.mark.parametrize(
+    "surface",
+    [
+        "word_links_control",
+        "transcript_canvas",
+        "transcript_window",
+        "side_panel",
+        "archive_canvas",
+    ],
+)
+def test_reading_surfaces_leave_the_caption_window_unloaded(surface: str) -> None:
+    loaded = loaded_modules(f"polyglotic_desktop.ui_next.{surface}")
+    assert not loaded.intersection(
+        {
+            "polyglotic_desktop.ui_next.caption_window",
+            "polyglotic_desktop.ui_next.caption.canvas",
+        }
+    )
+
+
 def test_startup_registers_deferred_tunables_without_importing_their_pages() -> None:
     import json
     import subprocess
@@ -117,6 +139,7 @@ print(json.dumps({
             "polyglotic_desktop.ui_next.caption_window",
             "polyglotic_desktop.ui_next.end_session",
             "polyglotic_desktop.ui_next.strip_tips",
+            "polyglotic_desktop.ui_next.transcript_canvas",
             "polyglotic_desktop.ui_next.transcript_window",
         )
         if name in sys.modules

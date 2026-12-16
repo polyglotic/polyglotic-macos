@@ -6,6 +6,7 @@ Low 5). Without GitHub or the network: the Releases, their SHA256SUMS and
 what the feed serves are stand-ins."""
 
 import hashlib
+import json
 from pathlib import Path
 
 import pytest
@@ -242,14 +243,8 @@ def test_a_release_without_sha256sums_is_said_as_an_error(
     assert "::error::v1: no SHA256SUMS-win-x64-alpha" in capsys.readouterr().out
 
 
-def _signed_linux_feed(
-    channel: str = "linux-x64-alpha",
-    version: str = "0.1.10",
-    sign_for: str | None = None,
-) -> tuple[bytes, bytes, str, str]:
-    """A realistic Linux Velopack feed + valid Ed25519 signature made with PyNaCl."""
+def _sign_feed(channel: str, feed: bytes) -> tuple[bytes, str]:
     import base64
-    import json
 
     from nacl.signing import SigningKey
 
@@ -257,6 +252,16 @@ def _signed_linux_feed(
 
     key = SigningKey.generate()
     pub = base64.b64encode(key.verify_key.encode()).decode()
+    sig = base64.b64encode(key.sign(signed_message(channel, feed)).signature)
+    return sig + b"\n", pub
+
+
+def _signed_linux_feed(
+    channel: str = "linux-x64-alpha",
+    version: str = "0.1.10",
+    sign_for: str | None = None,
+) -> tuple[bytes, bytes, str, str]:
+    """A realistic Linux Velopack feed + valid Ed25519 signature made with PyNaCl."""
     pkg = f"Polyglotic-{version}-{channel}-full.nupkg"
     feed = json.dumps(
         {
@@ -273,10 +278,7 @@ def _signed_linux_feed(
             ]
         }
     ).encode("utf-8")
-    sig = (
-        base64.b64encode(key.sign(signed_message(sign_for or channel, feed)).signature)
-        + b"\n"
-    )
+    sig, pub = _sign_feed(sign_for or channel, feed)
     return feed, sig, pub, pkg
 
 
@@ -400,6 +402,10 @@ def test_linux_present_feed_rejects_bad_signature_wrong_channel_or_missing_appim
 
 def test_run_checks_windows_and_linux_channels_together() -> None:
     feed_bytes, sig_bytes, pub, pkg = _signed_linux_feed()
+    files = {
+        f"{FEED}releases.linux-x64-alpha.json": (200, feed_bytes),
+        f"{FEED}releases.linux-x64-alpha.json.sig": (200, sig_bytes),
+    }
     download = lambda tag, channel: sums(channel, tag.removeprefix("v"))
     # Missing Linux feed -> still passes
     assert (
@@ -421,9 +427,7 @@ def test_run_checks_windows_and_linux_channels_together() -> None:
             RELEASES,
             download,
             served_as_published,
-            fetch_bytes=lambda url: (
-                (200, feed_bytes) if url.endswith(".json") else (200, sig_bytes)
-            ),
+            fetch_bytes=lambda url: files.get(url, (404, b"")),
             answers=lambda url: url == f"{FEED}{pkg}",
             keys=(pub,),
         )
@@ -436,13 +440,126 @@ def test_run_checks_windows_and_linux_channels_together() -> None:
             RELEASES,
             download,
             served_as_published,
-            fetch_bytes=lambda url: (
-                (200, feed_bytes) if url.endswith(".json") else (200, sig_bytes)
-            ),
+            fetch_bytes=lambda url: files.get(url, (404, b"")),
             answers=lambda url: (
                 url in {f"{FEED}Polyglotic-linux-x64-alpha.AppImage", f"{FEED}{pkg}"}
             ),
             keys=(pub,),
         )
         == 0
+    )
+
+
+def test_the_daily_check_covers_every_app_alpha_channel() -> None:
+    checked = (
+        feed_check.CHANNELS + feed_check.LINUX_CHANNELS + feed_check.MACOS_CHANNELS
+    )
+    assert {c for c in checked if c.endswith("-alpha")} == {
+        c for c in updates.CHANNELS if c.endswith("-alpha")
+    }
+
+
+MAC_FEED = "releases.macos-arm64-alpha.json"
+MAC_PACKAGE = "Polyglotic-0.1.10-macos-arm64-alpha-full.nupkg"
+MAC_ZIP = "Polyglotic-macos-arm64-alpha-Portable.zip"
+
+
+@pytest.mark.parametrize(
+    ("status", "result", "message"),
+    [
+        (404, 0, "macos-arm64-alpha: not published yet"),
+        (503, 1, f"::error::{MAC_FEED}: HTTP 503"),
+        (None, 1, f"::error::{MAC_FEED}: HTTP unreachable"),
+    ],
+)
+def test_run_skips_only_a_macos_feed_404(
+    status: int | None, result: int, message: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    feeds = {
+        f"{FEED}releases.linux-x64-alpha.json": (404, b""),
+        f"{FEED}{MAC_FEED}": (status, b""),
+    }
+    actual = feed_check.run(
+        FEED,
+        RELEASES,
+        lambda tag, channel: sums(channel, tag.removeprefix("v")),
+        served_as_published,
+        fetch_bytes=feeds.__getitem__,
+        answers=lambda url: pytest.fail(f"Unexpected download check for {url}"),
+    )
+    assert actual == result
+    assert message in capsys.readouterr().out
+
+
+def _run_with_macos(
+    *, missing: str | None = None, sign_for: str = "macos-arm64-alpha"
+) -> int:
+    linux, linux_sig, linux_key, linux_pkg = _signed_linux_feed()
+    # Neither the lexically greatest version nor the newest delta is the full update.
+    versions = [("0.1.9", "Full"), ("0.1.10", "Full"), ("0.1.11", "Delta")]
+    mac = json.dumps(
+        {
+            "Assets": [
+                {
+                    "Version": version,
+                    "Type": kind,
+                    "FileName": f"Polyglotic-{version}-macos-arm64-alpha-{kind.lower()}.nupkg",
+                    "Size": 123_456,
+                    "SHA256": "a" * 64,
+                }
+                for version, kind in versions
+            ]
+        }
+    ).encode()
+    mac_sig, mac_key = _sign_feed(sign_for, mac)
+    files = {
+        f"{FEED}releases.linux-x64-alpha.json": linux,
+        f"{FEED}releases.linux-x64-alpha.json.sig": linux_sig,
+        f"{FEED}Polyglotic-linux-x64-alpha.AppImage": b"AppImage",
+        f"{FEED}{linux_pkg}": b"Linux package",
+        f"{FEED}{MAC_FEED}": mac,
+        f"{FEED}{MAC_FEED}.sig": mac_sig,
+        f"{FEED}{MAC_PACKAGE}": b"Mac package",
+        f"{FEED}{MAC_ZIP}": b"Portable zip",
+    }
+    if missing is not None:
+        del files[f"{FEED}{missing}"]
+    return feed_check.run(
+        FEED,
+        RELEASES,
+        lambda tag, channel: sums(channel, tag.removeprefix("v")),
+        served_as_published,
+        fetch_bytes=lambda url: (200, files[url]) if url in files else (404, b""),
+        answers=lambda url: url in files,
+        keys=(linux_key, mac_key),
+    )
+
+
+def test_run_checks_macos_alongside_windows_and_linux(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _run_with_macos() == 0
+    out = capsys.readouterr().out
+    assert "releases.win-x64-alpha.json: as published" in out
+    assert "Polyglotic-linux-x64-alpha.AppImage: answers" in out
+    assert f"{MAC_FEED}.sig: signature valid for macos-arm64-alpha" in out
+    assert f"{MAC_PACKAGE}: answers" in out
+    assert f"{MAC_ZIP}: answers" in out
+
+
+@pytest.mark.parametrize("missing", [f"{MAC_FEED}.sig", MAC_PACKAGE, MAC_ZIP])
+def test_run_rejects_missing_macos_file(
+    missing: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert _run_with_macos(missing=missing) == 1
+    assert f"::error::{missing}: not served" in capsys.readouterr().out
+
+
+def test_run_rejects_macos_feed_signed_for_linux(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert _run_with_macos(sign_for="linux-x64-alpha") == 1
+    assert (
+        f"::error::{MAC_FEED}.sig: no key we trust signed this feed"
+        in capsys.readouterr().out
     )

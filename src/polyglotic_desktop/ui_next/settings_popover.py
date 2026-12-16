@@ -157,6 +157,8 @@ class _PopoverPalette:
     hover: str
     pressed: str
     checked: str
+    segment_track: str
+    segment_checked: str
     scroll: str
     scroll_hover: str
     sub_page: str
@@ -178,6 +180,8 @@ DARK_PALETTE = _PopoverPalette(
     hover="rgba(255,255,255,0.10)",
     pressed="rgba(124,156,255,0.28)",
     checked="rgba(124,156,255,0.28)",
+    segment_track="#20252e",
+    segment_checked="#2f3b52",
     scroll="rgba(255,255,255,0.30)",
     scroll_hover="rgba(255,255,255,0.50)",
     sub_page="rgba(124,156,255,0.55)",
@@ -194,6 +198,8 @@ LIGHT_PALETTE = _PopoverPalette(
     hover="rgba(21,23,28,0.07)",
     pressed="rgba(38,93,173,0.16)",
     checked="rgba(38,93,173,0.14)",
+    segment_track="#dde1e8",
+    segment_checked="#ffffff",
     scroll="rgba(21,23,28,0.24)",
     scroll_hover="rgba(21,23,28,0.42)",
     sub_page="rgba(38,93,173,0.55)",
@@ -257,33 +263,65 @@ speak, a music player's Lyrics switch (595)."""
 
 
 def _style(palette: _PopoverPalette = DARK_PALETTE) -> str:
-    """The popover's look, its text at the text size now."""
+    """The popover's look, its text at the text size now.
+
+    Selectors are scoped under ``#settings_popover`` so app-wide Dark/Light
+    stylesheet rules (such as ``QFrame[segmented="true"]`` and its buttons)
+    never bleed into a caption popover of the opposite polarity (3410).
+    """
     return f"""
-QWidget {{ color: {palette.text}; font-size: {style.px(12)}px; }}
-QLabel {{ padding-left: {INSET}px; }}
-QLabel[note="true"] {{ color: {palette.dim}; font-size: {style.px(12)}px; }}
-QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px;
-  padding: 4px 8px; text-align: left; }}
-QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
-QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
-QPushButton:hover:enabled {{ background: {palette.hover}; }}
-QPushButton:pressed:enabled {{ background: {palette.pressed}; }}
-QPushButton:focus {{ border-color: {palette.accent}; }}
-QPushButton:disabled {{ color: {palette.disabled}; }}
-QPushButton[segment="true"] {{ border: 1px solid {palette.line}; padding: 3px 10px; text-align: center; }}
-QPushButton[segment="true"]:checked {{ background: {palette.checked}; }}
-QListWidget {{ background: {palette.list_bg}; border: 1px solid {palette.line}; border-radius: 6px; }}
-QListWidget::item {{ padding: 3px 6px; }}
-QListWidget::item:selected {{ background: {palette.checked}; color: {palette.text}; }}
-QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QScrollBar::handle:vertical {{ background: {palette.scroll}; border-radius: 3px;
+QWidget#settings_popover, QWidget#settings_popover QWidget {{ color: {palette.text}; font-size: {style.px(12)}px; }}
+QWidget#settings_popover QLabel {{ color: {palette.text}; padding-left: {INSET}px; background: transparent; }}
+QWidget#settings_popover QLabel[note="true"] {{ color: {palette.dim}; font-size: {style.px(12)}px; }}
+QWidget#settings_popover QPushButton {{ background: transparent; color: {palette.text};
+  border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; text-align: left; }}
+QWidget#settings_popover QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
+QWidget#settings_popover QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
+QWidget#settings_popover QPushButton:hover:enabled,
+QWidget#settings_popover QPushButton[switch="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
+QWidget#settings_popover QPushButton:pressed:enabled {{ background: {palette.pressed}; color: {palette.text}; }}
+QWidget#settings_popover QPushButton:focus {{ border-color: {palette.accent}; }}
+QWidget#settings_popover QPushButton:disabled {{ color: {palette.disabled}; }}
+QWidget#settings_popover QPushButton[segment="true"] {{ background: transparent; color: {palette.text};
+  border: 1px solid {palette.line}; border-radius: 6px; padding: 3px 10px; text-align: center; }}
+QWidget#settings_popover QPushButton[segment="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
+QWidget#settings_popover QPushButton[segment="true"]:checked {{ background: {palette.checked}; color: {palette.text};
+  border-color: {palette.accent}; }}
+QWidget#settings_popover QFrame[segmented="true"] {{
+  background: {palette.segment_track}; border: 1px solid {palette.line}; border-radius: 8px; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"] {{
+  background: transparent; color: {palette.dim}; border: 1px solid transparent;
+  border-radius: 6px; padding: 3px 10px; text-align: center; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton:hover:enabled,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:hover:enabled {{
+  background: {palette.hover}; color: {palette.text}; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton:pressed:enabled,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:pressed:enabled {{
+  background: {palette.pressed}; color: {palette.text}; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton:checked,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:checked {{
+  background: {palette.segment_checked}; color: {palette.text}; border: 1px solid {palette.accent}; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton:focus,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:focus {{
+  border-color: {palette.accent}; }}
+QWidget#settings_popover QFrame[segmented="true"] QPushButton:disabled,
+QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:disabled {{
+  color: {palette.disabled}; }}
+QWidget#settings_popover QListWidget {{ background: {palette.list_bg}; color: {palette.text};
+  border: 1px solid {palette.line}; border-radius: 6px; }}
+QWidget#settings_popover QListWidget::item {{ padding: 3px 6px; color: {palette.text}; }}
+QWidget#settings_popover QListWidget::item:selected {{ background: {palette.checked}; color: {palette.text}; }}
+QWidget#settings_popover QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+QWidget#settings_popover QScrollBar::handle:vertical {{ background: {palette.scroll}; border-radius: 3px;
   min-height: 24px; }}
-QScrollBar::handle:vertical:hover {{ background: {palette.scroll_hover}; }}
-QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
+QWidget#settings_popover QScrollBar::handle:vertical:hover {{ background: {palette.scroll_hover}; }}
+QWidget#settings_popover QScrollBar::add-line, QWidget#settings_popover QScrollBar::sub-line,
+QWidget#settings_popover QScrollBar::add-page, QWidget#settings_popover QScrollBar::sub-page {{
   background: none; height: 0; }}
-QSlider::groove:horizontal {{ height: 4px; background: {palette.line}; border-radius: 2px; }}
-QSlider::sub-page:horizontal {{ background: {palette.sub_page}; border-radius: 2px; }}
-QSlider::handle:horizontal {{ background: {palette.accent}; width: 12px; margin: -5px 0;
+QWidget#settings_popover QSlider::groove:horizontal {{ height: 4px; background: {palette.line}; border-radius: 2px; }}
+QWidget#settings_popover QSlider::sub-page:horizontal {{ background: {palette.sub_page}; border-radius: 2px; }}
+QWidget#settings_popover QSlider::handle:horizontal {{ background: {palette.accent}; width: 12px; margin: -5px 0;
   border-radius: 6px; }}
 """
 

@@ -267,7 +267,6 @@ def _has_interactive_windows_desktop() -> bool:
 WORKFLOWS = Path(__file__).resolve().parents[1] / ".github" / "workflows"
 """CI's workflows. A published copy of the source leaves `.github/` out:
 there, the tests that check the workflows themselves have nothing to read."""
-READS_WORKFLOWS_AT_IMPORT = ("test_workflows.py", "test_release_check.py")
 
 
 def pytest_report_header(config: pytest.Config) -> list[str]:
@@ -299,7 +298,7 @@ def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
 def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool | None:
     """Without Qt, leave out the interface's folders and any test file that
     imports Qt or the interface, instead of an error per file."""
-    if not WORKFLOWS.is_dir() and collection_path.name in READS_WORKFLOWS_AT_IMPORT:
+    if not WORKFLOWS.is_dir() and collection_path.name == "test_workflows.py":
         return True
     if not QT_MISSING:
         return None

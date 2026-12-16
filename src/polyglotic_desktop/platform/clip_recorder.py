@@ -650,34 +650,6 @@ class ClipRecorder:
                     lambda: held.mark(key, round(start * RATE), round(end * RATE))
                 )
 
-    def clip_recent(self, source: str) -> None:
-        with self._lock:
-            held = self._active.get(source)
-            if held and held.info.mode == ClipMode.RECENT:
-                info = Recording(
-                    uuid.uuid4().hex,
-                    self._session,
-                    time.time(),
-                    ClipMode.RECENT,
-                    held.info.source,
-                    0,
-                )
-
-                requested = round(self.clock() * RATE)
-
-                def save() -> None:
-                    if not held.ring.end:
-                        return
-                    until = max(requested, held.ring.end)
-                    start = max(held.ring.first, until - RECENT_SECONDS * RATE)
-                    pcm = held.ring.read(start, until)
-                    silence = until - start - len(pcm)
-                    if silence:
-                        pcm = np.pad(pcm, (0, silence))
-                    self.store.append(info, [(0, flac(pcm))])
-
-                self._submit(save)
-
     def held_clip(self, source: str, key: str) -> Callable[[], bytes] | None:
         """A revocable read of this exact completed caption, never its ring."""
 

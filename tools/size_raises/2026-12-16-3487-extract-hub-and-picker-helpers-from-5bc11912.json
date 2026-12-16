@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-16",
+  "file": "src/polyglotic_desktop/main/hub.py",
+  "new_ceiling": 1500,
+  "reason": "3487: extract Hub and picker helpers from main/__init__.py"
+}

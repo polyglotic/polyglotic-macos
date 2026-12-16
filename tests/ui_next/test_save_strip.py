@@ -41,7 +41,7 @@ from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ports.learning import StoredSentence, StoredSentencePart
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
@@ -111,8 +111,8 @@ class _FakeSpeaker:
 class _MemoryLearning:
     """Minimal Learner wrapper backed by a real SqliteLearningStore."""
 
-    def __init__(self, path: Path, language: str = "ko") -> None:
-        self.store = SqliteLearningStore(path)
+    def __init__(self, *, language: str) -> None:
+        self.store = SqliteLearningStore(":memory:")
         self.language = language
         self.vocabulary = Vocabulary(
             self.store,
@@ -296,9 +296,9 @@ def _make_caption_window(
 
 
 def test_01_save_on_line_2_of_split_sentence_saves_both_lines(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         win = _make_caption_window(
             qapp,
@@ -366,7 +366,7 @@ def test_01b_unpunctuated_sentence_growth_respects_tunable_pause_gap() -> None:
         ]
     )
     a, b = sentence_bounds(lines, anchor_line_index=0)
-    state = SaveStripState.from_bounds(lines, a, b)
+    state = SaveStripState(lines, a, b)
     assert state.caption_count == 2
     assert state.selected_original() == "hello world this continues"
 
@@ -379,7 +379,7 @@ def test_02_handles_trim_start_and_end_by_words_and_extend_into_next_caption(
 ) -> None:
     lines = build_strip_lines_from_session(_sample_session_lines())
     a, b = sentence_bounds(lines, anchor_line_index=1)
-    state = SaveStripState.from_bounds(lines, a, b)
+    state = SaveStripState(lines, a, b)
     strip = SaveStripWidget(state)
     strip.show()
     qapp.processEvents()
@@ -416,7 +416,7 @@ def test_02_handles_trim_start_and_end_by_words_and_extend_into_next_caption(
 def test_03_plus_line_buttons_extend_both_sides(qapp: QApplication) -> None:
     lines = build_strip_lines_from_session(_sample_session_lines())
     a, b = sentence_bounds(lines, anchor_line_index=1)
-    strip = SaveStripWidget(SaveStripState.from_bounds(lines, a, b))
+    strip = SaveStripWidget(SaveStripState(lines, a, b))
     strip.show()
     qapp.processEvents()
     try:
@@ -445,7 +445,7 @@ def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_ra
 ) -> None:
     session_id = "sess-rec-4"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     sample_lines = _sample_session_lines(session_id)
     history.add_lines(
         SessionHeader(
@@ -475,7 +475,7 @@ def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_ra
 
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     recorder = ClipRecorder(clip_store, session_audio=session_audio)
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     owned = OwnedSentenceClips(
         recorder,
         lambda: history,
@@ -486,9 +486,7 @@ def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_ra
         strip_lines = build_strip_lines_from_session(sample_lines)
         # Select words "cafe by chance" on line 2 (start_ms=1950, end_ms=2800).
         line2_words = strip_lines[1].words
-        state = SaveStripState.from_bounds(
-            strip_lines, line2_words[3].index, line2_words[5].index
-        )
+        state = SaveStripState(strip_lines, line2_words[3].index, line2_words[5].index)
         assert state.clip_span() == (1950, 2800)
 
         payload = state.build_save_payload()
@@ -596,7 +594,7 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
         pc_voice_noticed=True,
     )
     # Trim to "at a cafe I met".
-    state = SaveStripState.from_bounds(unrecorded_lines, 1, 5)
+    state = SaveStripState(unrecorded_lines, 1, 5)
     assert state.clip_span() is None
     assert state.selected_original() == "at a cafe I met"
 
@@ -616,9 +614,9 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
 
 
 def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         transcript = Transcript(APP, Language("en"))
         transcript.apply(
@@ -688,12 +686,10 @@ def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
 # -- 7. Adjust updates in place with no duplicate -----------------------------------
 
 
-def test_07_adjust_updates_in_place_with_no_duplicate(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_07_adjust_updates_in_place_with_no_duplicate(qapp: QApplication) -> None:
     session_id = "sess-adj-7"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     history.add_lines(
         SessionHeader(
             id=session_id,
@@ -709,7 +705,7 @@ def test_07_adjust_updates_in_place_with_no_duplicate(
         _sample_session_lines(session_id),
     )
 
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart(
@@ -767,9 +763,9 @@ def test_07_adjust_updates_in_place_with_no_duplicate(
 
 
 def test_08_edit_in_strip_propagates_to_transcript_and_reverse(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         transcript = Transcript(APP, Language("en"))
         transcript.apply(
@@ -953,8 +949,8 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
 # -- 11. Esc cancels with nothing saved ---------------------------------------------
 
 
-def test_11_esc_cancels_with_nothing_saved(qapp: QApplication, tmp_path: Path) -> None:
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+def test_11_esc_cancels_with_nothing_saved(qapp: QApplication) -> None:
+    learner = _MemoryLearning(language="en")
     try:
         win = _make_caption_window(
             qapp,
@@ -984,9 +980,9 @@ def test_11_esc_cancels_with_nothing_saved(qapp: QApplication, tmp_path: Path) -
 
 
 def test_12_following_pauses_while_open_and_resumes_after_close(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(tmp_path / "learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         win = _make_caption_window(
             qapp,
@@ -1028,9 +1024,7 @@ def test_13_exact_selection_translation_note_and_capability_hook(
 ) -> None:
     lines = build_strip_lines_from_session(_sample_session_lines())
     # Trimmed selection (drop first word of line 2).
-    state = SaveStripState.from_bounds(
-        lines, lines[1].words[1].index, lines[2].words[-1].index
-    )
+    state = SaveStripState(lines, lines[1].words[1].index, lines[2].words[-1].index)
     strip = SaveStripWidget(state)
     strip.show()
     qapp.processEvents()
@@ -1053,9 +1047,7 @@ def test_13_exact_selection_translation_note_and_capability_hook(
         done("at a cafe by chance I ran into my ex.")
 
     strip2 = SaveStripWidget(
-        SaveStripState.from_bounds(
-            lines, lines[1].words[1].index, lines[2].words[-1].index
-        ),
+        SaveStripState(lines, lines[1].words[1].index, lines[2].words[-1].index),
         exact_translator=fake_translator,
     )
     strip2.show()
@@ -1075,7 +1067,7 @@ def test_13_exact_selection_translation_note_and_capability_hook(
 
 
 def test_14_side_panel_and_session_page_adjust_update_in_place(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from PySide6.QtCore import QTimeZone
     from PySide6.QtWidgets import QPushButton
@@ -1089,7 +1081,7 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
     from polyglotic_desktop.ui_next.views.sentences import saved_key
 
     # Part A: SidePanel Saved tab Adjust button.
-    learner = _MemoryLearning(tmp_path / "panel-learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     area = Rect(0, 0, 1920, 1040)
     windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
     transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
@@ -1159,7 +1151,7 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
     # Part B: SessionPage Adjust button.
     session_id = "sess-page-adj"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "sp-history.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     header = SessionHeader(
         id=session_id,
         started_at=AT.isoformat(),
@@ -1172,7 +1164,7 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
         keep=True,
     )
     history.add_lines(header, _sample_session_lines(session_id))
-    sp_learner = _MemoryLearning(tmp_path / "sp-learning.sqlite", language="en")
+    sp_learner = _MemoryLearning(language="en")
     saved_sp = sp_learner.vocabulary.save_sentence(
         (
             SentencePart(
@@ -1230,9 +1222,9 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
 
 
 def test_15_caption_window_drag_select_opens_strip_and_plain_click_keeps_lookup(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(tmp_path / "cw-drag.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         win = _make_caption_window(
             qapp,
@@ -1283,9 +1275,7 @@ def test_16_word_strip_bar_mouse_drag_handles_move_across_caption_breaks(
     qapp: QApplication,
 ) -> None:
     lines = build_strip_lines_from_session(_sample_session_lines())
-    state = SaveStripState.from_bounds(
-        lines, lines[1].words[0].index, lines[1].words[-1].index
-    )
+    state = SaveStripState(lines, lines[1].words[0].index, lines[1].words[-1].index)
     strip = SaveStripWidget(state)
     strip.resize(760, 180)
     strip.show()
@@ -1344,10 +1334,10 @@ def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
     from polyglotic_desktop.ui_next.toast import hide_toast
 
     rules = Retention(KeepFor.FOREVER)
-    archive = SqliteHistory(tmp_path / "del-history.sqlite", rules=rules, now=AT)
+    archive = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     clip_store = ClipStore(tmp_path / "del-clips.sqlite")
     clips = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(tmp_path / "del-learning.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     learner.vocabulary.sentence_clips = clips
     pcm = np.zeros(1600, dtype=np.int16)
 
@@ -1542,7 +1532,7 @@ def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
 
     cs = ClipStore(tmp_path / "p3_clips.sqlite")
     rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(tmp_path / "p3_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     learner.vocabulary.sentence_clips = rec
 
     win = _make_caption_window(
@@ -1659,7 +1649,7 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
     # Part A: live open ClipMode.SESSION pending-span replacement.
     sid = "sess-live-21a"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "p21a_hist.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     sample = _sample_session_lines(sid)
     history.add_lines(
         SessionHeader(
@@ -1681,7 +1671,7 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
     recorder = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(tmp_path / "p21a_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     owned = OwnedSentenceClips(
         recorder,
         lambda: history,
@@ -1755,7 +1745,7 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
     rec2 = ClipRecorder(
         cs2, session_audio=None, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner2 = _MemoryLearning(tmp_path / "p21b_learn.sqlite", language="en")
+    learner2 = _MemoryLearning(language="en")
     owned2 = OwnedSentenceClips(
         rec2,
         lambda: None,
@@ -1825,7 +1815,7 @@ def test_22_deleted_session_adjust_preserves_text_clip_bounds_and_plays_owned_cl
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(tmp_path / "p22_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     owned = OwnedSentenceClips(
         rec,
         lambda: None,
@@ -1918,7 +1908,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
 
     sid = "sess-p23"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "p23_hist.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     sample = _sample_session_lines(sid)[:3]
     history.add_lines(
         SessionHeader(
@@ -1935,7 +1925,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         ),
         sample,
     )
-    learner = _MemoryLearning(tmp_path / "p23_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
 
     def lookup_row(ref: LineRef) -> SessionLine | None:
         rows = history.open_at(ref.session_id, ref.line_number, limit=1)
@@ -1965,7 +1955,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         win.close()
 
     # SidePanel Adjust preserves exact clip bounds when panel.recordings is set.
-    learner2 = _MemoryLearning(tmp_path / "p23_panel.sqlite", language="en")
+    learner2 = _MemoryLearning(language="en")
     area = Rect(0, 0, 1920, 1040)
     windows = CaptionWindows(None, MIC, lambda: [area], learner=learner2)  # type: ignore[arg-type]
     transcripts = Transcripts(windows, None, learner=learner2)  # type: ignore[arg-type]
@@ -2039,7 +2029,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner3 = _MemoryLearning(tmp_path / "p23_live.sqlite", language="en")
+    learner3 = _MemoryLearning(language="en")
     owned3 = OwnedSentenceClips(
         rec,
         lambda: history,
@@ -2104,7 +2094,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
 
 
 def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """M4 & L2 (3217/3220): SessionPage and SidePanel Adjust propagate inline edits and update _saved_sentence_lines."""
     from PySide6.QtCore import QTimeZone
@@ -2122,7 +2112,7 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
     # Part A: SessionPage Adjust inline edit propagates to archive + transcript, and prev_line updates _saved_sentence_lines.
     sid = "sess-p24"
     rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(tmp_path / "p24_hist.sqlite", rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     header = SessionHeader(
         id=sid,
         started_at=AT.isoformat(),
@@ -2135,7 +2125,7 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         keep=True,
     )
     history.add_lines(header, _sample_session_lines(sid))
-    learner = _MemoryLearning(tmp_path / "p24_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     saved_sp = learner.vocabulary.save_sentence(
         (
             SentencePart(
@@ -2206,7 +2196,7 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         learner.close()
 
     # Part B: SidePanel Adjust inline edit propagates to SidePanel transcript model.
-    learner2 = _MemoryLearning(tmp_path / "p24_panel.sqlite", language="en")
+    learner2 = _MemoryLearning(language="en")
     area = Rect(0, 0, 1920, 1040)
     windows = CaptionWindows(None, MIC, lambda: [area], learner=learner2)  # type: ignore[arg-type]
     transcripts = Transcripts(windows, None, learner=learner2)  # type: ignore[arg-type]
@@ -2268,9 +2258,7 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         history.close()
 
 
-def test_25_strip_line_preserves_heard_translation_for_restore_as_heard(
-    tmp_path: Path,
-) -> None:
+def test_25_strip_line_preserves_heard_translation_for_restore_as_heard() -> None:
     """L1 (3217/3220): inline translation edits preserve heard_translation so restore_as_heard() restores both sides."""
     lines = build_strip_lines_from_session(
         [
@@ -2287,11 +2275,11 @@ def test_25_strip_line_preserves_heard_translation_for_restore_as_heard(
         ],
         translation_language="en",
     )
-    state = SaveStripState.from_bounds(lines, 0, len(lines[0].words) - 1)
+    state = SaveStripState(lines, 0, len(lines[0].words) - 1)
     state.apply_selection_edit("Yesterday at a cafe", "Edited translation")
     payload = state.build_save_payload()
 
-    learner = _MemoryLearning(tmp_path / "p25_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         from polyglotic_desktop.ui_next.save_strip import commit_strip_save
 
@@ -2311,14 +2299,14 @@ def test_25_strip_line_preserves_heard_translation_for_restore_as_heard(
 # -- 26–29. 3219/3240 re-review regression tests (M1, M2, L1, L2) -------------------
 
 
-def test_26_deleted_session_adjust_preserves_edited_multipart_sentence_and_reset(
-    tmp_path: Path,
-) -> None:
+def test_26_deleted_session_adjust_preserves_edited_multipart_sentence_and_reset() -> (
+    None
+):
     """M1 (3219 Probe 3b): deleted-session Adjust on an edited 2-part sentence preserves edits & Reset restores heard."""
     from polyglotic_desktop.ui_next.save_strip import commit_strip_save
     from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
 
-    learner = _MemoryLearning(tmp_path / "p26_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         saved = learner.vocabulary.save_sentence(
             (
@@ -2383,7 +2371,7 @@ def test_26_deleted_session_adjust_preserves_edited_multipart_sentence_and_reset
 
 
 def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """M2 (3219 Probe 5): Esc cancel in Adjust reverts ALL edited lines even after handles move off a line."""
     from PySide6.QtCore import QTimeZone
@@ -2392,9 +2380,7 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
     from polyglotic_desktop.ui_next.session_page import SessionPage
 
     sid = "sess-p27"
-    history = SqliteHistory(
-        tmp_path / "p27_hist.sqlite", rules=Retention(KeepFor.FOREVER), now=AT
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
     header = SessionHeader(
         id=sid,
         started_at=AT.isoformat(),
@@ -2407,7 +2393,7 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
         keep=True,
     )
     history.add_lines(header, _sample_session_lines(sid))
-    learner = _MemoryLearning(tmp_path / "p27_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart(
@@ -2495,7 +2481,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
 
     cs = ClipStore(tmp_path / "p28_clips.sqlite")
     rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(tmp_path / "p28_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     learner.vocabulary.sentence_clips = rec
     area = Rect(0, 0, 1920, 1040)
     windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
@@ -2590,9 +2576,7 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
     from polyglotic_desktop.ui_next.views.placement import Rect
 
     sid = "sess-p29"
-    history = SqliteHistory(
-        tmp_path / "p29_hist.sqlite", rules=Retention(KeepFor.FOREVER), now=AT
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
     sample = _sample_session_lines(sid)[:3]
     history.add_lines(
         SessionHeader(
@@ -2614,7 +2598,7 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(tmp_path / "p29_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     owned = OwnedSentenceClips(
         rec,
         lambda: history,
@@ -2736,9 +2720,7 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
     sid = "sess-deleted-30"
-    history = SqliteHistory(
-        tmp_path / "p30_hist.sqlite", rules=Retention(KeepFor.FOREVER), now=AT
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
     header = SessionHeader(
         id=sid,
         started_at=AT.isoformat(),
@@ -2757,7 +2739,7 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(tmp_path / "p30_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart("cafe by chance", "Yesterday at a cafe by chance"),
@@ -2866,7 +2848,7 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
 
 
 def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """M1 (3242): SidePanel renders one SavedCard per distinct saved sentence and syncs _saved_occurrences on Adjust."""
     from PySide6.QtWidgets import QPushButton
@@ -2878,7 +2860,7 @@ def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
     from polyglotic_desktop.ui_next.views.placement import Rect
     from polyglotic_desktop.ui_next.views.sentences import saved_key
 
-    learner = _MemoryLearning(tmp_path / "p31_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     area = Rect(0, 0, 1920, 1040)
     windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
     transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
@@ -3002,9 +2984,7 @@ def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
         learner.close()
 
 
-def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset(
-    tmp_path: Path,
-) -> None:
+def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset() -> None:
     """L1 (3242): translation-only Save Strip edits keep edited_text=None while preserving translation and Reset."""
     from polyglotic_desktop.ui_next.save_strip import commit_strip_save
 
@@ -3023,14 +3003,14 @@ def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset(
         ],
         translation_language="en",
     )
-    state = SaveStripState.from_bounds(lines, 0, len(lines[0].words) - 1)
+    state = SaveStripState(lines, 0, len(lines[0].words) - 1)
     state.apply_selection_edit("Yesterday at a cafe", "Better translation")
     payload = state.build_save_payload()
     assert payload.original == "Yesterday at a cafe"
     assert payload.translation == "Better translation"
     assert payload.edited_text is None
 
-    learner = _MemoryLearning(tmp_path / "p32_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     try:
         saved = commit_strip_save(learner.vocabulary, payload)
         assert saved.edited_text is None
@@ -3053,7 +3033,7 @@ def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset(
 
 
 def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """M1 (3244): multi-caption inline Edit -> Apply preserves per-line translations and handles custom/reset/Esc."""
     from PySide6.QtCore import QTimeZone
@@ -3062,9 +3042,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
     from polyglotic_desktop.ui_next.session_page import SessionPage
 
     sid = "sess-p33-m1"
-    history = SqliteHistory(
-        tmp_path / "p33_hist.sqlite", rules=Retention(KeepFor.FOREVER), now=AT
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
     header = SessionHeader(
         id=sid,
         started_at=AT.isoformat(),
@@ -3101,7 +3079,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         ),
     ]
     history.add_lines(header, session_lines)
-    learner = _MemoryLearning(tmp_path / "p33_learn.sqlite", language="en")
+    learner = _MemoryLearning(language="en")
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart("Yesterday at a calf", "T1"),
@@ -3230,9 +3208,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         strip_lines = build_strip_lines_from_session(
             session_lines, translation_language="en"
         )
-        nl_state = SaveStripState.from_bounds(
-            strip_lines, 0, strip_lines[-1].words[-1].index
-        )
+        nl_state = SaveStripState(strip_lines, 0, strip_lines[-1].words[-1].index)
         nl_state.apply_selection_edit(
             "Yesterday at a calf I ran into my ex.", "New T1\nNew T2"
         )

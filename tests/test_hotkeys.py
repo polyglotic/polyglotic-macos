@@ -40,7 +40,6 @@ from polyglotic_desktop.core.listening.hotkeys import (
     refusal,
     scopes,
 )
-from polyglotic_desktop.core.listening.line_keys import window_keys
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.listening.window_actions import WindowAction
@@ -489,7 +488,7 @@ def test_a_saved_p_key_and_a_cleared_o_key_reopen_from_a_fresh_load(
     finally:
         fresh.close()
     assert reopened.window_keys == {"side_panel": "f9", "open": ""}
-    found = window_keys(reopened.window_keys)
+    found = window_action_assignments(reopened.window_keys)
     assert found[WindowAction.SIDE_PANEL] == key("f9")
     assert found[WindowAction.OPEN] is None
     assert found[WindowAction.FIND] == key("ctrl+f")  # not set: its default
@@ -514,7 +513,7 @@ def test_one_bad_window_key_loses_only_itself() -> None:
     )
     assert read.window_keys == {"find": "f9", "back": ""}
     assert read.line_keys == {"save": "f7"}
-    found = window_keys(read.window_keys)
+    found = window_action_assignments(read.window_keys)
     assert found[WindowAction.FIND] == key("f9")
     assert found[WindowAction.BACK] is None
     assert found[WindowAction.SIDE_PANEL] == key("p")  # its default again

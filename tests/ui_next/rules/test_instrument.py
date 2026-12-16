@@ -13,7 +13,16 @@ import pytest
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
-from tools.scene_replay import deciding, drive, frames, inks, plants, rulebook, streams
+from tools.scene_replay import (
+    deciding,
+    drive,
+    frames,
+    inks,
+    pictures,
+    plants,
+    rulebook,
+    streams,
+)
 from tools.scene_replay.clock import START, Hands
 
 RUNS = [
@@ -245,11 +254,16 @@ def test_every_display_file_is_scanned() -> None:
     assert len(declared) == len(scanned)
     assert {
         "core/listening/display.py",
+        "ui_next/caption/appearance.py",
         "ui_next/caption/canvas.py",
+        "ui_next/caption/pointer_state.py",
+        "ui_next/caption/widgets.py",
+        "ui_next/caption/wording.py",
         "ui_next/caption_layout.py",
         "ui_next/caption_marks.py",
         "ui_next/caption_window.py",
         "ui_next/joined_window.py",
+        "ui_next/transcript_canvas.py",
         "ui_next/transcript_window.py",
     } <= scanned
 
@@ -257,8 +271,10 @@ def test_every_display_file_is_scanned() -> None:
 # --- the rulebook's check -------------------------------------------------------
 
 
-def test_the_rulebook_as_committed_holds() -> None:
+def test_the_rulebook_as_committed_holds(qapp: QApplication) -> None:
     assert list(rulebook.problems()) == []
+    found, _ = pictures.problems(rulebook.all_pictures(rulebook.load()), rulebook.BOOK)
+    assert not found
 
 
 @pytest.fixture
@@ -379,9 +395,6 @@ def test_a_marked_rule_whose_statement_changed_fails(book: tuple[Path, Path]) ->
 def test_a_picture_that_no_longer_reproduces_fails(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    from PySide6.QtGui import QColor, QImage
-    from tools.scene_replay import pictures
-
     picture = rulebook.Picture("one.png", "lines/a", "panel", (29, 36), "")
     pictures.take([picture], tmp_path)
     assert pictures.problems([picture], tmp_path) == ([], "")
@@ -396,6 +409,11 @@ def test_a_picture_that_no_longer_reproduces_fails(
     moved = rulebook.Picture("one.png", "lines/a", "panel", (29, 37), "")
     found, _ = pictures.problems([moved], tmp_path)
     assert found and "another recipe" in found[0]
+    # Retiring the last picture can leave either a PNG or a recipe on its own.
+    path.rename(path.with_name("other.png"))
+    found, _ = pictures.problems([], tmp_path)
+    assert any("one.png" in error for error in found)
+    assert any("other.png" in error for error in found)
 
 
 def test_a_rule_decided_in_a_function_that_is_gone_fails(

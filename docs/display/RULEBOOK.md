@@ -109,9 +109,9 @@ transcript join it then.
 <details><summary>For engineers</summary>
 
 - Rule id: `ink.own-colours`
-- Decided in `ui_next/caption_window.py::toned` (outside the paint) - the colours moved to the contrast and vibrance sliders
+- Decided in `ui_next/caption/appearance.py::toned` (outside the paint) - the colours moved to the contrast and vibrance sliders
 - Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (inside the paint) - picks each row's colour by its kind as it draws it
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - the transcript's own ink: the interface's text and grey
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - the transcript's own ink: the interface's text and grey
 - Shaped by: the proof of concept's overlay: "white is what was said, yellow is always a translation" (`caption_layout.Ink`); 481: the contrast and vibrance sliders
 - Test: `tests/ui_next/rules/test_ink.py::test_the_replays_colours_are_the_looks_own`
 - Test: `tests/ui_next/rules/test_ink.py::test_each_row_is_in_its_own_colour`
@@ -402,7 +402,7 @@ headings may remain interface-faint because live captions have no headings.
 <details><summary>For engineers</summary>
 
 - Rule id: `transcript.interface-colours`
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - constructs transcript ink from text, dim and faint theme colours during every paint
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - constructs transcript ink from text, dim and faint theme colours during every paint
 - Shaped by: the transcript's original page design and TranscriptColors theme
 - Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_assigns_interface_colours_to_its_two_rows`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_live_caption_colours_are_seen_as_a_break`
@@ -436,8 +436,8 @@ lookup and selection can remain per-window interaction state.
 <details><summary>For engineers</summary>
 
 - Rule id: `transcript.no-word-links`
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas.marks` (outside the paint) - returns only saved-word and search marks for a row
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - passes those marks, and no word-link marks, to the layout painter
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas.marks` (outside the paint) - returns only saved-word and search marks for a row
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - passes those marks, and no word-link marks, to the layout painter
 - Shaped by: the transcript's older independent drawing path
 - Test: `tests/ui_next/rules/test_transcript.py::test_transcript_marks_are_saved_words_or_searches_not_links`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_a_word_link_planted_among_transcript_marks_is_seen`
@@ -711,7 +711,8 @@ unchanged; hover adds no fourth underline.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.hover-keeps-the-words-own-mark`
-- Decided in `ui_next/caption/canvas.py::Canvas._fill` (inside the paint) - paints hover as a separate background tint
+- Decided in `ui_next/caption/canvas.py::Canvas._paint_marked` (inside the paint) - chooses the hover tint and linked words
+- Decided in `ui_next/caption_paint.py::paint_marked_pill` (outside the paint) - paints a separate background behind the word and its reading
 - Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (outside the paint) - then paints the word's existing marks
 - Shaped by: 323: On hover links; 369: the hover band also covers a reading
 - Test: `tests/ui_next/rules/test_readings.py::test_hover_does_not_replace_a_words_underline`
@@ -894,8 +895,8 @@ The shared composer continues a long clause in new single-line rows.
 <details><summary>For engineers</summary>
 
 - Rule id: `transcript.reading-page-style`
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas.__init__` (outside the paint) - creates the common layout engine with the Transcript page style
-- Decided in `ui_next/transcript_window.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas.__init__` (outside the paint) - creates the common layout engine with the Transcript page style
+- Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
 - Shaped by: project 116: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
 - Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_uses_its_quiet_reading_style`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_caption_overlay_type_is_seen_as_the_wrong_transcript_style`
@@ -1127,7 +1128,7 @@ today, so switching Chinese or Japanese readings on does not mark them.
 <details><summary>For engineers</summary>
 
 - Rule id: `readings.only-chosen-languages`
-- Decided in `ui_next/caption_window.py::caption_style` (outside the paint) - copies the saved language switches into every live layout
+- Decided in `ui_next/caption/appearance.py::caption_style` (outside the paint) - copies the saved language switches into every live layout
 - Decided in `ui_next/caption_layout.py::CaptionLayout._ruby` (outside the paint) - asks for a reading only for a switched-on row language
 - Shaped by: 369 and decision 0155: reading lines are a per-language switch; 395 and 427: readings also belong on translations
 - Test: `tests/ui_next/rules/test_readings.py::test_readings_are_off_until_their_language_is_chosen`

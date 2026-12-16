@@ -439,6 +439,35 @@ def test_the_name_is_one_windows_and_qt_take(tmp_path: Path) -> None:
     assert name.replace("-", "").isalnum()
 
 
+def test_store_package_isolates_copy_name_while_none_keeps_legacy_hash(
+    tmp_path: Path,
+) -> None:
+    """Store (MSIX) and direct (.exe) copies get distinct lock/socket names
+    even on the same data folder, while package=None or empty stays
+    byte-identical to pre-0.2.0 hashes."""
+    import hashlib
+
+    folder = tmp_path / "Polyglotic Data"
+    folder.mkdir()
+    key = f"learner\n{os.path.normcase(str(folder.resolve()))}"
+    legacy = "Polyglotic-" + hashlib.sha256(key.encode("utf-8")).hexdigest()[:32]
+
+    assert copy_name(folder, "learner") == legacy
+    assert copy_name(folder, "learner", package=None) == legacy
+    assert copy_name(folder, "learner", package="") == legacy
+
+    store = copy_name(folder, "learner", package="Polyglotic.Polyglotic_1234567890abc")
+    assert store != legacy
+    assert store == copy_name(
+        folder, "learner", package="polyglotic.polyglotic_1234567890abc"
+    )
+    assert store.startswith("Polyglotic-") and len(store) == 43
+    assert store.replace("-", "").isalnum()
+    assert store != copy_name(
+        folder, "learner", package="Polyglotic.Preview_1234567890abc"
+    )
+
+
 def test_a_user_the_os_wont_name_still_starts(monkeypatch: pytest.MonkeyPatch) -> None:
     def unnamed() -> str:
         raise OSError("no user name")

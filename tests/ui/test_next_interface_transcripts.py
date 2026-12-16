@@ -48,7 +48,7 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import ScreenWorkArea
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.history_page import HistoryPage
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.transcript_window import FOLD_BELOW

@@ -136,7 +136,7 @@ def test_cli_validates_before_promoting_and_preserves_other_bytes(
     assert "dwell.read_least" in capsys.readouterr().out
 
 
-def test_no_file_does_not_import_the_toml_parser(tmp_path: Path) -> None:
+def test_startup_loads_defaults_without_the_toml_parser(tmp_path: Path) -> None:
     import subprocess
     import sys
 
@@ -144,7 +144,8 @@ def test_no_file_does_not_import_the_toml_parser(tmp_path: Path) -> None:
 import sys
 from polyglotic_desktop.tunable_config import load
 assert "tomllib" not in sys.modules
-load(Path(sys.argv[1]), None, {})
+defaults = load(Path(sys.argv[1]), None, {})
+assert defaults.values["line_actions.pc_voice_notice"] == 4.5
 assert "tomllib" not in sys.modules
 """
     subprocess.run([sys.executable, "-c", script, str(tmp_path)], check=True)

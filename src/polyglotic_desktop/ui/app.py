@@ -196,22 +196,22 @@ def _units(text: str) -> int:
     return len(text.encode("utf-16-le")) // 2
 
 
-def fitted_tip(lines: list[str], limit: int = TIP_MAX) -> str:
+def fitted_tip(lines: list[str]) -> str:
     """The tray's tooltip from its lines - the state first, the hidden
-    windows' after it (335) - within `limit`: the lines between the first
+    windows' after it (335) - within `TIP_MAX`: the lines between the first
     and the last go first (Home's rows say "captioning while hidden" too;
     the last, what to do, stays), then the last is cut at a word with "…".
     Never cut mid-word by Windows (polyglotic-hq 336: "Captioning VLC media
     player while hidden" with a window paused ran to "show the windows to
     c" in English, and far shorter in German)."""
     kept = [line for line in lines if line]
-    while len(kept) > 2 and _units("\n".join(kept)) > limit:
+    while len(kept) > 2 and _units("\n".join(kept)) > TIP_MAX:
         del kept[1]
     text = "\n".join(kept)
-    if _units(text) <= limit:
+    if _units(text) <= TIP_MAX:
         return text
     head = "\n".join(kept[:-1])
-    room = limit - _units(head) - (1 if head else 0) - 1  # the line break, the "…"
+    room = TIP_MAX - _units(head) - (1 if head else 0) - 1  # the line break, the "…"
     words = kept[-1].split(" ")
     last = ""
     for word in words:
@@ -222,7 +222,7 @@ def fitted_tip(lines: list[str], limit: int = TIP_MAX) -> str:
     if not last:  # one word longer than the room: cut it
         last = kept[-1][: max(0, room)]
     fitted = f"{head}\n{last}…" if head else f"{last}…"
-    return fitted if _units(fitted) <= limit else text[: limit - 1] + "…"
+    return fitted if _units(fitted) <= TIP_MAX else text[: TIP_MAX - 1] + "…"
 
 
 QT_KEYS = {

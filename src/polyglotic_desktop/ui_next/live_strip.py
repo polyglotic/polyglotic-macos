@@ -173,46 +173,6 @@ def _paint_live_dot(
     painter.drawEllipse(QRectF(cx - dot / 2.0, cy - dot / 2.0, dot, dot))
 
 
-def _paint_live_chrome(
-    widget: QWidget,
-    *,
-    dot_x: int,
-    chev_size: int,
-    chev_right: int,
-    bottom_margin: int = 0,
-    pulse: float = 0.5,
-    hovered: bool = False,
-    draw_chevron: bool = True,
-) -> None:
-    theme = style.current()
-    dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
-    body_h = widget.height() - bottom_margin
-    painter = QPainter(widget)
-    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    _paint_live_dot(
-        painter,
-        dot_x + dot / 2.0,
-        body_h / 2.0,
-        float(dot),
-        theme,
-        pulse,
-    )
-    if draw_chevron:
-        chev_ink = QColor(theme["TEXT"] if hovered else theme["TEXT_DIM"])
-        paint_glyph(
-            painter,
-            Glyph.CHEVRON_RIGHT,
-            QRectF(
-                widget.width() - chev_right,
-                (body_h - chev_size) / 2,
-                chev_size,
-                chev_size,
-            ),
-            chev_ink,
-        )
-    painter.end()
-
-
 class _StripStopButton(QToolButton):
     """Compact trailing stop control on a sidebar live strip."""
 
@@ -445,17 +405,18 @@ class SidebarLiveStrip(WrapButton):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
-        _paint_live_chrome(
-            self,
-            dot_x=style.px(12),
-            chev_size=style.px(12),
-            chev_right=style.px(18),
-            bottom_margin=8,
-            pulse=self._pulse.phase,
-            hovered=(self.underMouse() and not self.stop_button.underMouse())
-            or self.isChecked(),
-            draw_chevron=False,
+        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        _paint_live_dot(
+            painter,
+            style.px(12) + dot / 2.0,
+            (self.height() - 8) / 2.0,
+            float(dot),
+            style.current(),
+            self._pulse.phase,
         )
+        painter.end()
 
 
 class LiveSessionBar(QPushButton):

@@ -6,12 +6,11 @@ after so many bytes, a stall, a slow trickle, an error status."""
 from __future__ import annotations
 
 import re
-import threading
 import time
 from dataclasses import dataclass, field
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Self
+
+from tests.http_server import LocalHTTPServer, QuietHandler
 
 POLL_SECONDS = 0.02
 """How often the serving thread looks for a stop, in seconds (range
@@ -37,7 +36,7 @@ class Faults:
     """A path served with other bytes than its file's."""
 
 
-class StandIn:
+class StandIn(LocalHTTPServer):
     """`with StandIn(folder) as server:` - `server.base` is its address."""
 
     def __init__(self, folder: Path) -> None:
@@ -47,29 +46,14 @@ class StandIn:
         """Each request: its path, its Range header, the status sent."""
         stand_in = self
 
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, format: str, *args: object) -> None:
-                pass
-
+        class Handler(QuietHandler):
             def do_GET(self) -> None:
                 stand_in._serve(self)
 
-        self._server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self._server.daemon_threads = True
-        self.base = f"http://127.0.0.1:{self._server.server_address[1]}/"
-        self._thread = threading.Thread(
-            target=self._server.serve_forever, args=(POLL_SECONDS,), daemon=True
-        )
+        super().__init__(Handler, poll_interval=POLL_SECONDS)
+        self.base = f"{self.url}/"
 
-    def __enter__(self) -> Self:
-        self._thread.start()
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        self._server.shutdown()
-        self._server.server_close()
-
-    def _serve(self, request: BaseHTTPRequestHandler) -> None:
+    def _serve(self, request: QuietHandler) -> None:
         path = request.path.lstrip("/")
         asked = request.headers.get("Range", "")
         faults = self.faults

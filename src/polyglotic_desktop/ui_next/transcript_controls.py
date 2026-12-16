@@ -12,6 +12,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     LineActionKey,
     actions,
     listen_action,
+    order_line_actions,
     tool_button,
 )
 
@@ -37,14 +38,14 @@ class TranscriptLineActions(QWidget):
         keys = {LineActionKey.SAVE, LineActionKey.LISTEN, LineActionKey.COPY}
         if edit:
             keys.add(LineActionKey.EDIT)
-        for action in actions():
-            key = action.key
-            if key in keys:
-                button = tool_button(action, self, object_prefix=self.objectName())
-                button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
-                button.clicked.connect(lambda checked=False, key=key: invoke(key))
-                row.addWidget(button)
-                self.buttons[key] = button
+        for key, action in order_line_actions(
+            (action.key, action) for action in actions() if action.key in keys
+        ):
+            button = tool_button(action, self, object_prefix=self.objectName())
+            button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            button.clicked.connect(lambda checked=False, key=key: invoke(key))
+            row.addWidget(button)
+            self.buttons[key] = button
         self.adjustSize()
         self.hide()
 

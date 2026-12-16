@@ -1,0 +1,8 @@
+{
+  "by": 1,
+  "date": "2026-12-16",
+  "dimension": "files",
+  "new_ceiling": 482,
+  "prior_ceiling": 481,
+  "reason": "3542: split CaptionLineCanvas from transcript_window.py"
+}

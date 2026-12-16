@@ -8,14 +8,13 @@ checked first."""
 import base64
 import hashlib
 import json
-import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
 
 import pytest
 from nacl.signing import SigningKey
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tools.package import sign_feed
 
 from polyglotic_desktop.adapters.signed_feed import (
@@ -577,7 +576,7 @@ def test_a_whole_part_is_checked_without_fetching_it_again(
 RANGED = bytes(range(256)) * 12_000  # about 3 MB: more than one read block
 
 
-class Ranges(BaseHTTPRequestHandler):
+class Ranges(QuietHandler):
     """Serves RANGED, honouring `Range: bytes=N-` unless told not to, or
     answering it from the wrong place."""
 
@@ -602,21 +601,14 @@ class Ranges(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def log_message(self, *_: object) -> None:
-        pass
-
 
 @pytest.fixture
 def ranges() -> Iterator[str]:
     Ranges.asked = []
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Ranges)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
     try:
-        yield f"http://127.0.0.1:{server.server_address[1]}/package.nupkg"
+        with LocalHTTPServer(Ranges) as server:
+            yield f"{server.url}/package.nupkg"
     finally:
-        server.shutdown()
-        server.server_close()
         Ranges.honour = "yes"
 
 

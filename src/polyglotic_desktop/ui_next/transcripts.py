@@ -60,7 +60,7 @@ from polyglotic_desktop.ui_next.above_all import (
     to_rect,
 )
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
@@ -175,6 +175,8 @@ class Transcripts(QObject):
         self.shown: dict[str, TranscriptWindow] = {}
         """The transcript windows opened, by app (closed ones kept, hidden)."""
         self._closed_windows: set[str] = set()
+        self._had_windows = False
+        self._session_ended = False
         self.live_keys = ""
         """Back to live's hotkey as the OS writes it ("" none: 567)."""
         self.say_it: SelectionReading | None = None
@@ -250,10 +252,36 @@ class Transcripts(QObject):
             shown.kept = kept
             shown.refresh()
 
+    def _clear_for_new_session(self) -> None:
+        """Drop stale transcripts, strips, edits, and side-panel state from an ended session."""
+        from shiboken6 import isValid
+
+        self.windows.saved_occurrences.reset_session()
+        for shown in self.shown.values():
+            if isValid(shown):
+                shown.close_save_strip_for_reset()
+        self.side_panels.reset_session()
+        self._line_edits = {}
+        self.transcripts.clear()
+
+    def reset_session(self) -> None:
+        """Start fresh live transcripts for a new listening session (3410)."""
+        self._session_ended = False
+        self._clear_for_new_session()
+        self.follow()
+
     def follow(self) -> None:
         """Each captioned app's transcript as its caption window is now; the
         windows of apps no longer captioned close."""
         windows = self.windows
+        if not windows.windows:
+            if self._had_windows:
+                self._session_ended = True
+        else:
+            if self._session_ended:
+                self._session_ended = False
+                self._clear_for_new_session()
+            self._had_windows = True
         for key, window in windows.windows.items():
             self._labels[key] = window.label
             choices = window.choices
@@ -279,6 +307,8 @@ class Transcripts(QObject):
                 own.follow(self._window_language(key))
             shown = self.shown.get(key)
             if shown is not None:
+                if shown.transcript is not found:
+                    shown.reset_transcript(found)
                 shown.follow(
                     window.label,
                     choices.translate_into,

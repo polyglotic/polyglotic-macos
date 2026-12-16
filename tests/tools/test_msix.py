@@ -10,8 +10,10 @@ import os
 import re
 import time
 import urllib.error
+import urllib.request
 import zipfile
 from collections.abc import Callable, Sequence
+from email.message import Message
 from pathlib import Path
 from typing import Self
 from xml.etree import ElementTree
@@ -294,11 +296,13 @@ class _StreamingResponse:
         self,
         chunks: Sequence[bytes | Exception],
         *,
+        status: int = 200,
         length: int | None = None,
         headers: dict[str, str] | None = None,
         on_read: Callable[[], None] | None = None,
     ) -> None:
         self._chunks = list(chunks)
+        self.status = status
         self.length = length
         self.headers = headers or {}
         self._on_read = on_read
@@ -335,6 +339,203 @@ class _StreamingResponse:
         pass
 
 
+@pytest.fixture
+def sdk(monkeypatch: pytest.MonkeyPatch) -> bytes:
+    data = nupkg({msix.SDK_BIN + "makeappx.exe": b"makeappx"})
+    monkeypatch.setattr(msix, "SDK_SHA256", hashlib.sha256(data).hexdigest())
+    monkeypatch.setattr(msix, "SDK_RETRY_DELAY_S", 0)
+    return data
+
+
+def _requested_range(url: str | urllib.request.Request) -> str | None:
+    if isinstance(url, urllib.request.Request):
+        assert url.full_url == msix.SDK_URL
+        return url.get_header("Range")
+    assert url == msix.SDK_URL
+    return None
+
+
+def _serve_sdk(
+    monkeypatch: pytest.MonkeyPatch, *responses: _StreamingResponse | Exception
+) -> list[str | None]:
+    requests: list[str | None] = []
+
+    def urlopen(
+        url: str | urllib.request.Request, *, timeout: float
+    ) -> _StreamingResponse:
+        requests.append(_requested_range(url))
+        response = responses[len(requests) - 1]
+        if isinstance(response, Exception):
+            raise response
+        return response
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", urlopen)
+    return requests
+
+
+@pytest.mark.parametrize("drop", ["silent_eof", "socket_reset", "short_range"])
+def test_build_tools_resumes_after_every_connection_drops(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes, drop: str
+) -> None:
+    # Even a fresh retry always stops at the same byte. Only a Range can advance.
+    limit = (len(sdk) + 4) // 5
+    requests: list[str | None] = []
+    sleeps: list[float] = []
+    monkeypatch.setattr(msix, "SDK_RETRY_DELAY_S", 1)
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    def urlopen(
+        url: str | urllib.request.Request, *, timeout: float
+    ) -> _StreamingResponse:
+        header = _requested_range(url)
+        requests.append(header)
+        start = int(header[len("bytes=") : -1]) if header else 0
+        stop = min(start + limit, len(sdk))
+        chunks: list[bytes | Exception] = [sdk[start:stop]]
+        if drop == "socket_reset" and stop < len(sdk):
+            chunks.append(ConnectionResetError())
+        end = stop if header and drop == "short_range" else len(sdk)
+        headers = {}
+        if not header or drop != "silent_eof":
+            headers["Content-Length"] = str(end - start)
+        if header:
+            headers["Content-Range"] = f"bytes {start}-{end - 1}/{len(sdk)}"
+        return _StreamingResponse(
+            chunks, status=206 if header else 200, headers=headers
+        )
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", urlopen)
+    tools = msix.build_tools(tmp_path)
+    assert requests == [None, *(f"bytes={i}-" for i in range(limit, len(sdk), limit))]
+    assert sleeps == [1] * (len(requests) - 1)
+    package = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg"
+    assert package.read_bytes() == sdk
+    assert hashlib.sha256(package.read_bytes()).hexdigest() == msix.SDK_SHA256
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_build_tools_replaces_the_prefix_when_range_is_ignored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes
+) -> None:
+    part = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg.part"
+    part.write_bytes(b"stale")
+
+    requests = _serve_sdk(monkeypatch, _StreamingResponse([sdk]))
+    tools = msix.build_tools(tmp_path)
+    assert requests == ["bytes=5-"]
+    assert part.with_suffix("").read_bytes() == sdk
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert not part.exists()
+
+
+@pytest.mark.parametrize(
+    ("content_range", "length"),
+    [
+        ("bytes 15-{last}/{total}", None),
+        ("bytes 16-{last}/{wrong_total}", None),
+        ("bytes 16-{total}/{total}", None),
+        ("bytes 16-12/{total}", None),
+        ("bytes 16-*/{total}", None),
+        ("bytes 16-{last}/{total}", "1"),
+        pytest.param("bytes 16-17/" + "9" * 5000, None, id="oversized-total"),
+        ("", None),
+    ],
+)
+def test_build_tools_discards_an_invalid_range_before_reading(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    sdk: bytes,
+    content_range: str,
+    length: str | None,
+) -> None:
+    value = content_range.format(
+        last=len(sdk) - 1, total=len(sdk), wrong_total=len(sdk) + 1
+    )
+    headers = {"Content-Range": value} if value else {}
+    if length:
+        headers["Content-Length"] = length
+    requests = _serve_sdk(
+        monkeypatch,
+        _StreamingResponse([sdk[:16]], headers={"Content-Length": str(len(sdk))}),
+        _StreamingResponse(
+            [AssertionError("read a range with invalid metadata")],
+            status=206,
+            headers=headers,
+        ),
+        _StreamingResponse([sdk]),
+    )
+    tools = msix.build_tools(tmp_path)
+    assert requests == [None, "bytes=16-", None]
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_build_tools_restarts_after_range_not_satisfiable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes
+) -> None:
+    part = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg.part"
+    part.write_bytes(sdk + b"extra")
+    requests = _serve_sdk(
+        monkeypatch,
+        urllib.error.HTTPError(
+            msix.SDK_URL, 416, "Range Not Satisfiable", Message(), None
+        ),
+        _StreamingResponse([sdk]),
+    )
+    tools = msix.build_tools(tmp_path)
+    assert requests == [f"bytes={len(sdk) + 5}-", None]
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert not part.exists()
+
+
+def test_build_tools_caps_retries_without_progress(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes
+) -> None:
+    part = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg.part"
+    part.write_bytes(sdk[:16])
+    requests = _serve_sdk(
+        monkeypatch, *(TimeoutError() for _ in range(msix.SDK_DOWNLOAD_ATTEMPTS))
+    )
+    with pytest.raises(TimeoutError):
+        msix.build_tools(tmp_path)
+    assert requests == ["bytes=16-"] * msix.SDK_DOWNLOAD_ATTEMPTS
+    assert not part.exists()
+    assert not list(tmp_path.glob("*.nupkg"))
+
+
+def test_build_tools_refuses_a_resumed_hash_mismatch_without_retry(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes
+) -> None:
+    requests = _serve_sdk(
+        monkeypatch,
+        _StreamingResponse([b"bad", ConnectionResetError()]),
+        _StreamingResponse(
+            [sdk[3:]],
+            status=206,
+            headers={"Content-Range": f"bytes 3-{len(sdk) - 1}/{len(sdk)}"},
+        ),
+    )
+    with pytest.raises(NotTrusted, match=hashlib.sha256(b"bad" + sdk[3:]).hexdigest()):
+        msix.build_tools(tmp_path)
+    assert requests == [None, "bytes=3-"]
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob("*.nupkg"))
+    assert not (tmp_path / msix.SDK_VERSION / "x64").exists()
+
+
+@pytest.mark.parametrize("length", ["²", pytest.param("9" * 5000, id="oversized")])
+def test_build_tools_ignores_invalid_content_length(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sdk: bytes, length: str
+) -> None:
+    requests = _serve_sdk(
+        monkeypatch, _StreamingResponse([sdk], headers={"Content-Length": length})
+    )
+    tools = msix.build_tools(tmp_path)
+    assert requests == [None]
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+
+
 def test_build_tools_retries_incomplete_read_and_unpacks(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -345,8 +546,14 @@ def test_build_tools_retries_incomplete_read_and_unpacks(
 
     calls = 0
 
-    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+    def fake_urlopen(
+        url: str | urllib.request.Request, *, timeout: float
+    ) -> _StreamingResponse:
         nonlocal calls
+        if calls:
+            assert isinstance(url, urllib.request.Request)
+            assert url.get_header("Range") == "bytes=32-"
+            url = url.full_url
         assert url == msix.SDK_URL
         assert timeout > 0
         calls += 1
@@ -386,10 +593,18 @@ def test_build_tools_retries_transient_errors_before_succeeding(
 
     calls = 0
 
-    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+    def fake_urlopen(
+        url: str | urllib.request.Request, *, timeout: float
+    ) -> _StreamingResponse:
         nonlocal calls
+        if calls:
+            assert isinstance(url, urllib.request.Request)
+            assert url.get_header("Range") == "bytes=16-"
+            assert part.read_bytes() == data[:16]
+            url = url.full_url
+        else:
+            assert not part.exists()
         assert url == msix.SDK_URL
-        assert not part.exists()  # cleaned up after each failed attempt
         calls += 1
         if calls == 1:
             return _StreamingResponse(

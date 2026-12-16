@@ -1447,7 +1447,9 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         if case == "audio-active":
             for owner, method in observed:
                 patch.setattr(owner, method, watch_io(owner, method))
-        result = recorder.run_scenario("normal_tray_quit", work)
+        result = recorder.run_scenario(
+            "normal_tray_quit", work, prepared_dictionaries=True
+        )
 
     if errors:
         traceback.print_exception(errors[0])
@@ -1480,6 +1482,11 @@ def _run_case(
 
 
 def _run_child(tmp_path: Path, case: str, stage: str, *, abrupt: bool = False) -> None:
+    # Reopens share this case's dictionaries, including cases that start
+    # from a copy of the excluded profile and have no live stage of their own.
+    dictionaries = tmp_path / "dictionaries"
+    if not dictionaries.exists():
+        recorder.make_sample_dictionaries(dictionaries)
     child = run_probe(__file__, tmp_path, case, stage)
     expected_code = ABRUPT_EXIT if abrupt else 0
     assert child.returncode == expected_code, (
@@ -1488,34 +1495,43 @@ def _run_child(tmp_path: Path, case: str, stage: str, *, abrupt: bool = False) -
     )
 
 
+@pytest.fixture
+def recording_work(tmp_path: Path, recording_seed: Path) -> Path:
+    shutil.copytree(recording_seed, tmp_path / "data")
+    return tmp_path
+
+
 @pytest.mark.parametrize("case", ["crash", "crash-undo", "crash-before-caption"])
-def test_restart_resolves_home_discard(tmp_path: Path, case: str) -> None:
-    _run_case(tmp_path, case, abrupt=True, reopen=True)
+def test_restart_resolves_home_discard(recording_work: Path, case: str) -> None:
+    _run_case(recording_work, case, abrupt=True, reopen=True)
 
 
 @pytest.mark.parametrize("case", ["audio-active", "audio-start"])
-def test_undo_holds_session_audio(tmp_path: Path, case: str) -> None:
-    _run_case(tmp_path, case)
+def test_undo_holds_session_audio(recording_work: Path, case: str) -> None:
+    _run_case(recording_work, case)
 
 
 @pytest.mark.row(76)
-def test_retry_failed_home_keep(tmp_path: Path) -> None:
-    _run_case(tmp_path, "keep-failure", reopen=True)
+def test_retry_failed_home_keep(recording_work: Path) -> None:
+    _run_case(recording_work, "keep-failure", reopen=True)
 
 
-def test_quit_immediately_after_undo(tmp_path: Path) -> None:
-    _run_case(tmp_path, "undo-quit", reopen=True)
+def test_quit_immediately_after_undo(recording_work: Path) -> None:
+    _run_case(recording_work, "undo-quit", reopen=True)
 
 
 @pytest.mark.row(77)
-def test_stop_after_excluding_one_of_two_apps(tmp_path: Path) -> None:
-    _run_case(tmp_path, "mixed", reopen=True)
+def test_stop_after_excluding_one_of_two_apps(recording_work: Path) -> None:
+    _run_case(recording_work, "mixed", reopen=True)
 
 
 @pytest.fixture(scope="module")
-def _excluded_profile(tmp_path_factory: pytest.TempPathFactory) -> Path:
+def _excluded_profile(
+    tmp_path_factory: pytest.TempPathFactory, recording_seed: Path
+) -> Path:
     # Copy only the closed profile. Each restart owns all writable files.
     work = tmp_path_factory.mktemp("exclude-home")
+    shutil.copytree(recording_seed, work / "data")
     _run_child(work, "exclude-home", "live")
     return work / "data"
 
@@ -1535,24 +1551,24 @@ def test_home_and_settings_share_exclusions_across_restarts(
 
 
 @pytest.mark.parametrize("case", ["quit-only", "quit-keep", "quit-discard"])
-def test_quit_under_ask_with_pending_discard(tmp_path: Path, case: str) -> None:
-    _run_case(tmp_path, case, reopen=True)
+def test_quit_under_ask_with_pending_discard(recording_work: Path, case: str) -> None:
+    _run_case(recording_work, case, reopen=True)
 
 
 @pytest.mark.parametrize("case", ["undo-ack-caption", "undo-ack-audio"])
-def test_desk_acknowledged_undo_recovers_held_content(tmp_path, case):
-    _run_case(tmp_path, case, abrupt=True, reopen=True)
+def test_desk_acknowledged_undo_recovers_held_content(recording_work, case):
+    _run_case(recording_work, case, abrupt=True, reopen=True)
 
 
 @pytest.mark.parametrize(
     "case", ["mixed-once", "mixed-cross-delete", "mixed-keep-neighbor"]
 )
-def test_desk_discarded_card_obeys_source(tmp_path, case):
-    _run_case(tmp_path, case, reopen=True)
+def test_desk_discarded_card_obeys_source(recording_work, case):
+    _run_case(recording_work, case, reopen=True)
 
 
-def test_desk_two_apps_and_undo_during_expiry(tmp_path):
-    _run_case(tmp_path, "deadline-two-apps", reopen=True)
+def test_desk_two_apps_and_undo_during_expiry(recording_work):
+    _run_case(recording_work, "deadline-two-apps", reopen=True)
 
 
 def test_desk_record_after_persistent_exclusion(excluded_home):
@@ -1567,8 +1583,8 @@ def test_desk_record_after_persistent_exclusion(excluded_home):
 @pytest.mark.parametrize(
     "case", ["desk-retry-seal", "desk-restart", "desk-card-failure"]
 )
-def test_2903_storage_and_restart(tmp_path: Path, case: str) -> None:
-    _run_case(tmp_path, case, reopen=True)
+def test_2903_storage_and_restart(recording_work: Path, case: str) -> None:
+    _run_case(recording_work, case, reopen=True)
 
 
 def test_2903_excluded_app_stops_playing(excluded_home: Path) -> None:
@@ -1576,22 +1592,22 @@ def test_2903_excluded_app_stops_playing(excluded_home: Path) -> None:
     _run_child(excluded_home, "desk-away-check", "reopen")
 
 
-def test_home_never_keep_before_app_plays(tmp_path: Path) -> None:
-    _run_child(tmp_path, "never-before-play-set", "live")
-    _run_child(tmp_path, "never-before-play-use", "reopen")
-    _run_child(tmp_path, "never-before-play-check", "reopen")
+def test_home_never_keep_before_app_plays(recording_work: Path) -> None:
+    _run_child(recording_work, "never-before-play-set", "live")
+    _run_child(recording_work, "never-before-play-use", "reopen")
+    _run_child(recording_work, "never-before-play-check", "reopen")
 
 
-def test_excluded_app_absent_at_launch_cannot_record(tmp_path: Path) -> None:
-    _run_child(tmp_path, "absent-excluded-record", "live")
+def test_excluded_app_absent_at_launch_cannot_record(recording_work: Path) -> None:
+    _run_child(recording_work, "absent-excluded-record", "live")
 
 
-def test_excluded_by_known_name_stops_active_recording(tmp_path: Path) -> None:
-    _run_child(tmp_path, "known-name-stops-record", "live")
+def test_excluded_by_known_name_stops_active_recording(recording_work: Path) -> None:
+    _run_child(recording_work, "known-name-stops-record", "live")
 
 
-def test_end_card_after_sqlite_undo_retry(tmp_path: Path) -> None:
-    _run_case(tmp_path, "sqlite-undo-retry", reopen=True)
+def test_end_card_after_sqlite_undo_retry(recording_work: Path) -> None:
+    _run_case(recording_work, "sqlite-undo-retry", reopen=True)
 
 
 @pytest.mark.row(76)
@@ -1599,20 +1615,22 @@ def test_end_card_after_sqlite_undo_retry(tmp_path: Path) -> None:
     "case",
     ["non-app-whole-system", "non-app-everything-else", "non-app-stored-keys"],
 )
-def test_whole_system_and_everything_else_never_keep(tmp_path: Path, case: str) -> None:
-    _run_child(tmp_path, case, "live")
+def test_whole_system_and_everything_else_never_keep(
+    recording_work: Path, case: str
+) -> None:
+    _run_child(recording_work, case, "live")
 
 
 def test_excluded_recording_deleted_despite_sqlite_failure_and_crash(
-    tmp_path: Path,
+    recording_work: Path,
 ) -> None:
-    _run_case(tmp_path, "excluded-sqlite-crash", abrupt=True, reopen=True)
+    _run_case(recording_work, "excluded-sqlite-crash", abrupt=True, reopen=True)
 
 
 def test_record_button_matches_can_record_live_after_mid_session_unexclude(
-    tmp_path: Path,
+    recording_work: Path,
 ) -> None:
-    _run_child(tmp_path, "mid-session-unexclude-record", "live")
+    _run_child(recording_work, "mid-session-unexclude-record", "live")
 
 
 if __name__ == "__main__":

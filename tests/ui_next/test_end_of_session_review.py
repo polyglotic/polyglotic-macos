@@ -451,13 +451,11 @@ def test_lookup_rejects_committed_history_mismatch(tmp_path: Path) -> None:
     ],
 )
 def test_saved_words_count_each_member_in_a_word_only_group(
-    qapp: QApplication, tmp_path: Path, language: str, one: str, two: str
+    qapp: QApplication, language: str, one: str, two: str
 ) -> None:
     previous_locale = QLocale()
     translators = interface_language.install(qapp, language)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     home = _home_page()
     try:
         for i, source in enumerate(("Browser", "Player")):
@@ -925,11 +923,9 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
 
 
 def test_history_session_without_saved_lines_starts_with_saved_rail_closed(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
     header = SessionHeader(
         "session-empty-saved",
         NOW.isoformat(),

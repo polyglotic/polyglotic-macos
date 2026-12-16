@@ -6,19 +6,18 @@ copy ignores the developer switches."""
 from __future__ import annotations
 
 import logging
-import threading
 import urllib.error
 import urllib.request
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from tests.http_server import LocalHTTPServer, QuietHandler
 
 from polyglotic_desktop import main
 from polyglotic_desktop.connection import tls
 
 
-class Redirecting:
+class Redirecting(LocalHTTPServer):
     """A server on 127.0.0.1 answering `/go` with a redirect to `target`
     (a format string given the port), and `/here` with a body."""
 
@@ -26,15 +25,12 @@ class Redirecting:
         self.asked: list[str] = []
         outer = self
 
-        class Handler(BaseHTTPRequestHandler):
-            def log_message(self, format: str, *args: object) -> None:
-                pass
-
+        class Handler(QuietHandler):
             def do_GET(self) -> None:
                 outer.asked.append(f"{self.headers.get('Host')}{self.path}")
                 if self.path == "/go":
                     self.send_response(302)
-                    self.send_header("Location", target.format(port=outer.port))
+                    self.send_header("Location", target.format(port=outer.server_port))
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
@@ -44,31 +40,23 @@ class Redirecting:
                 self.end_headers()
                 self.wfile.write(body)
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.port = self.server.server_address[1]
-        threading.Thread(target=self.server.serve_forever, daemon=True).start()
-
-    def close(self) -> None:
-        self.server.shutdown()
-        self.server.server_close()
+        super().__init__(Handler)
 
 
 @pytest.fixture
 def elsewhere() -> Iterator[Redirecting]:
-    server = Redirecting("http://localhost:{port}/here")  # another host's name
-    yield server
-    server.close()
+    with Redirecting("http://localhost:{port}/here") as server:  # another host's name
+        yield server
 
 
 @pytest.fixture
 def same() -> Iterator[Redirecting]:
-    server = Redirecting("/here")
-    yield server
-    server.close()
+    with Redirecting("/here") as server:
+        yield server
 
 
 def request(server: Redirecting) -> urllib.request.Request:
-    return urllib.request.Request(f"http://127.0.0.1:{server.port}/go")
+    return urllib.request.Request(f"{server.url}/go")
 
 
 def test_a_redirect_to_another_host_is_refused_before_its_followed(
@@ -76,8 +64,11 @@ def test_a_redirect_to_another_host_is_refused_before_its_followed(
 ) -> None:
     with pytest.raises(urllib.error.HTTPError) as refused:
         tls.urlopen(request(elsewhere), 10, same_host=True)
-    assert refused.value.code == 302
-    assert elsewhere.asked == [f"127.0.0.1:{elsewhere.port}/go"]  # never "localhost"
+    with refused.value as response:
+        assert response.code == 302
+    assert elsewhere.asked == [
+        f"127.0.0.1:{elsewhere.server_port}/go"
+    ]  # never "localhost"
 
 
 def test_a_redirect_on_the_same_host_is_followed(same: Redirecting) -> None:

@@ -18,7 +18,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
-from tests.ui_next.made_up import EN, OTHER_APP, ZH, finished_updates
+from tests.ui_next.made_up import EN, OTHER_APP, ZH, FakeSpeaker, finished_updates
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.learning.sentences import SentencePart
@@ -31,13 +31,13 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_layout import cursor_x
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.languages import show_mandarin_in_traditional
-from polyglotic_desktop.ui_next.line_actions import LineSpeaker, LocalKeys
+from polyglotic_desktop.ui_next.line_actions import LocalKeys
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panels import LanguagesPanel
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
 from polyglotic_desktop.ui_next.side_panel import SidePanel
@@ -190,23 +190,7 @@ def test_listen_menu_uses_the_main_wired_speaker_port(
     both: tuple[CaptionWindows, Transcripts, object],
     qapp: QApplication,
 ) -> None:
-    class SpeakerFake:
-        def __init__(self) -> None:
-            self.said: list[tuple[str, str]] = []
-            self.ended = None
-            self.stops = 0
-
-        def say(self, text, voice, rate, sounding, ended) -> None:
-            self.said.append((text, voice.language))
-            self.ended = ended
-
-        def stop(self) -> None:
-            self.stops += 1
-
-        def voices(self) -> tuple[Voice, ...]:
-            return (Voice("made-up", "Made-up voice", "zh"),)
-
-    speaker = SpeakerFake()
+    speaker = FakeSpeaker()
     _, transcripts, _ = both
     transcripts.line_speaker = LineSpeaker(
         speaker, lambda _language: speaker.voices()[0]

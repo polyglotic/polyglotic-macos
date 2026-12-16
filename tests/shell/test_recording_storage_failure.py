@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import errno
+import shutil
 import sys
 import time
 from contextlib import closing
@@ -114,9 +115,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     target_source = [""]
     target_session = work / "confirmed-discard-id"
     failing = [False]
-    now = datetime.now(UTC)
     data = work / "data"
-    dates = now.isoformat()
 
     def seed_profiles(path, *, settings=None, **kwargs) -> None:
         if reopening:
@@ -133,21 +132,6 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 "apps": [NEIGHBOUR, TARGET],
             },
             **kwargs,
-        )
-        archive = SqliteHistory(path / "history.db", rules=Retention(), now=now)
-        try:
-            archive.add_lines(
-                SessionHeader(
-                    OLD, dates, dates, "video", "lesson", "en", "", "", False
-                ),
-                [SessionLine(OLD, 1, dates, OLDER_TEXT, "")],
-            )
-        finally:
-            archive.close()
-        clips = ClipStore(path / "audio-clips.sqlite")
-        clips.append(
-            Recording("saved", OLD, 0, ClipMode.SENTENCE, "fixture", 0),
-            [(0, flac(PCM))],
         )
 
     def fake_apps(self) -> list[PlayingApp]:
@@ -787,7 +771,9 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         patch.setattr(SessionAudio, "open", open_with_fault)
         patch.setattr(SessionAudio, "delete", delete_with_fault)
         patch.setattr(SessionAudioWriter, "write", write_with_fault)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario(
+            "normal_tray_quit", work, prepared_dictionaries=True
+        )
     if errors:
         print(f"Recording storage fixture: {errors[0]}", file=sys.stderr)
         raise errors[0]
@@ -800,6 +786,37 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             ["cancel", "anyway"] if case == "discard-quit-anyway" else ["cancel"]
         )
     _check_saved_clip(data)
+
+
+@pytest.fixture(scope="module")
+def saved_profile(
+    tmp_path_factory: pytest.TempPathFactory, recording_seed: Path
+) -> Path:
+    path = tmp_path_factory.mktemp("saved-profile")
+    shutil.copytree(recording_seed, path, dirs_exist_ok=True)
+    now = datetime.now(UTC)
+    dates = now.isoformat()
+    with closing(
+        SqliteHistory(path / "history.db", rules=Retention(), now=now)
+    ) as archive:
+        archive.add_lines(
+            SessionHeader(OLD, dates, dates, "video", "lesson", "en", "", "", False),
+            [SessionLine(OLD, 1, dates, OLDER_TEXT, "")],
+        )
+    ClipStore(path / "audio-clips.sqlite").append(
+        Recording("saved", OLD, 0, ClipMode.SENTENCE, "fixture", 0),
+        [(0, flac(PCM))],
+    )
+    return path
+
+
+@pytest.fixture
+def recording_work(tmp_path: Path, saved_profile: Path) -> Path:
+    # Only the closed seed is shared. Faults and restarts must see the
+    # same private copy, including any pending deletion from the first run.
+    shutil.copytree(saved_profile, tmp_path / "data")
+    recorder.make_sample_dictionaries(tmp_path / "dictionaries")
+    return tmp_path
 
 
 def _run_child(work: Path, case: str, stage: str) -> None:
@@ -822,27 +839,27 @@ def _run_child(work: Path, case: str, stage: str) -> None:
 )
 @pytest.mark.row(119)
 def test_caption_record_failure_keeps_listening_and_preserves_saved_history(
-    tmp_path: Path, case: str
+    recording_work: Path, case: str
 ) -> None:
-    _run_child(tmp_path, case, "first")
+    _run_child(recording_work, case, "first")
     if case not in CHECK_AFTER_QUIT:
-        _run_child(tmp_path, case, "reopen")
+        _run_child(recording_work, case, "reopen")
         return
 
-    data = tmp_path / "data"
+    data = recording_work / "data"
     with closing(
         SqliteHistory(
             data / "history.db", rules=Retention(), now=datetime.now(UTC), existing=True
         )
     ) as archive:
-        _check_history(archive, tmp_path, case)
+        _check_history(archive, recording_work, case)
     _check_saved_clip(data)
 
 
 def test_write_failure_notice_survives_listening_auto_record_race(
-    tmp_path: Path,
+    recording_work: Path,
 ) -> None:
-    _run_child(tmp_path, "write-race", "first")
+    _run_child(recording_work, "write-race", "first")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,7 @@ from polyglotic_desktop.main import (
     wire_transcripts,
 )
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.study_page import StudyPage
 
 
@@ -68,8 +69,9 @@ def test_idle_sidebar_shows_start_captions_and_starts_everything_pc_plays(
     assert start_btn.isVisible()
     assert not window.live_strips[0].isVisible()
     assert start_btn.text() == "Start captions"
-    assert "Everything the PC plays" in start_btn.accessibleName()
-    assert "Everything the PC plays" in start_btn.toolTip()
+    everything = pc_or_mac("Everything the PC plays", "Everything the Mac plays")
+    assert everything in start_btn.accessibleName()
+    assert everything in start_btn.toolTip()
     assert (
         start_btn.mapTo(window, QPoint(0, 0)).y()
         < window.nav_buttons["home"].mapTo(window, QPoint(0, 0)).y()

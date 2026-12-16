@@ -8,7 +8,7 @@ from collections.abc import Callable, Iterator
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
-from tests.ui_next.made_up import finished_updates
+from tests.ui_next.made_up import FakeSpeaker, finished_updates
 from tests.ui_next.test_attached_transcript_rows import (
     AREA,
     KEY,
@@ -20,12 +20,12 @@ from tools.recorded_captions import APP, MIC
 from polyglotic_desktop.core.listening.sources import MIC as SOURCE_MIC
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.main import wire_caption_windows, wire_transcripts
-from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next import line_actions
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.line_actions import LineActionKey, LineSpeaker
+from polyglotic_desktop.ui_next.line_actions import LineActionKey
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import DOCK_GAP_PX, Transcripts
@@ -35,19 +35,6 @@ OPEN_IN_VIDEO_MS = 30
 in ms (one frame pair at 60 Hz, as row 6's `OPEN_ATTACHED_MS`; 10-50 is the
 range the row was argued over). Judged on gpubox's complete run,
 `timing`-marked here."""
-
-
-class SpeakerFake:
-    """The Speaker port, saying nothing."""
-
-    def say(self, text, voice, rate, sounding, ended) -> None:
-        pass
-
-    def stop(self) -> None:
-        pass
-
-    def voices(self) -> tuple[Voice, ...]:
-        return (Voice("made-up", "Made-up voice", "zh"),)
 
 
 def opened(made: Attached) -> TranscriptWindow:
@@ -72,12 +59,12 @@ def attached(qapp: QApplication) -> Iterator[Attached]:
 def test_row13_the_line_menu_offers_save_listen_copy_first_with_their_keys(
     qapp: QApplication,
 ) -> None:
-    # Plant (transcript_window.py): Copy first again.
+    # Plant (transcript_canvas.py): Copy first again.
     tools = chinese_tools()
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=tools)
     windows.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
     transcripts = Transcripts(windows, None, learner=tools, areas=lambda: [AREA])
-    speaker = SpeakerFake()
+    speaker = FakeSpeaker()
     transcripts.line_speaker = LineSpeaker(
         speaker, lambda _language: speaker.voices()[0]
     )  # as `main` gives it

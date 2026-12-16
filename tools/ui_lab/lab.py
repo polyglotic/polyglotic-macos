@@ -109,11 +109,9 @@ LAYOUT_STABLE_PUMPS = 3
 from one quiet turn between queued layout passes."""
 
 
-def layout_settled(
-    lab: "Lab", window: QWidget, limit_ms: int = LAYOUT_SETTLE_LIMIT_MS
-) -> None:
+def layout_settled(lab: "Lab", window: QWidget) -> None:
     """Pump until visible scroll ranges and the window size hint are stable."""
-    deadline = time.monotonic() + limit_ms / 1_000
+    deadline = time.monotonic() + LAYOUT_SETTLE_LIMIT_MS / 1_000
     previous: tuple[object, ...] | None = None
     stable_pumps = 0
     while time.monotonic() < deadline and stable_pumps < LAYOUT_STABLE_PUMPS:
@@ -312,15 +310,14 @@ class Lab:
         action: str,
         fresh: Callable[[], Callable[[], object]],
         budget: Budget | None = None,
-        times: int = FRESH_TIMES,
     ) -> float:
         """An action that happens once in a widget's life - a page's first
-        show - timed on `times` fresh widgets: `fresh()` sets one up, not
+        show - timed on `FRESH_TIMES` fresh widgets: `fresh()` sets one up, not
         timed, and returns the action. Their median is the action's one
         run, held to `budget` as any run is (decision 0047): one slow moment
         of a busy PC among them passes, a real slowdown - most of them over
         - doesn't. Each run is recorded, not judged, as `action` + "_each"."""
-        runs = [self.time(f"{action}_each", fresh())[0] for _ in range(times)]
+        runs = [self.time(f"{action}_each", fresh())[0] for _ in range(FRESH_TIMES)]
         median = statistics.median(runs)
         effective, slot = self._effective(budget)
         self.result.actions.setdefault(
@@ -532,8 +529,8 @@ def _run_states(
     failed: Path,
     golden_store: Path | None,
     shown: Callable[[str, QWidget], None] | None,
-    timed: bool = True,
-    machine: Machine | None = None,
+    timed: bool,
+    machine: Machine | None,
 ) -> list[Result]:
     """`run`'s states, one by one (`run` says what each gets)."""
     results = []
@@ -635,8 +632,8 @@ def _run_state(
     app: QApplication,
     state: State,
     out: Path,
-    timed: bool = True,
-    machine: Machine | None = None,
+    timed: bool,
+    machine: Machine | None,
 ) -> tuple[Lab, QWidget]:
     """`state` set up and its actions timed: its lab and the widget to
     photograph."""

@@ -13,9 +13,7 @@
 """
 
 import re
-import threading
 from collections.abc import Iterator
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import ClassVar
 from urllib.error import HTTPError
@@ -24,6 +22,7 @@ import pytest
 import yaml
 from nacl.signing import SigningKey
 from tests.fake_server import FakeServer, wait_until
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.test_session import Harness
 from tests.test_signed_feed import (
     CHANNEL,
@@ -117,7 +116,7 @@ def test_the_channel_welcome_names_decides_where_the_app_looks(
 # --- a signed feed served from a local address -------------------------------
 
 
-class Storage(BaseHTTPRequestHandler):
+class Storage(QuietHandler):
     files: ClassVar[dict[str, bytes]] = {}
 
     def do_GET(self) -> None:
@@ -126,21 +125,13 @@ class Storage(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body or b"")
 
-    def log_message(self, *args: object) -> None:
-        pass
-
 
 @pytest.fixture
 def storage() -> Iterator[tuple[str, dict[str, bytes]]]:
     files: dict[str, bytes] = {}
     handler = type("Served", (Storage,), {"files": files})
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    yield f"http://127.0.0.1:{httpd.server_port}/", files
-    httpd.shutdown()
-    httpd.server_close()
-    thread.join(timeout=5)
+    with LocalHTTPServer(handler) as server:
+        yield f"{server.url}/", files
 
 
 def serve(files: dict[str, bytes], key: SigningKey, package: bytes = PACKAGE) -> None:

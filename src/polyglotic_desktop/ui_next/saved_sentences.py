@@ -60,13 +60,15 @@ from polyglotic_desktop.ui_next.language_tags import (
 )
 from polyglotic_desktop.ui_next.languages import spoken_name
 from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
     LocalKeys,
     bind_window_keys,
     listen_action,
     save_hint,
 )
-from polyglotic_desktop.ui_next.line_karaoke import sentence_playback_target
+from polyglotic_desktop.ui_next.line_karaoke import (
+    LineSpeaker,
+    sentence_playback_target,
+)
 from polyglotic_desktop.ui_next.list_keys import (
     UndoEntry,
     UndoStack,

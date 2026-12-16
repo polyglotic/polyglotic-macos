@@ -35,8 +35,7 @@ same steps make `dist/Polyglotic.app`, an app bundle for Apple silicon: its
 icon an .icns and its Info.plist from `info_plist` (the permission prompts'
 wording); the build's files (3.) in `Contents/Resources` (`Layout`); signed
 ad hoc once they're in (`sign`), or with the certificate
-POLYGLOTIC_CODESIGN_IDENTITY names (the release's self-signed one: decision
-0196); zipped by `ditto` for its size (`MACOS_ZIP`). Velopack packs it
+POLYGLOTIC_CODESIGN_IDENTITY names. `ditto` zips it for its size. Velopack packs it
 afterwards, as on Windows (`pack.sh`; polyglotic-hq 430, decision 0202):
 the zip a tester downloads is Velopack's portable one, which can update
 itself.
@@ -410,21 +409,27 @@ def info_plist(version: str, identity: BuildFlavour | None = None) -> dict[str, 
 
 
 def sign(app: Path) -> dict[str, object]:
-    """The app bundle signed again once the build's files are in its
-    Resources (PyInstaller signed it before): ad hoc (`-`) unless
-    POLYGLOTIC_CODESIGN_IDENTITY names a certificate in the keychain. Then
-    verified, with its designated requirement - what macOS keeps a
-    permission under: an ad-hoc build's is its hash, so each new build asks
-    again (polyglotic-hq 408, 410). With a certificate the requirement is
-    its identifier and the certificate, the same for every build signed
-    with it, so a learner's permissions carry over (decision 0196); its
-    `authority` is the certificate's name, which an ad-hoc build hasn't."""
+    """Seal the final resources. PyInstaller already signed the nested code."""
     identity = os.environ.get("POLYGLOTIC_CODESIGN_IDENTITY") or "-"
-    command = ["codesign", "--force", "--deep", "--sign", identity]
-    if identity != "-":
-        # Apple's timestamp service is for its own certificates; a
-        # self-signed one asks it in vain and the signing fails.
-        command.append("--timestamp=none")
+    developer = bool(os.environ.get("POLYGLOTIC_DEVELOPER_ID"))
+    if developer:
+        if identity == "-":
+            raise ValueError("Developer ID signing requires a certificate")
+        command = [
+            "codesign",
+            "--force",
+            "--sign",
+            identity,
+            "--timestamp",
+            "--options",
+            "runtime",
+            "--entitlements",
+            str(SPEC.with_name("macos.entitlements")),
+        ]
+    else:
+        command = ["codesign", "--force", "--deep", "--sign", identity]
+        if identity != "-":
+            command.append("--timestamp=none")
     signed = subprocess.run(
         [*command, str(app)], capture_output=True, text=True, check=False
     )
@@ -440,17 +445,25 @@ def sign(app: Path) -> dict[str, object]:
         ["codesign", "--display", "--verbose=2", str(app)],
         capture_output=True, text=True, check=False,
     )  # fmt: skip
+    # The summary goes into a public artifact. Never persist a developer's name.
+    authorities = [
+        line.partition("=")[2]
+        for line in shown.stderr.splitlines()
+        if line.startswith("Authority=")
+    ]
+    if developer or any(name.startswith("Developer ID") for name in authorities):
+        developer = True
+        valid = authorities and authorities[0].startswith("Developer ID Application: ")
+        authorities = ["Developer ID Application"] if valid else []
     return {
         "ad_hoc": identity == "-",
         "signed": signed.returncode == 0,
         "verified": verified.returncode == 0,
-        "said": (signed.stderr + verified.stderr).strip()[-2000:],
-        "designated_requirement": requirement.stdout.strip()[-500:],
-        "authority": [
-            line.partition("=")[2]
-            for line in shown.stderr.splitlines()
-            if line.startswith("Authority=")
-        ],
+        "said": "" if developer else (signed.stderr + verified.stderr).strip()[-2000:],
+        "designated_requirement": ""
+        if developer
+        else requirement.stdout.strip()[-500:],
+        "authority": authorities,
     }
 
 

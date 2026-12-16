@@ -109,13 +109,6 @@ class Stable:
         )
 
 
-def settled_length(clauses: Sequence[Clause], stood: int, live: bool) -> int:
-    """How much of the shown text is settled: what has `stood` long enough
-    and every clause above the last `OPEN_CLAUSES` - but never half a
-    word, nor the last word of a `live` caption."""
-    return _Words(clauses).settled(stood, live)
-
-
 def settle(
     shown: Sequence[Clause],
     update: Sequence[Clause],

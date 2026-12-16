@@ -30,10 +30,12 @@ from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
 from polyglotic_desktop.ui_next.line_actions import (
+    LineActionKey,
     attach_icon_tooltip,
     edited_mark,
     key_tooltip,
     listen_action,
+    order_line_actions,
 )
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
@@ -281,7 +283,6 @@ class SavedCard(QFrame):
                 "side_panel.saved_card.play",
             )
             self.play_button.setEnabled(can_play)
-            actions.addWidget(self.play_button)
 
         self.reveal_button = _card_icon_button(
             Glyph.SHOW_IN_TRANSCRIPT,
@@ -336,12 +337,16 @@ class SavedCard(QFrame):
             if can_unsave
             else None
         )
-        for btn in (
-            self.reveal_button,
-            self.adjust_button,
-            self.edit_button,
-            self.copy_button,
-            self.unsave_button,
+        for _key, btn in order_line_actions(
+            (
+                (LineActionKey.SAVE, self.unsave_button),
+                (LineActionKey.LISTEN, self.play_button),
+                (LineActionKey.COPY, self.copy_button),
+                (LineActionKey.EDIT, self.edit_button),
+                (LineActionKey.SHOW_IN_TRANSCRIPT, self.reveal_button),
+                (LineActionKey.ADJUST, self.adjust_button),
+            ),
+            extras=(LineActionKey.SHOW_IN_TRANSCRIPT, LineActionKey.ADJUST),
         ):
             if btn is not None:
                 actions.addWidget(btn)
@@ -675,7 +680,6 @@ class PanelWordRow(QFrame):
         save_btn.setCheckable(True)
         save_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         save_btn.clicked.connect(self._toggle_save)
-        actions.addWidget(save_btn)
 
         reveal_btn = QPushButton(_tr("Show in transcript"), box)
         reveal_btn.setObjectName("side_panel.word_row.reveal")
@@ -683,7 +687,15 @@ class PanelWordRow(QFrame):
         reveal_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         reveal_btn.setToolTip(key_tooltip(_tr("Show in transcript"), self._show_key))
         reveal_btn.clicked.connect(self._emit_reveal)
-        actions.addWidget(reveal_btn)
+
+        for _key, btn in order_line_actions(
+            (
+                (LineActionKey.SAVE, save_btn),
+                (LineActionKey.SHOW_IN_TRANSCRIPT, reveal_btn),
+            ),
+            extras=(LineActionKey.SHOW_IN_TRANSCRIPT,),
+        ):
+            actions.addWidget(btn)
         actions.addStretch(1)
         detail_layout.addLayout(actions)
         self._root.addWidget(box)

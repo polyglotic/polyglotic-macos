@@ -9,8 +9,8 @@ from datetime import datetime
 from functools import lru_cache
 from typing import overload
 
-from PySide6.QtCore import QItemSelectionModel, QPointF, QRect, QRectF, Qt, Signal
-from PySide6.QtGui import QMouseEvent, QPainter, QStandardItem, QStandardItemModel
+from PySide6.QtCore import QItemSelectionModel, QRect, QRectF, Qt, Signal
+from PySide6.QtGui import QMouseEvent, QStandardItem, QStandardItemModel
 from PySide6.QtWidgets import QAbstractItemView, QScrollBar
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence
@@ -26,8 +26,7 @@ from polyglotic_desktop.ui_next.archive_presentation import (
     PLAYING_WORD_ROLE,
     ArchivePresentation,
 )
-from polyglotic_desktop.ui_next.caption_layout import LaidLine
-from polyglotic_desktop.ui_next.transcript_window import PAD, CaptionLineCanvas
+from polyglotic_desktop.ui_next.transcript_canvas import PAD, CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.lookup import Learner
@@ -169,7 +168,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
         self.archive_view.lines.length = len(rows_by_key)
         self.focused_line = None
         self.anchor = self.head = None
-        self.hovered = self.hovered_line = None
+        self.hovered = self._hovered_link = self.hovered_line = None
         self.invalidate_lines()
         self.go_to_oldest()
 
@@ -324,27 +323,22 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
     def scrollToTop(self) -> None:
         self.go_to_oldest()
 
-    def _paint_said_now(
-        self, painter: QPainter, line: Line, laid: LaidLine, at: QPointF
-    ) -> None:
+    def _words_said_now(self, line: Line) -> list[Words] | None:
+        """Read playback from the timed History row wherever it is painted."""
         row = self._rows_by_key.get(line.key)
         item = self.item(row) if row is not None else None
         if item is None:
-            return
+            return None
         span = item.data(PLAYING_WORD_ROLE)
         if span:
-            words = (
+            return (
                 self._presentation.playing_words(line, span)
                 if self._presentation is not None
                 else [Words(RowKind.ORIGINAL, 0, *span)]
             )
-        elif item.data(PLAYING_LINE_ROLE) and line.rows and line.rows[0].text:
-            words = [Words(RowKind.ORIGINAL, 0, 0, len(line.rows[0].text))]
-        else:
-            return
-        self.said_now = {line.key: words}
-        super()._paint_said_now(painter, line, laid, at)
-        self.said_now = {}
+        if item.data(PLAYING_LINE_ROLE) and line.rows and line.rows[0].text:
+            return [Words(RowKind.ORIGINAL, 0, 0, len(line.rows[0].text))]
+        return None
 
     def is_bookmarked(self, line: Line) -> bool:
         row = self._rows_by_key.get(line.key)

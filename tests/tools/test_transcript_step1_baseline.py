@@ -72,6 +72,7 @@ def _capture(
     }
     command = [
         sys.executable,
+        "-B",
         str(ROOT / "tools" / "proof" / "transcript_step1.py"),
         "capture",
         str(path),
@@ -144,11 +145,11 @@ def evidence(tmp_path_factory: pytest.TempPathFactory) -> Evidence:
         text=True,
     )
     try:
-        # Check out only src/ (including bundled fonts) directly instead of
-        # `git sparse-checkout`, which enables extensions.worktreeConfig in
-        # the shared repo .git/config when not already set.
+        # The capture uses Python and UI assets, not the audio model or samples.
+        # Keep checkout local to this worktree. Sparse checkout changes shared config.
+        paths = [":(glob)src/**/*.py", "src/polyglotic_desktop/ui/assets"]
         subprocess.run(
-            ["git", "-C", str(pristine), "checkout", BASE_COMMIT, "--", "src"],
+            ["git", "-C", str(pristine), "checkout", BASE_COMMIT, "--", *paths],
             check=True,
             capture_output=True,
             text=True,

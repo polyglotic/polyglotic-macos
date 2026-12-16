@@ -24,6 +24,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
+import polyglotic_desktop.main.cli as cli_module
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.json_settings import ReadOnlySettings
 from polyglotic_desktop.perf import start_parts
@@ -48,10 +49,18 @@ class FakeOs:
 
     qt_platform = None  # Qt's own choice, as on Windows
 
-    def __init__(self, data: Path, settings: Path, held: bool) -> None:
+    def __init__(
+        self,
+        data: Path,
+        settings: Path,
+        held: bool,
+        *,
+        package: str | None = None,
+    ) -> None:
         self.data = data
         self.settings = settings
         self.lock = FakeLock(held)
+        self.package = package
         self.names: list[str] = []
         self.boxes: list[tuple[str, str]] = []
 
@@ -71,8 +80,8 @@ class FakeOs:
     def show_error(self, title: str, text: str) -> None:
         self.boxes.append((title, text))
 
-    def store_package(self) -> None:
-        return None
+    def store_package(self) -> str | None:
+        return self.package
 
 
 @pytest.fixture(autouse=True)
@@ -88,8 +97,14 @@ def data(tmp_path: Path) -> Path:
     return tmp_path / "data"  # not made: a second start makes nothing
 
 
-def _os(monkeypatch: pytest.MonkeyPatch, data: Path, held: bool) -> FakeOs:
-    fake = FakeOs(data, data.parent / "settings", held)
+def _os(
+    monkeypatch: pytest.MonkeyPatch,
+    data: Path,
+    held: bool,
+    *,
+    package: str | None = None,
+) -> FakeOs:
+    fake = FakeOs(data, data.parent / "settings", held, package=package)
     monkeypatch.setattr(main, "os_adapters", lambda system=sys.platform: fake)
     return fake
 
@@ -138,6 +153,36 @@ def test_the_data_folder_is_the_apps_own_unless_one_is_given(
     assert fake.settings_folder() == data.parent / "settings"
 
 
+def test_store_and_direct_installs_get_distinct_copy_names_on_the_same_data_folder(
+    monkeypatch: pytest.MonkeyPatch, data: Path
+) -> None:
+    package = "Polyglotic.Polyglotic_1234567890abc"
+    direct_os = _os(monkeypatch, data, held=False, package=None)
+    direct = main.this_copy([])
+    store_os = _os(monkeypatch, data, held=False, package=package)
+    store = main.this_copy([])
+
+    assert direct is not None and store is not None
+    assert direct.name == one_copy.copy_name(data, one_copy.user())
+    assert store.name == one_copy.copy_name(data, one_copy.user(), package=package)
+    assert store.name != direct.name
+    assert direct_os.names == [direct.name]
+    assert store_os.names == [store.name]
+
+
+def test_explicit_data_flag_ignores_store_package_identity(
+    monkeypatch: pytest.MonkeyPatch, data: Path
+) -> None:
+    package = "Polyglotic.Polyglotic_1234567890abc"
+    fake = _os(monkeypatch, data, held=False, package=package)
+
+    copy = main.this_copy(["--data", str(data)])
+
+    assert copy is not None
+    assert copy.name == one_copy.copy_name(data, one_copy.user())
+    assert fake.names == [copy.name]
+
+
 def test_normal_start_uses_the_validated_options_for_lock_and_launch(
     monkeypatch: pytest.MonkeyPatch, data: Path
 ) -> None:
@@ -164,7 +209,7 @@ def test_normal_start_uses_the_validated_options_for_lock_and_launch(
         builds += 1
         return original_command_line()
 
-    monkeypatch.setattr(main, "command_line", counted)
+    monkeypatch.setattr(cli_module, "command_line", counted)
     with pytest.raises(ReachedRelease):
         main.main(["--data", str(data), "--in-tray"])
     assert builds == 1
@@ -290,6 +335,30 @@ def test_a_command_is_told_to_the_copy_that_runs_and_this_start_ends(
     assert fake.names == []  # the lock isn't taken: this start never runs
     assert not data.exists()
     assert ("nothing done" in capsys.readouterr().err) is (code == 1)
+
+
+def test_store_command_forwarding_preserves_store_package_identity(
+    monkeypatch: pytest.MonkeyPatch, data: Path
+) -> None:
+    package = "Polyglotic.Polyglotic_1234567890abc"
+    fake = _os(monkeypatch, data, held=False, package=package)
+    asked: list[tuple[str, str]] = []
+
+    def tell(name: str, command: str) -> one_copy.Told:
+        asked.append((name, command))
+        return one_copy.Told.DONE
+
+    monkeypatch.setattr(one_copy, "tell", tell)
+
+    ended = _exit_code(partial(main.this_copy, ["--lock"]))
+
+    assert ended == 0
+    assert asked == [
+        (one_copy.copy_name(data, one_copy.user(), package=package), "lock")
+    ]
+    assert asked[0][0] != one_copy.copy_name(data, one_copy.user())
+    assert fake.names == []
+    assert not data.exists()
 
 
 def test_one_command_at_a_time() -> None:

@@ -21,7 +21,7 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceLabel
-from polyglotic_desktop.ui_next import transcript_window
+from polyglotic_desktop.ui_next import transcript_canvas, transcript_window
 from polyglotic_desktop.ui_next.caption_window import DESTINATIONS, CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_actions import LineAction, LineActionKey
@@ -174,7 +174,7 @@ def test_saved_tab_empty_says_how_to_save_with_the_current_key(
             for action in declared(**state)
         )
 
-    monkeypatch.setattr(transcript_window, "declared_line_actions", rebound)
+    monkeypatch.setattr(transcript_canvas, "declared_line_actions", rebound)
     shown = attached.open()
     shown.saved_tab.click()
     attached.qapp.processEvents()

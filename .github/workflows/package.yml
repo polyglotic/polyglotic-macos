@@ -1,45 +1,12 @@
-# The app testers install: PyInstaller one folder, checked and timed
-# (tools/package/build.py, decision 0016), then packed by Velopack into the
-# installer and update packages (decision 0017). Nothing is published here.
-#
-# - On pushes to main that could change the result (not on pull requests:
-#   the Windows build costs twice the Actions minutes - polyglotic-hq
-#   project 055, decision 0021), and when run by hand on a branch (Actions
-#   > Package > Run workflow), it also publishes the build as the release
-#   workflow would (tools/package/publish.sh) to a folder standing in for
-#   the update storage, then packs the same folder as the next version and
-#   publishes that over it - Velopack merges the two feeds, and the merge
-#   is checked, signed with a throwaway key and recorded as served
-#   (decision 0020). The packages are kept three days as an artifact.
-#   A newer push to main cancels the older build.
-# - Only by hand - on GitHub's own runner ("github_hosted"; it uses Actions
-#   minutes), or on the PC's runner in the runner's own Windows account
-#   ("install_here", decision 0045) - it also installs the build (Setup.exe
-#   --silent), checks the installed copy, and proves the installed updater
-#   reads the served feed: the installed app finds and downloads the next
-#   version from it. On the PC it then uninstalls it again. Never in the
-#   user's own account: the job refuses unless it runs as a runner's
-#   account (polyglotic-hq scripts/RUNNERS.md).
-# - Its build and pack steps are .github/actions/build-and-pack's, which
-#   release.yml's one job runs too (decision 0050): what Package checks on
-#   main is how a release is built, and a release hands nothing over
-#   through GitHub's artifact storage.
+# Release builds once on a v* tag using the same build-and-pack action
+# (decisions 0050 and 0309). This manual rehearsal uses a local feed and
+# a throwaway signing key. Run it on main before tagging if the packaging
+# inputs have changed since the last successful rehearsal (tools.release_check).
+# Installation and the update test require a GitHub-hosted runner or an
+# explicit opt-in on the PC in a runner's own Windows account (decision 0045).
 name: Package
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "src/**"
-      - "tools/package/**"
-      - "tools/dictionaries/**"
-      - "pyproject.toml"
-      - "uv.lock"
-      - ".config/dotnet-tools.json"
-      - "THIRD_PARTY_NOTICES.md"
-      - ".github/workflows/package.yml"
-      - ".github/actions/build-and-pack/**"
-  # by hand, on a branch whose pull request changes packaging, before it merges
   workflow_dispatch:
     inputs:
       github_hosted:
@@ -230,16 +197,9 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # Nothing a release needs is kept here: a release builds and
-      # publishes in one job (decision 0050), so a full artifact storage
-      # (2026-11-08 to 2026-12-01, polyglotic-hq DECISIONS.md #98) fails no
-      # Package run - the uploads may fail. The whole package (about
-      # 160 MB) only on a run by hand, for a day; a push to main has already
-      # proved the packed app starts (check-install above), so it keeps
-      # just the checksums and summary - at ~20 merges a day the full
-      # package overran the plan's 0.5 GB of Actions storage (2026-11-06).
+      # Release uses its own disk (decision 0050). Full artifact storage
+      # mustn't invalidate an otherwise successful rehearsal.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ github.event_name == 'workflow_dispatch' }}
         continue-on-error: true
         with:
           name: Polyglotic-${{ env.CHANNEL }}
@@ -248,15 +208,4 @@ jobs:
             build/package/SHA256SUMS
             build/package/summary.json
           retention-days: 1
-          if-no-files-found: error
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ github.event_name != 'workflow_dispatch' }}
-        continue-on-error: true
-        with:
-          name: Polyglotic-${{ env.CHANNEL }}-checksums
-          path: |
-            build/package/SHA256SUMS
-            build/package/summary.json
-          retention-days: 3
           if-no-files-found: error

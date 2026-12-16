@@ -446,7 +446,7 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     mouse(caption, "move", tile.center(), held=False)
     qapp.processEvents()
     assert caption.hovered_line == line.key
-    trailing = caption.line_copy_button
+    trailing = caption.line_edit_button
     slot = caption.canvas.mapFromGlobal(trailing.mapToGlobal(trailing.rect().center()))
     assert slot.x() > tile.right()
     caption.line_save_button.click()

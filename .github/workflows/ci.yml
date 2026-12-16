@@ -1,11 +1,12 @@
 # CI and the release train (polyglotic-docs/engineering/ci.md,
 # decision 0167, polyglotic-hq 379).
-# - Ready, non-stacked pull requests from this repository run Checks
+# - Ready, non-stacked PRs in this repository run Static checks (Linux) and Checks
 #   (Linux) on sola-linux-lg when the branch and path filters match.
-# - Linux timing budgets run on release candidates and manual dispatch.
+# - Linux timing budgets run on version tags, train PRs, PRs targeting
+#   release/* and manual dispatch.
 #   timing.yml handles nightly checks and opt-in measurements on a PR branch.
 # - Windows checks and the UI lab run on a three-hour schedule when main
-#   changes, on eligible release/* pushes, train PRs and manual dispatch
+#   changes, on version tags, train PRs and manual dispatch
 #   (DECISIONS #378). windows-parts.yml also runs them for Windows CI edits.
 # - Draft pull requests wait until they're marked ready.
 #
@@ -35,7 +36,8 @@ on:
       - "docs/display/RULEBOOK.md"
       - "docs/rule-cases/README.md"
   push:
-    branches: [main, "release/*"]
+    branches: [main]
+    tags: ["v*"]  # Match Release. GitHub skips path filters for tag pushes.
     paths: *checked-paths
   schedule:
     # DECISIONS #378 (2026-12-15): run Windows Checks and UI lab on main every
@@ -58,9 +60,9 @@ permissions:
 
 jobs:
   linux:
-    # Only branches in this repository may run on the shared private pool.
+    # Only refs in this repository may run on the shared private pool.
     name: Checks (Linux)
-    if: >-
+    if: &linux-events >-
       ${{ github.event_name != 'schedule'
       && !github.event.pull_request.draft
       && !contains(github.event.pull_request.labels.*.name, 'stacked')
@@ -71,40 +73,20 @@ jobs:
       actions: read
       contents: read
     timeout-minutes: 60
-    env:
+    env: &uv-limits
       UV_CONCURRENT_INSTALLS: 2
       UV_CONCURRENT_DOWNLOADS: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0  # the pull request's base, for the literals' warning
+          fetch-depth: 0  # release compatibility tests read historical writers
 
-      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - &setup-uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: "0.13.5"
           enable-cache: false
-
-      # The size and literal checks need only the standard library.
-      - name: Gate growth of large Python source files (847)
-        run: uv run --no-project --python 3.12 python -m tools.size_ratchet
-
-      # Comparing against the base catches hand-edited ceilings with no
-      # matching entry in tools/size_raises/ (1802-8, 2062).
-      # Each check below runs even when one above failed, once what it needs
-      # is installed (polyglotic-hq 2831, 2026-12-09): one run shows every
-      # failure, not the first job step's.
-      - name: Check the size ledger against the base (1802)
-        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
-        env:
-          SIZE_BASE: ${{ github.event.pull_request.base.sha }}
-        run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
-
-      - name: Warn when a file gains unregistered literals (597)
-        if: ${{ !cancelled() }}
-        env:
-          LITERALS_BASE: ${{ github.event.pull_request.base.sha }}
-        run: uv run --no-project --python 3.12 python -m tools.literals --warn --base "$LITERALS_BASE"
 
       - name: Qt's system libraries
         id: qtlibs
@@ -114,7 +96,8 @@ jobs:
           POLYGLOTIC_APT_MIRROR: ${{ vars.APT_MIRROR }}
         run: bash tools/linux_qt_libs.sh "$RUNNER_TEMP/qt-libs" >> "$GITHUB_ENV"
 
-      - name: Install
+      - &install
+        name: Install
         id: install
         if: ${{ !cancelled() }}
         run: uv sync --locked --python 3.12
@@ -129,38 +112,6 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: uv run --no-sync python -m tools.i18n build
 
-      # Each commit can extend the latest compatible main cache, including
-      # the Linux and macOS subdirectories from tools.mypy_platforms.
-      - name: Restore mypy cache
-        id: mypy_cache
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        continue-on-error: true
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .mypy_cache
-          key: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-${{ github.sha }}
-          restore-keys: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-
-
-      - name: Lint, format, types and import contracts
-        id: checks
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          uv run --no-sync ruff check --output-format=full
-          uv run --no-sync ruff format --check
-          uv run --no-sync mypy
-          uv run --no-sync python -m tools.mypy_platforms
-          uv run --no-sync lint-imports
-
-      - name: Save mypy cache
-        if: >-
-          ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-          && steps.checks.outcome == 'success' && steps.mypy_cache.outputs.cache-hit != 'true' }}
-        continue-on-error: true
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .mypy_cache
-          key: ${{ steps.mypy_cache.outputs.cache-primary-key }}
-
       - name: Functional tests
         if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
         env:
@@ -171,7 +122,7 @@ jobs:
         if: >-
           ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success'
           && (github.event_name == 'workflow_dispatch'
-              || startsWith(github.ref, 'refs/heads/release/')
+              || startsWith(github.ref, 'refs/tags/v')
               || startsWith(github.base_ref, 'release/')
               || contains(github.event.pull_request.labels.*.name, 'train')) }}
         env:
@@ -219,15 +170,82 @@ jobs:
           name: ci-report-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/ci-report.html
 
+  static:
+    name: Static checks (Linux)
+    if: *linux-events
+    runs-on: [sola-linux-lg]
+    timeout-minutes: 15
+    env: *uv-limits
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The size gate needs HEAD^1, also the PR base for ledger and literal checks.
+          fetch-depth: 2
+
+      - *setup-uv
+
+      # The size and literal checks need only the standard library.
+      - name: Gate growth of large Python source files (847)
+        run: uv run --no-project --python 3.12 python -m tools.size_ratchet
+
+      # Comparing against the base catches hand-edited ceilings with no
+      # matching entry in tools/size_raises/ (1802-8, 2062).
+      # Each check below runs even when one above failed, once what it needs
+      # is installed (polyglotic-hq 2831, 2026-12-09): one run shows every
+      # failure, not the first job step's.
+      - name: Check the size ledger against the base (1802)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          SIZE_BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
+
+      - name: Warn when a file gains unregistered literals (597)
+        if: ${{ !cancelled() }}
+        env:
+          LITERALS_BASE: ${{ github.event.pull_request.base.sha }}
+        run: uv run --no-project --python 3.12 python -m tools.literals --warn --base "$LITERALS_BASE"
+
+      - *install
+
+      # Each commit can extend the latest compatible main cache, including
+      # the Linux and macOS subdirectories from tools.mypy_platforms.
+      - name: Restore mypy cache
+        id: mypy_cache
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .mypy_cache
+          key: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-${{ github.sha }}
+          restore-keys: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-
+
+      - name: Lint, format, types and import contracts
+        id: checks
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: |
+          uv run --no-sync ruff check --output-format=full
+          uv run --no-sync ruff format --check
+          uv run --no-sync mypy
+          uv run --no-sync python -m tools.mypy_platforms
+          uv run --no-sync lint-imports
+
+      - name: Save mypy cache
+        if: >-
+          ${{ !cancelled() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.checks.outcome == 'success' && steps.mypy_cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .mypy_cache
+          key: ${{ steps.mypy_cache.outputs.cache-primary-key }}
+
   windows_gate:
-    # DECISIONS #378 (2026-12-15): Windows Checks and the UI lab run on main on
-    # a 3-hour schedule (only when main moved), on release/* pushes, on train
-    # PRs, and on manual dispatch — not on every push to main.
     name: Windows gate
     if: >-
       ${{ github.event_name == 'schedule'
       || github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/'))
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v'))
       || (github.event_name == 'pull_request'
           && contains(github.event.pull_request.labels.*.name, 'train')
           && !github.event.pull_request.draft
@@ -284,8 +302,6 @@ jobs:
           echo "run=${should_run}" >> "$GITHUB_OUTPUT"
 
   windows:
-    # Runs via windows_gate: periodic schedule on main when changed, release/*
-    # pushes, train PRs, or manual workflow_dispatch (DECISIONS #378).
     name: Windows
     needs: [windows_gate]
     if: ${{ needs.windows_gate.outputs.run == 'true' }}

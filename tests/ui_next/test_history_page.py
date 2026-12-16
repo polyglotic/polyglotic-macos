@@ -6,7 +6,6 @@ from concurrent.futures import Future
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
@@ -665,7 +664,7 @@ def _back_after_save(tmp_path, size, target, *, wait_live):
     from tests.ui_next.test_words import settle
 
     start = datetime(2026, 11, 20, tzinfo=UTC)
-    with closing(history_archive(Path(":memory:"))) as archive:
+    with closing(history_archive()) as archive:
         for i in range(size):
             at = (start + timedelta(minutes=i)).isoformat()
             sid = f"row-{i}"
@@ -833,6 +832,13 @@ def test_history_renamed_highest_group_survives_undo(qapp, tmp_path):
         assert [third.title, other.title] == ["player 3", "Discord 1"]
 
 
+@pytest.fixture
+def archive():
+    """Page interactions need one connection. Reopen and size tests use files."""
+    with closing(history_archive()) as history:
+        yield history
+
+
 def _archive(tmp_path):
     return history_archive(tmp_path / "history.db")
 
@@ -853,8 +859,7 @@ def _header(*, keep=True):
     )
 
 
-def test_unedited_search_hit_is_not_labelled_as_heard(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_unedited_search_hit_is_not_labelled_as_heard(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -865,8 +870,7 @@ def test_unedited_search_hit_is_not_labelled_as_heard(qapp, tmp_path):
     assert not page.search_match.isVisibleTo(page)
 
 
-def test_not_kept_session_has_no_transcript(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_not_kept_session_has_no_transcript(qapp, archive):
     header = _header(keep=False)
     archive.add_session(header)
     page = SessionPage(archive, header)
@@ -874,8 +878,7 @@ def test_not_kept_session_has_no_transcript(qapp, tmp_path):
     assert page.status.text() == "This session wasn't kept"
 
 
-def test_history_gate_controls_sidebar_and_page(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_history_gate_controls_sidebar_and_page(qapp, archive):
     off = MainWindow(QAction("Quit"))
     off.add_history_page(HistoryPage(archive), history_kept=False)
     assert "history" not in off.pages and "history" not in off.nav_buttons
@@ -1055,10 +1058,9 @@ def test_reopened_session_plays_and_seeks_across_a_gap(
 
 @pytest.mark.parametrize(("window_lines", "jump_to"), [(12, 12), (1_000, 850)])
 def test_playback_follow_keeps_the_playing_row_at_a_page_edge(
-    qapp, tmp_path, monkeypatch, window_lines, jump_to
+    qapp, archive, monkeypatch, window_lines, jump_to
 ):
     monkeypatch.setattr(SessionPage, "WINDOW_LINES", window_lines)
-    archive = _archive(tmp_path)
     header = _header()
     archive.add_lines(
         header,
@@ -1099,11 +1101,9 @@ def test_playback_follow_keeps_the_playing_row_at_a_page_edge(
             )
     finally:
         page.close()
-        archive.close()
 
 
-def test_a_narrow_transcript_wraps_both_languages(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_a_narrow_transcript_wraps_both_languages(qapp, archive):
     header = _header()
     archive.add_lines(
         header,
@@ -1135,14 +1135,12 @@ def test_a_narrow_transcript_wraps_both_languages(qapp, tmp_path):
         assert lines.visualItemRect(lines.item(1)).height() < long.height()
     finally:
         page.close()
-        archive.close()
 
 
 def test_save_as_exports_the_whole_kept_transcript_with_edits(
-    qapp, tmp_path, monkeypatch
+    qapp, tmp_path, archive, monkeypatch
 ):
     monkeypatch.setattr(SessionPage, "WINDOW_LINES", 2)
-    archive = _archive(tmp_path)
     header = _header()
     archive.add_lines(
         header,
@@ -1198,7 +1196,6 @@ def test_save_as_exports_the_whole_kept_transcript_with_edits(
         assert "hasta luego\nsee you" in exported
     finally:
         page.close()
-        archive.close()
 
 
 @pytest.mark.parametrize("kept", [False, True])
@@ -1227,7 +1224,7 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
         ],
     )
     archive.edit_line("one", 1, "buenas", "hi", header.started_at)
-    archive.mark_heard("word-hola", "one", 1, header.started_at)
+    archive.add_heard("one", [("word-hola", 1)])
     page = HistoryPage(archive, zone=QTimeZone.utc())
     row = page.list.item(1)
     assert row.text().split(" · ") == [
@@ -1296,14 +1293,16 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
         "one", 100_001, header.started_at, "original 100001", "meaning 100001"
     )
 
+    # Secure deletion and Undo rewrite every row. Use the same UTC instant
+    # in basic ISO format and keep both text fields distinct on every line.
+    at = datetime.fromisoformat(header.started_at).strftime("%Y%m%dT%HZ")
+
     def lines():
-        # Secure deletion and Undo rewrite the entire transcript. Keep the
-        # prefix compact but give every original and translation a unique value.
         for n in range(1, 100_001):
-            yield SessionLine("one", n, header.started_at, f"a{n}", f"b{n}")
+            yield SessionLine("one", n, at, f"a{n:x}", f"b{n:x}")
         yield tail
 
-    with closing(history_archive(Path(":memory:"))) as seed:
+    with closing(history_archive()) as seed:
         seed.add_session(header)
         seed.add_lines(header, lines())
         save_history(seed, tmp_path / "history.db")
@@ -1434,8 +1433,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     archive.close()
 
 
-def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, archive):
     archive.add_session(_header(keep=False))
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
@@ -1454,7 +1452,7 @@ def test_delete_is_final_when_toast_expires_and_keep_follows_setting(qapp, tmp_p
     assert archive.list_sessions() == []
 
 
-def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, tmp_path):
+def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, archive):
     ordinary = _header(keep=False)
     marked = SessionHeader(
         "marked",
@@ -1467,13 +1465,10 @@ def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, tm
         "",
         True,
     )
-    with closing(history_archive(Path(":memory:"))) as seed:
-        seed.add_session(ordinary)
-        for number in range(1_001):
-            seed.add_session(replace(ordinary, id=f"ordinary-{number}"))
-        seed.add_session(marked)
-        save_history(seed, tmp_path / "history.db")
-    archive = _archive(tmp_path)
+    archive.add_session(ordinary)
+    for number in range(1_001):
+        archive.add_session(replace(ordinary, id=f"ordinary-{number}"))
+    archive.add_session(marked)
     page = HistoryPage(archive)
 
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
@@ -1485,9 +1480,8 @@ def test_dont_keep_can_delete_unkept_sessions_but_preserves_marked_keep(qapp, tm
 
 
 def test_dont_keep_can_leave_existing_sessions_and_empty_archive_asks_nothing(
-    qapp, tmp_path
+    qapp, archive
 ):
-    archive = _archive(tmp_path)
     archive.add_session(_header(keep=False))
     page = HistoryPage(archive)
     page.keep_for.setCurrentIndex(page.keep_for.findData(KeepFor.NEVER))
@@ -1495,12 +1489,11 @@ def test_dont_keep_can_leave_existing_sessions_and_empty_archive_asks_nothing(
     assert [item.id for item in archive.list_sessions()] == ["one"]
     assert archive.rules.keep_for is KeepFor.NEVER
 
-    (tmp_path / "empty").mkdir()
-    empty = _archive(tmp_path / "empty")
-    empty_page = HistoryPage(empty)
-    empty_page.keep_for.setCurrentIndex(empty_page.keep_for.findData(KeepFor.NEVER))
-    assert not empty_page.keep_question.isVisibleTo(empty_page)
-    assert empty.rules.keep_for is KeepFor.NEVER
+    with closing(history_archive()) as empty:
+        empty_page = HistoryPage(empty)
+        empty_page.keep_for.setCurrentIndex(empty_page.keep_for.findData(KeepFor.NEVER))
+        assert not empty_page.keep_question.isVisibleTo(empty_page)
+        assert empty.rules.keep_for is KeepFor.NEVER
 
 
 @pytest.mark.parametrize("is_mac", [False, True], ids=["pc", "mac"])
@@ -1543,8 +1536,7 @@ def test_history_space_line_refreshes_after_sessions_are_added_and_deleted(
     assert page.keep_for.itemText(0) == "Until you delete them"
 
 
-def test_session_saved_list_suggestion_notes_and_key_words_persist(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_session_saved_list_suggestion_notes_and_key_words_persist(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1562,8 +1554,7 @@ def test_session_saved_list_suggestion_notes_and_key_words_persist(qapp, tmp_pat
     assert kept.key_words == "greeting, hola"
 
 
-def test_session_lists_learning_sentences_and_words(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_session_lists_learning_sentences_and_words(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1587,13 +1578,11 @@ def test_session_lists_learning_sentences_and_words(qapp, tmp_path):
     assert page.new_words.height() >= page.new_words.sizeHintForRow(0)
 
 
-def test_overlapping_history_sessions_label_words_as_saved_during_the_time(
-    qapp, tmp_path
-):
+def test_overlapping_history_sessions_label_words_as_saved_during_the_time(qapp):
     with (
-        closing(_archive(tmp_path)) as archive,
-        closing(SqliteLearningStore(tmp_path / "learning-es.sqlite")) as spanish,
-        closing(SqliteLearningStore(tmp_path / "learning-fr.sqlite")) as french,
+        closing(history_archive()) as archive,
+        closing(SqliteLearningStore(":memory:")) as spanish,
+        closing(SqliteLearningStore(":memory:")) as french,
     ):
         one = _header()
         two = replace(one, id="two", source_id="other", title="Other session")
@@ -1655,8 +1644,7 @@ def test_overlapping_history_sessions_label_words_as_saved_during_the_time(
             page.close()
 
 
-def test_saved_marks_refresh_from_learning_lines_after_save_and_unsave(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_saved_marks_refresh_from_learning_lines_after_save_and_unsave(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1674,30 +1662,25 @@ def test_saved_marks_refresh_from_learning_lines_after_save_and_unsave(qapp, tmp
     assert page.transcript.item(2).data(Qt.ItemDataRole.UserRole + 1)
 
 
-def test_archived_transcript_reaches_past_old_cap_with_a_bounded_window(qapp, tmp_path):
+def test_archived_transcript_reaches_past_old_cap_with_a_bounded_window(qapp, archive):
     header = _header()
-    with closing(history_archive(Path(":memory:"))) as seed:
-        seed.add_session(header)
-        seed._db.execute(
-            "WITH RECURSIVE numbers(n) AS (VALUES(0) UNION ALL SELECT n+1 FROM numbers"
-            " WHERE n<100002) INSERT INTO lines(session_id, number, at, original,"
-            " translation, edited) SELECT 'one', n, ?, CASE WHEN n=1 THEN 'École'"
-            " WHEN n=2 THEN 'Straße' WHEN n<=1002 THEN 'repeated hit ' || n"
-            " WHEN n=100002 THEN 'repeated hit distinct last marker'"
-            " ELSE 'ordinary line ' || n END, 'meaning', NULL FROM numbers"
-            " WHERE n NOT IN (49999, 50000)",
-            (header.started_at,),
-        )
-        seed._db.commit()
-        # Re-presenting the first durable row makes the adapter verify and seal the
-        # synthetic prewritten archive exactly as a reopened production archive.
-        seed.add_lines(
-            header,
-            [SessionLine("one", 0, header.started_at, "ordinary line 0", "meaning")],
-        )
-        save_history(seed, tmp_path / "history.db")
-
-    archive = _archive(tmp_path)
+    archive.add_session(header)
+    archive._db.execute(
+        "WITH RECURSIVE numbers(n) AS (VALUES(0) UNION ALL SELECT n+1 FROM numbers"
+        " WHERE n<100002) INSERT INTO lines(session_id, number, at, original,"
+        " translation, edited) SELECT 'one', n, ?, CASE WHEN n=1 THEN 'École'"
+        " WHEN n=2 THEN 'Straße' WHEN n<=1002 THEN 'repeated hit ' || n"
+        " WHEN n=100002 THEN 'repeated hit distinct last marker'"
+        " ELSE 'ordinary line ' || n END, 'meaning', NULL FROM numbers"
+        " WHERE n NOT IN (49999, 50000)",
+        (header.started_at,),
+    )
+    archive._db.commit()
+    # A duplicate makes add_lines recompute the digest over all bulk-loaded rows.
+    archive.add_lines(
+        header,
+        [SessionLine("one", 0, header.started_at, "ordinary line 0", "meaning")],
+    )
 
     page = HistoryPage(archive)
     materialized: list[int] = []
@@ -1770,9 +1753,8 @@ def test_archived_transcript_reaches_past_old_cap_with_a_bounded_window(qapp, tm
 @pytest.mark.parametrize("line", [None, 3])
 @pytest.mark.parametrize("protected", [False, True], ids=["ordinary", "protected"])
 def test_app_window_opens_session_inside_history_and_keeps_history_selected(
-    qapp, tmp_path, line, protected
+    qapp, archive, line, protected
 ):
-    archive = _archive(tmp_path)
     header = _header(keep=protected)
     zone = QTimeZone.fromSecondsAheadOfUtc(10 * 60 * 60)
     fixed_at = datetime(2026, 11, 29, 11, 7, tzinfo=UTC)
@@ -1843,8 +1825,7 @@ def test_app_window_opens_session_inside_history_and_keeps_history_selected(
     assert window.current == "history"
 
 
-def test_back_from_an_external_saved_list_uses_its_restore_callback(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_back_from_an_external_saved_list_uses_its_restore_callback(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(header, [SessionLine("one", 1, header.started_at, "line", "")])
@@ -1895,8 +1876,7 @@ def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(qapp, tmp_p
         reopened.close()
 
 
-def test_find_reports_as_heard_even_while_fix_is_shown(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_find_reports_as_heard_even_while_fix_is_shown(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1927,8 +1907,7 @@ def test_find_reports_as_heard_even_while_fix_is_shown(qapp, tmp_path):
         QTest.keyClick(page.find_box, Qt.Key.Key_Return)
 
 
-def test_unedited_find_hit_is_not_labelled_as_heard(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_unedited_find_hit_is_not_labelled_as_heard(qapp, archive):
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1940,8 +1919,7 @@ def test_unedited_find_hit_is_not_labelled_as_heard(qapp, tmp_path):
 
 
 @pytest.mark.row(95)
-def test_overlapping_sessions_are_bracketed_but_apart_sessions_are_not(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_overlapping_sessions_are_bracketed_but_apart_sessions_are_not(qapp, archive):
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     for identity, begins, ends in (
         ("older", start, start + timedelta(minutes=10)),
@@ -1970,8 +1948,7 @@ def test_overlapping_sessions_are_bracketed_but_apart_sessions_are_not(qapp, tmp
 
 
 @pytest.mark.row(95)
-def test_four_overlapping_sessions_have_one_group_label(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_four_overlapping_sessions_have_one_group_label(qapp, archive):
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     for number in range(4):
         begins = start + timedelta(minutes=number)
@@ -1990,9 +1967,8 @@ def test_four_overlapping_sessions_have_one_group_label(qapp, tmp_path):
 
 
 def test_fixed_clock_and_zone_ignore_the_process_clock_and_zone(
-    qapp, tmp_path, monkeypatch
+    qapp, archive, monkeypatch
 ):
-    archive = _archive(tmp_path)
     archive.add_session(_header())
     fixed = datetime(2026, 11, 30, 12, tzinfo=UTC)
     zone = QTimeZone(QByteArray(b"America/New_York"))
@@ -2010,8 +1986,7 @@ def test_fixed_clock_and_zone_ignore_the_process_clock_and_zone(
     assert shown("UTC") == shown("Pacific/Auckland")
 
 
-def test_fixed_clock_refreshes_at_midnight_and_named_zone_observes_dst(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_fixed_clock_refreshes_at_midnight_and_named_zone_observes_dst(qapp, archive):
     winter = replace(
         _header(),
         started_at="2026-01-15T12:00:00+00:00",
@@ -2063,8 +2038,7 @@ def test_fixed_clock_refreshes_at_midnight_and_named_zone_observes_dst(qapp, tmp
     )
 
 
-def test_transcript_uses_exact_offset_across_adelaide_mid_hour_change(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_transcript_uses_exact_offset_across_adelaide_mid_hour_change(qapp, archive):
     header = replace(
         _header(),
         started_at="2026-10-03T16:20:00+00:00",
@@ -2104,8 +2078,7 @@ def test_transcript_uses_exact_offset_across_adelaide_mid_hour_change(qapp, tmp_
     )
 
 
-def test_nested_and_separate_overlap_groups_have_visible_boundaries(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_nested_and_separate_overlap_groups_have_visible_boundaries(qapp, archive):
     base = datetime(2026, 11, 29, 12, tzinfo=UTC)
     for identity, start, end in (
         ("outer", 30, 50),
@@ -2129,8 +2102,7 @@ def test_nested_and_separate_overlap_groups_have_visible_boundaries(qapp, tmp_pa
     assert "15 min" in texts[2]
 
 
-def test_an_older_wide_interval_brackets_the_three_nested_members_once(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_an_older_wide_interval_brackets_the_three_nested_members_once(qapp, archive):
     base = datetime(2026, 11, 29, 12, tzinfo=UTC)
     for identity, start, end in (
         ("newer", 40, 45),
@@ -2158,9 +2130,8 @@ def test_an_older_wide_interval_brackets_the_three_nested_members_once(qapp, tmp
 
 
 def test_session_uses_local_minute_margin_translation_and_readable_saved_items(
-    qapp, tmp_path
+    qapp, archive
 ):
-    archive = _archive(tmp_path)
     header = _header()
     archive.add_session(header)
     start = datetime.fromisoformat(header.started_at)
@@ -2192,19 +2163,16 @@ def test_session_uses_local_minute_margin_translation_and_readable_saved_items(
     assert "word:" not in learner_text and "sentence:" not in learner_text
 
 
-def test_empty_history_explains_itself_and_starts_captioning(qapp, tmp_path):
+def test_empty_history_explains_itself_and_starts_captioning(qapp, archive):
     started = []
-    page = HistoryPage(
-        _archive(tmp_path), start_captioning=lambda: started.append(True)
-    )
+    page = HistoryPage(archive, start_captioning=lambda: started.append(True))
     assert page.empty.isVisibleTo(page)
     assert "captioned sessions" in page.empty.findChild(QLabel).text()
     page.start_captioning.click()
     assert started == [True]
 
 
-def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, archive):
     system = replace(_header(keep=False), source_id="system")
     start = datetime.fromisoformat(system.started_at)
     mic = replace(
@@ -2285,8 +2253,7 @@ def test_history_opens_one_filtered_transcript_for_overlapping_sources(qapp, tmp
     session.close()
 
 
-def test_history_tags_count_spoken_captions_across_sources(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_history_tags_count_spoken_captions_across_sources(qapp, archive):
     one = replace(_header(), source_id="Spotify.exe", languages="fr,en,es")
     two = replace(one, id="two", source_id="system")
     for header, codes in (
@@ -2325,11 +2292,10 @@ def test_history_tags_count_spoken_captions_across_sources(qapp, tmp_path):
     assert "Spanish, English" in rows[1] and "French" not in rows[1]
 
 
-def test_history_mandarin_pill_matches_words_spoken_tag(qapp, tmp_path):
+def test_history_mandarin_pill_matches_words_spoken_tag(qapp, archive):
     from polyglotic_desktop.ui_next.language_tags import spoken_tag_text
 
     assert spoken_tag_text("zh") == "Mandarin"
-    archive = _archive(tmp_path)
     base = datetime(2026, 11, 29, 12, tzinfo=UTC)
     cases = (
         ("mandarin", 0, "zh", ["zh"] * 3),
@@ -2381,13 +2347,11 @@ def test_history_mandarin_pill_matches_words_spoken_tag(qapp, tmp_path):
         assert trad_row.languages == (("zh-hant", "Mandarin"),)
     finally:
         history.close()
-        archive.close()
 
 
 def test_history_short_mixed_sessions_show_secondary_language_pill_while_filtering_stray_noise(
-    qapp, tmp_path
+    qapp, archive
 ):
-    archive = _archive(tmp_path)
     base = datetime(2026, 11, 29, 10, tzinfo=UTC)
     cases = (
         ("mixed_6_6", 0, ["yue"] * 6 + ["zh"] * 6),
@@ -2436,11 +2400,9 @@ def test_history_short_mixed_sessions_show_secondary_language_pill_while_filteri
             assert row.languages == (("yue", "Cantonese"),)
     finally:
         history.close()
-        archive.close()
 
 
-def test_history_group_actions_cover_every_member(qapp, tmp_path, monkeypatch):
-    archive = _archive(tmp_path)
+def test_history_group_actions_cover_every_member(qapp, archive, monkeypatch):
     first = _header(keep=False)
     second = replace(first, id="two", source_id="system")
     for member in (first, second):
@@ -2464,10 +2426,10 @@ def test_history_group_actions_cover_every_member(qapp, tmp_path, monkeypatch):
     assert {header.id for header in archive.list_sessions()} == {"one", "two"}
 
 
-def test_history_hover_saves_and_unsaves_the_original_source_occurrence(qapp, tmp_path):
+def test_history_hover_saves_and_unsaves_the_original_source_occurrence(qapp):
     with (
-        closing(_archive(tmp_path)) as archive,
-        closing(SqliteLearningStore(tmp_path / "learning.sqlite")) as store,
+        closing(history_archive()) as archive,
+        closing(SqliteLearningStore(":memory:")) as store,
     ):
         learner = LearningTools(
             Vocabulary(
@@ -2575,7 +2537,7 @@ def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
             header.source_id, 100, np.full(VAD_SAMPLE_RATE, amplitude, dtype=np.float32)
         )
         recorder.close()
-    with closing(_archive(tmp_path)) as archive:
+    with closing(history_archive()) as archive:
         for header in (first, second):
             archive.add_lines(
                 header,

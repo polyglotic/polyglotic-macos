@@ -9,21 +9,14 @@ from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.dictation_keys import DictationKey
 from polyglotic_desktop.core.listening.hotkeys import (
     Hotkey,
-    HotkeyScope,
     Platform,
     clashes,
     defaults,
     keys,
+    scopes,
 )
-from polyglotic_desktop.core.listening.line_keys import (
-    LINE_KEY_COUNT,
-    LineKey,
-    WindowKey,
-    line_keys,
-    line_scopes,
-    window_keys,
-    window_scopes,
-)
+from polyglotic_desktop.core.listening.line_keys import LineKey, line_keys
+from polyglotic_desktop.core.listening.window_actions import WindowAction, assignments
 from polyglotic_desktop.ui.settings import Settings
 
 
@@ -36,7 +29,7 @@ def key(text: str) -> DictationKey:
 @pytest.mark.row(53)
 def test_seven_line_keys_share_one_switch_and_off_disables_all_seven() -> None:
     """Plant: leave `]` outside the switch."""
-    assert LINE_KEY_COUNT == 7
+    assert len(line_keys({})) == 7
     assert set(line_keys({})) == set(LineKey)
     assert all(line_keys({}).values())
     assert line_keys({}, enabled=False) == dict.fromkeys(LineKey)
@@ -45,10 +38,10 @@ def test_seven_line_keys_share_one_switch_and_off_disables_all_seven() -> None:
 @pytest.mark.row(53)
 def test_line_key_scope_is_in_polyglotics_windows_and_cannot_be_changed() -> None:
     """Plant: allow Everywhere."""
-    chosen = line_keys({})
-    assert set(line_scopes(chosen, {"save": "everywhere"}).values()) == {
-        HotkeyScope.APP
-    }
+    saved = {f"line.{name.value}": "everywhere" for name in LineKey}
+    saved["save"] = "everywhere"
+    registered = keys(dict.fromkeys(saved, "f9"))
+    assert saved.keys().isdisjoint(scopes(registered, saved))
 
 
 @pytest.mark.row(54)
@@ -61,29 +54,29 @@ def test_find_back_rename_can_be_rebound_but_never_to_everywhere() -> None:
     }
     for platform, texts in expected.items():
         assert (
-            tuple(str(value) for value in window_keys({}, platform).values()) == texts
+            tuple(str(value) for value in assignments({}, platform).values()) == texts
         )
 
-    assert key("alt+left") not in window_keys({}, Platform.MAC).values()
-    chosen = window_keys({"find": "f9", "back": "enter", "rename": "r"}, Platform.LINUX)
+    assert key("alt+left") not in assignments({}, Platform.MAC).values()
+    chosen = assignments({"find": "f9", "back": "enter", "rename": "r"}, Platform.LINUX)
     assert chosen == {
-        WindowKey.FIND: key("f9"),
-        WindowKey.BACK: key("enter"),
-        WindowKey.RENAME: key("r"),
-        WindowKey.SIDE_PANEL: key("p"),
-        WindowKey.OPEN: key("o"),
+        WindowAction.FIND: key("f9"),
+        WindowAction.BACK: key("enter"),
+        WindowAction.RENAME: key("r"),
+        WindowAction.SIDE_PANEL: key("p"),
+        WindowAction.OPEN: key("o"),
     }
-    saved = {name.value: "everywhere" for name in WindowKey}
-    assert set(window_scopes(chosen, saved).values()) == {HotkeyScope.APP}
+    saved = {name.value: "everywhere" for name in WindowAction}
+    assert saved.keys().isdisjoint(scopes(keys({}), saved))
 
 
 @pytest.mark.row(51)
 def test_side_panel_p_and_open_in_polyglotic_o_are_registered_with_defaults() -> None:
     """Plant: drop O from the defaults. 1801 DEEP-3: they're window keys."""
     for platform in Platform:
-        found = window_keys({}, platform)
-        assert found[WindowKey.SIDE_PANEL] == key("p")
-        assert found[WindowKey.OPEN] == key("o")
+        found = assignments({}, platform)
+        assert found[WindowAction.SIDE_PANEL] == key("p")
+        assert found[WindowAction.OPEN] == key("o")
         active = [value for value in found.values() if value is not None]
         assert len(active) == len(set(active))
         assert set(active).isdisjoint(
@@ -96,13 +89,13 @@ def test_a_clash_names_the_holder_and_offers_a_free_key() -> None:
     """Plant: `clashes()` ignores the line scope."""
     lines = line_keys({LineKey.SAVE.value: "p"})
     taken: dict[str, DictationKey | None] = {
-        action.value: value for action, value in window_keys({}).items()
+        action.value: value for action, value in assignments({}).items()
     }
     taken.update({line.value: value for line, value in lines.items()})
-    assert clashes(taken)[LineKey.SAVE.value] == WindowKey.SIDE_PANEL.value
+    assert clashes(taken)[LineKey.SAVE.value] == WindowAction.SIDE_PANEL.value
     free = line_keys({LineKey.SAVE.value: "f9"})[LineKey.SAVE]
     assert free == key("f9")
-    assert not clashes({WindowKey.SIDE_PANEL.value: key("p"), "save": free})
+    assert not clashes({WindowAction.SIDE_PANEL.value: key("p"), "save": free})
 
 
 @pytest.mark.row(51)

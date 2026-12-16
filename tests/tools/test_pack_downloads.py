@@ -8,13 +8,12 @@ import time
 import urllib.request
 from collections.abc import Iterator
 from dataclasses import replace
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
 from typing import ClassVar
 from unittest.mock import patch
 
 import pytest
+from tests.http_server import LocalHTTPServer, QuietHandler
 from tests.tools.test_packs import sources as fixtures
 from tools.dictionaries import packs, sources
 
@@ -67,10 +66,7 @@ class Italian:
 def italian(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
 ) -> Iterator[Italian]:
-    class Handler(BaseHTTPRequestHandler):
-        def log_message(self, *args: object) -> None:
-            pass
-
+    class Handler(QuietHandler):
         def do_GET(self) -> None:
             n = len(job.requests)
             job.requests.append(self.headers.get("User-Agent"))
@@ -120,8 +116,8 @@ def italian(
                     job.sent[n] += 1
                     time.sleep(0.02)
 
-    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
-        url = f"http://127.0.0.1:{server.server_port}/source"
+    with LocalHTTPServer(Handler, poll_interval=0.02, join_timeout=3) as server:
+        url = f"{server.url}/source"
         job = Italian(tmp_path, url, monkeypatch)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -144,13 +140,7 @@ def italian(
             return response
 
         monkeypatch.setattr(urllib.request, "urlopen", local)
-        thread = Thread(target=server.serve_forever, args=(0.02,), daemon=True)
-        thread.start()
-        try:
-            yield job
-        finally:
-            server.shutdown()
-            thread.join(timeout=3)
+        yield job
 
 
 def test_slow_steady_download_finishes(italian: Italian) -> None:

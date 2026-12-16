@@ -1,6 +1,7 @@
 # 0021 The installer is built and tried on main, not on every pull request
 
-- **Status:** accepted
+- **Status:** [0309](0309-windows-packaging-on-tags.md) replaces the
+  automatic build on pushes to `main`. Manual rehearsals remain available.
 - **Date:** 2026-11-05
 - **Decided by:** the user, 2026-11-05 ("yes go ahead" to far fewer
   GitHub Actions minutes, polyglotic-hq DECISIONS.md, "Blocking"); built

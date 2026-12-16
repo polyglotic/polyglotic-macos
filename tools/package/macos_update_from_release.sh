@@ -86,7 +86,7 @@ ditto -x -k "$download/published.zip" "$HOME/Applications"
 previous=$(version_of "$installed")
 [ -n "$previous" ] || { outcome fail published "no sq.version in the published app"; exit 1; }
 before=$(designated "$installed")
-echo "$before" > "$out/published-requirement.txt"
+[ -n "$before" ] || exit 1
 limit 300 "$exe" --check-install "$out/published.json" || true
 if grep -q '"installed": true' "$out/published.json" 2>/dev/null; then
   outcome pass published "$previous, installed in ~/Applications, Velopack sees it installed"
@@ -142,17 +142,17 @@ else
 fi
 
 say "5. after the update, as macOS and the learner see it"
-codesign --verify --deep --strict "$installed" 2> "$out/verify.txt" &&
+codesign --verify --deep --strict "$installed" >/dev/null 2>&1 &&
   outcome pass verifies "codesign --verify --deep --strict" ||
-  outcome fail verifies "$(tail -3 "$out/verify.txt")"
+  outcome fail verifies "codesign rejected the updated bundle"
 after=$(designated "$installed")
-echo "$after" > "$out/updated-requirement.txt"
+[ -n "$after" ] || exit 1
 if [ "$after" = "$before" ]; then
   outcome pass same_app "the designated requirement is the published release's: permissions and the keychain item carry over"
 elif [ -z "${POLYGLOTIC_CODESIGN_IDENTITY:-}" ]; then
   outcome unknown same_app "this run's app is signed ad hoc: its requirement can't be the release's"
 else
-  outcome fail same_app "the requirement changed: '$before' to '$after' - learners would be asked for permissions again"
+  outcome fail same_app "the requirement changed - learners may be asked for permissions again"
 fi
 settings_after=$(shasum -a 256 "$data/settings.json" 2> /dev/null | cut -d' ' -f1)
 [ "$settings_after" = "$settings_before" ] &&

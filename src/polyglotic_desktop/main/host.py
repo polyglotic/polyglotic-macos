@@ -13,6 +13,7 @@ from collections.abc import (
 )
 from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import shiboken6
@@ -81,6 +82,14 @@ log = logging.getLogger("polyglotic_desktop.main")
 
 class NoOsAdapters(RuntimeError):
     """This OS has no adapters yet: what's missing is in the message."""
+
+
+def history_relocation_lock(target: Path) -> contextlib.AbstractContextManager[bool]:
+    if sys.platform != "win32":  # Windows path simulations on other hosts
+        return contextlib.nullcontext(True)
+    from polyglotic_desktop.platform.windows import one_copy
+
+    return one_copy.history_relocation_lock(target)
 
 
 @dataclass(frozen=True)

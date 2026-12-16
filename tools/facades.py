@@ -25,7 +25,7 @@ SPLITS = {
     "polyglotic_desktop.ui_next.caption_layout": "polyglotic_desktop.ui_next.layout",
     "polyglotic_desktop.ui_next.caption_windows": "polyglotic_desktop.ui_next.caption_windows",
     "polyglotic_desktop.ui_next.home": "polyglotic_desktop.ui_next.home",
-    "polyglotic_desktop.ui_next.transcript_window": "polyglotic_desktop.ui_next.transcript",
+    "polyglotic_desktop.ui_next.transcript_window": "polyglotic_desktop.ui_next.transcript_canvas",
     "polyglotic_desktop.ui_next.lookup_card": "polyglotic_desktop.ui_next.lookup",
     "polyglotic_desktop.ui_next.panels": "polyglotic_desktop.ui_next.panels",
     "polyglotic_desktop.ui_next.settings_page": "polyglotic_desktop.ui_next.settings",
@@ -240,7 +240,9 @@ def check_snapshots(root: Path, *, update: bool = False) -> list[str]:
 def internal_facade_imports(source: Path, facade: str, split: str) -> Iterator[str]:
     """A split's implementations can import each other directly."""
     split_path = module_path(source, split)
-    for path in python_files(split_path):
+    module = split_path.with_suffix(".py")
+    paths = (module,) if module.is_file() else python_files(split_path)
+    for path in paths:
         if facade == split and path == split_path / "__init__.py":
             continue
         package = package_at(source, path)

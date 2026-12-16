@@ -1,4 +1,4 @@
-"""Build large synthetic History fixtures before the UI opens their files."""
+"""Create isolated History stores and persist seeds for file-backed tests."""
 
 import sqlite3
 from contextlib import closing
@@ -9,7 +9,7 @@ from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 
 
-def history_archive(path: Path) -> SqliteHistory:
+def history_archive(path: Path = Path(":memory:")) -> SqliteHistory:
     return SqliteHistory(
         path,
         rules=Retention(KeepFor.FOREVER),

@@ -34,7 +34,6 @@ from polyglotic_desktop.core.listening.captions import (
     WordLink,
 )
 from polyglotic_desktop.core.listening.display import WordLinks
-from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui.learning import LearningTools
@@ -77,11 +76,9 @@ def made_up_clock() -> Callable[[], datetime]:
     return lambda: start + timedelta(seconds=4 * next(ticks))
 
 
-def transcript(
-    captions: int = CAPTIONS, show_mic: bool = False, source: SourceId = APP
-) -> Transcript:
-    found = Transcript(source, EN, mic=MIC, show_mic=show_mic, clock=made_up_clock())
-    for n, update in enumerate(finished(captions, source)):
+def transcript(captions: int = CAPTIONS, show_mic: bool = False) -> Transcript:
+    found = Transcript(APP, EN, mic=MIC, show_mic=show_mic, clock=made_up_clock())
+    for n, update in enumerate(finished(captions)):
         if show_mic and n % 4 == 3:
             update = replace(update, source_id=MIC)
         found.apply(update)
@@ -267,12 +264,11 @@ def rail_open(lab: Lab) -> QWidget:
     return shown
 
 
-def settled(lab: Lab, ms: int = 400) -> None:
-    """The event loop run for `ms`: the search field's clear button has
-    faded in (Qt animates it), so its picture is the same every run."""
+def settled(lab: Lab) -> None:
+    """Let Qt finish fading the search field's clear button before capture."""
     clock = QElapsedTimer()
     clock.start()
-    while clock.elapsed() < ms:
+    while clock.elapsed() < 400:
         lab.pump()
 
 

@@ -9,8 +9,8 @@ from polyglotic_desktop.core.listening.captions import Clause, Language, WordLin
 from polyglotic_desktop.core.listening.settling import (
     OPEN_CLAUSES,
     Stable,
+    _Words,
     settle,
-    settled_length,
     shown_text,
 )
 
@@ -61,22 +61,22 @@ def test_one_captions_marks_follow_anothers() -> None:
 
 
 def test_never_half_a_word_nor_a_live_captions_last_word() -> None:
-    shown = (clause("the government's policy"),)
-    assert settled_length(shown, len("the gov"), live=False) == len("the ")
-    assert settled_length(shown, len("the government's policy"), live=False) == 23
+    shown = _Words([clause("the government's policy")])
+    assert shown.settled(len("the gov"), live=False) == len("the ")
+    assert shown.settled(len("the government's policy"), live=False) == 23
     # a live caption trails off mid-speech: its last word may be half said
-    assert settled_length(shown, 23, live=True) == len("the government's ")
-    chinese = (clause("今天天气很好"),)
-    assert settled_length(chinese, 3, live=False) == 3
-    assert settled_length(chinese, 6, live=True) == 5
+    assert shown.settled(23, live=True) == len("the government's ")
+    chinese = _Words([clause("今天天气很好")])
+    assert chinese.settled(3, live=False) == 3
+    assert chinese.settled(6, live=True) == 5
 
 
 def test_clauses_above_the_last_two_are_settled_however_new() -> None:
     """The user: "after 1-2 lines, lines should settle"."""
     assert OPEN_CLAUSES == 2
     shown = (clause("One."), clause("Two."), clause("Three."), clause("Four"))
-    assert settled_length(shown, 0, live=True) == len("One. Two. ")
-    assert settled_length(shown[:2], 0, live=True) == 0
+    assert _Words(shown).settled(0, live=True) == len("One. Two. ")
+    assert _Words(shown[:2]).settled(0, live=True) == 0
 
 
 # -- the rule ------------------------------------------------------------------
@@ -267,7 +267,7 @@ def test_settled_words_always_stay_whatever_the_update() -> None:
     for _ in range(500):
         shown, update = hearing(), hearing()
         text = shown_text(shown)
-        settled = settled_length(shown, rng.randint(0, len(text)), rng.random() < 0.5)
+        settled = _Words(shown).settled(rng.randint(0, len(text)), rng.random() < 0.5)
         result = settle(shown, update, settled)
         kept = text[:settled].split()
         assert shown_text(result).split()[: len(kept)] == kept  # word for word

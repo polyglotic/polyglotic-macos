@@ -358,12 +358,7 @@
         <translation>Menunggu audio…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>Kembali ke kapsyen terbaru</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>Paparkan pertuturan saya di sini: hidup</translation>
     </message>
@@ -394,6 +389,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>Dikunci - {keys} untuk membuka kunci</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>Dikunci - buka kunci di Utama atau dari dulang sistem</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>Dikunci - buka kunci di Utama atau dari bar menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>Dikunci - buka kunci di Utama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>Dikunci: klik kini menembusi ke bawah. Untuk buka kunci, tekan {keys} atau rehatkan tetikus pada ikon kunci di sudut ini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>Dikunci: klik kini menembusi ke bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut ini, atau guna Utama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">Kunci - klik menembusi ke apa yang ada di bawah, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama atau dulang sistem</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama atau bar menu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>Kiri bawah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>Tengah bawah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>Tengah atas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>Di tempat saya letak</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>Kesan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Asal sahaja</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Menyambung semula - cuba lagi dalam {n} s</translation>
     </message>
@@ -558,93 +639,7 @@
         <translation>Terlalu banyak cubaan log masuk - cuba lagi dalam {n} s</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>Dikunci - {keys} untuk membuka kunci</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>Dikunci - buka kunci di Utama atau dari dulang sistem</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>Dikunci - buka kunci di Utama atau dari bar menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>Dikunci - buka kunci di Utama</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>Dikunci: klik kini menembusi ke bawah. Untuk buka kunci, tekan {keys} atau rehatkan tetikus pada ikon kunci di sudut ini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>Dikunci: klik kini menembusi ke bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut ini, atau guna Utama</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">Kunci - klik menembusi ke apa yang ada di bawah, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama atau dulang sistem</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama atau bar menu</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>Kunci - klik menembusi ke apa yang ada di bawah. Untuk buka kunci, rehatkan tetikus pada ikon kunci di sudut, atau guna Utama</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>Kiri bawah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>Tengah bawah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>Tengah atas</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>Di tempat saya letak</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>Kesan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Asal sahaja</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>Kapsyen {app}</translation>
     </message>
@@ -891,6 +886,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">Halakan kursor pada sari kata dan klik penanda buku untuk menyimpannya.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>Kembali ke kapsyen terbaru</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -901,11 +901,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>Buat asal</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Dapatkan Plus</translation>
     </message>
@@ -1248,31 +1243,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>Semua yang dimainkan oleh PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Semua yang dimainkan oleh Mac</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>Semua yang lain</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>Anda</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Mac tidak dapat menyenaraikan sumber audio. Semak kebenaran rakaman skrin dan audio sistem dalam Seting Sistem.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Audio PC</translation>
     </message>
@@ -1283,6 +1253,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>Anda</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>Semua yang lain</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>Tetapan anda tidak dapat dibaca, jadi tetapan telah ditetapkan semula. Fail lama disimpan di sebelahnya sebagai {name}.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Sebahagian data pembelajaran {language} anda tidak dapat dipadam daripada PC ini. Mulakan semula Polyglotic, kemudian padam lagi di Akaun.</translation>
     </message>
@@ -1293,17 +1284,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>Tetapan anda tidak dapat dibaca, jadi tetapan telah ditetapkan semula. Fail lama disimpan di sebelahnya sebagai {name}.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Mac tidak dapat menyenaraikan sumber audio. Semak kebenaran rakaman skrin dan audio sistem dalam Seting Sistem.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>Semua yang dimainkan oleh PC</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Semua yang dimainkan oleh Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Windows pada PC ini tidak dapat membuat kapsyen untuk satu apl sahaja, jadi Polyglotic membuat kapsyen untuk semua yang dimainkan oleh PC. Anda boleh cuba apl sekali lagi di Utama.</translation>
     </message>
@@ -2149,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic tidak dibenarkan mendengar apa yang dimainkan oleh Mac</translation>
     </message>
@@ -4600,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>Tetapkan semula</translation>
     </message>
@@ -5634,14 +5629,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>Utama</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Perkataan</translation>
+        <source>Library</source>
+        <translation type="unfinished">Pustaka</translation>
     </message>
     <message>
         <location/>
@@ -9276,17 +9271,7 @@
         <translation>{app} - Transkrip</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Asal sahaja (tanpa terjemahan)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>Tidak dapat menyimpan {name}. Ia mungkin dibuka dalam program lain, atau folder mungkin baca sahaja - tutupnya atau pilih folder lain, dan cuba lagi.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>diulang sebut</translation>
     </message>
@@ -9319,6 +9304,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>Salin terjemahan</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Asal sahaja (tanpa terjemahan)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>Tidak dapat menyimpan {name}. Ia mungkin dibuka dalam program lain, atau folder mungkin baca sahaja - tutupnya atau pilih folder lain, dan cuba lagi.</translation>
     </message>
     <message>
         <location/>
@@ -10655,18 +10650,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Perkataan</translation>
+        <source>Library</source>
+        <translation type="unfinished">Pustaka</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">Bahagian Perkataan</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">Bahagian pustaka</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">Ayat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Perkataan</translation>
     </message>
     <message>
         <location/>
@@ -10836,7 +10836,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Polyglotic tidak dapat dimulakan kerana menaik taraf data pembelajaran anda akan mengubah maklumat yang telah disimpan di situ. Tiada apa-apa ditulis. Sila hubungi kami sebelum mencuba lagi.</translation>
     </message>

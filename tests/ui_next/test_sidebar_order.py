@@ -101,7 +101,7 @@ def test_sidebar_reads_home_words_languages_history_account_then_settings_and_he
     window = with_history.hub.window
     top = shown_top_to_bottom(window, window.top_buttons)
     foot = shown_top_to_bottom(window, window.foot_buttons)
-    assert names(top) == ["Home", "Words", "Languages", "History", "Account"]
+    assert names(top) == ["Home", "Library", "Languages", "History", "Account"]
     assert names(foot) == ["Settings", "Help"]
     assert top[-1].mapTo(window, QPoint(0, 0)).y() < (
         foot[0].mapTo(window, QPoint(0, 0)).y()
@@ -122,7 +122,7 @@ def test_tab_walks_the_sidebar_in_its_visible_order(with_history: Interface) -> 
         QTest.keyClick(focused, Qt.Key.Key_Tab)
         walked.append(QApplication.focusWidget())
     assert walked == top
-    assert names(top) == ["Home", "Words", "Languages", "History", "Account"]
+    assert names(top) == ["Home", "Library", "Languages", "History", "Account"]
 
 
 @pytest.mark.row(41)
@@ -132,7 +132,7 @@ def test_with_history_off_the_sidebar_reads_home_words_languages_account(
     window = without_history.hub.window
     assert "history" not in window.nav_buttons
     top = shown_top_to_bottom(window, window.top_buttons)
-    assert names(top) == ["Home", "Words", "Languages", "Account"]
+    assert names(top) == ["Home", "Library", "Languages", "Account"]
     assert names(shown_top_to_bottom(window, window.foot_buttons)) == [
         "Settings",
         "Help",

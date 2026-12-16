@@ -3,29 +3,58 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPaintEvent, QPen
+from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, QRectF, Qt
+from PySide6.QtGui import (
+    QColor,
+    QPainter,
+    QPainterPath,
+    QPaintEvent,
+    QPen,
+    QTextCharFormat,
+)
 from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.core.listening.display import (
     LinkedWords,
     LinkGap,
     LinkLine,
+    RowKind,
     WordLinks,
 )
 from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next.caption_paint import paint_marked_pill
+from polyglotic_desktop.ui_next.caption_selection import Marked
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
-from polyglotic_desktop.ui_next.views.contrast import AA_TEXT, readable_on
-from polyglotic_desktop.ui_next.views.panels import LINKS_WHEN_ON
+from polyglotic_desktop.ui_next.views.contrast import (
+    AA_TEXT,
+    _mix,
+    contrast,
+    readable_on,
+)
+from polyglotic_desktop.ui_next.views.panels import (
+    LINKS_WHEN_ON,
+)
 from polyglotic_desktop.ui_next.views.sentence_links import (
     effective_word_links,
     remembered_word_links,
     toggled_links_look,
     word_links_active,
 )
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.ui_next.caption_layout import (
+        CaptionStyle,
+        Ink,
+        LaidLine,
+        Mark,
+        Marks,
+    )
+    from polyglotic_desktop.ui_next.caption_marks import Panel
+    from polyglotic_desktop.ui_next.views.captions import Line
 
 LINK_CONTRAST_LIGHT = 4.5
 """Link-colour contrast on light themes (matches caption_marks.LINK_CONTRAST)."""
@@ -96,6 +125,262 @@ class WordLinksToggle:
             self.look, on, self.preferred, self.before
         )
         return self.look
+
+
+def hover_link_fill(
+    link_hex: str,
+    background: str,
+    ink_colours: Sequence[str],
+    *,
+    light: bool,
+) -> QColor:
+    """Choose the link tint to mix into a solid panel. Zero keeps the panel."""
+    fill = QColor(link_hex)
+    if ink_colours and all(contrast(c, background) >= AA_TEXT for c in ink_colours):
+        # Allow for rounding at glyph edges in Qt's 8-bit rasterizer.
+        for step in range(24 if light else 34, 0, -1):
+            fill.setAlphaF(step / 100)
+            surface = _mix(background, link_hex, fill.alphaF())
+            if all(contrast(c, surface) >= AA_TEXT + 0.08 for c in ink_colours):
+                return fill
+    fill.setAlpha(0)
+    return fill
+
+
+def _merged_partner_spans(
+    partners: Sequence[tuple[Marked, int]],
+) -> list[tuple[int, int, int, int]]:
+    """One pill per overlapping group, using the first link for its outline."""
+    merged: list[tuple[int, int, int, int]] = []
+    for span, link in sorted(partners, key=lambda pair: (pair[0].row, pair[0].start)):
+        if merged and merged[-1][0] == span.row and span.start < merged[-1][2]:
+            row, start, end, first = merged[-1]
+            merged[-1] = row, start, max(end, span.end), first
+        else:
+            merged.append((span.row, span.start, span.end, link))
+    return merged
+
+
+def paint_hovered_word(
+    painter: QPainter,
+    laid: LaidLine,
+    at: QPointF,
+    marked: Marked,
+    row_ink: str,
+    surface: str,
+    background: str,
+) -> None:
+    """An unlinked word stays underneath the selection and playback cues."""
+    if contrast(row_ink, surface) >= AA_TEXT:
+        paint_marked_pill(painter, laid, at, marked, QColor(surface))
+    else:
+        stroke = QColor(readable_on(row_ink, background, AA_TEXT))
+        stroke.setAlphaF(0.75)
+        paint_marked_pill(
+            painter,
+            laid,
+            at,
+            marked,
+            QColor(Qt.GlobalColor.transparent),
+            stroke,
+            border_width=1.4,
+        )
+
+
+def paint_hovered_links(
+    painter: QPainter,
+    line: Line,
+    laid: LaidLine,
+    at: QPointF,
+    partners: Sequence[tuple[Marked, int]],
+    *,
+    panel: Panel,
+    ink: Ink,
+    link_colours: tuple[bool, bool],
+    marks: Marks,
+    overlays: Sequence[tuple[int, int, int, str]],
+) -> Marks:
+    """Finish the background of each linked run just before drawing its text."""
+    from polyglotic_desktop.ui_next.caption_layout import (
+        LINK_CONTRAST,
+        drawn_ink,
+        link_ink,
+        split_marks,
+    )
+    from polyglotic_desktop.ui_next.caption_marks import link_colour
+
+    background = panel.background
+    light = QColor(background).lightnessF() > 0.5
+    adjusted: dict[int, list[Mark]] = {}
+    for row, start, end, link in _merged_partner_spans(partners):
+        original = line.rows[row].kind is RowKind.ORIGINAL
+        base = drawn_ink(ink.original if original else ink.translation, 1.0, ink)
+        runs = [(start, end, base)]
+        if link_colours[0 if original else 1]:
+            # Use the same resolved marks as the layout, including any other
+            # links sharing only part of this run.
+            _, _, links = split_marks(marks(line, row))
+            runs.extend(
+                (max(a, start), min(b, end), link_ink(colour, ink, base))
+                for a, b, colour, _ in links
+                if a < end and start < b
+            )
+
+        raw = link_colour(panel, link, line.key)
+        accent = next(
+            (
+                colour
+                for r, a, b, colour in reversed(overlays)
+                if r == row and a < end and start < b
+            ),
+            raw,
+        )
+        tint = hover_link_fill(
+            accent, background, [c.name() for _, _, c in runs], light=light
+        )
+        # A solid local surface makes the SourceOver contribution of glass,
+        # focus, selection and karaoke zero on both black and white video.
+        # A zero tint still paints the panel. Keep the active cue on the rim.
+        surface = _mix(background, accent, tint.alphaF())
+        stroke = QColor(readable_on(accent, surface, AA_TEXT if light else 3.0))
+        stroke.setAlphaF(0.90 if not tint.alpha() else 0.80)
+        paint_marked_pill(
+            painter,
+            laid,
+            at,
+            Marked(line.key, row, start, end),
+            QColor(surface),
+            stroke,
+            border_width=1.5 if not tint.alpha() else 1.2,
+        )
+        # Soft contrast and provisional text can still be faint even on a
+        # solid surface. Restore just these runs at full ink in paint order.
+        if line.provisional or any(
+            c.alpha() < 255 or contrast(c.name(), surface) < AA_TEXT for _, _, c in runs
+        ):
+            for a, b, colour in runs:
+                fmt = QTextCharFormat()
+                fmt.setForeground(
+                    QColor(readable_on(colour.name(), surface, LINK_CONTRAST))
+                )
+                adjusted.setdefault(row, []).append((a, b, fmt))
+
+    if not adjusted:
+        return marks
+
+    def with_hover_ink(current: Line, index: int) -> Sequence[Mark]:
+        return [*marks(current, index), *adjusted.get(index, ())]
+
+    return with_hover_ink
+
+
+def paint_hovered_link_arcs(
+    painter: QPainter,
+    line: Line,
+    laid: LaidLine,
+    at: QPointF,
+    partners: Sequence[tuple[Marked, int]],
+    *,
+    panel: Panel,
+    caption_style: CaptionStyle,
+    background: str,
+    light: bool,
+) -> None:
+    """Paint emphasized connecting link arc(s) between hovered word and partner(s)."""
+    from polyglotic_desktop.ui_next.caption_marks import link_colour
+
+    if not partners:
+        return
+    bands = [
+        (
+            at.y() + row.top + row.layout.lineAt(i).y() - row.band,
+            at.y()
+            + row.top
+            + row.layout.lineAt(i).y()
+            + row.layout.lineAt(i).height()
+            + row.below_band,
+        )
+        for row in laid.rows
+        for i in range(row.layout.lineCount())
+    ]
+    orig_boxes: dict[tuple[int, int], list[tuple[QRectF, float, float]]] = {}
+    trans_boxes: dict[tuple[int, int], list[tuple[QRectF, float, float]]] = {}
+    for partner, link in partners:
+        for row in laid.rows:
+            if row.index != partner.row:
+                continue
+            scale = max(0.5, (row.full_px or row.layout.font().pixelSize()) / 21.0)
+            key = (row.row.clause, link)
+            for rect in row.rectangles(partner.start, partner.end):
+                box = rect.translated(at.x(), at.y() + row.top)
+                if row.row.kind is RowKind.ORIGINAL:
+                    drop = (
+                        row.below_band
+                        + (DEFAULT_LINK_GAP_PX + caption_style.link_px) * scale
+                        if caption_style.arrows
+                        else row.below_band + 1.0 * scale
+                    )
+                    orig_boxes.setdefault(key, []).append((box, drop, scale))
+                elif row.row.kind is RowKind.TRANSLATION:
+                    box.setTop(box.top() - row.band)
+                    trans_boxes.setdefault(key, []).append((box, 0.0, scale))
+    if not orig_boxes or not trans_boxes:
+        return
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
+    painter.setBrush(Qt.BrushStyle.NoBrush)
+    for key, overs in orig_boxes.items():
+        unders = trans_boxes.get(key)
+        if not unders:
+            continue
+        _, link = key
+        raw_hex = link_colour(panel, link, line.key)
+        arc_color = QColor(readable_on(raw_hex, background, AA_TEXT if light else 3.0))
+        for over, drop, _ in overs:
+            for under, _, scale in unders:
+                if under.top() >= over.bottom() - 1.0:
+                    if any(
+                        band_top >= over.bottom() - 1.0
+                        and band_bottom <= under.top() + 1.0
+                        for band_top, band_bottom in bands
+                    ):
+                        continue
+                    a = QPointF(
+                        over.center().x(), min(over.bottom() + drop, under.top())
+                    )
+                    b = QPointF(under.center().x(), under.top() + 1.0 * scale)
+                elif over.top() >= under.bottom() - 1.0:
+                    if any(
+                        band_top >= under.bottom() - 1.0
+                        and band_bottom <= over.top() + 1.0
+                        for band_top, band_bottom in bands
+                    ):
+                        continue
+                    a = QPointF(under.center().x(), under.bottom() + 1.0 * scale)
+                    b = QPointF(over.center().x(), over.top() - 1.0 * scale)
+                else:
+                    continue
+                bend = (b.y() - a.y()) * 0.6
+                curve = QPainterPath(a)
+                curve.cubicTo(
+                    QPointF(a.x(), a.y() + bend),
+                    QPointF(b.x(), b.y() - bend),
+                    b,
+                )
+                halo = QColor(arc_color)
+                halo.setAlphaF(0.28)
+                halo_pen = QPen(halo)
+                halo_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                halo_pen.setWidthF(max(4.4, LINK_ARROW_PX * 2.8) * scale)
+                painter.setPen(halo_pen)
+                painter.drawPath(curve)
+
+                core_pen = QPen(arc_color)
+                core_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+                core_pen.setWidthF(max(2.6, LINK_ARROW_PX * 1.65) * scale)
+                painter.setPen(core_pen)
+                painter.drawPath(curve)
+    painter.restore()
 
 
 def link_paint_spans(

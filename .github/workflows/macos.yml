@@ -5,8 +5,8 @@
 # approval (polyglotic-hq DECISIONS #190) and select only the checks needed.
 #
 # One job on `macos-26` (Apple M1, 3 cores, 7 GB, signed in to a desktop
-# session, passwordless sudo, no sound device), each part run even when
-# one before it failed, the job failing if any did:
+# session, passwordless sudo, no sound device). Independent checks continue
+# after failures. Pytest requires the historical settings writers.
 # - tests: the whole suite (Windows-only tests skipped), mypy as macOS sees
 #   the code, the import rule;
 # - tour: the app from source on macOS's real windows (cocoa), signed in to
@@ -15,10 +15,8 @@
 #   own grab() and checks.json;
 # - pack: Polyglotic.app (PyInstaller, Apple silicon), its parts and
 #   signature checked, `--check-install` run on it (tools/package/build.py).
-#   Signed with the release's self-signed certificate when the repo has it
-#   (secrets MACOS_SIGNING_P12, base64 PKCS#12, and MACOS_SIGNING_PASSWORD).
-#   The temporary keychain is deleted at the end. Without a certificate,
-#   ordinary builds use ad hoc signing (decision 0196).
+#   Checks alone use ad hoc signing. Kept previews and releases require
+#   Developer ID and notarisation on the trusted Mac mirror's main branch.
 # - release: pack, for a release - `version` stamped, the certificate
 #   required - then Velopack's packages (tools/package/pack.sh, polyglotic-hq
 #   430, decision 0202): the full package, the portable zip testers
@@ -111,7 +109,7 @@ on:
         type: boolean
         default: true
       keep_app:
-        description: Upload the packed app's zip too (about 150 MB, kept 1 day)
+        description: Build a notarised, isolated preview zip (set version and pack, no release)
         type: boolean
         default: false
       release:
@@ -119,7 +117,7 @@ on:
         type: boolean
         default: false
       version:
-        description: The release's version, e.g. 0.1.7 (with release)
+        description: Version for release or keep_app, e.g. 0.2.0
         type: string
         default: ""
       updates:
@@ -141,6 +139,7 @@ permissions:
 jobs:
   macos:
     name: macOS (Apple silicon)
+    if: ${{ !(inputs.release || inputs.keep_app) || (github.repository == 'polyglotic/polyglotic-macos' && github.ref == 'refs/heads/main') }}
     runs-on: macos-26
     # Hosted minutes are metered. Allow about 20 minutes for learner checks.
     timeout-minutes: 90
@@ -181,25 +180,35 @@ jobs:
           sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
           uv run --no-sync python -c "import platform, PySide6; print(platform.mac_ver(), PySide6.__version__)"
 
-      - name: The release's version (with release)
-        if: ${{ inputs.release }}
+      - name: Version and identity for distribution
+        if: ${{ inputs.release || inputs.keep_app }}
         env:
           VERSION: ${{ inputs.version }}
+          PREVIEW: ${{ inputs.keep_app }}
+          PACK: ${{ inputs.pack }}
+          RELEASE: ${{ inputs.release }}
         run: |
           if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "release needs version, e.g. 0.1.7 (got '$VERSION')"; exit 1
+            echo "distribution needs version, e.g. 0.2.0 (got '$VERSION')"; exit 1
           fi
           echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+          if [ "$PREVIEW" = true ]; then
+            if [ "$PACK" != true ] || [ "$RELEASE" = true ]; then
+              echo "A preview requires pack=true and release=false"; exit 1
+            fi
+            echo "POLYGLOTIC_BUILD_FLAVOUR=preview" >> "$GITHUB_ENV"
+          fi
 
       - name: The interface's translations (.qm)
         run: uv run --no-sync python -m tools.i18n build
 
       - name: Verify the previous settings writers
+        id: writers
         if: ${{ !cancelled() && inputs.tests }}
-        run: uv run --no-sync python -m tools.settings_corpus provision --remote https://github.com/polyglotic/polyglotic-linux-spike.git
+        run: uv run --no-sync python -m tools.settings_corpus provision
 
       - name: Tests (pytest; Windows-only ones skipped)
-        if: ${{ !cancelled() && inputs.tests }}
+        if: ${{ !cancelled() && inputs.tests && steps.writers.outcome == 'success' }}
         run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=45
 
       # As tools.mypy_platforms says: only Windows' own modules may fail here
@@ -239,53 +248,84 @@ jobs:
         if: ${{ !cancelled() && inputs.learner }}
         run: uv run --no-sync python -m tools.macos_sweep_evidence "$OUT/sweep" --dictionaries build/dictionaries --limit 900
 
-      # The certificate is only ever in this keychain and, for a moment, the
-      # runner's temp folder; nothing prints it or its password.
-      - name: The signing certificate, in a temporary keychain (ad hoc without it)
-        if: ${{ !cancelled() && (inputs.pack || inputs.release) }}
+      - name: Import Developer ID and validate the notarisation profile
+        if: ${{ success() && (inputs.release || inputs.keep_app) }}
         env:
-          P12: ${{ secrets.MACOS_SIGNING_P12 }}
-          P12_PASSWORD: ${{ secrets.MACOS_SIGNING_PASSWORD }}
-          RELEASE: ${{ inputs.release }}
+          P12: ${{ secrets.MACOS_DEVELOPER_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.MACOS_DEVELOPER_P12_PASSWORD }}
+          IDENTITY: ${{ secrets.MACOS_DEVELOPER_IDENTITY }}
+          TEAM: ${{ secrets.MACOS_TEAM_ID }}
+          P8: ${{ secrets.MACOS_NOTARY_P8_BASE64 }}
+          KEY_ID: ${{ secrets.MACOS_NOTARY_KEY_ID }}
+          ISSUER: ${{ secrets.MACOS_NOTARY_ISSUER_ID }}
         run: |
-          if [ -z "$P12" ]; then
-            if [ "$RELEASE" = true ]; then echo "a release needs the signing certificate"; exit 1; fi
-            echo "No signing certificate here: the app is signed ad hoc"; exit 0
+          set -euo pipefail
+          if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
+            echo "A preview or a release needs the signing certificate"; exit 1
           fi
+          [[ -n "$TEAM" && "$IDENTITY" == "Developer ID Application: "*" ($TEAM)" ]]
+          [[ -n "$P8" && -n "$KEY_ID" && -n "$ISSUER" ]]
+          umask 077
           kc="$RUNNER_TEMP/polyglotic-signing.keychain-db"
           kcpass="$(openssl rand -hex 24)"
+          temp="$(mktemp -d)"
+          trap 'rm -f "$temp/signing.p12" "$temp/notary.p8"; rmdir "$temp"' EXIT
+          stage="keychain setup"
+          exec 3>&2
+          exec >/dev/null 2>&1
+          trap 'echo "Mac credentials failed during $stage" >&3' ERR
           security create-keychain -p "$kcpass" "$kc"
+          echo "SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
           security set-keychain-settings -lut 21600 "$kc"
           security unlock-keychain -p "$kcpass" "$kc"
-          echo "SIGNING_KEYCHAIN=$kc" >> "$GITHUB_ENV"
-          umask 077
-          printf '%s' "$P12" | base64 --decode > "$RUNNER_TEMP/signing.p12"
-          security import "$RUNNER_TEMP/signing.p12" -k "$kc" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign > /dev/null
-          rm -f "$RUNNER_TEMP/signing.p12"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc" > /dev/null
+          stage="Developer ID import"
+          printf '%s' "$P12" | base64 --decode > "$temp/signing.p12"
+          security import "$temp/signing.p12" -k "$kc" -P "$P12_PASSWORD" -f pkcs12 -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$kcpass" "$kc"
           # shellcheck disable=SC2046
           security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
-          # self-signed, so not "valid" (-v): its SHA-1 names it exactly
-          identity="$(security find-identity -p codesigning "$kc" | awk '/"Polyglotic Mac Signing"/ { print $2; exit }')"
-          if [ -z "$identity" ]; then echo "no 'Polyglotic Mac Signing' identity in the certificate"; exit 1; fi
-          echo "POLYGLOTIC_CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
-          echo "Signing with Polyglotic Mac Signing ($identity)"
+          stage="Developer ID verification"
+          fingerprint=$(security find-identity -v -p codesigning "$kc" |
+            awk -F '"' '$2 == ENVIRON["IDENTITY"] {split($1, fields, " "); print fields[2]}')
+          [[ "$fingerprint" =~ ^[0-9A-Fa-f]{40}$ ]]
+          echo "::add-mask::$fingerprint" >&3
+          stage="notary credentials"
+          printf '%s' "$P8" | base64 --decode > "$temp/notary.p8"
+          xcrun notarytool store-credentials polyglotic --keychain "$kc" \
+            --key "$temp/notary.p8" --key-id "$KEY_ID" --issuer "$ISSUER"
+          echo "POLYGLOTIC_CODESIGN_IDENTITY=$fingerprint" >> "$GITHUB_ENV"
+          echo "POLYGLOTIC_DEVELOPER_ID=1" >> "$GITHUB_ENV"
 
       - name: Polyglotic.app, packed and checked
-        if: ${{ !cancelled() && (inputs.pack || inputs.release) }}
+        if: ${{ success() && (inputs.pack || inputs.release) }}
         run: |
           # as a release builds it: the app and PyInstaller only (no dev
           # tools, no word splits: decision 0123 keeps simplemma out)
           uv sync --locked --no-default-groups --group package
           status=0
-          uv run --no-sync python -m tools.package.build "$TAG" --channel "$CHANNEL" || status=$?
+          uv run --no-sync python -m tools.package.build "$TAG" --channel "$CHANNEL" --flavour "${POLYGLOTIC_BUILD_FLAVOUR:-release}" || status=$?
           mkdir -p "$OUT/pack"
           cp build/package/summary.json build/package/check-install.json "$OUT/pack/" 2>/dev/null || true
           if [ "$status" = 0 ] && [ -d dist/Polyglotic.app ]; then
-            codesign --verify --deep --strict dist/Polyglotic.app
-            codesign --display --verbose=2 dist/Polyglotic.app 2>&1 | grep -E '^(Identifier|Authority|Signature|TeamIdentifier)=' || true
+            codesign --verify --deep --strict dist/Polyglotic.app >/dev/null 2>&1
           fi
           exit "$status"
+
+      - name: Notarise the isolated preview and check the actual download
+        if: ${{ success() && inputs.keep_app }}
+        run: |
+          stage=$(mktemp -d)
+          trap 'rm -rf "$stage"' EXIT
+          app="$stage/Polyglotic Preview.app"
+          zip=build/package/Polyglotic-macos-arm64.zip
+          ditto dist/Polyglotic.app "$app"
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = io.polyglotic.desktop.preview
+          bash tools/package/macos_notary.sh submit "$app"
+          rm -f "$zip"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$zip"
+          ditto -x -k "$zip" "$stage/unpacked"
+          bash tools/package/macos_notary.sh verify "$stage/unpacked/Polyglotic Preview.app"
+          shasum -a 256 "$zip"
 
       # polyglotic-hq 512: the packed app's own secure connections to the
       # live server - its /health, and sign-in's path with a code that's no
@@ -333,30 +373,32 @@ jobs:
       # The feed is signed on the PC by publish-mac.sh (the key never comes
       # here), after these files and their SHA256SUMS are checked there.
       - name: The release's packages and feed, signed with the certificate and checked
-        if: ${{ !cancelled() && inputs.release }}
+        if: ${{ success() && inputs.release }}
+        env:
+          POLYGLOTIC_NOTARIZE: "1"
         run: |
-          codesign --display --verbose=2 dist/Polyglotic.app 2>&1 | grep -qx 'Authority=Polyglotic Mac Signing' ||
-            { echo "the release isn't signed with Polyglotic Mac Signing"; exit 1; }
+          bash tools/package/macos_notary.sh signed dist/Polyglotic.app
           stamped="v$(jq -r .version build/package/summary.json)"
           [ "$stamped" = "$TAG" ] || { echo "stamped $stamped, asked $TAG"; exit 1; }
           notes=build/version-notes.md
           uv run --no-sync python -m tools.package.release_notes "$TAG" --out "$notes"
           rm -rf build/package/release && mkdir -p build/package/release
           bash tools/package/pack.sh "${TAG#v}" "$CHANNEL" dist/Polyglotic.app build/package/release "" "$notes"
-          uv run --no-sync python -m tools.package.macos_release check build/package/release             --version "${TAG#v}" --channel "$CHANNEL" --built dist/Polyglotic.app
+          uv run --no-sync python -m tools.package.macos_release check build/package/release \
+            --version "${TAG#v}" --channel "$CHANNEL" --built dist/Polyglotic.app
           cd build/package/release
           ls -l
           shasum -a 256 -c SHA256SUMS
 
       - name: The app updating itself, rehearsed (0.0.1 to 0.0.2, applied, still signed)
-        if: ${{ !cancelled() && (inputs.pack || inputs.release) && inputs.updates }}
+        if: ${{ success() && (inputs.pack || inputs.release) && inputs.updates && !inputs.keep_app }}
         timeout-minutes: 20
         run: bash tools/package/macos_update_rehearsal.sh dist/Polyglotic.app "$OUT/updates"
 
       # 523: the packed app as a learner's Mac meets it; the release's own
       # portable zip when this run made one
       - name: A learner's Mac - linkage, the download path, a fresh user (learner)
-        if: ${{ !cancelled() && inputs.learner && (inputs.pack || inputs.release) }}
+        if: ${{ success() && inputs.learner && !inputs.keep_app && (inputs.pack || inputs.release) }}
         timeout-minutes: 20
         run: |
           zip=()
@@ -374,7 +416,7 @@ jobs:
       # 523: from the release learners have now (polyglotic.io's zip) to this
       # build, as the next version - or, in a release, as that version
       - name: The update from the published release (learner)
-        if: ${{ !cancelled() && inputs.learner && (inputs.pack || inputs.release) }}
+        if: ${{ success() && inputs.learner && !inputs.keep_app && (inputs.pack || inputs.release) }}
         timeout-minutes: 20
         env:
           VERSION: ${{ inputs.release && inputs.version || '' }}
@@ -432,7 +474,7 @@ jobs:
             fi
             if [ -f "$OUT/pack/summary.json" ]; then
               echo "### Pack"
-              uv run --no-sync python -c "import json,sys; d=json.load(open(sys.argv[1])); print('- size', d['size_mb'], 'MB, zipped', d['zipped_mb'], 'MB; problems:', d['problems'] or 'none'); s=d.get('signature') or {}; print('- signed by', ', '.join(s.get('authority') or []) or 'ad hoc'); " "$OUT/pack/summary.json"
+              uv run --no-sync python -c "import json,sys; d=json.load(open(sys.argv[1])); print('- size', d['size_mb'], 'MB, zipped', d['zipped_mb'], 'MB; problems:', d['problems'] or 'none'); s=d.get('signature') or {}; print('- certificate signed', bool(s.get('authority'))); " "$OUT/pack/summary.json"
             fi
             if [ -f build/package/release/SHA256SUMS ]; then
               echo "### Release (SHA-256)"
@@ -499,9 +541,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Keep the release's zip and its SHA-256 (release only; 1 day)
-        # a full storage fails no check (344): publish-mac.sh stops if it's missing
-        if: ${{ !cancelled() && inputs.release }}
-        continue-on-error: true
+        if: ${{ success() && inputs.release }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-release-${{ github.run_id }}
@@ -511,12 +551,11 @@ jobs:
           compression-level: 0  # already a zip
 
       - name: Keep the packed app's zip (only when asked; 1 day)
-        if: ${{ !cancelled() && inputs.keep_app }}
-        continue-on-error: true
+        if: ${{ success() && inputs.keep_app }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macos-app-${{ github.run_id }}
           path: build/package/Polyglotic-macos-arm64.zip
           retention-days: 1
-          if-no-files-found: warn
+          if-no-files-found: error
           compression-level: 0  # already a zip

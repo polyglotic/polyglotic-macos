@@ -14,6 +14,7 @@ from tests.facades import patch_guard
 from tools.facades import SPLITS
 
 TESTS = Path(__file__).parent
+PATCH_MODULES = {*SPLITS, *SPLITS.values(), "polyglotic_desktop.main.cli"}
 
 SITES = {
     "polyglotic_desktop.adapters.sqlite_learning.VERSION",
@@ -23,10 +24,11 @@ SITES = {
     "polyglotic_desktop.main.JAPANESE_DICTIONARY",
     "polyglotic_desktop.main.QApplication",
     "polyglotic_desktop.main._start_and_run",
-    "polyglotic_desktop.main.command_line",
+    "polyglotic_desktop.main.cli.command_line",
     "polyglotic_desktop.main.installed",
     "polyglotic_desktop.main.learner_tools",
     "polyglotic_desktop.main.new_interface",
+    "polyglotic_desktop.main.open_learning_store",
     "polyglotic_desktop.main.os_adapters",
     "polyglotic_desktop.main.pack_learner_tools",
     "polyglotic_desktop.main.release_notes",
@@ -50,9 +52,9 @@ SITES = {
     "polyglotic_desktop.ui_next.home.QDateTime",
     "polyglotic_desktop.ui_next.home.on_linux",
     "polyglotic_desktop.ui_next.panels.RESPELLED_WORD_LIMIT",
+    "polyglotic_desktop.ui_next.transcript_canvas.declared_line_actions",
+    "polyglotic_desktop.ui_next.transcript_canvas.word_rects",
     "polyglotic_desktop.ui_next.transcript_window.SECONDARY_CONTROLS_DELAY_MS",
-    "polyglotic_desktop.ui_next.transcript_window.declared_line_actions",
-    "polyglotic_desktop.ui_next.transcript_window.word_rects",
     # Today's sites (2026-11-27): main's and caption_window's are 859's 25 and 3, grown.
 }
 
@@ -60,7 +62,7 @@ SITES = {
 def patch_sites(tests: Path = TESTS) -> Iterator[tuple[str, str, str]]:
     """(test file, module, name) for each `monkeypatch.setattr` on a split
     module, by alias (`setattr(main, "X", ...)`) or by string."""
-    for where, _test, module, name in patch_guard.patch_sites(SPLITS, tests):
+    for where, _test, module, name in patch_guard.patch_sites(PATCH_MODULES, tests):
         yield where, module, name
 
 
@@ -80,7 +82,7 @@ def test_today_s_patch_sites_are_listed_and_pass() -> None:
     problems = [
         f"{where}: {reason}"
         for where, module, name in found
-        if (reason := patch_guard.problem(import_module(module), name, SPLITS))
+        if (reason := patch_guard.problem(import_module(module), name, PATCH_MODULES))
     ]
     assert problems == []
     assert {f"{module}.{name}" for _where, module, name in found} == SITES

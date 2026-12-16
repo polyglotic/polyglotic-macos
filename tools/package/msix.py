@@ -39,6 +39,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.request
 import zipfile
 from collections.abc import Sequence
@@ -260,8 +261,8 @@ SDK_CACHE = Path("build/windows-sdk")
 SDK_DOWNLOAD_TIMEOUT_S = 120
 # chunk size: bytes, range 8 KiB-1 MiB; streams to disk without buffering whole
 SDK_DOWNLOAD_CHUNK_BYTES = 64 * 1024
-# attempts: count, range 2-5; bounded retries for transient NuGet errors
-SDK_DOWNLOAD_ATTEMPTS = 4
+# requests: range 6-8; five ~5 MB transfers plus a failed connection for this SDK
+SDK_DOWNLOAD_ATTEMPTS = 6
 # retry delay: seconds, range 0.5-10.0; base exponential backoff between retries
 SDK_RETRY_DELAY_S = 2.0
 
@@ -279,51 +280,107 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _expected_length(response: object) -> int | None:
+class _InvalidRange(http.client.HTTPException):
+    """Discard the prefix and request a fresh copy."""
+
+
+def _expected_length(response: http.client.HTTPResponse) -> int | None:
     headers = getattr(response, "headers", None)
-    if headers is None or not hasattr(headers, "get"):
-        return None
-    raw = headers.get("Content-Length")
-    if isinstance(raw, str) and raw.strip().isdigit():
-        return int(raw.strip())
-    return None
+    raw = headers.get("Content-Length") if headers else None
+    if isinstance(raw, str):
+        raw = raw.strip()
+        if raw.isascii() and raw.isdigit():
+            try:
+                return int(raw)
+            except ValueError:  # Longer than Python's integer conversion limit.
+                pass
+    return getattr(response, "length", None)
 
 
-def _stream_to_part(part: Path) -> None:
-    written = 0
-    with (
-        urllib.request.urlopen(SDK_URL, timeout=SDK_DOWNLOAD_TIMEOUT_S) as response,
-        part.open("wb") as out,
+def _response_bounds(
+    response: http.client.HTTPResponse, offset: int, known_total: int | None
+) -> tuple[int, int | None, int | None]:
+    """Start, exclusive end and package size. A 200 replaces any saved prefix."""
+    length = _expected_length(response)
+    if getattr(response, "status", None) != 206:
+        return 0, length, length
+    headers = getattr(response, "headers", None)
+    raw = headers.get("Content-Range") if headers else None
+    match = re.fullmatch(r"bytes ([0-9]+)-([0-9]+)/([0-9]+)", (raw or "").strip())
+    if not match:
+        raise _InvalidRange("missing or malformed SDK Content-Range")
+    try:
+        start, end, total = map(int, match.groups())
+    except ValueError as error:
+        raise _InvalidRange("oversized SDK Content-Range") from error
+    if (
+        start != offset
+        or not start <= end < total
+        or (known_total is not None and total != known_total)
+        or (length is not None and length != end + 1 - start)
     ):
+        raise _InvalidRange("inconsistent SDK Content-Range")
+    return start, end + 1, total
+
+
+def _stream_to_part(
+    response: http.client.HTTPResponse, part: Path, start: int, stop: int | None
+) -> int:
+    position = start
+    with part.open("ab" if start else "wb") as out:
         while chunk := response.read(SDK_DOWNLOAD_CHUNK_BYTES):
+            position += len(chunk)
+            if stop is not None and position > stop:
+                raise _InvalidRange("SDK response exceeds its declared length")
             out.write(chunk)
-            written += len(chunk)
-        remaining = getattr(response, "length", None)
-        if isinstance(remaining, int) and remaining > 0:
-            raise http.client.IncompleteRead(b"", remaining)
-        expected = _expected_length(response)
-        if expected is not None and written < expected:
-            raise http.client.IncompleteRead(b"", expected - written)
+    remaining = getattr(response, "length", None)
+    if isinstance(remaining, int) and remaining > 0:
+        raise http.client.IncompleteRead(b"", remaining)
+    return position
+
+
+def _download_to_part(part: Path) -> None:
+    total = None
+    delay = SDK_RETRY_DELAY_S
+    for attempt in range(1, SDK_DOWNLOAD_ATTEMPTS + 1):
+        offset = part.stat().st_size if part.is_file() else 0
+        target: str | urllib.request.Request = SDK_URL
+        if offset:
+            target = urllib.request.Request(
+                SDK_URL, headers={"Range": f"bytes={offset}-"}
+            )
+        try:
+            with urllib.request.urlopen(
+                target, timeout=SDK_DOWNLOAD_TIMEOUT_S
+            ) as response:
+                start, stop, total = _response_bounds(response, offset, total)
+                position = _stream_to_part(response, part, start, stop)
+                # A valid 206 may cover only part of the requested suffix.
+                if total is not None and position < total:
+                    raise http.client.IncompleteRead(b"", total - position)
+                return
+        except (http.client.HTTPException, OSError) as error:
+            if isinstance(error, urllib.error.HTTPError):
+                error.close()
+            if isinstance(error, _InvalidRange) or (
+                isinstance(error, urllib.error.HTTPError) and error.code == 416
+            ):
+                part.unlink(missing_ok=True)
+                total = None
+            if attempt == SDK_DOWNLOAD_ATTEMPTS:
+                raise
+            # Progress resets the backoff, never the request limit.
+            if part.is_file() and part.stat().st_size > offset:
+                delay = SDK_RETRY_DELAY_S
+            if delay > 0:
+                time.sleep(delay)
+                delay *= 2
 
 
 def _download_package(package: Path) -> None:
     part = package.with_suffix(".nupkg.part")
-    for attempt in range(1, SDK_DOWNLOAD_ATTEMPTS + 1):
-        try:
-            _stream_to_part(part)
-        # HTTPException (incl. IncompleteRead) and OSError (incl. URLError, TimeoutError).
-        except (http.client.HTTPException, OSError):
-            part.unlink(missing_ok=True)
-            if attempt >= SDK_DOWNLOAD_ATTEMPTS:
-                raise
-            if SDK_RETRY_DELAY_S > 0:
-                time.sleep(SDK_RETRY_DELAY_S * (2 ** (attempt - 1)))
-        except BaseException:
-            part.unlink(missing_ok=True)
-            raise
-        else:
-            break
     try:
+        _download_to_part(part)
         found = sha256(part)
         if found != SDK_SHA256:
             raise NotTrusted(

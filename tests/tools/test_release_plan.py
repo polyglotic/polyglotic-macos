@@ -187,8 +187,8 @@ def test_the_release_workflow_follows_the_plan() -> None:
 def test_package_rehearses_a_promotion_on_every_build_but_a_releases() -> None:
     """The dry run's path (decision 0044): the build's own steps
     (.github/actions/build-and-pack, decision 0050) run a promotion's on
-    the fresh build when asked - package.yml always asks (pushes to main,
-    by hand), a release's dry run asks with its channel - and pack only
+    the fresh build when asked. The manual Package rehearsal always asks,
+    as does a Release dry run with its channel. Both pack only
     through tools/package/pack.sh, as the promotion does, so the two packs
     can't drift apart."""
     repo = Path(release_plan.__file__).parents[2]

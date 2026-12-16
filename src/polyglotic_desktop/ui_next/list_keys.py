@@ -12,6 +12,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from PySide6.QtCore import (
+    QAbstractItemModel,
     QEvent,
     QItemSelection,
     QItemSelectionModel,
@@ -32,10 +33,8 @@ from PySide6.QtWidgets import (
 
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
-from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ui_next.copying import TYPING, copied_to_clipboard
-from polyglotic_desktop.ui_next.line_actions import LocalKeys
 from polyglotic_desktop.ui_next.os_words import on_a_mac
 from polyglotic_desktop.ui_next.toast import show_toast
 from polyglotic_desktop.ui_next.views.list_selection import (
@@ -115,7 +114,7 @@ def focus_is_typing() -> bool:
     return is_typing_widget(QApplication.focusWidget())
 
 
-def is_delete_key(event: QKeyEvent, *, mac: bool | None = None) -> bool:
+def is_delete_key(event: QKeyEvent) -> bool:
     """Delete everywhere, and Backspace on a Mac; never on auto-repeat."""
     if event.isAutoRepeat():
         return False
@@ -125,8 +124,7 @@ def is_delete_key(event: QKeyEvent, *, mac: bool | None = None) -> bool:
     key = event.key()
     if key == Qt.Key.Key_Delete:
         return True
-    is_mac = on_a_mac() if mac is None else mac
-    return is_mac and key == Qt.Key.Key_Backspace
+    return on_a_mac() and key == Qt.Key.Key_Backspace
 
 
 def is_copy_key(event: QKeyEvent) -> bool:
@@ -286,10 +284,9 @@ def handle_sentence_list_key(
     on_copy: Callable[[], bool],
     on_remove: Callable[[list[int]], None],
     on_play: Callable[[int], None],
-    columns: int = 1,
-    copy_key: bool | None = None,
+    copy_key: bool,
 ) -> bool:
-    """Handle keyboard actions for a selectable sentence list or tile grid."""
+    """Handle keyboard actions for a selectable sentence list."""
     if focus_is_typing():
         return False
     if event.key() == Qt.Key.Key_Escape:
@@ -312,9 +309,7 @@ def handle_sentence_list_key(
             owner, rows, selection, selection.select_all(len(rows)), set_selected
         )
         return True
-    if (
-        is_copy_key(event) if copy_key is None else copy_key
-    ) and not _label_has_selection():
+    if copy_key and not _label_has_selection():
         return on_copy()
     if is_delete_key(event) and selection.has_selection:
         indices = [i for i in selection.ordered() if i < len(rows)]
@@ -333,9 +328,7 @@ def handle_sentence_list_key(
         )
         if nav is not None and other == Qt.KeyboardModifier.NoModifier:
             extend = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
-            target, changed = selection.step(
-                nav, len(rows), extend=extend, columns=columns
-            )
+            target, changed = selection.step(nav, len(rows), extend=extend)
             if target is not None:
                 apply_row_selection(
                     owner, rows, selection, changed, set_selected, focus_current=True
@@ -440,13 +433,12 @@ def handle_word_table_key(
     event: QKeyEvent,
     anchor_row: int | None,
     *,
-    removable: bool,
     on_copy: Callable[[], bool],
     on_remove: Callable[[], None],
-    on_edit: Callable[[], None] | None = None,
-    rename_key: bool | None = None,
-    on_activate: Callable[[], None] | None = None,
-    on_clear: Callable[[], None] | None = None,
+    on_edit: Callable[[], None] | None,
+    rename_key: bool,
+    on_activate: Callable[[], None],
+    on_clear: Callable[[], None],
 ) -> tuple[bool, int | None]:
     """Handle table shortcuts (Ctrl+Space, Copy, Delete, Rename, jumps, Enter, Esc)."""
     held = event.modifiers()
@@ -458,31 +450,23 @@ def handle_word_table_key(
         return True, anchor_row
     if is_copy_key(event) and on_copy():
         return True, anchor_row
-    if removable and is_delete_key(event):
+    if is_delete_key(event):
         on_remove()
         return True, anchor_row
-    if on_edit is not None and (
-        rename_key
-        if rename_key is not None
-        else LocalKeys().window_action(table, event) is WindowAction.RENAME
-    ):
+    if on_edit is not None and rename_key:
         on_edit()
         return True, anchor_row
     handled, anchor_row = jump_table_row(table, event, anchor_row)
     if handled:
         return True, anchor_row
-    if on_activate is not None and event.key() in (
+    if event.key() in (
         Qt.Key.Key_Return,
         Qt.Key.Key_Enter,
         Qt.Key.Key_Space,
     ):
         on_activate()
         return True, anchor_row
-    if (
-        on_clear is not None
-        and event.key() == Qt.Key.Key_Escape
-        and table.selectionModel().hasSelection()
-    ):
+    if event.key() == Qt.Key.Key_Escape and table.selectionModel().hasSelection():
         on_clear()
         return True, anchor_row
     return False, anchor_row
@@ -492,10 +476,9 @@ def table_click_acts(
     *,
     show_single_selection: bool,
     is_action: bool,
-    modifiers: Qt.KeyboardModifier | None = None,
 ) -> bool:
     """Whether a plain click on a WordTable cell runs its action (1424)."""
-    held = QApplication.keyboardModifiers() if modifiers is None else modifiers
+    held = QApplication.keyboardModifiers()
     if held & (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier):
         return False
     return not (show_single_selection and not is_action)
@@ -541,6 +524,24 @@ def capture_table_cursor(
     return None, 0
 
 
+def _row_selection(model: QAbstractItemModel, rows: Sequence[int]) -> QItemSelection:
+    """Build a contiguous ``QItemSelection`` covering every index in ``rows``."""
+    selection = QItemSelection()
+    ordered = sorted(set(rows))
+    if not ordered:
+        return selection
+    last_col = max(0, model.columnCount() - 1)
+    start = end = ordered[0]
+    for row in ordered[1:]:
+        if row == end + 1:
+            end = row
+        else:
+            selection.select(model.index(start, 0), model.index(end, last_col))
+            start = end = row
+    selection.select(model.index(start, 0), model.index(end, last_col))
+    return selection
+
+
 def restore_table_selection(
     table: QTableView,
     entries: Sequence[EntryId],
@@ -554,16 +555,18 @@ def restore_table_selection(
         return
     sel_model = table.selectionModel()
     flags = QItemSelectionModel.SelectionFlag
-    first_picked: int | None = None
+    picked_rows: list[int] = []
     cur_row: int | None = None
     for row, entry_id in enumerate(entries):
         if entry_id in picked:
-            sel_model.select(model.index(row, 0), flags.Select | flags.Rows)
-            if first_picked is None:
-                first_picked = row
+            picked_rows.append(row)
         if entry_id == current_entry:
             cur_row = row
-    target = cur_row if cur_row is not None else first_picked
+    if picked_rows:
+        sel_model.select(_row_selection(model, picked_rows), flags.Select | flags.Rows)
+    target = (
+        cur_row if cur_row is not None else (picked_rows[0] if picked_rows else None)
+    )
     if target is not None:
         col = min(max(0, current_col), model.columnCount() - 1)
         sel_model.setCurrentIndex(model.index(target, col), flags.NoUpdate)
@@ -583,9 +586,7 @@ def reset_table_selection(
     return len(table.selectionModel().selectedRows())
 
 
-def select_table_rows(
-    table: QTableView, rows: Sequence[int], *, focus: bool = False
-) -> None:
+def select_table_rows(table: QTableView, rows: Sequence[int]) -> None:
     """Select `rows` in `table` and move its current index to the first of them."""
     model = table.model()
     if model is None:
@@ -597,14 +598,11 @@ def select_table_rows(
         return
     sel_model = table.selectionModel()
     flags = QItemSelectionModel.SelectionFlag
-    sel_model.clearSelection()
-    for row in valid:
-        sel_model.select(model.index(row, 0), flags.Select | flags.Rows)
+    sel_model.select(_row_selection(model, valid), flags.ClearAndSelect | flags.Rows)
     first = model.index(valid[0], 0)
     sel_model.setCurrentIndex(first, flags.NoUpdate)
-    if focus:
-        table.setFocus(Qt.FocusReason.OtherFocusReason)
-        ensure_row_visible(table, table.visualRect(first))
+    table.setFocus(Qt.FocusReason.OtherFocusReason)
+    ensure_row_visible(table, table.visualRect(first))
 
 
 def attach_row_clicks(
@@ -663,11 +661,8 @@ def show_removal_undo(
     undo: UndoStack,
     text: str,
     restore: Callable[[], None],
-    finalize: Callable[[], None] | None = None,
-    *,
-    duration: float | None = None,
 ) -> None:
-    entry = undo.push(restore, finalize)
+    entry = undo.push(restore)
 
     def expire() -> None:
         undo.finalize_through(entry)
@@ -675,7 +670,7 @@ def show_removal_undo(
     show_toast(
         text,
         owner,
-        duration=UNDO_TOAST_SEC.value if duration is None else duration,
+        duration=UNDO_TOAST_SEC.value,
         action=lambda: undo.undo_entry(entry),
         expired=expire,
     )
@@ -706,7 +701,7 @@ def remove_saved_words_with_undo(
     refresh()
     shown = items_fn()
     if keep_focus and shown:
-        select_table_rows(table, [min(first_row, len(shown) - 1)], focus=True)
+        select_table_rows(table, [min(first_row, len(shown) - 1)])
     elif shown:
         table.setFocus(Qt.FocusReason.OtherFocusReason)
     else:
@@ -718,9 +713,7 @@ def remove_saved_words_with_undo(
         for word in removed:
             restore_word(vocabulary, word)
         refresh()
-        select_table_rows(
-            table, [i for i, e in enumerate(items_fn()) if e in ids], focus=True
-        )
+        select_table_rows(table, [i for i, e in enumerate(items_fn()) if e in ids])
         if after_restore is not None:
             after_restore()
 

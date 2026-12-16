@@ -187,17 +187,13 @@ class SessionRecall(QWidget):
         *,
         heading: str = "",
         heading_glyph: Glyph | None = None,
-        on_open_study: Callable[[], bool] | None = None,
         toggle_text: str | None = None,
         toggle_name: str = "history.recall",
         empty_text: str | None = None,
-        show_source: bool = True,
     ) -> None:
         super().__init__()
         self._load = load
-        self._on_open_study = on_open_study
         self._empty_text = empty_text
-        self._source_visible = show_source
         self._pending: Iterator[tuple[RecallQuestion, ...] | None] | None = None
         self._questions: tuple[RecallQuestion, ...] | None = None
         self._index = 0
@@ -299,9 +295,6 @@ class SessionRecall(QWidget):
             self.body.hide()
 
     def _toggle(self, shown: bool) -> None:
-        if shown and self._on_open_study is not None and self._on_open_study():
-            self.toggle.setChecked(False)
-            return
         self.body.setVisible(shown)
         if shown:
             if self._questions is None:
@@ -362,10 +355,7 @@ class SessionRecall(QWidget):
         self.cue.setVisible(question is not None)
         self.translation.setVisible(question is not None)
         self.source.setVisible(
-            question is not None
-            and answered
-            and self._source_visible
-            and question.line_number >= 0
+            question is not None and answered and question.line_number >= 0
         )
         self.result.setVisible(question is not None and answered)
         self.advance.setVisible(bool(total))

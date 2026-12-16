@@ -358,12 +358,7 @@
         <translation>Ses bekleniyor…</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
-        <source>Back to the newest captions</source>
-        <translation>En yeni altyazılara dön</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
         <source>Show my speech here: on</source>
         <translation>Konuşmamı burada göster: açık</translation>
     </message>
@@ -394,6 +389,92 @@
     </message>
     <message>
         <location/>
+        <source>Locked - {keys} to unlock</source>
+        <translation>Kilitli - açmak için {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the tray</source>
+        <translation>Kilitli - Ana sayfada ya da sistem tepsisinden aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home or from the menu bar</source>
+        <translation>Kilitli - Ana sayfada ya da menü çubuğundan aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked - unlock on Home</source>
+        <translation>Kilitli - Ana sayfada aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
+        <translation>Kilitli: tıklamalar artık alttakine geçer. Kilidi açmak için {keys} tuşlarına basın ya da fareyi bu köşedeki kilidin üzerinde biraz tutun</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
+        <translation>Kilitli: tıklamalar artık alttakine geçer. Kilidi açmak için fareyi bu köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı kullanın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
+        <translation type="unfinished">Kilitle - tıklamalar alttakine geçer, {keys}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
+        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı veya sistem tepsisini kullanın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
+        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı veya menü çubuğunu kullanın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
+        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı kullanın</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom left</source>
+        <translation>Sol alt</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bottom centre</source>
+        <translation>Alt orta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Top centre</source>
+        <translation>Üst orta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Where I put it</source>
+        <translation>Benim koyduğum yer</translation>
+    </message>
+    <message>
+        <location/>
+        <source>{spoken} → {translation}</source>
+        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
+        <translation>{spoken} → {translation}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Detect</source>
+        <translation>Algıla</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Yalnızca orijinal</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
         <source>Reconnecting - trying again in {n} s</source>
         <translation>Yeniden bağlanıyor - {n} sn sonra tekrar denenecek</translation>
     </message>
@@ -558,93 +639,7 @@
         <translation>Çok fazla oturum açma denemesi - {n} sn sonra tekrar</translation>
     </message>
     <message>
-        <location/>
-        <source>Locked - {keys} to unlock</source>
-        <translation>Kilitli - açmak için {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the tray</source>
-        <translation>Kilitli - Ana sayfada ya da sistem tepsisinden aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home or from the menu bar</source>
-        <translation>Kilitli - Ana sayfada ya da menü çubuğundan aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked - unlock on Home</source>
-        <translation>Kilitli - Ana sayfada aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, press {keys} or rest the mouse on the lock in this corner</source>
-        <translation>Kilitli: tıklamalar artık alttakine geçer. Kilidi açmak için {keys} tuşlarına basın ya da fareyi bu köşedeki kilidin üzerinde biraz tutun</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Locked: clicks now pass through. To unlock, rest the mouse on the lock in this corner, or use Home</source>
-        <translation>Kilitli: tıklamalar artık alttakine geçer. Kilidi açmak için fareyi bu köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı kullanın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath, {keys}</source>
-        <translation type="unfinished">Kilitle - tıklamalar alttakine geçer, {keys}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the tray</source>
-        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı veya sistem tepsisini kullanın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home or the menu bar</source>
-        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı veya menü çubuğunu kullanın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock - clicks pass through to what&apos;s underneath. To unlock, rest the mouse on the lock in the corner, or use Home</source>
-        <translation>Kilitle - tıklamalar alttakine geçer. Kilidi açmak için fareyi köşedeki kilidin üzerinde biraz tutun ya da Ana sayfayı kullanın</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom left</source>
-        <translation>Sol alt</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bottom centre</source>
-        <translation>Alt orta</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Top centre</source>
-        <translation>Üst orta</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Where I put it</source>
-        <translation>Benim koyduğum yer</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{spoken} → {translation}</source>
-        <extracomment>Short, on a caption window&apos;s bar: the language heard (or &quot;Detect&quot;) and the one its captions are translated into</extracomment>
-        <translation>{spoken} → {translation}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Detect</source>
-        <translation>Algıla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Yalnızca orijinal</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
         <source>{app} captions</source>
         <translation>{app} altyazıları</translation>
     </message>
@@ -891,6 +886,11 @@
         <source>Hover a caption and click the bookmark to save it</source>
         <translation type="unfinished">Altyazının üzerine gel ve kaydetmek için yer işaretine tıkla.</translation>
     </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
+        <source>Back to the newest captions</source>
+        <translation>En yeni altyazılara dön</translation>
+    </message>
 </context>
 <context>
     <name>CaptionWindows</name>
@@ -901,11 +901,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_windows.py"/>
-        <source>Undo</source>
-        <translation>Geri al</translation>
-    </message>
-    <message>
-        <location/>
         <source>Get Plus</source>
         <translation type="unfinished">Plus’a geç</translation>
     </message>
@@ -1248,31 +1243,6 @@
     </message>
     <message>
         <location/>
-        <source>Everything the PC plays</source>
-        <translation>Bilgisayarın çaldığı her şey</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything the Mac plays</source>
-        <translation>Bilgisayarın çaldığı her şey</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Everything else</source>
-        <translation>Diğer her şey</translation>
-    </message>
-    <message>
-        <location/>
-        <source>You</source>
-        <translation>Sen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
-        <translation>Mac ses kaynaklarını listeleyemedi. Sistem Ayarları’nda ekran ve sistem sesi kaydı iznini kontrol edin.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC sesi</translation>
     </message>
@@ -1283,6 +1253,27 @@
     </message>
     <message>
         <location/>
+        <source>You</source>
+        <translation>Sen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything else</source>
+        <translation>Diğer her şey</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
+        <translation>Ayarların okunamadı, bu yüzden sıfırlandı. Eski dosya yanında {name} olarak duruyor.</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/feedback_reports.py"/>
+        <source>Polyglotic {version}, {os} ({os_version})</source>
+        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
+        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} öğrenme verilerinin bir kısmı bu bilgisayardan silinemedi. Polyglotic&apos;i yeniden başlat, sonra Hesap&apos;tan tekrar sil.</translation>
     </message>
@@ -1293,17 +1284,21 @@
     </message>
     <message>
         <location/>
-        <source>Your settings couldn&apos;t be read, so they&apos;ve been reset. The old file is kept beside them as {name}.</source>
-        <translation>Ayarların okunamadı, bu yüzden sıfırlandı. Eski dosya yanında {name} olarak duruyor.</translation>
+        <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
+        <translation>Mac ses kaynaklarını listeleyemedi. Sistem Ayarları’nda ekran ve sistem sesi kaydı iznini kontrol edin.</translation>
     </message>
     <message>
         <location/>
-        <source>Polyglotic {version}, {os} ({os_version})</source>
-        <extracomment>The feedback form&apos;s &quot;Also sent: ...&quot;: the app&apos;s version, Windows&apos; name (windows-11) and its version number (10.0.26200) - keep them as they are</extracomment>
-        <translation>Polyglotic {version}, {os} ({os_version})</translation>
+        <source>Everything the PC plays</source>
+        <translation>Bilgisayarın çaldığı her şey</translation>
     </message>
     <message>
         <location/>
+        <source>Everything the Mac plays</source>
+        <translation>Bilgisayarın çaldığı her şey</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/sources.py"/>
         <source>Windows on this PC couldn&apos;t caption one app alone, so Polyglotic captions everything the PC plays. You can try apps again on Home.</source>
         <translation>Bu bilgisayardaki Windows tek bir uygulamaya altyazı ekleyemedi, bu yüzden Polyglotic bilgisayarın çaldığı her şeye altyazı ekliyor. Ana sayfada uygulamaları yeniden deneyebilirsin.</translation>
     </message>
@@ -2149,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic&apos;in Mac&apos;in çaldığı sesi duyma izni yok</translation>
     </message>
@@ -4600,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Reset</source>
         <translation>Sıfırla</translation>
     </message>
@@ -5634,14 +5629,14 @@
 <context>
     <name>MainWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub.py"/>
         <source>Home</source>
         <translation>Ana sayfa</translation>
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Kelimeler</translation>
+        <source>Library</source>
+        <translation type="unfinished">Kitaplık</translation>
     </message>
     <message>
         <location/>
@@ -9276,17 +9271,7 @@
         <translation>{app} - Döküm</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
-        <source>Original only (no translation)</source>
-        <translation>Yalnızca orijinal (çevirisiz)</translation>
-    </message>
-    <message>
-        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
-        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
-        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
-    </message>
-    <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_canvas.py"/>
         <source>re-spoken</source>
         <translation>tekrarlandı</translation>
     </message>
@@ -9319,6 +9304,16 @@
         <location/>
         <source>Copy the translation</source>
         <translation>Çeviriyi kopyala</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_menus.py"/>
+        <source>Original only (no translation)</source>
+        <translation>Yalnızca orijinal (çevirisiz)</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/transcript_window.py"/>
+        <source>Couldn&apos;t save {name}. It may be open in another program, or the folder may be read-only - close it or pick another folder, and try again.</source>
+        <translation>{name} kaydedilemedi. Başka bir programda açık olabilir ya da klasör salt okunur olabilir - kapat ya da başka bir klasör seç ve yeniden dene.</translation>
     </message>
     <message>
         <location/>
@@ -10655,18 +10650,23 @@
     </message>
     <message>
         <location/>
-        <source>Words</source>
-        <translation>Kelimeler</translation>
+        <source>Library</source>
+        <translation type="unfinished">Kitaplık</translation>
     </message>
     <message>
         <location/>
-        <source>Words sections</source>
-        <translation type="unfinished">Kelime bölümleri</translation>
+        <source>Library sections</source>
+        <translation type="unfinished">Kitaplık bölümleri</translation>
     </message>
     <message>
         <location/>
         <source>Sentences</source>
         <translation type="unfinished">Cümleler</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Words</source>
+        <translation>Kelimeler</translation>
     </message>
     <message>
         <location/>
@@ -10836,7 +10836,7 @@
 <context>
     <name>main</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/startup_logging.py"/>
         <source>Polyglotic couldn&apos;t start because upgrading your learning data would have changed information already saved there. Nothing was written. Please contact us before trying again.</source>
         <translation type="unfinished">Öğrenme verileriniz yükseltilirken daha önce kaydedilmiş bilgiler değişeceği için Polyglotic başlatılamadı. Hiçbir şey yazılmadı. Yeniden denemeden önce lütfen bizimle iletişime geçin.</translation>
     </message>

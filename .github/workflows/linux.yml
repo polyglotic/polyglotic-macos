@@ -17,7 +17,7 @@
 #   `--one-app`, `--unlocking`) and KDE's `ksecretd`/`kwalletd6` keyring probe.
 #
 # Lint, format, mypy, import-linter and the main pytest suite run in
-# `ci.yml`'s `Checks (Linux)` and are not repeated here.
+# the two Linux jobs in `ci.yml` and are not repeated here.
 #
 # Nothing here reaches the live server: no invite, no token, no secret.
 # Artifacts are kept 1 day.

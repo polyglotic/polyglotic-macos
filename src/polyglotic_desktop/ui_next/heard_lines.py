@@ -39,14 +39,13 @@ from polyglotic_desktop.ui_next.controls import Card, Flow, GlyphButton, label
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.language_tags import LanguageTag, spoken_tag_text
 from polyglotic_desktop.ui_next.line_actions import (
-    LineSpeaker,
     LocalKeys,
     bind_window_keys,
     edited_mark,
     key_tooltip,
     more_actions_text,
 )
-from polyglotic_desktop.ui_next.line_karaoke import heard_listen_button
+from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker, heard_listen_button
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     DEFAULT_READING_APPEARANCE,
     ReadingSentenceLabel,

@@ -149,8 +149,6 @@ class QuickMarksLine:
     known."""
     reset: LevelLine | None = None
     """Reset is offered: back to this level."""
-    reset_changes: int = 0
-    """About how many words Reset makes new again."""
 
     def offered(self, first: int) -> bool:
         """Whether marking the first `first` words known marks any more."""
@@ -163,7 +161,7 @@ class QuickMarksLine:
 
 
 def quick_marks_line(
-    code: str, line: KnownLine | None, marks: QuickMarks, marked: int = 0
+    code: str, line: KnownLine | None, marks: QuickMarks, marked: int
 ) -> QuickMarksLine:
     """What the card says of quick marks for the language `code`, whose
     known line is `line` now, with Undo and Reset as `marks` offers them;
@@ -174,19 +172,11 @@ def quick_marks_line(
         else known_words.not_sure(code)  # the starting level's words
     )
     reset = marks.reset_to
-    back = (
-        None
-        if reset is None
-        else known_words.words_known(reset.line)
-        if reset.line is not None
-        else known_words.not_sure(code)
-    )
     return QuickMarksLine(
         known,
         undo=level_line(marks.undo_to.line) if marks.undo_to is not None else None,
         marked=marked if marks.undo_to is not None else 0,
         reset=level_line(reset.line) if reset is not None else None,
-        reset_changes=max(0, (known or 0) - (back or 0)) if reset is not None else 0,
     )
 
 

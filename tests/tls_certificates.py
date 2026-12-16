@@ -16,10 +16,8 @@ from __future__ import annotations
 
 import base64
 import hashlib
-import http.server
 import socket
 import ssl
-import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -28,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 from nacl.signing import SigningKey
+from tests.http_server import LocalHTTPServer, QuietHandler
 
 LONG_AGO = datetime(2001, 1, 1, tzinfo=UTC)
 FAR_AHEAD = datetime(2099, 12, 31, tzinfo=UTC)
@@ -187,7 +186,7 @@ def https_server(context: ssl.SSLContext) -> Iterator[Served]:
     """Answers every POST and GET with `{}` over TLS, in a thread."""
     requests: list[str] = []
 
-    class Handler(http.server.BaseHTTPRequestHandler):
+    class Handler(QuietHandler):
         def _answer(self) -> None:
             requests.append(self.path)
             length = int(self.headers.get("Content-Length") or 0)
@@ -200,11 +199,8 @@ def https_server(context: ssl.SSLContext) -> Iterator[Served]:
 
         do_GET = do_POST = _answer
 
-        def log_message(self, format: str, *args: object) -> None:
-            pass
-
-    class Server(http.server.ThreadingHTTPServer):
-        daemon_threads = True
+    class Server(LocalHTTPServer):
+        scheme = "https"
 
         def get_request(self) -> tuple[socket.socket, Any]:
             sock, address = super().get_request()
@@ -213,12 +209,5 @@ def https_server(context: ssl.SSLContext) -> Iterator[Served]:
         def handle_error(self, request: object, client_address: object) -> None:
             pass  # a refused handshake is what some tests want
 
-    server = Server(("127.0.0.1", 0), Handler)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
-    try:
-        yield Served(f"https://127.0.0.1:{server.server_address[1]}", requests)
-    finally:
-        server.shutdown()
-        server.server_close()
-        thread.join(5)
+    with Server(Handler) as server:
+        yield Served(server.url, requests)
