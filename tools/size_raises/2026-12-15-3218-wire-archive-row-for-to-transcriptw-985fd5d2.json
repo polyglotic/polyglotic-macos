@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/ui_next/transcripts.py",
+  "new_ceiling": 1013,
+  "reason": "3218: wire _archive_row_for to TranscriptWindow and SidePanel (H4)"
+}

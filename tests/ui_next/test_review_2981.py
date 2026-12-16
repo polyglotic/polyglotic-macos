@@ -484,6 +484,10 @@ def test_missing_on_first_read(scene, entry, worker):
             window = scene.transcripts.shown[KEY]
             window.poll_recording()
             wait_for(lambda: window.live_player is not None)
+            # Stop the 400 ms live-recording poll so renaming *.opus to
+            # *.unavailable cannot delete live_player before the final assertions.
+            window._recording_poll.stop()
+            assert not window._recording_poll.isActive()
             player = window.live_player
             view = window.list
             menu = view.line_menu(view.lines[-1])

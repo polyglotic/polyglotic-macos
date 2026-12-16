@@ -87,6 +87,7 @@ from polyglotic_desktop.ui_next.line_actions import (
 )
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.save_folder import SaveFolder
+from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 from polyglotic_desktop.ui_next.selection_reading import SelectionReading
 from polyglotic_desktop.ui_next.session_chrome import (
     SessionClock,
@@ -430,6 +431,13 @@ class SessionPage(TranscriptShell):
         for target in self._editor_widgets:
             target.installEventFilter(self)
         transcript_layout.addWidget(self.editor)
+        self._save_strip_host = QWidget(self._transcript_pane)
+        self._save_strip_slot = QVBoxLayout(self._save_strip_host)
+        self._save_strip_slot.setContentsMargins(16, 4, 16, 4)
+        self._save_strip_slot.setSpacing(0)
+        self._save_strip_host.hide()
+        transcript_layout.addWidget(self._save_strip_host)
+        self.save_strip: SaveStripWidget | None = None
 
         self._line_actions_bar = QWidget(self._transcript_pane)
         self._line_actions_bar.setObjectName("session_page.line_actions_bar")
@@ -438,10 +446,14 @@ class SessionPage(TranscriptShell):
         line_actions.setSpacing(8)
         self.show_as_heard = QPushButton(_tr("View original"), self._line_actions_bar)
         self.show_as_heard.setObjectName("session_page.view_original")
-        self.show_as_heard.setProperty("kind", "quiet")
-        self.show_as_heard.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.show_as_heard.setEnabled(False)
-        line_actions.addWidget(self.show_as_heard)
+        self.adjust_line = QPushButton(_tr("Adjust"), self._line_actions_bar)
+        self.adjust_line.setObjectName("session_page.adjust_saved")
+        for btn in (self.show_as_heard, self.adjust_line):
+            btn.setProperty("kind", "quiet")
+            btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn.setEnabled(False)
+            btn.hide()
+            line_actions.addWidget(btn)
         line_actions.addStretch(1)
         self._line_actions_bar.hide()
         transcript_layout.addWidget(self._line_actions_bar)
@@ -452,6 +464,7 @@ class SessionPage(TranscriptShell):
         self.transcript.edge_reached.connect(self._load_adjacent_at_edge)
         self.transcript.installEventFilter(self)
         self.show_as_heard.clicked.connect(self._toggle_heard)
+        self.adjust_line.clicked.connect(self._adjust_current_line)
 
         # --- 4. Responsive Review drawer / right-hand column -----------------
         self._saved_rail = SessionReviewPanel(
@@ -702,9 +715,8 @@ class SessionPage(TranscriptShell):
         self._player_host.show()
         playback.show()
         self.status.set_audio_kept(True)
-        playback.set_caption_ranges(
-            [(start, end) for start, _, end in self._timed_lines]
-        )
+        playback.set_caption_ranges([(s, e) for s, _, e in self._timed_lines])
+        self._sync_playback_saved_markers()
         playback.playing_position.connect(self._follow_playback)
         playback.audio_deleted.connect(self._on_audio_deleted)
         self._connect_recorded_playback()
@@ -1079,6 +1091,8 @@ class SessionPage(TranscriptShell):
             return super().eventFilter(watched, event)
         if watched is self.saved or watched is self.new_words:
             if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+                if self.playback is not None and self.playback.handle_arrow_key(event):
+                    return True
                 focused = QApplication.focusWidget()
                 if (
                     event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
@@ -1110,6 +1124,8 @@ class SessionPage(TranscriptShell):
             return super().eventFilter(watched, event)
         direction = 0
         if isinstance(event, QKeyEvent) and event.type() == QEvent.Type.KeyPress:
+            if self.playback is not None and self.playback.handle_arrow_key(event):
+                return True
             if (
                 event.key() == Qt.Key.Key_Space
                 and event.modifiers() == Qt.KeyboardModifier.NoModifier
@@ -1146,6 +1162,8 @@ class SessionPage(TranscriptShell):
         return super().eventFilter(watched, event)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
+        if self.playback is not None and self.playback.handle_arrow_key(event):
+            return
         focused = QApplication.focusWidget()
         if (
             event.key() == Qt.Key.Key_Space
@@ -1279,6 +1297,7 @@ class SessionPage(TranscriptShell):
                 continue
             item.setData(is_marked, Qt.ItemDataRole.UserRole + 1)
         self._marked_lines = marked
+        self._sync_playback_saved_markers()
         self.transcript.refresh_bookmarks()
         self._register_bookmarks()
         self.transcript.update()
@@ -1404,9 +1423,13 @@ class SessionPage(TranscriptShell):
         )
         self._timed_end = max((end for _, _, end in self._timed_lines), default=0)
         if self.playback is not None:
-            self.playback.set_caption_ranges(
-                [(start, end) for start, _, end in self._timed_lines]
-            )
+            self.playback.set_caption_ranges([(s, e) for s, _, e in self._timed_lines])
+            self._sync_playback_saved_markers()
+
+    def _sync_playback_saved_markers(self) -> None:
+        if (pb := self.playback) is not None:
+            marked = set(self._marked_lines)
+            pb.set_saved_positions([s for s, n, _ in self._timed_lines if n in marked])
 
     def _has_recorded_line(self, line: Line) -> bool:
         index = self._indexes_by_number.get(line.key)
@@ -1611,22 +1634,21 @@ class SessionPage(TranscriptShell):
         return self._time.local_datetime(at)
 
     def _selected(self, index: int) -> None:
-        if index < 0 or self.transcript.item(index) is None:
-            self.show_as_heard.setEnabled(False)
-            self._line_actions_bar.hide()
-            return
-        row = self._lines[index]
-        if row.has_edit:
+        valid = index >= 0 and self.transcript.item(index) is not None
+        row = self._lines[index] if valid else None
+        has_edit = bool(row is not None and row.has_edit)
+        has_saved = bool(row is not None and self._sentence_for_row(row) is not None)
+        if row is not None and has_edit:
             self.show_as_heard.setText(
                 _tr("Show edited")
                 if row.number in self._showing_heard
                 else _tr("View original")
             )
-            self.show_as_heard.setEnabled(True)
-            self._line_actions_bar.show()
-        else:
-            self.show_as_heard.setEnabled(False)
-            self._line_actions_bar.hide()
+        self.show_as_heard.setEnabled(has_edit)
+        self.show_as_heard.setVisible(has_edit)
+        self.adjust_line.setEnabled(has_saved)
+        self.adjust_line.setVisible(has_saved)
+        self._line_actions_bar.setVisible(has_edit or has_saved)
 
     def _edit_line_by_number(self, number: int) -> None:
         row_idx = self._indexes_by_number.get(number)
@@ -1717,6 +1739,44 @@ class SessionPage(TranscriptShell):
         )
         self.editor.show()
         self.editor_original.setFocus()
+
+    def close_save_strip(self) -> None:
+        from shiboken6 import isValid
+
+        strip = self.save_strip
+        if strip is not None and isValid(strip):
+            strip.close_strip()
+        self.save_strip = None
+        if isValid(self._save_strip_host):
+            self._save_strip_host.hide()
+
+    def _sentence_for_row(self, row: SessionLine) -> SavedSentence | None:
+        ref = self._ref_for_number(row.number)
+        return next(
+            (
+                s
+                for s in self._sentences.values()
+                if s.session_id == ref.session_id and s.line_number == ref.line_number
+            ),
+            None,
+        )
+
+    def _adjust_current_line(self) -> None:
+        item = self.transcript.currentItem()
+        if item is None:
+            return
+        row = self._line(item.data(Qt.ItemDataRole.UserRole))
+        sentence = self._sentence_for_row(row)
+        if sentence is not None:
+            self.adjust_sentence(sentence.id)
+
+    def adjust_sentence(self, sentence_id: str) -> object:
+        """Reopen the Save Strip in Adjust mode for a saved sentence in this session."""
+        from polyglotic_desktop.ui_next.save_strip_hosts import (
+            adjust_session_page_sentence,
+        )
+
+        return adjust_session_page_sentence(self, sentence_id)
 
     def _cancel_edit(self) -> None:
         self._editing_line = None

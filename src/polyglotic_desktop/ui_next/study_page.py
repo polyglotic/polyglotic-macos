@@ -4,7 +4,7 @@ from collections.abc import Callable, Sequence
 from typing import Literal
 
 from PySide6 import QtGui
-from PySide6.QtCore import QRectF, Qt
+from PySide6.QtCore import QRectF, Qt, Signal
 from PySide6.QtGui import QColor, QPainter, QPaintEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
@@ -23,6 +23,7 @@ from polyglotic_desktop.app.settings import SettingsSection
 from polyglotic_desktop.ui_next import glyphs, style
 from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
 from polyglotic_desktop.ui_next.controls import GlyphButton, Segmented
+from polyglotic_desktop.ui_next.live_strip import LiveStopButton
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 
 SWAPPED_KEY = "study_panel_on_left"
@@ -116,6 +117,8 @@ class _LiveDot(QWidget):
 
 
 class StudyPage(QWidget):
+    stop_wanted = Signal()
+
     def __init__(
         self, settings: SettingsSection, can_float: Callable[[], bool]
     ) -> None:
@@ -152,6 +155,14 @@ class StudyPage(QWidget):
         self.title_label = QLabel(study_text("Captions"))
         self.title_label.setObjectName("study.title")
         header_row.addWidget(self.title_label)
+        self.stop_button = LiveStopButton(
+            "study.stop",
+            study_text("Stop"),
+            study_text("Stop captioning"),
+            self.header,
+        )
+        self.stop_button.clicked.connect(self.stop_wanted.emit)
+        header_row.addWidget(self.stop_button)
         self.status_label = QLabel(
             study_text("Captions are floating in their own window")
         )
@@ -407,6 +418,7 @@ class StudyPage(QWidget):
 
     def _layout_panes(self) -> None:
         if self._ended:
+            self.stop_button.hide()
             self.status_label.hide()
             self._captions.hide()
             self._side.show()
@@ -415,6 +427,7 @@ class StudyPage(QWidget):
             self._swap.hide()
             self._pop.hide()
             return
+        self.stop_button.show()
         docked = self.host is not None and self.host.in_study
         self.status_label.setVisible(self.host is not None and not docked)
         self._captions.setVisible(docked and self._expanded != "panel")

@@ -152,14 +152,16 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     def index_with_fault(self, *args, **kwargs) -> bool:
         matches = case == "index" and current_thread().name == "history-store"
         if matches and fail.is_set():
-            hit.set()
             fail.clear()
-            return deny_statement(
-                self,
-                sqlite3.SQLITE_TRANSACTION,
-                "BEGIN",
-                lambda: index_chunk(self, *args, **kwargs),
-            )
+            try:
+                return deny_statement(
+                    self,
+                    sqlite3.SQLITE_TRANSACTION,
+                    "BEGIN",
+                    lambda: index_chunk(self, *args, **kwargs),
+                )
+            finally:
+                hit.set()
         result = index_chunk(self, *args, **kwargs)
         if matches and hit.is_set():
             indexed.set()
@@ -301,10 +303,14 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     publish("synthetic-after-end", HEALTHY)
                     assert history.recorder.flush()
                 else:
+                    assert history.recorder.flush()
                     fail.set()
                     publish("synthetic-before-index", HEALTHY)
                     _wait_for(hit.is_set, "the idle indexer did not exercise the fault")
-                    assert archive.search_lines(HEALTHY)
+                    _wait_for(
+                        lambda: bool(archive.search_lines(HEALTHY)),
+                        "the unindexed caption was not saved",
+                    )
                     publish("synthetic-after-index", HEALTHY)
                     assert history.recorder.flush()
                     _wait_for(

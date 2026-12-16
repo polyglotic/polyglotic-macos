@@ -5727,6 +5727,36 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Zastavit titulkování</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions</source>
+        <translation type="unfinished">Spustit titulky</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the PC plays</source>
+        <translation type="unfinished">Vše, co počítač přehrává</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the Mac plays</source>
+        <translation type="unfinished">Vše, co počítač přehrává</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions: {source}</source>
+        <translation type="unfinished">Spustit titulky: {source}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Zastavit</translation>
+    </message>
+    <message>
+        <location/>
         <source>Return to captions</source>
         <translation type="unfinished">Zpět k titulkům</translation>
     </message>
@@ -6689,6 +6719,135 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">Věta</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation</source>
+        <translation type="unfinished">Překlad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation type="unfinished">Použít</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Zrušit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Undo</source>
+        <translation type="unfinished">Zpět</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation of the full captions</source>
+        <translation type="unfinished">Překlad celých titulků</translation>
+    </message>
+    <message>
+        <location/>
+        <source>‹ + line</source>
+        <translation type="unfinished">‹ + řádek</translation>
+    </message>
+    <message>
+        <location/>
+        <source>line + ›</source>
+        <translation type="unfinished">řádek + ›</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Edit</source>
+        <translation type="unfinished">Upravit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save changes</source>
+        <translation type="unfinished">Uložit změny</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Uložit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Táhněte úchyty · Shift+←/→ posouvá konec · Alt+Shift+←/→ začátek · Enter uloží</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjusting a saved sentence</source>
+        <translation type="unfinished">Úprava uložené věty</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Your selection · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Váš výběr · %n titulek</numerusform>
+            <numerusform>Váš výběr · %n titulky</numerusform>
+            <numerusform>Váš výběr · %n titulků</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your selection</source>
+        <translation type="unfinished">Váš výběr</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Celá věta · %n titulek</numerusform>
+            <numerusform>Celá věta · %n titulky</numerusform>
+            <numerusform>Celá věta · %n titulků</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>The whole sentence</source>
+        <translation type="unfinished">Celá věta</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Přehrát {seconds} s · %n titulek</numerusform>
+            <numerusform>▶ Přehrát {seconds} s · %n titulky</numerusform>
+            <numerusform>▶ Přehrát {seconds} s · %n titulků</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play {seconds} s</source>
+        <translation type="unfinished">▶ Přehrát {seconds} s</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Přehrát · %n titulek</numerusform>
+            <numerusform>▶ Přehrát · %n titulky</numerusform>
+            <numerusform>▶ Přehrát · %n titulků</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play</source>
+        <translation type="unfinished">▶ Přehrát</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">Jak zaznělo: {sentence}</translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
@@ -6699,6 +6858,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Smazat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Upravit rozsah</translation>
     </message>
     <message>
         <location/>
@@ -6981,6 +7145,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Upravit rozsah</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review ({count})</source>
         <translation type="unfinished">Projít ({count})</translation>
     </message>
@@ -7169,16 +7338,6 @@
     </message>
     <message>
         <location/>
-        <source>Audio position</source>
-        <translation type="unfinished">Pozice přehrávání</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dashed marks show stretches that weren&apos;t recorded</source>
-        <translation type="unfinished">Přerušované značky ukazují nenahrané úseky</translation>
-    </message>
-    <message>
-        <location/>
         <source>Previous caption</source>
         <translation type="unfinished">Předchozí titulek</translation>
     </message>
@@ -7236,6 +7395,16 @@
         <location/>
         <source>Pause</source>
         <translation type="unfinished">Pozastavit</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_timeline.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Pozice přehrávání</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">Přerušované značky ukazují nenahrané úseky</translation>
     </message>
 </context>
 <context>
@@ -8588,6 +8757,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Upravit rozsah</translation>
+    </message>
+    <message>
+        <location/>
         <source>Edit</source>
         <translation type="unfinished">Upravit</translation>
     </message>
@@ -9028,6 +9202,16 @@
         <location/>
         <source>Captions</source>
         <translation type="unfinished">Titulky</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Zastavit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Zastavit titulkování</translation>
     </message>
     <message>
         <location/>

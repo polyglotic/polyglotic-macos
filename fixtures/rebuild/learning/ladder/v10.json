@@ -452,6 +452,20 @@
         "rows": [],
         "sql": "CREATE TABLE saved_sentence_lines (sentence_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, line_number INTEGER NOT NULL)"
       },
+      "saved_sentence_spans": {
+        "columns": [
+          "sentence_id",
+          "start_line_id",
+          "start_word_index",
+          "end_line_id",
+          "end_word_index",
+          "clip_start_ms",
+          "clip_end_ms",
+          "edited_text"
+        ],
+        "rows": [],
+        "sql": "CREATE TABLE saved_sentence_spans (\n            sentence_id TEXT PRIMARY KEY,\n            start_line_id TEXT,\n            start_word_index INTEGER,\n            end_line_id TEXT,\n            end_word_index INTEGER,\n            clip_start_ms INTEGER,\n            clip_end_ms INTEGER,\n            edited_text TEXT\n        ) WITHOUT ROWID"
+      },
       "saved_sentences": {
         "columns": [
           "id",
@@ -652,7 +666,7 @@
         "sql": "CREATE TABLE statuses (\n            entry_id TEXT PRIMARY KEY,\n            status TEXT NOT NULL,\n            source TEXT NOT NULL,\n            at TEXT NOT NULL\n        ) WITHOUT ROWID"
       }
     },
-    "user_version": 15
+    "user_version": 16
   },
   "from_version": 10,
   "level_copy": {
@@ -908,6 +922,11 @@
     },
     "saved_sentences": [
       {
+        "clip_end_ms": null,
+        "clip_start_ms": null,
+        "edited_text": null,
+        "end_line_id": null,
+        "end_word_index": null,
         "export_revised_at": null,
         "id": "fixture-sentence-1",
         "line_number": null,
@@ -931,6 +950,8 @@
         "saved_at": "2026-10-20T18:45:30.250000Z",
         "session_id": null,
         "spoken_language": "",
+        "start_line_id": null,
+        "start_word_index": null,
         "translation": "I drink tea.",
         "translation_language": "en"
       }
@@ -952,5 +973,5 @@
       }
     ]
   },
-  "to_version": 15
+  "to_version": 16
 }

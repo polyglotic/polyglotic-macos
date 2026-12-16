@@ -5696,6 +5696,36 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Parar legendas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions</source>
+        <translation type="unfinished">Iniciar legendas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the PC plays</source>
+        <translation type="unfinished">Tudo o que o PC toca</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the Mac plays</source>
+        <translation type="unfinished">Tudo o que o Mac toca</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions: {source}</source>
+        <translation type="unfinished">Iniciar legendas: {source}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Parar</translation>
+    </message>
+    <message>
+        <location/>
         <source>Return to captions</source>
         <translation type="unfinished">Voltar às legendas</translation>
     </message>
@@ -6651,6 +6681,131 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">Frase</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation</source>
+        <translation type="unfinished">Tradução</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation type="unfinished">Aplicar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Cancelar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Undo</source>
+        <translation type="unfinished">Desfazer</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation of the full captions</source>
+        <translation type="unfinished">Tradução das legendas completas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>‹ + line</source>
+        <translation type="unfinished">‹ + linha</translation>
+    </message>
+    <message>
+        <location/>
+        <source>line + ›</source>
+        <translation type="unfinished">linha + ›</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Edit</source>
+        <translation type="unfinished">Editar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save changes</source>
+        <translation type="unfinished">Salvar alterações</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Salvar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Arraste as alças · Shift+←/→ move o fim · Alt+Shift+←/→ o início · Enter salva</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjusting a saved sentence</source>
+        <translation type="unfinished">Ajustando uma frase salva</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Your selection · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Sua seleção · %n legenda</numerusform>
+            <numerusform>Sua seleção · %n legendas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your selection</source>
+        <translation type="unfinished">Sua seleção</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Frase inteira · %n legenda</numerusform>
+            <numerusform>Frase inteira · %n legendas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>The whole sentence</source>
+        <translation type="unfinished">A frase inteira</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Reproduzir {seconds} s · %n legenda</numerusform>
+            <numerusform>▶ Reproduzir {seconds} s · %n legendas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play {seconds} s</source>
+        <translation type="unfinished">▶ Reproduzir {seconds} s</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Reproduzir · %n legenda</numerusform>
+            <numerusform>▶ Reproduzir · %n legendas</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play</source>
+        <translation type="unfinished">▶ Reproduzir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">Como ouvido: {sentence}</translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
@@ -6661,6 +6816,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Excluir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Ajustar</translation>
     </message>
     <message>
         <location/>
@@ -6941,6 +7101,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Ajustar</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review ({count})</source>
         <translation type="unfinished">Revisar ({count})</translation>
     </message>
@@ -7128,16 +7293,6 @@
     </message>
     <message>
         <location/>
-        <source>Audio position</source>
-        <translation type="unfinished">Posição da reprodução</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dashed marks show stretches that weren&apos;t recorded</source>
-        <translation type="unfinished">As marcas tracejadas mostram trechos que não foram gravados</translation>
-    </message>
-    <message>
-        <location/>
         <source>Previous caption</source>
         <translation type="unfinished">Legenda anterior</translation>
     </message>
@@ -7195,6 +7350,16 @@
         <location/>
         <source>Pause</source>
         <translation type="unfinished">Pausar</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_timeline.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Posição da reprodução</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">As marcas tracejadas mostram trechos que não foram gravados</translation>
     </message>
 </context>
 <context>
@@ -8542,6 +8707,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Ajustar</translation>
+    </message>
+    <message>
+        <location/>
         <source>Edit</source>
         <translation type="unfinished">Editar</translation>
     </message>
@@ -8980,6 +9150,16 @@
         <location/>
         <source>Captions</source>
         <translation type="unfinished">Legendas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Parar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Parar legendas</translation>
     </message>
     <message>
         <location/>

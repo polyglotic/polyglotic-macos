@@ -119,6 +119,7 @@ def _button(text: str, action: Callable[[], None]) -> QPushButton:
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
     from polyglotic_desktop.ports.history import SessionIndex, SessionLine
+    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.selection_reading import SelectionReading
 
     type _Tracks = dict[SourceId, RecordedSession]
@@ -240,6 +241,7 @@ class SidePanel(QWidget):
         self.saved_view.reveal_wanted.connect(self._reveal_saved_line)
         self.saved_view.copy_wanted.connect(self._copy_saved_line)
         self.saved_view.unsave_wanted.connect(self._unsave_line)
+        self.saved_view.adjust_wanted.connect(self._adjust_saved_line)
         self.saved_view.edit_committed.connect(self._edit_saved_line)
         self.saved_view.edit_restored.connect(self._restore_saved_line)
         self.canvas = CaptionLineCanvas(
@@ -266,6 +268,7 @@ class SidePanel(QWidget):
         self._editor_slot.setContentsMargins(0, 0, 0, 0)
         self._editor_slot.setSpacing(0)
         layout.addLayout(self._editor_slot)
+        self.save_strip: SaveStripWidget | None = None
         self.words = PanelWordsList(self)
         self.words.currentRowChanged.connect(self._sync_controls)
         self.words.save_changed.connect(self._word_save_changed)
@@ -371,6 +374,20 @@ class SidePanel(QWidget):
 
     def mount_editor(self, editor: QWidget) -> None:
         self._editor_slot.addWidget(editor)
+
+    def close_save_strip(self) -> None:
+        from shiboken6 import isValid
+
+        strip = self.save_strip
+        if strip is not None and isValid(strip):
+            strip.close_strip()
+        self.save_strip = None
+
+    def _adjust_saved_line(self, line: Line) -> None:
+        """Open the Save Strip in Adjust mode for a SidePanel SavedCard (3055)."""
+        from polyglotic_desktop.ui_next.save_strip_hosts import adjust_side_panel_line
+
+        adjust_side_panel_line(self, line)
 
     def reveal_saved_copy(self, line: Line) -> None:
         self.select_tab("saved")
@@ -562,6 +579,13 @@ class SidePanel(QWidget):
             ranges = self._captions.refresh(*inputs, coverage)
             if ranges is not None:
                 self._player.set_caption_ranges(ranges)
+            self._sync_player_saved_markers()
+
+    def _sync_player_saved_markers(self) -> None:
+        if self._player is not None:
+            self._player.set_saved_positions(
+                self._captions.saved_positions(self.canvas.is_bookmarked)
+            )
 
     def _pair_stream(self) -> None:
         self._stream_coverage = self._coverage
@@ -772,6 +796,7 @@ class SidePanel(QWidget):
             self._render_saved_cards()
         self._sync_tab_counts()
         self._sync_scrollbar_marks()
+        self._sync_player_saved_markers()
         self.canvas.update()
         self._sync_controls()
 
@@ -871,9 +896,20 @@ class SidePanel(QWidget):
             self._sync_controls()
 
     def _saved_lines(self) -> list[Line]:
-        return [
-            line for line in self.model.all_lines if self.canvas.is_bookmarked(line)
-        ]
+        lines: list[Line] = []
+        seen: set[tuple[int, str]] = set()
+        occurrences = self.canvas._saved_occurrences
+        for line in self.model.all_lines:
+            if not self.canvas.is_bookmarked(line):
+                continue
+            occ = occurrences.get(saved_key(line))
+            if occ is not None and occ[0] is not None and occ[1] is not None:
+                key = (id(occ[0]), occ[1])
+                if key in seen:
+                    continue
+                seen.add(key)
+            lines.append(line)
+        return lines
 
     def _sync_tab_counts(self) -> None:
         saved_count = len(self._saved_lines()) + len(self._saved_word_items)
@@ -1197,6 +1233,12 @@ class SidePanel(QWidget):
         if act is LineKey.SHOW_IN_TRANSCRIPT and self._tab in ("saved", "words"):
             self._reveal_selection()
             return event.accept()
+        if (
+            self._tab == "transcript"
+            and self._player is not None
+            and self._player.handle_arrow_key(event)
+        ):
+            return
         if self._tab in ("transcript", "words"):
             plain = not event.modifiers()
             if act is LineKey.PREVIOUS_SAVED or (

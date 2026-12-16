@@ -5665,6 +5665,36 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">字幕を停止</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions</source>
+        <translation type="unfinished">字幕を開始</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the PC plays</source>
+        <translation type="unfinished">PCで再生されるすべて</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the Mac plays</source>
+        <translation type="unfinished">Macで再生されるすべて</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions: {source}</source>
+        <translation type="unfinished">字幕を開始：{source}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">停止</translation>
+    </message>
+    <message>
+        <location/>
         <source>Return to captions</source>
         <translation type="unfinished">字幕に戻る</translation>
     </message>
@@ -6613,6 +6643,127 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation</source>
+        <translation type="unfinished">翻訳</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation type="unfinished">適用</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">キャンセル</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Undo</source>
+        <translation type="unfinished">元に戻す</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation of the full captions</source>
+        <translation type="unfinished">字幕全体の翻訳</translation>
+    </message>
+    <message>
+        <location/>
+        <source>‹ + line</source>
+        <translation type="unfinished">‹ + 行</translation>
+    </message>
+    <message>
+        <location/>
+        <source>line + ›</source>
+        <translation type="unfinished">行 + ›</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Edit</source>
+        <translation type="unfinished">編集</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save changes</source>
+        <translation type="unfinished">変更を保存</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">保存</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">ハンドルをドラッグ · Shift+←/→ で終了位置 · Alt+Shift+←/→ で開始位置 · Enter で保存</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjusting a saved sentence</source>
+        <translation type="unfinished">保存した文を調整中</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Your selection · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>選択範囲 · %n 件の字幕</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your selection</source>
+        <translation type="unfinished">選択範囲</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>文全体 · %n 件の字幕</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>The whole sentence</source>
+        <translation type="unfinished">文全体</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ 再生 {seconds} 秒 · %n 件の字幕</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play {seconds} s</source>
+        <translation type="unfinished">▶ 再生 {seconds} 秒</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ 再生 · %n 件の字幕</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play</source>
+        <translation type="unfinished">▶ 再生</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">聞き取り原文：{sentence}</translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
@@ -6623,6 +6774,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">削除</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">調整</translation>
     </message>
     <message>
         <location/>
@@ -6901,6 +7057,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">調整</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review ({count})</source>
         <translation type="unfinished">復習 ({count})</translation>
     </message>
@@ -7087,16 +7248,6 @@
     </message>
     <message>
         <location/>
-        <source>Audio position</source>
-        <translation type="unfinished">再生位置</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dashed marks show stretches that weren&apos;t recorded</source>
-        <translation type="unfinished">破線は録音されていない区間を示します</translation>
-    </message>
-    <message>
-        <location/>
         <source>Previous caption</source>
         <translation type="unfinished">前の字幕</translation>
     </message>
@@ -7154,6 +7305,16 @@
         <location/>
         <source>Pause</source>
         <translation type="unfinished">一時停止</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_timeline.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">再生位置</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">破線は録音されていない区間を示します</translation>
     </message>
 </context>
 <context>
@@ -8496,6 +8657,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">調整</translation>
+    </message>
+    <message>
+        <location/>
         <source>Edit</source>
         <translation type="unfinished">編集</translation>
     </message>
@@ -8932,6 +9098,16 @@
         <location/>
         <source>Captions</source>
         <translation type="unfinished">字幕</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">停止</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">字幕を停止</translation>
     </message>
     <message>
         <location/>

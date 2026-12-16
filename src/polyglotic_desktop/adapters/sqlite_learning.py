@@ -118,6 +118,10 @@ Tables:
 - version 15: `saved_sentences.spoken_language` (DECISIONS #348, 2872), add-only
   short code filled on save and backfilled once from History where known;
   deleted with the sentence.
+- version 16: `saved_sentence_spans` (3055), add-only side table keeping a
+  saved sentence's start/end `(line_id, word_index)`, recording clip span
+  `(clip_start_ms, clip_end_ms)`, and `edited_text` if any; older saved
+  sentences have no row here and load as whole lines unchanged.
 """
 
 from __future__ import annotations
@@ -355,6 +359,18 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
     (  # version 15: a saved sentence's spoken language (DECISIONS #348, 2872)
         "ALTER TABLE saved_sentences ADD COLUMN spoken_language TEXT NOT NULL DEFAULT ''",
     ),
+    (  # version 16: save-strip span, clip bounds and edited text (3055)
+        """CREATE TABLE saved_sentence_spans (
+            sentence_id TEXT PRIMARY KEY,
+            start_line_id TEXT,
+            start_word_index INTEGER,
+            end_line_id TEXT,
+            end_word_index INTEGER,
+            clip_start_ms INTEGER,
+            clip_end_ms INTEGER,
+            edited_text TEXT
+        ) WITHOUT ROWID""",
+    ),
 )
 VERSION = len(_MIGRATIONS)
 _TABLES = tuple(
@@ -383,6 +399,7 @@ _MIGRATION_DIGEST_COLUMNS: tuple[Mapping[str, Sequence[str]], ...] = (
         "daily_exposures": ("day", "entry_id", "count"),
         "exposures": ("entry_id", "heard", "first_heard"),
     },
+    {},
     {},
     {},
     {},
@@ -827,12 +844,22 @@ class SqliteLearningStore:
             self._sentence_revision_column = self._has_sentence_revision_column()
         revision = "export_revised_at" if self._sentence_revision_column else "NULL"
         for row in self._db.execute(
-            "SELECT id, original, translation, parts, translation_language, "
-            "saved_at, saved_sentence_lines.session_id, "
-            f"saved_sentence_lines.line_number, {revision}, spoken_language "
-            "FROM saved_sentences LEFT JOIN "
-            "saved_sentence_lines ON saved_sentence_lines.sentence_id="
-            "saved_sentences.id ORDER BY saved_at DESC, saved_sentences.id DESC"
+            "SELECT saved_sentences.id, original, translation, parts, "
+            "translation_language, saved_at, saved_sentence_lines.session_id, "
+            f"saved_sentence_lines.line_number, {revision}, spoken_language, "
+            "saved_sentence_spans.start_line_id, "
+            "saved_sentence_spans.start_word_index, "
+            "saved_sentence_spans.end_line_id, "
+            "saved_sentence_spans.end_word_index, "
+            "saved_sentence_spans.clip_start_ms, "
+            "saved_sentence_spans.clip_end_ms, "
+            "saved_sentence_spans.edited_text "
+            "FROM saved_sentences "
+            "LEFT JOIN saved_sentence_lines ON "
+            "saved_sentence_lines.sentence_id=saved_sentences.id "
+            "LEFT JOIN saved_sentence_spans ON "
+            "saved_sentence_spans.sentence_id=saved_sentences.id "
+            "ORDER BY saved_at DESC, saved_sentences.id DESC"
         ):
             try:
                 kept.append(_sentence(row))
@@ -866,10 +893,19 @@ class SqliteLearningStore:
         row = self._db.execute(
             "SELECT saved_sentences.id, original, translation, parts, "
             "translation_language, saved_at, "
-            f"saved_sentence_lines.session_id, saved_sentence_lines.line_number, "
-            f"{revision}, spoken_language "
+            "saved_sentence_lines.session_id, saved_sentence_lines.line_number, "
+            f"{revision}, spoken_language, "
+            "saved_sentence_spans.start_line_id, "
+            "saved_sentence_spans.start_word_index, "
+            "saved_sentence_spans.end_line_id, "
+            "saved_sentence_spans.end_word_index, "
+            "saved_sentence_spans.clip_start_ms, "
+            "saved_sentence_spans.clip_end_ms, "
+            "saved_sentence_spans.edited_text "
             "FROM saved_sentence_lines JOIN saved_sentences ON "
             "saved_sentences.id=saved_sentence_lines.sentence_id "
+            "LEFT JOIN saved_sentence_spans ON "
+            "saved_sentence_spans.sentence_id=saved_sentences.id "
             "WHERE saved_sentence_lines.session_id=? AND "
             "saved_sentence_lines.line_number=? LIMIT 1",
             (session_id, line_number),
@@ -1012,6 +1048,36 @@ class SqliteLearningStore:
                     "session_id=excluded.session_id, line_number=excluded.line_number",
                     (sentence.id, sentence.session_id, sentence.line_number),
                 )
+            span_values = (
+                sentence.start_line_id,
+                sentence.start_word_index,
+                sentence.end_line_id,
+                sentence.end_word_index,
+                sentence.clip_start_ms,
+                sentence.clip_end_ms,
+                sentence.edited_text,
+            )
+            if all(value is None for value in span_values):
+                self._db.execute(
+                    "DELETE FROM saved_sentence_spans WHERE sentence_id=?",
+                    (sentence.id,),
+                )
+            else:
+                self._db.execute(
+                    "INSERT INTO saved_sentence_spans "
+                    "(sentence_id, start_line_id, start_word_index, "
+                    "end_line_id, end_word_index, clip_start_ms, clip_end_ms, "
+                    "edited_text) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                    "ON CONFLICT(sentence_id) DO UPDATE SET "
+                    "start_line_id=excluded.start_line_id, "
+                    "start_word_index=excluded.start_word_index, "
+                    "end_line_id=excluded.end_line_id, "
+                    "end_word_index=excluded.end_word_index, "
+                    "clip_start_ms=excluded.clip_start_ms, "
+                    "clip_end_ms=excluded.clip_end_ms, "
+                    "edited_text=excluded.edited_text",
+                    (sentence.id, *span_values),
+                )
             if sentence.export_revised_at is not None and text_changed:
                 revision = sentence.export_revised_at.isoformat()
                 # A stale writer's clock must still advance the Anki timestamp.
@@ -1034,6 +1100,9 @@ class SqliteLearningStore:
     @_then_scrub
     def delete_sentence(self, sentence_id: str) -> None:
         with _Transaction(self._db):
+            self._db.execute(
+                "DELETE FROM saved_sentence_spans WHERE sentence_id = ?", (sentence_id,)
+            )
             self._db.execute(
                 "DELETE FROM saved_sentence_lines WHERE sentence_id = ?", (sentence_id,)
             )
@@ -1299,6 +1368,7 @@ class SqliteLearningStore:
             for table in (
                 "statuses",
                 "saved_words",
+                "saved_sentence_spans",
                 "saved_sentence_lines",
                 "saved_sentences",
                 "categories",  # erase custom names from pre-2884 stores too
@@ -1836,12 +1906,34 @@ def _sentence(row: tuple[object, ...]) -> StoredSentence:
         line_number,
         revision,
         spoken_language,
+        start_line_id,
+        start_word_index,
+        end_line_id,
+        end_word_index,
+        clip_start_ms,
+        clip_end_ms,
+        edited_text,
     ) = row
     revised_at = None
     if revision is not None:
         # Unreadable optional export metadata must not hide a saved sentence.
         with contextlib.suppress(TypeError, ValueError):
             revised_at = _time(revision)
+
+    def _opt_text(value: object) -> str | None:
+        if value is None:
+            return None
+        with contextlib.suppress(TypeError, ValueError):
+            return _text(value)
+        return None
+
+    def _opt_whole(value: object) -> int | None:
+        if value is None:
+            return None
+        with contextlib.suppress(TypeError, ValueError):
+            return _whole(value)
+        return None
+
     return StoredSentence(
         _text(sentence_id),
         _text(original),
@@ -1853,6 +1945,13 @@ def _sentence(row: tuple[object, ...]) -> StoredSentence:
         None if line_number is None else _whole(line_number),
         revised_at,
         "" if spoken_language is None else _text(spoken_language),
+        _opt_text(start_line_id),
+        _opt_whole(start_word_index),
+        _opt_text(end_line_id),
+        _opt_whole(end_word_index),
+        _opt_whole(clip_start_ms),
+        _opt_whole(clip_end_ms),
+        _opt_text(edited_text),
     )
 
 

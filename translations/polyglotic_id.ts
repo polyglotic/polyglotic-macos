@@ -5665,6 +5665,36 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Hentikan takarir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions</source>
+        <translation type="unfinished">Mulai takarir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the PC plays</source>
+        <translation type="unfinished">Semua yang diputar PC</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the Mac plays</source>
+        <translation type="unfinished">Semua yang diputar Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions: {source}</source>
+        <translation type="unfinished">Mulai takarir: {source}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Hentikan</translation>
+    </message>
+    <message>
+        <location/>
         <source>Return to captions</source>
         <translation type="unfinished">Kembali ke teks</translation>
     </message>
@@ -6613,6 +6643,127 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">Kalimat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation</source>
+        <translation type="unfinished">Terjemahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation type="unfinished">Terapkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Batal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Undo</source>
+        <translation type="unfinished">Urungkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation of the full captions</source>
+        <translation type="unfinished">Terjemahan dari seluruh teks takarir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>‹ + line</source>
+        <translation type="unfinished">‹ + baris</translation>
+    </message>
+    <message>
+        <location/>
+        <source>line + ›</source>
+        <translation type="unfinished">baris + ›</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Edit</source>
+        <translation type="unfinished">Ubah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save changes</source>
+        <translation type="unfinished">Simpan perubahan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Seret pegangan · Shift+←/→ geser akhir · Alt+Shift+←/→ geser awal · Enter simpan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjusting a saved sentence</source>
+        <translation type="unfinished">Menyesuaikan kalimat tersimpan</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Your selection · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Pilihan Anda · %n takarir</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your selection</source>
+        <translation type="unfinished">Pilihan Anda</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Seluruh kalimat · %n takarir</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>The whole sentence</source>
+        <translation type="unfinished">Seluruh kalimat</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Putar {seconds} dtk · %n takarir</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play {seconds} s</source>
+        <translation type="unfinished">▶ Putar {seconds} dtk</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Putar · %n takarir</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play</source>
+        <translation type="unfinished">▶ Putar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">Seperti terdengar: {sentence}</translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
@@ -6623,6 +6774,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Hapus</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Sesuaikan</translation>
     </message>
     <message>
         <location/>
@@ -6901,6 +7057,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Sesuaikan</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review ({count})</source>
         <translation type="unfinished">Tinjau ({count})</translation>
     </message>
@@ -7087,16 +7248,6 @@
     </message>
     <message>
         <location/>
-        <source>Audio position</source>
-        <translation type="unfinished">Posisi pemutaran</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dashed marks show stretches that weren&apos;t recorded</source>
-        <translation type="unfinished">Garis putus-putus menunjukkan bagian yang tidak direkam</translation>
-    </message>
-    <message>
-        <location/>
         <source>Previous caption</source>
         <translation type="unfinished">Teks sebelumnya</translation>
     </message>
@@ -7154,6 +7305,16 @@
         <location/>
         <source>Pause</source>
         <translation type="unfinished">Jeda</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_timeline.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Posisi pemutaran</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">Garis putus-putus menunjukkan bagian yang tidak direkam</translation>
     </message>
 </context>
 <context>
@@ -8496,6 +8657,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Sesuaikan</translation>
+    </message>
+    <message>
+        <location/>
         <source>Edit</source>
         <translation type="unfinished">Sunting</translation>
     </message>
@@ -8932,6 +9098,16 @@
         <location/>
         <source>Captions</source>
         <translation type="unfinished">Takarir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Hentikan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Hentikan takarir</translation>
     </message>
     <message>
         <location/>

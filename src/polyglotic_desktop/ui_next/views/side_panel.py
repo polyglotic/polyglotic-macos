@@ -167,6 +167,14 @@ class RecordingCaptions:
         self._timing = None
         return jumps
 
+    def saved_positions(self, is_saved: Callable[[Line], bool]) -> tuple[int, ...]:
+        """Return sorted start times (ms) for bookmarked lines present in audio."""
+        return tuple(
+            sorted(
+                {start for start, _end, line, _row in self._ordered if is_saved(line)}
+            )
+        )
+
     def _index(self, position: int) -> int:
         latest = bisect_right(self._ordered, position, key=itemgetter(0)) - 1
         # When a short interruption ends, resume the still-speaking line.

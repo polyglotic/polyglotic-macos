@@ -297,6 +297,7 @@ def test_v14_store_migrates_to_v15_with_spoken_language_and_deletes_with_sentenc
     store.save_sentence(_sentence(1))
     store.close()
     db = sqlite3.connect(path)
+    db.execute("DROP TABLE saved_sentence_spans")  # version 16's
     db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
     db.execute("PRAGMA user_version = 14")
     db.commit()
@@ -388,6 +389,7 @@ def test_a_version_8_file_gains_saved_sentences_and_keeps_its_data(
     db = sqlite3.connect(path)
     for column in ("note", "note_edited_at"):  # version 12's
         db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
+    db.execute("DROP TABLE saved_sentence_spans")  # version 16's
     db.execute("DROP TABLE saved_sentence_lines")  # version 13's
     db.execute("DROP TABLE saved_sentences")
     for table in ("curriculum_words", "status_history", "line_history", "set_words"):

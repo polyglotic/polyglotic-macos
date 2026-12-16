@@ -101,6 +101,8 @@ def save_from_caption(
     archive_line = interface.history.line_for(key)
     assert archive_line is not None
     QTest.mouseClick(caption.line_save_button, Qt.MouseButton.LeftButton)
+    if caption.save_strip is not None and caption.save_strip.isVisible():
+        QTest.mouseClick(caption.save_strip.save_button, Qt.MouseButton.LeftButton)
     # The shell quits next, while the first Cantonese opening can still be pending.
     return {
         "saved_word": str(computer.entry_id),

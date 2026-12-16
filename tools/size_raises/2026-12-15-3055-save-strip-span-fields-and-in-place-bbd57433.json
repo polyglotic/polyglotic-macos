@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/core/learning/vocabulary.py",
+  "new_ceiling": 2169,
+  "reason": "3055 Save Strip span fields and in-place adjust_sentence"
+}

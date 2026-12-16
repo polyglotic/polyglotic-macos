@@ -465,6 +465,9 @@ def test_window_created_before_history_wiring_saves_and_copies_both_lines(
     shown._set_hovered_line(line.key)
 
     shown.line_save_button.click()
+    assert shown.save_strip is not None and shown.save_strip.isVisible()
+    shown.save_strip.state.set_end(len(shown.save_strip.state.lines[0].words) - 1)
+    shown.save_strip.save_button.click()
     shown.line_copy_button.click()
 
     (saved,) = tools.vocabulary.sentences
@@ -553,6 +556,9 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     line = shown._finished_lines()[0]
     shown._set_hovered_line(line.key)
     shown.line_save_button.click()
+    assert shown.save_strip is not None and shown.save_strip.isVisible()
+    shown.save_strip.state.set_end(len(shown.save_strip.state.lines[0].words) - 1)
+    shown.save_strip.save_button.click()
     assert history.recorder.flush()
     (saved,) = tools.vocabulary.sentences
     original_location = (saved.session_id, saved.line_number)

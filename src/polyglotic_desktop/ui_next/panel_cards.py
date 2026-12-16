@@ -147,6 +147,7 @@ class SavedCard(QFrame):
     reveal_wanted = Signal(object)
     copy_wanted = Signal(object)
     unsave_wanted = Signal(object)
+    adjust_wanted = Signal(object)
     edit_committed = Signal(object, str, str, bool)
     edit_restored = Signal(object)
 
@@ -290,6 +291,15 @@ class SavedCard(QFrame):
             self,
             "side_panel.saved_card.reveal",
         )
+        self.adjust_button: QPushButton | None = None
+        if saved_word is None and can_edit:
+            self.adjust_button = QPushButton(_tr("Adjust"), self)
+            self.adjust_button.setObjectName("side_panel.saved_card.adjust")
+            self.adjust_button.setProperty("kind", "quiet")
+            self.adjust_button.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.adjust_button.setFocusPolicy(Qt.FocusPolicy.TabFocus)
+            self.adjust_button.clicked.connect(self._emit_adjust)
+
         self.edit_button = (
             _card_icon_button(
                 Glyph.EDIT,
@@ -328,6 +338,7 @@ class SavedCard(QFrame):
         )
         for btn in (
             self.reveal_button,
+            self.adjust_button,
             self.edit_button,
             self.copy_button,
             self.unsave_button,
@@ -336,6 +347,9 @@ class SavedCard(QFrame):
                 actions.addWidget(btn)
         actions.addStretch(1)
         root.addLayout(actions)
+
+    def _emit_adjust(self) -> None:
+        self.adjust_wanted.emit(self.line)
 
     def set_play_state(self, *, playing: bool, recording: bool, key: str = "") -> None:
         if self.play_button is None:

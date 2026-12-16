@@ -5727,6 +5727,36 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_strip.py"/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Зупинити субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions</source>
+        <translation type="unfinished">Почати субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the PC plays</source>
+        <translation type="unfinished">Усе, що відтворює ПК</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Everything the Mac plays</source>
+        <translation type="unfinished">Усе, що відтворює Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start captions: {source}</source>
+        <translation type="unfinished">Почати субтитри: {source}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Зупинити</translation>
+    </message>
+    <message>
+        <location/>
         <source>Return to captions</source>
         <translation type="unfinished">Повернутися до субтитрів</translation>
     </message>
@@ -6689,6 +6719,135 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Sentence</source>
+        <translation type="unfinished">Речення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation</source>
+        <translation type="unfinished">Переклад</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Apply</source>
+        <translation type="unfinished">Застосувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Cancel</source>
+        <translation type="unfinished">Скасувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Undo</source>
+        <translation type="unfinished">Скасувати дію</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Translation of the full captions</source>
+        <translation type="unfinished">Переклад повних субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>‹ + line</source>
+        <translation type="unfinished">‹ + рядок</translation>
+    </message>
+    <message>
+        <location/>
+        <source>line + ›</source>
+        <translation type="unfinished">рядок + ›</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Edit</source>
+        <translation type="unfinished">Редагувати</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save changes</source>
+        <translation type="unfinished">Зберегти зміни</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Save</source>
+        <translation type="unfinished">Зберегти</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves</source>
+        <translation type="unfinished">Перетягніть маркери · Shift+←/→ рухає кінець · Alt+Shift+←/→ початок · Enter зберігає</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjusting a saved sentence</source>
+        <translation type="unfinished">Налаштування збереженого речення</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Your selection · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Ваш вибір · %n субтитр</numerusform>
+            <numerusform>Ваш вибір · %n субтитри</numerusform>
+            <numerusform>Ваш вибір · %n субтитрів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your selection</source>
+        <translation type="unfinished">Ваш вибір</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>Усе речення · %n субтитр</numerusform>
+            <numerusform>Усе речення · %n субтитри</numerusform>
+            <numerusform>Усе речення · %n субтитрів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>The whole sentence</source>
+        <translation type="unfinished">Усе речення</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Відтворити {seconds} с · %n субтитр</numerusform>
+            <numerusform>▶ Відтворити {seconds} с · %n субтитри</numerusform>
+            <numerusform>▶ Відтворити {seconds} с · %n субтитрів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play {seconds} s</source>
+        <translation type="unfinished">▶ Відтворити {seconds} с</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation type="unfinished">
+            <numerusform>▶ Відтворити · %n субтитр</numerusform>
+            <numerusform>▶ Відтворити · %n субтитри</numerusform>
+            <numerusform>▶ Відтворити · %n субтитрів</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location/>
+        <source>▶ Play</source>
+        <translation type="unfinished">▶ Відтворити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>As heard: {sentence}</source>
+        <translation type="unfinished">Як почуто: {sentence}</translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/heard_lines.py"/>
@@ -6699,6 +6858,11 @@
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentence_row.py"/>
         <source>Delete</source>
         <translation type="unfinished">Видалити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Налаштувати</translation>
     </message>
     <message>
         <location/>
@@ -6981,6 +7145,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Налаштувати</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review ({count})</source>
         <translation type="unfinished">Повторити ({count})</translation>
     </message>
@@ -7169,16 +7338,6 @@
     </message>
     <message>
         <location/>
-        <source>Audio position</source>
-        <translation type="unfinished">Позиція відтворення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Dashed marks show stretches that weren&apos;t recorded</source>
-        <translation type="unfinished">Пунктиром позначено незаписані відрізки</translation>
-    </message>
-    <message>
-        <location/>
         <source>Previous caption</source>
         <translation type="unfinished">Попередній субтитр</translation>
     </message>
@@ -7236,6 +7395,16 @@
         <location/>
         <source>Pause</source>
         <translation type="unfinished">Призупинити</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/session_timeline.py"/>
+        <source>Audio position</source>
+        <translation type="unfinished">Позиція відтворення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Dashed marks show stretches that weren&apos;t recorded</source>
+        <translation type="unfinished">Пунктиром позначено незаписані відрізки</translation>
     </message>
 </context>
 <context>
@@ -8588,6 +8757,11 @@
     </message>
     <message>
         <location/>
+        <source>Adjust</source>
+        <translation type="unfinished">Налаштувати</translation>
+    </message>
+    <message>
+        <location/>
         <source>Edit</source>
         <translation type="unfinished">Редагувати</translation>
     </message>
@@ -9028,6 +9202,16 @@
         <location/>
         <source>Captions</source>
         <translation type="unfinished">Субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop</source>
+        <translation type="unfinished">Зупинити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning</source>
+        <translation type="unfinished">Зупинити субтитри</translation>
     </message>
     <message>
         <location/>

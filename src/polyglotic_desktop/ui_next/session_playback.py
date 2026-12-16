@@ -11,26 +11,23 @@ from time import perf_counter
 from PySide6.QtCore import (
     QEvent,
     QObject,
-    QRect,
     QSignalBlocker,
     Qt,
     QThreadPool,
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QColor, QMouseEvent, QPainter, QPaintEvent, QPen
+from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
+    QComboBox,
     QHBoxLayout,
     QLabel,
     QLayout,
     QMessageBox,
     QPushButton,
     QSizePolicy,
-    QSlider,
-    QStyle,
-    QStyleOptionSlider,
     QWidget,
 )
 
@@ -39,6 +36,7 @@ from polyglotic_desktop.app.transcript_player import (
     PlaybackSpan,
     RecordedSession,
     adjacent_caption_start,
+    caption_activity_segments,
     played_position,
     silence_skips,
 )
@@ -46,15 +44,13 @@ from polyglotic_desktop.ports.history import SessionLine
 from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding, Voice
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import GlyphButton, SwitchButton
+from polyglotic_desktop.ui_next.copying import TYPING
 from polyglotic_desktop.ui_next.explain import DescribedCombo
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip, key_tooltip
 from polyglotic_desktop.ui_next.line_karaoke import KARAOKE_REFRESH_MS, LineSpeaker
+from polyglotic_desktop.ui_next.session_timeline import _Timeline
 from polyglotic_desktop.ui_next.toast import show_toast
-from polyglotic_desktop.ui_next.views.sentence_playback import (
-    SEEK_PAGE_MS,
-    SEEK_STEP_MS,
-)
 
 _Fallback = tuple[str, Voice] | None
 
@@ -83,142 +79,18 @@ def _speed_note(speed: float) -> str:
     return notes.get(speed, "")
 
 
-def _unrecorded_gaps(
-    duration_ms: int, ranges: tuple[tuple[float, float], ...]
-) -> tuple[tuple[float, float], ...]:
-    """Return unrecorded intervals longer than 1 ms within ``[0, duration_ms]``."""
-    if duration_ms <= 0:
-        return ()
-    gaps: list[tuple[float, float]] = []
-    cursor = 0.0
-    for start, end in ranges:
-        if start - cursor > 1.0:
-            gaps.append((cursor, min(float(duration_ms), start)))
-        cursor = max(cursor, end)
-    if duration_ms - cursor > 1.0:
-        gaps.append((cursor, float(duration_ms)))
-    return tuple(gaps)
-
-
-class _Timeline(QSlider):
-    def __init__(
-        self, duration_ms: int, ranges: tuple[tuple[float, float], ...]
-    ) -> None:
-        super().__init__(Qt.Orientation.Horizontal)
-        self.setRange(0, duration_ms)
-        self.setSingleStep(SEEK_STEP_MS.value)
-        self.setPageStep(SEEK_PAGE_MS.value)
-        self.setAccessibleName(_tr("Audio position"))
-        self._custom_colors: tuple[str, str, str] | None = None
-        self.set_ranges(duration_ms, ranges)
-
-    def set_surface_colors(self, colors: tuple[str, str, str] | None) -> None:
-        if self._custom_colors != colors:
-            self._custom_colors = colors
-            self.update()
-
-    def set_ranges(
-        self, duration_ms: int, ranges: tuple[tuple[float, float], ...]
-    ) -> None:
-        """Update recorded stretches and recompute unrecorded gap marks."""
-        self._ranges = ranges
-        self.gap_ranges = _unrecorded_gaps(duration_ms, ranges)
-        self.has_gaps = bool(self.gap_ranges)
-        self.setToolTip(
-            _tr("Dashed marks show stretches that weren't recorded")
-            if self.has_gaps
-            else ""
-        )
-        with QSignalBlocker(self):
-            self.setMaximum(duration_ms)
-        self.update()
-
-    def _handle_rect(self, position: int) -> QRect:
-        option = QStyleOptionSlider()
-        self.initStyleOption(option)
-        option.sliderPosition = position
-        return self.style().subControlRect(
-            QStyle.ComplexControl.CC_Slider,
-            option,
-            QStyle.SubControl.SC_SliderHandle,
-            self,
-        )
-
-    def _track(self) -> tuple[int, int]:
-        return self._handle_rect(0).center().x(), self._handle_rect(
-            self.maximum()
-        ).center().x()
-
-    def mousePressEvent(self, event: QMouseEvent) -> None:
-        if event.button() == Qt.MouseButton.LeftButton and not self._handle_rect(
-            self.value()
-        ).contains(event.position().toPoint()):
-            left, right = self._track()
-            if left != right:
-                # Position the handle for a drag. With tracking off, Qt commits
-                # once on release, before playback can jump past a gap.
-                self.setSliderPosition(
-                    round(
-                        (event.position().x() - left) * self.maximum() / (right - left)
-                    )
-                )
-        super().mousePressEvent(event)
-
-    def paintEvent(self, event: QPaintEvent) -> None:
-        left, right = self._track()
-        span = max(1, right - left)
-        total = max(1, self.maximum())
-        center = self._handle_rect(self.sliderPosition()).center()
-        option = QStyleOptionSlider()
-        self.initStyleOption(option)
-        theme = style.current()
-        if self._custom_colors is not None:
-            gap_color, track_color, played_color = (
-                QColor(c) for c in self._custom_colors
-            )
-        else:
-            gap_color = QColor(theme["TEXT_FAINT"])
-            track_color = QColor(theme["SURFACE_3"])
-            played_color = QColor(theme["ACCENT"])
-        with QPainter(self) as painter:
-            painter.setRenderHint(QPainter.RenderHint.Antialiasing, True)
-            # Mark unrecorded stretches with dashed strokes and boundary ticks.
-            gap_pen = QPen(gap_color, 1.5, Qt.PenStyle.DashLine)
-            tick_pen = QPen(gap_color, 1.5)
-            for start, end in self.gap_ranges:
-                x1 = round(left + span * start / total)
-                x2 = round(left + span * end / total)
-                painter.setPen(gap_pen)
-                painter.drawLine(x1, center.y(), x2, center.y())
-                painter.setPen(tick_pen)
-                if start > 1.0:
-                    painter.drawLine(x1, center.y() - 4, x1, center.y() + 4)
-                if end < total - 1.0:
-                    painter.drawLine(x2, center.y() - 4, x2, center.y() + 4)
-            # Draw recorded stretches as solid bars, with the played part lit.
-            for start, end in self._ranges:
-                x1 = round(left + span * start / total)
-                x2 = round(left + span * end / total)
-                painter.setPen(
-                    QPen(track_color, 4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap)
-                )
-                painter.drawLine(x1, center.y(), x2, center.y())
-                played = min(self.sliderPosition(), end)
-                if played > start:
-                    x = round(left + span * played / total)
-                    painter.setPen(
-                        QPen(
-                            played_color,
-                            4,
-                            Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap,
-                        )
-                    )
-                    painter.drawLine(x1, center.y(), x, center.y())
-            option.subControls = QStyle.SubControl.SC_SliderHandle
-            self.style().drawComplexControl(
-                QStyle.ComplexControl.CC_Slider, option, painter, self
-            )
+def player_arrow_direction(event: QKeyEvent) -> int:
+    """Return ``-1``/``1`` for unmodified Left/Right outside typing widgets."""
+    mods = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
+    if mods != Qt.KeyboardModifier.NoModifier or isinstance(
+        QApplication.focusWidget(), (TYPING, QComboBox)
+    ):
+        return 0
+    if event.key() == Qt.Key.Key_Left:
+        return -1
+    if event.key() == Qt.Key.Key_Right:
+        return 1
+    return 0
 
 
 LIVE_RECORDING_POLL_MS = 400
@@ -317,7 +189,9 @@ class SessionPlayback(QWidget):
         self.previous_caption = GlyphButton(Glyph.PREVIOUS, self)
         self.previous_caption.setObjectName("session_playback.previous")
         self.previous_caption.setAccessibleName(_tr("Previous caption"))
-        self.previous_caption.setToolTip(key_tooltip(_tr("Previous caption"), "Ctrl+["))
+        self.previous_caption.setToolTip(
+            key_tooltip(_tr("Previous caption"), "Left / Ctrl+[")
+        )
         self.previous_caption.setCursor(Qt.CursorShape.PointingHandCursor)
         self.previous_caption.setEnabled(False)
         self.previous_caption.clicked.connect(self.jump_previous_caption)
@@ -331,7 +205,7 @@ class SessionPlayback(QWidget):
         self.next_caption = GlyphButton(Glyph.NEXT, self)
         self.next_caption.setObjectName("session_playback.next")
         self.next_caption.setAccessibleName(_tr("Next caption"))
-        self.next_caption.setToolTip(key_tooltip(_tr("Next caption"), "Ctrl+]"))
+        self.next_caption.setToolTip(key_tooltip(_tr("Next caption"), "Right / Ctrl+]"))
         self.next_caption.setCursor(Qt.CursorShape.PointingHandCursor)
         self.next_caption.setEnabled(False)
         self.next_caption.clicked.connect(self.jump_next_caption)
@@ -341,6 +215,7 @@ class SessionPlayback(QWidget):
         self.elapsed.setObjectName("session_playback.elapsed")
         self.elapsed.setProperty("foot", True)
         self.timeline = _Timeline(duration, self._ranges)
+        self.timeline.set_caption_step(self._jump_caption)
         self.timeline.valueChanged.connect(self._seek)
         self.timeline.sliderMoved.connect(lambda ms: self._seek(ms, preview=True))
         self.timeline.setTracking(False)
@@ -437,6 +312,7 @@ class SessionPlayback(QWidget):
             duration = audio.duration_ms
             self.timeline.set_ranges(duration, ranges)
             self.duration_label.setText(_elapsed(duration))
+            self._refresh_timeline_activity()
 
     @property
     def can_delete_audio(self) -> bool:
@@ -456,7 +332,18 @@ class SessionPlayback(QWidget):
         self._silence_skips = (
             () if self.skip_silences.isHidden() else silence_skips(self._caption_ranges)
         )
+        self._refresh_timeline_activity()
         self._sync_caption_buttons()
+
+    def set_saved_positions(self, positions_ms: Sequence[int]) -> None:
+        """Mark saved caption positions (in ms) along the scrubber rail."""
+        self.timeline.set_saved_markers(positions_ms)
+
+    def _refresh_timeline_activity(self) -> None:
+        self.timeline.set_caption_activity(
+            caption_activity_segments(self._caption_ranges, self._ranges),
+            has_captions=bool(self._caption_ranges),
+        )
 
     def _sync_caption_buttons(self) -> None:
         pos = self.timeline.value()
@@ -479,6 +366,14 @@ class SessionPlayback(QWidget):
     def jump_next_caption(self) -> bool:
         """Jump to the start of the next caption line, playing or paused."""
         return self._jump_caption(1)
+
+    def handle_arrow_key(self, event: QKeyEvent) -> bool:
+        """Jump captions on unmodified Left/Right outside typing widgets."""
+        if not self.isVisible() or not (direction := player_arrow_direction(event)):
+            return False
+        self._jump_caption(direction)
+        event.accept()
+        return True
 
     def _jump_caption(self, direction: int) -> bool:
         target = adjacent_caption_start(

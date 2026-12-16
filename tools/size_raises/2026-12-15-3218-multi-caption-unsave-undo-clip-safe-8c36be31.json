@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
+  "new_ceiling": 3465,
+  "reason": "3218: multi-caption Unsave/Undo clip safety (H1) and archive_row_for hook (H4)"
+}

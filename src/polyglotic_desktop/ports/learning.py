@@ -93,6 +93,13 @@ class StoredSentence:
     line_number: int | None = None
     export_revised_at: datetime | None = None
     spoken_language: str = ""
+    start_line_id: str | None = None
+    start_word_index: int | None = None
+    end_line_id: str | None = None
+    end_word_index: int | None = None
+    clip_start_ms: int | None = None
+    clip_end_ms: int | None = None
+    edited_text: str | None = None
 
 
 @dataclass(frozen=True)

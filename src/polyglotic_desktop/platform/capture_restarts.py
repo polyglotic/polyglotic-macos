@@ -18,6 +18,7 @@ again. Now each capture, Windows' and the Mac's:
 Plain Python, no clock of its own: the capture says how long it ran.
 """
 
+import math
 import threading
 
 from polyglotic_desktop.ports.capture import AudioCallback, TrialOutcome
@@ -42,11 +43,9 @@ class Backoff:
         """It failed after running `ran` seconds: how long to wait before
         trying again - FIRST_SEC, doubling, at most MAX_SEC; from FIRST_SEC
         again after a run of RESET_AFTER_SEC or more."""
-        if ran >= RESET_AFTER_SEC:
-            self.failures = 0
-        wait = min(MAX_SEC, FIRST_SEC * 2.0**self.failures)
-        self.failures += 1
-        return wait
+        n = 0 if ran >= RESET_AFTER_SEC else self.failures
+        self.failures = n + 1
+        return MAX_SEC if n >= math.log2(MAX_SEC / FIRST_SEC) else FIRST_SEC * 2.0**n
 
 
 def why(error: BaseException) -> str:

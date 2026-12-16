@@ -122,6 +122,8 @@ def test_profile() -> Path:
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     """A run that changed a real Polyglotic folder fails, naming it."""
+    if session.config.option.collectonly:
+        return
     after = _real_polyglotic_folders(REAL_PROFILE)
     changed = sorted(
         str(path)

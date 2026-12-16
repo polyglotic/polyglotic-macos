@@ -138,7 +138,7 @@ from polyglotic_desktop.core.listening.transcript import (
 )
 from polyglotic_desktop.core.listening.window_actions import WindowAction
 from polyglotic_desktop.perf import spans
-from polyglotic_desktop.ports.history import LineRef
+from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next import glyphs, reading_lines, style, wheel
 from polyglotic_desktop.ui_next.above_all import to_rect
 from polyglotic_desktop.ui_next.caption_layout import (
@@ -310,6 +310,7 @@ def _trn(text: str, n: int) -> str:
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import RecordedSession
     from polyglotic_desktop.ports.speaker import ClipSpeaker, Sounding
+    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
     from polyglotic_desktop.ui_next.session_page import SessionPage
     from polyglotic_desktop.ui_next.session_playback import SessionPlayback
     from polyglotic_desktop.ui_next.transcript_editing import TranscriptEditing
@@ -615,6 +616,8 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         """The caption block under the mouse (for Ctrl+C with no selection)."""
         self._pill: TranscriptLineActions | None = None
         self.editing: TranscriptEditing | None = None
+        self.on_save_strip: Callable[[Line], object] | None = None
+        self.on_drag_select: Callable[[int, int, int, int], object] | None = None
         self.line_editor: Callable[[int], None] | None = None
         self.marker_action: (
             Callable[[Line], tuple[str, Callable[[], None]] | None] | None
@@ -641,6 +644,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.has_recorded_line: Callable[[Line], bool] | None = None
         self.is_recorded_playing: Callable[[Line], bool] | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
+        self.archive_row_for: Callable[[LineRef], SessionLine | None] = lambda _ref: (
+            None
+        )
         self._line_karaoke = CanvasLineKaraoke(
             self,
             lines=lambda: [ln for ln, _ in self.placed] or self.lines,
@@ -658,6 +664,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         bookmark; kept up to date by `learning_changed`."""
         self._undo = UndoUnsave()
         self._undo_key: SavedKey | None = None
+        self._undo_keys: set[SavedKey] = set()
         self._undo_toast: Toast | None = None
         self.bar = TranscriptScrollbar(self, self.colors.focus, self.colors.translation)
         self.bar.setObjectName("transcript_window.scrollbar")
@@ -1466,7 +1473,13 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if line is None:
             return
         if key is LineActionKey.SAVE:
-            self.save_line(line)
+            if (
+                self.on_save_strip is not None
+                and saved_key(line) not in self._saved_occurrences
+            ):
+                self.on_save_strip(line)
+            else:
+                self.save_line(line)
         elif key is LineActionKey.LISTEN:
             self.listen_line(line)
             self._place_line_actions()
@@ -1599,6 +1612,21 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         dragged, self._press, self._dragging = self._dragging, None, False
         self._place_line_actions()
         if dragged:
+            if (
+                self.on_drag_select is not None
+                and self.anchor is not None
+                and self.head is not None
+                and self.anchor != self.head
+                and (
+                    self.anchor[0] != self.head[0] or " " in self.selectedText().strip()
+                )
+            ):
+                self.on_drag_select(
+                    self.anchor[0],
+                    self.anchor[2],
+                    self.head[0],
+                    self.head[2],
+                )
             return
         line = self.line_at(event.position().y())
         word = self._marked_at(event.position())
@@ -1900,7 +1928,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         learner = self.learner
         if learner is None or occurrence_key in self._saving_lines:
             return False
-        if self._undo_key == occurrence_key and self._undo.available:
+        if (
+            occurrence_key == self._undo_key or occurrence_key in self._undo_keys
+        ) and self._undo.available:
             self._undo.undo()
             assert self._undo_toast is not None
             self._undo_toast.dismiss()
@@ -1910,16 +1940,21 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         already = self._saved_occurrences.pop(occurrence_key, None)
         if already is not None:
             vocabulary, sentence_id = already
+            bound_keys = [occurrence_key]
+            for other_key, (other_vocab, other_id) in list(
+                self._saved_occurrences.items()
+            ):
+                if other_id == sentence_id and other_vocab is vocabulary:
+                    self._saved_occurrences.pop(other_key, None)
+                    bound_keys.append(other_key)
             sentence = vocabulary.sentence(sentence_id)
             vocabulary.unsave_sentence(sentence_id, keep_clip=sentence is not None)
             if sentence is not None:
 
                 def restore() -> None:
-                    if occurrence_key in self._saved_occurrences:
-                        vocabulary.delete_sentence_clip(sentence_id)
-                        return
                     vocabulary.restore_sentence(sentence)
-                    self._saved_occurrences[occurrence_key] = already
+                    for k in bound_keys:
+                        self._saved_occurrences.setdefault(k, already)
                     self._bookmarks.changed.emit()
 
                 if self._undo_toast is None:
@@ -1927,6 +1962,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                     self._undo_toast.setObjectName("transcript_window.undo")
                 self._undo_toast.dismiss()
                 self._undo_key = occurrence_key
+                self._undo_keys = set(bound_keys)
                 self._undo.offer(
                     restore, lambda: vocabulary.delete_sentence_clip(sentence_id)
                 )
@@ -2319,6 +2355,9 @@ class TranscriptWindow(TranscriptShell):
         self._editor_slot = QVBoxLayout()
         self._editor_slot.setContentsMargins(PAD, 0, PAD, 0)
         self._editor_slot.setSpacing(0)
+        self.save_strip: SaveStripWidget | None = None
+        self.list.on_save_strip = self.open_save_strip_for_line
+        self.list.on_drag_select = self.open_save_strip_for_selection
         column.addLayout(self._editor_slot)
         self.foot = QLabel(self)
         self.foot.setObjectName("transcript_window.foot")
@@ -2729,7 +2768,32 @@ class TranscriptWindow(TranscriptShell):
     def mount_editor(self, editor: QWidget) -> None:
         self._editor_slot.addWidget(editor)
 
+    def open_save_strip_for_line(self, line: Line) -> "SaveStripWidget | None":
+        from polyglotic_desktop.ui_next.save_strip_hosts import (
+            open_transcript_window_strip,
+        )
+
+        return open_transcript_window_strip(self, line_key=line.key)
+
+    def open_save_strip_for_selection(
+        self, start_key: int, start_char: int, end_key: int, end_char: int
+    ) -> "SaveStripWidget | None":
+        from polyglotic_desktop.ui_next.save_strip_hosts import (
+            open_transcript_window_strip,
+        )
+
+        return open_transcript_window_strip(
+            self, char_selection=(start_key, start_char, end_key, end_char)
+        )
+
+    def close_save_strip(self) -> None:
+        strip = self.save_strip
+        if strip is not None and isValid(strip):
+            strip.close_strip()
+        self.save_strip = None
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.close_save_strip()
         if self.list.editing is not None:
             self.list.editing.close_editor()
         if self.live_player is not None:

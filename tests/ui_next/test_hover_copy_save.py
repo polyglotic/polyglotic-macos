@@ -84,6 +84,18 @@ def _mean_luma(image: QImage, x: int, y: int) -> float:
     return 0.2126 * pixel.red() + 0.7152 * pixel.green() + 0.0722 * pixel.blue()
 
 
+def _confirm_strip(host: object, *, only_line: int | None = None) -> None:
+    strip = getattr(host, "save_strip", None)
+    if strip is not None and strip.isVisible():
+        if only_line is not None:
+            for item in strip.state.lines:
+                if item.line_key == only_line and item.words:
+                    strip.state.set_start(item.words[0].index)
+                    strip.state.set_end(item.words[-1].index)
+                    break
+        strip.save_button.click()
+
+
 # -- hover tint & side Save / Copy buttons ---------------------------------------------
 
 
@@ -303,6 +315,7 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     assert shown.line_save_button.isVisible() and shown.line_save_button.isEnabled()
 
     shown.line_save_button.click()
+    _confirm_strip(shown, only_line=target_line.key)
     qapp.processEvents()
 
     (saved,) = vocabulary.sentences
@@ -323,6 +336,7 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     assert opened == [(cards.tools(windows).language, saved.id)]
 
     shown.line_save_button.click()
+    _confirm_strip(shown)
     qapp.processEvents()
 
     assert vocabulary.sentences == []
@@ -376,6 +390,7 @@ def test_a_caption_unsaved_on_the_words_page_empties_its_bookmark(
     mouse(shown, "move", rect.center(), held=False)
     qapp.processEvents()
     shown.line_save_button.click()
+    _confirm_strip(shown)
     vocabulary = cards.tools(windows).vocabulary
     (saved,) = vocabulary.sentences
     assert saved_key(line) in shown._saved_occurrences
@@ -410,6 +425,7 @@ def test_a_save_click_is_within_a_clicks_budget_beside_many_saved_sentences(
 
     def click() -> None:
         shown.line_save_button.click()
+        _confirm_strip(shown)
         shown.line_actions.repaint()
 
     within(budgets.CLICK, lambda: sampled(qapp, [click] * 6))
@@ -434,6 +450,7 @@ def test_caption_bookmark_uses_its_button_slot_and_updates_transcript_saved(
     slot = caption.canvas.mapFromGlobal(trailing.mapToGlobal(trailing.rect().center()))
     assert slot.x() > tile.right()
     caption.line_save_button.click()
+    _confirm_strip(caption, only_line=line.key)
 
     assert transcript.saved_tab.text() == "Saved (1)"
     transcript.saved_tab.click()
@@ -488,6 +505,7 @@ def test_transcript_bookmark_fills_and_unsaves_on_second_click(
         "我的电脑又卡了，我得重新启动。\nMy computer froze again, I have to restart it."
     )
     QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    _confirm_strip(shown.window())
     assert saved_key(line) in shown._saved_occurrences
     assert len(vocabulary.sentences) == 1
     assert shown.line_menu(line).actions()[0].text() == "Unsave caption"
@@ -538,12 +556,14 @@ def test_transcript_undo_restores_the_edit_category_and_recorded_clip(
     save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
     assert save is not None and save.isVisible()
     QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    _confirm_strip(shown.window())
     (sentence,) = vocabulary.sentences
     assert clips.recorded == {sentence.id}
     edited = vocabulary.edit_sentence(
         sentence.id, "Edited original", "Edited translation"
     )
 
+    QTest.mouseMove(shown, QPoint(25, round(rect.center().y())))
     QTest.mouseClick(save, Qt.MouseButton.LeftButton)
     assert vocabulary.sentences == []
     toast = shown.window().findChild(Toast, "transcript_window.undo")
@@ -611,6 +631,7 @@ def test_live_transcript_save_asks_for_the_lines_clip(
     save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
     assert save is not None and save.isVisible()
     QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+    _confirm_strip(shown.window(), only_line=line.key)
     (sentence,) = vocabulary.sentences
     assert clips.asked == [(sentence.id, ((line.source, line.caption_id),))]
 
@@ -651,6 +672,7 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
         qapp.processEvents()
         assert cap_win.line_save_button.isVisible()
         cap_win.line_save_button.click()
+        _confirm_strip(cap_win)
         qapp.processEvents()
         recorder.drain()
         assert len(vocabulary.sentences) == 1
@@ -664,6 +686,7 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
         save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
         assert save is not None and save.isVisible()
         QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+        _confirm_strip(shown.window(), only_line=tr_line.key)
         qapp.processEvents()
         recorder.drain()
         assert len(vocabulary.sentences) == 2
@@ -713,12 +736,14 @@ def test_clipping_off_keeps_no_clip_from_either_caption_or_live_transcript_save(
         qapp.processEvents()
         assert cap_win.line_save_button.isVisible()
         cap_win.line_save_button.click()
+        _confirm_strip(cap_win)
         qapp.processEvents()
 
         QTest.mouseMove(shown, QPoint(24, round(tr_rect.center().y())))
         save = shown.findChild(QToolButton, "transcript_window.line_actions.save")
         assert save is not None and save.isVisible()
         QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+        _confirm_strip(shown.window())
         qapp.processEvents()
         recorder.drain()
 

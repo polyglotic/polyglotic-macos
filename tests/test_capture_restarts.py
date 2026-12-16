@@ -28,6 +28,16 @@ def test_a_long_run_before_failing_starts_from_the_first_wait_again() -> None:
     assert backoff.failed(ran=1.0) == 2 * FIRST_SEC
 
 
+def test_capture_keeps_retrying_after_2000_failures() -> None:
+    backoff = Backoff()
+    waits = [backoff.failed() for _ in range(2_000)]
+    assert waits[:5] == [1, 2, 4, 8, 16]
+    assert all(wait == 30.0 for wait in waits[5:])
+    assert backoff.failures == 2_000
+    assert backoff.failed(ran=60.0) == 1.0
+    assert backoff.failures == 1
+
+
 class Refused(OSError):
     """An OSError carrying Windows' code, as ctypes raises one there (only
     Windows fills `winerror` from OSError's arguments)."""

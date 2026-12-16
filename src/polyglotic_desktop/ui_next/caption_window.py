@@ -162,7 +162,7 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.core.shared.language_rules import ReadingLine, rules
 from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans, trace
-from polyglotic_desktop.ports.history import LineRef
+from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ui_next import audio_clips, reading_lines, style
 from polyglotic_desktop.ui_next import maintenance as maintenance_words
 from polyglotic_desktop.ui_next.above_all import (
@@ -389,6 +389,7 @@ from polyglotic_desktop.ui_next.views.tone import (
 
 if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.joined_window import JoinedWindow
+    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
 
 log = logging.getLogger(__name__)
 
@@ -1590,6 +1591,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._undo_unsave = UndoUnsave()
         self._line_speaker: LineSpeaker | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
+        self.archive_row_for: Callable[[LineRef], SessionLine | None] = lambda _ref: (
+            None
+        )
         self._line_karaoke = CanvasLineKaraoke(
             self,
             lines=lambda: self.view.lines,
@@ -1711,6 +1715,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._hovered_line: int | None = None
         """The caption block currently hovered (polyglotic-hq 950)."""
         self._clicked_line: int | None = None
+        self.save_strip: SaveStripWidget | None = None
+        """Slim non-modal Save Strip (3055), created lazily on Save/drag."""
         self.canvas = Canvas(self, view, motion_reduced=lambda: reduced_motion())
         self._readings = reading_lines.sources(learner) if learner else None
         """Where its rows' reading lines come from (369): every word's, or
@@ -2945,6 +2951,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._follow_live()
 
     def _follow_live(self) -> None:
+        if self.save_strip is not None:
+            self.close_save_strip()
+            return
         # Returning live ends the current hover gesture.  Keep it ended until
         # the pointer is seen off the words again: during the glide home, words
         # can otherwise move underneath a stationary pointer and recreate the
@@ -4619,6 +4628,8 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         self._press_left(event)
 
     def _press_left(self, event: QMouseEvent, hit: _PointerHit | None = None) -> None:
+        if self.save_strip is not None and isValid(self.save_strip):
+            self.close_save_strip()
         activate_caption_window(self)
         self.held.clear()  # a click elsewhere, or a drag of its own
         pos = event.position()
@@ -5141,13 +5152,18 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         already = self._saved_occurrences.pop(occurrence_key, None)
         if already is not None:
             saved_vocabulary, sentence_id = already
+            bound_keys = [occurrence_key]
+            for other_key, (other_vocab, other_id) in list(
+                self._saved_occurrences.items()
+            ):
+                if other_id == sentence_id and other_vocab is saved_vocabulary:
+                    self._saved_occurrences.pop(other_key, None)
+                    bound_keys.append(other_key)
             saved = saved_vocabulary.sentence(sentence_id)
-            saved_vocabulary.unsave_sentence(sentence_id, keep_clip=True)
+            saved_vocabulary.unsave_sentence(sentence_id, keep_clip=saved is not None)
             if saved is not None:
                 self._undo_unsave.offer(
-                    lambda: self._restore_unsaved(
-                        occurrence_key, saved_vocabulary, saved
-                    ),
+                    lambda: self._restore_unsaved(bound_keys, saved_vocabulary, saved),
                     lambda: saved_vocabulary.delete_sentence_clip(sentence_id),
                 )
                 show_toast(
@@ -5158,8 +5174,6 @@ QToolButton:focus {{ border-color: {ink.text}; }}
                     action=self.undo_unsave,
                     expired=self._undo_unsave.clear,
                 )
-            else:
-                saved_vocabulary.delete_sentence_clip(sentence_id)
             self._bookmarks.changed.emit()
             return True
 
@@ -5214,9 +5228,12 @@ QToolButton:focus {{ border-color: {ink.text}; }}
             or occurrence_key in self._saved_occurrences
         )
 
-    def _restore_unsaved(self, occurrence_key: SavedKey, vocabulary, sentence) -> None:
+    def _restore_unsaved(
+        self, occurrence_keys: Sequence[SavedKey], vocabulary, sentence
+    ) -> None:
         vocabulary.restore_sentence(sentence)
-        self._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
+        for key in occurrence_keys:
+            self._saved_occurrences.setdefault(key, (vocabulary, sentence.id))
         self._bookmarks.changed.emit()
 
     def undo_unsave(self) -> bool:
@@ -5257,9 +5274,40 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         self._saved_occurrences[occurrence_key] = (vocabulary, sentence.id)
         return True
 
+    def open_save_strip(
+        self,
+        key: int | None = None,
+        *,
+        char_selection: tuple[int, int, int, int] | None = None,
+        sentence: object = None,
+        at: QPoint | None = None,
+    ) -> "SaveStripWidget | None":
+        """Open the slim non-modal Save Strip (3055) for a line or drag range."""
+        from polyglotic_desktop.ui_next.save_strip_hosts import (
+            open_caption_window_strip,
+        )
+
+        return open_caption_window_strip(
+            self,
+            line_key=key,
+            char_selection=char_selection,
+            sentence=sentence,  # type: ignore[arg-type]
+            at=at,
+        )
+
+    def close_save_strip(self) -> None:
+        strip = self.save_strip
+        if strip is not None and isValid(strip):
+            strip.close_strip()
+        self.save_strip = None
+
     def _save_hovered_line(self) -> None:
-        if self._hovered_line is not None:
+        if self._hovered_line is None:
+            return
+        if self._saved_line(self._hovered_line):
             self.save_line(self._hovered_line)
+        else:
+            self.open_save_strip(self._hovered_line)
 
     def sentence_save_state(self, key: int) -> bool | None:
         """Whether caption `key` is saved, or None when saving is unavailable."""
@@ -5491,6 +5539,17 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         if selecting.across:  # a selection: held, no lookup
             self.held.hold()
             self.setCursor(Qt.CursorShape.PointingHandCursor)
+            sel = self.held.selection
+            if sel is not None and self.learner is not None:
+                self.open_save_strip(
+                    char_selection=(
+                        sel.anchor.caption,
+                        sel.anchor.char,
+                        sel.focus.caption,
+                        sel.focus.char,
+                    ),
+                    at=at,
+                )
             return
         selection, self.canvas.selection = self.canvas.selection, None
         if selection is not None:
@@ -5506,6 +5565,20 @@ QToolButton:focus {{ border-color: {ink.text}; }}
                     )
                 )
                 self.canvas.update()
+                if (
+                    kind is RowKind.ORIGINAL
+                    and self.learner is not None
+                    and " " in self.held.text().strip()
+                ):
+                    self.open_save_strip(
+                        char_selection=(
+                            selection.key,
+                            selection.start,
+                            selection.key,
+                            selection.end,
+                        ),
+                        at=at,
+                    )
                 return
             self.canvas.update()
         if not selecting.lookup:
@@ -5554,6 +5627,21 @@ QToolButton:focus {{ border-color: {ink.text}; }}
         ):
             event.accept()
             return
+        if (
+            self.save_strip is not None
+            and isValid(self.save_strip)
+            and self.save_strip.isVisible()
+            and (
+                event.key() in (Qt.Key.Key_Escape, Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                or (
+                    bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
+                    and event.key() in (Qt.Key.Key_Left, Qt.Key.Key_Right)
+                )
+            )
+        ):
+            self.save_strip.keyPressEvent(event)
+            if event.isAccepted():
+                return
         if event.key() == Qt.Key.Key_Escape:
             self._clicked_line = None
         if self._navigation_key(event):

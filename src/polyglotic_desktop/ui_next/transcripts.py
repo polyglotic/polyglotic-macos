@@ -628,6 +628,7 @@ class Transcripts(QObject):
         # As for live caption windows, History can be wired after this window
         # exists; do not retain the manager's start-up placeholder.
         shown.list.line_for = lambda caption_id: self.windows.line_for(caption_id)
+        shown.list.archive_row_for = self._archive_row_for
         shown.list.sentence_vocabulary = lambda language, save: (
             self.windows.sentence_vocabulary(language, save)
         )
@@ -662,6 +663,18 @@ class Transcripts(QObject):
         shown.list.set_tone(self.windows.look)
         shown.list.use_say_it(self.say_it)
         return shown
+
+    def _archive_row_for(self, ref: LineRef) -> SessionLine | None:
+        if self._recordings is not None:
+            try:
+                rows = self._recordings.open_at(
+                    ref.session_id, ref.line_number, limit=1
+                )
+            except Exception:  # noqa: BLE001 - archive unavailable
+                rows = []
+            if rows and rows[0].number == ref.line_number:
+                return rows[0]
+        return self.windows.archive_row_for(ref)
 
     def _has_recorded_line(self, shown: TranscriptWindow, line: Line) -> bool:
         if line.live or line.source != shown.transcript.source:

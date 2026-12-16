@@ -20,18 +20,20 @@ import time
 from collections.abc import Mapping, MutableMapping
 from pathlib import Path
 
-APP_FOLDER = "Polyglotic"
+from polyglotic_desktop.core.releases.identity import current
+
+APP_FOLDER = current().data_folder
 """The app ID (ENGINEERING.md, "Releases"), as the other OSes' folders."""
 
 _IMPORTED = time.monotonic()
 
 
 def _base(
-    variable: str, fallback: str, environ: Mapping[str, str], home: Path | None
+    variable: str, fallback: str, environ: Mapping[str, str] | None, home: Path | None
 ) -> Path:
     """An XDG base directory: the variable if it holds an absolute path (the
     specification ignores a relative one), else its fallback under home."""
-    given = environ.get(variable, "")
+    given = (os.environ if environ is None else environ).get(variable, "")
     if given and Path(given).is_absolute():
         return Path(given)
     return (home or Path.home()) / fallback
@@ -43,8 +45,7 @@ def data_folder(
     """The user's own files - settings, learning data, the outbox, the log -
     in `$XDG_DATA_HOME/Polyglotic`, by default `~/.local/share/Polyglotic`:
     replacing or deleting the AppImage leaves them alone."""
-    env = os.environ if environ is None else environ
-    return _base("XDG_DATA_HOME", ".local/share", env, home) / APP_FOLDER
+    return _base("XDG_DATA_HOME", ".local/share", environ, home) / APP_FOLDER
 
 
 def cache_folder(
@@ -52,8 +53,7 @@ def cache_folder(
 ) -> Path:
     """What can be fetched again (the verified update feed, its packages):
     `$XDG_CACHE_HOME/Polyglotic`, by default `~/.cache/Polyglotic`."""
-    env = os.environ if environ is None else environ
-    return _base("XDG_CACHE_HOME", ".cache", env, home) / APP_FOLDER
+    return _base("XDG_CACHE_HOME", ".cache", environ, home) / APP_FOLDER
 
 
 def runtime_folder(

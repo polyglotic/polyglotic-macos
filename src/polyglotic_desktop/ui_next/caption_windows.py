@@ -142,7 +142,7 @@ from polyglotic_desktop.core.shared.language_rules import rules
 from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.capture import CaptureIssue
-from polyglotic_desktop.ports.history import LineRef
+from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ports.settings import SettingsStore
 from polyglotic_desktop.ports.system import KeyState, OnTop
 from polyglotic_desktop.ports.word_breaks import WordBreaks
@@ -346,6 +346,9 @@ class CaptionWindows(QObject):
         self.on_closed_session_end: Callable[[str, int, int], None] | None = None
         self._closed_end_notify: Callable[[], None] | None = None
         self.line_for: Callable[[object], LineRef | None] = lambda _key: None
+        self.archive_row_for: Callable[[LineRef], SessionLine | None] = lambda _ref: (
+            None
+        )
         self.sentence_vocabulary: SentenceVocabulary = self._current_sentence_vocabulary
         self.card = (
             LookupCard(learner, keys, act=self._learning_action)
@@ -695,6 +698,7 @@ class CaptionWindows(QObject):
         # History is wired after the interface is built.  Resolve through the
         # manager so a window made during that build sees the later wiring.
         window.line_for = lambda caption_id: self.line_for(caption_id)
+        window.archive_row_for = lambda ref: self.archive_row_for(ref)
         window.sentence_vocabulary = lambda language, save: self.sentence_vocabulary(
             language, save
         )

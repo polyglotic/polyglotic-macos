@@ -183,7 +183,7 @@ def test_recent_row_uses_untitled_and_omits_zero_counts(
     assert opened == ["session-untitled"]
 
 
-@pytest.mark.row(77)
+@pytest.mark.row(75, 77)
 def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
     page, commands = home(
         Picker(
@@ -210,14 +210,16 @@ def test_a_row_per_captioned_app_and_the_add_list(qapp: QApplication) -> None:
     card.add_rows["Spotify"].add.click()
     card.rows["discord"].stop.click()
     card.rows["discord"].captions.click()
+    card.rows["discord"].transcript.click()
     card.rows["player"].transcript.click()
     card.rows["discord"].mic.click()
-    assert [name for name, _ in commands.asked] == [
-        "add",
-        "remove",
-        "show_window",
-        "open_transcript",
-        "set_show_mic",
+    assert commands.asked == [
+        ("add", ("Spotify",)),
+        ("remove", ("discord",)),
+        ("show_window", ("discord",)),
+        ("open_transcript", ("discord",)),
+        ("open_transcript", ("player",)),
+        ("set_show_mic", ("discord", True)),
     ]
     page.close()
     page.deleteLater()
@@ -955,7 +957,7 @@ def test_the_machine_made_line_is_the_sidebars_quietest(qapp: QApplication) -> N
 
 
 def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -> None:
-    """Home, Words, Account, Settings, Help, Quit, then the page's controls."""
+    """Start captions, Home, Words, Account, Settings, Help, Quit, then the page's controls."""
     from tests.ui_next.made_up import tab_stops
 
     window = MainWindow(QAction("Quit"))
@@ -971,9 +973,13 @@ def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -
         window.activateWindow()
         qapp.processEvents()
         sidebar = [
-            window.nav_buttons[key]
-            for key in ("home", "words", "account", "settings", "help")
-        ] + [window.quit_button]
+            window.start_captions_button,
+            *(
+                window.nav_buttons[key]
+                for key in ("home", "words", "account", "settings", "help")
+            ),
+            window.quit_button,
+        ]
         add_spotify = page.picker_card.add_rows["Spotify"].add
         focus = qapp.focusWidget()
         visited: list[QWidget] = []
@@ -1311,6 +1317,7 @@ def test_addable_rows_are_reused_when_available_apps_change(
         page.deleteLater()
 
 
+@pytest.mark.row(75)
 def test_home_live_row_shows_duration_saved_and_new_words_with_stable_geometry(
     qapp: QApplication,
 ) -> None:

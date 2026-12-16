@@ -742,12 +742,33 @@ QCheckBox {{ spacing: 8px; }}
 {sidebar_live}
 #sidebar\\.live_strip, QPushButton[liveStrip="true"] {{
     border-radius: 8px; text-align: left;
-    padding: 7px {px(24)}px 7px {px(26)}px; margin-bottom: 8px;
+    padding: 7px {px(36)}px 7px {px(26)}px; margin-bottom: 8px;
     color: {TEXT}; font-size: {px(12)}px; font-weight: 600;
 }}
-QPushButton[liveStrip="true"]:hover:enabled {{
+#sidebar\\.start_captions, QPushButton[startCaptions="true"] {{
+    background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_FILL_ALPHA)};
+    border: 1px solid {rgba(t["SUCCESS"], 0.42)}; border-radius: 8px; text-align: left;
+    padding: 8px {px(12)}px 8px {px(28)}px; margin-bottom: 8px;
+    color: {TEXT}; font-size: {px(12)}px; font-weight: 600;
+}}
+QPushButton[startCaptions="true"]:hover:enabled {{ background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)}; }}
+QPushButton[startCaptions="true"]:pressed:enabled {{ background: {SURFACE_3}; }}
+QPushButton[startCaptions="true"]:hover:enabled, QPushButton[liveStrip="true"]:hover:enabled {{
     border-color: {t["SUCCESS"]};
 }}
+QToolButton[liveStop="true"] {{
+    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0;
+}}
+QToolButton[liveStop="true"]:hover {{ background: {rgba(t["DANGER"], 0.16)}; border-color: {rgba(t["DANGER"], 0.55)}; }}
+QToolButton[liveStop="true"]:pressed {{ background: {rgba(t["DANGER"], 0.26)}; }}
+QToolButton[liveStop="true"]:focus {{ border-color: {FOCUS}; }}
+QPushButton[liveBarStop="true"] {{
+    background: {SURFACE_2}; border: 1px solid {rgba(t["DANGER"], 0.55)}; border-radius: 8px;
+    padding: 3px {px(10)}px; color: {TEXT}; font-size: {px(12)}px; font-weight: 600;
+}}
+QPushButton[liveBarStop="true"]:hover {{ background: {rgba(t["DANGER"], 0.14)}; border-color: {rgba(t["DANGER"], 0.60)}; }}
+QPushButton[liveBarStop="true"]:pressed {{ background: {rgba(t["DANGER"], 0.24)}; }}
+QPushButton[liveBarStop="true"]:focus {{ border-color: {FOCUS}; }}
 QPushButton[liveStrip="true"]:checked {{
     background: {rgba(t["SUCCESS"], SIDEBAR_LIVE_HOVER_ALPHA)};
     border-color: {t["SUCCESS"]};

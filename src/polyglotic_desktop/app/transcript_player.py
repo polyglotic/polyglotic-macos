@@ -92,12 +92,51 @@ def silence_skips(
     return tuple(skips)
 
 
+SMART_BACK_THRESHOLD_MS = 750
+
+
+def caption_activity_segments(
+    caption_ranges: Sequence[tuple[int, int]],
+    recorded_ranges: Sequence[tuple[float, float]],
+) -> tuple[tuple[float, float], ...]:
+    """Return merged caption intervals clipped to recorded audio stretches."""
+    captions = merge_caption_ranges(caption_ranges)
+    if not captions or not recorded_ranges:
+        return ()
+    recorded = sorted((max(0.0, s), e) for s, e in recorded_ranges if e > max(0.0, s))
+    if not recorded:
+        return ()
+    clipped: list[tuple[float, float]] = []
+    rec_idx = 0
+    for c_start, c_end in captions:
+        cs, ce = float(c_start), float(c_end)
+        while rec_idx < len(recorded) and recorded[rec_idx][1] <= cs:
+            rec_idx += 1
+        j = rec_idx
+        while j < len(recorded) and recorded[j][0] < ce:
+            s = max(cs, recorded[j][0])
+            e = min(ce, recorded[j][1])
+            if e > s:
+                clipped.append((s, e))
+            j += 1
+    return tuple(clipped)
+
+
 def adjacent_caption_start(
     caption_ranges: Sequence[tuple[int, int]],
     position_ms: int,
     direction: int,
+    *,
+    smart_back_ms: int = SMART_BACK_THRESHOLD_MS,
 ) -> int | None:
-    """Return the start time of the previous (``< 0``) or next (``> 0``) caption."""
+    """Return the start time of the previous (``< 0``) or next (``> 0``) caption.
+
+    When stepping backward from inside a caption strictly more than
+    ``smart_back_ms`` past its start (or from silence after a caption),
+    return that caption's start; within ``smart_back_ms`` of its start,
+    step to the preceding caption (or the first caption's start if none
+    precedes it).
+    """
     ordered = sorted((max(0, s), max(0, e)) for s, e in caption_ranges if e >= s)
     if not ordered or direction == 0:
         return None
@@ -107,10 +146,13 @@ def adjacent_caption_start(
         return ordered[idx + 1][0] if idx + 1 < len(ordered) else None
     if idx < 0:
         return None
-    if position_ms > starts[idx] and position_ms >= ordered[idx][1]:
-        return starts[idx]
+    current_start = starts[idx]
+    if position_ms > current_start and (
+        position_ms >= ordered[idx][1] or position_ms - current_start > smart_back_ms
+    ):
+        return current_start
     # Simultaneous rows share a stop. Keep all rows for word highlighting.
-    first = bisect_left(starts, starts[idx])
+    first = bisect_left(starts, current_start)
     if first > 0:
         return starts[first - 1]
     return ordered[0][0] if position_ms > ordered[0][0] else None

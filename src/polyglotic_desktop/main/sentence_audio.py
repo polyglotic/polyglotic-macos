@@ -86,9 +86,20 @@ class OwnedSentenceClips:
         pending = getattr(archive, "audio_deletion_pending", None)
         if callable(pending) and pending(sentence.session_id):
             return None
+        exact_start = sentence.clip_start_ms
+        exact_end = sentence.clip_end_ms
+        has_exact = (
+            exact_start is not None
+            and exact_end is not None
+            and exact_start >= 0
+            and exact_end > exact_start
+        )
         if self._live_span is not None:
             live = self._live_span(sentence.session_id, sentence.line_number)
             if live is not None:
+                if has_exact:
+                    assert exact_start is not None and exact_end is not None
+                    return (live[0], live[1], exact_start, exact_end, live[4])
                 return live
         if archive is None:
             return None
@@ -99,12 +110,9 @@ class OwnedSentenceClips:
         if not rows or rows[0].number != sentence.line_number:
             return None
         row = rows[0]
-        if (
-            row.start_ms is None
-            or row.end_ms is None
-            or row.start_ms < 0
-            or row.end_ms <= row.start_ms
-        ):
+        start_ms = exact_start if has_exact else row.start_ms
+        end_ms = exact_end if has_exact else row.end_ms
+        if start_ms is None or end_ms is None or start_ms < 0 or end_ms <= start_ms:
             return None
         try:
             header = archive.get_session(sentence.session_id)
@@ -116,11 +124,17 @@ class OwnedSentenceClips:
         if not source_id:
             return None
         label = header.title if header is not None and header.title else source_id
-        return (sentence.session_id, source_id, row.start_ms, row.end_ms, label)
+        return (sentence.session_id, source_id, start_ms, end_ms, label)
 
-    def save_sentence(self, key: str, captions: CaptionRefs) -> None:
+    def _cut_or_save(self, key: str, captions: CaptionRefs, *, replace: bool) -> None:
         sentence = self._find_sentence(key)
         span = self._resolve_span(sentence)
+        has_exact = (
+            sentence is not None
+            and sentence.clip_start_ms is not None
+            and sentence.clip_end_ms is not None
+            and sentence.clip_end_ms > sentence.clip_start_ms
+        )
         if span is not None:
             sid, src, s0, s1, label = span
             archived_ref = (
@@ -129,11 +143,34 @@ class OwnedSentenceClips:
                 and len(captions) == 1
                 and captions[0][1] == str(sentence.line_number)
             )
-            if not captions or (archived_ref and self._clips.session_of(src) != sid):
-                self._clips.save_sentence_span(key, sid, src, s0, s1, label=label)
+            if (
+                has_exact
+                or replace
+                or not captions
+                or (archived_ref and self._clips.session_of(src) != sid)
+            ):
+                self._clips.save_sentence_span(
+                    key,
+                    sid,
+                    src,
+                    s0,
+                    s1,
+                    margin_ms=0 if has_exact else None,
+                    label=label,
+                    replace=replace,
+                )
                 return
         if captions:
-            self._clips.save_sentence(key, captions, fallback_span=span)
+            self._clips.save_sentence(
+                key, captions, fallback_span=span, replace=replace
+            )
+
+    def save_sentence(self, key: str, captions: CaptionRefs) -> None:
+        self._cut_or_save(key, captions, replace=False)
+
+    def replace_sentence(self, key: str, captions: CaptionRefs) -> None:
+        """Re-cut an adjusted sentence's owned clip atomically (3055/3062)."""
+        self._cut_or_save(key, captions, replace=True)
 
     def mark_sentence_removed(self, key: str) -> None:
         self._clips.mark_sentence_removed(key)

@@ -244,6 +244,18 @@ SEEDS: dict[str, tuple[dict[str, object], ...]] = {
             "line_number": 7,
         },
     ),
+    "saved_sentence_spans": (
+        {
+            "sentence_id": "fixture-sentence-1",
+            "start_line_id": "7",
+            "start_word_index": 0,
+            "end_line_id": "7",
+            "end_word_index": 2,
+            "clip_start_ms": 1200,
+            "clip_end_ms": 2800,
+            "edited_text": None,
+        },
+    ),
     "curriculum_words": (
         {
             "entry_id": FORGOTTEN,
@@ -317,6 +329,18 @@ UNREADABLE: dict[str, tuple[dict[str, object], ...]] = {
             "sentence_id": "fixture-sentence-line-garbled",
             "session_id": "fixture-history-session",
             "line_number": "seventh",
+        },
+    ),
+    "saved_sentence_spans": (
+        {
+            "sentence_id": "fixture-sentence-span-garbled",
+            "start_line_id": "7",
+            "start_word_index": "first",
+            "end_line_id": "7",
+            "end_word_index": 2,
+            "clip_start_ms": 1200,
+            "clip_end_ms": 2800,
+            "edited_text": None,
         },
     ),
     "statuses": (

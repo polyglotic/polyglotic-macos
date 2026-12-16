@@ -239,9 +239,59 @@ def window_state(_was: Any = None) -> dict[str, Any]:
 # -- the popovers ---------------------------------------------------------------------
 
 
+def _popover_segmented(
+    captions: Any,
+    popover: Any,
+    where: str,
+    reopen: Any,
+    row_name: str,
+    seg: Segmented,
+) -> kit.Step:
+    """Click each alternative in a popover `Segmented` control, restoring the
+    original selection after each one."""
+    selected = next((b for b in seg.buttons if b.isChecked()), None)
+    for i, button in enumerate(seg.buttons):
+        if button is selected or not button.isVisible() or not button.isEnabled():
+            continue
+        if not alive(popover) or not alive(button):
+            SWEEP["notes"].append(f"{where}: {row_name}: the popover went")
+            return
+        label = name_of(button)
+        if not popover.isVisible():
+            reopen()
+            yield kit.pause(0.6)
+        change = Change(where, f"{row_name}: {label}")
+        try:
+            click(button)
+        except RuntimeError:
+            continue
+        yield kit.pause(0.5)
+        pressed: dict[str, Any] = {
+            "window": window_state(captions),
+            "checked": button.isChecked(),
+        }
+        change.done(pressed, shot(kit.caption_window(), f"{where}-{row_name}-{i}"))
+        if selected is None:
+            continue
+        if not alive(popover) or not alive(selected):
+            SWEEP["notes"].append(f"{where}: {row_name}: the popover went")
+            return
+        back = Change(where, f"{row_name}: {label} back")
+        if not popover.isVisible():
+            reopen()
+            yield kit.pause(0.6)
+        try:
+            click(selected)
+        except RuntimeError:
+            continue
+        yield kit.pause(0.4)
+        back.done({"checked": selected.isChecked()})
+
+
 def popover_rows(captions: Any, popover: Any, where: str, reopen: Any) -> kit.Step:
     """Each row's buttons: a chip opens its list - another choice picked,
-    then the first back; a switch or A-/A+ pressed and pressed back."""
+    then the first back; a segmented control tries each other option and
+    restores the original; a switch or A-/A+ pressed and pressed back."""
     for row_name, row in list(popover.rows.items()):
         if row_name in (
             "stop",
@@ -252,10 +302,27 @@ def popover_rows(captions: Any, popover: Any, where: str, reopen: Any) -> kit.St
             "copy_all",
         ):
             continue
+        segmented = [
+            s for s in (row, *row.findChildren(Segmented)) if isinstance(s, Segmented)
+        ]
+        segmented_buttons = {id(b) for seg in segmented for b in seg.buttons}
+        for seg in segmented:
+            if not alive(popover) or not alive(seg):
+                SWEEP["notes"].append(f"{where}: {row_name}: the popover went")
+                return
+            if seg.isVisible() and seg.isEnabled():
+                yield from _popover_segmented(
+                    captions, popover, where, reopen, row_name, seg
+                )
+        if not alive(popover) or not alive(row):
+            return
         found = [row, *row.findChildren(QPushButton)]  # a switch row is its button
         buttons = [
             b for b in found
-            if isinstance(b, QPushButton) and b.isVisible() and b.isEnabled()
+            if isinstance(b, QPushButton)
+            and id(b) not in segmented_buttons
+            and b.isVisible()
+            and b.isEnabled()
         ]  # fmt: skip
         for i, button in enumerate(buttons):
             if not alive(popover) or not alive(button):

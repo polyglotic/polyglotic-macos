@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import sqlite3
 import threading
 from collections.abc import Callable, Iterator
 from typing import TYPE_CHECKING
@@ -98,7 +99,10 @@ def wire_sentence_playback(
         )
         row = None
         if archive is not None and ref is not None and not deleted:
-            rows = archive.open_at(ref.session_id, ref.line_number, limit=1)
+            try:
+                rows = archive.open_at(ref.session_id, ref.line_number, limit=1)
+            except (RuntimeError, OSError, sqlite3.Error):
+                rows = []
             if rows and rows[0].number == ref.line_number:
                 row = rows[0]
 
@@ -110,6 +114,37 @@ def wire_sentence_playback(
             and target.caption_id
         ):
             held_clip = clips.held_clip(target.source_id, target.caption_id)
+
+        if (
+            not deleted
+            and target.clip_start_ms is not None
+            and target.clip_end_ms is not None
+            and target.clip_end_ms > target.clip_start_ms
+            and ref is not None
+        ):
+            recorded, open_live = _open_recorded(
+                ref.session_id,
+                (row.source_id if row is not None else "") or target.source_id,
+            )
+            span = session_line_slice(
+                recorded,
+                target.clip_start_ms,
+                target.clip_end_ms,
+                margin_ms=0,
+                open_live=open_live,
+            )
+            if span is not None and recorded is not None:
+                clip_start, clip_end = span
+                return RecordingSlice(
+                    recorded=recorded,
+                    start_ms=clip_start,
+                    end_ms=clip_end,
+                    line_start_ms=target.clip_start_ms,
+                    line_end_ms=target.clip_end_ms,
+                    words_json=row.words_json if row is not None else "",
+                    heard_original=row.original if row is not None else target.text,
+                    session_id=ref.session_id,
+                )
 
         if held_clip is not None or (
             target.sentence_id is not None and clips.has(target.sentence_id)
@@ -132,6 +167,38 @@ def wire_sentence_playback(
                 clip_key=target.sentence_id,
                 session_id=ref.session_id if ref is not None else None,
             )
+
+        if (
+            not deleted
+            and ref is not None
+            and sentence is not None
+            and sentence.clip_start_ms is not None
+            and sentence.clip_end_ms is not None
+            and sentence.clip_end_ms > sentence.clip_start_ms
+        ):
+            recorded, open_live = _open_recorded(
+                ref.session_id,
+                (row.source_id if row is not None else "") or target.source_id,
+            )
+            span = session_line_slice(
+                recorded,
+                sentence.clip_start_ms,
+                sentence.clip_end_ms,
+                margin_ms=0,
+                open_live=open_live,
+            )
+            if span is not None and recorded is not None:
+                clip_start, clip_end = span
+                return RecordingSlice(
+                    recorded=recorded,
+                    start_ms=clip_start,
+                    end_ms=clip_end,
+                    line_start_ms=sentence.clip_start_ms,
+                    line_end_ms=sentence.clip_end_ms,
+                    words_json=row.words_json if row is not None else "",
+                    heard_original=row.original if row is not None else target.text,
+                    session_id=ref.session_id,
+                )
 
         if (
             ref is None

@@ -34,6 +34,30 @@ def test_a_long_session_starts_the_backoff_again() -> None:
     assert reconnects.after(Ended(1006, lasted=60)) == RetryIn(1)
 
 
+@pytest.mark.parametrize("jitter", [0.0, 0.5, 1.0])
+def test_unreachable_server_keeps_full_jitter_after_2000_failures(
+    jitter: float,
+) -> None:
+    reconnects = always(jitter)
+    waits = [reconnects.after(Ended(None)) for _ in range(2_000)]
+    assert waits[:3] == [RetryIn(s * jitter) for s in (1, 2, 4)]
+    assert all(wait == RetryIn(8.0 * jitter) for wait in waits[3:])
+    assert reconnects.attempt == 2_000
+    assert reconnects.after(Ended(None, lasted=60.0)) == RetryIn(jitter)
+    assert reconnects.attempt == 1
+
+
+@pytest.mark.parametrize(("jitter", "fraction"), [(0.0, 0.5), (0.5, 0.75), (1.0, 1.0)])
+def test_app_keeps_retrying_after_2000_failures(jitter: float, fraction: float) -> None:
+    reconnects = always(jitter)
+    waits = [reconnects.after_failure(0) for _ in range(2_000)]
+    assert waits[:6] == [RetryIn(s * fraction) for s in (1, 2, 4, 8, 16, 32)]
+    assert all(wait == RetryIn(60.0 * fraction) for wait in waits[6:])
+    assert reconnects.failures == 2_000
+    assert reconnects.after_failure(lasted=60.0) == RetryIn(fraction)
+    assert reconnects.failures == 1
+
+
 @pytest.mark.parametrize("code", [1006, 1008, 1009, 1011, 4008, 4999])
 def test_codes_that_reconnect_with_backoff(code: int) -> None:
     assert always(0.25).after(Ended(code)) == RetryIn(0.25)

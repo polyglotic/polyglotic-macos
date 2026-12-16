@@ -38,11 +38,12 @@ import threading
 from pathlib import Path
 from typing import Any, Protocol
 
+from polyglotic_desktop.core.releases.identity import current
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 
 log = logging.getLogger(__name__)
 
-SERVICE = "Polyglotic/device"
+SERVICE = current().credential
 APP_ID = "io.polyglotic.Polyglotic"
 SCHEMA = f"{APP_ID}.Device"
 """libsecret's `xdg:schema` attribute: how a keyring's own window groups
@@ -53,6 +54,7 @@ SERVICE_PATH = "/org/freedesktop/secrets"
 CALL_SEC = 10.0
 PROMPT_SEC = 120.0
 """How long the learner has to answer the keyring's password box."""
+_NO_KEYRING_MSG = "no keyring: the token is kept in a file only you can read"
 NO_SERVICE = (
     "org.freedesktop.DBus.Error.ServiceUnknown",
     "org.freedesktop.DBus.Error.NameHasNoOwner",
@@ -97,7 +99,7 @@ def state_folder(
     env = os.environ if environ is None else environ
     given = env.get("XDG_STATE_HOME", "")
     base = Path(given) if given and Path(given).is_absolute() else None
-    return (base or (home or Path.home()) / ".local" / "state") / "Polyglotic"
+    return (base or (home or Path.home()) / ".local" / "state") / current().data_folder
 
 
 class FileKeyring:
@@ -365,7 +367,7 @@ class SecretServiceStore:
         try:
             return self._keyring.read(self._entry)
         except NoKeyring as e:
-            self._say("no keyring: the token is kept in a file only you can read", e)
+            self._say(_NO_KEYRING_MSG, e)
             try:
                 return self._fallback.read(self._entry)
             except OSError as f:
@@ -380,9 +382,7 @@ class SecretServiceStore:
             try:
                 self._keyring.write(self._entry, account, secret)
             except NoKeyring as e:
-                self._say(
-                    "no keyring: the token is kept in a file only you can read", e
-                )
+                self._say(_NO_KEYRING_MSG, e)
                 self._fallback.write(self._entry, account, secret)
             self._known, self._read_yet = (account, secret), True
 

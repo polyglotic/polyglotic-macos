@@ -1,0 +1,8 @@
+{
+  "by": 30,
+  "date": "2026-12-15",
+  "dimension": "physical_lines",
+  "new_ceiling": 174574,
+  "prior_ceiling": 174544,
+  "reason": "3240: Fix 3219 M1 edited multi-part fallback, M2 Esc undo_edit diff, L1 TranscriptWindow _undo_keys pruning"
+}

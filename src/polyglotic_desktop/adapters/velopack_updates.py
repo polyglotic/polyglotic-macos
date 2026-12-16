@@ -32,8 +32,8 @@ feed (polyglotic-hq 345).
 downloads in one folder for every user of the PC
 (`/var/tmp/velopack/Polyglotic/packages`), which the first user's update
 makes theirs alone (mode 755), so a second user's update can't download.
-Here each user's go in their own cache (`this_appimage`:
-`$XDG_CACHE_HOME/Polyglotic/packages`), given to Velopack as its locator.
+Here `this_appimage` gives Velopack a folder per user and build flavour
+(`$XDG_CACHE_HOME/Polyglotic/packages` for the release) through its locator.
 Velopack's start-up (`run_installer_hooks`) doesn't look there, so a
 downloaded update is applied as the app exits instead of at the next start
 (`VelopackUpdater.download`): the AppImage file is replaced in place once
@@ -58,6 +58,7 @@ from urllib.parse import urlsplit
 
 import velopack
 
+from polyglotic_desktop.core.releases.identity import current
 from polyglotic_desktop.ports.updates import (
     DownloadFailed,
     FeedUnreachable,
@@ -72,8 +73,8 @@ log = logging.getLogger(__name__)
 
 MAX_DELTAS = 10  # Velopack's default: more deltas than this, a full package
 NO_DELTAS = -1  # Velopack: full packages only
-APP_FOLDER = "Polyglotic"
-"""The app's own folder in the user's cache (the app ID, as on the others)."""
+APP_FOLDER = current().data_folder
+"""This build flavour's folder in the user's cache."""
 NOT_WRITABLE = "NotWritable"
 """`NotWritable`'s reason when the AppImage's folder can't take the new
 file (`AppImage.writable`)."""
@@ -86,10 +87,8 @@ def cache_folder(
 ) -> Path:
     """The user's cache on Linux: `$XDG_CACHE_HOME`, or `~/.cache` when it
     isn't set or isn't an absolute path (the XDG Base Directory rules)."""
-    found = (os.environ if environ is None else environ).get("XDG_CACHE_HOME", "")
-    if found and found.startswith("/"):
-        return Path(found)
-    return (home or Path.home()) / ".cache"
+    xdg = (os.environ if environ is None else environ).get("XDG_CACHE_HOME", "")
+    return Path(xdg) if xdg.startswith("/") else (home or Path.home()) / ".cache"
 
 
 @dataclass(frozen=True, slots=True)

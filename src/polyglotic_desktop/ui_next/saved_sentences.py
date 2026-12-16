@@ -105,6 +105,8 @@ from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 if TYPE_CHECKING:
     from polyglotic_desktop.app.transcript_player import TimedLine
+    from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
+    from polyglotic_desktop.ui_next.views.save_strip import StripLine
 
 SHOWN = 20
 """Sentences listed at first, and how many more Show more adds."""
@@ -198,6 +200,7 @@ class SavedSentences(Card):
         self._links = WordLinksToggle(CaptionLook())
         self._backfilled_history: SessionIndex | None = None
         self._editing_row: SentenceRow | None = None
+        self.save_strip: SaveStripWidget | None = None
         self.has_clip: Callable[[str], bool] = lambda _sentence_id: False
         self.clip_speaker: LineSpeaker | None = None
         """Whether a sentence has its own recorded clip (`main`, 1128)."""
@@ -995,6 +998,7 @@ class SavedSentences(Card):
         row.source = source
         row.on_click = self._row_clicked
         row.play.clicked.connect(lambda _=False, r=row: self._play(r))
+        row.adjust.clicked.connect(lambda _=False, r=row: self._adjust(r))
         row.edit.clicked.connect(lambda _=False, r=row: self._edit(r))
         row.remove.clicked.connect(lambda _=False, r=row: self._remove(r))
         row.open_transcript = lambda r=row: open_transcript(r, self.transcript_opener)
@@ -1020,6 +1024,60 @@ class SavedSentences(Card):
         self.list.removeWidget(row)
         row.hide()  # gone from sight now, deleted soon after
         row.deleteLater()
+
+    def close_save_strip(self) -> None:
+        strip = self.save_strip
+        if strip is not None and shiboken6.isValid(strip):
+            strip.close_strip()
+        self.save_strip = None
+
+    def _adjust(self, row: SentenceRow) -> None:
+        """Open the non-modal Save Strip in Adjust mode for `row` (3055)."""
+        from polyglotic_desktop.ui_next.save_strip_hosts import (
+            open_adjust_strip,
+            session_context_lines,
+        )
+
+        self.close_save_strip()
+        sentence = row.sentence
+        _, vocab = self._owner(sentence.id)
+        history = self.history_lines
+        strip_lines = session_context_lines(sentence, history)
+
+        def on_lines_edited(changed: list["StripLine"]) -> None:
+            if history is None:
+                return
+            for item in changed:
+                if item.session_id is None or item.line_number is None:
+                    continue
+                if item.edited:
+                    history.edit_line(
+                        item.session_id,
+                        item.line_number,
+                        item.original,
+                        item.translation,
+                        datetime.now(UTC).isoformat(),
+                    )
+                else:
+                    history.restore_line(item.session_id, item.line_number)
+
+        def on_saved(_updated: SavedSentence) -> None:
+            self.refresh()
+
+        def on_closed() -> None:
+            self.save_strip = None
+
+        self.save_strip = open_adjust_strip(
+            row,
+            sentence,
+            vocab,
+            strip_lines=strip_lines,
+            mount=lambda strip: row._body.insertWidget(row._editor_insert_index, strip),
+            on_saved=on_saved,
+            on_closed=on_closed,
+            on_lines_edited=on_lines_edited,
+            line_speaker=self.clip_speaker,
+        )
 
     def _edit(self, row: SentenceRow) -> None:
         """Edit the original and translation in place with their as-heard text."""

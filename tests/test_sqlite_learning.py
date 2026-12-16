@@ -59,6 +59,8 @@ def _remove_later_schema(db: sqlite3.Connection, version: int) -> None:
         db.execute("DROP TABLE saved_sentence_lines")
     if 9 <= version < 15:
         db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
+    if version < 16:
+        db.execute("DROP TABLE saved_sentence_spans")
 
 
 def test_a_new_store_is_empty(tmp_path: Path) -> None:

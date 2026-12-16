@@ -271,6 +271,7 @@ class SidePanels(QObject):
             self._study = StudyPage(
                 self._settings, lambda: not self.windows.out_of_sight
             )
+            self._study.stop_wanted.connect(self._stop_study)
             self._hub = hub
             hub.add_page("study", "", self._study, place=None)
             hub.stack.currentChanged.connect(self._study.page_changed)
@@ -284,6 +285,22 @@ class SidePanels(QObject):
         hub.set_active_live_source(key)
         hub.go_to("study")
         return True
+
+    def _stop_study(self) -> None:
+        hub = self._live_hub()
+        if hub is None:
+            return
+        study = self._live_study()
+        columns = self._columns()
+        host = study.host if study is not None else None
+        key = ""
+        if (
+            host is not None
+            and self.windows.joined_window is None
+            and len(cols := columns.get(host, ())) == 1
+        ):
+            key = cols[0].key
+        hub.stop_live_wanted.emit(key)
 
     def attach(self, target: CaptionTopLevel | str) -> bool:
         """Close the wide Study view and re-attach the docked panel, keeping width, tab, and scroll."""
@@ -359,6 +376,7 @@ class SidePanels(QObject):
                 button.clicked.connect(self._on_panel_tab_picked)
             panel.canvas.card = self.windows.card
             panel.canvas.line_for = lambda caption_id: self.windows.line_for(caption_id)
+            panel.canvas.archive_row_for = self.manager._archive_row_for
             panel.canvas.sentence_vocabulary = lambda language, save: (
                 self.windows.sentence_vocabulary(language, save)
             )

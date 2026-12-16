@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: Add pure gender article formatting helper (3296)
+# Reason: 3055 Save Strip pause-gap tunable after origin/main 3296 merge
 PySide6
 __feature__
 polyglotic_desktop
@@ -261,6 +261,8 @@ polyglotic_desktop.ui_next.views.placement
 polyglotic_desktop.ui_next.views.plan
 polyglotic_desktop.ui_next.views.reading_rules
 polyglotic_desktop.ui_next.views.respeaking
+polyglotic_desktop.ui_next.views.save_strip
+polyglotic_desktop.ui_next.views.save_strip_lines
 polyglotic_desktop.ui_next.views.scroll
 polyglotic_desktop.ui_next.views.sentence_playback
 polyglotic_desktop.ui_next.views.sentences

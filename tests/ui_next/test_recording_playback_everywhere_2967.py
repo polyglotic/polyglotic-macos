@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import json
 import logging
 import math
@@ -9,6 +10,7 @@ import os
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Iterator
 from contextlib import ExitStack, closing, contextmanager
 from datetime import UTC, datetime
 from itertools import pairwise
@@ -19,10 +21,11 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
+from shiboken6 import isValid
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -75,6 +78,46 @@ KEY = "demo"
 OTHER_KEY = "other"
 AREA = Rect(0, 0, 1920, 1040)
 EN = Language("en")
+
+
+@pytest.fixture(autouse=True)
+def _no_playback_windows_left(
+    qapp: QApplication, close_the_tests_windows: None
+) -> Iterator[None]:
+    """Check each owner before the shared window sweep can hide a missed close."""
+    before = set(qapp.topLevelWidgets())
+    yield
+    remaining = set(qapp.topLevelWidgets()) - before
+    assert not remaining, sorted(type(widget).__name__ for widget in remaining)
+    qapp.processEvents()
+    gc.collect()
+
+
+def _close_windows(
+    windows: CaptionWindows, transcripts: Transcripts | None = None
+) -> None:
+    """Finish Qt deletion while the recording and archive are still available."""
+    if transcripts is not None:
+        transcripts.close()
+        # The tray normally owns this menu's lifetime. These tests have no tray.
+        transcripts.menu.close()
+        transcripts.menu.deleteLater()
+    windows.close()
+    if windows.card is not None:
+        # CaptionWindows hides the reusable lookup card when listening stops.
+        windows.card.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+@contextmanager
+def _closing_widget[W: QWidget](widget: W) -> Iterator[W]:
+    """A standalone widget stays alive after close() unless we also delete it."""
+    try:
+        yield widget
+    finally:
+        widget.close()
+        widget.deleteLater()
+        QApplication.sendPostedEvents(widget, QEvent.Type.DeferredDelete)
 
 
 class _FakeSpeaker:
@@ -361,9 +404,9 @@ def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
     }
     windows.line_for = lambda cid: refs.get(cid)
     windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
-    windows.set_captioned([(KEY, SOURCE)])
-    shown = windows.windows[KEY]
     try:
+        windows.set_captioned([(KEY, SOURCE)])
+        shown = windows.windows[KEY]
         windows.apply(_caption_update("cap-recorded", "Hello world"))
         windows.apply(_caption_update("cap-unrecorded", "Outside range"))
         windows.apply(
@@ -420,7 +463,7 @@ def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
         assert speaker.said == [("Still speaking", "en")]
     finally:
         line_speaker.stop()
-        windows.close()
+        _close_windows(windows)
         clips.close()
         archive.close()
 
@@ -459,12 +502,12 @@ def test_joined_window_l_key_plays_column_recording(
         },
         "You",
     )
-    windows.set_captioned([(KEY, SOURCE), (OTHER_KEY, OTHER_SOURCE)])
-    windows.join()
-    joined = windows.joined_window
-    assert joined is not None
-    col = windows.windows[KEY]
     try:
+        windows.set_captioned([(KEY, SOURCE), (OTHER_KEY, OTHER_SOURCE)])
+        windows.join()
+        joined = windows.joined_window
+        assert joined is not None
+        col = windows.windows[KEY]
         windows.apply(_caption_update("joined-cap-1", "Joined line"))
         qapp.processEvents()
         line = col.view.lines[-1]
@@ -476,7 +519,7 @@ def test_joined_window_l_key_plays_column_recording(
         assert speaker.said == []
     finally:
         line_speaker.stop()
-        windows.close()
+        _close_windows(windows)
 
 
 # -- 3. Side panel Saved card Play button + karaoke + live Transcript tab -----------
@@ -565,8 +608,8 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
     windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
     transcripts = Transcripts(windows, MemorySettingsStore(), learner=learner)
     transcripts.line_speaker = line_speaker
-    windows.set_captioned([(KEY, SOURCE)])
     try:
+        windows.set_captioned([(KEY, SOURCE)])
         u1 = _caption_update("panel-cap-1", "Hello world")
         u2 = _caption_update("panel-cap-2", "No audio here")
         shown = windows.windows[KEY]
@@ -656,8 +699,7 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
         assert speaker.said == [("No audio here", "en")]
     finally:
         line_speaker.stop()
-        transcripts.side_panels.close()
-        windows.close()
+        _close_windows(windows, transcripts)
         clips.close()
         archive.close()
 
@@ -806,15 +848,6 @@ def test_history_and_saved_sentences_tooltips_reflect_recording_vs_voice(
     speaker = _FakeSpeaker()
     line_speaker = LineSpeaker(speaker, lambda _lang: speaker.voice)
     rec = _tone_session(0.0, 1_000)
-    playback = SessionPlayback(rec, speaker, lambda *_: None)
-    page = SessionPage(
-        archive,
-        header,
-        playback=playback,
-        look=CaptionLook(),
-        line_speaker=line_speaker,
-    )
-
     vocab = chinese_tools().vocabulary
     s_rec = vocab.save_sentence(
         (SentencePart("Demo", "Saved recorded"),), "Saved recorded", ""
@@ -822,26 +855,37 @@ def test_history_and_saved_sentences_tooltips_reflect_recording_vs_voice(
     s_tts = vocab.save_sentence(
         (SentencePart("Demo", "Saved voice only"),), "Saved voice only", ""
     )
-    sentences = SavedSentences(lambda: vocab, language="en")
-    sentences.use_clips(lambda sid: sid == s_rec.id, line_speaker)
-    sentences.refresh()
-    try:
+    with (
+        closing(archive),
+        _closing_widget(
+            SessionPage(
+                archive,
+                header,
+                playback=SessionPlayback(rec, speaker, lambda *_: None),
+                look=CaptionLook(),
+                line_speaker=line_speaker,
+            )
+        ) as page,
+        _closing_widget(SavedSentences(lambda: vocab, language="en")) as sentences,
+    ):
+        sentences.use_clips(lambda sid: sid == s_rec.id, line_speaker)
+        sentences.refresh()
         # History: line 1 is covered by recording -> "Play the recording"; line 2 is in gap -> "Read aloud".
         line1 = page.transcript._line_at(0)
         line2 = page.transcript._line_at(1)
-        m1 = page.transcript.line_menu(line1)
-        m2 = page.transcript.line_menu(line2)
-        assert any(a.text() == "Play the recording" for a in m1.actions())
-        assert any(a.text() == "Read aloud" for a in m2.actions())
+        with (
+            _closing_widget(page.transcript.line_menu(line1)) as m1,
+            _closing_widget(page.transcript.line_menu(line2)) as m2,
+        ):
+            assert any(a.text() == "Play the recording" for a in m1.actions())
+            assert any(a.text() == "Read aloud" for a in m2.actions())
+        # Check before deleting their parent, which would mask a missed menu.
+        assert not isValid(m1) and not isValid(m2)
 
         # Words Saved sentences: tooltips distinguish recording vs voice.
         rows_by_id = {r.sentence_id: r for r in sentences._row_list}
         assert rows_by_id[s_rec.id].play.toolTip() == "Play the recording (L)"
         assert rows_by_id[s_tts.id].play.toolTip() == "Read aloud (L)"
-    finally:
-        page.close()
-        sentences.close()
-        archive.close()
 
 
 @pytest.mark.parametrize("mode", ["closed", "open", "clipping", "none"])
@@ -875,9 +919,9 @@ def test_unsaved_line_plays_own_span(
     windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
     transcripts = Transcripts(windows, None, learner=learner)
     transcripts.line_speaker = lines
-    windows.set_captioned([(KEY, SOURCE)])
-    shown = windows.windows[KEY]
     try:
+        windows.set_captioned([(KEY, SOURCE)])
+        shown = windows.windows[KEY]
         if mode in ("closed", "open"):
             stamp = now.isoformat()
             archive.add_lines(
@@ -971,8 +1015,7 @@ def test_unsaved_line_plays_own_span(
             listen_both(880)
     finally:
         lines.stop()
-        transcripts.close()
-        windows.close()
+        _close_windows(windows, transcripts)
         clips.close()
         archive.close()
 
@@ -998,12 +1041,6 @@ def recorded_panel(qapp: QApplication):
     stamp = now.isoformat()
     archive = _history(now)
     speaker = _Output()
-    windows = CaptionWindows(None, areas=lambda: [AREA])
-    windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
-    transcripts = Transcripts(windows, None)
-    windows.set_captioned([(KEY, SOURCE)])
-    shown = windows.windows[KEY]
-    shown.resize(720, 460)
     # Only these three lines have audio. Space them apart in the viewport.
     refs: dict[object, LineRef] = {}
     rows = []
@@ -1031,7 +1068,6 @@ def recorded_panel(qapp: QApplication):
         SessionHeader("s", stamp, None, str(SOURCE), "Demo", "en", "Demo", "", True),
         rows,
     )
-    windows.line_for = refs.get
     audio = RecordedSession(
         (
             Stretch(
@@ -1048,14 +1084,21 @@ def recorded_panel(qapp: QApplication):
         8000,
         has_history_timing=True,
     )
-    transcripts.use_live_recordings(
-        archive,
-        lambda sid, src: audio if (sid, src) == ("s", SOURCE) else None,
-        speaker,
-        lambda *_: None,
-    )
-    transcripts.recording_started(SOURCE, "s")
+    windows = CaptionWindows(None, areas=lambda: [AREA])
+    windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
+    transcripts = Transcripts(windows, None)
     try:
+        windows.set_captioned([(KEY, SOURCE)])
+        shown = windows.windows[KEY]
+        shown.resize(720, 460)
+        windows.line_for = refs.get
+        transcripts.use_live_recordings(
+            archive,
+            lambda sid, src: audio if (sid, src) == ("s", SOURCE) else None,
+            speaker,
+            lambda *_: None,
+        )
+        transcripts.recording_started(SOURCE, "s")
         for i in range(1, 36):
             update = _caption_update(str(i), f"Line {i}")
             windows.apply(update)
@@ -1072,8 +1115,7 @@ def recorded_panel(qapp: QApplication):
         player._clock = lambda: speaker.clock.now
         yield panel, player, speaker
     finally:
-        transcripts.close()
-        windows.close()
+        _close_windows(windows, transcripts)
         archive.close()
 
 
@@ -1123,6 +1165,11 @@ def test_transcript_seeks_and_steps(recorded_panel, tmp_path: Path) -> None:
     assert 4000 < slider.value() < 6000
     player.play.click()
     assert np.frombuffer(speaker.clips[-1][0][0], "<i2")[0] == -8192
+    # Smart 750 ms back rule: past 750 ms rewinds to current caption start (4000),
+    # then a second Previous jumps to caption 12 (1000).
+    if slider.value() > 4750:
+        panel.previous.click()
+        assert slider.value() == 4000
     panel.previous.click()
     assert slider.value() == 1000
     _visible_caption(panel, 12)
@@ -1283,9 +1330,9 @@ def _clipping(qapp, tmp_path, worker=None, *, late=False):
     tx.line_speaker = lines
     refs = {}
     w.line_for = refs.get
-    w.set_captioned(_BOTH)
-    win = w.windows[KEY]
     try:
+        w.set_captioned(_BOTH)
+        win = w.windows[KEY]
         clips.set_clipping(True)
         for src, hz, cid in [(A, 440, "a"), (B, 880, "b")]:
             clips.frame(src, 10.0, tone(hz, 3))
@@ -1356,14 +1403,15 @@ def _clipping(qapp, tmp_path, worker=None, *, late=False):
         )
     finally:
         lines.stop()
-        tx.close()
-        w.close()
+        _close_windows(w, tx)
         clips.close()
         db.close()
 
 
 def _toggle_save(d):
     d.button(d.win, "line_save_button")
+    if d.win.save_strip is not None and d.win.save_strip.isVisible():
+        d.win.save_strip.save_button.click()
     d.clips.drain()
 
 
@@ -1675,7 +1723,7 @@ def test_new_listen_displaces_unclaimed_output(qapp):
             assert out.port[3:] == [("stop",)]
             assert button.accessibleName() == "Read aloud"
         finally:
-            windows.close()
+            _close_windows(windows)
             QCursor.setPos(pointer)
 
 
@@ -1716,6 +1764,18 @@ def _queued_selection(panel, probe, qapp, outgoing=None):
     )
 
 
+@contextmanager
+def _history_playback(worker: SpeakerThread) -> Iterator[SessionPlayback]:
+    """A standalone History player has no SessionPage to stop it on close."""
+    with _closing_widget(
+        SessionPlayback(_tone_session(0, 800), worker, lambda *_: None)
+    ) as history:
+        try:
+            yield history
+        finally:
+            history.stop()
+
+
 @pytest.mark.parametrize(
     "action",
     [
@@ -1731,7 +1791,7 @@ def _queued_selection(panel, probe, qapp, outgoing=None):
 def test_queued_listen(qapp, tmp_path, action):
     with _output_probe() as probe:
         worker, device, completions = probe.worker, probe.device, probe.ends
-        with _clipping(qapp, tmp_path, worker) as d:
+        with _clipping(qapp, tmp_path, worker) as d, ExitStack() as widgets:
             panel = d.panel
             panel.source_chips[A].click()
 
@@ -1748,17 +1808,12 @@ def test_queued_listen(qapp, tmp_path, action):
             if action not in ("history", "read_aloud", "session_selection"):
                 listen("a")
             if action in ("history", "handoff", "session_selection"):
-                history = SessionPlayback(
-                    _tone_session(0, 800), worker, lambda *_: None
-                )
+                history = widgets.enter_context(_history_playback(worker))
                 idle = history.play.text()
                 history.play.click()
                 if action == "session_selection":
-                    try:
-                        assert history.play.text() != idle
-                        _queued_selection(panel, probe, qapp, (history, idle))
-                    finally:
-                        history.close()
+                    assert history.play.text() != idle
+                    _queued_selection(panel, probe, qapp, (history, idle))
                     return
             elif action == "read_aloud":
                 assert d.lines.listen("Read aloud", "en")
@@ -1782,7 +1837,6 @@ def test_queued_listen(qapp, tmp_path, action):
                     wait(lambda: len(completions) == 3)
                     assert completions == [True, False, True]
                 frequency(device, {440})
-                history.close()
                 return
             if action == "filter":
                 assert len(device) == 0, "excluded A reached the device"
@@ -1837,15 +1891,14 @@ def test_transfer(qapp, tmp_path, old, new, action):
 
         wait(lambda: len(visible()) == 1)
         player = visible()[0]
-        history = SessionPlayback(_tone_session(0, 800), worker, lambda *_: None)
-        actions = {
-            "panel": player.play.click,
-            "history": history.play.click,
-            "selection": lambda: _read_selection(panel),
-            "line": lambda: d.click("panel", reset=False),
-            "other": lambda: d.click("other", reset=False),
-        }
-        try:
+        with _history_playback(worker) as history:
+            actions = {
+                "panel": player.play.click,
+                "history": history.play.click,
+                "selection": lambda: _read_selection(panel),
+                "line": lambda: d.click("panel", reset=False),
+                "other": lambda: d.click("other", reset=False),
+            }
             # Capture the complete replacement on its own, including every block.
             actions[new or "line"]()
             wait(lambda: out.ends == [True])
@@ -1908,8 +1961,6 @@ def test_transfer(qapp, tmp_path, old, new, action):
             wait(lambda: len(out.ends) == 2)
             assert out.ends[-1], "old completion stopped the replacement"
             assert out.device == expected
-        finally:
-            history.close()
 
 
 @pytest.mark.parametrize("late", [False, True])
@@ -1982,9 +2033,6 @@ def snapshot(src, offsets):
 def timeline(*, partial=False, equal=False, live=None, worker=None):
     db = _history(_NOW)
     speaker = worker or _Output()
-    w = CaptionWindows(None, areas=lambda: [AREA])
-    w.set_labels(_LABELS, "You")
-    tx = Transcripts(w, None)
     refs, offsets = {}, []
     first, second = snapshot(A, offsets), snapshot(B, offsets)
 
@@ -2007,11 +2055,14 @@ def timeline(*, partial=False, equal=False, live=None, worker=None):
         a = [("a", 0, 4700, "Alpha")]
     add(db, refs, A, "s", a)
     add(db, refs, B, "b", b)
-    w.line_for = refs.get
-    tx.use_live_recordings(db, read, speaker, lambda *_: None)
-    tx.recording_started(A, "s")
-    tx.recording_started(B, "b")
+    w = CaptionWindows(None, areas=lambda: [AREA])
+    w.set_labels(_LABELS, "You")
+    tx = Transcripts(w, None)
     try:
+        w.line_for = refs.get
+        tx.use_live_recordings(db, read, speaker, lambda *_: None)
+        tx.recording_started(A, "s")
+        tx.recording_started(B, "b")
         w.set_captioned(_BOTH)
         w.join()
         for src, rows in ((A, a), (B, b)):
@@ -2067,8 +2118,7 @@ def timeline(*, partial=False, equal=False, live=None, worker=None):
         )
     finally:
         QTest.qWait(30)
-        tx.close()
-        w.close()
+        _close_windows(w, tx)
         db.close()
 
 
@@ -2376,15 +2426,12 @@ def test_same_start(qapp, history):
         ]
         header = add(d.db, {}, A, "history", rows)
         p = SessionPlayback(_tone_session(0, 6000), d.speaker, lambda *_: None)
-        page = SessionPage(d.db, header, playback=p)
-        try:
+        with _closing_widget(SessionPage(d.db, header, playback=p)) as page:
             page.resize(1100, 700)
             page.show()
             qapp.processEvents()
             d.move(p, 1150)
             _steps(p, p.previous_caption, p.next_caption)
-        finally:
-            page.close()
 
 
 def test_start_override(tmp_path):
@@ -2396,7 +2443,7 @@ from pathlib import Path
 import polyglotic_desktop.main
 from polyglotic_desktop.tunable_config import load
 load(Path(sys.argv[1]), None, {})
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
@@ -2405,11 +2452,16 @@ app = QApplication([])
 audio = RecordedSession((Stretch("demo",0,8000,48000,lambda *_:None),), 8000)
 p = SessionPlayback(audio, None, lambda *_:None)
 positions=[]
-for key in [Qt.Key.Key_Right,Qt.Key.Key_PageUp]:
-    QTest.keyClick(p.timeline,key)
-    positions.append(p.timeline.value())
-print(json.dumps(positions))
-p.close()
+try:
+    for key in [Qt.Key.Key_Right,Qt.Key.Key_PageUp]:
+        QTest.keyClick(p.timeline,key)
+        positions.append(p.timeline.value())
+    print(json.dumps(positions))
+finally:
+    p.close()
+    p.deleteLater()
+    app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+assert not app.topLevelWidgets()
 """
     assert json.loads(
         subprocess.check_output(
@@ -2823,6 +2875,9 @@ def _save_own_speech_record(state, server, out):
     QTest.mouseMove(window, rect.center().toPoint() + window.canvas.pos())
     assert window.hovered_line == line.key
     QTest.mouseClick(window.line_save_button, Qt.MouseButton.LeftButton)
+    wait(lambda: window.save_strip is not None)
+    assert window.save_strip is not None
+    QTest.mouseClick(window.save_strip.save_button, Qt.MouseButton.LeftButton)
     wait(lambda: window._saved_line(line.key))
     capture.drain()
 

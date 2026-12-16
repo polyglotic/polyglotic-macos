@@ -354,6 +354,41 @@
     </message>
 </context>
 <context>
+    <name>SaveStrip</name>
+    <message numerus="yes">
+        <location filename="../src/polyglotic_desktop/ui_next/save_strip.py"/>
+        <source>Your selection · %n caption(s)</source>
+        <translation>
+            <numerusform>Your selection · %n caption</numerusform>
+            <numerusform>Your selection · %n captions</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>Whole sentence · %n caption(s)</source>
+        <translation>
+            <numerusform>Whole sentence · %n caption</numerusform>
+            <numerusform>Whole sentence · %n captions</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play {seconds} s · %n caption(s)</source>
+        <translation>
+            <numerusform>▶ Play {seconds} s · %n caption</numerusform>
+            <numerusform>▶ Play {seconds} s · %n captions</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>▶ Play · %n caption(s)</source>
+        <translation>
+            <numerusform>▶ Play · %n caption</numerusform>
+            <numerusform>▶ Play · %n captions</numerusform>
+        </translation>
+    </message>
+</context>
+<context>
     <name>SavedSentences</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/saved_sentences.py"/>

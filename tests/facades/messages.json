@@ -6541,6 +6541,18 @@
   ],
   [
     "MainWindow",
+    "Everything the Mac plays",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Everything the PC plays",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
     "Help",
     "",
     false
@@ -6590,6 +6602,30 @@
   [
     "MainWindow",
     "Settings",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Start captions",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Start captions: {source}",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Stop",
+    "",
+    false
+  ],
+  [
+    "MainWindow",
+    "Stop captioning",
     "",
     false
   ],
@@ -7626,10 +7662,148 @@
     false
   ],
   [
+    "SaveStrip",
+    "Adjusting a saved sentence",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Apply",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "As heard: {sentence}",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Cancel",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Drag the handles · Shift+←/→ moves the end · Alt+Shift+←/→ the start · Enter saves",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Edit",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Save",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Save changes",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Sentence",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "The whole sentence",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Translation",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Translation of the full captions",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Undo",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Whole sentence · %n caption(s)",
+    "",
+    true
+  ],
+  [
+    "SaveStrip",
+    "Your selection",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "Your selection · %n caption(s)",
+    "",
+    true
+  ],
+  [
+    "SaveStrip",
+    "line + ›",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "‹ + line",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "▶ Play",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "▶ Play {seconds} s",
+    "",
+    false
+  ],
+  [
+    "SaveStrip",
+    "▶ Play {seconds} s · %n caption(s)",
+    "",
+    true
+  ],
+  [
+    "SaveStrip",
+    "▶ Play · %n caption(s)",
+    "",
+    true
+  ],
+  [
     "SavedSentences",
     "%Ln saved sentence(s)",
     "",
     true
+  ],
+  [
+    "SavedSentences",
+    "Adjust",
+    "",
+    false
   ],
   [
     "SavedSentences",
@@ -7826,6 +8000,12 @@
   [
     "SessionPage",
     "Add a note",
+    "",
+    false
+  ],
+  [
+    "SessionPage",
+    "Adjust",
     "",
     false
   ],
@@ -9781,6 +9961,12 @@
   ],
   [
     "SidePanel",
+    "Adjust",
+    "",
+    false
+  ],
+  [
+    "SidePanel",
     "All",
     "",
     false
@@ -10364,6 +10550,18 @@
   [
     "StudyPage",
     "Show captions and Side panel together",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Stop",
+    "",
+    false
+  ],
+  [
+    "StudyPage",
+    "Stop captioning",
     "",
     false
   ],

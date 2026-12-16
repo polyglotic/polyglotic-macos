@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -177,6 +177,7 @@ def _live_app(
     *,
     window_theme: str = "light",
     caption_panel: str = "dark",
+    clock: Callable[[], datetime] | None = None,
 ) -> Iterator[tuple[Interface, QtListener]]:
     store = MemorySettingsStore(
         {
@@ -200,6 +201,8 @@ def _live_app(
         archive_path=tmp_path / "history.db",
         history_start=KeepFor.FOREVER,
     )
+    if clock is not None:
+        built.transcripts._clock = clock
     wire_caption_windows(built.windows, desktop, lambda: None)
     wire_transcripts(built.transcripts, desktop)
     built.windows.set_look(
@@ -1195,10 +1198,15 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
         TranscriptChoices,
     )
 
-    transcript = Transcript(APP, Language("en"), mic=MIC, show_mic=True)
+    now = NOW
+    transcript = Transcript(
+        APP, Language("en"), mic=MIC, show_mic=True, clock=lambda: now
+    )
     u_other = finished("t-other", clause("Hello there."), source=APP)
     u_you = finished("t-you", clause("Hi back."), source=MIC)
+    now += timedelta(seconds=1)
     transcript.apply(u_other)
+    now += timedelta(seconds=1)
     transcript.apply(u_you)
 
     win = TranscriptWindow(
@@ -1257,7 +1265,9 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     # Also verify inside docked SidePanel Transcript tab with mixed sources.
-    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+    with _live_app(
+        tmp_path, window_theme="dark", caption_panel="light", clock=lambda: now
+    ) as (
         built,
         listener,
     ):
@@ -1265,9 +1275,12 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
         caption.setGeometry(200, 300, 640, 360)
         built.windows.mic = MIC
         built.windows.set_show_mic("system", True)
+        now += timedelta(seconds=1)
         listener.caption_updated(
             finished("sp-other", clause("Other speaker."), source=WHOLE_SYSTEM)
         )
+        qapp.processEvents()
+        now += timedelta(seconds=1)
         listener.caption_updated(finished("sp-you", clause("My reply."), source=MIC))
         qapp.processEvents()
         caption.controls["transcript"].trigger()

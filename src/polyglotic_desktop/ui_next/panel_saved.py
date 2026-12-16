@@ -281,6 +281,7 @@ class PanelSavedView(QStackedWidget):
     reveal_wanted = Signal(object)
     copy_wanted = Signal(object)
     unsave_wanted = Signal(object)
+    adjust_wanted = Signal(object)
     edit_committed = Signal(object, str, str, bool)
     edit_restored = Signal(object)
 
@@ -328,6 +329,7 @@ class PanelSavedView(QStackedWidget):
             card.play_wanted.connect(self.play_wanted.emit)
             card.copy_wanted.connect(self.copy_wanted.emit)
             card.unsave_wanted.connect(self.unsave_wanted.emit)
+            card.adjust_wanted.connect(self.adjust_wanted.emit)
             card.edit_committed.connect(self.edit_committed.emit)
             card.edit_restored.connect(self.edit_restored.emit)
         self._layout.insertWidget(self._layout.count() - 1, card)
@@ -356,8 +358,14 @@ class PanelSavedView(QStackedWidget):
             return
 
         sentence_entries = []
+        seen_sentences: set[tuple[int, str]] = set()
         for line in saved_lines:
             vocab, sentence_id = occurrences.get(saved_key(line)) or (None, None)
+            if vocab is not None and sentence_id is not None:
+                dedupe_key = (id(vocab), sentence_id)
+                if dedupe_key in seen_sentences:
+                    continue
+                seen_sentences.add(dedupe_key)
             sentence = vocab.sentence(sentence_id) if vocab and sentence_id else None
             orig = (
                 sentence.original

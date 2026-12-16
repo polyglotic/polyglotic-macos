@@ -94,6 +94,7 @@ from polyglotic_desktop.ui_next.home import COLUMN
 from polyglotic_desktop.ui_next.live_strip import (
     LiveSessionBar,
     SidebarLiveStrip,
+    SidebarStartCaptionsButton,
 )
 from polyglotic_desktop.ui_next.resize_handle import CURSORS, ResizeHandle
 
@@ -361,6 +362,10 @@ class MainWindow(QMainWindow):
     restyles the others."""
     live_source_wanted = Signal(str)
     """A live source was selected in the sidebar or the top bar."""
+    stop_live_wanted = Signal(str)
+    """Stop captioning requested for a source key (or empty string for all)."""
+    start_captions_wanted = Signal()
+    """Idle sidebar primary tile clicked to start default PC/Mac captions."""
 
     def __init__(self, quit_action: QAction) -> None:
         super().__init__()
@@ -418,6 +423,10 @@ class MainWindow(QMainWindow):
         self._live_box = QVBoxLayout()
         self._live_box.setContentsMargins(0, 0, 0, 0)
         self._live_box.setSpacing(0)
+        self.start_captions_button = SidebarStartCaptionsButton()
+        self.start_captions_button.clicked.connect(self.start_captions_wanted.emit)
+        self.start_captions_button.installEventFilter(self._enter_clicks)
+        self._live_box.addWidget(self.start_captions_button)
         self.live_strips = [self._add_live_strip("sidebar.live_strip")]
         self._active_live_key: str | None = None
         side.addLayout(self._live_box)
@@ -451,7 +460,9 @@ class MainWindow(QMainWindow):
         content_col.setSpacing(0)
         self.live_bar = LiveSessionBar(root)
         self.live_bar.source_chosen.connect(self._choose_live_source)
+        self.live_bar.stop_wanted.connect(lambda: self.stop_live_wanted.emit(""))
         self.live_bar.installEventFilter(self._enter_clicks)
+        self.live_bar.stop_button.installEventFilter(self._enter_clicks)
         content_col.addWidget(self.live_bar)
         self.stack = QStackedWidget()
         self.stack.setObjectName("Content")
@@ -552,7 +563,8 @@ class MainWindow(QMainWindow):
         (after the pages' last control), then back after the last button
         - a move Qt would skip while the last button's next was Quit."""
         buttons: list[QAbstractButton] = [
-            *self.live_strips,
+            self.start_captions_button,
+            *(w for s in self.live_strips for w in (s, s.stop_button)),
             *self.top_buttons,
             *self.foot_buttons,
         ]
@@ -574,7 +586,9 @@ class MainWindow(QMainWindow):
         strip = SidebarLiveStrip(name)
         # A reused strip can point to a different source at click time.
         strip.clicked.connect(lambda: self._choose_live_source(strip.source_key))
+        strip.stop_wanted.connect(self.stop_live_wanted.emit)
         strip.installEventFilter(self._enter_clicks)
+        strip.stop_button.installEventFilter(self._enter_clicks)
         self._live_box.addWidget(strip)
         return strip
 
@@ -616,7 +630,8 @@ class MainWindow(QMainWindow):
             for key, name, app in items
             if name.strip() or app.strip()
         ]
-        if joined and len(clean) > 1:
+        joined_strip = joined and len(clean) > 1
+        if joined_strip:
             names = [name or app for _, name, app in clean]
             text = _tr("Live · {name}").format(name=" · ".join(names))
             entries = [(clean[0][0], text)]
@@ -624,6 +639,7 @@ class MainWindow(QMainWindow):
             entries = [
                 (key, self._format_live_strip(name, app)) for key, name, app in clean
             ]
+        self.start_captions_button.setVisible(not entries)
         if len(entries) > len(self.live_strips):
             for index in range(len(self.live_strips), len(entries)):
                 self.live_strips.append(
@@ -634,12 +650,15 @@ class MainWindow(QMainWindow):
             if index < len(entries):
                 key, text = entries[index]
                 strip.source_key = key
+                strip.stop_key = "" if joined_strip else key
+                strip.show()
                 strip.setText(style.button_text(text))
                 strip.setAccessibleName(text)
                 strip.setToolTip(_tr("Return to {name}").format(name=text))
-                strip.show()
+                strip.updateGeometry()
             else:
                 strip.source_key = ""
+                strip.stop_key = ""
                 strip.setChecked(False)
                 strip.hide()
                 strip.setText("")

@@ -385,6 +385,7 @@ from polyglotic_desktop.perf.watchdog import Watchdog
 from polyglotic_desktop.platform.sample import SampleCapture, SoundOut, sample_file
 from polyglotic_desktop.ports.history import (
     HistoryDeleteError,
+    LineRef,
     SessionIndex,
     SessionLine,
 )
@@ -2253,6 +2254,8 @@ class Hub:
         self._release_study: Callable[[], None] | None = None
         self._study_routed = False
         self.window.live_source_wanted.connect(self._open_live_session)
+        self.window.stop_live_wanted.connect(self._stop_live_session)
+        self.window.start_captions_wanted.connect(lambda: self.start_captioning(None))
         self.home.open_history_wanted.connect(lambda: self.window.go_to("history"))
         self.home.live_context_tick.connect(self._refresh_live_context)
         tr = QApplication.translate
@@ -3421,6 +3424,16 @@ class Hub:
         with self._batch_follow():
             self.desktop.settings.update(**stop_captioning(value, key))
 
+    def _stop_live_session(self, key: str) -> None:
+        if key == SOURCE_KEY_SAMPLE:
+            self.try_sample(False)
+        elif key:
+            self.remove(key)
+        elif self.desktop.settings.value.source_chosen:
+            self.remove(SOURCE_KEY_SYSTEM)
+        else:
+            self.try_sample(False)
+
     def rename(self, key: str, text: str) -> None:
         own = next(
             (a.title for a in self.apps.playing_apps() if a.name == key),
@@ -3860,6 +3873,33 @@ def new_interface(
 
     if history is not None:
         windows.line_for = history.line_for
+
+        def _archive_row_for(ref: LineRef) -> SessionLine | None:
+            if history_archive is not None:
+                try:
+                    rows = history_archive.open_at(
+                        ref.session_id, ref.line_number, limit=1
+                    )
+                except Exception:  # noqa: BLE001 - archive unavailable
+                    rows = []
+                if rows and rows[0].number == ref.line_number:
+                    return rows[0]
+            span = history.live_line_span(ref.session_id, ref.line_number)
+            if span is not None:
+                sid, src, start_ms, end_ms, _label = span
+                return SessionLine(
+                    session_id=sid,
+                    number=ref.line_number,
+                    at="",
+                    original="",
+                    translation="",
+                    source_id=src,
+                    start_ms=start_ms,
+                    end_ms=end_ms,
+                )
+            return None
+
+        windows.archive_row_for = _archive_row_for
         desktop.feed.record.on_delayed_words = history.link_heard
         if tools is not None:
             for each in tools.every:

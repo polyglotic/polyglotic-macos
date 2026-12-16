@@ -62,6 +62,8 @@ class PlaybackTarget:
     source_id: str | None = None
     live: bool = False
     caption_id: CaptionId | None = None
+    clip_start_ms: int | None = None
+    clip_end_ms: int | None = None
 
     @property
     def play_key(self) -> PlayKey:

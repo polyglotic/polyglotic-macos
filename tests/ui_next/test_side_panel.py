@@ -290,59 +290,69 @@ def test_saved_count_reveal_and_wrapping_saved_steps_use_live_lines(
 
 
 def test_joined_filter_shares_order_and_includes_the_enabled_mic(
-    session: Session,
+    qapp: QApplication,
 ) -> None:
-    session.left.set_show_mic(True)
-    first, last = finished_updates(2)
-    other = finished_updates(1, OTHER_APP)[0]
-    own = finished_updates(1, MIC)[0]
-    session.feed(first, other, own, last)
-    panel = session.open()
-    assert [chip.accessibleName() for chip in panel.source_chips.values()] == [
-        "All",
-        "Browser",
-        "Video",
-        "You",
-    ]
-    panel.tabs["transcript"].click()
-    assert [line.caption_id for line in panel.canvas.lines] == [
-        first.caption_id,
-        other.caption_id,
-        own.caption_id,
-        last.caption_id,
-    ]
-    assert [line.label for line in panel.canvas.lines] == [
-        "Browser",
-        "Video",
-        "You",
-        "Browser",
-    ]
-    panel.source_chips[OTHER_APP].click()
-    assert [line.caption_id for line in panel.canvas.lines] == [other.caption_id]
-    panel.tabs["saved"].click()
-    panel.tabs["words"].click()
-    panel.tabs["transcript"].click()
-    assert panel.source_chips[OTHER_APP].isChecked()
-    assert [line.caption_id for line in panel.canvas.lines] == [other.caption_id]
-    session.left.set_show_mic(False)
-    assert MIC not in panel.source_chips
+    now = datetime(2026, 12, 14, tzinfo=UTC)
+    with closing(Session(qapp, clock=lambda: now)) as session:
+        session.left.set_show_mic(True)
+        first, last = finished_updates(2)
+        other = finished_updates(1, OTHER_APP)[0]
+        own = finished_updates(1, MIC)[0]
+        for update in (first, other, own, last):
+            now += timedelta(seconds=1)
+            session.feed(update)
+        panel = session.open()
+        assert [chip.accessibleName() for chip in panel.source_chips.values()] == [
+            "All",
+            "Browser",
+            "Video",
+            "You",
+        ]
+        panel.tabs["transcript"].click()
+        assert [line.caption_id for line in panel.canvas.lines] == [
+            first.caption_id,
+            other.caption_id,
+            own.caption_id,
+            last.caption_id,
+        ]
+        assert [line.label for line in panel.canvas.lines] == [
+            "Browser",
+            "Video",
+            "You",
+            "Browser",
+        ]
+        panel.source_chips[OTHER_APP].click()
+        assert [line.caption_id for line in panel.canvas.lines] == [other.caption_id]
+        panel.tabs["saved"].click()
+        panel.tabs["words"].click()
+        panel.tabs["transcript"].click()
+        assert panel.source_chips[OTHER_APP].isChecked()
+        assert [line.caption_id for line in panel.canvas.lines] == [other.caption_id]
+        session.left.set_show_mic(False)
+        assert MIC not in panel.source_chips
 
 
-def test_live_reveal_across_sources_keeps_the_requested_line(session: Session) -> None:
-    first = finished_updates(1)[0]
-    second = finished_updates(1, OTHER_APP)[0]
-    session.feed(first, second)
-    panel = session.open()
-    panel.source_chips[OTHER_APP].click()
-    (line,) = session.left.view.lines
-    session.left._set_hovered_line(line.key)
-    QTest.keyClick(session.left, Qt.Key.Key_T)
+def test_live_reveal_across_sources_keeps_the_requested_line(
+    qapp: QApplication,
+) -> None:
+    now = datetime(2026, 12, 14, tzinfo=UTC)
+    with closing(Session(qapp, clock=lambda: now)) as session:
+        first = finished_updates(1)[0]
+        second = finished_updates(1, OTHER_APP)[0]
+        for update in (first, second):
+            now += timedelta(seconds=1)
+            session.feed(update)
+        panel = session.open()
+        panel.source_chips[OTHER_APP].click()
+        (line,) = session.left.view.lines
+        session.left._set_hovered_line(line.key)
+        QTest.keyClick(session.left, Qt.Key.Key_T)
 
-    assert panel.source_chips[APP].isChecked()
-    assert panel.tabs["transcript"].isChecked()
-    (revealed,) = panel.canvas.lines
-    assert revealed.caption_id == first.caption_id
-    assert panel.canvas.focused_line == revealed.key
+        assert panel.source_chips[APP].isChecked()
+        assert panel.tabs["transcript"].isChecked()
+        (revealed,) = panel.canvas.lines
+        assert revealed.caption_id == first.caption_id
+        assert panel.canvas.focused_line == revealed.key
 
 
 def test_panel_resize_keeps_caption_pixels_and_remembers_width(
@@ -945,77 +955,94 @@ def test_panel_keeps_keys_across_clock_step_and_earlier_other_source(
 
 @pytest.mark.row(90)
 def test_row90_joined_panel_uses_source_chips_and_change_only_source_labels_with_dots(
-    session: Session,
+    qapp: QApplication,
 ) -> None:
-    base = finished_updates(5, APP)
-    u1, u2 = base[0], base[1]
-    u3, u4 = (
-        replace(base[2], source_id=OTHER_APP),
-        replace(base[3], source_id=OTHER_APP),
-    )
-    u5 = base[4]
-    session.feed(u1, u2, u3, u4, u5)
-    panel = session.open()
-    panel.tabs["transcript"].click()
-    session.qapp.processEvents()
+    now = datetime(2026, 12, 14, tzinfo=UTC)
+    with closing(Session(qapp, clock=lambda: now)) as session:
+        base = finished_updates(5, APP)
+        u1, u2 = base[0], base[1]
+        u3, u4 = (
+            replace(base[2], source_id=OTHER_APP),
+            replace(base[3], source_id=OTHER_APP),
+        )
+        u5 = base[4]
+        for update in (u1, u2, u3, u4, u5):
+            now += timedelta(seconds=1)
+            session.feed(update)
+        panel = session.open()
+        panel.tabs["transcript"].click()
+        session.qapp.processEvents()
 
-    assert [line.label for line in panel.canvas.lines] == [
-        "Browser",
-        "",
-        "Video",
-        "",
-        "Browser",
-    ]
-    headings = [panel.canvas._heading(line) for line in panel.canvas.lines]
-    assert headings[0].dot is not None and headings[0].dot[1] == "#6acbe9"
-    assert headings[1].dot is None
-    assert headings[2].dot is not None and headings[2].dot[1] == "#c98ad8"
-    assert headings[3].dot is None
-    assert headings[4].dot is not None and headings[4].dot[1] == "#6acbe9"
+        assert [line.label for line in panel.canvas.lines] == [
+            "Browser",
+            "",
+            "Video",
+            "",
+            "Browser",
+        ]
+        headings = [panel.canvas._heading(line) for line in panel.canvas.lines]
+        assert headings[0].dot is not None and headings[0].dot[1] == "#6acbe9"
+        assert headings[1].dot is None
+        assert headings[2].dot is not None and headings[2].dot[1] == "#c98ad8"
+        assert headings[3].dot is None
+        assert headings[4].dot is not None and headings[4].dot[1] == "#6acbe9"
 
 
 @pytest.mark.row(91, 92)
-def test_row91_source_chips_filter_all_three_tabs_instantly(session: Session) -> None:
-    session.learner.vocabulary.set_level(Level("hsk-2025", 0))
-    u_app = replace(
-        finished_updates(1, APP)[0],
-        clauses=(Clause("电脑。", {}),),
-        language=MANDARIN,
-        languages_heard=(MANDARIN,),
-    )
-    u_other = replace(
-        finished_updates(1, OTHER_APP)[0],
-        clauses=(Clause("研究。", {}),),
-        language=MANDARIN,
-        languages_heard=(MANDARIN,),
-    )
-    session.feed(u_app, u_other)
-    session.left._set_hovered_line(session.left.view.lines[0].key)
-    QTest.keyClick(session.left, Qt.Key.Key_S)
-    session.right._set_hovered_line(session.right.view.lines[0].key)
-    QTest.keyClick(session.right, Qt.Key.Key_S)
-    panel = session.open()
+def test_row91_source_chips_filter_all_three_tabs_instantly(qapp: QApplication) -> None:
+    now = datetime(2026, 12, 14, tzinfo=UTC)
+    with closing(Session(qapp, clock=lambda: now)) as session:
+        session.learner.vocabulary.set_level(Level("hsk-2025", 0))
+        u_app = replace(
+            finished_updates(1, APP)[0],
+            clauses=(Clause("电脑。", {}),),
+            language=MANDARIN,
+            languages_heard=(MANDARIN,),
+        )
+        u_other = replace(
+            finished_updates(1, OTHER_APP)[0],
+            clauses=(Clause("研究。", {}),),
+            language=MANDARIN,
+            languages_heard=(MANDARIN,),
+        )
+        for update in (u_app, u_other):
+            now += timedelta(seconds=1)
+            session.feed(update)
+        session.left._set_hovered_line(session.left.view.lines[0].key)
+        QTest.keyClick(session.left, Qt.Key.Key_S)
+        session.right._set_hovered_line(session.right.view.lines[0].key)
+        QTest.keyClick(session.right, Qt.Key.Key_S)
+        panel = session.open()
 
-    assert len(panel.saved_cards) == 2
-    panel.source_chips[OTHER_APP].click()
-    session.qapp.processEvents()
-    assert len(panel.saved_cards) == 1
-    assert panel.saved_cards[0].line.caption_id == u_other.caption_id
+        assert len(panel.saved_cards) == 2
+        assert [
+            (
+                card.line.caption_id,
+                card.source_name.text() if card.source_name is not None else None,
+            )
+            for card in panel.saved_cards
+        ] == [(u_app.caption_id, "Browser"), (u_other.caption_id, "Video")]
+        panel.source_chips[OTHER_APP].click()
+        session.qapp.processEvents()
+        assert len(panel.saved_cards) == 1
+        assert panel.saved_cards[0].line.caption_id == u_other.caption_id
+        assert panel.saved_cards[0].source_name is not None
+        assert panel.saved_cards[0].source_name.text() == "Video"
 
-    panel.tabs["words"].click()
-    session.qapp.processEvents()
-    assert panel.words.count() == 1
-    word_row = panel.words.itemWidget(panel.words.item(0))
-    assert isinstance(word_row, PanelWordRow)
-    assert word_row.headword_label.text() == "研究"
+        panel.tabs["words"].click()
+        session.qapp.processEvents()
+        assert panel.words.count() == 1
+        word_row = panel.words.itemWidget(panel.words.item(0))
+        assert isinstance(word_row, PanelWordRow)
+        assert word_row.headword_label.text() == "研究"
 
-    panel.tabs["transcript"].click()
-    session.qapp.processEvents()
-    assert [line.caption_id for line in panel.canvas.lines] == [u_other.caption_id]
+        panel.tabs["transcript"].click()
+        session.qapp.processEvents()
+        assert [line.caption_id for line in panel.canvas.lines] == [u_other.caption_id]
 
-    panel.source_chips[None].click()
-    session.qapp.processEvents()
-    assert len(panel.canvas.lines) == 2
+        panel.source_chips[None].click()
+        session.qapp.processEvents()
+        assert len(panel.canvas.lines) == 2
 
 
 @pytest.mark.row(93)

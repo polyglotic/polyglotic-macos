@@ -73,6 +73,13 @@ class SavedSentence:
     """The last correction or restore, for updating the same Anki note."""
     spoken_language: str = ""
     """Short spoken language code of the line (DECISIONS #348), or ''."""
+    start_line_id: str | None = None
+    start_word_index: int | None = None
+    end_line_id: str | None = None
+    end_word_index: int | None = None
+    clip_start_ms: int | None = None
+    clip_end_ms: int | None = None
+    edited_text: str | None = None
 
     @property
     def speakers(self) -> tuple[str, ...]:
@@ -92,7 +99,7 @@ class SavedSentence:
     @property
     def edited(self) -> bool:
         """Whether either displayed side differs from the saved caption parts."""
-        return (self.original, self.translation) != (
+        return self.edited_text is not None or (self.original, self.translation) != (
             self.heard_original,
             self.heard_translation,
         )

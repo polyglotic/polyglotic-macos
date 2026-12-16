@@ -248,7 +248,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   },
   "linux_start_to_quit": {
@@ -501,7 +503,9 @@
       "windows.unlock_told()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "pack_worker_shutdown": [
@@ -781,7 +785,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   },
   "language_relaunch": {
@@ -1035,7 +1041,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "relaunch_flags": [
@@ -1519,7 +1527,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "window_visible_after_close": false,
@@ -1776,7 +1786,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   },
   "quit_close_last_window_no_tray_keep": {
@@ -1993,7 +2005,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "window_visible_after_close": false
@@ -2213,7 +2227,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "close_accepted": true,
@@ -2434,7 +2450,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "socket_connected": true,
@@ -2726,7 +2744,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   },
   "quit_update_restart_linux": {
@@ -2980,7 +3000,9 @@
       "windows.unlock_told()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   },
   "quit_update_restart_forced": {
@@ -3200,7 +3222,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "updater_restart_into_called": true
@@ -3454,7 +3478,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     },
     "notes": {
       "after_query": {
@@ -3719,7 +3745,9 @@
       "windows.translations_wanted()": 1,
       "windows.unlock_wanted()": 1,
       "windows.upgrade_wanted()": 1,
-      "windows.window_closed(PyObject)": 1
+      "windows.window_closed(PyObject)": 1,
+      "hub.window.start_captions_wanted()": 1,
+      "hub.window.stop_live_wanted(QString)": 1
     }
   }
 }

@@ -1189,6 +1189,13 @@ class Vocabulary:
         line_number: int | None = None,
         spoken_language: str = "",
         *,
+        start_line_id: str | None = None,
+        start_word_index: int | None = None,
+        end_line_id: str | None = None,
+        end_word_index: int | None = None,
+        clip_start_ms: int | None = None,
+        clip_end_ms: int | None = None,
+        edited_text: str | None = None,
         captions: CaptionRefs = (),
     ) -> SavedSentence:
         """Saves what the learner selected - `parts`, each a clause, and the
@@ -1210,6 +1217,13 @@ class Vocabulary:
             session_id,
             line_number,
             spoken_language=spoken_language.strip(),
+            start_line_id=start_line_id,
+            start_word_index=start_word_index,
+            end_line_id=end_line_id,
+            end_word_index=end_word_index,
+            clip_start_ms=clip_start_ms,
+            clip_end_ms=clip_end_ms,
+            edited_text=edited_text,
         )
         self._keep_sentence(sentence)
         self._mark_sentence(sentence)
@@ -1218,6 +1232,91 @@ class Vocabulary:
         ):
             self.sentence_clips.save_sentence(sentence.id, captions)
         return sentence
+
+    def adjust_sentence(
+        self,
+        sentence_id: SentenceId,
+        parts: Sequence[SentencePart],
+        original: str,
+        translation: str,
+        *,
+        translation_language: str | None = None,
+        session_id: str | None = None,
+        line_number: int | None = None,
+        spoken_language: str | None = None,
+        start_line_id: str | None = None,
+        start_word_index: int | None = None,
+        end_line_id: str | None = None,
+        end_word_index: int | None = None,
+        clip_start_ms: int | None = None,
+        clip_end_ms: int | None = None,
+        edited_text: str | None = None,
+        captions: CaptionRefs = (),
+    ) -> SavedSentence:
+        """Update an existing saved sentence in place from the Save Strip (3055)."""
+        old = self._sentences().get(sentence_id)
+        if old is None:
+            raise ValueError(f"no sentence {sentence_id!r}")
+        if not original.strip() and not translation.strip():
+            raise ValueError("an empty sentence")
+        updated = replace(
+            old,
+            original=original,
+            translation=translation,
+            parts=tuple(parts),
+            translation_language=(
+                old.translation_language
+                if translation_language is None
+                else translation_language
+            ),
+            session_id=old.session_id if session_id is None else session_id,
+            line_number=old.line_number if line_number is None else line_number,
+            spoken_language=(
+                old.spoken_language
+                if spoken_language is None
+                else spoken_language.strip()
+            ),
+            start_line_id=start_line_id,
+            start_word_index=start_word_index,
+            end_line_id=end_line_id,
+            end_word_index=end_word_index,
+            clip_start_ms=(
+                old.clip_start_ms
+                if clip_start_ms is None and clip_end_ms is None
+                else clip_start_ms
+            ),
+            clip_end_ms=(
+                old.clip_end_ms
+                if clip_start_ms is None and clip_end_ms is None
+                else clip_end_ms
+            ),
+            edited_text=edited_text,
+        )
+        kept = self._keep_sentence(updated)
+        if self.session_marks is not None:
+            self.session_marks.remove_mark("sentence", sentence_id)
+            self._mark_sentence(kept)
+        clip_changed = (
+            kept.clip_start_ms != old.clip_start_ms
+            or kept.clip_end_ms != old.clip_end_ms
+            or kept.line_number != old.line_number
+            or bool(captions)
+        )
+        if (
+            self.sentence_clips is not None
+            and clip_changed
+            and (
+                captions
+                or (kept.session_id is not None and kept.line_number is not None)
+            )
+        ):
+            replace_clip = getattr(
+                self.sentence_clips,
+                "replace_sentence",
+                self.sentence_clips.save_sentence,
+            )
+            replace_clip(kept.id, captions)
+        return kept
 
     def set_sentence_spoken_languages(self, languages: Mapping[SentenceId, str]) -> int:
         """One-time backfill of `spoken_language` on older sentences (DECISIONS #348).
@@ -1250,8 +1349,14 @@ class Vocabulary:
             raise ValueError("an empty sentence")
         if (original, translation) == (old.original, old.translation):
             return old
+        edited_text = original if original != old.heard_original else None
         return self._keep_sentence(
-            replace(old, original=original, translation=translation)
+            replace(
+                old,
+                original=original,
+                translation=translation,
+                edited_text=edited_text,
+            )
         )
 
     def restore_sentence(self, sentence: SavedSentence) -> None:
@@ -1291,6 +1396,7 @@ class Vocabulary:
             old,
             original=old.heard_original,
             translation=old.heard_translation,
+            edited_text=None,
         )
         return self._keep_sentence(restored)
 
@@ -2043,6 +2149,13 @@ def _stored_sentence(sentence: SavedSentence) -> StoredSentence:
         sentence.line_number,
         sentence.export_revised_at,
         sentence.spoken_language,
+        sentence.start_line_id,
+        sentence.start_word_index,
+        sentence.end_line_id,
+        sentence.end_word_index,
+        sentence.clip_start_ms,
+        sentence.clip_end_ms,
+        sentence.edited_text,
     )
 
 
@@ -2066,4 +2179,11 @@ def _sentence(stored: StoredSentence) -> SavedSentence:
         stored.line_number,
         stored.export_revised_at,
         stored.spoken_language,
+        stored.start_line_id,
+        stored.start_word_index,
+        stored.end_line_id,
+        stored.end_word_index,
+        stored.clip_start_ms,
+        stored.clip_end_ms,
+        stored.edited_text,
     )

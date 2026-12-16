@@ -31,12 +31,14 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from collections.abc import Sequence
@@ -253,6 +255,15 @@ SDK_URL = (
 )
 SDK_BIN = "bin/10.0.28000.0/x64/"
 SDK_CACHE = Path("build/windows-sdk")
+# Tunables for fetching the pinned ~22 MB NuGet package:
+# timeout: seconds, range 30-300; per-attempt socket timeout
+SDK_DOWNLOAD_TIMEOUT_S = 120
+# chunk size: bytes, range 8 KiB-1 MiB; streams to disk without buffering whole
+SDK_DOWNLOAD_CHUNK_BYTES = 64 * 1024
+# attempts: count, range 2-5; bounded retries for transient NuGet errors
+SDK_DOWNLOAD_ATTEMPTS = 4
+# retry delay: seconds, range 0.5-10.0; base exponential backoff between retries
+SDK_RETRY_DELAY_S = 2.0
 
 
 class NotTrusted(Exception):
@@ -268,6 +279,62 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _expected_length(response: object) -> int | None:
+    headers = getattr(response, "headers", None)
+    if headers is None or not hasattr(headers, "get"):
+        return None
+    raw = headers.get("Content-Length")
+    if isinstance(raw, str) and raw.strip().isdigit():
+        return int(raw.strip())
+    return None
+
+
+def _stream_to_part(part: Path) -> None:
+    written = 0
+    with (
+        urllib.request.urlopen(SDK_URL, timeout=SDK_DOWNLOAD_TIMEOUT_S) as response,
+        part.open("wb") as out,
+    ):
+        while chunk := response.read(SDK_DOWNLOAD_CHUNK_BYTES):
+            out.write(chunk)
+            written += len(chunk)
+        remaining = getattr(response, "length", None)
+        if isinstance(remaining, int) and remaining > 0:
+            raise http.client.IncompleteRead(b"", remaining)
+        expected = _expected_length(response)
+        if expected is not None and written < expected:
+            raise http.client.IncompleteRead(b"", expected - written)
+
+
+def _download_package(package: Path) -> None:
+    part = package.with_suffix(".nupkg.part")
+    for attempt in range(1, SDK_DOWNLOAD_ATTEMPTS + 1):
+        try:
+            _stream_to_part(part)
+        # HTTPException (incl. IncompleteRead) and OSError (incl. URLError, TimeoutError).
+        except (http.client.HTTPException, OSError):
+            part.unlink(missing_ok=True)
+            if attempt >= SDK_DOWNLOAD_ATTEMPTS:
+                raise
+            if SDK_RETRY_DELAY_S > 0:
+                time.sleep(SDK_RETRY_DELAY_S * (2 ** (attempt - 1)))
+        except BaseException:
+            part.unlink(missing_ok=True)
+            raise
+        else:
+            break
+    try:
+        found = sha256(part)
+        if found != SDK_SHA256:
+            raise NotTrusted(
+                f"the build tools' package is {found}, pinned {SDK_SHA256}"
+            )
+        part.replace(package)
+    except BaseException:
+        part.unlink(missing_ok=True)
+        raise
+
+
 def build_tools(cache: Path = SDK_CACHE) -> Path:
     """The folder with MakeAppx, MakePri and SignTool: the Windows SDK's
     build tools from NuGet, fetched once into `cache` and checked against
@@ -278,13 +345,10 @@ def build_tools(cache: Path = SDK_CACHE) -> Path:
         return tools
     cache.mkdir(parents=True, exist_ok=True)
     package = cache / f"buildtools-{SDK_VERSION}.nupkg"
-    if not package.is_file() or sha256(package) != SDK_SHA256:
-        with urllib.request.urlopen(SDK_URL, timeout=120) as response:
-            package.write_bytes(response.read())
-    found = sha256(package)
-    if found != SDK_SHA256:
+    if package.is_file() and sha256(package) != SDK_SHA256:
         package.unlink()
-        raise NotTrusted(f"the build tools' package is {found}, pinned {SDK_SHA256}")
+    if not package.is_file():
+        _download_package(package)
     unpacked = tools.with_name("x64.partial")
     shutil.rmtree(unpacked, ignore_errors=True)
     with zipfile.ZipFile(package) as z:

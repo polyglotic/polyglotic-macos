@@ -24,10 +24,12 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStyle,
     QStyleOptionButton,
+    QVBoxLayout,
     QWidget,
 )
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
+from polyglotic_desktop.dialog_widgets import Segmented
 from polyglotic_desktop.main import new_interface
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
@@ -951,5 +953,96 @@ def test_settings_control_toggles_and_restores_checkable_buttons_without_space_k
             if id(widget) not in before_windows:
                 widget.close()
                 widget.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+
+
+def test_popover_rows_visits_segmented_alternatives_and_restores_original(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    data = tmp_path / "data"
+    data.mkdir(parents=True, exist_ok=True)
+    settings_file = data / "settings.json"
+    state: dict[str, object] = {"caption_panel": "dark", "extra_toggle": False}
+
+    def save_state() -> None:
+        settings_file.write_text(json.dumps(state), encoding="utf-8")
+
+    save_state()
+
+    class _Popover(QWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            layout = QVBoxLayout(self)
+            panel_row = QWidget(self)
+            panel_layout = QVBoxLayout(panel_row)
+            self.panel = Segmented(
+                [("dark", "Dark"), ("light", "Light"), ("app", "Match the app")],
+                "dark",
+            )
+            self.panel.changed.connect(self._on_panel)
+            panel_layout.addWidget(self.panel)
+            layout.addWidget(panel_row)
+
+            self.extra = QPushButton("Extra toggle", self)
+            self.extra.setCheckable(True)
+            self.extra.setChecked(False)
+            self.extra.toggled.connect(self._on_extra)
+            layout.addWidget(self.extra)
+
+            self.rows: dict[str, QWidget] = {
+                "panel": panel_row,
+                "extra": self.extra,
+            }
+
+        def _on_panel(self, value: object) -> None:
+            state["caption_panel"] = str(value)
+            save_state()
+
+        def _on_extra(self, checked: bool) -> None:
+            state["extra_toggle"] = checked
+            save_state()
+
+    popover = _Popover()
+    captions = _StubCaptionWindow()
+    monkeypatch.setattr(kit, "OUT", tmp_path)
+    monkeypatch.setattr(kit, "STATE", {})
+    monkeypatch.setattr(kit, "caption_window", lambda: captions)
+    monkeypatch.setattr(sweep, "SWEEP", {"changes": [], "notes": []})
+    monkeypatch.setattr(sweep, "shot", lambda *_a, **_k: None)
+
+    try:
+        popover.resize(360, 140)
+        popover.show()
+        qapp.processEvents()
+
+        _drive_steps(
+            qapp,
+            sweep.popover_rows(captions, popover, "caption popover", popover.show),
+        )
+
+        assert popover.panel.value() == "dark"
+        assert popover.extra.isChecked() is False
+        assert sweep.stored() == {"caption_panel": "dark", "extra_toggle": False}
+
+        panel_changes = [
+            c for c in sweep.SWEEP["changes"] if c["what"].startswith("panel:")
+        ]
+        assert [c["what"] for c in panel_changes] == [
+            "panel: Light",
+            "panel: Light back",
+            "panel: Match the app",
+            "panel: Match the app back",
+        ]
+        assert panel_changes[0]["stored"] == {"caption_panel": ["dark", "light"]}
+        assert panel_changes[1]["stored"] == {"caption_panel": ["light", "dark"]}
+        assert panel_changes[2]["stored"] == {"caption_panel": ["dark", "app"]}
+        assert panel_changes[3]["stored"] == {"caption_panel": ["app", "dark"]}
+        assert sweep.not_put_back(sweep.SWEEP["changes"]) == {}
+    finally:
+        popover.close()
+        popover.deleteLater()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         qapp.processEvents()

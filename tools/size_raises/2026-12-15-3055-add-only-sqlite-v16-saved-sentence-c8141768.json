@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-15",
+  "file": "src/polyglotic_desktop/adapters/sqlite_learning.py",
+  "new_ceiling": 2073,
+  "reason": "3055 add-only SQLite v16 saved_sentence_spans side table and queries"
+}

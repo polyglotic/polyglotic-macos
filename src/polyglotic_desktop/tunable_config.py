@@ -23,6 +23,7 @@ from polyglotic_desktop.ui_next.views import (
     history_tiles,  # noqa: F401 - register History tunables without importing its pages
     list_selection,  # noqa: F401 - register Words keyboard/undo tunables before resolving overrides
     respeaking,  # noqa: F401 - register its display dimensions before resolving overrides
+    save_strip,  # noqa: F401 - register Save Strip pause-gap tunable before opening a strip
     sentence_playback,  # noqa: F401 - register keyboard steps before opening a player
 )
 from polyglotic_desktop.ui_next.views.reading_rules import reading_rule

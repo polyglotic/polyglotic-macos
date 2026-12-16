@@ -168,6 +168,9 @@ def test_lookup_card_handles_already_saved_and_unavailable_sentence_states(
     qapp.processEvents()
     shown.line_save_button.click()
     qapp.processEvents()
+    assert shown.save_strip is not None
+    shown.save_strip.save_button.click()
+    qapp.processEvents()
     assert shown._saved_line(word.key)
 
     mouse(shown, "press", at)

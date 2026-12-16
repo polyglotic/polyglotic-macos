@@ -7,10 +7,11 @@ import time
 from collections.abc import Sequence
 from functools import partial
 
-from PySide6.QtCore import QObject, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QRect, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QColor,
+    QFocusEvent,
     QFont,
     QFontMetrics,
     QGuiApplication,
@@ -18,6 +19,7 @@ from PySide6.QtGui import (
     QPainter,
     QPaintEvent,
     QPen,
+    QResizeEvent,
     QShowEvent,
 )
 from PySide6.QtWidgets import (
@@ -26,7 +28,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QStyle,
     QStyleOptionButton,
+    QStyleOptionToolButton,
     QStylePainter,
+    QToolButton,
     QWidget,
 )
 
@@ -35,6 +39,7 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import WrapButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.glyphs import paint as paint_glyph
+from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.views.contrast import readable_on
 
 SIDEBAR_LIVE_DOT_PX = 7
@@ -177,6 +182,7 @@ def _paint_live_chrome(
     bottom_margin: int = 0,
     pulse: float = 0.5,
     hovered: bool = False,
+    draw_chevron: bool = True,
 ) -> None:
     theme = style.current()
     dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
@@ -191,30 +197,226 @@ def _paint_live_chrome(
         theme,
         pulse,
     )
-    chev_ink = QColor(theme["TEXT"] if hovered else theme["TEXT_DIM"])
-    paint_glyph(
-        painter,
-        Glyph.CHEVRON_RIGHT,
-        QRectF(
-            widget.width() - chev_right, (body_h - chev_size) / 2, chev_size, chev_size
-        ),
-        chev_ink,
-    )
+    if draw_chevron:
+        chev_ink = QColor(theme["TEXT"] if hovered else theme["TEXT_DIM"])
+        paint_glyph(
+            painter,
+            Glyph.CHEVRON_RIGHT,
+            QRectF(
+                widget.width() - chev_right,
+                (body_h - chev_size) / 2,
+                chev_size,
+                chev_size,
+            ),
+            chev_ink,
+        )
     painter.end()
+
+
+class _StripStopButton(QToolButton):
+    """Compact trailing stop control on a sidebar live strip."""
+
+    def __init__(self, name: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setObjectName(name)
+        self.setProperty("liveStop", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        label = _tr("Stop captioning")
+        self.setAccessibleName(label)
+        self.setToolTip(label)
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        option = QStyleOptionToolButton()
+        self.initStyleOption(option)
+        bevel = QStylePainter(self)
+        bevel.drawPrimitive(QStyle.PrimitiveElement.PE_PanelButtonTool, option)
+        bevel.end()
+
+        theme = style.current()
+        surface = theme["SURFACE_2"] if theme.dark else theme["SIDEBAR"]
+        ink_hex = (
+            readable_on(theme["DANGER"], surface)
+            if (self.underMouse() or self.isDown())
+            else readable_on(theme["TEXT_DIM"], surface)
+        )
+        size = float(style.px(13))
+        rect = QRectF(
+            (self.width() - size) / 2.0,
+            (self.height() - size) / 2.0,
+            size,
+            size,
+        )
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        paint_glyph(painter, Glyph.STOP, rect, QColor(ink_hex))
+        painter.end()
+
+
+class LiveStopButton(QPushButton):
+    """Compact Stop captioning button used in the live bar and Study header."""
+
+    def __init__(
+        self,
+        object_name: str,
+        label: str,
+        tip: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(label, parent)
+        self.setObjectName(object_name)
+        self.setProperty("liveBarStop", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setAccessibleName(tip)
+        self.setToolTip(tip)
+
+    def _label_font(self) -> QFont:
+        font = QFont(self.font())
+        font.setPixelSize(style.px(12))
+        font.setWeight(QFont.Weight.DemiBold)
+        return font
+
+    def sizeHint(self) -> QSize:
+        metrics = QFontMetrics(self._label_font())
+        text = self.text().replace("&&", "&")
+        glyph_px = style.px(12)
+        pad_x = style.px(10)
+        gap = style.px(5)
+        width = pad_x * 2 + glyph_px + gap + metrics.horizontalAdvance(text) + 2
+        height = max(style.px(26), metrics.height() + style.px(8))
+        return QSize(width, height)
+
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        option = QStyleOptionButton()
+        self.initStyleOption(option)
+        option.text = ""
+        bevel = QStylePainter(self)
+        bevel.drawControl(QStyle.ControlElement.CE_PushButtonBevel, option)
+        bevel.end()
+
+        theme = style.current()
+        surface = theme["SURFACE_2"] if theme.dark else theme["SURFACE"]
+        font = self._label_font()
+        metrics = QFontMetrics(font)
+        text = self.text().replace("&&", "&")
+        glyph_px = float(style.px(12))
+        gap = float(style.px(5))
+        text_w = metrics.horizontalAdvance(text)
+        total_w = glyph_px + gap + text_w
+        start_x = max(float(style.px(8)), (self.width() - total_w) / 2.0)
+
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+        paint_glyph(
+            painter,
+            Glyph.STOP,
+            QRectF(start_x, (self.height() - glyph_px) / 2.0, glyph_px, glyph_px),
+            QColor(readable_on(theme["DANGER"], surface)),
+        )
+        painter.setFont(font)
+        painter.setPen(QColor(readable_on(theme["TEXT"], surface)))
+        painter.drawText(
+            QRectF(start_x + glyph_px + gap, 0.0, text_w + 2.0, float(self.height())),
+            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+            text,
+        )
+        painter.end()
+
+
+class SidebarStartCaptionsButton(WrapButton):
+    """Idle sidebar primary tile above Home that starts PC/Mac captions."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._tab_focused = False
+        self.setObjectName("sidebar.start_captions")
+        self.setProperty("startCaptions", True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        label = _tr("Start captions")
+        source = pc_or_mac(
+            _tr("Everything the PC plays"), _tr("Everything the Mac plays")
+        )
+        self.setText(style.button_text(label))
+        self.setAccessibleName(f"{label} — {source}")
+        self.setToolTip(_tr("Start captions: {source}").format(source=source))
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        super().focusInEvent(event)
+        self._tab_focused = event.reason() in (
+            Qt.FocusReason.TabFocusReason,
+            Qt.FocusReason.BacktabFocusReason,
+            Qt.FocusReason.ShortcutFocusReason,
+        )
+        self.update()
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        super().focusOutEvent(event)
+        if self._tab_focused:
+            self._tab_focused = False
+            self.update()
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        theme = style.current()
+        body_h = self.height() - 8
+        size = float(style.px(11))
+        x = float(style.px(11))
+        y = (body_h - size) / 2.0
+        surface = theme["SURFACE_2"] if theme.dark else theme["SIDEBAR"]
+        ink = QColor(readable_on(theme["SUCCESS"], surface))
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        paint_glyph(painter, Glyph.PLAY, QRectF(x, y, size, size), ink)
+        if self._tab_focused and self.hasFocus():
+            painter.setBrush(Qt.BrushStyle.NoBrush)
+            painter.setPen(QPen(QColor(theme["FOCUS"]), 1.0))
+            painter.drawRoundedRect(
+                QRectF(0.5, 0.5, max(0.0, self.width() - 1.0), max(0.0, body_h - 1.0)),
+                8.0,
+                8.0,
+            )
+        painter.end()
 
 
 class SidebarLiveStrip(WrapButton):
     """Status strip above Home while captioning (1017 §3); hidden when idle."""
 
+    stop_wanted = Signal(str)
+
     def __init__(self, name: str) -> None:
         super().__init__()
         self.source_key = ""
+        self.stop_key: str | None = None
         self.setObjectName(name)
         self.setProperty("liveStrip", True)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self._pulse = _LiveDotPulse(self)
+        self.stop_button = _StripStopButton(f"{name}.stop", self)
+        self.stop_button.clicked.connect(
+            lambda: self.stop_wanted.emit(
+                self.source_key if self.stop_key is None else self.stop_key
+            )
+        )
+        self._position_stop()
         self.hide()
+
+    def _position_stop(self) -> None:
+        size = style.px(22)
+        margin = style.px(7)
+        body_h = max(size, self.height() - 8)
+        x = max(0, self.width() - margin - size)
+        y = max(0, (body_h - size) // 2)
+        self.stop_button.setGeometry(x, y, size, size)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._position_stop()
 
     @property
     def pulsing(self) -> bool:
@@ -231,6 +433,7 @@ class SidebarLiveStrip(WrapButton):
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         self._pulse.sync(True)
+        self.updateGeometry()
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._pulse.stop()
@@ -249,7 +452,9 @@ class SidebarLiveStrip(WrapButton):
             chev_right=style.px(18),
             bottom_margin=8,
             pulse=self._pulse.phase,
-            hovered=self.underMouse() or self.isChecked(),
+            hovered=(self.underMouse() and not self.stop_button.underMouse())
+            or self.isChecked(),
+            draw_chevron=False,
         )
 
 
@@ -257,6 +462,7 @@ class LiveSessionBar(QPushButton):
     """Top live bar shown on non-session pages while a session runs (3041, DECISIONS #386)."""
 
     source_chosen = Signal(str)
+    stop_wanted = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -266,8 +472,63 @@ class LiveSessionBar(QPushButton):
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self._entries: tuple[tuple[str, str], ...] = ()
         self._pulse = _LiveDotPulse(self)
+        self.stop_button = LiveStopButton(
+            "main_window.live_bar.stop",
+            _tr("Stop"),
+            _tr("Stop captioning"),
+            self,
+        )
+        self.stop_button.clicked.connect(self.stop_wanted.emit)
         self.clicked.connect(self._activated)
+        self._position_stop()
         self.hide()
+
+    def _stop_rect(self) -> QRect:
+        sz = self.stop_button.sizeHint()
+        h = min(max(style.px(24), sz.height()), max(1, self.height() - 8))
+        w = sz.width()
+        x = max(0, self.width() - style.px(12) - w)
+        y = max(0, (self.height() - h) // 2)
+        return QRect(x, y, w, h)
+
+    def _position_stop(self) -> None:
+        self.stop_button.setGeometry(self._stop_rect())
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._position_stop()
+
+    @property
+    def return_pill_rect(self) -> QRectF:
+        return self._return_pill_rect()[0]
+
+    def _return_pill_rect(self) -> tuple[QRectF, QFont, QFontMetrics, int, int, int]:
+        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
+        body_h = self.height()
+        dot_x = style.px(16)
+        chev_size = style.px(12)
+        cue_font = QFont(self.font())
+        cue_font.setPixelSize(style.px(12))
+        cue_font.setWeight(QFont.Weight.DemiBold)
+        cue_metrics = QFontMetrics(cue_font)
+        cue = self.return_cue_text
+        pill_pad_x = style.px(10)
+        pill_gap = style.px(5)
+        pill_w = (
+            pill_pad_x * 2 + cue_metrics.horizontalAdvance(cue) + pill_gap + chev_size
+        )
+        pill_h = min(max(style.px(24), cue_metrics.height() + 8), max(1, body_h - 8))
+        right_edge = self._stop_rect().left() - style.px(8)
+        pill_x = max(dot_x + dot + style.px(12), right_edge - pill_w)
+        pill_y = (body_h - pill_h) / 2.0
+        return (
+            QRectF(pill_x, pill_y, pill_w, pill_h),
+            cue_font,
+            cue_metrics,
+            pill_pad_x,
+            chev_size,
+            dot,
+        )
 
     @property
     def pulsing(self) -> bool:
@@ -352,27 +613,21 @@ class LiveSessionBar(QPushButton):
         bevel.end()
 
         theme = style.current()
-        hovered = self.underMouse() or self.isDown()
-        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
+        hovered = (
+            self.underMouse() and not self.stop_button.underMouse()
+        ) or self.isDown()
         body_h = self.height()
         dot_x = style.px(16)
-        chev_size = style.px(12)
-        right_margin = style.px(14)
-
-        cue_font = QFont(self.font())
-        cue_font.setPixelSize(style.px(12))
-        cue_font.setWeight(QFont.Weight.DemiBold)
-        cue_metrics = QFontMetrics(cue_font)
+        (
+            pill_rect,
+            cue_font,
+            cue_metrics,
+            pill_pad_x,
+            chev_size,
+            dot,
+        ) = self._return_pill_rect()
         cue = self.return_cue_text
-        pill_pad_x = style.px(10)
-        pill_gap = style.px(5)
-        pill_w = (
-            pill_pad_x * 2 + cue_metrics.horizontalAdvance(cue) + pill_gap + chev_size
-        )
-        pill_h = min(body_h - 8, max(style.px(24), cue_metrics.height() + 8))
-        pill_x = max(dot_x + dot + style.px(12), self.width() - right_margin - pill_w)
-        pill_y = (body_h - pill_h) / 2.0
-        pill_rect = QRectF(pill_x, pill_y, pill_w, pill_h)
+        pill_h = pill_rect.height()
 
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -410,7 +665,7 @@ class LiveSessionBar(QPushButton):
             )
 
         # 3. Unmistakable right-aligned clickable pill: "Return to captions" + chevron.
-        if pill_rect.right() <= self.width() - 4:
+        if pill_rect.right() < self._stop_rect().left():
             pill_fill = QColor(theme["SUCCESS"])
             pill_fill.setAlphaF(0.30 if hovered else 0.18)
             pill_border = QColor(theme["SUCCESS"])

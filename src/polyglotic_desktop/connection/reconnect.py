@@ -11,6 +11,7 @@ capped wait (`after_failure`; polyglotic-hq 557, decision 0266: it stopped
 for good). No I/O: the session asks, this answers.
 """
 
+import math
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -157,7 +158,9 @@ class Reconnects:
             return RetryIn(refusal.retry_after * (1 + 0.5 * self._random()))
         if isinstance(refusal, protocol.TooManySessions):
             return RetryIn(float(refusal.retry_after))
-        wait = self._backoff()
+        ceiling = self._backoff(self.attempt, MAX_WAIT_SEC)
+        self.attempt += 1
+        wait = self._random() * ceiling
         if code == GOING_AWAY:
             wait = max(GOING_AWAY_MIN_SEC, wait)
         return RetryIn(wait)
@@ -169,18 +172,16 @@ class Reconnects:
         failures in a row - from n = 0 again after one that lasted
         RESET_AFTER_SEC. Half at least: a fault that repeats at once never
         calls the server in a tight loop."""
-        if lasted >= RESET_AFTER_SEC:
-            self.failures = 0
-        ceiling = min(FAILED_MAX_SEC, 2.0**self.failures)
-        self.failures += 1
+        n = 0 if lasted >= RESET_AFTER_SEC else self.failures
+        self.failures = n + 1
+        ceiling = self._backoff(n, FAILED_MAX_SEC)
         return RetryIn(ceiling * (0.5 + 0.5 * self._random()))
 
     def random(self) -> float:
         """A random 0-1, the backoff's own (tests fix it)."""
         return self._random()
 
-    def _backoff(self) -> float:
-        """Full jitter: random between 0 and min(8, 2^n), then n + 1."""
-        ceiling = min(MAX_WAIT_SEC, 2.0**self.attempt)
-        self.attempt += 1
-        return self._random() * ceiling
+    @staticmethod
+    def _backoff(n: int, maximum: float) -> float:
+        """Ceiling before jitter. Stop doubling at the cap before 2^n overflows."""
+        return maximum if n >= math.log2(maximum) else 2.0**n

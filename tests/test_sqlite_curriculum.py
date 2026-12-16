@@ -100,6 +100,7 @@ def test_a_version_9_file_gains_the_tables_and_keeps_its_data(tmp_path: Path) ->
     db = sqlite3.connect(path)
     for column in ("note", "note_edited_at"):  # version 12's
         db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
+    db.execute("DROP TABLE saved_sentence_spans")  # version 16's
     db.execute("DROP TABLE saved_sentence_lines")  # version 13's
     db.execute(
         "ALTER TABLE saved_sentences DROP COLUMN spoken_language"

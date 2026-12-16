@@ -129,6 +129,39 @@ class ClipStore:
                 ((recording.key, pos, audio) for pos, audio in blocks),
             )
 
+    def replace_recording(
+        self,
+        recording: Recording,
+        blocks: Sequence[tuple[int, bytes]],
+        *,
+        history_origin_frame: int | None = None,
+    ) -> None:
+        """Atomically replace an owned clip's blocks without dropping it on error."""
+        if not blocks:
+            return
+        with closing(self._open()) as db, db:
+            db.execute("DELETE FROM blocks WHERE recording=?", (recording.key,))
+            db.execute(
+                "INSERT INTO recordings "
+                "(id, session, created, mode, source, history_origin_frame, removed_at) "
+                "VALUES (?,?,?,?,?,?,NULL) "
+                "ON CONFLICT(id) DO UPDATE SET session=excluded.session, "
+                "created=excluded.created, mode=excluded.mode, source=excluded.source, "
+                "history_origin_frame=excluded.history_origin_frame, removed_at=NULL",
+                (
+                    recording.key,
+                    recording.session,
+                    recording.created,
+                    recording.mode,
+                    recording.source,
+                    history_origin_frame,
+                ),
+            )
+            db.executemany(
+                "INSERT INTO blocks VALUES (?,?,?)",
+                ((recording.key, pos, audio) for pos, audio in blocks),
+            )
+
     def recordings(self) -> list[Recording]:
         if not self.path.exists():
             return []

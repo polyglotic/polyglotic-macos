@@ -7,7 +7,9 @@ reads only stdout, stderr and the exit code."""
 from __future__ import annotations
 
 import json
+import os
 import subprocess
+import sys
 import textwrap
 from pathlib import Path
 from xml.sax.saxutils import quoteattr
@@ -810,3 +812,95 @@ def test_a_parametrized_case_missing_from_every_report_is_not_pass(
         "tests/test_p.py::test_p[2]": "absent",
     }
     assert code == 1
+
+
+def test_collect_only_ignores_real_profile_mtime_bump_while_normal_run_fails(
+    tmp_path: Path,
+) -> None:
+    """`--collect-only` (used by `tools.row_verdicts`) runs zero tests and must
+    not fail if a live Polyglotic app writes to a real profile folder during
+    collection, while normal runs (`collectonly=False`) still enforce RULES #30."""
+    real_home = tmp_path / "learner"
+    live_folder = real_home / ".local" / "share" / "Polyglotic-Preview Data"
+    live_folder.mkdir(parents=True)
+    probe = live_folder / "history.db-wal"
+    initial_bytes = b"pre-existing-wal-frame"
+    probe.write_bytes(initial_bytes)
+    plugin_dir = tmp_path / "plugins"
+    plugin_dir.mkdir()
+    (plugin_dir / "touch_real_profile_plugin.py").write_text(
+        textwrap.dedent(
+            """
+            import os
+            from pathlib import Path
+
+            def pytest_collection_finish(session):
+                target = Path(os.environ["POLYGLOTIC_COLLECT_PROBE"])
+                st = target.stat()
+                os.utime(target, ns=(st.st_atime_ns, st.st_mtime_ns + 60_000_000_000))
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    def invoke(probe_path: Path, *extra: str) -> subprocess.CompletedProcess[str]:
+        env = {k: v for k, v in os.environ.items() if not k.startswith("XDG_")}
+        existing_pythonpath = env.get("PYTHONPATH")
+        env.update(
+            HOME=str(real_home),
+            USERPROFILE=str(real_home),
+            APPDATA=str(real_home / "AppData" / "Roaming"),
+            LOCALAPPDATA=str(real_home / "AppData" / "Local"),
+            POLYGLOTIC_TIMING_RECORD=str(tmp_path / "timings"),
+            POLYGLOTIC_COLLECT_PROBE=str(probe_path),
+            PYTHONPATH=(
+                f"{plugin_dir}{os.pathsep}{existing_pythonpath}"
+                if existing_pythonpath
+                else str(plugin_dir)
+            ),
+        )
+        env.pop("PYTEST_ADDOPTS", None)
+        return subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pytest",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                "-p",
+                "touch_real_profile_plugin",
+                *extra,
+                "tests/tools/test_row_verdicts.py::test_the_committed_row_list_is_1_to_120_once_each",
+            ],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            check=False,
+        )
+
+    expected_entries = [probe.name]
+
+    mtime_before_collect = probe.stat().st_mtime_ns
+    collected = invoke(probe, "--collect-only")
+    collect_said = collected.stdout + collected.stderr
+    assert probe.is_file(), collect_said
+    assert sorted(p.name for p in live_folder.iterdir()) == expected_entries
+    assert probe.read_bytes() == initial_bytes
+    assert probe.stat().st_mtime_ns > mtime_before_collect, collect_said
+    assert collected.returncode == 0, collect_said
+    assert "RULES #30" not in collect_said
+
+    mtime_before_run = probe.stat().st_mtime_ns
+    executed = invoke(probe)
+    run_said = executed.stdout + executed.stderr
+    assert probe.is_file(), run_said
+    assert sorted(p.name for p in live_folder.iterdir()) == expected_entries
+    assert probe.read_bytes() == initial_bytes
+    assert probe.stat().st_mtime_ns > mtime_before_run, run_said
+    assert "1 passed" in run_said, run_said
+    assert executed.returncode == pytest.ExitCode.TESTS_FAILED, run_said
+    assert "RULES #30" in run_said
+    assert str(live_folder) in run_said

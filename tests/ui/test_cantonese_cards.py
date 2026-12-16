@@ -217,6 +217,9 @@ def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_s
                 )
                 shown.line_save_button.click()
                 qapp.processEvents()
+                if shown.save_strip is not None and shown.save_strip.isVisible():
+                    shown.save_strip.save_button.click()
+                    qapp.processEvents()
         finally:
             hide_toast()
             windows.close()
@@ -355,6 +358,9 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
                 )
                 assert save is not None and save.isVisible()
                 QTest.mouseClick(save, Qt.MouseButton.LeftButton)
+                tw = transcripts.shown["app"]
+                if tw.save_strip is not None and tw.save_strip.isVisible():
+                    tw.save_strip.save_button.click()
             else:
                 qapp.processEvents()
                 shown.canvas.repaint()
@@ -374,6 +380,8 @@ def test_the_first_cantonese_sentence_reopens_in_words_without_a_dictionary(
                     and shown.line_save_button.isVisible()
                 )
                 shown.line_save_button.click()
+                if shown.save_strip is not None and shown.save_strip.isVisible():
+                    shown.save_strip.save_button.click()
                 shown.line_save_button.click()  # one in-flight click, one stored sentence
 
             if retry:

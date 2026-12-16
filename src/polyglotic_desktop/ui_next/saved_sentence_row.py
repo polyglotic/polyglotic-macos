@@ -206,6 +206,11 @@ class SentenceRow(QWidget):
             object_prefix=prefix,
         )
         self.play = tool_button(play, self, object_prefix=prefix)
+        self.adjust = QPushButton(_tr("Adjust"), self)
+        self.adjust.setObjectName(f"{prefix}.adjust")
+        self.adjust.setProperty("kind", "quiet")
+        self.adjust.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.adjust.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self.edit = tool_button(edit, self, object_prefix=prefix)
         self.more = tool_button(
             LineAction(
@@ -302,7 +307,7 @@ class SentenceRow(QWidget):
         self.edited.setObjectName("words.sentence_edited")
         self.edited.setVisible(sentence.edited)
         top.addWidget(self.edited, 0, Qt.AlignmentFlag.AlignTop)
-        for control in (self.play, self.edit, self.remove, self.more):
+        for control in (self.play, self.adjust, self.edit, self.remove, self.more):
             top.addWidget(control, 0, Qt.AlignmentFlag.AlignTop)
         self._body.addLayout(top)
 

@@ -176,8 +176,19 @@ from pathlib import Path
 from polyglotic_desktop.core.releases import identity
 identity.files = lambda _name: Path(sys.argv[1])  # this copy's stamp
 from polyglotic_desktop import main
+from polyglotic_desktop.adapters import velopack_updates
+from polyglotic_desktop.platform.linux import secret_service as linux_credentials
+from polyglotic_desktop.platform.linux import system as linux_system
 from polyglotic_desktop.platform.macos import system as macos_system
 from polyglotic_desktop.platform.windows import system as windows_system
+home = Path(sys.argv[1])
+linux = main.os_adapters("linux")
+linux_store = linux.credentials(None)
+appimage = velopack_updates.this_appimage(
+    {"APPIMAGE": "/app.AppImage", "APPDIR": "/mount", "XDG_CACHE_HOME": "/c"},
+    system="linux",
+)
+assert appimage is not None
 said = {
     "server": main.SERVER,
     "updates": main.UPDATES,
@@ -191,6 +202,15 @@ said = {
         "/A.app/Contents/MacOS/A", Path("/h"), system="darwin"
     ).parent.name,
     "linux_feed": main.verified_feed_folder(system="linux", environ={"XDG_CACHE_HOME": "/c"}).parent.name,
+    "linux_data": linux.data_folder().name,
+    "linux_cache": linux_system.cache_folder({}, home).name,
+    "linux_velopack": velopack_updates.APP_FOLDER,
+    "linux_packages": appimage.packages.as_posix(),
+    "linux_runtime": linux_system.runtime_folder({"XDG_RUNTIME_DIR": str(home)}, home).name,
+    "linux_state": linux_credentials.state_folder({}, home).name,
+    "linux_credential": linux_credentials.SERVICE,
+    "linux_store_entry": linux_store._entry,
+    "linux_store_fallback_folder": linux_store._fallback.folder.name,
 }
 if sys.platform == "win32":
     from polyglotic_desktop.adapters import windows_credentials
@@ -229,13 +249,22 @@ def test_the_app_reads_no_real_value_in_a_flavoured_copy(
     assert said["packs"] == [own.packs, [REAL_KEY]]
     assert said["server"] == own.server
     assert said["elsewhere"] == own.credential + "@{server}"
+    assert said["linux_packages"] == f"/c/{own.data_folder}/packages"
     data = {
         said["windows_settings"],
         said["mac_data"],
         said["mac_feed"],
         said["linux_feed"],
+        said["linux_data"],
+        said["linux_cache"],
+        said["linux_velopack"],
+        said["linux_runtime"],
+        said["linux_state"],
+        said["linux_store_fallback_folder"],
     }
     assert data == {own.data_folder}
+    assert said["linux_credential"] == own.credential
+    assert said["linux_store_entry"] == own.credential
     # Windows keeps content on this PC, beside the flavour's settings (1145).
     assert said["windows_data"] == own.data_folder + CONTENT_FOLDER_SUFFIX
     if sys.platform == "win32":
@@ -245,3 +274,18 @@ def test_the_app_reads_no_real_value_in_a_flavoured_copy(
         )
     if name == "rehearsal":
         assert "polyglotic.io" not in json.dumps(said)
+
+
+def test_the_release_keeps_linux_folders_and_credential(tmp_path: Path) -> None:
+    said = app_says({"version": "0.1.14", "channel": "linux-x64-alpha"}, tmp_path)
+    assert said["linux_packages"] == "/c/Polyglotic/packages"
+    assert {
+        said["linux_data"],
+        said["linux_cache"],
+        said["linux_velopack"],
+        said["linux_runtime"],
+        said["linux_state"],
+        said["linux_store_fallback_folder"],
+    } == {"Polyglotic"}
+    assert said["linux_credential"] == "Polyglotic/device"
+    assert said["linux_store_entry"] == "Polyglotic/device"

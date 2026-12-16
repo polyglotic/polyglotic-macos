@@ -1807,6 +1807,8 @@
     "destroyed(QObject*)": 1,
     "hidden_to_tray()": 2,
     "live_source_wanted(QString)": 1,
+    "start_captions_wanted()": 1,
+    "stop_live_wanted(QString)": 1,
     "text_size_changed()": 5
    }
   },
@@ -14650,7 +14652,7 @@
    "receivers": {}
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn": {
-   "children": 11,
+   "children": 12,
    "class": "QWidget",
    "filters": [],
    "name": "SidebarColumn",
@@ -14809,7 +14811,7 @@
    }
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip": {
-   "children": 1,
+   "children": 2,
    "class": "SidebarLiveStrip",
    "filters": [
     "EnterClicks"
@@ -14819,7 +14821,8 @@
     "clicked()": 1,
     "clicked(bool)": 1,
     "destroyed()": 2,
-    "destroyed(QObject*)": 2
+    "destroyed(QObject*)": 2,
+    "stop_wanted(QString)": 1
    }
   },
   "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip/_LiveDotPulse[0]": {
@@ -14843,8 +14846,38 @@
     "singleShot": false
    }
   },
+  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.live_strip/sidebar.live_strip.stop": {
+   "children": 0,
+   "class": "_StripStopButton",
+   "filters": [
+    "EnterClicks"
+   ],
+   "name": "sidebar.live_strip.stop",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "pressed()": 1,
+    "released()": 1
+   }
+  },
+  "/main_window/QWidget[0]/Sidebar/SidebarScroll/qt_scrollarea_viewport/SidebarColumn/sidebar.start_captions": {
+   "children": 0,
+   "class": "SidebarStartCaptionsButton",
+   "filters": [
+    "EnterClicks"
+   ],
+   "name": "sidebar.start_captions",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
+   }
+  },
   "/main_window/QWidget[0]/main_window.live_bar": {
-   "children": 1,
+   "children": 2,
    "class": "LiveSessionBar",
    "filters": [
     "EnterClicks"
@@ -14853,9 +14886,10 @@
    "receivers": {
     "clicked()": 1,
     "clicked(bool)": 1,
-    "destroyed()": 1,
-    "destroyed(QObject*)": 1,
-    "source_chosen(QString)": 1
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2,
+    "source_chosen(QString)": 1,
+    "stop_wanted()": 1
    }
   },
   "/main_window/QWidget[0]/main_window.live_bar/_LiveDotPulse[0]": {
@@ -14877,6 +14911,20 @@
     "active": false,
     "interval_ms": 60,
     "singleShot": false
+   }
+  },
+  "/main_window/QWidget[0]/main_window.live_bar/main_window.live_bar.stop": {
+   "children": 0,
+   "class": "LiveStopButton",
+   "filters": [
+    "EnterClicks"
+   ],
+   "name": "main_window.live_bar.stop",
+   "receivers": {
+    "clicked()": 1,
+    "clicked(bool)": 1,
+    "destroyed()": 2,
+    "destroyed(QObject*)": 2
    }
   },
   "/main_window/_layout": {

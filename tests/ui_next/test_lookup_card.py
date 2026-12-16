@@ -735,6 +735,8 @@ def test_click_any_word_until_the_first_lookup_then_never_again(
     mouse(shown, "move", point, held=False)
     assert shown.line_save_button.isVisible()
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
+    if shown.save_strip is not None and shown.save_strip.isVisible():
+        shown.save_strip.save_button.click()
     assert shown.notice.text() == panel_hint()
     assert shown.notice.keycap.isVisible() and shown.notice.keycap.text() == "P"
     assert shown.notice_foot() == foot

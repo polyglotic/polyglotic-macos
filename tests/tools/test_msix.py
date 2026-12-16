@@ -4,10 +4,14 @@ build's files - against folders and packages made here. Package packs the
 real build with MakeAppx on every run (.github/actions/build-and-pack)."""
 
 import hashlib
+import http.client
 import io
 import os
 import re
+import time
+import urllib.error
 import zipfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Self
 from xml.etree import ElementTree
@@ -282,6 +286,228 @@ def test_build_tools_that_arent_the_pinned_package_are_refused(
     with pytest.raises(NotTrusted):
         msix.build_tools(tmp_path)
     assert not list(tmp_path.glob("*.nupkg"))  # not kept
+    assert not (tmp_path / msix.SDK_VERSION / "x64").exists()
+
+
+class _StreamingResponse:
+    def __init__(
+        self,
+        chunks: Sequence[bytes | Exception],
+        *,
+        length: int | None = None,
+        headers: dict[str, str] | None = None,
+        on_read: Callable[[], None] | None = None,
+    ) -> None:
+        self._chunks = list(chunks)
+        self.length = length
+        self.headers = headers or {}
+        self._on_read = on_read
+
+    def read(self, size: int = -1) -> bytes:
+        if self._on_read is not None:
+            self._on_read()
+        if not self._chunks:
+            return b""
+        if size is None or size < 0:
+            out = bytearray()
+            while self._chunks:
+                item = self._chunks.pop(0)
+                if isinstance(item, Exception):
+                    raise item
+                out.extend(item)
+            if self.length is not None:
+                self.length = max(0, self.length - len(out))
+            return bytes(out)
+        item = self._chunks.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        if len(item) > size:
+            self._chunks.insert(0, item[size:])
+            item = item[:size]
+        if self.length is not None:
+            self.length = max(0, self.length - len(item))
+        return item
+
+    def __enter__(self) -> Self:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        pass
+
+
+def test_build_tools_retries_incomplete_read_and_unpacks(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = nupkg({msix.SDK_BIN + "makeappx.exe": b"makeappx"})
+    monkeypatch.setattr(msix, "SDK_SHA256", hashlib.sha256(data).hexdigest())
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    calls = 0
+
+    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+        nonlocal calls
+        assert url == msix.SDK_URL
+        assert timeout > 0
+        calls += 1
+        if calls == 1:
+            return _StreamingResponse(
+                [data[:32], http.client.IncompleteRead(data[:32], len(data) - 32)]
+            )
+        return _StreamingResponse([data])
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", fake_urlopen)
+    tools = msix.build_tools(tmp_path)
+    assert calls == 2
+    assert len(sleeps) == 1
+    assert sleeps[0] > 0
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert (tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg").read_bytes() == data
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_build_tools_retries_transient_errors_before_succeeding(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = nupkg({msix.SDK_BIN + "makeappx.exe": b"makeappx"})
+    monkeypatch.setattr(msix, "SDK_SHA256", hashlib.sha256(data).hexdigest())
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    package = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg"
+    part = package.with_suffix(".nupkg.part")
+    saw_staged_part = False
+
+    def check_staging() -> None:
+        nonlocal saw_staged_part
+        assert part.is_file()
+        assert not package.exists()
+        saw_staged_part = True
+
+    calls = 0
+
+    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+        nonlocal calls
+        assert url == msix.SDK_URL
+        assert not part.exists()  # cleaned up after each failed attempt
+        calls += 1
+        if calls == 1:
+            return _StreamingResponse(
+                [data[:16], http.client.IncompleteRead(data[:16], len(data) - 16)]
+            )
+        if calls == 2:
+            raise urllib.error.URLError("connection reset")
+        if calls == 3:
+            raise TimeoutError("timed out")
+        return _StreamingResponse(
+            [data[:20], data[20:50], data[50:]], on_read=check_staging
+        )
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", fake_urlopen)
+    tools = msix.build_tools(tmp_path)
+    assert calls == 4
+    assert len(sleeps) == 3
+    assert all(delay > 0 for delay in sleeps)
+    assert saw_staged_part
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert package.read_bytes() == data
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_build_tools_retries_truncated_content_length_response(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = nupkg({msix.SDK_BIN + "makeappx.exe": b"makeappx"})
+    monkeypatch.setattr(msix, "SDK_SHA256", hashlib.sha256(data).hexdigest())
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    calls = 0
+
+    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+        nonlocal calls
+        calls += 1
+        if calls == 1:
+            # Mirrors CPython HTTPResponse.read(amt): returns b"" at early EOF
+            # with remaining `length > 0` instead of raising IncompleteRead.
+            return _StreamingResponse(
+                [data[:32]],
+                length=len(data),
+                headers={"Content-Length": str(len(data))},
+            )
+        return _StreamingResponse(
+            [data],
+            length=len(data),
+            headers={"Content-Length": str(len(data))},
+        )
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", fake_urlopen)
+    tools = msix.build_tools(tmp_path)
+    assert calls == 2
+    assert len(sleeps) == 1
+    assert (tools / "makeappx.exe").read_bytes() == b"makeappx"
+    assert not list(tmp_path.glob("*.part"))
+
+
+def test_build_tools_cleans_up_part_and_invalid_nupkg_when_retries_exhausted(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = nupkg({msix.SDK_BIN + "makeappx.exe": b"makeappx"})
+    monkeypatch.setattr(msix, "SDK_SHA256", hashlib.sha256(data).hexdigest())
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    stale = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg"
+    stale.write_bytes(b"corrupt prior download")
+
+    calls = 0
+
+    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+        nonlocal calls
+        calls += 1
+        return _StreamingResponse(
+            [data[:16], http.client.IncompleteRead(data[:16], len(data) - 16)]
+        )
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(http.client.IncompleteRead):
+        msix.build_tools(tmp_path)
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob("*.nupkg"))
+    assert not (tmp_path / msix.SDK_VERSION / "x64").exists()
+    assert calls == msix.SDK_DOWNLOAD_ATTEMPTS
+    assert len(sleeps) == msix.SDK_DOWNLOAD_ATTEMPTS - 1
+
+
+def test_build_tools_refuses_hash_mismatch_immediately_and_cleans_up_part_and_stale_nupkg(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    bad_data = nupkg({msix.SDK_BIN + "makeappx.exe": b"someone else's"})
+    sleeps: list[float] = []
+    monkeypatch.setattr(time, "sleep", sleeps.append)
+
+    package = tmp_path / f"buildtools-{msix.SDK_VERSION}.nupkg"
+    part = package.with_suffix(".nupkg.part")
+    package.write_bytes(b"stale invalid package")
+
+    calls = 0
+
+    def check_staging() -> None:
+        assert part.is_file()
+        assert not package.exists()
+
+    def fake_urlopen(url: str, *, timeout: float) -> _StreamingResponse:
+        nonlocal calls
+        calls += 1
+        return _StreamingResponse([bad_data], on_read=check_staging)
+
+    monkeypatch.setattr(msix.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(NotTrusted):
+        msix.build_tools(tmp_path)
+    assert calls == 1
+    assert sleeps == []
+    assert not list(tmp_path.glob("*.part"))
+    assert not list(tmp_path.glob("*.nupkg"))
     assert not (tmp_path / msix.SDK_VERSION / "x64").exists()
 
 

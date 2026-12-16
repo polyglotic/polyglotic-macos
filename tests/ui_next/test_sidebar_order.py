@@ -607,6 +607,7 @@ def test_history_change_routes_to_settings_keep_sessions_and_lights_row(
     assert keep_row.property("lit") is True
 
 
+@pytest.mark.row(74, 75)
 @pytest.mark.timing
 def test_home_first_show_within_30ms_and_with_data_within_100ms(
     qapp: QApplication, local_data: Path
