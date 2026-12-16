@@ -3,23 +3,34 @@
 - **Status:** accepted
 - **Date:** 2026-12-16
 - **Decided by:** the user, confirming the switch to trunk-based development.
-- **Replaces:** [0167](0167-batched-windows-checks.md)
 
 ## Situation
 
-Changes now land individually on `main`. Requiring a separate integration
-branch to trigger checks left dictionary changes without a pack build
-before merge.
+On 2026-11-15 the Windows suite and UI lab used 1,642 runner-minutes
+on two runners. Median queue times reached 22–26 minutes. A replay of
+that day estimated 633 runner-minutes with batching, at the cost of
+having to isolate the change behind each failure. A separate integration
+branch also left dictionary changes without a pack build before merge.
+
+When the Linux runner hit its memory limit, checks moved to a public
+copy. That copy lacked the release tags needed for schema tests. On
+2026-12-10 the development repository resumed running the [Linux suite](../../tools/linux_ci.py)
+directly on private runners. The public test copy is archived.
 
 ## Decision
 
-Review and check each pull request at its own head. Keep both Linux jobs
+These workflows describe the development repository. In this snapshot
+use the [local checks](../../AGENTS.md#checks).
+
+Review and check each pull request at its own head before merging
+directly to `main`. Keep both [Linux jobs](../../.github/workflows/ci.yml)
 and the separate secret scan for eligible changes. Use the existing path
 filters to select [Windows checks](../../.github/workflows/windows-parts.yml),
 [dependency smoke tests](../../.github/workflows/windows-dependencies.yml)
 and [dictionary packs](../../.github/workflows/dictionary-packs.yml).
-Pack inputs include the dependency lockfile. Drafts, forks and lower
-branches marked `stacked` stay out of those jobs.
+A Windows wheel can fail to load even when the same dependency passes
+on Linux. Pack inputs include the dependency lockfile. Drafts, forks
+and lower branches marked `stacked` stay out of those jobs.
 
 The full Windows suite and UI lab also run on the three-hour schedule
 when `main` changes, on version tags and on demand. Linux timing tests

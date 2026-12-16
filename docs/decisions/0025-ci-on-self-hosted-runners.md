@@ -7,10 +7,9 @@
 - **Date:** 2026-11-06
 - **Decided by:** the user, 2026-11-06 ("lets do the self-hosted runner",
   polyglotic-hq DECISIONS.md, "Blocking", option A); set up by
-  polyglotic-hq project 069. Changes where
-  [0021](0021-installer-built-on-main-not-pull-requests.md)'s build runs,
-  not when: it still runs on `main`, by hand and for a release, not on
-  pull requests.
+  polyglotic-hq project 069. This changed where builds ran.
+  [0309](0309-windows-packaging-on-tags.md) sets the Windows packaging
+  schedule.
 
 ## Situation
 

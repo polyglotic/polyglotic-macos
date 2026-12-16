@@ -1,7 +1,7 @@
 # 0016 The app is packed by PyInstaller as one folder, built and checked by `tools/package/build.py`
 
-- **Status:** accepted; when `package.yml` runs replaced by
-  [0021](0021-installer-built-on-main-not-pull-requests.md) (2026-11-05)
+- **Status:** accepted. [0309](0309-windows-packaging-on-tags.md)
+  sets the Windows packaging schedule.
 - **Date:** 2026-11-05
 - **Decided by:** the stack - Python and PySide6, PyInstaller one folder,
   Velopack - the user, 2026-11-04 (polyglotic-hq project 005; README).
@@ -44,10 +44,8 @@ without tests, environment files or tokens, with every licence it owes.
 - **Installed, the app logs to a file** (`logs/polyglotic.log` in the data
   folder, rotated at 1MB, 3 kept): it has no console. Logs stay
   content-free, as everywhere.
-- **On pull requests** (on `main` since decision
-  [0021](0021-installer-built-on-main-not-pull-requests.md)) that could change the result (`src/`, the tools,
-  `pyproject.toml`, `uv.lock`, the notices), `.github/workflows/package.yml`
-  builds it the same way and keeps the folder three days as an artifact.
+- **Manual rehearsals** use the same build as a release through the
+  [shared action](../../.github/actions/build-and-pack/action.yml).
 
 ## Why
 

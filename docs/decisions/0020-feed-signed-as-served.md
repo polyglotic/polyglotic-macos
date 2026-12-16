@@ -1,7 +1,7 @@
 # 0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature
 
-- **Status:** accepted; when `package.yml` runs replaced by
-  [0021](0021-installer-built-on-main-not-pull-requests.md) (2026-11-05)
+- **Status:** accepted. [0309](0309-windows-packaging-on-tags.md)
+  sets the Windows packaging schedule.
 - **Date:** 2026-11-05
 - **Decided by:** polyglotic-hq project 042 (the third deep review),
   finding Medium 1, option A, and Low 6; Claude's check of it confirmed
@@ -48,7 +48,7 @@ move alpha testers to the beta (project 042, Low 6).
      merge beside the previous release's signature, which apps with a key
      refuse: updates pause, nothing installs. (The same holds for the
      seconds between `vpk upload` and the new `.sig`.);
-  4. with `FEED_SIGNING_KEY`, *that* feed is signed and its `.sig`
+  4. with `FEED_SIGNING_KEY`, _that_ feed is signed and its `.sig`
      uploaded beside it;
   5. the served feed (and its signature) replace the built ones in
      `releases/`, and `SHA256SUMS` is taken again - so the GitHub Release,
@@ -61,15 +61,13 @@ move alpha testers to the beta (project 042, Low 6).
   another's is refused. Changed now, while the signed feed is still off:
   no signature in the old format was ever published, and no app has a key
   built in.
-- **Tried on every pull request that could change it** (on `main` since
-  decision [0021](0021-installer-built-on-main-not-pull-requests.md)): `package.yml`
-  runs `publish.sh` against a folder standing in for the storage (`vpk
-  upload local` runs the same upload and merge code as `vpk upload s3`;
-  only reading and writing the storage differ): it publishes the build as 0.0.1, packs 0.0.2 and
-  publishes it over that, checks the served feed is a merge that differs
-  from the built one, verifies its signature for its channel (and not for
-  another), and has the installed 0.0.1 find and download 0.0.2 from that
-  served feed. The key is made on the spot and thrown away.
+- **Manual rehearsals** run `publish.sh` against a local folder.
+  `vpk upload local` and `vpk upload s3` use the same merge code.
+  [Package](../../.github/workflows/package.yml) publishes 0.0.1 and
+  then 0.0.2. It checks that the merged feed differs from the built
+  one and verifies its signature for its channel only, using a throwaway
+  key. With the [install test](0045-install-test-in-the-runners-own-account.md)
+  enabled, the installed 0.0.1 finds and downloads 0.0.2 from that feed.
 - `python -m tools.package.sign_feed verify FEED --channel C --key K` checks
   a published feed's signature as the app would - the step before a public
   key goes into `main.FEED_KEYS`.

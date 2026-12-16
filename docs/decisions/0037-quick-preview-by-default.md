@@ -1,6 +1,10 @@
 # 0037 Quick preview is the default, and the app keeps only a mode the learner chose
 
-- **Status:** accepted; replaces the default in [0024](0024-caption-modes.md); its default replaced by [0055](0055-steady-is-the-default-again.md) (2026-11-09: Steady again)
+- **Status:** This changed the default in [0024](0024-caption-modes.md).
+  The choice rule still applied when the default changed again in
+  [0246](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md).
+  Since 0.2.0, [settings](../../src/polyglotic_desktop/ui/settings.py)
+  keep the 0.1.x timing keys only for rollback.
 - **Date:** 2026-11-08
 - **Decided by:** the user made Quick preview Plus's default
   (polyglotic-hq DECISIONS.md #4, 2026-11-07 ~23:36: "Yes make quick
@@ -26,6 +30,9 @@ changes the default again; none should move a learner who chose.
   or a caption window. `AppSettings.caption_mode` is the choice, or the
   default. A change of default moves everyone who hasn't chosen, and no
   one who has.
+- From 2026-11-18, changing the longest wait for text or the Live
+  updates interval alone no longer counted as choosing a mode.
+  Previously, either control could pin the learner to that day's default.
 - Settings saved before this version: `caption_timing` of Quick preview
   or Live updates was a choice and stays; Steady (the old default) and
   anything not valid follow today's default. Settings from before there

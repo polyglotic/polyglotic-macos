@@ -1,11 +1,10 @@
 # NNNN Title in plain words
 
-<!-- Copy to docs/decisions/NNNN-short-name.md, with the next free number.
-One page per structural decision (polyglotic-hq ENGINEERING.md,
-"Documentation"). A changed decision gets a new record that replaces this
-one, rather than a silent edit: set this one's status to "replaced by
-NNNN" and link both ways. Name each new record in the day's journal in
-polyglotic-hq. -->
+<!-- Write each structural decision or change in a new NNNN-short-name.md.
+Use the next number in sequence. Never reuse a retired number.
+For a partial replacement, link both records and say which rules still apply.
+For a full replacement, preserve useful reasoning in the new record, redirect
+references and remove the old file. Git retains its history. -->
 
 - **Status:** accepted
 - **Date:** YYYY-MM-DD

@@ -1,6 +1,8 @@
 # 0246 Steady is word by word and the default; the modes are renamed; Quick preview retires
 
-- **Status:** accepted; replaces [0242](0242-quick-preview-is-the-default-again.md) (its "a choice stays" rule, from 0037 and 0055, is kept)
+- **Status:** 0.1.x default and migration. The choice rule from
+  [0037](0037-quick-preview-by-default.md) still applied. From 0.2.0
+  only Instant remains.
 - **Date:** 2026-11-20
 - **Decided by:** Claude asked for it to be built on polyglotic-hq
   DECISIONS #230's recommendations, reversibly, before the user's formal
@@ -9,6 +11,12 @@
   options"). The user tries a preview build before any release.
 
 ## Situation
+
+The original Steady became the default on 2026-11-09 because its
+listening mark made the wait clear. Quick preview could stall after
+one glimpse. Continuous updates during long speech brought Quick preview
+back as the default on 2026-11-18. It showed words after about 2 seconds
+instead of 4.5–5.5, at 1.4–1.7 times the GPU cost.
 
 The playout ([0245](0245-captions-words-are-played-out-at-the-pace-they-were-said.md))
 shows a caption's words at the pace they were said. It needs a caption
@@ -35,7 +43,7 @@ for an update.
 - **Quick preview retires:** it is not offered; a stored choice of it is
   read as Steady, as a choice (`ui.settings._migrated`). Its timing rules
   and enum member stay until #230 is answered, then go.
-- **Untouched learners follow the default** (0037, 0055, 0220): whoever
+- **Untouched learners follow the default** (0037, 0220): whoever
   never chose a mode is on Steady from their next start.
 - **Steady's options** (Settings > Timing): the newest word shown too
   (1.5 s behind, not 1.75 s); the words ahead drawn faint (karaoke), with

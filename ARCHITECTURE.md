@@ -196,7 +196,6 @@ stylesheet.
 - [0018 Releases are built, packed and published by a tag-only workflow, and the public feed is checked daily](docs/decisions/0018-release-workflow.md)
 - [0019 The signed update feed: Ed25519, checked by the app before Velopack reads it - built, switched off](docs/decisions/0019-signed-update-feed.md)
 - [0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature](docs/decisions/0020-feed-signed-as-served.md)
-- [0021 The installer is built and tried on main, not on every pull request](docs/decisions/0021-installer-built-on-main-not-pull-requests.md)
 - [0022 The app's rules are written down as shared test cases, in JSON, for any later port to pass](docs/decisions/0022-rules-as-shared-test-cases.md)
 - [0023 Learning done after a deletion counts as after it, whatever the PC's clock](docs/decisions/0023-learning-after-a-deletion-whatever-the-clock.md)
 - [0030 "Looks wrong?": a line checked with the best model, over the listening session, nothing kept](docs/decisions/0030-looks-wrong-checked-with-the-best-model.md) - its interface taken out by 0131
@@ -245,5 +244,6 @@ stylesheet.
 - [0263 Feature flags live in core.releases, read at the edges](docs/decisions/0263-feature-flags-live-in-core-releases-read-at-the-edges.md)
 - [0275 A music player is heard on Detect, whatever new windows start with](docs/decisions/0275-a-music-player-is-heard-on-detect.md)
 - [0287 Songs mode: a Lyrics switch has a music player on Detect sent while no speech is heard](docs/decisions/0287-songs-mode-a-lyrics-switch-for-music-players.md)
+- [0309 Build Windows packages automatically on version tags](docs/decisions/0309-windows-packaging-on-tags.md)
 - Protocol version 1, with the app deciding live-update timing:
   polyglotic-server's decision 0003 (the server owns the protocol).
