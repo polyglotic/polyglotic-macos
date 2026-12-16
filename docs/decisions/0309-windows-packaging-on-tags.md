@@ -6,17 +6,24 @@
 
 ## Situation
 
-[0021](0021-installer-built-on-main-not-pull-requests.md) ran the Windows
-rehearsal on pushes to `main` that could change the installer. That rebuilt
-the dictionaries, app and installers throughout development. Moving the
-same work to every release branch commit would still repeat it before a tag.
+On 2026-11-04 and 2026-11-05, installer rehearsals on pull requests
+accounted for about 480 of the 1,650 minutes counted against the
+Actions allowance. Moving them to relevant pushes to `main` still
+rebuilt the dictionaries, app and installers throughout development.
+A release branch would repeat that work before tagging.
 
 ## Decision
 
-[Release](../../.github/workflows/release.yml) already builds once on a
-`v*` tag. Keep that as the only automatic Windows packaging run.
-[Package](../../.github/workflows/package.yml) remains available by hand
-on any branch for a rehearsal against a local feed.
+In the development repository, [Release](../../.github/workflows/release.yml)
+builds Windows packages automatically only on `v*` tags. On any branch,
+a manual [Package](../../.github/workflows/package.yml) run rehearses
+the [build](0016-pyinstaller-one-folder-build.md) and
+[feed checks](0020-feed-signed-as-served.md) against a local folder.
+
+Packaging changes have broken the build before. Rehearse on the branch
+before merging changes to `tools/package/`, the packaging workflow,
+`pyproject.toml` or `uv.lock`. This catches failures before release day.
+A branch run cannot satisfy the pre-tag check on `main`.
 
 Before tagging, [the release check](../../tools/release_check.py) requires
 a successful Package dispatch on `main` at the candidate or an ancestor

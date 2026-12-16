@@ -28,11 +28,9 @@ and tried now.
 
 - **`package.yml`** builds and packs: PyInstaller (decision 0016), then
   `vpk pack` (Velopack 1.2.161, pinned in `.config/dotnet-tools.json` and
-  kept equal to the `velopack` library by a test). On pull requests that
-  could change the result, it also installs the build on the runner
-  (`Setup.exe --silent`, whose first run is the self-check), and has the
-  installed copy find and download a next version from a feed packed on
-  the spot. The release workflow calls it.
+  kept equal to the `velopack` library by a test). The
+  [manual rehearsal](0309-windows-packaging-on-tags.md) can include the
+  [install-and-update test](0045-install-test-in-the-runners-own-account.md).
 - **`release.yml`**, started only by a `v*` tag or by hand (a run by hand
   on a branch is a dry run; only a tag publishes):
   - the tag must be `v` plus `MAJOR.MINOR.PATCH`; once
@@ -59,8 +57,7 @@ and tried now.
   is set. (Per channel since 2026-11-06, polyglotic-hq project 066, Low 5:
   the latest Release overall would leave the alpha's feed unchecked once a
   beta release is newest.)
-- **One build per channel**, so the release stamp's channel (decision
-  0015) matches the installer's: a beta release is the workflow run again
+- **One build per channel**, so the release stamp's channel (decision 0015) matches the installer's: a beta release is the workflow run again
   with the beta channel.
 
 ## Why

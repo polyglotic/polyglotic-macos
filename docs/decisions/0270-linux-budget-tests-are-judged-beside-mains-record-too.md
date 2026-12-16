@@ -38,9 +38,10 @@ the job's checkout, and the checkout is cleaned for each job.
 
 - **It asks whether the change made it slower,** on the runner where the
   test is measured. A 2x slowdown still fails, in every try.
-- **Skipping the budget tests on Linux** would have been simpler. Under
-  [0167](0167-batched-windows-checks.md), Linux provided the only budget
-  check on individual pull requests before Windows tested them together.
+- **Skipping the budget tests on Linux** would have been simpler. At
+  the time, Linux provided the only budget check on individual pull
+  requests before Windows tested them together. See
+  [0310](0310-trunk-based-ci.md) for the current schedule.
 - **A looser Linux budget** would change the user's numbers (0031).
 
 ## What would make us reverse it
