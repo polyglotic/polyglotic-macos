@@ -1,11 +1,12 @@
 # 0186 The Mac app is a signed bundle, proved on GitHub's Mac by hand
 
-- **Status:** accepted
+- **Status:** The bundle and manual workflow remain. See [0196](0196-the-mac-release-is-signed-with-our-own-certificate.md)
+  for stable identity and [0311](0311-mac-distribution.md) for distribution.
 - **Date:** 2026-11-16
 - **Decided by:** Claude, within the user's "the Mac now" (2026-11-16,
   polyglotic-hq topic #10, 408's report, project 410). The bundle
-  identifier and the permission prompts' wording are drafts until the user
-  approves them; the job's first run waits for the user's decision on
+  identifier and the permission prompts' wording were drafts pending
+  user approval. The first run awaited a decision on
   macOS minutes (polyglotic-hq DECISIONS #190).
 
 ## Situation
@@ -29,9 +30,8 @@ binary signed. Nothing checked any of it on a Mac.
 - **The build's files go in `Contents/Resources`** (`build.Layout`), and
   the packed app finds them through `main.beside_the_app`, which knows
   both layouts from where the program is.
-- **Signed ad hoc** after the build's files are in (`codesign --force
-  --deep --sign -`), or with the certificate `POLYGLOTIC_CODESIGN_IDENTITY`
-  names; verified, and its designated requirement recorded.
+- **Signing:** [the build](../../tools/package/build.py) signs an ordinary
+  package ad hoc without a certificate. Distribution uses [0311](0311-mac-distribution.md).
 - **Proved on GitHub's macOS machine, by hand only:** `.github/workflows/macos.yml`
   (`workflow_dispatch`): the tests, mypy as macOS sees the code, the
   import rule, the app's tour on real windows (`tools/app_tour.py`), the
@@ -47,24 +47,11 @@ binary signed. Nothing checked any of it on a Mac.
   breaks the signature's seal, and Apple's guidance puts data in Resources.
   Finding it from the program's own path keeps the rule in one function
   with no OS check.
-- Ad hoc first: a Developer ID costs US$99 a year and notarisation needs
-  it; a first tester can open an ad-hoc app through System Settings.
-  The cost: each new ad-hoc build asks for the permissions again, since
-  its designated requirement is its hash.
-- By hand only: macOS minutes cost US$0.062 each on a private repo (408);
-  on every pull request it would be the US$840 a month 171 priced.
+- Ad hoc signing lets the job test packaging without release credentials.
+  The original cost estimate (projects 408 and 171) motivated manual
+  dispatch for hosted Mac runs.
 
-## What would make us reverse it
+## When to revisit
 
-- A Developer ID (the beta): sign with it, notarise, and the hardened
-  runtime with the audio-input entitlement.
-- Testers re-granting permissions after every build: a stable self-signed
-  certificate kept as a secret (`POLYGLOTIC_CODESIGN_IDENTITY`).
-- A Mac on the user's desk or a self-hosted Mac runner: the job moves
-  there and may run on pull requests.
-
-## How we'd reverse it
-
-The identity is one environment variable; a runner is the job's `runs-on`.
-Changing the identifier after testers have one loses their permissions
-(they grant them again) - the only part that's costly to change.
+A dedicated Mac runner could change when to run the checks. A change to
+the identifier affects permission continuity and needs a migration test.
