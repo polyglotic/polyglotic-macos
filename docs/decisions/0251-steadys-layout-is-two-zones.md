@@ -1,6 +1,8 @@
 # 0251 Steady's layout is two zones: the live lines below, the settled transcript above
 
-- **Status:** accepted
+- **Status:** Historical handoff for the [frozen rule cases](../rule-cases/README.md).
+  [0260](0260-steadys-captions-are-dealt-onto-cards-that-never-change-shape.md)
+  replaced the zones as Steady's default. Instant has neither zones nor cards.
 - **Date:** 2026-11-20
 - **Decided by:** Claude asked for it to be built on polyglotic-hq
   DECISIONS #230's recommendations (items 3 and 4), reversibly, before the
@@ -63,20 +65,9 @@ live zone in the same canvas as a region (the canvas's caches and its
 scroll are per list; the change would reach every paint path of the
 default modes).
 
-## Not done here
+## Later revisions
 
-- The roll is a step, not an eased slide.
-- The transcript's place after a handoff isn't animated.
-- A line-length cap for wide windows, and the short-window rules beyond
-  "fewer live lines" (DESIGN.md 5.3, Sizes).
-- The UI lab has no states for the two zones yet.
-
-## What would make us reverse it
-
-The user preferring the one list after trying the preview build, or real
-windows showing the handoff distracts.
-
-## How we'd reverse it
-
-`steady_two_zones`' default to False (one line in `ui.settings`): the
-code path is the one the other modes use.
+Starting each live caption on a fresh line and giving an empty zone
+no height avoided losing a line when a caption settled. Long captions
+could still move during the second layout. The handoff rule in the
+frozen cases is independent of these changes to the display.

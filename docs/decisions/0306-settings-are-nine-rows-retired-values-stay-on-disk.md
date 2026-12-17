@@ -14,43 +14,30 @@ and, by count, about 120 controls. A learner couldn't read it at a glance.
 
 ## Decision
 
-The page opens on one column of rows, in this order (`settings_page.
-ROW_ORDER`): App language, Light/dark/system, App text size, Caption
-contrast, Keyboard shortcuts, Keep sessions, Recording mode, Own-speech
-appearance, Readings and links. No search field, no preset band, no More
-list. Start at sign-in and the third-party notices are a line each inside
-App language. Caption contrast is one slider on `LookView.set_contrast`.
+The [Settings page](../../src/polyglotic_desktop/ui_next/settings_page.py)
+uses searchable groups with stable row names in `ROW_ORDER`. Links to
+former sections land on the corresponding controls. The old pinned tabs
+and card headings helped readers find their place in long sections, but
+the tabs already needed a dropdown on narrow windows. Grouping the
+remaining controls keeps related choices together. Audio clips appears
+when recording is available.
 
-Recording mode has no setting on this build: its row is named in
-`ROW_ORDER` and skipped until a provider is registered
-(`ROW_PROVIDERS`). No setting is invented for it.
+## Retired controls
 
-Migration: every settings field stays on disk; code only stops reading
-the retired ones; no value check narrows; the preset store is untouched.
-Nothing changes in what is collected or kept.
+[Settings](../../src/polyglotic_desktop/ui/settings.py) preserves the
+original values of dormant keys so an older version can still read them.
+The [upgrade test](../../tests/sandbox/test_settings_eight_rows_journey.py)
+starts with non-default values, changes current controls and checks the
+saved file.
 
-Until the later rounds move their last ways in (the Hub's openers, the
-tray, a caption window's "All caption settings...") and delete them, the
-former sections stay whole and reachable (unit 1870, brief r2): "All
-settings" at the foot of the rows lists each of them, one click each;
-`show_section` still opens one; and "Back to Settings" at the top of a
-section returns to the rows. Hotkeys, held whole by the Keyboard shortcuts
-row, is the rows. Enforced by `tests/ui_next/test_settings_nine_rows.py`.
-
-## Why
-
-A learner comes to Settings for a handful of things; the rest are set
-where they're used (a caption window's cog, the bar, the tray). The
-alternatives - a search field over the ten sections, or a More list under
-a short first screen - keep the depth the founder asked to remove.
-
-## What would make us reverse it
-
-Learners who can't find a kept choice: support asks, or a walk-through
-where a kept choice takes more than one step from its row or its window.
-
-## How we'd reverse it
-
-The sections' builders are still in `settings_page.py` until the later
-changes delete them; after that, bringing one back is a page of its own
-built on the same views. Nothing on disk needs moving either way.
+- [Caption Lab](../../src/polyglotic_desktop/ui_next/views/lab.py) used
+  one map of differences so experimental controls could come and go
+  without changing every window. The app now uses fixed display rules
+  and preserves the whole `caption_lab` map.
+- [Transcripts](../../src/polyglotic_desktop/ui_next/transcripts.py)
+  list the newest 1,000 lines. Listing the entire session made each
+  update more expensive as the list grew. Copy all and Save can still
+  reach older text. The length choice and its quit prompt are retired.
+- The [preset migration](0264-presets-hold-the-caption-settings-and-save-every-change.md) selects Everyday.
+  [Instant](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md)
+  is the only timing. Old mode, Video and reading path values stay on disk.

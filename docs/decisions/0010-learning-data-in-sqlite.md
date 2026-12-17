@@ -35,11 +35,17 @@ port in `adapters/`.
   transaction). WAL journal. The schema version is SQLite's
   `user_version`, with one migration per version; a file from a newer app
   is refused, not opened.
+- **Retired learning data.** Version 6 kept `load_words` locally because
+  a word's stage depended on meetings since it entered the load.
+  Exposure totals could not reconstruct that history. Since 0.2.0 the
+  app leaves those rows unread. [The store](../../src/polyglotic_desktop/adapters/sqlite_learning.py)
+  still deletes them when forgetting a word or deleting learning data,
+  as [the deletion test](../../tests/test_sqlite_learning.py) checks.
 - **Where:** `main` chooses the path - the user's local app data
   (`%LOCALAPPDATA%\Polyglotic\learning.sqlite` is the plan; nothing wires
-  it yet). Not in the install folder, which updates replace. *Replaced by
+  it yet). Not in the install folder, which updates replace. _Replaced by
   decision 0014 (2026-11-05): `%APPDATA%\Polyglotic`, since the installer
-  replaces or removes all of `%LOCALAPPDATA%\Polyglotic`.*
+  replaces or removes all of `%LOCALAPPDATA%\Polyglotic`._
 - Core holds the data in memory while running (thousands of rows, a few
   MB at most), so highlights and lists never wait on the disk.
 
@@ -55,11 +61,11 @@ port in `adapters/`.
 - **Open:** the learner's own data in a format anyone can open with free
   tools, for export or for the "see and delete your data" promise.
 - **Alternatives not taken:**
-  - *JSON beside the app* (the proof of concept): simplest, but rewrites
+  - _JSON beside the app_ (the proof of concept): simplest, but rewrites
     everything on every finished caption, and isn't safe mid-write.
-  - *Qt's `QSettings` / the registry:* not meant for tens of thousands of
+  - _Qt's `QSettings` / the registry:_ not meant for tens of thousands of
     rows, and ties storage to Qt.
-  - *Only on the server:* exposure counts and source sentences must stay
+  - _Only on the server:_ exposure counts and source sentences must stay
     on the PC (DOMAIN.md); the app must work offline.
 
 ## What would make us reverse it

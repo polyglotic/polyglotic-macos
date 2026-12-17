@@ -24,7 +24,7 @@ met on 3 days and retired. And names lit and were coloured as words: 万里 of
 ## Decision
 
 - **Words at your edge** (`ChosenWords.EDGE`, `Vocabulary.at_edge`, `lit`):
-  a fourth choice of the quiet view's blue words. Any word in the
+  the fourth choice in the former quiet view. Any word in the
   learner's learning window, new or in the deck, each time it is said -
   never a name, a number (in numerals or spelled out), everyday talk or a
   filler, nor a word heard so often the learner knows it (491's filters);
@@ -33,17 +33,13 @@ met on 3 days and retired. And names lit and were coloured as words: 万里 of
   Intelligence Agency).
   It lights while a caption shows fewer than `EDGE_PER_CAPTION` (2) blue
   words, the commonest first: the user's "a couple per sentence". The
-  other chosen words always light. Ticked by default for a new learner
-  (`DEFAULT_CHOSEN`, `AppSettings.quiet_words`); a settings file that
-  holds the choice keeps it. Not kept in the named set `QUIET_SET`: it is
-  a rule, not a list.
-- **The learner's chosen learning window** reaches `Vocabulary`
-  (`set_window_size`, from `LearningTools.set_choices`): words at your
-  edge and our curriculum's conversation words follow it (491 used the
-  default 1,000 words).
+  other chosen words always light. The rule survives in
+  [Vocabulary](../../src/polyglotic_desktop/core/learning/vocabulary.py).
+  Since 0.2.0 the app keeps the old quiet view choices for rollback
+  and uses the fixed learning window in [0114](0114-the-level-is-a-known-line-with-a-learning-window.md).
 - **A conversation's word retires when the learner knows it** (amends
   0227 and 0219): a theme or stretch word met while 489's chance says
-  green (0.85 or more; `KnownChances`, decision 0226) retires; set known
+  green (0.85 or more; `WordKnowledge.known`, decision 0226) retires; set known
   or ignored it leaves, as before. It no longer retires on its 3rd day
   met. A word that came by being heard or by the load's order keeps
   #859's 3-day rule. Hearing alone never makes a word green, so in
@@ -77,8 +73,7 @@ met on 3 days and retired. And names lit and were coloured as words: 万里 of
 
 ## What would make us reverse it
 
-- Learners find the edge words noisy, or untick them: the cap, the
-  default or the choice itself would change.
+- Edge words crowd out the words a learner needs most.
 - A conversation's word that never retires crowds the set: 474's test gives
   answered words, and the chance can turn green from them; or a cap on a
   word's days could come back for conversation words.
@@ -88,8 +83,7 @@ met on 3 days and retired. And names lit and were coloured as words: 万里 of
 
 ## How we'd reverse it
 
-- Drop `ChosenWords.EDGE` from `DEFAULT_CHOSEN` and the settings default;
-  or set `EDGE_PER_CAPTION`.
+- Adjust `EDGE_PER_CAPTION` in the learning rules.
 - `Curriculum._retires`: one line brings back the days for conversation
   words.
 - `ChineseDictionary.words_in` returns the split's facts as they were;
