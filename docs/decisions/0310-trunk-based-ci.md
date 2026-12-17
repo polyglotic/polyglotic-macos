@@ -20,7 +20,9 @@ directly on private runners. The public test copy is archived.
 ## Decision
 
 These workflows describe the development repository. In this snapshot
-use the [local checks](../../AGENTS.md#checks).
+use the [local checks](../../AGENTS.md#checks). [0025](0025-ci-on-self-hosted-runners.md)
+covers runner isolation and [0232](0232-checks-on-windows-run-on-any-runner-labelled-checks.md)
+covers Windows job routing.
 
 Review and check each pull request at its own head before merging
 directly to `main`. Keep both [Linux jobs](../../.github/workflows/ci.yml)

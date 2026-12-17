@@ -1,10 +1,11 @@
 # 0202 The Mac updates itself through Velopack, with Windows' signed feed
 
-- **Status:** accepted
+- **Status:** The package and update path still apply.
+  [0311](0311-mac-distribution.md) replaces the original signing options.
 - **Date:** 2026-11-16
 - **Decided by:** the user, 2026-11-16 ~23:45 ("implement mac feature parity
   ... We'll try release this into current release"; polyglotic-hq 430).
-  Replaces the part of 0196 that kept the release's zip
+  Replaces the part of [0196](0196-the-mac-release-is-signed-with-our-own-certificate.md) that kept the release's zip
   (`build.release_zip`).
 
 ## Situation
@@ -26,27 +27,23 @@ never go.
   installer (`--noInst`: it would need Apple's installer certificate, and
   an unsigned one is worse for Gatekeeper than the zip).
 - **Signing:** `vpk pack` adds `Contents/MacOS/UpdateMac` and `sq.version`
-  to the bundle, which breaks its signature, so it signs again: only what
-  it adds and the bundle (`--signDisableDeep`), with the build's identity
-  (`POLYGLOTIC_CODESIGN_IDENTITY`; ad hoc without one). Velopack 1.2.161
-  always asks for Apple's timestamp service and the hardened runtime with
-  .NET's entitlements; `tools/package/macos_codesign.sh`, put first on
-  vpk's `PATH` as `codesign`, drops both and signs as `build.sign` does
-  (`--timestamp=none`). The designated requirement is unchanged, so a
-  learner's permissions carry over (0196).
+  to the bundle. This breaks its signature. [The wrapper](../../tools/package/macos_codesign.sh)
+  signs the helper and the bundle with the build identity. Only the app
+  receives the audio entitlement. [0311](0311-mac-distribution.md) explains
+  how the release gets a stapled ticket before archiving.
 - **The first install is Velopack's portable zip**, uploaded under the
   fixed name the site links to (`Polyglotic-macos-arm64-alpha.zip`). A zip
   without UpdateMac (422's) can never update itself, so 422's zip is gone.
-- **The feed is signed on the PC**, with Windows' key: the release run
-  keeps the packages, the unsigned feed and `SHA256SUMS` one day; 430's
-  `publish-mac.sh` downloads them, checks them, signs the feed with
-  `tools.package.sign_feed` and uploads the package, the zip, the
-  signature, then the feed - Windows' order.
+- **Feed signing** remains a separate maintainer task. The Mac job
+  retains the packages, unsigned feed and `SHA256SUMS` for one day.
+  Verify those files before signing the feed with the Windows feed key.
+  Upload the package, zip and signature before the feed.
 - **Checked where made:** `tools/package/macos_release.py` checks the feed
   lists the version's full package as it is, and the portable zip's app
   has UpdateMac and its version, verifies, and has the built app's
   designated requirement.
-- **Rehearsed:** with pack or release, the Mac job packs the build as 0.0.1
+- **Rehearsed:** with `updates` and either `pack` or `release`, excluding
+  isolated previews, the Mac job packs the build as 0.0.1
   and 0.0.2 into a feed in a folder, unzips 0.0.1 into `~/Applications`,
   and the installed copy finds, downloads and - at its next start -
   applies 0.0.2; the updated app must still verify with the built app's
@@ -60,6 +57,7 @@ never go.
 
 One updater, one feed format and one key for both OSes: the app's code is
 unchanged but for where the checked feed waits. Alternatives not taken:
+
 - Sparkle (the usual Mac updater): a second updater, a second feed and a
   second signing scheme (EdDSA), and Objective-C to call from Python.
 - Signing the feed on the runner: the key would have to be a GitHub
@@ -73,8 +71,6 @@ unchanged but for where the checked feed waits. Alternatives not taken:
 
 - Velopack's macOS updater failing for testers in ways it doesn't on
   Windows (permissions on `/Applications`, App Translocation).
-- A Developer ID (0196's reversal): then vpk can sign and notarize itself,
-  and the shim goes.
 - A vpk upgrade that changes `codesign`'s arguments: the shim passes on
   what it doesn't know, and the rehearsal fails if the signature breaks.
 

@@ -132,30 +132,31 @@ in `src/polyglotic_desktop/platform/macos/not_yet.py`.
 ## Updates by themselves (polyglotic-hq 430, decision 0202)
 
 **Done.**
+
 - The Mac release is Velopack's packages: the portable zip testers
   download first (`Polyglotic-macos-arm64-alpha.zip` on the bucket), the
   full package installed Macs update to, and the channel's feed
   (`tools/package/pack.sh`, on GitHub's Mac). The app inside the zip has
   Velopack's `UpdateMac` and `sq.version`, so the first install can update
   itself; 422's plain zip couldn't, and is gone.
-- `vpk pack` signs the bundle again after adding its files, with our
-  certificate and the build's flags (`tools/package/macos_codesign.sh`:
-  no Apple timestamp, no hardened runtime). The designated requirement
-  stays the build's, so permissions carry over (decision 0196).
-- The feed is signed on the PC with Windows' key (HQ's `publish-mac.sh`);
-  the key is never on GitHub. Upload order as Windows': package, zip, the
-  feed's signature, the feed.
+- [Velopack packing](../tools/package/pack.sh) modifies the bundle.
+  [Release signing](decisions/0311-mac-distribution.md) uses Developer ID,
+  a timestamp and the hardened runtime, then staples the ticket before
+  archiving. [The identity check](decisions/0196-the-mac-release-is-signed-with-our-own-certificate.md)
+  compares the packaged app with the build. Maintainers sign the feed
+  separately.
 - The app keeps the signed feed's checked files in
   `~/Library/Caches/Polyglotic/verified-feed`, outside its bundle.
 
-**Proven on GitHub's Mac** (macOS 26, Apple silicon; the public copy,
+**Historical self-signed trials** (macOS 26, Apple silicon, GitHub's Mac,
 signed with `Polyglotic Mac Signing`; polyglotic-hq 430's report has each
 run):
+
 - The release part (run 43872700892, version 0.1.6, nothing published):
   the full package (88.0 MB), the portable zip (85.6 MB) and the feed,
   with the version's notes; the zip's app verifies and has the built
   app's designated requirement (`identifier "io.polyglotic.desktop" and
-  certificate root = H"3517db95..."`); SHA256SUMS checked there and again
+certificate root = H"3517db95..."`); SHA256SUMS checked there and again
   on the PC, where `publish-mac.sh publish` (dry run) signed the feed with
   the feed's key and checked the signature.
 - An update rehearsed (`tools/package/macos_update_rehearsal.sh`): the
@@ -166,37 +167,22 @@ run):
   which then restarts the app through `open` with the same arguments.
   Run 43882120900 (2026-11-17) went through to the end: the restarted
   0.0.2 wrote its check, the updated app verifies (`codesign --verify
-  --deep --strict`), is still `Polyglotic Mac Signing` with the built
+--deep --strict`), is still `Polyglotic Mac Signing` with the built
   app's designated requirement, has no quarantine attribute, and starts
   again as installed. The app's own stamp still says 0.0.1 there: the
   rehearsal packs one build twice, as Windows' does; Velopack's
-  `sq.version` says 0.0.2. `spctl` rejects it, as it does every app
-  without a Developer ID; with no quarantine, Gatekeeper doesn't check it
-  at launch.
+  `sq.version` says 0.0.2. Gatekeeper rejected that self-signed build.
 
-**Not proven, and why:**
-- **The signed feed over https on a Mac.** The rehearsal reads a feed in a
-  folder, as Windows' rehearsal does (package.yml); the signature check is
-  the same Python on both, and a folder feed skips it. Seen first when
-  the first Mac tester updates from 0.1.7 to the next version.
-- **Gatekeeper on a tester's Mac.** The runner has no quarantine. An
-  update is downloaded by the app itself and unpacked by Velopack, neither
-  of which marks files as quarantined, so the updated app shouldn't need
-  Open Anyway again (the runner shows no quarantine attribute on it). Only
-  the first, downloaded zip does.
-- **App Translocation.** A quarantined app opened where it was unzipped
-  (Downloads) runs from a read-only copy macOS makes; Velopack 1.2.161
-  doesn't detect it and its update would fail. The help page's "Move
-  Polyglotic to Applications, then open it there" step avoids it, and the
-  app checks at its start (polyglotic-hq 433, decision 0205): run from
-  such a copy, it asks once to move itself to Applications and opens again
-  from there, or says how to do it by hand. On GitHub's Mac
-  (`tests/test_macos_translocation.py`), Security's calls answer and the
-  move clears the quarantine attribute; but Security won't make a
-  translocated copy for a test ("Operation not permitted" with Safari's
-  quarantine flags, run 43907575317), so the copy itself - and the packed
-  app opened from Downloads by a person, with Gatekeeper's Open Anyway -
-  isn't seen yet: the first Mac tester's run is the proof.
+**Limits of those trials.**
+
+- The rehearsal read a local feed and skipped the HTTPS feed signature
+  check. The [learner checks](decisions/0243-the-mac-is-checked-as-a-learners-mac.md)
+  separately exercise a download in quarantine and an update from the
+  published release.
+- In run 43907575317, a direct attempt to induce translocation failed with
+  "Operation not permitted". [Project 433](decisions/0205-a-translocated-mac-app-moves-itself-to-applications.md)
+  added the offer to move a translocated copy to Applications. Velopack
+  cannot update a read-only copy.
 - **`/Applications` owned by another user.** Velopack asks for an
   administrator's password (osascript) when it can't replace the bundle;
   the runner's `~/Applications` never needs it.
@@ -228,6 +214,7 @@ new one.
 ## Intel Macs (polyglotic-hq 430)
 
 **Not built.** What it takes, found 2026-11-17:
+
 - **onnxruntime** is the only one of the app's packages with no Intel-Mac
   wheel: 1.23.2 (2025-10-27) was the last; 1.24 onwards are Apple silicon
   only. 1.23.2 gives exactly 1.31.1's speech probabilities on the app's
@@ -245,13 +232,14 @@ new one.
 ## Caption windows over full-screen apps and every Space (polyglotic-hq 429, decision 0201)
 
 **Done.**
+
 - The caption windows, the joined window, the lookup card, the settings
   popover and the dictation sign (Qt's tool windows, already `NSPanel`s)
   are set at the screen saver's level (1000),
   on every Space and every app's full-screen Space as an auxiliary, left
   in place by Mission Control, out of Command-`'s cycle, as non-activating
-  panels that don't hide when the app isn't active
-  (`platform/macos/on_top.py`, `MacOnTop`).
+panels that don't hide when the app isn't active
+(`platform/macos/on_top.py`, `MacOnTop`).
 - Qt puts a window back at its own level when its flags change (locking
   hides and shows it), so the interface's `keep_on_top` sets them again
   each time it runs: when macOS says another app is active, the Space
@@ -274,6 +262,7 @@ new one.
 `tools/macos_full_screen_checks.py` (the macOS job's `parity` part; polyglotic-hq
 429's runs 2 to 4, 2026-11-17), against TextEdit made full-screen,
 reading macOS's window list (levels and order, never pictures):
+
 - a caption window shown before TextEdit went full-screen, and one shown
   after, are on its Space above it (level 1000), and TextEdit stays in
   front and full-screen;
@@ -288,6 +277,7 @@ reading macOS's window list (levels and order, never pictures):
   `--check-install`.
 
 **Not proven, and why:**
+
 - **Games.** A game in its own full-screen Space is what TextEdit's
   full-screen proves; a game that captures the display
   (`CGDisplayCapture`, older or ported games in "exclusive" full-screen)
@@ -304,6 +294,7 @@ reading macOS's window list (levels and order, never pictures):
 dictation's Esc cancels what isn't typed yet; a settings popover and the
 pinned lookup card close on Esc or a click elsewhere, and the card goes
 back on Backspace.
+
 - Pressed since last asked: AppKit's global monitor
   (`addGlobalMonitorForEventsMatchingMask:handler:`), for presses that go
   to other apps. Only Esc, Backspace and "a mouse button" are kept; every
@@ -316,6 +307,7 @@ back on Backspace.
   2 s after the last, at the next press it hears.
 
 **Permissions:** none new.
+
 - Mouse-downs need none.
 - Key-downs reach the monitor only with **Accessibility**, which
   dictation's typing already asks for. Apple's `NSEvent` documentation:
@@ -329,6 +321,7 @@ back on Backspace.
 **Proven on GitHub's Mac** (macOS 26.7.2, polyglotic-hq 438's run 3,
 2026-11-17; the runner's processes have Accessibility, and Input
 Monitoring too):
+
 - `escape_cancels`: dictation listening (`ui.dictation.Dictating` on
   stand-ins for the mic and the server, the real `MacKeys`), TextEdit in
   front; System Events pressed Esc (key code 53) and the hold was
@@ -344,6 +337,7 @@ Monitoring too):
   the monitor can.
 
 **Not proven, and why:**
+
 - **Esc without Accessibility, and without Input Monitoring, with a
   person.** The runner's processes have both, so it can't show which one
   macOS asks of a key monitor today. Apple's documentation names
@@ -355,6 +349,7 @@ Monitoring too):
 ## Dictation typing into other apps (polyglotic-hq 429)
 
 **Done.**
+
 - The words are typed into the app in front as Unicode key events
   (`CGEventKeyboardSetUnicodeString`, one character per key down and up,
   no modifiers on them so a Command still held isn't a shortcut), never
@@ -390,6 +385,7 @@ Monitoring too):
 
 **Proven on GitHub's Mac** (macOS 26.7, polyglotic-hq 429's runs 1 to 3,
 2026-11-17; the runner's processes have the Accessibility permission):
+
 - "héllo 你好 😀 ok" typed into TextEdit, read back through Accessibility
   (TextEdit capitalised the first letter itself); `keyboard_window` is
   TextEdit's window;
@@ -403,13 +399,13 @@ Monitoring too):
   wasn't read: asking System Settings timed out.
 
 **Not proven, and why:**
+
 - **The permission's box and a learner granting it.** The runner's
   processes already have Accessibility; no one can click the box there.
   Whether typing works at once after granting, or only after the app is
   started again, is unknown.
-- **The permission across updates.** macOS keeps it for the same
-  designated requirement; with our own certificate (decision 0196) that
-  should hold - seen first on the first tester's update.
+- **The permission across updates.** The designated requirement is checked
+  during packaging. A person's grant must still be tested across updates.
 - **Right Command held by a person.** System Events can't press one side
   of a modifier; Left Command alone was pressed instead. That macOS's
   modifier state has each side's bit is Apple's documented `NX_DEVICE*`
@@ -428,22 +424,22 @@ Monitoring too):
 
 ## The Mac as a learner's Mac (polyglotic-hq 523, decision 0243)
 
-Select `learner` with `tests`, `pack`, `parity` and `updates` in the macOS
-workflow to run the checks below. A failed check fails the job. An unknown
-result marks a measurement the runner could not make. For individual
-scenarios, see [Mac desktop QA](macos-qa.md).
+See [0243](decisions/0243-the-mac-is-checked-as-a-learners-mac.md) for the
+manual workflow inputs and which checks run together. A failed check fails
+the job. An unknown result marks a measurement the runner could not make.
+For individual scenarios, see [Mac desktop QA](macos-qa.md).
 
-| Check | What it catches | Where |
-|---|---|---|
-| hidden | python.org's Python, Homebrew, the developer tools and Xcode moved aside while the packed app is checked (and around pack's `--check-tls`) | `tools/macos_learner_checks.py` |
-| linkage | a library loaded from outside the bundle and macOS (Homebrew's, python.org's, uv's) | same |
-| downloaded | the zip from `~/Downloads` with Safari's quarantine, through Archive Utility: the seal and the designated requirement survive; Gatekeeper's verdict | same |
-| opened_from_downloads | refused by Gatekeeper, Open Anyway, translocated, the move to Applications offered, moved, quarantine gone, opened again | same |
-| fresh_account | a new macOS user's `--check-install` and `--check-tls` (live's /health, sign-in, the session's `wss`) | same |
-| the update from the published release | polyglotic.io's zip installed, this build found, applied and restarted into; settings, keychain item and designated requirement kept | `tools/package/macos_update_from_release.sh` |
-| every setting changed and put back | a setting that doesn't come back, an error box, an error logged, a part that broke | `tools/macos_settings_sweep.py` |
-| sound out | a recorded word and "Say it" silent, clipped, too quiet, the wrong length or pitch | `tools/macos_parity_checks.py` (`said_recorded`, `said_by_macos`) |
-| over full-screen apps, the real mouse, hover, levels (515) | a popover behind its window, a resize macOS takes, no hover with another app in front | `tools/macos_full_screen_checks.py` |
+| Check                                                      | What it catches                                                                                                                                     | Where                                                             |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| hidden                                                     | python.org's Python, Homebrew, the developer tools and Xcode moved aside while the packed app is checked (and around pack's `--check-tls`)          | `tools/macos_learner_checks.py`                                   |
+| linkage                                                    | a library loaded from outside the bundle and macOS (Homebrew's, python.org's, uv's)                                                                 | same                                                              |
+| downloaded                                                 | the zip from `~/Downloads` with Safari's quarantine, through Archive Utility: the seal and the designated requirement survive; Gatekeeper's verdict | same                                                              |
+| opened_from_downloads                                      | normal launch required with Developer ID, then translocation, move to Applications, quarantine cleared and relaunch                                 | same                                                              |
+| fresh_account                                              | a new macOS user's `--check-install` and `--check-tls` (live's /health, sign-in, the session's `wss`)                                               | same                                                              |
+| the update from the published release                      | polyglotic.io's zip installed, this build found, applied and restarted into; settings, keychain item and designated requirement kept                | `tools/package/macos_update_from_release.sh`                      |
+| every setting changed and put back                         | a setting that doesn't come back, an error box, an error logged, a part that broke                                                                  | `tools/macos_sweep_evidence.py`                                   |
+| sound out                                                  | a recorded word and "Say it" silent, clipped, too quiet, the wrong length or pitch                                                                  | `tools/macos_parity_checks.py` (`said_recorded`, `said_by_macos`) |
+| over full-screen apps, the real mouse, hover, levels (515) | a popover behind its window, a resize macOS takes, no hover with another app in front                                                               | `tools/macos_full_screen_checks.py`                               |
 
 **Proven where:** GitHub's Mac (`macos-26`), through the public copy.
 
@@ -453,9 +449,9 @@ test, xfail there): its waits oversleep on the runner.
 
 **Not proven:** the full captioning session from the packed app to live
 (needs a validation invite on live for the public copy: DECISIONS #190 item
-2); a GUI session for the fresh user (the runner can't log one in); Gatekeeper
-as a learner meets it after Open Anyway in System Settings (emulated by the
-quarantine's approved flag).
+2), a GUI session for a fresh user, and manual approval in System
+Settings. The fallback simulates approval only for a build without
+Developer ID.
 
 ## What still needs a person (polyglotic-hq 523)
 

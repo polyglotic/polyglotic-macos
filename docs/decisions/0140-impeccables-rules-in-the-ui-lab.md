@@ -30,16 +30,17 @@ cards, grey text on colour, cramped controls. Every lab run records its
 findings in each state's JSON and `design.md`; the judge's kit includes
 them.
 
-**The gate fails on new findings only:** those not in
-`tools/ui_lab/design_baseline.json` (state, rule, widget - not the detail,
-whose numbers move; digits in a widget's name are ignored), checked in the
-English run at 100 % text size where the goldens are. The baseline holds
-what the detector found when it came, to be worked down; `python -m
-tools.ui_lab design --accept` rewrites it, in a pull request that says why.
+The [UI lab gate](../../tools/ui_lab/__main__.py) checks new design
+findings in gated states in English at 100% system text size and Normal
+app text size. Each [reference machine](../../tools/ui_lab/machines.toml)
+has a separate baseline keyed by state, rule and widget location.
+Only a machine with `design_approved` can fail the gate on new design
+findings. An unknown machine reports findings and cannot accept a baseline.
 
-No Impeccable code, skill text, hook or `.impeccable/` is in this repo: the
-rules are rewritten for Qt here, and the skill's text lives in
-polyglotic-hq.
+[0232](0232-checks-on-windows-run-on-any-runner-labelled-checks.md) covers
+machine selection. Follow [0308](0308-design-baseline-at-the-trunk-merge.md)
+when reducing existing debt. The [design tests](../../tests/tools/test_ui_lab_design.py)
+exercise the detector.
 
 ## Why
 
@@ -60,7 +61,6 @@ polyglotic-hq.
 
 ## How we'd reverse it
 
-Per rule: delete its function and its line in `RULES`, then `design
---accept`. All of it: remove `design.py`, its call in `lab._run_states`,
-`design_gate` in `__main__`, the baseline and the test file; nothing else
-depends on it.
+Remove a noisy detector from `RULES` and review the baseline diff on
+each affected machine. Retiring the detector entirely would also require
+removing its use in the lab, reports, gates and tests.

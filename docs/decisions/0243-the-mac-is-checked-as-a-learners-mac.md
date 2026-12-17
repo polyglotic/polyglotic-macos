@@ -1,6 +1,7 @@
-# 0243 The Mac is checked as a learner's Mac, on GitHub's Mac, every release
+# 0243 Check the Mac app in a learner's environment
 
-- **Status:** accepted
+- **Status:** The learner checks are opt-in. [0311](0311-mac-distribution.md)
+  changes the expected Gatekeeper result for distribution builds.
 - **Date:** 2026-11-20
 - **Decided by:** Claude (polyglotic-hq 523), from the user's request of
   2026-11-18 ~22:10: "try to make more foolproof ways of testing mac to
@@ -17,74 +18,38 @@ front. The checks proved the app on a developer's machine, not on the Mac a
 learner has. And 17 of the Mac's own tests failed for wording, so a red
 suite told nothing.
 
-There is no Mac here and no Mac tester to lean on before a release; GitHub's
-macOS runners on the public copy are free (DECISIONS #190).
+The original hosted-runner decision was #190.
 
 ## Decision
 
-The macOS job gets a `learner` part (`macos.yml`; off by default, turned on
-with tests, pack, parity and updates by the mirror's `--parts learner`, and
-by `publish-mac.sh`'s release build). Each check fails the job on a fail:
+Maintainers can select `learner` in the [manual Mac workflow](../../.github/workflows/macos.yml).
+It defaults off. Restrict these checks to disposable hosted Macs. The
+[learner probe](../../tools/macos_learner_checks.py) moves developer tools
+aside and removes installed copies to simulate a fresh download.
 
-- **What's hidden:** python.org's Python, Homebrew, the developer tools and
-  Xcode are moved aside while the packed app is checked
-  (`tools/macos_learner_checks.py --hide`/`--show`; also around 512's
-  `--check-tls` in pack). The build's own Python is pinned to uv's own
-  build at an exact version (`UV_PYTHON`), so nothing the checks need is
-  hidden.
-- **What the app links:** every Mach-O in the bundle loads only from the
-  bundle or macOS (`/System`, `/usr/lib`).
-- **The download path:** the release's portable zip in `~/Downloads` with
-  Safari's quarantine, unpacked by Archive Utility; it must verify with the
-  built app's designated requirement; Gatekeeper's verdict is kept (a
-  self-signed app is rejected until notarised; a broken seal fails). Opened
-  as a double-click; Gatekeeper refuses it, it's marked approved as Open
-  Anyway marks it, and it must start translocated, offer the move to
-  Applications, move, lose its quarantine and open again from there.
-- **A fresh account:** a new macOS user (`sysadminctl`) runs the installed
-  app's `--check-install` and `--check-tls` (now also opening the session's
-  WebSocket over `wss`).
-- **The update learners get:** the published release (polyglotic.io's zip)
-  installed; this build served from a feed in a folder as the next version;
-  found, downloaded, applied, restarted; settings file, keychain item and
-  designated requirement unchanged
-  (`tools/package/macos_update_from_release.sh`).
-- **As a user uses it:** 515's checks (real mouse, hover with another app in
-  front, popovers over full screen, window levels) stay in `parity`; 515's
-  settings sweep becomes standing (`tools/macos_settings_sweep.py`): every
-  setting changed and put back, judged.
-- **Sound out:** a recorded word and macOS's "Say it" played to BlackHole,
-  heard back and judged for silence, clipping, level, length and pitch
-  (`parity`'s `said_recorded`, `said_by_macos`).
-- **The Mac's own suite** says each OS's words, so a red test is a real one.
+- The [settings sweep](../../tools/macos_sweep_evidence.py) uses the source
+  app. To check a packed download and an [update from a published release](../../tools/package/macos_update_from_release.sh),
+  also select `pack` or `release` and leave `keep_app` off. The release path
+  uses its portable zip.
+- A Developer ID download must pass Gatekeeper and open normally. The
+  probe can simulate Open Anyway only for a non-Developer ID build.
+  Keep the translocation and [move to Applications](0205-a-translocated-mac-app-moves-itself-to-applications.md)
+  checks separate from signature verification.
+- `parity` checks OS interactions. `updates` rehearses two versions from a
+  local feed. Both are separate inputs. See the [Mac evidence guide](../macos.md)
+  for the full list, including what still needs a person.
 
 ## Why
 
-- Every check runs where it's free and repeatable, with no person, and on
-  the very build a release ships (`publish-mac.sh` runs it on the release
-  run itself), so the release can't skip it.
-- Hiding rather than a clean image: GitHub offers no bare macOS image, and
-  a VM of our own costs money and upkeep. Moving the folders aside is what
-  512 proved works, and it's undone at the end.
-- A fresh user, not the runner's: the runner's account has years of
-  developer state; a learner's has none. A GUI session for a second user
-  isn't possible on the runner, so that user runs the windowless checks.
-- Not checked by a machine, said plainly: a real trackpad and cursor,
-  Retina rendering, real speakers and a person's ear, full-screen video
-  apps (docs/macos.md, "What still needs a person"). Those stay a
-  two-minute list in each preview's what-to-try.
+The hosted Mac has development tools and account state a learner may
+lack. Pinning uv's own Python and temporarily hiding installed tools
+exposes accidental dependencies without a custom image. A fresh user
+can check installation and secure connections without a GUI session.
+These checks complement [Mac trust roots](0236-a-mac-trusts-the-roots-macos-ships.md).
 
-## What would make us reverse it
+## When to revisit
 
-- A learner's Mac failure that this part passed: then what it hides or how
-  it opens the app is wrong, and the gap is added here.
-- The part taking so long on releases that it's skipped (it adds about
-  20-25 minutes), or GitHub charging for public-repo macOS minutes.
-- Notarisation (Apple Developer Program): Gatekeeper's verdict would then
-  be "accepted", and Open Anyway would no longer need emulating.
-
-## How we'd reverse it
-
-Turn the `learner` input off (one line in the mirror's `--parts` and in
-`publish-mac.sh`); the tools stand alone and nothing in the app depends on
-them. Undoing the pinned Python is removing two lines of `env:`.
+If a failure escapes, reproduce it against the downloaded artifact.
+A new Mac image or signing model requires repeating the download, launch
+and update checks. A skipped check or unknown measurement leaves that
+behavior unverified.

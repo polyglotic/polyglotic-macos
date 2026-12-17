@@ -1,41 +1,23 @@
-# Working in polyglotic-desktop
+# Working in the macOS source snapshot
 
-Polyglotic's desktop app for Windows, macOS and Linux. It captures one app's
-audio, the whole system's or the mic, detects speech on the PC, sends it to
-polyglotic-server, and shows captions, translations and word links over
-whatever the user is doing, with dictionary lookups and saved words.
-Python 3.12, PySide6 (Qt); PyInstaller and Velopack for installing and
-updating.
-
-This file is the short version of the standards, enough to work here on
-its own. The full shared handbook lives in `polyglotic-docs`:
-`engineering/standards.md` (architecture, change discipline, review),
-`engineering/working-with-agents.md` (agent safety baseline, review and
-acceptance), `engineering/ci.md` (checks and CI gates), `glossary.md`
-(shared terms) and `privacy.md` (data and privacy principles). Older
-work-item IDs referenced in code and decisions originate in the private
-historical archive `polyglotic-hq`. If this file and the shared
-handbook disagree, the shared handbook wins - say so.
+This checkout includes the cross-platform [desktop code](ARCHITECTURE.md)
+and a manual [macOS workflow](.github/workflows/macos.yml). Follow the
+local rules below. References to the shared handbook or older project IDs
+describe development history. You don't need private planning files here.
+Maintainers working across repositories should flag conflicts and follow
+the shared handbook when it differs.
 
 ## Before you change anything
 
-- **Start from a written intent:** a brief, an issue, or
-  `polyglotic-docs/product/mvp.md`. Fix small things in the files you
-  touch and note bigger ones in the pull request.
-- **One outcome per change**, on its own branch, as a pull request. Never
-  commit or push to `main`. Role-based independent review and maintainer
-  acceptance gate every merge once CI passes on the exact head commit
-  (`polyglotic-docs/engineering/working-with-agents.md`). Merge each
-  reviewed pull request directly into `main` (decision 0310).
-- **When requirements change, the domain changes first:** the glossary
-  and domain rules (`polyglotic-docs/glossary.md`,
-  `polyglotic-docs/architecture/desktop.md`), a decision record here if
-  it's structural, then the code.
+- Begin with a brief or issue. Keep each branch and pull request to one
+  outcome. Never commit or push to `main`. Run applicable checks on the
+  exact head, obtain independent review and maintainer acceptance, then
+  merge directly to `main` ([0310](docs/decisions/0310-trunk-based-ci.md)).
+- Update the domain rules and vocabulary before changing behavior.
+  Document structural decisions with the [template](docs/decisions/template.md).
 - **Delete as well as add:** dead code, superseded paths, flags that have
-  reached everyone.
-- The proof of concept (`../../vc-translator`) is a reference, not the
-  product: bring pieces in deliberately, into the right module, rather
-  than copying files wholesale.
+  reached everyone. Bring in code from the original proof of concept only
+  at the appropriate module boundary.
 
 ## Architecture
 
@@ -55,9 +37,9 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 - One package per bounded context in `core` (history, listening, learning,
   lexicon, releases). Contexts meet through `core.shared` (published
   events and IDs) and never import each other.
-- Use the glossary's words (`polyglotic-docs/glossary.md`) in names, docs
-  and the UI - for example "finished caption", not "final"; "word split",
-  not "segment".
+- Use the [interface vocabulary](tools/ui_lab/checklist.md#the-glossarys-words)
+  for names, documentation and controls, including “finished caption”
+  and “word split”.
 - **Interface text is translated** (decision 0034): every string a learner
   sees goes through the module's `_tr("...")` - names in `{braces}`, never
   an f-string - and a count through `_trn("%n word(s)", n)`, never "(s)"
@@ -66,8 +48,8 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
   until the files are up to date.
 - No speculative generality: no abstraction without a second use.
 - import-linter checks the import rules. **Loosen a contract only with a
-  decision record** in `docs/decisions/` saying why. A changed decision
-  gets a new record that replaces the old one.
+  decision record** explaining why. Follow the template for full and
+  partial replacements.
 - **Facade compatibility snapshots:** split modules track their public import
   surface in `tests/facades/<module>.txt`, enforced by
   `tests/test_facades.py`. Import directly from the owning submodule (including
@@ -76,10 +58,12 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 
 ## The protocol
 
-- polyglotic-server's `docs/protocol.md` is the contract with the server;
-  the server repo owns it, and its `docs/protocol-examples/v<N>/` are what
-  both sides test against. Don't change the protocol from this repo -
-  change it there first.
+- The server owns the protocol. Use the [examples](tests/protocol_examples/)
+  and [tracking plan](tests/tracking_plan/tracking-plan.yaml) in this snapshot
+  to check compatibility. Maintainers make protocol changes in Server first.
+
+### Maintainers with Server access
+
 - Refresh protocol examples and the tracking plan from the same Server
   main commit with `--ref` using
   `uv run python -m tools.protocol_examples check|copy ../polyglotic-server` and
@@ -115,29 +99,18 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 
 ## Checks
 
-Ready, non-stacked pull requests from this repository need both Linux jobs.
-`Static checks (Linux)` covers size, lint, format, types and import rules.
-`Checks (Linux)` runs functional and dictionary tests. Keep behavioral
-assertions in the functional suite even when also measuring a budget. Linux
-timings run nightly when main changes, on `v*` tags, on PRs targeting
-`release/*` and on demand (see `polyglotic-docs/engineering/ci.md`).
-Pull requests targeting `sandbox/**` and most prose edits skip these checks.
-Secrets also scans prose changes.
-The full Windows suite and UI lab run every three hours when main changes,
-on `v*` tags, on demand and on PRs changing Windows CI machinery.
-Dictionary packs run on eligible PRs changing a listed input or `uv.lock`,
-weekly and on demand (decision 0310). PRs changing
-`uv.lock` or `pyproject.toml` run a Windows compatibility smoke test. Changing
-`.github/workflows/windows-dependencies.yml` exercises both paths.
-Run the Windows-only tests you touch and the UI lab for interface changes
-before opening the pull request. With [uv](https://docs.astral.sh/uv/) installed:
+Run checks locally with [uv](https://docs.astral.sh/uv/). The
+[development workflows](docs/decisions/0310-trunk-based-ci.md) don't run
+on snapshot pull requests. Exercise platform-specific changes on the
+affected OS and use the [UI lab](tools/ui_lab/JUDGE.md) for interface
+changes. Report any checks that need a different machine.
 
 ```
-uv sync                                 # dev environment in .venv, from uv.lock
+uv sync --locked                        # dev environment in .venv, from uv.lock
 uv run pre-commit install               # once per clone: ruff, gitleaks and file checks on commit
 uv run python -m tools.i18n build       # compile .qm translation catalogs for checks and tests
-uv run ruff check --fix
-uv run ruff format
+uv run ruff check
+uv run ruff format --check
 uv run mypy                             # strict for core
 uv run python -m tools.mypy_platforms   # macOS and Linux type-checks
 uv run lint-imports                     # the import rules
@@ -145,7 +118,7 @@ uv run pytest
 ```
 
 Add dependencies with `uv add` (or `uv add --dev`) so `uv.lock` stays in
-step; CI fails if it isn't. Keep the ruff version in
+step with the manifest. Keep the ruff version in
 `.pre-commit-config.yaml` equal to the one in `uv.lock`.
 
 Tests don't need audio devices, a server or the GPU: test core through
@@ -159,26 +132,18 @@ Use the detected machine's baselines throughout UI lab reports. An unknown
 machine has no reference images or design baseline, so comparing it with
 the CI machine creates false differences.
 
-Keep Linux slot locks, timing priority and memory accounting compatible
-across Desktop, Server, and Site. All four runners share one account, so a job
-that ignores a waiting timing lane can repeatedly take its next slot.
+### Development runner tools
 
-Prefer `/var/tmp` for Linux CI scratch and release it as each batch finishes.
-Shared runners can exhaust the RAM-backed `/tmp` before pytest writes JUnit.
-
-`tools/linux_ci.py` runs 24 parallel file batches via `tools/ci_batches.py`
-(8× weight on `tests/shell/`) and passes filtered timing files via
-`POLYGLOTIC_TIMING_FILES` when all batches collect cleanly, falling back to
-full discovery on standalone runs and collection/teardown errors. Collect
-timing once. Only standalone measurements request an exclusive timing lock
-and must release the budget lock between polls so running jobs can drain.
-Keep the stalled-scan quit deadline in its own serial functional batch after the
-parallel work drains. It must run even when timing is skipped.
+Keep scheduling and lock behavior compatible across the development
+repositories. Shared runners must release scratch space after each batch
+and yield slots to waiting timed runs. The [Linux scheduler](tools/linux_ci.py)
+keeps the stalled-scan quit deadline in a serial batch even when timing
+is skipped. See the [Linux commands](README.md#running-linux-tests) for test selection.
 
 ## Tests
 
 When a test starts reading a Markdown file, include it in the CI path
-filters for pull requests and pushes. Most prose edits skip CI.
+filters for development pull requests and pushes. Most prose edits skip CI.
 
 - Domain logic is tested at the domain level - the timing state machine
   and caption display state above all.
@@ -188,7 +153,8 @@ filters for pull requests and pushes. Most prose edits skip CI.
 - No coverage target. Each pull request says what was tested and what
   wasn't.
 
-Mark tests that enforce real response times or measured ratios with
+Keep behavioral assertions in the functional suite even when also
+measuring a budget. Mark tests that enforce real response times or measured ratios with
 `@pytest.mark.timing`, including checks through helpers. Keep fixed samples,
 judge policy, correctness timeouts, and memory and database-size limits
 functional so they run on shared hosts; both lanes strictly enforce pytest's
@@ -224,11 +190,6 @@ manual latency, CPU, or measured ratio checks.
 
 ## Pull requests
 
-No review checklist is pasted into pull requests: automatic checks run on
-their own (`polyglotic-docs/engineering/ci.md`) and role-based
-independent review plus maintainer acceptance check the change against
-`polyglotic-docs/engineering/standards.md` and
-`polyglotic-docs/engineering/working-with-agents.md` before merging. Say
-what the change's one outcome is, what was and wasn't tested, and any
-performance budgets touched. Write in plain language with absolute dates
-(2026-11-04, not "today").
+Use the [pull request template](.github/pull_request_template.md).
+Include the outcome, test evidence, limits and affected performance
+budgets. Write in plain language and use absolute dates.

@@ -1,17 +1,19 @@
 # Run the desktop QA on GitHub's Macs
 
-In Actions, open [Mac desktop QA](../.github/workflows/macos-deep-qa.yml)
-and select **Run workflow** on the branch under review. Choose
-`macos-15` or `macos-26` (default) and one scenario. Each run gets its
-own GitHub-hosted Apple silicon desktop.
+This snapshot offers the [manual macOS checks](../.github/workflows/macos.yml).
+The [Mac desktop QA workflow](../.github/workflows/macos-deep-qa.yml)
+describes a separate maintainer job in the development repository. Where
+enabled, select **Run workflow**, the branch under review, `macos-15` or
+`macos-26` (default) and one scenario. Each run uses a disposable
+GitHub-hosted Apple silicon desktop.
 
-| Scenario | Evidence under `out/` |
-|---|---|
-| `windows` | `windows/` |
-| `audio-permission` | `permission/` |
-| `capture-choice` | `capture-choice/` |
-| `settings` | `settings/` |
-| `bundle` | `bundle/` |
+| Scenario                 | Evidence under `out/`         |
+| ------------------------ | ----------------------------- |
+| `windows`                | `windows/`                    |
+| `audio-permission`       | `permission/`                 |
+| `capture-choice`         | `capture-choice/`             |
+| `settings`               | `settings/`                   |
+| `bundle`                 | `bundle/`                     |
 | `ui-lab-en`, `ui-lab-zh` | `ui-lab/en/`, `ui-lab/zh_CN/` |
 
 Download `desktop-<runner>-<scenario>-<run ID>` from the run summary
@@ -46,4 +48,3 @@ A current TCC grant is required to establish positive system capture. Record the
 The UI lab runs each state in a fresh Cocoa process. A state that throws, times out, or fails its visual checks is recorded in `ui-lab/<language>/states.json`. Each completed state has its own PNG and detailed JSON. On Cocoa the sign-out question uses a native alert. The runner photographs that alert, checks both localized AppKit buttons, activates Cancel and verifies the result. The two slide-animation states explicitly use the motion-enabled preference because the hosted Mac enables Reduce Motion. Compare an English picture with the corresponding Windows picture in [the Windows CI set](../tools/ui_lab/goldens/gpubox/). Timing budgets and pixel differences across operating systems are separate from missing controls or illegible text.
 
 The bundle job uses the packaging build and a local two-version update feed on the disposable runner. It downloads the dictionaries from their pinned sources, signs the build ad hoc, runs the install and login-item checks, and rehearses an update. The evidence contains reports. The separate preview command returns an ad-hoc signed `Polyglotic Preview.app` in a zip, its SHA-256, the preview bundle identity and window measurements from launching the extracted copy. Its Keychain service, data, cache and instance lock are separate. Application updates are disabled for the preview. The package script runs only in a disposable hosted checkout.
-
