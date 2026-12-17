@@ -9,6 +9,7 @@ references and remove the old file. Git retains its history. -->
 - **Status:** accepted
 - **Date:** YYYY-MM-DD
 - **Decided by:** who agreed it, and where it's written down
+- **Affected repositories:** repositories, packages or boundaries affected
 
 ## Situation
 

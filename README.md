@@ -1,24 +1,13 @@
 # Polyglotic desktop
 
-The app learners install on Windows, macOS and Linux.
+This repository is a source snapshot of the desktop app for Windows,
+macOS and Linux. It captures app, system or microphone audio and detects
+speech locally. The server returns captions, translations and word links.
+The client adds dictionary lookup and saved words.
 
-It captures one app's audio (or the whole system's) and the user's mic,
-detects speech on the PC, streams the speech to `polyglotic-server`,
-and shows what comes back - captions, their translation, word links -
-over whatever the user is doing, with dictionary lookup and saved words.
-
-- **Stack:** Python 3.12, PySide6 (Qt), PyInstaller one-folder, Velopack
-  for installing and updating (decided 2026-11-04).
-- **Talks to the server** as `../polyglotic-server/docs/protocol.md`
-  describes.
-- **Built from the proof of concept** (`../../vc-translator`), brought in
-  piece by piece rather than copied wholesale.
-- **Plans and standards** live in `polyglotic-docs` (`product/mvp.md`,
-  `engineering/standards.md`; older work-item IDs originate in the
-  private historical archive `polyglotic-hq`).
-
-- **How it's organised:** [ARCHITECTURE.md](ARCHITECTURE.md); decisions in
-  [docs/decisions/](docs/decisions/).
+Start with the [architecture](ARCHITECTURE.md), [engineering decisions](docs/decisions/)
+and [Mac checks](docs/macos.md). Older project numbers record where a
+choice came from. You can work from this checkout alone.
 
 ## Build it yourself
 
@@ -36,7 +25,6 @@ uv sync --locked                            # install the versions in uv.lock
 uv run python -m tools.i18n build           # the interface's translations
 uv run python -m tools.dictionaries.build   # the built-in dictionaries, from their public sources
 uv run pytest                               # no server, account, sound device or GPU needed
-uv run python -m polyglotic_desktop.main --data build/try --credentials Polyglotic/source
 ```
 
 - **Without an account:** `uv run python -m tools.app_tour build/tour`
@@ -44,85 +32,28 @@ uv run python -m polyglotic_desktop.main --data build/try --credentials Polyglot
   (`tests/fake_server.py`) and captions the app's own sample recording
   (FLEURS, CC BY 4.0). Its captions are made up - no speech recognition -
   and it saves a picture of each window in `build/tour`.
-- **With our server** (`https://api.polyglotic.io`, the default): you need
-  an account. The alpha is by invitation; a waitlist opens at
-  <https://polyglotic.io>. The app asks for the invite code on its first
-  run. `--data` and `--credentials` keep this copy's settings and sign-in
-  apart from an installed Polyglotic's. Run from source, the app tells the
-  server it is the newest release `RELEASE-NOTES.md` names (decision
-  0224); if it says an update is needed, this copy is older than the
-  server takes - get the newest source.
-- The [protocol examples](tests/protocol_examples/) ship with the tests.
-  The server and HQ planning notes live in separate repositories.
-- The [dictionary sources](tools/dictionaries/sources.py) are public.
-  Packaging the app locally requires no publishing keys. Signing the
-  update feed and the dictionary pack list requires separate keys.
-- **Licences:** the code is Apache-2.0 ([LICENSE](LICENSE),
-  [NOTICE](NOTICE)). What it's built with and the data it uses keep their
-  own licences ([THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); the
-  built dictionaries' in `build/dictionaries/CREDITS.md`) - among them
-  PySide6 (Qt) under the LGPL-3.0, and `anki`, a tool the tests use, under
-  the AGPL-3.0; both come from PyPI, neither is in this repository.
-
-## Try it
-
-The app from source against a server on this PC - polyglotic-server with
-its stand-in models, so no GPU (every caption reads "Stand-in caption, N
-seconds of audio"). Both checkouts side by side (`polyglotic-server` and
-`polyglotic-desktop`), [uv](https://docs.astral.sh/uv/) installed, two
-PowerShell windows.
-
-1. **The server** - in `polyglotic-server`; leave it running:
-
-   ```
-   uv sync
-   New-Item -ItemType Directory -Force data
-   $env:POLYGLOTIC_DATABASE_URL = "sqlite+aiosqlite:///data/try.sqlite3"
-   uv run python -m polyglotic_server.adapters.sql.migrate
-   uv run polyglotic-admin invite create --cohort alpha   # prints a code once: copy it
-   uv run polyglotic-server                               # http://127.0.0.1:8080
-   ```
-
-2. **The app** - in `polyglotic-desktop`:
-
-   ```
-   uv sync
-   uv run python -m tools.dictionaries.build   # once: fetches the dictionary sources
-   uv run python -m tools.i18n build           # the interface's translations (the tests do it too)
-   uv run python -m polyglotic_desktop.main --server http://127.0.0.1:8080
-   ```
-
-   The first run asks for the language you're learning, your level, what
-   to share and the invite code. It then captions what you pick on Home
-   (up to 3 apps, or everything the PC plays), each app in a caption
-   window of its own. Ctrl+Alt+L, P and H lock, pause and hide the caption
-   windows; closing the main window keeps it in the tray (Quit is there).
-
-To keep the try-out apart from your own copy, add `--data <a folder>
---credentials Polyglotic/try` to the app's command (its settings,
-learning data and sign-in then live there). To see the first run again,
-quit, delete that folder (or `%APPDATA%\Polyglotic`) and sign out on the
-Account page first - an invite code works once, so make another.
-
-Real captions need the model servers, on the GPU: polyglotic-server's
-test copy with `compose.use-models.yaml` (its README, "Running it"), then
-`--server http://127.0.0.1:8081`.
+- **With the live server** (the default), launch a separate copy with
+  `uv run python -m polyglotic_desktop.main --data build/try --credentials Polyglotic/source`
+  and sign in with an account.
+  The app can capture all system audio by default
+  ([project 484, decision 0225](docs/decisions/0225-a-new-learner-captions-everything-from-the-start.md)).
+  Use the local tour above for a replay without live capture.
+  `--data` and `--credentials` keep settings and sign-in separate from
+  an installed copy. A source build reports the newest version in its
+  [release notes](RELEASE-NOTES.md) to the server. If the server requires
+  a newer version, update the checkout ([decision 0224](docs/decisions/0224-a-copy-from-source-tells-the-server-its-newest-release.md)).
+- [Protocol examples](tests/protocol_examples/) and the [tracking plan](tests/tracking_plan/tracking-plan.yaml)
+  ship with the tests. The [dictionary sources](tools/dictionaries/sources.py)
+  are public.
 
 ## Development
 
-Needs [uv](https://docs.astral.sh/uv/) (on Windows without admin rights:
-`py -3.12 -m pip install --user uv`). Then:
-
-```
-uv sync                     # dev environment in .venv, from uv.lock
-uv run pre-commit install   # once per clone: checks on every commit
-uv run ruff check           # lint
-uv run ruff format --check  # formatting
-uv run mypy                 # types
-uv run python -m tools.mypy_platforms  # types as macOS and Linux see them
-uv run lint-imports         # the import rules (ARCHITECTURE.md)
-uv run pytest               # tests
-```
+See [local checks](AGENTS.md#checks) and the [offscreen UI review](tools/ui_lab/JUDGE.md).
+The [desktop harness](tools/desktop_harness.py) documents the Windows
+commands for replay, offline learning and sync. For a local server,
+maintainers with its separate checkout can start it with stand-in models,
+then pass `--server http://127.0.0.1:8080` to the app or harness. Use
+separate test data and credentials and public sample audio.
 
 To check listening without a server or the UI (Windows), the developer
 harness lists the apps with sound and prints what would be sent - live
@@ -134,98 +65,20 @@ uv run python -m polyglotic_desktop.harness capture --app <process id> --mic
 uv run python -m polyglotic_desktop.harness capture --play <public clip.wav> --play <another.wav>
 ```
 
-To try it end to end against a server - polyglotic-server's stand-in copy
-on this PC, say (its README: `uv run polyglotic-server`, and
-`polyglotic-admin invite create` for a code) - sign the harness in once
-(the token goes to Windows Credential Manager under `Polyglotic/harness`),
-then listen; captions print as they come back:
-
-```
-uv run python -m polyglotic_desktop.harness sign-in --server http://127.0.0.1:8080
-uv run python -m polyglotic_desktop.harness listen --server http://127.0.0.1:8080 --play <clip.wav> --targets zh
-uv run python -m polyglotic_desktop.harness listen --server http://127.0.0.1:8080 --replay <clip.wav>   # no audio device
-uv run python -m polyglotic_desktop.harness sign-out
-```
-
-Run from source, the app tells the server it is the newest release
-`RELEASE-NOTES.md` names (decision 0224; a release build carries its tag's
-version, decision 0015), so a server whose minimum that release meets
-takes it. Settings > Updates still says `0.0.0`: from source it isn't a
-release. Without `--server` the app connects to the live server,
-`https://api.polyglotic.io`.
-
-The app itself - main window, tray, caption windows, transcripts, the
-app picker on Home - runs the same way. At first run it asks what to
-share and the yes (the consent screen), then an invite code; the
-Account page signs in and out later. It captures what Home's picker
-says - for a new learner, everything the PC plays from the first launch,
-in one caption window that sets itself up, until they pick one app on
-Home (polyglotic-hq 484, decision 0225) - and keeps its settings, learning data
-and the outbox of what waits
-for the server in `%APPDATA%\Polyglotic` - outside the folder the
-installer replaces (decision 0014):
-
-```
-uv run python -m polyglotic_desktop.main --server http://127.0.0.1:8080
-```
-
-The connection's own data - consent choices, learning data and the
-outbox of what waits for the server - can be tried the same way. The
-harness keeps its own copy in `%APPDATA%\Polyglotic\harness` (or
-`--data`); `learn` works offline and `sync` sends what waited and applies
-what came back. A second install of the same account ("a second PC") is
-another `--credentials` entry with another `--data` folder, signed in
-with an invite code made by `polyglotic-admin invite create --account
-<id>`:
-
-```
-uv run python -m polyglotic_desktop.harness consent --usage --exposures   # default: every choice off
-uv run python -m polyglotic_desktop.harness learn --save 榴莲 --known 今天     # needs the dictionaries, below
-uv run python -m polyglotic_desktop.harness sync --server http://127.0.0.1:8080
-uv run python -m polyglotic_desktop.harness words
-uv run python -m polyglotic_desktop.harness delete-learning --server http://127.0.0.1:8080 --on-this-pc
-```
-
-(Set `PYTHONIOENCODING=utf-8` if the console can't print Chinese.)
-
-To see the interface without the server - every window and page in its
-states, on a recorded, made-up conversation ([recorded captions](tools/recorded_captions.py)),
-as PNGs with their timings - run the UI lab (`tools/ui_lab`, offscreen;
-set `QT_QPA_FONTDIR=C:/Windows/Fonts` for Windows' fonts):
-
-```
-uv run python -m tools.ui_lab --out build/ui-lab
-```
-
 For real windows without anyone's screen - on a Windows desktop of their
 own, which Windows never shows - see [docs/real-windows.md](docs/real-windows.md)
 (`tools/private_desktop.py`).
 
-The dictionaries are built, not committed (decision 0009):
-
-```
-uv run python -m tools.dictionaries.build   # fetches pinned sources, writes build/dictionaries/
-```
-
 ## Packing the app
 
-PyInstaller builds the app as one folder from the locked environment
-(decision 0016). [Release](.github/workflows/release.yml) builds Windows
-packages automatically on `v*` tags. For a rehearsal on any branch, use
-**Actions > [Package](.github/workflows/package.yml) > Run workflow**.
-It checks the packed app and tries publishing to a local folder.
-
-Before tagging, run Package on `main` if there is no successful rehearsal
-on that commit or an ancestor with unchanged packaging inputs.
-[`tools.release_check`](tools/release_check.py) verifies this before the tag
-([decision 0309](docs/decisions/0309-windows-packaging-on-tags.md)).
-
-To build the folder locally, run the following commands.
+[PyInstaller](tools/package/build.py) makes a folder on Windows and an
+app bundle on macOS. Use the following commands on Windows to build
+a local folder. Replace the sample tag with the version to check.
 
 ```
 uv sync --locked --no-default-groups --group package
 uv run --no-sync python -m tools.dictionaries.build
-uv run --no-sync python -m tools.package.build v0.1.0   # the release's tag
+uv run --no-sync python -m tools.package.build v0.1.0
 ```
 
 `dist/Polyglotic/` then holds `Polyglotic.exe`, the dictionaries, the
@@ -241,74 +94,22 @@ and a downloaded update applies at the next start - or at once when the
 server answers `update_required`. From source nothing updates. To try it
 against a feed in a folder on this PC: `--updates <folder>`.
 
-## Releasing
-
-The Windows [Release workflow](.github/workflows/release.yml) follows the
-[release plan](tools/package/release_plan.py) (decision 0044).
-
-- Pushing a version tag such as `vX.Y.Z` on `main` builds the app and
-  publishes it to `win-x64-alpha`.
-- A hotfix tag on its `release/vX.Y` branch records the build on a GitHub
-  Release. Promote it separately to each affected channel.
-- Running Release by hand on a tag checks the recorded package against its
-  SHA-256 and repacks the same build for the selected channel.
-- Running Release by hand on a branch rehearses the build and promotion
-  without publishing.
-
-The [release identity](src/polyglotic_desktop/core/releases/identity.py)
-defines the server, update host and trusted feed keys. Publishing uses the
-`release` environment's R2 credentials and `FEED_SIGNING_KEY`. Without the R2
-secret, a tag build stays on a draft Release. [The publisher](tools/package/publish.sh)
-checks the merged feed as served before signing it. The
-[daily feed check](.github/workflows/feed-check.yml) uses `UPDATE_FEED` to
-compare each channel with the checksums on its latest Release.
-
-**Dictionary packs** (decision 0122) are published apart from the app, to
-the same storage under `packs/`, with a list signed by the feed's key:
-
-```
-uv run python -m tools.package.publish_packs ru --build           # dry run
-uv run python -m tools.package.publish_packs ru --upload          # at a release
-```
-
-A dry run builds the packs (or takes `build/dictionaries/packs/`), stamps
-each file's version, merges the list with the one published (keeping the
-last pack every older app reads), signs it with `$FEED_SIGNING_KEY`, lays
-out `build/packs-publish/` exactly as the bucket holds it, and prints what
-would go where - files first, the list last. `--upload` puts them in the
-bucket with wrangler (`npx wrangler login` first), then fetches the list
-back from `updates.polyglotic.io` and checks its signature.
-
 ## Checks
 
-[CI](.github/workflows/ci.yml) runs Linux checks on ready, non-stacked pull
-requests from this repository and on pushes to `main`.
-Pull requests targeting `sandbox/**` and most Markdown-only changes
-skip these checks. The path filters include Markdown read by tests.
-Pushing a `v*` tag runs Linux checks including timing tests regardless
-of changed paths. Pushes to `release/*` branches skip CI.
-[Secrets](.github/workflows/secrets.yml) scans
-ready pull requests and pushes to `main` even for prose-only changes.
+Run the [local checks](AGENTS.md#checks) before review. This snapshot
+doesn't run automatic pull request CI. Maintainers can dispatch the
+[macOS workflow](.github/workflows/macos.yml) on a hosted Mac. Its
+ordinary package check needs no distribution credentials. See
+[Mac signing](docs/decisions/0311-mac-distribution.md) for the separate
+preview and release paths.
 
-Each reviewed pull request lands directly on `main`
-([decision 0310](docs/decisions/0310-trunk-based-ci.md)).
-[Dictionary packs](.github/workflows/dictionary-packs.yml) run on eligible
-pull requests changing a listed input or `uv.lock`, weekly and on demand.
-The full Windows suite and UI lab run every three hours when `main`
-changes, on `v*` tags, by hand and on pull requests changing
-[Windows CI](.github/workflows/windows-parts.yml). Pull requests changing
-`pyproject.toml` or `uv.lock` run a
-[Windows dependency smoke test](.github/workflows/windows-dependencies.yml).
+The other workflow files describe the development repository. Its
+[pull request checks](docs/decisions/0310-trunk-based-ci.md) and
+[Windows package rehearsals](docs/decisions/0309-windows-packaging-on-tags.md)
+run there. Publishing builds, signing feeds and uploading dictionary
+packs are maintainer tasks outside this checkout.
 
-The [dependency audit](.github/workflows/audit.yml) runs weekly and on
-pull requests changing the lockfile or the audit workflow. See
-[AGENTS.md](AGENTS.md) for the local checks before opening a pull request.
-
-The [Linux desktop](.github/workflows/linux.yml),
-[desktop integration](.github/workflows/linux-manners.yml),
-[fonts](.github/workflows/linux-fonts.yml), [typing](.github/workflows/linux-typing.yml)
-and [AppImage release checks](.github/workflows/linux-release.yml) run
-only by dispatch on metered GitHub-hosted runners.
+## Running Linux tests
 
 On Linux, `uv run python -m tools.linux_ci functional` schedules up to 24
 whole-file pytest batches. Shell tests get smaller groups because they start
@@ -327,6 +128,8 @@ including marked parameters.
 
 ## Licence
 
-Apache-2.0: see [LICENSE](LICENSE) and [NOTICE](NOTICE). What the app is built
-with, and the dictionaries and samples it uses, keep their own licences:
+Apache-2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Dependencies, samples
+and dictionaries retain their own licences, including PySide6 (LGPL-3.0)
+and the Anki test dependency (AGPL-3.0). See the dictionary credits in
+`build/dictionaries/CREDITS.md` and
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -12,24 +12,26 @@ project 119 built the kit. The user's eye stays in two places (below).
 `uv run python -m tools.ui_lab judge` runs every state of the new
 interface offscreen and writes `build/ui-lab/judge/`:
 
-| File | What it is |
-|---|---|
-| `judge.md` | Start here. Each surface's states and verdicts, the states 109 draws that the lab lacks, the interface's own words on screen (with any the glossary avoids), the checks' notes (Tab order, exemptions, elided text), and the checklist. |
-| `sheets/<surface>.png` | The contact sheet: every state of a surface on one image, labelled with its verdict, scaled down. |
-| `<state>.png` | Each state full size. Open one when a detail matters: a sheet halves the text. |
+| File                    | What it is                                                                                                                                                                                                                                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `judge.md`              | Start here. Each surface's states and verdicts, the states 109 draws that the lab lacks, the interface's own words on screen (with any the glossary avoids), the checks' notes (Tab order, exemptions, elided text), and the checklist.                                                                              |
+| `sheets/<surface>.png`  | The contact sheet: every state of a surface on one image, labelled with its verdict, scaled down.                                                                                                                                                                                                                    |
+| `<state>.png`           | Each state full size. Open one when a detail matters: a sheet halves the text.                                                                                                                                                                                                                                       |
 | `annotated/<state>.png` | A state's picture with its findings drawn on it: a numbered box around each one that has a place (the design detector's), and every finding listed under the picture by its number. Only for states with findings. Read it beside `design.md`: the box shows at once whether a finding is the thing you think it is. |
-| `findings.md` | The code checks' findings: clipped and small text, contrast, accessible names, keyboard reach, horizontal scrollbars, squashed layouts. |
-| `design.md` | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks findings absent from the reference machine’s baseline. The rest are the backlog to work down: fix one, then `design --accept` in the same pull request. |
-| `timings.md` | Every timed action against its budget. |
-| `goldens.md` | Each picture against its approved golden. |
+| `findings.md`           | The code checks' findings: clipped and small text, contrast, accessible names, keyboard reach, horizontal scrollbars, squashed layouts.                                                                                                                                                                              |
+| `design.md`             | The design detector's findings (Impeccable's rules for Qt, `design.py`), by rule; **new** marks findings absent from the reference machine’s baseline. The [redesign baseline](../../docs/decisions/0308-design-baseline-at-the-trunk-merge.md) can only shrink. Review the machine's diff before accepting it.      |
+| `timings.md`            | Every timed action against its budget.                                                                                                                                                                                                                                                                               |
+| `goldens.md`            | Each picture against its approved golden.                                                                                                                                                                                                                                                                            |
 
-The judge reports findings without failing the run. With `--gate`, a
+The judge reports findings without failing the run. In the separate
+`uv run python -m tools.ui_lab --gate` run, a
 recognized machine checks timings and code findings. Picture and design
 checks gate independently once approved in [machines.toml](machines.toml).
 Missing pictures only gate on the CI machine. An unknown machine reports
 findings and timings without comparing against a reference machine.
 
 **Review these alongside the automated checks**
+
 - 109's principles;
 - consistency of spacing and alignment, and hierarchy;
 - the glossary's words;
@@ -38,15 +40,15 @@ findings and timings without comparing against a reference machine.
 ## The loop
 
 1. **Set up.**
-   - Work in your own worktree of `polyglotic-desktop` from `origin/main`, then `uv sync`.
+   - Use a clean worktree. Follow the [local setup](../../AGENTS.md#checks).
    - Offscreen only: no GPU, never the user's screen or audio.
-   - Read `polyglotic-hq/projects/109-client-structure-wireframes/PRINCIPLES.md`, its `STRUCTURE.md` for the surfaces you review, and the glossary in `polyglotic-hq/DOMAIN.md`.
+   - Read the [checklist](checklist.md) for project 109's principles and vocabulary, then the [product brief](../../docs/design/PRODUCT.md) and [design rules](../../docs/design/DESIGN.md).
 2. **Run the kit:** `uv run python -m tools.ui_lab judge`.
 3. **Read.**
    - `judge.md` first, then each surface's sheet (the Read tool shows a PNG).
    - Then the state PNGs where the sheet is too small to judge: text, spacing, alignment.
    - Compare states with each other: idle with hovered (does anything move?), default with narrow or minimum, dark with light.
-4. **File findings** in your project folder (`polyglotic-hq/projects/NNN-.../findings.md`), one line each:
+4. **File findings** in your review notes, separate from the generated `findings.md`, one line each.
    - **Line format:** `surface · state(s) · rule · what is wrong · how bad · the fix you propose`.
    - **Rule:** a line of `checklist.md`, such as "109 rule 3" or "hierarchy".
    - **How bad:**
@@ -57,10 +59,10 @@ findings and timings without comparing against a reference machine.
    - Never quote caption text. The lab's captions are made up, but the habit matters.
 5. **Fix,** blockers first, then shoulds:
    - one concern per pull request, in `ui_next` only (`ui`'s dialogs and tray are out of scope);
-   - start from ENGINEERING.md's checklist, with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
+   - follow the [test rules](../../AGENTS.md#tests), with a test where the fix is behaviour (a size, a colour, a name) and not only looks.
 6. **Re-run.**
-   - Run `uv run python -m tools.ui_lab --gate`: the budgets and the checks must pass.
-   - Then `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; omitting `--only` runs every visual state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
+   - Run `uv run python -m tools.ui_lab --gate`. Report which gates ran on the detected machine.
+   - On an authorized reference machine, use `uv run python -m tools.ui_lab approve --reason "<the change and its commit>" --only <state>...` for the pictures you changed on purpose (names, or patterns such as `ui_next.w4_words_*`; omitting `--only` runs every visual state). The reason goes with the changed states into that machine's approval log, `goldens/<machine>/APPROVALS.md`; approve only for a change you can name. Approving never removes a golden; `uv run python -m tools.ui_lab prune` removes those whose state is gone.
    - **Look at every golden you approve** (the state's PNG against `git show HEAD:tools/ui_lab/goldens/<machine>/<state>.png`). Never approve a picture you haven't looked at.
    - Commit the goldens with the fix. The pull request shows before and after.
 7. **Repeat** from step 2 until a full pass files no blocker or should, or you reach your brief's limit (3 passes, or its time). Then report:
@@ -70,7 +72,7 @@ findings and timings without comparing against a reference machine.
 
 ## What the judge never does
 
-- **Change what the user decides:** the budgets (`perf/budgets.py`), the principles, the glossary, the scope ("Nothing new", DECISIONS.md #50), or a window's structure in STRUCTURE.md. Write it up as a decision for the user, with your recommendation.
+- **Change what the user decides:** the [budgets](../../src/polyglotic_desktop/perf/budgets.py), the principles, the glossary, the scope ("Nothing new", DECISIONS.md #50), or the agreed structure of a window. Write it up as a decision for the user, with your recommendation.
 - **Weaken a check to pass:**
   - no new waiver in `checks.WAIVERS` without a reason that would convince a reviewer;
   - no tolerance raised in `goldens.ALLOWED` except for a state that animates.

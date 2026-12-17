@@ -1,7 +1,7 @@
 ## Intent
 
 <!-- Give the single intended outcome and why it matters. Cite the brief,
-issue or polyglotic-docs/product/mvp.md. Fix small issues in the files
+issue or agreed scope. Fix small issues in the files
 you touch and note larger ones here. Use absolute dates (YYYY-MM-DD). -->
 
 ## What changed
@@ -27,10 +27,10 @@ src/polyglotic_desktop/perf/budgets.py, or write "none". -->
 
 ## Rules that never relax
 
-<!-- Mention only the rules affected. Automated checks, independent review
-and maintainer acceptance follow polyglotic-docs/engineering/working-with-agents.md.
+<!-- Mention only the rules affected. See AGENTS.md for local
+checks, independent review and maintainer acceptance.
 Explain how older apps stay compatible with any protocol change.
 Keep audio, caption text and personal data out of usage tracking.
-If collection, retention or access changes, update polyglotic-docs/privacy.md,
-the site's privacy notice and the record of processing (project 040).
+If collection, retention or access changes, maintainers must update the
+privacy notice, shared privacy rules and record of processing (project 040).
 For date logic, name the day used (Melbourne or UTC) and test at 13:30 UTC. -->

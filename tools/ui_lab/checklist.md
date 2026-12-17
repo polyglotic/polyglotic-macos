@@ -6,9 +6,9 @@ looked for clipped and small text, contrast, names, keyboard reach,
 horizontal scrollbars and squashed layouts (findings.md): don't redo
 them; look for what they can't see.
 
-The rules are project 109's (polyglotic-hq
-`projects/109-client-structure-wireframes/PRINCIPLES.md` and
-`STRUCTURE.md`) and the glossary (polyglotic-hq `DOMAIN.md`).
+This checklist brings together project 109's principles, window rules
+and interface vocabulary. Use the [judge's loop](JUDGE.md) to compare
+each surface with its generated state list.
 
 ## What the client is for (109, in order)
 

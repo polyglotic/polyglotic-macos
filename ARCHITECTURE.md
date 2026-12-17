@@ -1,12 +1,11 @@
 # Architecture
 
 This map shows how the desktop packages work together and where their
-boundaries are checked. The shared engineering standards and domain
-glossary live in `polyglotic-docs` (`engineering/standards.md` and
-`glossary.md`; older work-item IDs referenced below originate in the
-private historical archive `polyglotic-hq`). Desktop records
-[structural decisions](docs/decisions/) here. The server owns the wire
-protocol in `polyglotic-server/docs/protocol.md`.
+boundaries are checked. See the [interface vocabulary](tools/ui_lab/checklist.md#the-glossarys-words),
+[structural decisions](docs/decisions/) and [local checks](AGENTS.md#checks).
+The server owns the protocol. The client tests its copy of the
+[wire examples](tests/protocol_examples/). References to CI describe
+the development repository, and older project IDs give historical context.
 
 ## Module map
 
@@ -87,7 +86,7 @@ records timings and counts without recording speech or caption content.
 |---|---|---|
 | `core` | The domain rules of each context the app runs, in the glossary's words | I/O; Qt; imports of `ui`, `platform`, `connection`, `adapters`, `main` or infrastructure libraries |
 | `core.shared` | Events contexts publish ("caption finished", "word looked up") and shared IDs (caption id, entry ID). Small immutable types - including what Lexicon tells Learning about the words in a line (`WordInLine`, `EntryFacts`). | Logic; imports of any context |
-| `core.<context>` | That context's model and rules (`polyglotic-docs/architecture/desktop.md`) | Imports of another context; it reacts to others' events instead |
+| `core.<context>` | The model and rules of one context | Imports of another context; it reacts to others' events instead |
 | `app` | Application services for sessions, History, learning and settings | Qt, direct SQLite access or imports of `adapters` |
 | `platform` | Turning one app's audio, the whole system's or the mic into speech segments | Caption rules; imports of `ui` or `connection` |
 | `connection` | The WebSocket per listening session, the handshake, protocol messages <-> core, reconnecting, the offline event buffer; usage events only with consent; the server's address checked (TLS to anything but this PC, `addresses.py`) | Caption rules; imports of `ui` or `platform` |
@@ -151,10 +150,9 @@ stylesheet.
   PNG and a timing JSON per state, and runs the code checks on every
   window a state shows (`checks.py`: clipped text, text under 12 px,
   contrast, accessible names, keyboard reach, horizontal scrollbars,
-  squashed layouts), and compares each new part's picture with its
-  approved golden (`goldens.py`; `goldens/` holds the PNGs, made on the
-  user's PC where CI runs); CI gates the new parts' budgets, checks and
-  goldens and records today's interface's numbers and findings. A
+  squashed layouts). The [machine registry](tools/ui_lab/machines.toml)
+  separates approved picture and design comparisons by machine.
+  An unknown machine reports findings without enforcing gates. A
   timing over budget is retried once, and up to twice more while the PC
   measures saturated (`tools/busy_pc.py`, decision 0040). On a pull
   request, a timing still over but not 1.5x slower than main's record on
@@ -190,7 +188,7 @@ stylesheet.
 - [0012 The server connection is `websockets` on asyncio, in a thread of its own](docs/decisions/0012-websockets-on-asyncio-in-a-thread.md)
 - [0013 What waits for the server is kept in an outbox on disk; sync sessions open on threads of their own](docs/decisions/0013-outbox-and-sync-sessions.md)
 - [0014 The user's data lives in `%APPDATA%\Polyglotic`, outside the installer's folder](docs/decisions/0014-user-data-in-roaming-app-data.md)
-- [0015 A release's version comes from its git tag; the server and update addresses are constants in code](docs/decisions/0015-version-from-the-tag-addresses-in-code.md)
+- [0015 Stamp packaged versions and keep release addresses in code](docs/decisions/0015-version-from-the-tag-addresses-in-code.md)
 - [0016 The app is packed by PyInstaller as one folder, built and checked by `tools/package/build.py`](docs/decisions/0016-pyinstaller-one-folder-build.md)
 - [0017 Updates: Velopack behind a port; core decides when; applied at the next start](docs/decisions/0017-updates-through-velopack.md)
 - [0018 Releases are built, packed and published by a tag-only workflow, and the public feed is checked daily](docs/decisions/0018-release-workflow.md)
